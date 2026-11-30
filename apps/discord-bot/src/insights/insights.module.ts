@@ -52,6 +52,7 @@ import { ErasListService } from './facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import { MatchCategoryLabelService } from './facts/match-category-label.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
+import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
 import { RaceToplistService } from './facts/race-toplist.service';
@@ -129,6 +130,7 @@ const GAME_DATA_MODULES = [
     PlayerToplistService,
     MatchCategoryLabelService,
     ExpensiveMistakesToplistService,
+    PlayerSppInMatchToplistService,
     ErasListService,
     CompetitionGroupsListService,
     StatsSummaryFactsService,
@@ -173,6 +175,7 @@ const GAME_DATA_MODULES = [
     PlayerToplistService,
     MatchCategoryLabelService,
     ExpensiveMistakesToplistService,
+    PlayerSppInMatchToplistService,
     ErasListService,
     CompetitionGroupsListService,
     StatsSummaryFactsService,

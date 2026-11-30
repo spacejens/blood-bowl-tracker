@@ -9,6 +9,7 @@ import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
+import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
 import { RaceToplistService } from './facts/race-toplist.service';
@@ -33,6 +34,7 @@ export class FactTreeFactoryService {
     private readonly dateToplist: DateToplistFactsService,
     private readonly teamToplist: TeamToplistService,
     private readonly playerToplist: PlayerToplistService,
+    private readonly playerSppInMatch: PlayerSppInMatchToplistService,
     private readonly raceToplist: RaceToplistService,
     private readonly positionToplist: PositionToplistService,
     private readonly skillToplist: SkillToplistService,
@@ -53,6 +55,7 @@ export class FactTreeFactoryService {
       dateToplist: this.dateToplist,
       teamToplist: this.teamToplist,
       playerToplist: this.playerToplist,
+      playerSppInMatch: this.playerSppInMatch,
       raceToplist: this.raceToplist,
       positionToplist: this.positionToplist,
       skillToplist: this.skillToplist,
