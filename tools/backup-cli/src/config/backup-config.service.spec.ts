@@ -289,4 +289,115 @@ describe('BackupConfigService', () => {
       'maxAgeHours in backup-cli-config.json5 (or BACKUP_MAX_AGE_HOURS) must be a positive integer.',
     );
   });
+
+  it('defaults the weekly and monthly retention tiers to 8 weeks and 12 months', async () => {
+    const service = await makeService({ file: '{}' });
+
+    expect(service.getRetentionWeeks()).toBe(8);
+    expect(service.getRetentionMonths()).toBe(12);
+  });
+
+  it('defaults the weekly and monthly retention tiers when the file is absent', async () => {
+    const service = await makeService();
+
+    expect(service.getRetentionWeeks()).toBe(8);
+    expect(service.getRetentionMonths()).toBe(12);
+  });
+
+  it('reads the weekly and monthly retention tiers from the file', async () => {
+    const service = await makeService({
+      file: '{ retentionWeeks: 4, retentionMonths: 6 }',
+    });
+
+    expect(service.getRetentionWeeks()).toBe(4);
+    expect(service.getRetentionMonths()).toBe(6);
+  });
+
+  it('lets BACKUP_RETENTION_WEEKS and BACKUP_RETENTION_MONTHS override the file', async () => {
+    const service = await makeService({
+      file: '{ retentionWeeks: 4, retentionMonths: 6 }',
+      env: { BACKUP_RETENTION_WEEKS: '2', BACKUP_RETENTION_MONTHS: '3' },
+    });
+
+    expect(service.getRetentionWeeks()).toBe(2);
+    expect(service.getRetentionMonths()).toBe(3);
+  });
+
+  it('falls back to the file when the tier environment variables are empty', async () => {
+    const service = await makeService({
+      file: '{ retentionWeeks: 4, retentionMonths: 6 }',
+      env: { BACKUP_RETENTION_WEEKS: '', BACKUP_RETENTION_MONTHS: '' },
+    });
+
+    expect(service.getRetentionWeeks()).toBe(4);
+    expect(service.getRetentionMonths()).toBe(6);
+  });
+
+  it('accepts 0 to disable a tier', async () => {
+    const service = await makeService({
+      env: { BACKUP_RETENTION_WEEKS: '0', BACKUP_RETENTION_MONTHS: '0' },
+    });
+
+    expect(service.getRetentionWeeks()).toBe(0);
+    expect(service.getRetentionMonths()).toBe(0);
+  });
+
+  it.each([['-1'], ['abc'], ['1.5'], [' '], ['\t']])(
+    'rejects a weekly tier that is not a non-negative integer: %j',
+    async (value) => {
+      const service = await makeService({
+        env: { BACKUP_RETENTION_WEEKS: value },
+      });
+
+      expect(() => service.getRetentionWeeks()).toThrow(
+        /retentionWeeks .* must be a non-negative integer/,
+      );
+    },
+  );
+
+  it.each([['-1'], ['abc'], ['1.5'], [' '], ['\t']])(
+    'rejects a monthly tier that is not a non-negative integer: %j',
+    async (value) => {
+      const service = await makeService({
+        env: { BACKUP_RETENTION_MONTHS: value },
+      });
+
+      expect(() => service.getRetentionMonths()).toThrow(
+        /retentionMonths .* must be a non-negative integer/,
+      );
+    },
+  );
+
+  it('accepts 0 in the file to disable a tier', async () => {
+    const service = await makeService({
+      file: '{ retentionWeeks: 0, retentionMonths: 0 }',
+    });
+
+    expect(service.getRetentionWeeks()).toBe(0);
+    expect(service.getRetentionMonths()).toBe(0);
+  });
+
+  it('rejects a negative weekly tier in the file', async () => {
+    const service = await makeService({ file: '{ retentionWeeks: -1 }' });
+
+    expect(() => service.getRetentionWeeks()).toThrow(
+      /retentionWeeks .* must be a non-negative integer/,
+    );
+  });
+
+  it('rejects a negative monthly tier in the file', async () => {
+    const service = await makeService({ file: '{ retentionMonths: -1 }' });
+
+    expect(() => service.getRetentionMonths()).toThrow(
+      /retentionMonths .* must be a non-negative integer/,
+    );
+  });
+
+  it('rejects a monthly tier in the file that is not a number', async () => {
+    const service = await makeService({ file: "{ retentionMonths: '12' }" });
+
+    expect(() => service.getRetentionMonths()).toThrow(
+      'retentionMonths in backup-cli-config.json5 (or BACKUP_RETENTION_MONTHS) must be a non-negative integer.',
+    );
+  });
 });

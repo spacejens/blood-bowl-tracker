@@ -34,8 +34,15 @@ account problem at either one does not take the backups with it.
   is accepted rather than engineered around.
 - Each run creates one backup named `production/<UTC timestamp>.dump`. It is
   a custom-format `pg_dump` of the whole database, all schemas included.
-- After a successful backup, the run prunes backups older than **30 days**.
-  If the backup failed, nothing is pruned.
+- After a successful backup, the run prunes old backups. It keeps every
+  backup from the last **30 days**, plus the last backup of each of the
+  **8** most recent calendar weeks (weeks start Monday 00:00 UTC) and of
+  each of the **12** most recent calendar months, counting the current week
+  and month. A week or month without backups is skipped rather than
+  replaced by an older one. Everything else is deleted. If the backup
+  failed, nothing is pruned. These are backup-cli's `retentionDays`,
+  `retentionWeeks` and `retentionMonths` defaults (see
+  [backup-cli configuration](../backup-cli/index.md#configuration)).
 - Pruning never deletes the newest backup. A wrong clock or a mistaken
   retention setting therefore cannot leave the bucket empty. Pruning also
   refuses to delete anything if the upload time the bucket reports for any
