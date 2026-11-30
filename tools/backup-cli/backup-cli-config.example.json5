@@ -36,6 +36,18 @@
   // (BACKUP_RETENTION_DAYS)
   retentionDays: 30,
 
+  // How many recent calendar weeks (starting Monday 00:00 UTC, counting the
+  // current one) `prune` keeps each week's last backup for, beyond the
+  // daily window. 0 disables this tier. Defaults to 8.
+  // (BACKUP_RETENTION_WEEKS)
+  // retentionWeeks: 8,
+
+  // How many recent calendar months (starting on the 1st, 00:00 UTC,
+  // counting the current one) `prune` keeps each month's last backup for,
+  // beyond the daily window. 0 disables this tier. Defaults to 12.
+  // (BACKUP_RETENTION_MONTHS)
+  // retentionMonths: 12,
+
   // How old, in hours, the newest backup may be before `check-freshness`
   // fails. Defaults to 36: the daily backup plus one missed or delayed run.
   // (BACKUP_MAX_AGE_HOURS)

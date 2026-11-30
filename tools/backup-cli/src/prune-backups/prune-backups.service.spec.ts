@@ -53,25 +53,35 @@ describe('PruneBackupsService', () => {
     vi.useRealTimers();
   });
 
-  it('deletes the backups retention selects and reports what it did', async () => {
+  function stubRetentionSettings(): void {
     config.getRetentionDays.mockReturnValue(30);
+    config.getRetentionWeeks.mockReturnValue(8);
+    config.getRetentionMonths.mockReturnValue(12);
+  }
+
+  it('deletes the backups retention selects and reports what it did', async () => {
+    stubRetentionSettings();
     storage.list.mockResolvedValue([NEWER, OLDER]);
     retention.selectExpired.mockReturnValue([OLDER]);
 
     await expect(service.run()).resolves.toEqual({
       retentionDays: 30,
+      retentionWeeks: 8,
+      retentionMonths: 12,
       deleted: [OLDER.key],
       kept: 1,
     });
     expect(retention.selectExpired).toHaveBeenCalledWith([NEWER, OLDER], {
       now: NOW,
       retentionDays: 30,
+      retentionWeeks: 8,
+      retentionMonths: 12,
     });
     expect(storage.delete).toHaveBeenCalledWith([OLDER.key]);
   });
 
   it('names the failing key and the keys already deleted on a partial failure', async () => {
-    config.getRetentionDays.mockReturnValue(30);
+    stubRetentionSettings();
     storage.list.mockResolvedValue([NEWER, OLDER, OLDEST]);
     retention.selectExpired.mockReturnValue([OLDER, OLDEST]);
     storage.delete
@@ -84,7 +94,7 @@ describe('PruneBackupsService', () => {
   });
 
   it('reports none deleted when the first delete fails with a non-Error', async () => {
-    config.getRetentionDays.mockReturnValue(30);
+    stubRetentionSettings();
     storage.list.mockResolvedValue([OLDER]);
     retention.selectExpired.mockReturnValue([OLDER]);
     storage.delete.mockRejectedValueOnce('boom');
@@ -104,8 +114,22 @@ describe('PruneBackupsService', () => {
     expect(storage.delete).not.toHaveBeenCalled();
   });
 
+  it.each([['getRetentionWeeks'], ['getRetentionMonths']] as const)(
+    'reads %s before touching storage',
+    async (getter) => {
+      stubRetentionSettings();
+      config[getter].mockImplementation(() => {
+        throw new Error('must be a non-negative integer');
+      });
+
+      await expect(service.run()).rejects.toThrow('non-negative integer');
+      expect(storage.list).not.toHaveBeenCalled();
+      expect(storage.delete).not.toHaveBeenCalled();
+    },
+  );
+
   it('deletes nothing when retention rejects the backups', async () => {
-    config.getRetentionDays.mockReturnValue(30);
+    stubRetentionSettings();
     storage.list.mockResolvedValue([NEWER, OLDER]);
     retention.selectExpired.mockImplementation(() => {
       throw new Error('has an unparseable lastModified timestamp');
