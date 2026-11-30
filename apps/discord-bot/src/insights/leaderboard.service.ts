@@ -69,6 +69,13 @@ export interface FormatLeaderboardEmbedOptions<T> {
   noDataMessage: string;
   tieRemainder?: TieRemainder;
   entityLink?: EntityLink<T>;
+  /**
+   * Further links for the same rows, built after `entityLink` (every row for
+   * `entityLink`, then every row for the first extra link, and so on) and
+   * handed to EntityComponentsService in the same call. Ignored without
+   * `entityLink`.
+   */
+  extraEntityLinks?: EntityLink<T>[];
   formatRow?: (row: T) => string;
 }
 
@@ -84,6 +91,13 @@ export interface ResolveToplistOptions<T> {
   timeoutMessage: string;
   noDataMessage: string;
   entityLink?: EntityLink<T>;
+  /**
+   * Further links for the same rows, built after `entityLink` (every row for
+   * `entityLink`, then every row for the first extra link, and so on) and
+   * handed to EntityComponentsService in the same call. Ignored without
+   * `entityLink`.
+   */
+  extraEntityLinks?: EntityLink<T>[];
   formatRow?: (row: T & { rank: number }) => string;
 }
 
@@ -138,6 +152,7 @@ export class LeaderboardService {
     noDataMessage,
     tieRemainder = { type: 'exact', count: 0 },
     entityLink,
+    extraEntityLinks = [],
     formatRow = (row) =>
       `${row.rank}. ${row.name} — ${this.numbers.count(row.count)}`,
   }: FormatLeaderboardEmbedOptions<T>): InteractionReplyOptions {
@@ -153,14 +168,16 @@ export class LeaderboardService {
     if (entityLink === undefined) {
       return { embeds: [{ title, description: lines.join('\n') }] };
     }
-    const toLabel = entityLink.label ?? ((row: T) => row.name);
     const { components, overflowNote } =
       this.entityComponents.buildEntityComponents(
-        rankedRows.map((row) => ({
-          customIdPrefix: entityLink.customIdPrefix,
-          entityId: String(entityLink.entityId(row)),
-          label: toLabel(row),
-        })),
+        [entityLink, ...extraEntityLinks].flatMap((link) => {
+          const toLabel = link.label ?? ((row: T) => row.name);
+          return rankedRows.map((row) => ({
+            customIdPrefix: link.customIdPrefix,
+            entityId: String(link.entityId(row)),
+            label: toLabel(row),
+          }));
+        }),
       );
     if (overflowNote !== null) {
       lines.push(overflowNote);
@@ -177,6 +194,7 @@ export class LeaderboardService {
     timeoutMessage,
     noDataMessage,
     entityLink,
+    extraEntityLinks,
     formatRow,
   }: ResolveToplistOptions<T>): Promise<string | InteractionReplyOptions> {
     const rows = await this.databaseTimeout.run<T[] | null>(
@@ -213,6 +231,7 @@ export class LeaderboardService {
       noDataMessage,
       tieRemainder,
       entityLink,
+      extraEntityLinks,
       formatRow,
     });
   }

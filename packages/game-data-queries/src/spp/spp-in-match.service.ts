@@ -1,0 +1,159 @@
+import type { Db } from '@blood-bowl-tracker/db';
+import {
+  alias,
+  and,
+  competitions,
+  DB,
+  desc,
+  eq,
+  eras,
+  matches,
+  matchEvents,
+  matchTeams,
+  ne,
+  players,
+  positions,
+  sql,
+  teamEras,
+  teams,
+} from '@blood-bowl-tracker/db';
+import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
+import type { FactScope } from '@blood-bowl-tracker/game-data';
+import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
+import { Inject, Injectable } from '@nestjs/common';
+
+/**
+ * The SPP one player gained in one match, with what a reader needs to place
+ * that match: both teams, the date, the category, the competition (id and
+ * name) and the competition's era. `count` carries the SPP so the row already fits the
+ * leaderboard's ranking shape.
+ */
+export interface PlayerSppInMatchRow {
+  playerId: number;
+  name: string;
+  teamId: number;
+  teamName: string;
+  opponentTeamId: number;
+  opponentTeamName: string;
+  count: number;
+  date: string;
+  category: MatchCategory;
+  competitionId: number;
+  competitionName: string;
+  eraName: string;
+}
+
+/*
+ * The opposing side of the match. The unaliased match_teams/team_eras/teams
+ * are the acting player's own side, which is the side MatchScopeFilterService
+ * filters on.
+ */
+const opponentMatchTeams = alias(matchTeams, 'opponent_match_teams');
+const opponentTeamEras = alias(teamEras, 'opponent_team_eras');
+const opponentTeams = alias(teams, 'opponent_teams');
+
+/*
+ * The era of the match's competition, which is the era the row displays. The
+ * unaliased eras table is the acting team's era, used only for scoping.
+ */
+const competitionEras = alias(eras, 'competition_eras');
+
+/**
+ * Star Player Points gained within a single match: the per-event
+ * `match_events.spp_value` awards summed per match rather than over a whole
+ * career (compare `SppTotalsService` in `game-data`). Only events where the
+ * player is the ACTING participant count, and there is no action-type
+ * restriction: SPP-earning events are not one fixed type set.
+ */
+@Injectable()
+export class SppInMatchService {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly matchScopeFilter: MatchScopeFilterService,
+  ) {}
+
+  /**
+   * Player-match pairs ranked by the SPP the player gained in that match,
+   * most first; a player appears once per match. Scoped by league, era,
+   * competition or match category through the acting side's team era.
+   *
+   * Pairs whose sum is 0 are dropped (`HAVING ... <> 0`, the same rule as
+   * `SppTotalsService.topPlayersBySppSum`). Star players are excluded, as in
+   * every other cross-player ranking: they dominate SPP by nature.
+   *
+   * The opposing side is the match's other `match_teams` row. A match always
+   * has exactly two sides, so each pair yields one row; a match recorded
+   * with only one side has no opponent and is left out.
+   *
+   * Scoping by era uses the acting side's team era, while the row's `eraName`
+   * is the competition's era.
+   *
+   * Grouped by the primary keys of player, match, both teams, competition
+   * and the competition's era; Postgres treats every other selected column of those tables as
+   * functionally dependent on its key. Ordered by SPP alone: equal totals
+   * come back in whatever order the database produces, and the caller groups
+   * them into one rank. `limit` is the caller's fetch window (see the bot's
+   * `TOPLIST_FETCH_LIMIT`), large enough to see a full tie group at the
+   * cutoff.
+   */
+  topPlayersBySppInMatch(
+    scope: FactScope,
+    limit: number,
+  ): Promise<PlayerSppInMatchRow[]> {
+    const total = sql<number>`coalesce(sum(${matchEvents.sppValue}), 0)::int`;
+    return this.db
+      .select({
+        playerId: players.id,
+        name: players.name,
+        teamId: teams.id,
+        teamName: teams.name,
+        opponentTeamId: opponentTeams.id,
+        opponentTeamName: opponentTeams.name,
+        count: total,
+        date: sql<string>`(${matches.playedAt} at time zone 'UTC')::date`,
+        category: matches.category,
+        competitionId: competitions.id,
+        competitionName: competitions.name,
+        eraName: competitionEras.name,
+      })
+      .from(matchEvents)
+      .innerJoin(players, eq(players.id, matchEvents.actingPlayerId))
+      .innerJoin(positions, eq(positions.id, players.positionId))
+      .innerJoin(matchTeams, eq(matchTeams.id, matchEvents.actingMatchTeamId))
+      .innerJoin(matches, eq(matches.id, matchTeams.matchId))
+      .innerJoin(competitions, eq(competitions.id, matches.competitionId))
+      .innerJoin(competitionEras, eq(competitionEras.id, competitions.eraId))
+      .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
+      .innerJoin(eras, eq(eras.id, teamEras.eraId))
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .innerJoin(
+        opponentMatchTeams,
+        and(
+          eq(opponentMatchTeams.matchId, matchTeams.matchId),
+          ne(opponentMatchTeams.id, matchTeams.id),
+        ),
+      )
+      .innerJoin(
+        opponentTeamEras,
+        eq(opponentTeamEras.id, opponentMatchTeams.teamEraId),
+      )
+      .innerJoin(opponentTeams, eq(opponentTeams.id, opponentTeamEras.teamId))
+      .where(
+        and(
+          this.matchScopeFilter.build(scope),
+          eq(positions.isStarPlayer, false),
+        ),
+      )
+      .groupBy(
+        players.id,
+        matches.id,
+        teams.id,
+        opponentTeams.id,
+        competitions.id,
+        competitionEras.id,
+      )
+      .having(ne(total, 0))
+      .orderBy(desc(total))
+      .limit(limit);
+  }
+}

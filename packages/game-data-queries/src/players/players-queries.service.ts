@@ -45,6 +45,8 @@ import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import type { TeamTopPlayer } from '../shared/team-top-player';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
+import type { PlayerSppInMatchRow } from '../spp/spp-in-match.service';
+import { SppInMatchService } from '../spp/spp-in-match.service';
 
 /**
  * One player with the names and ids of their team, race, position and era —
@@ -89,6 +91,7 @@ export class PlayersQueriesService {
     @Inject(DB) private readonly db: Db,
     private readonly likePattern: LikePatternService,
     private readonly sppTotals: SppTotalsService,
+    private readonly sppInMatch: SppInMatchService,
     private readonly matchEventCounts: MatchEventCountsService,
     private readonly trophyAwardCounts: TrophyAwardCountsService,
   ) {}
@@ -409,6 +412,18 @@ export class PlayersQueriesService {
       )
       .orderBy(desc(players.sppTotal))
       .limit(limit);
+  }
+
+  /**
+   * Player-match pairs ranked by the SPP the player gained in that single
+   * match, most first — see SppInMatchService.topPlayersBySppInMatch. A
+   * player appears once per match, so possibly several times.
+   */
+  topPlayersBySppInMatch(
+    scope: FactScope,
+    limit: number,
+  ): Promise<PlayerSppInMatchRow[]> {
+    return this.sppInMatch.topPlayersBySppInMatch(scope, limit);
   }
 
   /**

@@ -29,6 +29,7 @@ import { ErasListService } from '../insights/facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from '../insights/facts/expensive-mistakes-toplist.service';
 import { MatchCategoryLabelService } from '../insights/facts/match-category-label.service';
 import { OnThisDateFactsService } from '../insights/facts/on-this-date.service';
+import { PlayerSppInMatchToplistService } from '../insights/facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from '../insights/facts/player-toplist.service';
 import { PositionToplistService } from '../insights/facts/position-toplist.service';
 import { RaceToplistService } from '../insights/facts/race-toplist.service';
@@ -73,6 +74,7 @@ export interface FactTreeMocks {
   coachAverageToplist: MockProxy<CoachAverageToplistService>;
   teamToplist: MockProxy<TeamToplistService>;
   playerToplist: MockProxy<PlayerToplistService>;
+  playerSppInMatch: MockProxy<PlayerSppInMatchToplistService>;
   raceToplist: MockProxy<RaceToplistService>;
   positionToplist: MockProxy<PositionToplistService>;
   skillToplist: MockProxy<SkillToplistService>;
@@ -272,6 +274,13 @@ function makeFactTreeMocks(): FactTreeMocks {
     ),
   );
 
+  const playerSppInMatch = mock<PlayerSppInMatchToplistService>();
+  playerSppInMatch.resolve.mockResolvedValue(
+    sampleEmbedReply(
+      'Players by SPP gained in a single match',
+      '1. Griff Oberwald — 12 SPP',
+    ),
+  );
   const expensiveMistakes = mock<ExpensiveMistakesToplistService>();
   expensiveMistakes.resolveTotal.mockResolvedValue(
     sampleEmbedReply('Teams by expensive mistakes', '1. 40 grinders — 150000'),
@@ -334,6 +343,7 @@ function makeFactTreeMocks(): FactTreeMocks {
     coachAverageToplist,
     teamToplist,
     playerToplist,
+    playerSppInMatch,
     raceToplist,
     positionToplist,
     skillToplist,

@@ -12,6 +12,7 @@ import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
+import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
 import { RaceToplistService } from './facts/race-toplist.service';
@@ -29,6 +30,7 @@ describe('FactTreeFactoryService', () => {
   let coachAverageToplist: MockProxy<CoachAverageToplistService>;
   let teamToplist: MockProxy<TeamToplistService>;
   let playerToplist: MockProxy<PlayerToplistService>;
+  let playerSppInMatch: MockProxy<PlayerSppInMatchToplistService>;
   let raceToplist: MockProxy<RaceToplistService>;
   let positionToplist: MockProxy<PositionToplistService>;
   let skillToplist: MockProxy<SkillToplistService>;
@@ -47,6 +49,7 @@ describe('FactTreeFactoryService', () => {
     coachAverageToplist = mock<CoachAverageToplistService>();
     teamToplist = mock<TeamToplistService>();
     playerToplist = mock<PlayerToplistService>();
+    playerSppInMatch = mock<PlayerSppInMatchToplistService>();
     raceToplist = mock<RaceToplistService>();
     positionToplist = mock<PositionToplistService>();
     skillToplist = mock<SkillToplistService>();
@@ -79,6 +82,7 @@ describe('FactTreeFactoryService', () => {
         { provide: CoachAverageToplistService, useValue: coachAverageToplist },
         { provide: TeamToplistService, useValue: teamToplist },
         { provide: PlayerToplistService, useValue: playerToplist },
+        { provide: PlayerSppInMatchToplistService, useValue: playerSppInMatch },
         { provide: RaceToplistService, useValue: raceToplist },
         { provide: PositionToplistService, useValue: positionToplist },
         { provide: SkillToplistService, useValue: skillToplist },
@@ -105,8 +109,8 @@ describe('FactTreeFactoryService', () => {
 
   it('build() returns the fully assembled fact tree', () => {
     const tree = factory.build();
-    // buildFactTree currently produces 124 leaves (see fact-tree.spec.ts).
-    expect(factTreeNavigation.collectLeaves(tree)).toHaveLength(124);
+    // buildFactTree currently produces 125 leaves (see fact-tree.spec.ts).
+    expect(factTreeNavigation.collectLeaves(tree)).toHaveLength(125);
   });
 
   it('wires its injected services into the tree so leaves call the right service', async () => {

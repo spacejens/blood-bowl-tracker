@@ -17,6 +17,7 @@ import { mock } from 'vitest-mock-extended';
 import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
+import { SppInMatchService } from '../spp/spp-in-match.service';
 import { PlayersQueriesService } from './players-queries.service';
 
 const fakePlayer = {
@@ -53,6 +54,7 @@ describe('PlayersQueriesService', () => {
           provide: MatchEventCountsService,
           useValue: mock<MatchEventCountsService>(),
         },
+        { provide: SppInMatchService, useValue: mock<SppInMatchService>() },
         { provide: SppTotalsService, useValue: mock<SppTotalsService>() },
         {
           provide: TrophyAwardCountsService,

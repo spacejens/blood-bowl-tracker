@@ -8,6 +8,7 @@ import type { DateToplistFactsService } from './facts/date-toplist.service';
 import type { ErasListService } from './facts/eras-list.service';
 import type { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import type { OnThisDateFactsService } from './facts/on-this-date.service';
+import type { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import type { PlayerToplistService } from './facts/player-toplist.service';
 import type { PositionToplistService } from './facts/position-toplist.service';
 import type { RaceToplistService } from './facts/race-toplist.service';
@@ -26,6 +27,7 @@ export interface FactTreeDeps {
   competitionGroupsList: CompetitionGroupsListService;
   teamToplist: TeamToplistService;
   playerToplist: PlayerToplistService;
+  playerSppInMatch: PlayerSppInMatchToplistService;
   raceToplist: RaceToplistService;
   positionToplist: PositionToplistService;
   skillToplist: SkillToplistService;
