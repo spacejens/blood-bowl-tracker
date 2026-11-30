@@ -6,6 +6,8 @@ import { BackupStorageService } from '../storage/backup-storage.service';
 
 export interface PruneBackupsResult {
   readonly retentionDays: number;
+  readonly retentionWeeks: number;
+  readonly retentionMonths: number;
   readonly deleted: readonly string[];
   readonly kept: number;
 }
@@ -21,9 +23,16 @@ export class PruneBackupsService {
 
   async run(): Promise<PruneBackupsResult> {
     const retentionDays = this.config.getRetentionDays();
+    const retentionWeeks = this.config.getRetentionWeeks();
+    const retentionMonths = this.config.getRetentionMonths();
     const backups = await this.storage.list();
     const deleted = this.retention
-      .selectExpired(backups, { now: new Date(), retentionDays })
+      .selectExpired(backups, {
+        now: new Date(),
+        retentionDays,
+        retentionWeeks,
+        retentionMonths,
+      })
       .map((backup) => backup.key);
     const done: string[] = [];
     for (const key of deleted) {
@@ -40,6 +49,12 @@ export class PruneBackupsService {
       }
       done.push(key);
     }
-    return { retentionDays, deleted, kept: backups.length - deleted.length };
+    return {
+      retentionDays,
+      retentionWeeks,
+      retentionMonths,
+      deleted,
+      kept: backups.length - deleted.length,
+    };
   }
 }
