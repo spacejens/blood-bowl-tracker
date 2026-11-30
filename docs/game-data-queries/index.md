@@ -33,8 +33,9 @@ Per entity, a `<Entity>QueriesService` holds that entity's bot-only reads,
 for example `CoachesQueriesService` beside `game-data`'s `CoachesService`.
 Statistics that grew into their own services keep their own names, such as
 `TeamsStatisticsService`, `TeamAverageStatisticsService`,
-`CoachAverageStatisticsService`, `PlayerDeathService` and
-`OnThisDateService`. `src/shared/` holds the read
+`CoachAverageStatisticsService`, `PlayerDeathService`,
+`OnThisDateService` and `SppInMatchService` (SPP gained per player in a single
+match, see [star player points](../database/star-player-points.md)). `src/shared/` holds the read
 helpers only these queries use, such as `MatchEventCountsService`,
 `PerMatchAverageSqlService` and `LikePatternService`.
 
