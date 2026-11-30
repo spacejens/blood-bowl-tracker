@@ -25,7 +25,7 @@ import { Inject, Injectable } from '@nestjs/common';
 /**
  * The SPP one player gained in one match, with what a reader needs to place
  * that match: both teams, the date, the category, the competition (id and
- * name) and its era. `count` carries the SPP so the row already fits the
+ * name) and the competition's era. `count` carries the SPP so the row already fits the
  * leaderboard's ranking shape.
  */
 export interface PlayerSppInMatchRow {
@@ -51,6 +51,12 @@ export interface PlayerSppInMatchRow {
 const opponentMatchTeams = alias(matchTeams, 'opponent_match_teams');
 const opponentTeamEras = alias(teamEras, 'opponent_team_eras');
 const opponentTeams = alias(teams, 'opponent_teams');
+
+/*
+ * The era of the match's competition, which is the era the row displays. The
+ * unaliased eras table is the acting team's era, used only for scoping.
+ */
+const competitionEras = alias(eras, 'competition_eras');
 
 /**
  * Star Player Points gained within a single match: the per-event
@@ -79,8 +85,11 @@ export class SppInMatchService {
    * has exactly two sides, so each pair yields one row; a match recorded
    * with only one side has no opponent and is left out.
    *
+   * Scoping by era uses the acting side's team era, while the row's `eraName`
+   * is the competition's era.
+   *
    * Grouped by the primary keys of player, match, both teams, competition
-   * and era; Postgres treats every other selected column of those tables as
+   * and the competition's era; Postgres treats every other selected column of those tables as
    * functionally dependent on its key. Ordered by SPP alone: equal totals
    * come back in whatever order the database produces, and the caller groups
    * them into one rank. `limit` is the caller's fetch window (see the bot's
@@ -105,7 +114,7 @@ export class SppInMatchService {
         category: matches.category,
         competitionId: competitions.id,
         competitionName: competitions.name,
-        eraName: eras.name,
+        eraName: competitionEras.name,
       })
       .from(matchEvents)
       .innerJoin(players, eq(players.id, matchEvents.actingPlayerId))
@@ -113,6 +122,7 @@ export class SppInMatchService {
       .innerJoin(matchTeams, eq(matchTeams.id, matchEvents.actingMatchTeamId))
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
       .innerJoin(competitions, eq(competitions.id, matches.competitionId))
+      .innerJoin(competitionEras, eq(competitionEras.id, competitions.eraId))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
@@ -140,7 +150,7 @@ export class SppInMatchService {
         teams.id,
         opponentTeams.id,
         competitions.id,
-        eras.id,
+        competitionEras.id,
       )
       .having(ne(total, 0))
       .orderBy(desc(total))

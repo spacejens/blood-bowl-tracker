@@ -248,4 +248,44 @@ describe('SppInMatchService (real Postgres)', () => {
     expect(rows.map((row) => row.name)).toEqual([`Scorer ${two.eraId}`]);
     expect(rows[0].eraName).toBe('Era Two');
   });
+
+  it("labels the match with its competition's era, not the acting team's era", async () => {
+    const teamLeague = await seedLeague(db, 'One');
+    const competitionLeague = await seedLeague(db, 'Two');
+    const lineman = await seedPosition(db, false);
+    const home = await joinEra(
+      db,
+      await seedTeam(db, 'Home'),
+      teamLeague.eraId,
+    );
+    const away = await joinEra(
+      db,
+      await seedTeam(db, 'Away'),
+      teamLeague.eraId,
+    );
+    const scorer = await seedPlayer(db, {
+      name: 'Scorer',
+      teamEraId: home,
+      positionId: lineman,
+    });
+    await playMatch(db, {
+      competitionId: competitionLeague.competitionId,
+      day: 1,
+      sides: [
+        { teamEraId: home, events: [{ playerId: scorer, sppValue: 3 }] },
+        { teamEraId: away, events: [] },
+      ],
+    });
+
+    const unscoped = await service.topPlayersBySppInMatch({}, 21);
+    expect(unscoped.map((row) => row.eraName)).toEqual(['Era Two']);
+    const byTeamEra = await service.topPlayersBySppInMatch(
+      { eraId: teamLeague.eraId },
+      21,
+    );
+    expect(byTeamEra.map((row) => row.eraName)).toEqual(['Era Two']);
+    await expect(
+      service.topPlayersBySppInMatch({ eraId: competitionLeague.eraId }, 21),
+    ).resolves.toEqual([]);
+  });
 });

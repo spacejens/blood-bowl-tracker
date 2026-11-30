@@ -105,7 +105,7 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
       'teams.id',
       'opponent_teams.id',
       'competitions.id',
-      'eras.id',
+      'competition_eras.id',
     ]);
   });
 
@@ -148,6 +148,7 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
       ['match_teams.id', 'match_events.acting_match_team_id'],
       ['matches.id', 'match_teams.match_id'],
       ['competitions.id', 'matches.competition_id'],
+      ['competition_eras.id', 'competitions.era_id'],
       ['team_eras.id', 'match_teams.team_era_id'],
       ['eras.id', 'team_eras.era_id'],
       ['teams.id', 'team_eras.team_id'],
