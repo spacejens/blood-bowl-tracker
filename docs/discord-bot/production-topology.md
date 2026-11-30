@@ -50,7 +50,8 @@ deploy that replaces one machine leaves the other to take over within one
 retry interval. There is still no autoscaling and no multi-region
 deployment — both are deliberate non-goals for a single-guild, low-traffic
 bot. The Neon database is backed up daily to a private Cloudflare R2
-bucket and kept for 30 days — see [Database backups](production-backups.md).
+bucket and kept for 30 days, with the last backup of each recent week and
+month kept longer — see [Database backups](production-backups.md).
 Damaged or lost data is recovered by
 [restoring a backup into production](production-restore.md). A full
 re-import with the `tools/import-*` importers is the last resort, only for

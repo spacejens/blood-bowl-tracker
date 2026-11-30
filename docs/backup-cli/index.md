@@ -28,18 +28,18 @@ For the bucket, tokens, schedule and retention policy, see
 
 ## Subcommands
 
-| Subcommand                                                           | Purpose                                                                                                                                                          |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create`                                                             | `pg_dump --format=custom --no-owner` of the whole database, uploaded as `production/<UTC timestamp>.dump`; prints key, size and timestamp                        |
-| `list`                                                               | Stored backups, newest first                                                                                                                                     |
-| `prune`                                                              | Delete backups older than the retention window (default 30 days), never the newest one                                                                           |
-| `check-freshness`                                                    | Fail unless the newest backup is at most `maxAgeHours` (default 36) hours old; prints key, upload time, age in hours and the limit                               |
-| `download <destination-path> [<backup-key>]`                         | Fetch the named backup, or the newest, to a new local file                                                                                                       |
-| `verify <target-database-url> [<backup-key>]`                        | Restore the named backup, or the newest, into an empty local database and sanity-check it; prints key, restored migration count and key-table row counts         |
-| `restore [<backup-key>]`                                             | Replace the local development database (`localDatabase.url`) with the named backup, or the newest; prints key, restored migration count and key-table row counts |
-| `restore-production [<backup-key>] [--dry-run] [--confirm <phrase>]` | Replace production's application schemas with the named backup in one transaction; `--dry-run` only inspects and reports, and checks the newest without a key    |
-| `raise-alert <kind> <run-url>`                                       | Open the backup alert issue of a kind (`backup`, `verify`, `stale`) linking a failed workflow run, or comment on the one already open                            |
-| `resolve-alert <kind> <run-url>`                                     | Close the open backup alert issue of a kind, commenting with a link to the successful run                                                                        |
+| Subcommand                                                           | Purpose                                                                                                                                                                                                   |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create`                                                             | `pg_dump --format=custom --no-owner` of the whole database, uploaded as `production/<UTC timestamp>.dump`; prints key, size and timestamp                                                                 |
+| `list`                                                               | Stored backups, newest first                                                                                                                                                                              |
+| `prune`                                                              | Delete backups outside the retention policy: past the daily window (default 30 days) and not the last backup of one of the recent calendar weeks (default 8) or months (default 12); never the newest one |
+| `check-freshness`                                                    | Fail unless the newest backup is at most `maxAgeHours` (default 36) hours old; prints key, upload time, age in hours and the limit                                                                        |
+| `download <destination-path> [<backup-key>]`                         | Fetch the named backup, or the newest, to a new local file                                                                                                                                                |
+| `verify <target-database-url> [<backup-key>]`                        | Restore the named backup, or the newest, into an empty local database and sanity-check it; prints key, restored migration count and key-table row counts                                                  |
+| `restore [<backup-key>]`                                             | Replace the local development database (`localDatabase.url`) with the named backup, or the newest; prints key, restored migration count and key-table row counts                                          |
+| `restore-production [<backup-key>] [--dry-run] [--confirm <phrase>]` | Replace production's application schemas with the named backup in one transaction; `--dry-run` only inspects and reports, and checks the newest without a key                                             |
+| `raise-alert <kind> <run-url>`                                       | Open the backup alert issue of a kind (`backup`, `verify`, `stale`) linking a failed workflow run, or comment on the one already open                                                                     |
+| `resolve-alert <kind> <run-url>`                                     | Close the open backup alert issue of a kind, commenting with a link to the successful run                                                                                                                 |
 
 Behaviors worth knowing:
 
@@ -56,6 +56,16 @@ Behaviors worth knowing:
 - `prune` throws and deletes nothing if the upload time the bucket reports
   for any stored backup cannot be parsed. If a deletion fails part-way, the error
   names the failing key and the keys already deleted.
+- `prune` keeps a backup when it is the newest, when it was uploaded within
+  `retentionDays` of now, or when it is the last backup (by upload time; a
+  tie goes to the lexically later key) of one of the `retentionWeeks` most
+  recent calendar weeks (starting Monday 00:00 UTC) or `retentionMonths`
+  most recent calendar months (starting on the 1st, 00:00 UTC), counting the
+  current week and month. A week or month with no backups is skipped, not
+  replaced by an older one. Setting a tier to 0 disables it. The weekly and
+  monthly tiers only ever keep backups the daily window would delete, never
+  delete more. On success it prints
+  `{ "retentionDays", "retentionWeeks", "retentionMonths", "deleted", "kept" }`.
 - `check-freshness` fails when the bucket holds no backups, when any stored
   backup's upload time cannot be parsed, or when the newest backup is older
   than `maxAgeHours` (exactly at the limit passes; an upload time in the
@@ -229,6 +239,8 @@ environment to fix (see
 | `database.url`                                             | `DATABASE_URL`                     | `create`          |
 | `localDatabase.url` (default: the docker-compose database) | `LOCAL_DATABASE_URL`               | `restore`         |
 | `retentionDays` (default 30)                               | `BACKUP_RETENTION_DAYS`            | `prune`           |
+| `retentionWeeks` (default 8; 0 disables)                   | `BACKUP_RETENTION_WEEKS`           | `prune`           |
+| `retentionMonths` (default 12; 0 disables)                 | `BACKUP_RETENTION_MONTHS`          | `prune`           |
 | `maxAgeHours` (default 36)                                 | `BACKUP_MAX_AGE_HOURS`             | `check-freshness` |
 
 `DATABASE_URL` is the repo-wide name for a Postgres connection string, so a
