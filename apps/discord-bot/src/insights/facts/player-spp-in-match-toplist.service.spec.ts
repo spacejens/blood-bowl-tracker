@@ -16,11 +16,13 @@ import {
   LeaderboardService,
   TOPLIST_FETCH_LIMIT,
 } from '../leaderboard.service';
+import { PlayerContextService } from '../player-context.service';
 import { TeamContextService } from '../team-context.service';
 import { MatchCategoryLabelService } from './match-category-label.service';
 import { PlayerSppInMatchToplistService } from './player-spp-in-match-toplist.service';
 
 type DecoratedRow = PlayerSppInMatchRow & {
+  positionSuffix: string;
   teamSuffix: string;
   opponentSuffix: string;
 };
@@ -31,6 +33,7 @@ interface MadeService {
   leaderboard: MockProxy<LeaderboardService>;
   categoryLabel: MockProxy<MatchCategoryLabelService>;
   teamContext: MockProxy<TeamContextService>;
+  playerContext: MockProxy<PlayerContextService>;
 }
 
 // NumberFormatterService is passed real: pure, dependency-free formatting,
@@ -40,6 +43,7 @@ async function makeService(): Promise<MadeService> {
   const leaderboard = mock<LeaderboardService>();
   const categoryLabel = mock<MatchCategoryLabelService>();
   const teamContext = mock<TeamContextService>();
+  const playerContext = mock<PlayerContextService>();
   const moduleRef = await Test.createTestingModule({
     providers: [
       PlayerSppInMatchToplistService,
@@ -48,6 +52,7 @@ async function makeService(): Promise<MadeService> {
       { provide: LeaderboardService, useValue: leaderboard },
       { provide: MatchCategoryLabelService, useValue: categoryLabel },
       { provide: TeamContextService, useValue: teamContext },
+      { provide: PlayerContextService, useValue: playerContext },
     ],
   }).compile();
   return {
@@ -56,6 +61,7 @@ async function makeService(): Promise<MadeService> {
     leaderboard,
     categoryLabel,
     teamContext,
+    playerContext,
   };
 }
 
@@ -98,6 +104,7 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     expect(
       options.entityLink?.entityId({
         ...griffRow,
+        positionSuffix: '',
         teamSuffix: '',
         opponentSuffix: '',
       }),
@@ -139,12 +146,15 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
   });
 
   it('decorates both the player team and the opposing team with race and coach', async () => {
-    const { service, playersQueries, leaderboard, teamContext } =
+    const { service, playersQueries, leaderboard, teamContext, playerContext } =
       await makeService();
     playersQueries.topPlayersBySppInMatch.mockResolvedValue([griffRow]);
     teamContext.attachSuffixes
       .mockResolvedValueOnce([{ ...griffRow, contextSuffix: ' (Human, Jens)' }])
       .mockResolvedValueOnce([{ ...griffRow, contextSuffix: ' (Orc, Bob)' }]);
+    playerContext.attachSuffixes.mockResolvedValueOnce([
+      { ...griffRow, contextSuffix: ' (Blitzer)' },
+    ]);
     let fetched: unknown;
     leaderboard.resolveToplist.mockImplementation(async (options) => {
       fetched = await options.fetchRows(TOPLIST_FETCH_LIMIT);
@@ -164,9 +174,22 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     expect(opponentTeamIdOf(griffRow)).toBe(11);
     expect(ownOptions).toEqual({ includeRace: true, includeCoach: true });
     expect(opponentOptions).toEqual({ includeRace: true, includeCoach: true });
+    expect(playerContext.attachSuffixes).toHaveBeenCalledTimes(1);
+    const [positionRows, playerIdOf, positionOptions] =
+      playerContext.attachSuffixes.mock.calls[0];
+    expect(positionRows).toEqual([griffRow]);
+    expect(playerIdOf(griffRow)).toBe(1);
+    expect(positionOptions).toEqual({
+      includePosition: true,
+      includeTeam: false,
+      includeRace: false,
+      includeEra: false,
+      includeCoach: false,
+    });
     expect(fetched).toEqual([
       {
         ...griffRow,
+        positionSuffix: ' (Blitzer)',
         teamSuffix: ' (Human, Jens)',
         opponentSuffix: ' (Orc, Bob)',
       },
@@ -183,12 +206,13 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     expect(
       capturedOptions(leaderboard).formatRow?.({
         ...griffRow,
+        positionSuffix: ' (Blitzer)',
         teamSuffix: ' (Human, Jens)',
         opponentSuffix: ' (Orc, Bob)',
         rank: 1,
       }),
     ).toBe(
-      '1. Griff Oberwald — 12 SPP — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) — 2020-03-01, Season Final, Season 1 (Era 3)',
+      '1. Griff Oberwald (Blitzer) — 12 SPP — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) — 2020-03-01, Season Final, Season 1 (Era 3)',
     );
     expect(categoryLabel.label).toHaveBeenCalledWith('season_final');
   });
@@ -204,12 +228,13 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
       capturedOptions(leaderboard).formatRow?.({
         ...griffRow,
         category: 'normal',
+        positionSuffix: ' (Blitzer)',
         teamSuffix: ' (Human, Jens)',
         opponentSuffix: ' (Orc, Bob)',
         rank: 2,
       }),
     ).toBe(
-      '2. Griff Oberwald — 12 SPP — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) — 2020-03-01, Normal, Season 1',
+      '2. Griff Oberwald (Blitzer) — 12 SPP — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) — 2020-03-01, Normal, Season 1',
     );
   });
 });

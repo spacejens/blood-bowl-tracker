@@ -12,12 +12,18 @@ import {
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { EntityLink } from '../leaderboard.service';
 import { LeaderboardService } from '../leaderboard.service';
+import type { PlayerContextOptions } from '../player-context.service';
+import { PlayerContextService } from '../player-context.service';
 import type { TeamContextOptions } from '../team-context.service';
 import { TeamContextService } from '../team-context.service';
 import { MatchCategoryLabelService } from './match-category-label.service';
 
-/** A single-match SPP row with both teams' race/coach suffixes attached. */
+/**
+ * A single-match SPP row with the player's position suffix and both teams'
+ * race/coach suffixes attached.
+ */
 type SppInMatchToplistRow = PlayerSppInMatchRow & {
+  positionSuffix: string;
   teamSuffix: string;
   opponentSuffix: string;
 };
@@ -42,11 +48,24 @@ export class PlayerSppInMatchToplistService {
     includeCoach: true,
   };
 
+  /**
+   * The row already names the player's team, so the player's own context is
+   * only the position.
+   */
+  private readonly playerContextOptions: PlayerContextOptions = {
+    includePosition: true,
+    includeTeam: false,
+    includeRace: false,
+    includeEra: false,
+    includeCoach: false,
+  };
+
   constructor(
     private readonly playersQueries: PlayersQueriesService,
     private readonly leaderboard: LeaderboardService,
     private readonly categoryLabel: MatchCategoryLabelService,
     private readonly teamContext: TeamContextService,
+    private readonly playerContext: PlayerContextService,
     private readonly numbers: NumberFormatterService,
   ) {}
 
@@ -65,14 +84,19 @@ export class PlayerSppInMatchToplistService {
   }
 
   /**
-   * TeamContextService attaches one `contextSuffix` per call, so the player's
-   * own team and the opponent are looked up separately and the two suffixes
-   * kept under their own names. attachSuffixes preserves row order.
+   * The context services attach one `contextSuffix` per call, so the player's
+   * position, own team and the opponent are looked up separately and the
+   * suffixes kept under their own names. attachSuffixes preserves row order.
    */
   private async decorate(
     rows: PlayerSppInMatchRow[],
   ): Promise<SppInMatchToplistRow[]> {
-    const [own, opponent] = await Promise.all([
+    const [position, own, opponent] = await Promise.all([
+      this.playerContext.attachSuffixes(
+        rows,
+        (row) => row.playerId,
+        this.playerContextOptions,
+      ),
       this.teamContext.attachSuffixes(
         rows,
         (row) => row.teamId,
@@ -86,6 +110,7 @@ export class PlayerSppInMatchToplistService {
     ]);
     return rows.map((row, index) => ({
       ...row,
+      positionSuffix: position[index].contextSuffix,
       teamSuffix: own[index].contextSuffix,
       opponentSuffix: opponent[index].contextSuffix,
     }));
@@ -104,7 +129,7 @@ export class PlayerSppInMatchToplistService {
         ? `${row.competitionName} (${row.eraName})`
         : row.competitionName;
     return (
-      `${row.rank}. ${row.name} — ${this.numbers.count(row.count)} SPP — ` +
+      `${row.rank}. ${row.name}${row.positionSuffix} — ${this.numbers.count(row.count)} SPP — ` +
       `${row.teamName}${row.teamSuffix} vs ${row.opponentTeamName}${row.opponentSuffix} — ` +
       `${row.date}, ${this.categoryLabel.label(row.category)}, ${competition}`
     );

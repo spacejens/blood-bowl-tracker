@@ -49,7 +49,7 @@ how a fact path is chosen and which scope options apply.
   gained in one single match. Sums the SPP of every event the player acted in
   within that match, so each entry is one player in one match, and a player
   with several outstanding matches appears several times. Each entry names
-  the team the player played for and the opposing team, each with its race
+  the player with their position in parentheses, the team the player played for and the opposing team, each with its race
   and coach, followed by the match date, the match category, and the
   competition with its era; the era is left out when the request is scoped to
   one era. Star players are not ranked, and a match in which the player gained
