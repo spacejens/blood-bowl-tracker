@@ -4,7 +4,11 @@ import { PlayersQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
 
-import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
+import {
+  COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+} from '../../deepdive/button-custom-ids';
 import {
   PLAYER_TOPLIST_NO_DATA_MESSAGE,
   PLAYER_TOPLIST_TIMEOUT_MESSAGE,
@@ -37,10 +41,30 @@ type SppInMatchToplistRow = PlayerSppInMatchRow & {
  */
 @Injectable()
 export class PlayerSppInMatchToplistService {
-  private readonly playerLink: EntityLink<{ playerId: number }> = {
+  private readonly playerLink: EntityLink<PlayerSppInMatchRow> = {
     customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-    entityId: (row: { playerId: number }) => row.playerId,
+    entityId: (row) => row.playerId,
+    label: (row) => row.name,
   };
+
+  /** Shown after the player buttons: own team, opposing team, competition. */
+  private readonly extraLinks: EntityLink<PlayerSppInMatchRow>[] = [
+    {
+      customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+      entityId: (row) => row.teamId,
+      label: (row) => row.teamName,
+    },
+    {
+      customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+      entityId: (row) => row.opponentTeamId,
+      label: (row) => row.opponentTeamName,
+    },
+    {
+      customIdPrefix: COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+      entityId: (row) => row.competitionId,
+      label: (row) => row.competitionName,
+    },
+  ];
 
   /** The list is not scoped to a race or coach, so both always add information. */
   private readonly teamContextOptions: TeamContextOptions = {
@@ -79,6 +103,7 @@ export class PlayerSppInMatchToplistService {
       timeoutMessage: PLAYER_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: PLAYER_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.playerLink,
+      extraEntityLinks: this.extraLinks,
       formatRow: (row) => this.formatRow(row, scope),
     });
   }

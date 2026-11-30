@@ -148,6 +148,7 @@ describe('SppInMatchService (real Postgres)', () => {
 
     const shared = {
       category: 'normal',
+      competitionId: league.competitionId,
       competitionName: 'Season One 1',
       eraName: 'Era One',
     };

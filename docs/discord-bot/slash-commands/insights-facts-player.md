@@ -63,3 +63,7 @@ how a fact path is chosen and which scope options apply.
 Each player listed by the `player.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that player's
 [`/deepdive`](deepdive.md) detail view.
+
+The `player.toplist.sppInMatch` fact also gets buttons for the teams and
+competitions it lists, after the player buttons: the player's team, the
+opposing team, then the competition of each entry.

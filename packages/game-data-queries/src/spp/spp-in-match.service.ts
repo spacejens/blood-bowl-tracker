@@ -24,7 +24,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 /**
  * The SPP one player gained in one match, with what a reader needs to place
- * that match: both teams, the date, the category, the competition and its era.
+ * that match: both teams, the date, the category, the competition (id and name) and its era.
  * `count` carries the SPP so the row already fits the leaderboard's ranking
  * shape.
  */
@@ -38,6 +38,7 @@ export interface PlayerSppInMatchRow {
   count: number;
   date: string;
   category: MatchCategory;
+  competitionId: number;
   competitionName: string;
   eraName: string;
 }
@@ -102,6 +103,7 @@ export class SppInMatchService {
         count: total,
         date: sql<string>`(${matches.playedAt} at time zone 'UTC')::date`,
         category: matches.category,
+        competitionId: competitions.id,
         competitionName: competitions.name,
         eraName: eras.name,
       })

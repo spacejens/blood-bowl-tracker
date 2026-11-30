@@ -10,6 +10,7 @@ import {
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
   POSITION_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
 import { entityComponentsMock } from '../entity-components-mock.test-helpers';
@@ -415,6 +416,89 @@ describe('formatLeaderboardEmbed', () => {
       ],
       components: cannedComponents,
     });
+  });
+
+  it('builds the entries link by link, entityLink first, when extraEntityLinks are given', async () => {
+    const components = entityComponentsMock();
+    components.buildEntityComponents.mockReturnValue({
+      components: [],
+      overflowNote: null,
+    });
+    const localService = await makeService(components);
+    localService.formatLeaderboardEmbed({
+      title: 'Coaches and teams',
+      rankedRows: [
+        { coachId: 7, teamId: 70, name: 'Roze', count: 9, rank: 1 },
+        { coachId: 8, teamId: 80, name: 'Grash', count: 4, rank: 2 },
+      ],
+      noDataMessage: 'no data',
+      entityLink: {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: (row) => row.coachId,
+      },
+      extraEntityLinks: [
+        {
+          customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+          entityId: (row) => row.teamId,
+          label: (row) => `Team of ${row.name}`,
+        },
+      ],
+    });
+    expect(components.buildEntityComponents).toHaveBeenCalledTimes(1);
+    expect(components.buildEntityComponents).toHaveBeenCalledWith([
+      {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '7',
+        label: 'Roze',
+      },
+      {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '8',
+        label: 'Grash',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '70',
+        label: 'Team of Roze',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '80',
+        label: 'Team of Grash',
+      },
+    ]);
+  });
+
+  it('threads extraEntityLinks through resolveToplist to EntityComponentsService', async () => {
+    const rows = [{ coachId: 1, teamId: 10, name: 'a', count: 9 }];
+    await leaderboardService.resolveToplist({
+      title: 'Coaches by matches',
+      fetchRows: () => Promise.resolve(rows),
+      timeoutMessage: 'timeout placeholder',
+      noDataMessage: 'no-data placeholder',
+      entityLink: {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: (row) => row.coachId,
+      },
+      extraEntityLinks: [
+        {
+          customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+          entityId: (row) => row.teamId,
+        },
+      ],
+    });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '1',
+        label: 'a',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '10',
+        label: 'a',
+      },
+    ]);
   });
 
   it('uses entityLink.label to build the component label when supplied, overriding row.name', async () => {

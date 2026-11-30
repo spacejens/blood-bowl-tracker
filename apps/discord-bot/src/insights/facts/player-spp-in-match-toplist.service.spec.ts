@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
+import {
+  COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+} from '../../deepdive/button-custom-ids';
 import {
   PLAYER_TOPLIST_NO_DATA_MESSAGE,
   PLAYER_TOPLIST_TIMEOUT_MESSAGE,
@@ -75,6 +79,7 @@ const griffRow: PlayerSppInMatchRow = {
   count: 12,
   date: '2020-03-01',
   category: 'season_final',
+  competitionId: 30,
   competitionName: 'Season 1',
   eraName: 'Era 3',
 };
@@ -87,7 +92,7 @@ function capturedOptions(
 }
 
 describe('PlayerSppInMatchToplistService.resolve', () => {
-  it('wires the title, messages and per-row player deepdive button, and returns the leaderboard reply', async () => {
+  it('wires the title, messages and deepdive buttons for the player, both teams and the competition, and returns the leaderboard reply', async () => {
     const { service, leaderboard } = await makeService();
     const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
@@ -98,17 +103,41 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     expect(options.title).toBe('Players by SPP gained in a single match');
     expect(options.timeoutMessage).toBe(PLAYER_TOPLIST_TIMEOUT_MESSAGE);
     expect(options.noDataMessage).toBe(PLAYER_TOPLIST_NO_DATA_MESSAGE);
-    expect(options.entityLink?.customIdPrefix).toBe(
-      PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-    );
+    const links = [options.entityLink, ...(options.extraEntityLinks ?? [])];
+    const row = {
+      ...griffRow,
+      positionSuffix: '',
+      teamSuffix: '',
+      opponentSuffix: '',
+    };
     expect(
-      options.entityLink?.entityId({
-        ...griffRow,
-        positionSuffix: '',
-        teamSuffix: '',
-        opponentSuffix: '',
-      }),
-    ).toBe(1);
+      links.map((link) => ({
+        customIdPrefix: link?.customIdPrefix,
+        entityId: link?.entityId(row),
+        label: link?.label?.(row),
+      })),
+    ).toEqual([
+      {
+        customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: 1,
+        label: 'Griff Oberwald',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: 10,
+        label: 'Reikland Reavers',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: 11,
+        label: 'Gouged Eye',
+      },
+      {
+        customIdPrefix: COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: 30,
+        label: 'Season 1',
+      },
+    ]);
   });
 
   it('fetches with the scope and the fetch window the leaderboard asks for', async () => {

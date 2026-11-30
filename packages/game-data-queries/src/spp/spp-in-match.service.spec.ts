@@ -39,6 +39,7 @@ const griffRow = {
   count: 12,
   date: '2020-03-01',
   category: 'normal',
+  competitionId: 30,
   competitionName: 'Season 1',
   eraName: 'Era 3',
 };
