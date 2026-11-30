@@ -24,9 +24,9 @@ import { Inject, Injectable } from '@nestjs/common';
 
 /**
  * The SPP one player gained in one match, with what a reader needs to place
- * that match: both teams, the date, the category, the competition (id and name) and its era.
- * `count` carries the SPP so the row already fits the leaderboard's ranking
- * shape.
+ * that match: both teams, the date, the category, the competition (id and
+ * name) and its era. `count` carries the SPP so the row already fits the
+ * leaderboard's ranking shape.
  */
 export interface PlayerSppInMatchRow {
   playerId: number;
