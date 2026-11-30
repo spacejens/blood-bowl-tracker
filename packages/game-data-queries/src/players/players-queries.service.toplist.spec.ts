@@ -33,12 +33,14 @@ import { mock } from 'vitest-mock-extended';
 import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
+import { SppInMatchService } from '../spp/spp-in-match.service';
 import { PlayersQueriesService } from './players-queries.service';
 
 describe('PlayersQueriesService toplist queries', () => {
   let service: PlayersQueriesService;
   let likePattern: MockProxy<LikePatternService>;
   let sppTotals: MockProxy<SppTotalsService>;
+  let sppInMatch: MockProxy<SppInMatchService>;
   let matchEventCounts: MockProxy<MatchEventCountsService>;
   let trophyAwardCounts: MockProxy<TrophyAwardCountsService>;
 
@@ -51,6 +53,7 @@ describe('PlayersQueriesService toplist queries', () => {
       providers: [
         PlayersQueriesService,
         { provide: LikePatternService, useValue: likePattern },
+        { provide: SppInMatchService, useValue: sppInMatch },
         { provide: SppTotalsService, useValue: sppTotals },
         { provide: MatchEventCountsService, useValue: matchEventCounts },
         { provide: TrophyAwardCountsService, useValue: trophyAwardCounts },
@@ -64,6 +67,7 @@ describe('PlayersQueriesService toplist queries', () => {
   beforeEach(() => {
     likePattern = mock<LikePatternService>();
     sppTotals = mock<SppTotalsService>();
+    sppInMatch = mock<SppInMatchService>();
     matchEventCounts = mock<MatchEventCountsService>();
     trophyAwardCounts = mock<TrophyAwardCountsService>();
   });
@@ -263,6 +267,35 @@ describe('PlayersQueriesService toplist queries', () => {
     ).resolves.toEqual(rows);
     expect(sppTotals.topPlayersBySppSum).toHaveBeenCalledWith(
       { category: 'season_final' },
+      21,
+    );
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
+  it('topPlayersBySppInMatch delegates to SppInMatchService with the scope and limit', async () => {
+    const rows = [
+      {
+        playerId: 1,
+        name: 'Griff Oberwald',
+        teamId: 10,
+        teamName: 'Reikland Reavers',
+        opponentTeamId: 11,
+        opponentTeamName: 'Gouged Eye',
+        count: 12,
+        date: '2020-03-01',
+        category: 'normal' as const,
+        competitionName: 'Season 1',
+        eraName: 'Era 3',
+      },
+    ];
+    const { db } = await build([]);
+    sppInMatch.topPlayersBySppInMatch.mockResolvedValue(rows);
+
+    await expect(
+      service.topPlayersBySppInMatch({ eraId: 20 }, 21),
+    ).resolves.toEqual(rows);
+    expect(sppInMatch.topPlayersBySppInMatch).toHaveBeenCalledWith(
+      { eraId: 20 },
       21,
     );
     expect(db.select).not.toHaveBeenCalled();
