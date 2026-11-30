@@ -29,6 +29,12 @@ export const DEFAULT_BACKUP_CONFIG_PATH = join(
 
 const DEFAULT_RETENTION_DAYS = 30;
 
+/** Calendar weeks whose last backup `prune` keeps beyond the daily window. */
+const DEFAULT_RETENTION_WEEKS = 8;
+
+/** Calendar months whose last backup `prune` keeps beyond the daily window. */
+const DEFAULT_RETENTION_MONTHS = 12;
+
 /** The daily backup's interval plus one missed or delayed run of slack. */
 const DEFAULT_MAX_AGE_HOURS = 36;
 
@@ -49,11 +55,13 @@ interface StringSetting {
   readonly envVar: string;
 }
 
-/** One optional top-level positive-integer setting, its env var and default. */
-interface PositiveIntegerSetting {
+/** One optional top-level integer setting: its env var, default and floor. */
+interface IntegerSetting {
   readonly key: string;
   readonly envVar: string;
   readonly defaultValue: number;
+  /** 1 for a positive integer, 0 for a non-negative one. */
+  readonly minimum: 0 | 1;
 }
 
 /**
@@ -62,7 +70,6 @@ interface PositiveIntegerSetting {
  */
 const groupSchema = z.looseObject({}).catch({});
 const nonEmptyStringSchema = z.string().min(1);
-const positiveIntegerSchema = z.number().int().min(1);
 
 /**
  * backup-cli's settings. Each comes from a non-empty environment variable
@@ -150,34 +157,64 @@ export class BackupConfigService extends createConfigLoaderServiceBase({
 
   /** How many days `prune` keeps backups for. */
   getRetentionDays(): number {
-    return this.optionalPositiveInteger({
+    return this.optionalInteger({
       key: 'retentionDays',
       envVar: 'BACKUP_RETENTION_DAYS',
       defaultValue: DEFAULT_RETENTION_DAYS,
+      minimum: 1,
+    });
+  }
+
+  /**
+   * How many recent calendar weeks `prune` keeps each week's last backup
+   * for, beyond the daily window. 0 disables the tier.
+   */
+  getRetentionWeeks(): number {
+    return this.optionalInteger({
+      key: 'retentionWeeks',
+      envVar: 'BACKUP_RETENTION_WEEKS',
+      defaultValue: DEFAULT_RETENTION_WEEKS,
+      minimum: 0,
+    });
+  }
+
+  /**
+   * How many recent calendar months `prune` keeps each month's last backup
+   * for, beyond the daily window. 0 disables the tier.
+   */
+  getRetentionMonths(): number {
+    return this.optionalInteger({
+      key: 'retentionMonths',
+      envVar: 'BACKUP_RETENTION_MONTHS',
+      defaultValue: DEFAULT_RETENTION_MONTHS,
+      minimum: 0,
     });
   }
 
   /** How old, in hours, the newest backup may be before `check-freshness` fails. */
   getMaxAgeHours(): number {
-    return this.optionalPositiveInteger({
+    return this.optionalInteger({
       key: 'maxAgeHours',
       envVar: 'BACKUP_MAX_AGE_HOURS',
       defaultValue: DEFAULT_MAX_AGE_HOURS,
+      minimum: 1,
     });
   }
 
-  private optionalPositiveInteger(setting: PositiveIntegerSetting): number {
+  private optionalInteger(setting: IntegerSetting): number {
     const fromEnv = this.envValue(setting.envVar);
     const raw =
       fromEnv === undefined ? this.get<unknown>(setting.key) : Number(fromEnv);
     if (raw === undefined) {
       return setting.defaultValue;
     }
-    const parsed = positiveIntegerSchema.safeParse(raw);
+    const parsed = z.number().int().min(setting.minimum).safeParse(raw);
     if (!parsed.success) {
+      const kind =
+        setting.minimum === 1 ? 'a positive integer' : 'a non-negative integer';
       throw new Error(
         `${setting.key} in ${CONFIG_FILE_NAME} (or ${setting.envVar}) ` +
-          'must be a positive integer.',
+          `must be ${kind}.`,
       );
     }
     return parsed.data;
