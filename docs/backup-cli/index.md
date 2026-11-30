@@ -243,6 +243,10 @@ environment to fix (see
 | `retentionMonths` (default 12; 0 disables)                 | `BACKUP_RETENTION_MONTHS`          | `prune`           |
 | `maxAgeHours` (default 36)                                 | `BACKUP_MAX_AGE_HOURS`             | `check-freshness` |
 
+`retentionDays` and `maxAgeHours` must be positive integers.
+`retentionWeeks` and `retentionMonths` must be non-negative integers, where 0
+turns that tier off.
+
 `DATABASE_URL` is the repo-wide name for a Postgres connection string, so a
 `DATABASE_URL` already exported in your shell is what `create` dumps. The
 restore target is a separate setting, `LOCAL_DATABASE_URL`, so `restore`

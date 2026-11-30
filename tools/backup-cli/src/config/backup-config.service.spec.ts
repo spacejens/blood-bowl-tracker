@@ -368,6 +368,31 @@ describe('BackupConfigService', () => {
     },
   );
 
+  it('accepts 0 in the file to disable a tier', async () => {
+    const service = await makeService({
+      file: '{ retentionWeeks: 0, retentionMonths: 0 }',
+    });
+
+    expect(service.getRetentionWeeks()).toBe(0);
+    expect(service.getRetentionMonths()).toBe(0);
+  });
+
+  it('rejects a negative weekly tier in the file', async () => {
+    const service = await makeService({ file: '{ retentionWeeks: -1 }' });
+
+    expect(() => service.getRetentionWeeks()).toThrow(
+      /retentionWeeks .* must be a non-negative integer/,
+    );
+  });
+
+  it('rejects a negative monthly tier in the file', async () => {
+    const service = await makeService({ file: '{ retentionMonths: -1 }' });
+
+    expect(() => service.getRetentionMonths()).toThrow(
+      /retentionMonths .* must be a non-negative integer/,
+    );
+  });
+
   it('rejects a monthly tier in the file that is not a number', async () => {
     const service = await makeService({ file: "{ retentionMonths: '12' }" });
 
