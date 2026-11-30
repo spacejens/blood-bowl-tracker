@@ -207,7 +207,7 @@ When a change makes a skill under `.claude/skills/` stale or wrong (a number, a 
 
 - **Who edits:** the controller session itself. A dispatched subagent refuses to edit skill files on authorization relayed from another agent, so subagents only read skills, for example as reviewers.
 - **No prompt needed:** a correction to what a skill says is an ordinary fix, made without asking, because the PR is reviewed anyway.
-- **Ask the developer directly:** with `AskUserQuestion`, never as a PR comment, when the edit changes what the workflow does (adds, removes or loosens a gate, a pause or an autonomy rule), or when the harness refuses the edit.
+- **Ask the developer directly:** with `AskUserQuestion`, never as a PR comment, when the edit changes what the workflow does (adds, removes or loosens a gate, a pause or an autonomy rule), when there is more than one reasonable way to correct it, or when the harness refuses the edit.
 
 ## Issue labels
 
