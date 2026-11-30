@@ -204,7 +204,9 @@ export class BackupConfigService extends createConfigLoaderServiceBase({
   private optionalInteger(setting: IntegerSetting): number {
     const fromEnv = this.envValue(setting.envVar);
     const raw =
-      fromEnv === undefined ? this.get<unknown>(setting.key) : Number(fromEnv);
+      fromEnv === undefined
+        ? this.get<unknown>(setting.key)
+        : this.numberFromEnv(fromEnv);
     if (raw === undefined) {
       return setting.defaultValue;
     }
@@ -218,6 +220,14 @@ export class BackupConfigService extends createConfigLoaderServiceBase({
       );
     }
     return parsed.data;
+  }
+
+  /**
+   * `Number('  ')` is 0, which would silently turn a whitespace-only override
+   * into a valid zero, so a blank value is NaN and fails validation instead.
+   */
+  private numberFromEnv(value: string): number {
+    return value.trim() === '' ? Number.NaN : Number(value);
   }
 
   private requiredString(setting: StringSetting): string {

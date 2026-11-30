@@ -342,8 +342,8 @@ describe('BackupConfigService', () => {
     expect(service.getRetentionMonths()).toBe(0);
   });
 
-  it.each([['-1'], ['abc'], ['1.5']])(
-    'rejects a weekly tier that is not a non-negative integer: %s',
+  it.each([['-1'], ['abc'], ['1.5'], [' '], ['\t']])(
+    'rejects a weekly tier that is not a non-negative integer: %j',
     async (value) => {
       const service = await makeService({
         env: { BACKUP_RETENTION_WEEKS: value },
@@ -355,8 +355,8 @@ describe('BackupConfigService', () => {
     },
   );
 
-  it.each([['-1'], ['abc'], ['1.5']])(
-    'rejects a monthly tier that is not a non-negative integer: %s',
+  it.each([['-1'], ['abc'], ['1.5'], [' '], ['\t']])(
+    'rejects a monthly tier that is not a non-negative integer: %j',
     async (value) => {
       const service = await makeService({
         env: { BACKUP_RETENTION_MONTHS: value },
