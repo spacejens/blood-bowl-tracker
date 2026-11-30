@@ -550,10 +550,10 @@ importers:
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       drizzle-orm:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(postgres@4.1.1)(zod@4.6.7)
+        version: 1.0.0-rc.6(postgres@4.2.0)(zod@4.6.7)
       postgres:
         specifier: ^4.0.0
-        version: 4.1.1
+        version: 4.2.0
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -572,7 +572,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       drizzle-kit:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(zod@4.6.7))
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.2.0)(zod@4.6.7))
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -5257,8 +5257,8 @@ packages:
     resolution: {integrity: sha512-RVHEU9/Pp1Fnjr/MpAJsZoADukCKhfIi15OunEYiGktIkYLkPVvC1sioWolGDS7XByMTx9m/IGbro0Js13zhnQ==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postgres@4.1.1:
-    resolution: {integrity: sha512-1kJDojqNZC+iTHHXh6eif0J98LUtyLAePe/qkW1GK35eh2JixlsAiIKq3FGI+xqI+SUGTNodzf7TScVeIIyUug==}
+  postgres@4.2.0:
+    resolution: {integrity: sha512-9/HKJPaDuY7bhg97y8aYcTaF9hNAXGu85Fo/TNGnPkVoTGZWLsJNcLmhjv291K4mxC4glRdsfsbV42986JbntQ==}
     engines: {node: '>=18'}
 
   precinct@12.3.2:
@@ -7962,13 +7962,13 @@ snapshots:
 
   dotenv@18.0.3: {}
 
-  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(zod@4.6.7)):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.2.0)(zod@4.6.7)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(postgres@4.1.1)(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.6(postgres@4.2.0)(zod@4.6.7)
 
-  drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(zod@4.6.7):
+  drizzle-orm@1.0.0-rc.6(postgres@4.2.0)(zod@4.6.7):
     optionalDependencies:
-      postgres: 4.1.1
+      postgres: 4.2.0
       zod: 4.6.7
 
   dunder-proto@1.0.1:
@@ -9172,7 +9172,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  postgres@4.1.1: {}
+  postgres@4.2.0: {}
 
   precinct@12.3.2(supports-color@7.2.0):
     dependencies:
