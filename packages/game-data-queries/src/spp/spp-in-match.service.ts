@@ -1,4 +1,4 @@
-import type { Db } from '@blood-bowl-tracker/db';
+import type { Db, PgSelect } from '@blood-bowl-tracker/db';
 import {
   alias,
   and,
@@ -23,14 +23,12 @@ import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
 /**
- * The SPP one player gained in one match, with what a reader needs to place
- * that match: both teams, the date, the category, the competition (id and
- * name) and the competition's era. `count` carries the SPP so the row already fits the
- * leaderboard's ranking shape.
+ * The SPP one team's players gained together in one match, with what a reader
+ * needs to place that match: both teams, the date, the category, the
+ * competition (id and name) and the competition's era. `count` carries the
+ * SPP so the row already fits the leaderboard's ranking shape.
  */
-export interface PlayerSppInMatchRow {
-  playerId: number;
-  name: string;
+export interface TeamSppInMatchRow {
   teamId: number;
   teamName: string;
   opponentTeamId: number;
@@ -41,6 +39,16 @@ export interface PlayerSppInMatchRow {
   competitionId: number;
   competitionName: string;
   eraName: string;
+}
+
+/**
+ * The SPP one player gained in one match: the same match columns as
+ * `TeamSppInMatchRow` (with `teamId`/`teamName` the player's team), plus the
+ * player who gained it.
+ */
+export interface PlayerSppInMatchRow extends TeamSppInMatchRow {
+  playerId: number;
+  name: string;
 }
 
 /*
@@ -64,9 +72,43 @@ const competitionEras = alias(eras, 'competition_eras');
  * career (compare `SppTotalsService` in `game-data`). Only events where the
  * player is the ACTING participant count, and there is no action-type
  * restriction: SPP-earning events are not one fixed type set.
+ *
+ * Both rankings (per player, per team) share the same rules:
+ *
+ * - Groups whose sum is 0 are dropped (`HAVING ... <> 0`, the same rule as
+ *   `SppTotalsService.topPlayersBySppSum`). Star players are excluded, as in
+ *   every other cross-player ranking: they dominate SPP by nature.
+ * - The opposing side is the match's other `match_teams` row. A match always
+ *   has exactly two sides, so each group yields one row; a match recorded
+ *   with only one side has no opponent and is left out.
+ * - Scoping by league, era, competition or match category goes through the
+ *   acting side's team era, while the row's `eraName` is the competition's
+ *   era.
+ * - Grouped by primary keys only; Postgres treats every other selected column
+ *   of those tables as functionally dependent on its key. Ordered by SPP
+ *   alone: equal totals come back in whatever order the database produces,
+ *   and the caller groups them into one rank. `limit` is the caller's fetch
+ *   window (see the bot's `TOPLIST_FETCH_LIMIT`), large enough to see a full
+ *   tie group at the cutoff.
  */
 @Injectable()
 export class SppInMatchService {
+  private readonly total = sql<number>`coalesce(sum(${matchEvents.sppValue}), 0)::int`;
+
+  /** The match-level columns every row carries, whoever gained the SPP. */
+  private readonly matchColumns = {
+    teamId: teams.id,
+    teamName: teams.name,
+    opponentTeamId: opponentTeams.id,
+    opponentTeamName: opponentTeams.name,
+    count: this.total,
+    date: sql<string>`(${matches.playedAt} at time zone 'UTC')::date`,
+    category: matches.category,
+    competitionId: competitions.id,
+    competitionName: competitions.name,
+    eraName: competitionEras.name,
+  };
+
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly matchScopeFilter: MatchScopeFilterService,
@@ -74,49 +116,68 @@ export class SppInMatchService {
 
   /**
    * Player-match pairs ranked by the SPP the player gained in that match,
-   * most first; a player appears once per match. Scoped by league, era,
-   * competition or match category through the acting side's team era.
-   *
-   * Pairs whose sum is 0 are dropped (`HAVING ... <> 0`, the same rule as
-   * `SppTotalsService.topPlayersBySppSum`). Star players are excluded, as in
-   * every other cross-player ranking: they dominate SPP by nature.
-   *
-   * The opposing side is the match's other `match_teams` row. A match always
-   * has exactly two sides, so each pair yields one row; a match recorded
-   * with only one side has no opponent and is left out.
-   *
-   * Scoping by era uses the acting side's team era, while the row's `eraName`
-   * is the competition's era.
-   *
-   * Grouped by the primary keys of player, match, both teams, competition
-   * and the competition's era; Postgres treats every other selected column of those tables as
-   * functionally dependent on its key. Ordered by SPP alone: equal totals
-   * come back in whatever order the database produces, and the caller groups
-   * them into one rank. `limit` is the caller's fetch window (see the bot's
-   * `TOPLIST_FETCH_LIMIT`), large enough to see a full tie group at the
-   * cutoff.
+   * most first; a player appears once per match.
    */
   topPlayersBySppInMatch(
     scope: FactScope,
     limit: number,
   ): Promise<PlayerSppInMatchRow[]> {
-    const total = sql<number>`coalesce(sum(${matchEvents.sppValue}), 0)::int`;
-    return this.db
-      .select({
-        playerId: players.id,
-        name: players.name,
-        teamId: teams.id,
-        teamName: teams.name,
-        opponentTeamId: opponentTeams.id,
-        opponentTeamName: opponentTeams.name,
-        count: total,
-        date: sql<string>`(${matches.playedAt} at time zone 'UTC')::date`,
-        category: matches.category,
-        competitionId: competitions.id,
-        competitionName: competitions.name,
-        eraName: competitionEras.name,
-      })
-      .from(matchEvents)
+    return this.withMatchSides(
+      this.db
+        .select({
+          playerId: players.id,
+          name: players.name,
+          ...this.matchColumns,
+        })
+        .from(matchEvents)
+        .$dynamic(),
+    )
+      .where(this.nonStarEventsInScope(scope))
+      .groupBy(
+        players.id,
+        matches.id,
+        teams.id,
+        opponentTeams.id,
+        competitions.id,
+        competitionEras.id,
+      )
+      .having(ne(this.total, 0))
+      .orderBy(desc(this.total))
+      .limit(limit);
+  }
+
+  /**
+   * Team-match pairs ranked by the SPP all of the team's non-star players
+   * gained together in that match, most first; a team appears once per
+   * match.
+   */
+  topTeamsBySppInMatch(
+    scope: FactScope,
+    limit: number,
+  ): Promise<TeamSppInMatchRow[]> {
+    return this.withMatchSides(
+      this.db.select(this.matchColumns).from(matchEvents).$dynamic(),
+    )
+      .where(this.nonStarEventsInScope(scope))
+      .groupBy(
+        teams.id,
+        matches.id,
+        opponentTeams.id,
+        competitions.id,
+        competitionEras.id,
+      )
+      .having(ne(this.total, 0))
+      .orderBy(desc(this.total))
+      .limit(limit);
+  }
+
+  /**
+   * Joins each acting event to its player and position, the acting side
+   * with its match, competition, competition era, team era, era and team,
+   * then the opposing side with its team.
+   */
+  private withMatchSides<T extends PgSelect>(query: T) {
+    return query
       .innerJoin(players, eq(players.id, matchEvents.actingPlayerId))
       .innerJoin(positions, eq(positions.id, players.positionId))
       .innerJoin(matchTeams, eq(matchTeams.id, matchEvents.actingMatchTeamId))
@@ -137,23 +198,14 @@ export class SppInMatchService {
         opponentTeamEras,
         eq(opponentTeamEras.id, opponentMatchTeams.teamEraId),
       )
-      .innerJoin(opponentTeams, eq(opponentTeams.id, opponentTeamEras.teamId))
-      .where(
-        and(
-          this.matchScopeFilter.build(scope),
-          eq(positions.isStarPlayer, false),
-        ),
-      )
-      .groupBy(
-        players.id,
-        matches.id,
-        teams.id,
-        opponentTeams.id,
-        competitions.id,
-        competitionEras.id,
-      )
-      .having(ne(total, 0))
-      .orderBy(desc(total))
-      .limit(limit);
+      .innerJoin(opponentTeams, eq(opponentTeams.id, opponentTeamEras.teamId));
+  }
+
+  /** The scope filter on the acting side, plus the star-player exclusion. */
+  private nonStarEventsInScope(scope: FactScope) {
+    return and(
+      this.matchScopeFilter.build(scope),
+      eq(positions.isStarPlayer, false),
+    );
   }
 }
