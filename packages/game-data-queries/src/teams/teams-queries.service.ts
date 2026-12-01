@@ -13,21 +13,26 @@ import {
   teamEras,
   teams,
 } from '@blood-bowl-tracker/db';
+import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
+import type { TeamSppInMatchRow } from '../spp/spp-in-match.service';
+import { SppInMatchService } from '../spp/spp-in-match.service';
 
 /**
  * Read-only team lookups and scoped counts for the Discord bot. Team
  * ingestion is `TeamsService` in packages/game-data; team toplists are
- * `TeamsStatisticsService` and `TeamAverageStatisticsService`.
+ * `TeamsStatisticsService` and `TeamAverageStatisticsService`, plus the
+ * single-match SPP ranking delegated to `SppInMatchService`.
  */
 @Injectable()
 export class TeamsQueriesService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly likePattern: LikePatternService,
+    private readonly sppInMatch: SppInMatchService,
   ) {}
 
   searchByNamePrefix(
@@ -103,6 +108,19 @@ export class TeamsQueriesService {
       return undefined;
     }
     return { start: row.start, end: row.end };
+  }
+
+  /**
+   * Team-match pairs ranked by the SPP the team's non-star players gained
+   * together in that single match, most first — see
+   * SppInMatchService.topTeamsBySppInMatch. A team appears once per match,
+   * so possibly several times.
+   */
+  topTeamsBySppInMatch(
+    scope: FactScope,
+    limit: number,
+  ): Promise<TeamSppInMatchRow[]> {
+    return this.sppInMatch.topTeamsBySppInMatch(scope, limit);
   }
 
   countAll(): Promise<number> {
