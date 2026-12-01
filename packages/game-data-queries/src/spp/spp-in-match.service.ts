@@ -66,6 +66,23 @@ const opponentTeams = alias(teams, 'opponent_teams');
  */
 const competitionEras = alias(eras, 'competition_eras');
 
+/** Per-group SPP: the sum of the acting events' `spp_value`. */
+const total = sql<number>`coalesce(sum(${matchEvents.sppValue}), 0)::int`;
+
+/** The match-level columns every row carries, whoever gained the SPP. */
+const matchColumns = {
+  teamId: teams.id,
+  teamName: teams.name,
+  opponentTeamId: opponentTeams.id,
+  opponentTeamName: opponentTeams.name,
+  count: total,
+  date: sql<string>`(${matches.playedAt} at time zone 'UTC')::date`,
+  category: matches.category,
+  competitionId: competitions.id,
+  competitionName: competitions.name,
+  eraName: competitionEras.name,
+};
+
 /**
  * Star Player Points gained within a single match: the per-event
  * `match_events.spp_value` awards summed per match rather than over a whole
@@ -93,22 +110,6 @@ const competitionEras = alias(eras, 'competition_eras');
  */
 @Injectable()
 export class SppInMatchService {
-  private readonly total = sql<number>`coalesce(sum(${matchEvents.sppValue}), 0)::int`;
-
-  /** The match-level columns every row carries, whoever gained the SPP. */
-  private readonly matchColumns = {
-    teamId: teams.id,
-    teamName: teams.name,
-    opponentTeamId: opponentTeams.id,
-    opponentTeamName: opponentTeams.name,
-    count: this.total,
-    date: sql<string>`(${matches.playedAt} at time zone 'UTC')::date`,
-    category: matches.category,
-    competitionId: competitions.id,
-    competitionName: competitions.name,
-    eraName: competitionEras.name,
-  };
-
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly matchScopeFilter: MatchScopeFilterService,
@@ -122,12 +123,12 @@ export class SppInMatchService {
     scope: FactScope,
     limit: number,
   ): Promise<PlayerSppInMatchRow[]> {
-    return this.withMatchSides(
+    return this.joinMatchSides(
       this.db
         .select({
           playerId: players.id,
           name: players.name,
-          ...this.matchColumns,
+          ...matchColumns,
         })
         .from(matchEvents)
         .$dynamic(),
@@ -141,8 +142,8 @@ export class SppInMatchService {
         competitions.id,
         competitionEras.id,
       )
-      .having(ne(this.total, 0))
-      .orderBy(desc(this.total))
+      .having(ne(total, 0))
+      .orderBy(desc(total))
       .limit(limit);
   }
 
@@ -155,8 +156,8 @@ export class SppInMatchService {
     scope: FactScope,
     limit: number,
   ): Promise<TeamSppInMatchRow[]> {
-    return this.withMatchSides(
-      this.db.select(this.matchColumns).from(matchEvents).$dynamic(),
+    return this.joinMatchSides(
+      this.db.select(matchColumns).from(matchEvents).$dynamic(),
     )
       .where(this.nonStarEventsInScope(scope))
       .groupBy(
@@ -166,8 +167,8 @@ export class SppInMatchService {
         competitions.id,
         competitionEras.id,
       )
-      .having(ne(this.total, 0))
-      .orderBy(desc(this.total))
+      .having(ne(total, 0))
+      .orderBy(desc(total))
       .limit(limit);
   }
 
@@ -176,7 +177,7 @@ export class SppInMatchService {
    * with its match, competition, competition era, team era, era and team,
    * then the opposing side with its team.
    */
-  private withMatchSides<T extends PgSelect>(query: T) {
+  private joinMatchSides<T extends PgSelect>(query: T) {
     return query
       .innerJoin(players, eq(players.id, matchEvents.actingPlayerId))
       .innerJoin(positions, eq(positions.id, players.positionId))
