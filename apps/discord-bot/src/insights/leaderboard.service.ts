@@ -57,6 +57,18 @@ export interface EntityLink<T> {
   label?: (row: T) => string;
 }
 
+/**
+ * A drill-down link that turns one row into several buttons (for example every
+ * opponent of a match). The row's buttons come out in `entities` order.
+ */
+export interface EntityLinkList<T> {
+  customIdPrefix: ButtonCustomIdPrefix;
+  entities: (row: T) => { entityId: number | string; label: string }[];
+}
+
+/** A link after `entityLink`: one button per row, or several per row. */
+export type ExtraEntityLink<T> = EntityLink<T> | EntityLinkList<T>;
+
 export interface RankedRows<T> {
   rows: (T & { rank: number })[];
   truncatedCount: number;
@@ -75,7 +87,7 @@ export interface FormatLeaderboardEmbedOptions<T> {
    * handed to EntityComponentsService in the same call. Ignored without
    * `entityLink`.
    */
-  extraEntityLinks?: EntityLink<T>[];
+  extraEntityLinks?: ExtraEntityLink<T>[];
   formatRow?: (row: T) => string;
 }
 
@@ -97,7 +109,7 @@ export interface ResolveToplistOptions<T> {
    * handed to EntityComponentsService in the same call. Ignored without
    * `entityLink`.
    */
-  extraEntityLinks?: EntityLink<T>[];
+  extraEntityLinks?: ExtraEntityLink<T>[];
   formatRow?: (row: T & { rank: number }) => string;
 }
 
@@ -171,6 +183,15 @@ export class LeaderboardService {
     const { components, overflowNote } =
       this.entityComponents.buildEntityComponents(
         [entityLink, ...extraEntityLinks].flatMap((link) => {
+          if ('entities' in link) {
+            return rankedRows.flatMap((row) =>
+              link.entities(row).map((entity) => ({
+                customIdPrefix: link.customIdPrefix,
+                entityId: String(entity.entityId),
+                label: entity.label,
+              })),
+            );
+          }
           const toLabel = link.label ?? ((row: T) => row.name);
           return rankedRows.map((row) => ({
             customIdPrefix: link.customIdPrefix,

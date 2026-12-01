@@ -208,8 +208,7 @@ describe('TeamsQueriesService', () => {
         {
           teamId: 10,
           teamName: 'Reikland Reavers',
-          opponentTeamId: 11,
-          opponentTeamName: 'Gouged Eye',
+          opponents: [{ teamId: 11, teamName: 'Gouged Eye' }],
           count: 15,
           date: '2020-03-01',
           category: 'normal' as const,

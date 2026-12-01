@@ -76,6 +76,7 @@ export { SkillsQueriesService } from './skills/skills-queries.service';
 export { SppInMatchModule } from './spp/spp-in-match.module';
 export type {
   PlayerSppInMatchRow,
+  SppInMatchOpponent,
   TeamSppInMatchRow,
 } from './spp/spp-in-match.service';
 export { SppInMatchService } from './spp/spp-in-match.service';

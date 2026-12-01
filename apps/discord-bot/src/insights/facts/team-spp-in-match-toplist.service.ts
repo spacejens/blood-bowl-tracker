@@ -1,5 +1,8 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
-import type { TeamSppInMatchRow } from '@blood-bowl-tracker/game-data-queries';
+import type {
+  SppInMatchOpponent,
+  TeamSppInMatchRow,
+} from '@blood-bowl-tracker/game-data-queries';
 import { TeamsQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
@@ -13,21 +16,22 @@ import {
   TEAM_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
-import type { EntityLink } from '../leaderboard.service';
+import type { EntityLink, ExtraEntityLink } from '../leaderboard.service';
 import { LeaderboardService } from '../leaderboard.service';
 import type { TeamContextOptions } from '../team-context.service';
 import { TeamContextService } from '../team-context.service';
 import { MatchCategoryLabelService } from './match-category-label.service';
+import { OpponentListFormatterService } from './opponent-list-formatter.service';
 
 /**
  * A single-match team SPP row named after its team (the leaderboard's
- * ranking shape needs a `name`), with both teams' race/coach suffixes
- * attached.
+ * ranking shape needs a `name`), with the team's and every opponent's
+ * race/coach suffix attached.
  */
-type TeamSppInMatchToplistRow = TeamSppInMatchRow & {
+type TeamSppInMatchToplistRow = Omit<TeamSppInMatchRow, 'opponents'> & {
   name: string;
   teamSuffix: string;
-  opponentSuffix: string;
+  opponents: (SppInMatchOpponent & { suffix: string })[];
 };
 
 /**
@@ -39,18 +43,21 @@ type TeamSppInMatchToplistRow = TeamSppInMatchRow & {
  */
 @Injectable()
 export class TeamSppInMatchToplistService {
-  private readonly teamLink: EntityLink<TeamSppInMatchRow> = {
+  private readonly teamLink: EntityLink<TeamSppInMatchToplistRow> = {
     customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
     entityId: (row) => row.teamId,
     label: (row) => row.teamName,
   };
 
-  /** Shown after the team buttons: opposing team, then competition. */
-  private readonly extraLinks: EntityLink<TeamSppInMatchRow>[] = [
+  /** Shown after the team buttons: the opposing teams, then competition. */
+  private readonly extraLinks: ExtraEntityLink<TeamSppInMatchToplistRow>[] = [
     {
       customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-      entityId: (row) => row.opponentTeamId,
-      label: (row) => row.opponentTeamName,
+      entities: (row) =>
+        row.opponents.map((opponent) => ({
+          entityId: opponent.teamId,
+          label: opponent.teamName,
+        })),
     },
     {
       customIdPrefix: COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
@@ -71,6 +78,7 @@ export class TeamSppInMatchToplistService {
     private readonly categoryLabel: MatchCategoryLabelService,
     private readonly teamContext: TeamContextService,
     private readonly numbers: NumberFormatterService,
+    private readonly opponentList: OpponentListFormatterService,
   ) {}
 
   resolve(scope: FactScope): Promise<string | InteractionReplyOptions> {
@@ -90,29 +98,34 @@ export class TeamSppInMatchToplistService {
 
   /**
    * TeamContextService attaches one `contextSuffix` per call, so the own
-   * team and the opponent are looked up separately and the suffixes kept
-   * under their own names. attachSuffixes preserves row order.
+   * teams and the opponents are looked up separately. The opponents of every
+   * row are flattened into one lookup and handed back to their rows in
+   * order. attachSuffixes preserves input order.
    */
   private async decorate(
     rows: TeamSppInMatchRow[],
   ): Promise<TeamSppInMatchToplistRow[]> {
-    const [own, opponent] = await Promise.all([
+    const [own, opponentSuffixes] = await Promise.all([
       this.teamContext.attachSuffixes(
         rows,
         (row) => row.teamId,
         this.teamContextOptions,
       ),
       this.teamContext.attachSuffixes(
-        rows,
-        (row) => row.opponentTeamId,
+        rows.flatMap((row) => row.opponents),
+        (opponent) => opponent.teamId,
         this.teamContextOptions,
       ),
     ]);
+    let next = 0;
     return rows.map((row, index) => ({
       ...row,
       name: row.teamName,
       teamSuffix: own[index].contextSuffix,
-      opponentSuffix: opponent[index].contextSuffix,
+      opponents: row.opponents.map((opponent) => ({
+        ...opponent,
+        suffix: opponentSuffixes[next++].contextSuffix,
+      })),
     }));
   }
 
@@ -130,7 +143,7 @@ export class TeamSppInMatchToplistService {
         : row.competitionName;
     return (
       `${row.rank}. ${row.teamName}${row.teamSuffix} — ${this.numbers.count(row.count)} SPP — ` +
-      `vs ${row.opponentTeamName}${row.opponentSuffix} — ` +
+      `vs ${this.opponentList.format(row.opponents)} — ` +
       `${row.date}, ${this.categoryLabel.label(row.category)}, ${competition}`
     );
   }

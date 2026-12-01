@@ -136,7 +136,8 @@ how a fact path is chosen and which scope options apply.
   their players gained together in one single match. Sums the SPP of every
   event the team's players acted in within that match, so each entry is one
   team in one match, and a team with several outstanding matches appears
-  several times. Each entry names the team and the opposing team, each with
+  several times. Each entry names the team and the opposing team (every opposing team when
+  the match had several, as in a merged final), each with
   its race and coach, followed by the match date, the match category, and
   the competition with its era; the era is left out when the request is
   scoped to one era. Star players' SPP is not counted, and a match in which
@@ -149,5 +150,5 @@ facts, buttons are deduplicated so a team that appears on multiple rows gets a
 single button.
 
 The `team.toplist.sppInMatch` fact also gets buttons for the opposing teams
-and competitions it lists, after the team buttons: the opposing team, then
-the competition of each entry.
+and competitions it lists, after the team buttons: the opposing teams (one
+button each), then the competition of each entry.

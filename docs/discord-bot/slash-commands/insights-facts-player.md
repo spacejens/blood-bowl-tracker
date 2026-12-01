@@ -50,7 +50,8 @@ how a fact path is chosen and which scope options apply.
   within that match, so each entry is one player in one match, and a player
   with several outstanding matches appears several times. Each entry names
   the player with their position in parentheses, the team the player played
-  for and the opposing team, each with its race and coach, followed by the
+  for and the opposing team (every opposing team when the match had several,
+  as in a merged final), each with its race and coach, followed by the
   match date, the match category, and the competition with its era; the era is
   left out when the request is scoped to one era. Star players are not ranked,
   and a match in which the player gained no SPP is never listed.
@@ -66,4 +67,4 @@ button, in the same order as the list, that opens that player's
 
 The `player.toplist.sppInMatch` fact also gets buttons for the teams and
 competitions it lists, after the player buttons: the player's team, the
-opposing team, then the competition of each entry.
+opposing teams (one button each), then the competition of each entry.

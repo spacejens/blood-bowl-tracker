@@ -42,8 +42,9 @@ attributed to a narrower scope than the player's era).
 bot uses) sums the same values per match instead: it ranks player-and-match
 pairs by the SPP the player gained in that one match, and team-and-match pairs
 by the SPP all of the team's players gained together in that match. Each row
-carries the team, the opposing team, the match date and category, and the
-competition and era.
+carries the team, every opposing team (several in a merged final, still one
+row per player or team and match, with the SPP counted once), the match date
+and category, and the competition and era.
 Both rankings count only the acting player's events, apply no action-type restriction,
 drop sums of zero and leave star players out. Both scope by league, era,
 competition or match category through the acting side's team era.

@@ -21,12 +21,13 @@ import {
 } from '../leaderboard.service';
 import { TeamContextService } from '../team-context.service';
 import { MatchCategoryLabelService } from './match-category-label.service';
+import { OpponentListFormatterService } from './opponent-list-formatter.service';
 import { TeamSppInMatchToplistService } from './team-spp-in-match-toplist.service';
 
-type DecoratedRow = TeamSppInMatchRow & {
+type DecoratedRow = Omit<TeamSppInMatchRow, 'opponents'> & {
   name: string;
   teamSuffix: string;
-  opponentSuffix: string;
+  opponents: (TeamSppInMatchRow['opponents'][number] & { suffix: string })[];
 };
 
 interface MadeService {
@@ -37,8 +38,9 @@ interface MadeService {
   teamContext: MockProxy<TeamContextService>;
 }
 
-// NumberFormatterService is passed real: pure, dependency-free formatting,
-// as in player-spp-in-match-toplist.service.spec.ts.
+// NumberFormatterService and OpponentListFormatterService are passed real:
+// pure, dependency-free formatting, as in
+// player-spp-in-match-toplist.service.spec.ts.
 async function makeService(): Promise<MadeService> {
   const teamsQueries = mock<TeamsQueriesService>();
   const leaderboard = mock<LeaderboardService>();
@@ -48,6 +50,7 @@ async function makeService(): Promise<MadeService> {
     providers: [
       TeamSppInMatchToplistService,
       NumberFormatterService,
+      OpponentListFormatterService,
       { provide: TeamsQueriesService, useValue: teamsQueries },
       { provide: LeaderboardService, useValue: leaderboard },
       { provide: MatchCategoryLabelService, useValue: categoryLabel },
@@ -66,8 +69,7 @@ async function makeService(): Promise<MadeService> {
 const reaversRow: TeamSppInMatchRow = {
   teamId: 10,
   teamName: 'Reikland Reavers',
-  opponentTeamId: 11,
-  opponentTeamName: 'Gouged Eye',
+  opponents: [{ teamId: 11, teamName: 'Gouged Eye' }],
   count: 15,
   date: '2020-03-01',
   category: 'season_final',
@@ -100,14 +102,24 @@ describe('TeamSppInMatchToplistService.resolve', () => {
       ...reaversRow,
       name: reaversRow.teamName,
       teamSuffix: '',
-      opponentSuffix: '',
+      opponents: [
+        { teamId: 11, teamName: 'Gouged Eye', suffix: '' },
+        { teamId: 12, teamName: 'Elven Union', suffix: '' },
+      ],
     };
     expect(
-      links.map((link) => ({
-        customIdPrefix: link?.customIdPrefix,
-        entityId: link?.entityId(row),
-        label: link?.label?.(row),
-      })),
+      links.map((link) =>
+        link !== undefined && 'entities' in link
+          ? {
+              customIdPrefix: link.customIdPrefix,
+              entities: link.entities(row),
+            }
+          : {
+              customIdPrefix: link?.customIdPrefix,
+              entityId: link?.entityId(row),
+              label: link?.label?.(row),
+            },
+      ),
     ).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -116,8 +128,10 @@ describe('TeamSppInMatchToplistService.resolve', () => {
       },
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-        entityId: 11,
-        label: 'Gouged Eye',
+        entities: [
+          { entityId: 11, label: 'Gouged Eye' },
+          { entityId: 12, label: 'Elven Union' },
+        ],
       },
       {
         customIdPrefix: COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
@@ -161,15 +175,30 @@ describe('TeamSppInMatchToplistService.resolve', () => {
     expect(fetched).toEqual([]);
   });
 
-  it('decorates both the team and the opposing team with race and coach, and names each row after its team', async () => {
+  it('decorates the team and every opposing team with race and coach, and names each row after its team', async () => {
     const { service, teamsQueries, leaderboard, teamContext } =
       await makeService();
-    teamsQueries.topTeamsBySppInMatch.mockResolvedValue([reaversRow]);
+    const mergedRow: TeamSppInMatchRow = {
+      ...reaversRow,
+      opponents: [
+        { teamId: 11, teamName: 'Gouged Eye' },
+        { teamId: 12, teamName: 'Elven Union' },
+      ],
+    };
+    teamsQueries.topTeamsBySppInMatch.mockResolvedValue([
+      reaversRow,
+      mergedRow,
+    ]);
     teamContext.attachSuffixes
       .mockResolvedValueOnce([
         { ...reaversRow, contextSuffix: ' (Human, Jens)' },
+        { ...reaversRow, contextSuffix: ' (Human, Jens)' },
       ])
-      .mockResolvedValueOnce([{ ...reaversRow, contextSuffix: ' (Orc, Bob)' }]);
+      .mockResolvedValueOnce([
+        { teamId: 11, contextSuffix: ' (Orc, Bob)' },
+        { teamId: 11, contextSuffix: ' (Orc, Bob)' },
+        { teamId: 12, contextSuffix: ' (Elf, Sue)' },
+      ] as never);
     let fetched: unknown;
     leaderboard.resolveToplist.mockImplementation(async (options) => {
       fetched = await options.fetchRows(TOPLIST_FETCH_LIMIT);
@@ -183,10 +212,14 @@ describe('TeamSppInMatchToplistService.resolve', () => {
       teamContext.attachSuffixes.mock.calls[0];
     const [opponentRows, opponentTeamIdOf, opponentOptions] =
       teamContext.attachSuffixes.mock.calls[1];
-    expect(ownRows).toEqual([reaversRow]);
-    expect(opponentRows).toEqual([reaversRow]);
+    expect(ownRows).toEqual([reaversRow, mergedRow]);
     expect(ownTeamIdOf(reaversRow)).toBe(10);
-    expect(opponentTeamIdOf(reaversRow)).toBe(11);
+    expect(opponentRows).toEqual([
+      { teamId: 11, teamName: 'Gouged Eye' },
+      { teamId: 11, teamName: 'Gouged Eye' },
+      { teamId: 12, teamName: 'Elven Union' },
+    ]);
+    expect(opponentTeamIdOf(opponentRows[2])).toBe(12);
     expect(ownOptions).toEqual({ includeRace: true, includeCoach: true });
     expect(opponentOptions).toEqual({ includeRace: true, includeCoach: true });
     expect(fetched).toEqual([
@@ -194,7 +227,18 @@ describe('TeamSppInMatchToplistService.resolve', () => {
         ...reaversRow,
         name: 'Reikland Reavers',
         teamSuffix: ' (Human, Jens)',
-        opponentSuffix: ' (Orc, Bob)',
+        opponents: [
+          { teamId: 11, teamName: 'Gouged Eye', suffix: ' (Orc, Bob)' },
+        ],
+      },
+      {
+        ...mergedRow,
+        name: 'Reikland Reavers',
+        teamSuffix: ' (Human, Jens)',
+        opponents: [
+          { teamId: 11, teamName: 'Gouged Eye', suffix: ' (Orc, Bob)' },
+          { teamId: 12, teamName: 'Elven Union', suffix: ' (Elf, Sue)' },
+        ],
       },
     ]);
   });
@@ -211,7 +255,9 @@ describe('TeamSppInMatchToplistService.resolve', () => {
         ...reaversRow,
         name: reaversRow.teamName,
         teamSuffix: ' (Human, Jens)',
-        opponentSuffix: ' (Orc, Bob)',
+        opponents: [
+          { teamId: 11, teamName: 'Gouged Eye', suffix: ' (Orc, Bob)' },
+        ],
         rank: 1,
       }),
     ).toBe(
@@ -233,11 +279,37 @@ describe('TeamSppInMatchToplistService.resolve', () => {
         category: 'normal',
         name: reaversRow.teamName,
         teamSuffix: ' (Human, Jens)',
-        opponentSuffix: ' (Orc, Bob)',
+        opponents: [
+          { teamId: 11, teamName: 'Gouged Eye', suffix: ' (Orc, Bob)' },
+        ],
         rank: 2,
       }),
     ).toBe(
       '2. Reikland Reavers (Human, Jens) — 15 SPP — vs Gouged Eye (Orc, Bob) — 2020-03-01, Normal, Season 1',
+    );
+  });
+
+  it('names every opponent of a merged match in the row text', async () => {
+    const { service, leaderboard, categoryLabel } = await makeService();
+    categoryLabel.label.mockReturnValue('Season Final');
+    leaderboard.resolveToplist.mockResolvedValueOnce('canned');
+
+    await service.resolve({});
+
+    expect(
+      capturedOptions(leaderboard).formatRow?.({
+        ...reaversRow,
+        name: reaversRow.teamName,
+        teamSuffix: ' (Human, Jens)',
+        opponents: [
+          { teamId: 11, teamName: 'A', suffix: ' (Orc, Bob)' },
+          { teamId: 12, teamName: 'B', suffix: ' (Elf, Sue)' },
+          { teamId: 13, teamName: 'C', suffix: ' (Dwarf, Al)' },
+        ],
+        rank: 1,
+      }),
+    ).toBe(
+      '1. Reikland Reavers (Human, Jens) — 15 SPP — vs A (Orc, Bob), B (Elf, Sue) and C (Dwarf, Al) — 2020-03-01, Season Final, Season 1 (Era 3)',
     );
   });
 });

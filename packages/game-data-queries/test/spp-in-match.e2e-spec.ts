@@ -31,7 +31,7 @@ interface PlayMatchOptions {
   competitionId: number;
   /** Day of March 2020 the match is played on. */
   day: number;
-  sides: [ScoringSide, ScoringSide];
+  sides: ScoringSide[];
 }
 
 /** One two-sided match whose events carry an acting player and an SPP value. */
@@ -157,8 +157,7 @@ describe('SppInMatchService (real Postgres)', () => {
       name: 'Griff',
       teamId: reaversId,
       teamName: 'Reavers',
-      opponentTeamId: orcsId,
-      opponentTeamName: 'Orcs',
+      opponents: [{ teamId: orcsId, teamName: 'Orcs' }],
       ...shared,
     };
     await expect(service.topPlayersBySppInMatch({}, 21)).resolves.toEqual([
@@ -169,8 +168,7 @@ describe('SppInMatchService (real Postgres)', () => {
         name: 'Varag',
         teamId: orcsId,
         teamName: 'Orcs',
-        opponentTeamId: reaversId,
-        opponentTeamName: 'Reavers',
+        opponents: [{ teamId: reaversId, teamName: 'Reavers' }],
         count: 2,
         date: '2020-03-01',
         ...shared,
@@ -344,8 +342,7 @@ describe('SppInMatchService (real Postgres)', () => {
     const reaversVsOrcs = {
       teamId: reaversId,
       teamName: 'Reavers',
-      opponentTeamId: orcsId,
-      opponentTeamName: 'Orcs',
+      opponents: [{ teamId: orcsId, teamName: 'Orcs' }],
       ...shared,
     };
     await expect(service.topTeamsBySppInMatch({}, 21)).resolves.toEqual([
@@ -354,8 +351,7 @@ describe('SppInMatchService (real Postgres)', () => {
       {
         teamId: orcsId,
         teamName: 'Orcs',
-        opponentTeamId: reaversId,
-        opponentTeamName: 'Reavers',
+        opponents: [{ teamId: reaversId, teamName: 'Reavers' }],
         count: 2,
         date: '2020-03-01',
         ...shared,
@@ -433,6 +429,105 @@ describe('SppInMatchService (real Postgres)', () => {
     expect(rows.map((row) => [row.teamId, row.count])).toEqual([
       [reaversId, 3],
     ]);
+  });
+
+  describe('a merged four-team final', () => {
+    async function playMergedFinal(): Promise<{
+      griff: number;
+      rookie: number;
+      teamIds: number[];
+    }> {
+      const league = await seedLeague(db, 'One');
+      const lineman = await seedPosition(db, false);
+      const teamIds: number[] = [];
+      const sides: ScoringSide[] = [];
+      const players: number[] = [];
+      for (const name of ['Reavers', 'Orcs', 'Elves', 'Dwarfs']) {
+        const teamId = await seedTeam(db, name);
+        const teamEraId = await joinEra(db, teamId, league.eraId);
+        const playerId = await seedPlayer(db, {
+          name: `${name} Player`,
+          teamEraId,
+          positionId: lineman,
+        });
+        teamIds.push(teamId);
+        players.push(playerId);
+        sides.push({ teamEraId, events: [] });
+      }
+      const rookie = await seedPlayer(db, {
+        name: 'Rookie',
+        teamEraId: sides[0].teamEraId,
+        positionId: lineman,
+      });
+      sides[0].events = [
+        { playerId: players[0], sppValue: 3 },
+        { playerId: players[0], sppValue: 4 },
+        { playerId: rookie, sppValue: 2 },
+      ];
+      await playMatch(db, {
+        competitionId: league.competitionId,
+        day: 1,
+        sides,
+      });
+      return { griff: players[0], rookie, teamIds };
+    }
+
+    it('lists one team row with every other side as an opponent and the SPP counted once', async () => {
+      const { teamIds } = await playMergedFinal();
+
+      const rows = await service.topTeamsBySppInMatch({}, 21);
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0].teamId).toBe(teamIds[0]);
+      expect(rows[0].count).toBe(9);
+      expect(rows[0].opponents).toEqual([
+        { teamId: teamIds[1], teamName: 'Orcs' },
+        { teamId: teamIds[2], teamName: 'Elves' },
+        { teamId: teamIds[3], teamName: 'Dwarfs' },
+      ]);
+    });
+
+    it('lists one row per player with every other side as an opponent and the SPP counted once', async () => {
+      const { griff, rookie, teamIds } = await playMergedFinal();
+
+      const rows = await service.topPlayersBySppInMatch({}, 21);
+
+      expect(rows.map((row) => [row.playerId, row.count])).toEqual([
+        [griff, 7],
+        [rookie, 2],
+      ]);
+      for (const row of rows) {
+        expect(row.opponents).toEqual([
+          { teamId: teamIds[1], teamName: 'Orcs' },
+          { teamId: teamIds[2], teamName: 'Elves' },
+          { teamId: teamIds[3], teamName: 'Dwarfs' },
+        ]);
+      }
+    });
+  });
+
+  it('leaves out a match recorded with only one side', async () => {
+    const league = await seedLeague(db, 'One');
+    const reavers = await joinEra(
+      db,
+      await seedTeam(db, 'Reavers'),
+      league.eraId,
+    );
+    const griff = await seedPlayer(db, {
+      name: 'Griff',
+      teamEraId: reavers,
+      positionId: await seedPosition(db, false),
+    });
+    await playMatch(db, {
+      competitionId: league.competitionId,
+      day: 1,
+      sides: [
+        { teamEraId: reavers, events: [{ playerId: griff, sppValue: 3 }] },
+      ],
+    });
+
+    await expect(service.topTeamsBySppInMatch({}, 21)).resolves.toEqual([]);
+    await expect(service.topPlayersBySppInMatch({}, 21)).resolves.toEqual([]);
   });
 
   it('scopes the team ranking to one era', async () => {

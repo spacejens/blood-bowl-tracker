@@ -11,6 +11,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
+import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
 
 import { SppInMatchService } from './spp-in-match.service';
@@ -34,8 +35,7 @@ const griffRow = {
   name: 'Griff Oberwald',
   teamId: 10,
   teamName: 'Reikland Reavers',
-  opponentTeamId: 11,
-  opponentTeamName: 'Gouged Eye',
+  opponents: [{ teamId: 11, teamName: 'Gouged Eye' }],
   count: 12,
   date: '2020-03-01',
   category: 'normal',
@@ -43,6 +43,12 @@ const griffRow = {
   competitionName: 'Season 1',
   eraName: 'Era 3',
 };
+
+function selectedOpponents(db: MockDbResult): string {
+  const select = (db.db as unknown as { select: Mock }).select;
+  const selection = firstCallArg(select) as Record<string, unknown>;
+  return sqlText(selection.opponents);
+}
 
 describe('SppInMatchService.topPlayersBySppInMatch', () => {
   it('returns the grouped rows the query resolves to, capped to the limit', async () => {
@@ -103,7 +109,6 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
       'players.id',
       'matches.id',
       'teams.id',
-      'opponent_teams.id',
       'competitions.id',
       'competition_eras.id',
     ]);
@@ -133,7 +138,7 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
     expect(orderBy).toContain(' desc');
   });
 
-  it('joins the acting side, its match, competition, era and team, then the opposing side', async () => {
+  it('joins the acting side, its match, competition, era and team, with no join to the opposing sides', async () => {
     const db = mockDb([]);
     const service = await makeService(db);
 
@@ -152,23 +157,36 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
       ['team_eras.id', 'match_teams.team_era_id'],
       ['eras.id', 'team_eras.era_id'],
       ['teams.id', 'team_eras.team_id'],
-      [
-        'opponent_match_teams.match_id',
-        'match_teams.match_id',
-        'opponent_match_teams.id',
-        'match_teams.id',
-      ],
-      ['opponent_team_eras.id', 'opponent_match_teams.team_era_id'],
-      ['opponent_teams.id', 'opponent_team_eras.team_id'],
     ]);
+  });
+
+  it('lists every opposing side, ordered, from a subquery rather than a join, so the SPP sum is not repeated per opponent', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await service.topPlayersBySppInMatch({}, 21);
+
+    const opponents = selectedOpponents(db);
+    expect(opponents).toContain('json_agg(');
+    expect(opponents).toContain(' order by ');
+    expect(opponents).toContain(' opponent_match_teams');
+    expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(9);
+  });
+
+  it('leaves out matches with no opposing side', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await service.topPlayersBySppInMatch({}, 21);
+
+    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists (');
   });
 });
 
 const reaversRow = {
   teamId: 10,
   teamName: 'Reikland Reavers',
-  opponentTeamId: 11,
-  opponentTeamName: 'Gouged Eye',
+  opponents: [{ teamId: 11, teamName: 'Gouged Eye' }],
   count: 15,
   date: '2020-03-01',
   category: 'normal',
@@ -235,7 +253,6 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
     expect(groupColumns).toEqual([
       'teams.id',
       'matches.id',
-      'opponent_teams.id',
       'competitions.id',
       'competition_eras.id',
     ]);
@@ -265,7 +282,7 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
     expect(orderBy).toContain(' desc');
   });
 
-  it('joins the same acting-side and opposing-side tables as the player query', async () => {
+  it('joins the same acting-side tables as the player query', async () => {
     const db = mockDb([]);
     const service = await makeService(db);
 
@@ -284,14 +301,28 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
       ['team_eras.id', 'match_teams.team_era_id'],
       ['eras.id', 'team_eras.era_id'],
       ['teams.id', 'team_eras.team_id'],
-      [
-        'opponent_match_teams.match_id',
-        'match_teams.match_id',
-        'opponent_match_teams.id',
-        'match_teams.id',
-      ],
-      ['opponent_team_eras.id', 'opponent_match_teams.team_era_id'],
-      ['opponent_teams.id', 'opponent_team_eras.team_id'],
     ]);
+  });
+
+  it('lists every opposing side, ordered, from a subquery rather than a join, so the SPP sum is not repeated per opponent', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await service.topTeamsBySppInMatch({}, 21);
+
+    const opponents = selectedOpponents(db);
+    expect(opponents).toContain('json_agg(');
+    expect(opponents).toContain(' order by ');
+    expect(opponents).toContain(' opponent_match_teams');
+    expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(9);
+  });
+
+  it('leaves out matches with no opposing side', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await service.topTeamsBySppInMatch({}, 21);
+
+    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists (');
   });
 });
