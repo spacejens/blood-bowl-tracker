@@ -1020,6 +1020,15 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsMatchCategory: true,
           resolve: (scope) => deps.playerToplist.resolveTotalSpp(scope),
         },
+        sppInMatch: {
+          // One entry per player and match: a player with several outstanding
+          // matches appears several times.
+          supportsLeague: true,
+          supportsEra: true,
+          supportsCompetition: true,
+          supportsMatchCategory: true,
+          resolve: (scope) => deps.playerSppInMatch.resolve(scope),
+        },
         trophies: {
           won: {
             // Counts only player-level trophy awards credited to the player;

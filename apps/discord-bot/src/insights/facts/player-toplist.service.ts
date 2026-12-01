@@ -16,7 +16,15 @@ import type {
 } from './toplist-factory.service';
 import { ToplistFactoryService } from './toplist-factory.service';
 
-type PlayerToplistMethod = ScopedCountMethods<PlayersQueriesService>;
+/**
+ * `topPlayersBySppInMatch` has the same (scope, limit) shape, but its rows are
+ * one per player and match and need their own row format, so
+ * PlayerSppInMatchToplistService resolves it instead of this uniform table.
+ */
+type PlayerToplistMethod = Exclude<
+  ScopedCountMethods<PlayersQueriesService>,
+  'topPlayersBySppInMatch'
+>;
 
 /**
  * The row shape every player toplist renders. `contextSuffix` is optional so the

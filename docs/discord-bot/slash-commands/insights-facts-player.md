@@ -45,6 +45,15 @@ how a fact path is chosen and which scope options apply.
   `Total SPP:` line; a competition- or match-category-scoped
   view instead sums only the scoped match events' SPP, which omits any manual
   adjustment folded into that stored total.
+- `player.toplist.sppInMatch` — players ranked by the most star player points
+  gained in one single match. Sums the SPP of every event the player acted in
+  within that match, so each entry is one player in one match, and a player
+  with several outstanding matches appears several times. Each entry names
+  the player with their position in parentheses, the team the player played
+  for and the opposing team, each with its race and coach, followed by the
+  match date, the match category, and the competition with its era; the era is
+  left out when the request is scoped to one era. Star players are not ranked,
+  and a match in which the player gained no SPP is never listed.
 - `player.toplist.trophies.won` — players ranked by number of trophies won.
   Counts only player-level trophy awards (MVP, most casualties, ...) credited
   to the player; team-level trophies are never counted toward any player. A
@@ -54,3 +63,7 @@ how a fact path is chosen and which scope options apply.
 Each player listed by the `player.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that player's
 [`/deepdive`](deepdive.md) detail view.
+
+The `player.toplist.sppInMatch` fact also gets buttons for the teams and
+competitions it lists, after the player buttons: the player's team, the
+opposing team, then the competition of each entry.

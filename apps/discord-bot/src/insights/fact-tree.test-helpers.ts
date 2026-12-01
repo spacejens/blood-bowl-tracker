@@ -8,6 +8,7 @@ import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
+import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
 import { RaceToplistService } from './facts/race-toplist.service';
@@ -282,6 +283,8 @@ export function stubFactTreeDeps(): FactTreeDeps {
     'skills by random advancement players',
   );
 
+  const playerSppInMatch = mock<PlayerSppInMatchToplistService>();
+  playerSppInMatch.resolve.mockResolvedValue('player spp in a single match');
   const expensiveMistakes = mock<ExpensiveMistakesToplistService>();
   expensiveMistakes.resolveTotal.mockResolvedValue('expensive mistakes total');
   expensiveMistakes.resolveBiggest.mockResolvedValue(
@@ -327,6 +330,7 @@ export function stubFactTreeDeps(): FactTreeDeps {
     coachAverageToplist,
     teamToplist,
     playerToplist,
+    playerSppInMatch,
     raceToplist,
     positionToplist,
     skillToplist,

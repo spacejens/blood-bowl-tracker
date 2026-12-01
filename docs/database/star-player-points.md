@@ -30,6 +30,22 @@ directly, which takes precedence even if `computeSppValue` is also set.
 before the source importers, so the table exists before any BBL or TP
 match data is imported.
 
+## Reading SPP from match events
+
+`SppTotalsService` in `packages/game-data` sums `match_events.spp_value` over
+the events a player acted in: one player's total, a batch of players' totals,
+or players ranked by their sum within a competition or match category (where
+`players.spp_total` cannot be used, because a manual adjustment cannot be
+attributed to a narrower scope than the player's era).
+
+`SppInMatchService` in `packages/game-data-queries` (a read only the Discord
+bot uses) sums the same values per match instead: it ranks player-and-match
+pairs by the SPP the player gained in that one match, with the player's team,
+the opposing team, the match date and category, and the competition and era.
+Both count only the acting player's events, apply no action-type restriction,
+drop sums of zero and leave star players out. Both scope by league, era,
+competition or match category through the acting side's team era.
+
 ## Advancement costs
 
 `advancement_costs` holds what each advancement costs, keyed
