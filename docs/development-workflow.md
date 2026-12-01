@@ -4,7 +4,7 @@ Development in this project is structured by a set of Claude Code skills — see
 
 Most skills isolate their work in its own git worktree and converge on a pull request, so human review and merge always happen outside the Claude workflow and every change is visible on GitHub before it lands. The exceptions are skills that produce no working-tree change to isolate or merge: `write-issue` and `codebase-review`, whose only output is GitHub issues rather than a code or doc change, and `deploy-local` and `deploy-production`, which operate a running deployment (local or production) rather than change the repository.
 
-Each skill's own `SKILL.md` under `.claude/skills/` is the source of truth for its exact phase-by-phase behavior — this document only orients you to which skill to reach for and how they fit together.
+Each skill's own `SKILL.md` under `.claude/skills/` is the source of truth for its exact phase-by-phase behavior — this document only orients you to which skill to reach for and how they fit together. A change that makes a skill stale updates it in the same PR; see [Keeping skills current](#keeping-skills-current).
 
 ## implement
 
@@ -200,6 +200,14 @@ Renovate's own dependency PRs run on a third track, outside all of these:
 - `finish-renovate-pr` picks up whichever of them got stuck and drives it to merge-ready.
 - It reuses `handle-pr-reviews` (with `--skip-deploy-local`, offering `deploy-local` separately at the end) and `wrap-up` the same way an `implement` cycle does.
 - It does so without opening a new PR or syncing `main` in, since Renovate's PR and branch already exist.
+
+## Keeping skills current
+
+When a change makes a skill under `.claude/skills/` stale or wrong (a number, a name, or a behavior it describes no longer matches), fix the skill in the same PR, like any other doc the change makes stale. Do not leave it as a PR comment for the developer to pick up later.
+
+- **Who edits:** the controller session itself. A dispatched subagent refuses to edit skill files on authorization relayed from another agent, so subagents only read skills, for example as reviewers.
+- **No prompt needed:** a correction to what a skill says is an ordinary fix, made without asking, because the PR is reviewed anyway.
+- **Ask the developer directly:** with `AskUserQuestion`, never as a PR comment, when the edit changes what the workflow does (adds, removes or loosens a gate, a pause or an autonomy rule), when there is more than one reasonable way to correct it, or when the harness refuses the edit.
 
 ## Issue labels
 

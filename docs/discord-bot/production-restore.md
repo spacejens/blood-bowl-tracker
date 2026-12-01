@@ -45,8 +45,8 @@ token (see [backup-cli configuration](../backup-cli/index.md#configuration)).
 
 Wait for any deploy in flight to finish before starting, and pick a backup
 well inside the 30-day daily retention window: the safety backup run also
-prunes, and a backup near the edge of that window that is not the last of its
-week or month could be deleted before it is restored. It:
+prunes, and a backup near the edge of that window that is not the last of an
+earlier UTC week or month could be deleted before it is restored. It:
 
 1. Checks `fly` and `gh` are authenticated and `apps/discord-bot/.env.production`
    sets `DATABASE_URL` (without printing it).
