@@ -60,6 +60,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
 import { ToplistFactoryService } from './facts/toplist-factory.service';
 import { TrophiesListService } from './facts/trophies-list.service';
@@ -131,6 +132,7 @@ const GAME_DATA_MODULES = [
     MatchCategoryLabelService,
     ExpensiveMistakesToplistService,
     PlayerSppInMatchToplistService,
+    TeamSppInMatchToplistService,
     ErasListService,
     CompetitionGroupsListService,
     StatsSummaryFactsService,
@@ -176,6 +178,7 @@ const GAME_DATA_MODULES = [
     MatchCategoryLabelService,
     ExpensiveMistakesToplistService,
     PlayerSppInMatchToplistService,
+    TeamSppInMatchToplistService,
     ErasListService,
     CompetitionGroupsListService,
     StatsSummaryFactsService,

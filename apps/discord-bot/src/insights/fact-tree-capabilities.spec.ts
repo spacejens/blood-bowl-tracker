@@ -162,6 +162,7 @@ describe('buildFactTree competition capabilities', () => {
           tree,
           'team.toplist.expensiveMistakes.biggest',
         ),
+        factTreeNavigation.resolvePath(tree, 'team.toplist.sppInMatch'),
         factTreeNavigation.resolvePath(tree, 'player.toplist.mvps'),
         factTreeNavigation.resolvePath(
           tree,
@@ -200,7 +201,7 @@ describe('buildFactTree competition capabilities', () => {
         factTreeNavigation.resolvePath(tree, 'date.onThisDate'),
       ]),
     );
-    expect(supported).toHaveLength(36);
+    expect(supported).toHaveLength(37);
   });
 
   it('excludes the coach fouls toplist from competition filtering', () => {
@@ -362,7 +363,7 @@ describe('buildFactTree match category capabilities', () => {
     const supported = factTreeNavigation
       .collectLeaves(tree)
       .filter((leaf) => leaf.supportsMatchCategory);
-    expect(supported).toHaveLength(105);
+    expect(supported).toHaveLength(106);
   });
 
   it('supports the match category on leaves that do not support a competition', () => {

@@ -16,6 +16,7 @@ import type { SkillToplistService } from './facts/skill-toplist.service';
 import type { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import type { StarPlayersListService } from './facts/star-players-list.service';
 import type { StatsSummaryFactsService } from './facts/stats-summary.service';
+import type { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import type { TeamToplistService } from './facts/team-toplist.service';
 import type { TrophiesListService } from './facts/trophies-list.service';
 
@@ -28,6 +29,7 @@ export interface FactTreeDeps {
   teamToplist: TeamToplistService;
   playerToplist: PlayerToplistService;
   playerSppInMatch: PlayerSppInMatchToplistService;
+  teamSppInMatch: TeamSppInMatchToplistService;
   raceToplist: RaceToplistService;
   positionToplist: PositionToplistService;
   skillToplist: SkillToplistService;
