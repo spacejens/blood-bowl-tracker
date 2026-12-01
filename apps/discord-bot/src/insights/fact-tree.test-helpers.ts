@@ -16,6 +16,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
 import { TrophiesListService } from './facts/trophies-list.service';
 
@@ -285,6 +286,8 @@ export function stubFactTreeDeps(): FactTreeDeps {
 
   const playerSppInMatch = mock<PlayerSppInMatchToplistService>();
   playerSppInMatch.resolve.mockResolvedValue('player spp in a single match');
+  const teamSppInMatch = mock<TeamSppInMatchToplistService>();
+  teamSppInMatch.resolve.mockResolvedValue('team spp in a single match');
   const expensiveMistakes = mock<ExpensiveMistakesToplistService>();
   expensiveMistakes.resolveTotal.mockResolvedValue('expensive mistakes total');
   expensiveMistakes.resolveBiggest.mockResolvedValue(
@@ -331,6 +334,7 @@ export function stubFactTreeDeps(): FactTreeDeps {
     teamToplist,
     playerToplist,
     playerSppInMatch,
+    teamSppInMatch,
     raceToplist,
     positionToplist,
     skillToplist,

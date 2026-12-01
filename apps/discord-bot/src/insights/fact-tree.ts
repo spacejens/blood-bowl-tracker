@@ -898,6 +898,15 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             resolve: (scope) => deps.expensiveMistakes.resolveBiggest(scope),
           },
         },
+        sppInMatch: {
+          // One entry per team and match: a team with several outstanding
+          // matches appears several times.
+          supportsLeague: true,
+          supportsEra: true,
+          supportsCompetition: true,
+          supportsMatchCategory: true,
+          resolve: (scope) => deps.teamSppInMatch.resolve(scope),
+        },
       },
     },
     player: {

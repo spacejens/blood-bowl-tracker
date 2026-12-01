@@ -17,10 +17,10 @@ beforeEach(async () => {
 });
 
 describe('buildFactTree', () => {
-  it('exposes exactly one hundred and twenty-five leaf facts', () => {
+  it('exposes exactly one hundred and twenty-six leaf facts', () => {
     expect(
       factTreeNavigation.collectLeaves(buildFactTree(stubFactTreeDeps())),
-    ).toHaveLength(125);
+    ).toHaveLength(126);
   });
 
   it('wires coach.toplist.matches.played to CoachToplistService.resolveMatchesPlayed', async () => {
@@ -661,6 +661,16 @@ describe('buildFactTree', () => {
     );
     await (leaf as FactLeaf).resolve(FACT_SCOPE_ALL_TIME);
     expect(d.expensiveMistakes.resolveBiggest).toHaveBeenCalled();
+  });
+
+  it('wires team.toplist.sppInMatch to TeamSppInMatchToplistService.resolve', async () => {
+    const d = stubFactTreeDeps();
+    const leaf = factTreeNavigation.resolvePath(
+      buildFactTree(d),
+      'team.toplist.sppInMatch',
+    );
+    await (leaf as FactLeaf).resolve({ eraId: 20 });
+    expect(d.teamSppInMatch.resolve).toHaveBeenCalledWith({ eraId: 20 });
   });
 
   it('wires player.toplist.casualties.caused to PlayerToplistService.resolveCasualtiesCaused', async () => {

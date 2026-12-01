@@ -37,6 +37,7 @@ import { SkillToplistService } from '../insights/facts/skill-toplist.service';
 import { StarPlayerToplistService } from '../insights/facts/star-player-toplist.service';
 import { StarPlayersListService } from '../insights/facts/star-players-list.service';
 import { StatsSummaryFactsService } from '../insights/facts/stats-summary.service';
+import { TeamSppInMatchToplistService } from '../insights/facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from '../insights/facts/team-toplist.service';
 import { TrophiesListService } from '../insights/facts/trophies-list.service';
 import { DateRangeFormatterService } from '../shared/date-range-formatter.service';
@@ -75,6 +76,7 @@ export interface FactTreeMocks {
   teamToplist: MockProxy<TeamToplistService>;
   playerToplist: MockProxy<PlayerToplistService>;
   playerSppInMatch: MockProxy<PlayerSppInMatchToplistService>;
+  teamSppInMatch: MockProxy<TeamSppInMatchToplistService>;
   raceToplist: MockProxy<RaceToplistService>;
   positionToplist: MockProxy<PositionToplistService>;
   skillToplist: MockProxy<SkillToplistService>;
@@ -281,6 +283,13 @@ function makeFactTreeMocks(): FactTreeMocks {
       '1. Griff Oberwald — 12 SPP',
     ),
   );
+  const teamSppInMatch = mock<TeamSppInMatchToplistService>();
+  teamSppInMatch.resolve.mockResolvedValue(
+    sampleEmbedReply(
+      'Teams by SPP gained in a single match',
+      '1. Reikland Reavers — 15 SPP',
+    ),
+  );
   const expensiveMistakes = mock<ExpensiveMistakesToplistService>();
   expensiveMistakes.resolveTotal.mockResolvedValue(
     sampleEmbedReply('Teams by expensive mistakes', '1. 40 grinders — 150000'),
@@ -344,6 +353,7 @@ function makeFactTreeMocks(): FactTreeMocks {
     teamToplist,
     playerToplist,
     playerSppInMatch,
+    teamSppInMatch,
     raceToplist,
     positionToplist,
     skillToplist,

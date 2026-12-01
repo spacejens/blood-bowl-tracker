@@ -14,11 +14,13 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { LikePatternService } from '../shared/like-pattern.service';
+import { SppInMatchService } from '../spp/spp-in-match.service';
 import { TeamsQueriesService } from './teams-queries.service';
 
 describe('TeamsQueriesService', () => {
   let service: TeamsQueriesService;
   let likePattern: MockProxy<LikePatternService>;
+  let sppInMatch: MockProxy<SppInMatchService>;
 
   async function build(...rowsPerQuery: unknown[][]): Promise<{
     db: Db;
@@ -29,6 +31,7 @@ describe('TeamsQueriesService', () => {
       providers: [
         TeamsQueriesService,
         { provide: LikePatternService, useValue: likePattern },
+        { provide: SppInMatchService, useValue: sppInMatch },
         { provide: DB, useValue: db },
       ],
     }).compile();
@@ -38,6 +41,7 @@ describe('TeamsQueriesService', () => {
 
   beforeEach(() => {
     likePattern = mock<LikePatternService>();
+    sppInMatch = mock<SppInMatchService>();
   });
 
   describe('searchByNamePrefix', () => {
@@ -195,6 +199,35 @@ describe('TeamsQueriesService', () => {
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['team_eras.id', 'competition_teams.team_era_id']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+    });
+  });
+
+  describe('topTeamsBySppInMatch', () => {
+    it('delegates to SppInMatchService with the scope and limit', async () => {
+      const rows = [
+        {
+          teamId: 10,
+          teamName: 'Reikland Reavers',
+          opponents: [{ teamId: 11, teamName: 'Gouged Eye' }],
+          count: 15,
+          date: '2020-03-01',
+          category: 'normal' as const,
+          competitionId: 30,
+          competitionName: 'Season 1',
+          eraName: 'Era 3',
+        },
+      ];
+      const { db } = await build([]);
+      sppInMatch.topTeamsBySppInMatch.mockResolvedValue(rows);
+
+      await expect(
+        service.topTeamsBySppInMatch({ eraId: 20 }, 21),
+      ).resolves.toEqual(rows);
+      expect(sppInMatch.topTeamsBySppInMatch).toHaveBeenCalledWith(
+        { eraId: 20 },
+        21,
+      );
+      expect(db.select).not.toHaveBeenCalled();
     });
   });
 });

@@ -17,6 +17,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
 import { TrophiesListService } from './facts/trophies-list.service';
 
@@ -35,6 +36,7 @@ export class FactTreeFactoryService {
     private readonly teamToplist: TeamToplistService,
     private readonly playerToplist: PlayerToplistService,
     private readonly playerSppInMatch: PlayerSppInMatchToplistService,
+    private readonly teamSppInMatch: TeamSppInMatchToplistService,
     private readonly raceToplist: RaceToplistService,
     private readonly positionToplist: PositionToplistService,
     private readonly skillToplist: SkillToplistService,
@@ -56,6 +58,7 @@ export class FactTreeFactoryService {
       teamToplist: this.teamToplist,
       playerToplist: this.playerToplist,
       playerSppInMatch: this.playerSppInMatch,
+      teamSppInMatch: this.teamSppInMatch,
       raceToplist: this.raceToplist,
       positionToplist: this.positionToplist,
       skillToplist: this.skillToplist,

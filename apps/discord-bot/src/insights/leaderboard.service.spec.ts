@@ -469,6 +469,64 @@ describe('formatLeaderboardEmbed', () => {
     ]);
   });
 
+  it('expands an extra link that names several entities per row, row by row, in order', async () => {
+    const components = entityComponentsMock();
+    components.buildEntityComponents.mockReturnValue({
+      components: [],
+      overflowNote: null,
+    });
+    const localService = await makeService(components);
+    localService.formatLeaderboardEmbed({
+      title: 'Coaches and teams',
+      rankedRows: [
+        { coachId: 7, teamIds: [70, 71], name: 'Roze', count: 9, rank: 1 },
+        { coachId: 8, teamIds: [80], name: 'Grash', count: 4, rank: 2 },
+      ],
+      noDataMessage: 'no data',
+      entityLink: {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: (row) => row.coachId,
+      },
+      extraEntityLinks: [
+        {
+          customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+          entities: (row) =>
+            row.teamIds.map((teamId) => ({
+              entityId: teamId,
+              label: `Team ${teamId}`,
+            })),
+        },
+      ],
+    });
+    expect(components.buildEntityComponents).toHaveBeenCalledWith([
+      {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '7',
+        label: 'Roze',
+      },
+      {
+        customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '8',
+        label: 'Grash',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '70',
+        label: 'Team 70',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '71',
+        label: 'Team 71',
+      },
+      {
+        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '80',
+        label: 'Team 80',
+      },
+    ]);
+  });
+
   it('threads extraEntityLinks through resolveToplist to EntityComponentsService', async () => {
     const rows = [{ coachId: 1, teamId: 10, name: 'a', count: 9 }];
     await leaderboardService.resolveToplist({

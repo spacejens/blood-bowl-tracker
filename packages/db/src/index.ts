@@ -45,5 +45,5 @@ export {
   sql,
   sum,
 } from 'drizzle-orm';
-export type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
+export type { PgColumn, PgSelect, PgTable } from 'drizzle-orm/pg-core';
 export { alias } from 'drizzle-orm/pg-core';
