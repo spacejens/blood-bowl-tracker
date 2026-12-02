@@ -4,6 +4,7 @@ import type {
   QueryChain,
 } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  firstCallArg,
   is,
   mockDb,
   Param,
@@ -11,7 +12,6 @@ import {
   StringChunk,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
-import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InteractionEventsQueryService } from './interaction-events-query.service';
@@ -110,8 +110,7 @@ function orderedColumnName(expr: unknown): string | undefined {
 
 /** Column names of the object passed to the nth `db.select(...)` call. */
 function selectedColumnNames(mocked: MockDbResult, call: number): string[] {
-  const selectMock = (mocked.db as unknown as { select: Mock }).select;
-  const fields = selectMock.mock.calls[call][0] as Record<
+  const fields = firstCallArg(mocked.db.select, call, 0) as Record<
     string,
     { name: string }
   >;
