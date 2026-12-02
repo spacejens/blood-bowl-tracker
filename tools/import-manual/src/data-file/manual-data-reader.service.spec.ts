@@ -9,9 +9,109 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Test } from '@nestjs/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ManualDataReader } from './manual-data-reader.service';
+
+// readdir hands back names in descending order, so a reader that relied on the
+// directory listing's own order instead of sorting would read files backwards.
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    readdir: async (path: string) => {
+      const entries = await actual.readdir(path, { withFileTypes: true });
+      return [...entries].sort((a, b) => b.name.localeCompare(a.name));
+    },
+  };
+});
+
+const ref = (id: string) => ({ system: 'Name', id });
+const ids = (id: string) => [ref(id)];
+
+/**
+ * A data file with exactly one valid entry in every section, each marked by
+ * `tag` so a pooled result shows which file an entry came from.
+ */
+function fileWithEverySection(tag: string): string {
+  return JSON.stringify({
+    externalSystems: [{ name: `sys-${tag}`, category: 'bookkeeping' }],
+    rulesSets: [{ name: `rs-${tag}`, externalIds: ids(tag) }],
+    skills: [{ name: `skill-${tag}`, externalIds: ids(tag) }],
+    skillRulesSets: [
+      { skill: ref(tag), rulesSet: ref('CRP'), category: 'general' },
+    ],
+    keywords: [{ name: `kw-${tag}`, kind: 'species', externalIds: ids(tag) }],
+    leagues: [{ name: `league-${tag}`, externalIds: ids(tag) }],
+    eras: [{ name: `era-${tag}`, externalIds: ids(tag) }],
+    races: [{ name: `race-${tag}`, externalIds: ids(tag) }],
+    positions: [{ name: `pos-${tag}`, externalIds: ids(tag) }],
+    positionRulesSets: [
+      {
+        position: ref(tag),
+        rulesSet: ref('CRP'),
+        move: 6,
+        strength: 3,
+        agility: 3,
+        armour: 8,
+      },
+    ],
+    positionRulesSetSkills: [
+      { position: ref(tag), rulesSet: ref('CRP'), skills: [ref('Block')] },
+    ],
+    positionRulesSetSkillCategories: [
+      {
+        position: ref(tag),
+        rulesSet: ref('CRP'),
+        primary: ['general'],
+        secondary: [],
+      },
+    ],
+    coaches: [{ name: `coach-${tag}`, externalIds: ids(tag) }],
+    teams: [{ name: `team-${tag}`, externalIds: ids(tag) }],
+    competitions: [{ name: `comp-${tag}`, externalIds: ids(tag) }],
+    sppAwardValues: [
+      { rulesSet: ref('CRP'), actionType: 'touchdown', sppValue: 3 },
+    ],
+    advancementCosts: [
+      {
+        rulesSet: ref('CRP'),
+        advancementNumber: 1,
+        advancementKind: 'table_roll',
+        sppCost: 6,
+      },
+    ],
+    trophies: [
+      {
+        name: `trophy-${tag}`,
+        recipientKind: 'team',
+        awardRuleKind: 'direct_source',
+        externalIds: ids(tag),
+      },
+    ],
+    competitionGroups: [
+      { name: `group-${tag}`, league: ref('L'), namePattern: '^x$' },
+    ],
+    trophyAwards: [
+      { trophy: `trophy-${tag}`, competition: ref(tag), player: ref(tag) },
+    ],
+    playerAdvancementOrders: [
+      { player: ref(tag), advancements: [{ characteristic: 'AG' }] },
+    ],
+    incompletePlayerFills: [
+      {
+        player: { system: 'tourplay.net', id: tag },
+        status: 'active',
+        characteristics: { ma: 6, st: 3, ag: 3, pa: 4, av: 9 },
+        sppTotal: 0,
+        unspentSpp: 0,
+        startingSkills: [ref('Block')],
+        advancements: [],
+      },
+    ],
+    lastingInjuryRepairs: [{ player: { system: 'tourplay.net', id: tag } }],
+  });
+}
 
 describe('ManualDataReader', () => {
   let dir: string;
@@ -32,6 +132,44 @@ describe('ManualDataReader', () => {
   function write(name: string, contents: string): void {
     writeFileSync(join(dir, name), contents, 'utf8');
   }
+
+  it('pools every section across files, in filename order', async () => {
+    write('a.json5', fileWithEverySection('a'));
+    write('b.json5', fileWithEverySection('b'));
+
+    const data = await reader.read(dir);
+
+    expect(Object.keys(data)).toHaveLength(23);
+    for (const [section, entries] of Object.entries(data)) {
+      expect(entries, section).toHaveLength(2);
+    }
+    expect(data.externalSystems.map((e) => e.name)).toEqual(['sys-a', 'sys-b']);
+    expect(data.rulesSets.map((e) => e.name)).toEqual(['rs-a', 'rs-b']);
+    expect(data.skills.map((e) => e.name)).toEqual(['skill-a', 'skill-b']);
+    expect(data.skillRulesSets.map((e) => e.skill.id)).toEqual(['a', 'b']);
+    expect(data.eras.map((e) => e.name)).toEqual(['era-a', 'era-b']);
+    expect(data.races.map((e) => e.name)).toEqual(['race-a', 'race-b']);
+    expect(data.positions.map((e) => e.name)).toEqual(['pos-a', 'pos-b']);
+    expect(data.positionRulesSets.map((e) => e.position.id)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(data.positionRulesSetSkills.map((e) => e.position.id)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(data.teams.map((e) => e.name)).toEqual(['team-a', 'team-b']);
+    expect(data.sppAwardValues).toHaveLength(2);
+    expect(data.trophyAwards.map((e) => e.player.id)).toEqual(['a', 'b']);
+    expect(data.playerAdvancementOrders.map((e) => e.player.id)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(data.incompletePlayerFills.map((e) => e.player.id)).toEqual([
+      'a',
+      'b',
+    ]);
+  });
 
   it('pools sections across multiple files', async () => {
     write(
@@ -132,6 +270,28 @@ describe('ManualDataReader', () => {
   it('throws with the file path when a file is not valid JSON5', async () => {
     write('bad.json5', '{ not valid');
     await expect(reader.read(dir)).rejects.toThrow(join(dir, 'bad.json5'));
+  });
+
+  it('reports a parse failure as such and keeps the parser error as its cause', async () => {
+    write('bad.json5', '{ not valid');
+
+    const error = await reader.read(dir).catch((e: unknown) => e);
+
+    expect((error as Error).message).toMatch(
+      new RegExp(`^Failed to parse ${join(dir, 'bad.json5')}: .+`),
+    );
+    expect((error as Error).cause).toBeInstanceOf(Error);
+  });
+
+  it('reports a shape failure as invalid and keeps the schema error as its cause', async () => {
+    write('bad.json5', `{ coaches: [{ name: 'NoIds', externalIds: [] }] }`);
+
+    const error = await reader.read(dir).catch((e: unknown) => e);
+
+    expect((error as Error).message).toMatch(
+      new RegExp(`^Invalid manual data file ${join(dir, 'bad.json5')}: .+`),
+    );
+    expect((error as Error).cause).toBeDefined();
   });
 
   it('throws with the file path when a file has an invalid shape', async () => {
