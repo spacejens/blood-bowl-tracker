@@ -104,6 +104,11 @@ describe('ErrorListFitService', () => {
     ]);
   });
 
+  it('keeps a single line whose length equals the budget whole', () => {
+    expect(service.fit(['x'.repeat(10)], 10)).toEqual(['x'.repeat(10)]);
+    expect(service.fit(['x'.repeat(10), 'y'], 10)).toEqual(['x'.repeat(10)]);
+  });
+
   it('hard-truncates a single over-long line so it is still shown', () => {
     expect(service.fit(['x'.repeat(50)], 10)).toEqual([`${'x'.repeat(9)}…`]);
   });

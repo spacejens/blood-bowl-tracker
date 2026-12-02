@@ -256,7 +256,7 @@ describe('TpImportFailureService', () => {
             {
               rosterId: 7,
               team: failedWith('no coach'),
-              players: imported(0),
+              players: failedWith('unknown position'),
               era: undefined,
               teamEra: undefined,
               sppPlayers: [],
@@ -276,7 +276,10 @@ describe('TpImportFailureService', () => {
         label: 'Teams',
         summary: '0 of 1 imported, 0 players',
       });
-      expect(result.errors).toEqual([{ label: 'Team 7', message: 'no coach' }]);
+      expect(result.errors).toEqual([
+        { label: 'Team 7', message: 'no coach' },
+        { label: 'Team 7 players', message: 'unknown position' },
+      ]);
     });
 
     it('assesses an official team list with no rules set written as failed', () => {
@@ -378,6 +381,24 @@ describe('TpImportFailureService', () => {
         expect(result.status).toBe('failed');
         expect(result.errors).toEqual([
           { label: 'Away team', message: 'no coach' },
+        ]);
+      });
+
+      it('assesses a home team that was not imported as failed', () => {
+        const result = service.assess({
+          kind: 'matchTeams',
+          tournamentSlug: 's31',
+          matchId: 670570,
+          result: {
+            match: imported(0),
+            homeTeam: notImported,
+            awayTeam: team(12),
+          },
+        });
+
+        expect(result.status).toBe('failed');
+        expect(result.errors).toEqual([
+          { label: 'Home team', message: 'no coach' },
         ]);
       });
 
