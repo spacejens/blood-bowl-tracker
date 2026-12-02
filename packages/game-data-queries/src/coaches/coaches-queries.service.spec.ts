@@ -409,6 +409,11 @@ describe('CoachesQueriesService', () => {
       await expect(service.getCareerSpan(7)).resolves.toBeUndefined();
     });
 
+    it('returns undefined when the query returns no row at all', async () => {
+      await build([]);
+      await expect(service.getCareerSpan(7)).resolves.toBeUndefined();
+    });
+
     it('converts the min/max match timestamps to UTC calendar days', async () => {
       const { db } = await build([{ start: '2021-09-01', end: '2023-06-10' }]);
       await service.getCareerSpan(7);
