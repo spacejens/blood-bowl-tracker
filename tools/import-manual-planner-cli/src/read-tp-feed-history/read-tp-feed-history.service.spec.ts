@@ -77,6 +77,14 @@ describe('ReadTpFeedHistoryService', () => {
       expect(discordRest.getChannel).not.toHaveBeenCalled();
     });
 
+    it.each(['123abc', 'abc123'])(
+      'rejects the channel id %s that has digits only partly',
+      async (channelId) => {
+        await expect(service.run(channelId)).rejects.toThrow(/snowflake/);
+        expect(store.readState).not.toHaveBeenCalled();
+      },
+    );
+
     it.each([0, -1, 2.5, Number.NaN])(
       'rejects max pages %s before touching Discord or the disk',
       async (maxPages) => {
@@ -147,7 +155,10 @@ describe('ReadTpFeedHistoryService', () => {
   it('refuses a channel outside a server, writing nothing', async () => {
     discordRest.getChannel.mockResolvedValue({ id: CHANNEL });
 
-    await expect(service.run(CHANNEL)).rejects.toThrow(/not a server channel/);
+    await expect(service.run(CHANNEL)).rejects.toThrow(
+      'Channel 222 is not a server channel (Discord returned no guild_id), ' +
+        'so message links cannot be built.',
+    );
     expect(store.writeState).not.toHaveBeenCalled();
     expect(store.writeIndex).not.toHaveBeenCalled();
   });
@@ -352,7 +363,10 @@ describe('ReadTpFeedHistoryService', () => {
 
     expect(discordRest.getMessagesAfter).toHaveBeenCalledTimes(1);
     expect(store.writeState).not.toHaveBeenCalled();
-    expect(summary.stoppedByError).toMatch(/does not move past after=500/);
+    expect(summary.stoppedByError).toBe(
+      'Discord returned a page that does not move past after=500, ' +
+        'so paging stopped.',
+    );
     expect(store.writeIndex).toHaveBeenCalled();
   });
 
@@ -367,9 +381,26 @@ describe('ReadTpFeedHistoryService', () => {
 
     expect(discordRest.getRecentMessages).toHaveBeenCalledTimes(1);
     expect(store.writeState).not.toHaveBeenCalled();
-    expect(summary.stoppedByError).toMatch(/does not move past before=300/);
+    expect(summary.stoppedByError).toBe(
+      'Discord returned a page that does not move past before=300, ' +
+        'so paging stopped.',
+    );
     expect(summary.reachedStart).toBe(false);
     expect(store.writeIndex).toHaveBeenCalled();
+  });
+
+  it('stops when a backwards page ends exactly at the cursor it started from', async () => {
+    store.readState.mockResolvedValue(
+      state({ newestId: '500', oldestId: '300' }),
+    );
+    discordRest.getMessagesAfter.mockResolvedValueOnce([]);
+    discordRest.getRecentMessages.mockResolvedValueOnce(messages(350, 51));
+
+    const summary = await service.run(CHANNEL);
+
+    expect(discordRest.getRecentMessages).toHaveBeenCalledTimes(1);
+    expect(store.writeState).not.toHaveBeenCalled();
+    expect(summary.stoppedByError).toMatch(/does not move past before=300/);
   });
 
   it('advances both cursors correctly from a page in ascending order', async () => {
