@@ -108,6 +108,23 @@ describe('PositionRulesSetsService', () => {
       expect(db.transaction).toHaveBeenCalled();
     });
 
+    it('reports an untouched id alongside a newly inserted id when the batch is insert-only', async () => {
+      const db = mockDb(
+        [bb2020Formats],
+        [{ id: 3 }, { id: 8 }],
+        [{ id: 21, positionId: 3, rulesSetId: 4 }],
+        [{ id: 22 }],
+      );
+      const service = await makeService(db);
+
+      const result = await service.sync({
+        entries: [bb2020Entry, { ...bb2020Entry, positionId: 8 }],
+        insertOnly: true,
+      });
+
+      expect(result).toEqual({ positionRulesSetIds: [21, 22] });
+    });
+
     it('returns no ids and issues no query for an empty entries list', async () => {
       const db = mockDb();
       const service = await makeService(db);
@@ -180,6 +197,15 @@ describe('PositionRulesSetsService', () => {
       await expect(
         service.sync({ entries: [{ ...crpEntry, passing: 4 }] }),
       ).rejects.toThrow(/Passing/);
+    });
+
+    it('names the position being written in the rejection', async () => {
+      const db = mockDb([crpFormats]);
+      const service = await makeService(db);
+
+      await expect(
+        service.sync({ entries: [{ ...crpEntry, passing: 4 }] }),
+      ).rejects.toThrow(/position 3/);
     });
 
     it('rejects a characteristic the rules set requires but the entry omits', async () => {

@@ -154,6 +154,7 @@ describe('PositionRulesSetSkillsService', () => {
       expect(result).toEqual({ positionRulesSetSkillIds: [51] });
       expect(db.transaction).toHaveBeenCalled();
       // No new row is inserted -- only the existing one is updated.
+      expect(db.chains).toHaveLength(4);
       const update = db.chains[3];
       expect(update.set).toHaveBeenCalledWith({ attributeValue: '4+' });
     });
@@ -221,11 +222,14 @@ describe('PositionRulesSetSkillsService', () => {
       const db = mockDb([positionRulesSetRow], [skillRulesSetRow]);
       const service = await makeService(db);
 
-      await expect(
-        service.sync({
-          entries: [entry, entry],
-        }),
-      ).rejects.toBeInstanceOf(SkillValidationError);
+      const promise = service.sync({
+        entries: [entry, entry],
+      });
+
+      await expect(promise).rejects.toBeInstanceOf(SkillValidationError);
+      await expect(promise).rejects.toThrow(
+        'Position 3 under rules set 4 lists skill 7 more than once in the same batch',
+      );
       expect(db.transaction).not.toHaveBeenCalled();
     });
 
