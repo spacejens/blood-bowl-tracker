@@ -2,6 +2,7 @@ import { ADVANCEMENT_KINDS } from '@blood-bowl-tracker/domain-enums';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
+import { checkSql } from '../../test-helpers/schema-assertions.test-helpers.js';
 import { advancementCosts, advancementKindEnum } from './advancement-costs';
 import { leagues } from './leagues';
 import { rulesSets } from './rules-sets';
@@ -74,15 +75,28 @@ describe('advancement_costs', () => {
     expect(config.uniqueConstraints).toHaveLength(1);
   });
 
-  it('checks that a skill is named exactly on granted_skill rows', () => {
-    expect(config.checks.map((c) => c.name)).toContain(
-      'advancement_costs_skill_matches_kind',
-    );
-  });
+  describe('check constraints', () => {
+    it('names a skill exactly on granted_skill rows, comparing the kind as text', () => {
+      expect(
+        checkSql(advancementCosts, 'advancement_costs_skill_matches_kind'),
+      ).toBe(
+        '("skill_id" is not null) = ("advancement_kind"::text = \'granted_skill\')',
+      );
+    });
 
-  it('checks that the advancement number and the SPP cost are positive', () => {
-    const names = config.checks.map((c) => c.name);
-    expect(names).toContain('advancement_costs_advancement_number_positive');
-    expect(names).toContain('advancement_costs_spp_cost_positive');
+    it('requires a positive advancement number', () => {
+      expect(
+        checkSql(
+          advancementCosts,
+          'advancement_costs_advancement_number_positive',
+        ),
+      ).toBe('"advancement_number" > 0');
+    });
+
+    it('requires a positive SPP cost', () => {
+      expect(
+        checkSql(advancementCosts, 'advancement_costs_spp_cost_positive'),
+      ).toBe('"spp_cost" > 0');
+    });
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MatchSchema,
+  ResolveMatchOutcomesResultSchema,
   ResolveMatchOutcomesSchema,
   UpsertMatchSchema,
 } from './match';
@@ -59,6 +60,12 @@ describe('UpsertMatchSchema', () => {
     expect(() =>
       UpsertMatchSchema.parse({ ...valid, playedAt: 'not a date' }),
     ).toThrow();
+  });
+
+  it('rejects an empty externalIds array', () => {
+    expect(
+      UpsertMatchSchema.safeParse({ name: 'X', externalIds: [] }).success,
+    ).toBe(false);
   });
 });
 
@@ -141,5 +148,16 @@ describe('ResolveMatchOutcomesSchema', () => {
         overrides: [{ matchId: 11 }],
       }),
     ).toThrow();
+  });
+});
+
+describe('ResolveMatchOutcomesResultSchema', () => {
+  it('keeps every field of the result', () => {
+    const result = {
+      competitionId: 7,
+      resolvedMatchIds: [1, 2],
+      unresolvedMatchIds: [3],
+    };
+    expect(ResolveMatchOutcomesResultSchema.parse(result)).toEqual(result);
   });
 });

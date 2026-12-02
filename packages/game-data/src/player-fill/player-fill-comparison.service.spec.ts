@@ -456,4 +456,94 @@ describe('PlayerFillComparisonService', () => {
         .identical,
     ).toBe(false);
   });
+
+  it('is not identical when a stored row is not in the entry, even if every planned row is stored', () => {
+    expect(
+      service.compare({
+        fields: filled,
+        rows: [startingRow, stored(), stored({ skillId: 99 })],
+        data,
+        planned,
+      }),
+    ).toEqual({
+      contradictions: ['skill 99 is stored but not in the entry'],
+      identical: false,
+    });
+  });
+
+  it('pairs an unconfirmed stored row with the first planned row in array order, whatever its free-extra status', () => {
+    const paidThenFree: PlannedFillRow[] = [
+      planned[1],
+      { ...planned[1], isFreeExtra: true, paidNumber: null },
+    ];
+
+    expect(
+      service.compare({
+        fields: blank,
+        rows: [
+          stored({
+            isFreeExtra: true,
+            orderConfirmed: false,
+            advancementOrder: null,
+          }),
+        ],
+        data,
+        planned: paidThenFree,
+      }).contradictions,
+    ).toEqual([
+      'skill 71 is stored as a free extra, the entry lists it as a paid advancement',
+    ]);
+  });
+
+  it('never matches increases of different characteristics', () => {
+    const { contradictions } = service.compare({
+      fields: blank,
+      rows: [
+        stored({
+          skillId: null,
+          characteristic: 'AG',
+          source: 'characteristic',
+        }),
+      ],
+      data,
+      planned: [
+        {
+          skillId: null,
+          characteristic: 'ST',
+          attributeValue: null,
+          source: 'characteristic',
+          isFreeExtra: false,
+          paidNumber: 1,
+        },
+      ],
+    });
+
+    expect(contradictions).toEqual([
+      'a AG increase is stored but not in the entry',
+    ]);
+  });
+
+  it('never matches a gained skill to the same skill with another variant', () => {
+    const { contradictions } = service.compare({
+      fields: blank,
+      rows: [stored({ attributeValue: 'Cat', orderConfirmed: false })],
+      data,
+      planned,
+    });
+
+    expect(contradictions).toEqual([
+      'skill 71 (Cat) is stored but not in the entry',
+    ]);
+  });
+
+  it('is not identical when a stored unconfirmed row already carries the planned number', () => {
+    expect(
+      service.compare({
+        fields: filled,
+        rows: [startingRow, stored({ orderConfirmed: false })],
+        data,
+        planned,
+      }),
+    ).toEqual({ contradictions: [], identical: false });
+  });
 });

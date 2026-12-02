@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   PLAYER_LASTING_INJURY_KEYS,
+  PlayerLastingInjuriesSchema,
   PlayerSchema,
   SPP_CAREER_COUNT_KEYS,
   SyncLastingInjuryHistoryResultSchema,
@@ -370,6 +371,38 @@ describe('player schemas', () => {
         externalIds: validExternalIds,
       }),
     ).toThrow();
+  });
+
+  it('UpsertPlayerSchema rejects a partial set of characteristics even without a rulesSetId', () => {
+    expect(
+      UpsertPlayerSchema.safeParse({
+        move: 6,
+        strength: 3,
+        externalIds: validExternalIds,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('UpsertPlayerSchema rejects a partial set of lasting injuries', () => {
+    expect(
+      UpsertPlayerSchema.safeParse({
+        missNextGame: true,
+        nigglingInjuryCount: 1,
+        externalIds: validExternalIds,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('PlayerLastingInjuriesSchema parses the full group and requires every field', () => {
+    expect(PlayerLastingInjuriesSchema.parse(noLastingInjuries)).toEqual(
+      noLastingInjuries,
+    );
+    expect(
+      PlayerLastingInjuriesSchema.safeParse({
+        ...noLastingInjuries,
+        armourReductionCount: undefined,
+      }).success,
+    ).toBe(false);
   });
 
   it('UpsertPlayerSchema rejects characteristics without a rulesSetId', () => {

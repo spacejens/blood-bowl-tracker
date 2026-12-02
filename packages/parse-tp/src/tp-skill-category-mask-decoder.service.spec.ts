@@ -57,8 +57,20 @@ describe('TpSkillCategoryMaskDecoderService', () => {
     );
   });
 
-  it('rejects a negative mask', () => {
-    expect(() => decoder.decode(-1)).toThrow(/unknown bit/);
+  it('rejects a negative mask as outside the known range', () => {
+    expect(() => decoder.decode(-1)).toThrow(
+      'TP skill category mask -1 sets unknown bit(s) outside the known range 0-255',
+    );
+  });
+
+  it('rejects 255 for its unknown bits, not as out of range', () => {
+    expect(() => decoder.decode(255)).toThrow(
+      'TP skill category mask 255 sets unknown bit(s) 32, 64',
+    );
+  });
+
+  it('rejects the first mask above the known range as outside it', () => {
+    expect(() => decoder.decode(256)).toThrow('outside the known range 0-255');
   });
 
   it.each([2 ** 32, 2 ** 32 + 2, 2 ** 53, Number.MAX_SAFE_INTEGER])(

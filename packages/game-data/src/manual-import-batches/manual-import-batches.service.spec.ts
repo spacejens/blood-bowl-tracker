@@ -1,4 +1,4 @@
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, manualImportBatches } from '@blood-bowl-tracker/db';
 import {
   extractFilterValues,
   firstCallArg,
@@ -43,7 +43,9 @@ describe('ManualImportBatchesService', () => {
     ).resolves.toEqual({ batch: row, created: true });
     expect(db.db.insert).toHaveBeenCalledTimes(1);
     expect(db.db.select).not.toHaveBeenCalled();
-    expect(db.chains[0].onConflictDoNothing).toHaveBeenCalled();
+    expect(db.chains[0].onConflictDoNothing).toHaveBeenCalledWith({
+      target: manualImportBatches.name,
+    });
   });
 
   it('answers created: false for a batch already recorded with the same content', async () => {
@@ -61,8 +63,17 @@ describe('ManualImportBatchesService', () => {
   it('rejects a batch already recorded with different content', async () => {
     const { service } = await makeService([], [row]);
 
-    await expect(
-      service.record({ name: row.name, contentHash: 'b'.repeat(64) }),
-    ).rejects.toBeInstanceOf(ManualImportBatchContentMismatchError);
+    const rejection = service.record({
+      name: row.name,
+      contentHash: 'b'.repeat(64),
+    });
+
+    await expect(rejection).rejects.toBeInstanceOf(
+      ManualImportBatchContentMismatchError,
+    );
+    await expect(rejection).rejects.toHaveProperty(
+      'message',
+      `Batch ${row.name} is already recorded with content hash ${HASH}, not ${'b'.repeat(64)}.`,
+    );
   });
 });

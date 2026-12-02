@@ -261,6 +261,42 @@ describe('MatchesService', () => {
       ).rejects.toBeInstanceOf(MatchCategoryMismatchError);
     });
 
+    it.each([
+      ['season_final', 'season'],
+      ['season_semi_final', 'season'],
+      ['season_bronze', 'season'],
+      ['season_qualifier', 'season'],
+      ['cup_final', 'cup'],
+    ] as const)('allows %s on a %s competition', async (category, type) => {
+      await build([{ type }], [], [fakeMatch]);
+
+      await expect(
+        service.upsert({
+          competitionId: 3,
+          playedAt: new Date('2021-09-25'),
+          name: 'Final',
+          category,
+          externalIds: [{ externalSystemId: 1, externalId: '1830' }],
+          teamEraIds: [],
+        }),
+      ).resolves.toMatchObject({ created: true });
+    });
+
+    it('names the category, competition type and competition in the rejection', async () => {
+      await build([{ type: 'season' }]);
+
+      await expect(
+        service.upsert({
+          competitionId: 3,
+          category: 'cup_final',
+          externalIds: [{ externalSystemId: 1, externalId: '1830' }],
+          teamEraIds: [],
+        }),
+      ).rejects.toThrow(
+        'Match category "cup_final" is not valid for a competition of type "season" (competition 3).',
+      );
+    });
+
     it('allows normal on either competition type', async () => {
       for (const type of ['season', 'cup'] as const) {
         await build([{ type }], [], [fakeMatch]);

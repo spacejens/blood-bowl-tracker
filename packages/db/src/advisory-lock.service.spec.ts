@@ -51,6 +51,14 @@ describe('AdvisoryLockService', () => {
     expect(sqlMock.release).toHaveBeenCalledTimes(1);
   });
 
+  it('treats an empty lock result as not acquired without warning', async () => {
+    sqlMock.queueRows([]);
+
+    await expect(service.tryAcquire()).resolves.toBe(false);
+    expect(sqlMock.release).toHaveBeenCalledTimes(1);
+    expect(errorLog.logWarn).not.toHaveBeenCalled();
+  });
+
   it('reserves a fresh connection on each attempt', async () => {
     sqlMock.queueRows([{ acquired: false }]);
     await service.tryAcquire();
@@ -115,6 +123,15 @@ describe('AdvisoryLockService', () => {
     sqlMock.queueRows([{ held: 0 }]);
 
     await expect(service.isStillHeld()).resolves.toBe(false);
+  });
+
+  it('reports the lock lost without warning when the health query returns no rows', async () => {
+    sqlMock.queueRows([{ acquired: true }]);
+    await service.tryAcquire();
+    sqlMock.queueRows([]);
+
+    await expect(service.isStillHeld()).resolves.toBe(false);
+    expect(errorLog.logWarn).not.toHaveBeenCalled();
   });
 
   it('reports the lock lost when the health query throws', async () => {

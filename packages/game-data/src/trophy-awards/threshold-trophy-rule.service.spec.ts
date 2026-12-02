@@ -15,6 +15,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { MatchScopeFilterService } from '../shared/match-scope-filter.service';
 import { CareerThresholdTrophyRuleService } from './threshold-trophy-rule.service';
+import { joinColumns } from './trophy-awards.test-helpers';
 import { TrophyRuleEventTypeFilterService } from './trophy-rule-event-type-filter.service';
 import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.service';
 
@@ -92,6 +93,15 @@ function runningTotalText(db: MockDbResult): string {
     runningTotal: unknown;
   };
   return sqlText(fields.runningTotal);
+}
+
+/**
+ * Every `table.column` a SQL fragment references. The test helper is named
+ * for join conditions, but it simply walks any condition, so it serves WHERE
+ * clauses and selected expressions here too.
+ */
+function columnsIn(condition: unknown): string[] {
+  return extractJoinColumns(condition);
 }
 
 describe('CareerThresholdTrophyRuleService', () => {
@@ -193,6 +203,8 @@ describe('CareerThresholdTrophyRuleService', () => {
     // `coalesce(players.spp_adjustment, 0) + sum(coalesce(spp_value, 0)) over ...`
     expect(runningTotalText(db)).toContain('coalesce(');
     expect(runningTotalText(db)).not.toContain('0 + sum(1)');
+    expect(runningTotalText(db).startsWith('(coalesce(')).toBe(true);
+    expect(runningTotalText(db)).toContain('sum(coalesce(');
   });
 
   it('counts events from zero, ignoring spp_adjustment, for an event_count measure', async () => {
@@ -237,7 +249,7 @@ describe('CareerThresholdTrophyRuleService', () => {
     expect(extractAllFilterValues(where)).toEqual(
       expect.arrayContaining([21, 22]),
     );
-    expect(extractJoinColumns(where)).toContain('positions.id');
+    expect(columnsIn(where)).toContain('positions.id');
   });
 
   it('awards nobody when a restriction resolved to no position at all', async () => {
@@ -247,5 +259,88 @@ describe('CareerThresholdTrophyRuleService', () => {
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
     expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+  });
+
+  it('joins the acting player and team for an acting rule', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    expect(joinColumns(db)).toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).toContain('match_events.acting_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).not.toContain(
+      'match_events.consequence_match_team_id',
+    );
+  });
+
+  it('joins the consequence player and team for a consequence rule', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(COUNT_OPTIONS);
+
+    expect(joinColumns(db)).toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).toContain('match_events.consequence_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_match_team_id');
+  });
+
+  it('counts only events with an SPP value for an spp_sum measure, and every event for event_count', async () => {
+    const spp = await makeService();
+    await spp.service.compute(SPP_OPTIONS);
+    const count = await makeService();
+    await count.service.compute(COUNT_OPTIONS);
+
+    expect(columnsIn(firstCallArg(spp.db.chains[0].where))).toContain(
+      'match_events.spp_value',
+    );
+    expect(columnsIn(firstCallArg(count.db.chains[0].where))).not.toContain(
+      'match_events.spp_value',
+    );
+  });
+
+  it('leaves star players out of the candidates', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toContain(
+      false,
+    );
+  });
+
+  it('exposes the player and event ids under distinct aliases from the named subquery', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    const fields = firstCallArg(db.db.select, 0, 0) as Record<
+      string,
+      { fieldAlias?: string; sql?: unknown }
+    >;
+    expect(fields.playerId.fieldAlias).toBe('player_id');
+    expect(columnsIn(fields.playerId.sql)).toEqual(['players.id']);
+    expect(fields.eventId.fieldAlias).toBe('event_id');
+    expect(columnsIn(fields.eventId.sql)).toEqual(['match_events.id']);
+    expect(fields.runningTotal.fieldAlias).toBe('running_total');
+    expect(db.chains[0].as).toHaveBeenCalledWith('threshold_progress');
+  });
+
+  it('selects one row per player, keyed on the player id, and a literal one for the already-awarded check', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    const distinctOn = firstCallArg(db.db.selectDistinctOn, 0, 0) as unknown[];
+    expect(distinctOn).toHaveLength(1);
+    // The subquery chain is auto-mocked, so the column it hands back is a
+    // distinct stand-in per property: identity pins which column is used.
+    const progress = db.chains[0] as unknown as Record<string, unknown>;
+    expect(distinctOn[0]).toBe(progress.playerId);
+    expect(distinctOn[0]).not.toBe(progress.teamEraId);
+    const existsFields = firstCallArg(db.db.select, 1, 0) as {
+      one: unknown;
+    };
+    expect(sqlText(existsFields.one)).toBe('1');
   });
 });

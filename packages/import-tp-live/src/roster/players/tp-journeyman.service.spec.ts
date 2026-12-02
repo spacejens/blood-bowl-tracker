@@ -298,4 +298,21 @@ describe('TpJourneymanService', () => {
       }),
     ).toBe(false);
   });
+
+  it('still marks a player when the roster star positions are other positions', () => {
+    expect(
+      decide({
+        player: journeyman([LONER_MASTER_ID], { lineUpMasterId: 901 }),
+        roster: tpRoster({
+          starPositions: [
+            {
+              tpPositionId: 900,
+              name: 'Griff Oberwald',
+              characteristics: mock(),
+            },
+          ],
+        }),
+      }),
+    ).toBe(true);
+  });
 });

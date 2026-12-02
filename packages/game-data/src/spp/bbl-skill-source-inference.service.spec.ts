@@ -276,6 +276,7 @@ describe('BblSkillSourceInferenceService', () => {
     const h = await inferFor([crp([gained(BLOCK)])], 6);
 
     expect(h.db.chains).toHaveLength(0);
+    expect(h.db.transaction).not.toHaveBeenCalled();
   });
 
   it('leaves a skill alone when a fixed-threshold rules set of the era also fits', async () => {
@@ -309,6 +310,18 @@ describe('BblSkillSourceInferenceService', () => {
     await h.service.inferSources(new Map([[1, snapshot]]));
 
     expect(h.db.chains).toHaveLength(0);
+    expect(h.unspent.advancementInputsForPlayers).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['nothing unspent', { unspentSpp: 0, snapshotSppTotal: 3 }],
+    ['everything unspent', { unspentSpp: 3, snapshotSppTotal: 3 }],
+  ])('reads the inputs for a snapshot with %s', async (_label, snapshot) => {
+    const h = await makeService(new Map([[1, [bb2020([gained(BLOCK)])]]]));
+
+    await h.service.inferSources(new Map([[1, snapshot]]));
+
+    expect(h.unspent.advancementInputsForPlayers).toHaveBeenCalledWith([1]);
   });
 
   it('never writes a starting skill', async () => {

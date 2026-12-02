@@ -118,6 +118,7 @@ describe('SkillMasterNamesParserService', () => {
       b: { skillMaster: { name: 'Dodge' } },
       c: { skillMaster: { id: '87', name: 'Dodge' } },
       d: { skillMaster: null },
+      e: { skillMaster: { id: 88, name: '' } },
     });
 
     expect(names.size).toBe(0);

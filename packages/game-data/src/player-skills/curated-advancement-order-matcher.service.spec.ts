@@ -183,4 +183,16 @@ describe('CuratedAdvancementOrderMatcherService', () => {
       ),
     ).toEqual({ ok: true, rowIdsInOrder: [] });
   });
+
+  it('rejects an increase of a characteristic the player has no paid increase of', () => {
+    expect(
+      matcher.match(
+        [increase('AG', 1)],
+        [row(13, { characteristic: 'ST', source: 'characteristic' })],
+      ),
+    ).toEqual({
+      ok: false,
+      problem: 'has no paid advancement matching a AG increase',
+    });
+  });
 });

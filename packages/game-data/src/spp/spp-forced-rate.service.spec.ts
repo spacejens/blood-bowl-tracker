@@ -102,6 +102,45 @@ describe('SppForcedRateService', () => {
     );
   });
 
+  it('keeps a player post-migration when a pre-migration rules set is listed after it', async () => {
+    const db = db3(
+      [
+        { playerId: 1, raceId: 7, rulesSetName: 'BB2025' },
+        { playerId: 1, raceId: 7, rulesSetName: 'BB2016' },
+      ],
+      [{ playerId: 1, actionType: 'mvp_award', eventCount: 1, storedSum: '5' }],
+      [BB2020_MVP],
+    );
+    const service = await makeService(db);
+
+    expect(await service.forcedRateSumsForPlayers([1])).toEqual(
+      new Map([[1, 5]]),
+    );
+  });
+
+  it.each(['BB2020', 'BB2025', 'DB2021'])(
+    'counts %s as post-migration, leaving the stored values untouched',
+    async (rulesSetName) => {
+      const db = db3(
+        [{ playerId: 1, raceId: 7, rulesSetName }],
+        [
+          {
+            playerId: 1,
+            actionType: 'mvp_award',
+            eventCount: 1,
+            storedSum: '5',
+          },
+        ],
+        [BB2020_MVP],
+      );
+      const service = await makeService(db);
+
+      expect(await service.forcedRateSumsForPlayers([1])).toEqual(
+        new Map([[1, 5]]),
+      );
+    },
+  );
+
   it('prefers a race-specific BB2020 award row over the baseline', async () => {
     const db = db3(
       [{ playerId: 1, raceId: 44, rulesSetName: 'CRP' }],

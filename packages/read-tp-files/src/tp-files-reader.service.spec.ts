@@ -203,6 +203,23 @@ describe('TpFilesReaderService', () => {
       );
     });
 
+    it('keeps the original error as the cause of a parse failure', async () => {
+      writeFileSync(join(dir, 'bad.json'), '{oops');
+
+      const error = await service
+        .readJson(dir, ['bad.json'])
+        .catch((e: unknown) => e);
+
+      expect((error as Error).cause).toBeInstanceOf(SyntaxError);
+    });
+
+    it.each([['.hidden.json'], ['..data'], ['v1.'], ['a..']])(
+      'accepts the safe segment %j that merely contains dots',
+      async (segment) => {
+        expect(await service.readJson(dir, [segment])).toBeNull();
+      },
+    );
+
     it.each([['..'], ['a/b.json'], ['a\\b.json'], ['.'], ['']])(
       'rejects the unsafe segment %j',
       async (segment) => {

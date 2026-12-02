@@ -44,6 +44,7 @@ describe('TpMatchPathsService', () => {
       ['an extra segment', 's30/match/576264/extra'],
       ['a differently-cased marker', 's30/Match/576264'],
       ['a different marker', 's30/matches/576264'],
+      ['a prefix before the slug', 'a/s30/match/576264'],
       ['an empty path', ''],
     ])('does not match %s', (_label, path) => {
       expect(paths.matchFrontendPath(path)).toBeUndefined();

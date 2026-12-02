@@ -193,6 +193,81 @@ describe('TpOfficialStartingSkillsService', () => {
     });
   });
 
+  it('keeps the attribute value when a later ref to the skill carries none', async () => {
+    await sync(new Map([[9, [{ ...BLOCK, attributeValue: '+1' }, BLOCK]]]));
+
+    expect(errors).toEqual([]);
+    expect(positionSkills.sync).toHaveBeenCalledWith({
+      entries: [
+        {
+          positionId: 9,
+          rulesSetId: RULES_SET_ID,
+          skillId: 500,
+          attributeValue: '+1',
+        },
+      ],
+    });
+  });
+
+  it('merges two refs to one skill carrying the same attribute value without reporting a conflict', async () => {
+    await sync(
+      new Map([
+        [
+          9,
+          [
+            { ...BLOCK, attributeValue: '+1' },
+            { ...BLOCK, attributeValue: '+1' },
+          ],
+        ],
+      ]),
+    );
+
+    expect(errors).toEqual([]);
+    expect(positionSkills.sync).toHaveBeenCalledWith({
+      entries: [
+        {
+          positionId: 9,
+          rulesSetId: RULES_SET_ID,
+          skillId: 500,
+          attributeValue: '+1',
+        },
+      ],
+    });
+  });
+
+  it('writes a skill without an attribute value without an attributeValue key', async () => {
+    await sync(new Map([[9, [BLOCK]]]));
+
+    expect(positionSkills.sync.mock.calls[0]?.[0]).toStrictEqual({
+      entries: [{ positionId: 9, rulesSetId: RULES_SET_ID, skillId: 500 }],
+    });
+  });
+
+  it('reports an elite disagreement once across positions', async () => {
+    skillRulesSets.listBySkill.mockResolvedValue([curated(RULES_SET_ID, true)]);
+
+    await sync(
+      new Map([
+        [9, [BLOCK]],
+        [12, [BLOCK]],
+      ]),
+    );
+
+    expect(errors).toHaveLength(1);
+  });
+
+  it('words an elite disagreement the other way round when the source marks the skill elite', async () => {
+    skillRulesSets.listBySkill.mockResolvedValue([
+      curated(RULES_SET_ID, false),
+    ]);
+
+    await sync(new Map([[9, [{ ...BLOCK, isElite: true }]]]));
+
+    expect(errors[0]?.message).toContain(
+      'is curated as not elite for rules set "BB2020", but the source data marks it as elite.',
+    );
+  });
+
   it('drops a skill listed with two conflicting attribute values', async () => {
     const written = await sync(
       new Map([

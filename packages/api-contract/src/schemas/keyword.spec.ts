@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { KeywordCatalogEntrySchema, UpsertKeywordSchema } from './keyword';
+import {
+  KeywordCatalogEntrySchema,
+  KeywordSchema,
+  UpsertKeywordSchema,
+} from './keyword';
 
 describe('UpsertKeywordSchema', () => {
   it('accepts a full entry', () => {
@@ -62,6 +66,24 @@ describe('KeywordCatalogEntrySchema', () => {
       name: 'Goblin',
       kind: 'species',
       externalId: '111',
+    });
+  });
+});
+
+describe('KeywordSchema', () => {
+  it('keeps every field and coerces createdAt', () => {
+    expect(
+      KeywordSchema.parse({
+        id: 1,
+        name: 'Goblin',
+        kind: 'species',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+    ).toEqual({
+      id: 1,
+      name: 'Goblin',
+      kind: 'species',
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
     });
   });
 });

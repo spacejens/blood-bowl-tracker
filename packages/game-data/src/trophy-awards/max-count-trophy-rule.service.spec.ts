@@ -15,6 +15,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { MatchScopeFilterService } from '../shared/match-scope-filter.service';
 import { MaxCountTrophyRuleService } from './max-count-trophy-rule.service';
+import { joinColumns } from './trophy-awards.test-helpers';
 import { TrophyRuleEventTypeFilterService } from './trophy-rule-event-type-filter.service';
 import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.service';
 import { TrophyTiedWinnersService } from './trophy-tied-winners.service';
@@ -173,5 +174,41 @@ describe('MaxCountTrophyRuleService', () => {
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
     expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+  });
+
+  it('joins the acting player and team for an acting rule', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'acting',
+      types: TOUCHDOWNS,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(joinColumns(db)).toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).toContain('match_events.acting_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).not.toContain(
+      'match_events.consequence_match_team_id',
+    );
+  });
+
+  it('joins the consequence player and team for a consequence rule', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'consequence',
+      types: TOUCHDOWNS,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(joinColumns(db)).toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).toContain('match_events.consequence_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_match_team_id');
   });
 });

@@ -265,6 +265,7 @@ describe('DbGenerateService', () => {
       expect(service.hasMigrationName(['--name', ''])).toBe(false);
       expect(service.hasMigrationName(['--name', '   '])).toBe(false);
       expect(service.hasMigrationName(['--name='])).toBe(false);
+      expect(service.hasMigrationName(['--name=   '])).toBe(false);
     });
   });
 
@@ -331,6 +332,24 @@ describe('DbGenerateService', () => {
       expect(service.rewriteHistorySetNotNull(sql)).toBe(sql);
     });
 
+    it('removes a history statement that has surrounding whitespace', () => {
+      const sql =
+        'ALTER TABLE "game_data"."coaches" ALTER COLUMN "name" SET NOT NULL;--> statement-breakpoint\n' +
+        'ALTER TABLE "game_data"."coaches_history" ALTER COLUMN "name" SET NOT NULL;\n';
+      expect(service.rewriteHistorySetNotNull(sql)).toBe(
+        'ALTER TABLE "game_data"."coaches" ALTER COLUMN "name" SET NOT NULL;',
+      );
+    });
+
+    it('keeps a statement that merely contains a history SET NOT NULL', () => {
+      const prefixed =
+        'SELECT 1; ALTER TABLE "game_data"."coaches_history" ALTER COLUMN "name" SET NOT NULL;';
+      const suffixed =
+        'ALTER TABLE "game_data"."coaches_history" ALTER COLUMN "name" SET NOT NULL; SELECT 1;';
+      expect(service.rewriteHistorySetNotNull(prefixed)).toBe(prefixed);
+      expect(service.rewriteHistorySetNotNull(suffixed)).toBe(suffixed);
+    });
+
     it('returns sql unchanged when there is no history SET NOT NULL statement', () => {
       const sql =
         'ALTER TABLE "game_data"."coaches_history" DROP COLUMN "nickname";';
@@ -373,6 +392,25 @@ describe('DbGenerateService', () => {
           'ALTER TABLE "game_data"."matches_history" ADD COLUMN "name" varchar(255);--> statement-breakpoint\n' +
           'ALTER TABLE "game_data"."matches_history" ADD COLUMN "note" varchar(255);',
       );
+    });
+
+    it('rewrites a history ADD COLUMN that has surrounding whitespace', () => {
+      const sql =
+        'ALTER TABLE "game_data"."coaches" ADD COLUMN "x" text;--> statement-breakpoint\n' +
+        '\nALTER TABLE "game_data"."coaches_history" ADD COLUMN "x" text NOT NULL;\n';
+      expect(service.rewriteHistoryAddColumnNotNull(sql)).toBe(
+        'ALTER TABLE "game_data"."coaches" ADD COLUMN "x" text;--> statement-breakpoint\n' +
+          '\nALTER TABLE "game_data"."coaches_history" ADD COLUMN "x" text;\n',
+      );
+    });
+
+    it('keeps a statement that merely contains a history ADD COLUMN NOT NULL', () => {
+      const prefixed =
+        'SELECT 1; ALTER TABLE "game_data"."coaches_history" ADD COLUMN "x" text NOT NULL;';
+      const suffixed =
+        'ALTER TABLE "game_data"."coaches_history" ADD COLUMN "x" text NOT NULL; SELECT 1;';
+      expect(service.rewriteHistoryAddColumnNotNull(prefixed)).toBe(prefixed);
+      expect(service.rewriteHistoryAddColumnNotNull(suffixed)).toBe(suffixed);
     });
 
     it('returns sql unchanged when no history ADD COLUMN is NOT NULL', () => {
@@ -433,6 +471,22 @@ describe('DbGenerateService', () => {
       );
     });
 
+    it('keeps every other statement exactly when removing the self-FK', () => {
+      const sql =
+        createBlock +
+        '--> statement-breakpoint\n' +
+        fkStatement +
+        '--> statement-breakpoint\n' +
+        'CREATE TRIGGER x;';
+      expect(
+        service.rewriteNewHistoryTableCreate(sql, 'game_data', 'coaches'),
+      ).toBe(
+        'CREATE TABLE "game_data"."coaches_history" (LIKE "game_data"."coaches");' +
+          '--> statement-breakpoint\n' +
+          'CREATE TRIGGER x;',
+      );
+    });
+
     it('removes a hashed self-FK constraint name for a long table name', () => {
       const sql =
         'ALTER TABLE "game_data"."tournaments_external_ids_history" ADD CONSTRAINT ' +
@@ -486,6 +540,22 @@ describe('DbGenerateService', () => {
       expect(result).toBe(
         'ALTER TABLE "game_data"."zzz_verify_history" ALTER COLUMN "note" DROP NOT NULL;' +
           `\n--> statement-breakpoint\n${statements}\n`,
+      );
+    });
+
+    it('keeps a breakpoint that is not at the end of the sql', () => {
+      const sql =
+        'SELECT 1;--> statement-breakpoint\nSELECT 2;--> statement-breakpoint\n';
+      expect(service.appendMigrationStatements(sql, 'SELECT 3;')).toBe(
+        'SELECT 1;--> statement-breakpoint\nSELECT 2;\n--> statement-breakpoint\nSELECT 3;\n',
+      );
+    });
+
+    it('collapses several dangling trailing breakpoints into one', () => {
+      const sql =
+        'SELECT 1;--> statement-breakpoint\n--> statement-breakpoint\n';
+      expect(service.appendMigrationStatements(sql, 'SELECT 3;')).toBe(
+        'SELECT 1;\n--> statement-breakpoint\nSELECT 3;\n',
       );
     });
 
@@ -643,6 +713,95 @@ describe('DbGenerateService', () => {
         ),
       ).toBe(sql);
       expect(console.log).not.toHaveBeenCalled();
+    });
+
+    it('does not rewrite migration folders that already existed', () => {
+      const oldSql =
+        'ALTER TABLE "game_data"."coaches_history" DROP COLUMN "nickname";';
+      const existing = addMigration('20260101000000_existing', oldSql);
+      writeSnapshot(existing, [{ schema: 'game_data', name: 'coaches' }]);
+      childProcess.execFileSync.mockImplementation(() => {
+        const next = addMigration('20260102000000_next', 'SELECT 1;');
+        writeSnapshot(next, [{ schema: 'game_data', name: 'coaches' }]);
+        return '';
+      });
+
+      service.generate(['--name', 'noop'], root);
+
+      expect(readFileSync(join(existing, 'migration.sql'), 'utf-8')).toBe(
+        oldSql,
+      );
+    });
+
+    it('compares the new snapshot with the folder just before it', () => {
+      const previous = addMigration('20260101000000_previous', 'SELECT 1;');
+      writeSnapshot(previous, [
+        { schema: 'game_data', name: 'coaches' },
+        { schema: 'game_data', name: 'coaches_history' },
+      ]);
+      childProcess.execFileSync.mockImplementation(() => {
+        const next = addMigration('20260102000000_next', createBlockSql);
+        writeSnapshot(next, [
+          { schema: 'game_data', name: 'coaches' },
+          { schema: 'game_data', name: 'coaches_history' },
+        ]);
+        return '';
+      });
+
+      service.generate(['--name', 'noop'], root);
+
+      expect(
+        readFileSync(
+          join(migrationsDir, '20260102000000_next', 'migration.sql'),
+          'utf-8',
+        ),
+      ).toBe(createBlockSql);
+      expect(console.log).not.toHaveBeenCalled();
+    });
+
+    it('writes the exact rewritten sql for several new history tables, including names containing _history', () => {
+      const historyTableSql = (table: string): string =>
+        `CREATE TABLE "game_data"."${table}_history" (\n\t"id" integer\n);--> statement-breakpoint\n` +
+        `ALTER TABLE "game_data"."${table}_history" ADD CONSTRAINT "${table}_history_id_fkey_hash" FOREIGN KEY ("id") REFERENCES "game_data"."${table}"("id");`;
+      const tables = ['coaches', 'match_history_notes'];
+      childProcess.execFileSync.mockImplementation(() => {
+        const first = addMigration(
+          '20260101000000_first',
+          tables.map(historyTableSql).join('--> statement-breakpoint\n'),
+        );
+        writeSnapshot(
+          first,
+          tables.flatMap((name) => [
+            { schema: 'game_data', name },
+            { schema: 'game_data', name: `${name}_history` },
+          ]),
+        );
+        return '';
+      });
+
+      service.generate(['--name', 'add_tables'], root);
+
+      const appended = tables
+        .map((table) =>
+          [
+            service.buildNewHistoryTableConstraintsSql('game_data', table),
+            service.buildTriggerSql('game_data', table),
+          ].join('\n--> statement-breakpoint\n'),
+        )
+        .join('\n--> statement-breakpoint\n');
+      expect(
+        readFileSync(
+          join(migrationsDir, '20260101000000_first', 'migration.sql'),
+          'utf-8',
+        ),
+      ).toBe(
+        'CREATE TABLE "game_data"."coaches_history" (LIKE "game_data"."coaches");--> statement-breakpoint\n' +
+          'CREATE TABLE "game_data"."match_history_notes_history" (LIKE "game_data"."match_history_notes");' +
+          `\n--> statement-breakpoint\n${appended}\n`,
+      );
+      expect(console.log).toHaveBeenCalledWith(
+        'Rewrote history-table DDL (LIKE + PK/FK + triggers) for: game_data.coaches_history, game_data.match_history_notes_history',
+      );
     });
 
     it('does nothing when drizzle-kit produces no new migration folder', () => {

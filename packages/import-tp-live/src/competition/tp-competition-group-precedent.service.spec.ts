@@ -117,6 +117,16 @@ describe('TpCompetitionGroupPrecedentService', () => {
         ).toBe('Minor Season 26');
       });
 
+      it('ignores a number that is not at the end of the raw name', () => {
+        expect(
+          service.nextName({
+            groupName: 'Chaos Cup',
+            rawName: 'tLoEGBBL Chaos Cup 9 Finals',
+            existingNames: ['Chaos Cup 3'],
+          }),
+        ).toBe('Chaos Cup 4');
+      });
+
       it('uses the group name verbatim when the group has no competition yet', () => {
         expect(
           service.nextName({
@@ -136,6 +146,11 @@ describe('TpCompetitionGroupPrecedentService', () => {
 
     it('returns undefined when the types disagree', () => {
       expect(service.sharedType(['season', 'cup'])).toBeUndefined();
+    });
+
+    it('returns undefined when only a later type disagrees', () => {
+      expect(service.sharedType(['cup', 'cup', 'season'])).toBeUndefined();
+      expect(service.sharedType(['cup', 'season', 'cup'])).toBeUndefined();
     });
 
     it('returns undefined when there is no competition', () => {

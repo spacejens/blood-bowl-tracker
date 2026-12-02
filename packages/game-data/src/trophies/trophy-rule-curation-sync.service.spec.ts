@@ -232,4 +232,23 @@ describe('TrophyRuleCurationSyncService', () => {
     expect(firstCallArg(chains[1].set)).toEqual({ removed: true });
     expect(firstCallArg(chains[4].set)).toEqual({ removed: true });
   });
+
+  it('flags every stored rule row removed when the trophy takes its winners from the source', async () => {
+    const { db, chains } = mockDb(
+      [{ id: 1, actionType: 'foul', consequenceType: null, removed: false }],
+      [],
+      [],
+      [],
+    );
+
+    await service.sync(db, 1, {
+      ...computed,
+      awardRuleKind: 'direct_source',
+      awardRuleMatchEventTypes: [{ actionType: 'touchdown' }],
+    });
+
+    expect(chains).toHaveLength(4);
+    expect(db.insert).not.toHaveBeenCalled();
+    expect(firstCallArg(chains[1].set)).toEqual({ removed: true });
+  });
 });

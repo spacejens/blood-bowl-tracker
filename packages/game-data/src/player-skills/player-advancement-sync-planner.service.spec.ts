@@ -42,6 +42,19 @@ function skill(
   };
 }
 
+function increase(
+  overrides: Partial<ResolvedCharacteristic> = {},
+): ResolvedCharacteristic {
+  return {
+    index: 0,
+    playerId: 1,
+    characteristic: 'ST',
+    advancementOrder: undefined,
+    orderConfirmed: false,
+    ...overrides,
+  };
+}
+
 describe('PlayerAdvancementSyncPlannerService', () => {
   let planner: PlayerAdvancementSyncPlannerService;
 
@@ -279,19 +292,6 @@ describe('PlayerAdvancementSyncPlannerService', () => {
   });
 
   describe('closeFreeExtraSlots', () => {
-    function increase(
-      overrides: Partial<ResolvedCharacteristic> = {},
-    ): ResolvedCharacteristic {
-      return {
-        index: 0,
-        playerId: 1,
-        characteristic: 'ST',
-        advancementOrder: undefined,
-        orderConfirmed: false,
-        ...overrides,
-      };
-    }
-
     /** A confirmed paid skill of player 1 at `order`. */
     function paid(skillId: number, order: number): ResolvedPlayerSkill {
       return skill({
@@ -531,6 +531,169 @@ describe('PlayerAdvancementSyncPlannerService', () => {
       );
       expect(resultIds).toEqual([70]);
       expect(writes.changedPlayerIds).toEqual([]);
+    });
+  });
+
+  describe('edge cases', () => {
+    const characteristicRow = (
+      overrides: Partial<ExistingRow> & { id: number },
+    ) =>
+      existing({
+        skillId: null,
+        characteristic: 'AG',
+        source: 'characteristic',
+        ...overrides,
+      });
+    it("appends after the player's own highest active stored or batch order", () => {
+      const stored = [
+        existing({ id: 40, advancementOrder: 4 }),
+        existing({ id: 41, skillId: 8, advancementOrder: 9, removed: true }),
+        existing({ id: 42, playerId: 2, skillId: 9, advancementOrder: 7 }),
+      ];
+      const plan = (batchOrder: number) =>
+        planner
+          .planCharacteristics(
+            {
+              characteristics: [increase()],
+              playerIds: new Set([1]),
+              entries: [
+                {
+                  playerId: 1,
+                  skillId: 7,
+                  source: 'chosen',
+                  advancementOrder: batchOrder,
+                },
+                {
+                  playerId: 2,
+                  skillId: 9,
+                  source: 'chosen',
+                  advancementOrder: 8,
+                },
+              ],
+            },
+            stored,
+            [],
+          )
+          .inserts.map((insert) => insert.advancementOrder);
+
+      expect(plan(3)).toEqual([5]);
+      expect(plan(6)).toEqual([7]);
+    });
+
+    it("plans each listed player against that player's own entries", () => {
+      const writes = planner.planCharacteristics(
+        {
+          characteristics: [
+            increase({ index: 0, playerId: 1 }),
+            increase({ index: 1, playerId: 2 }),
+          ],
+          playerIds: new Set([1, 2]),
+          entries: [],
+        },
+        [],
+        [],
+      );
+
+      expect(writes.inserts).toEqual([
+        {
+          index: 0,
+          playerId: 1,
+          characteristic: 'ST',
+          advancementOrder: 1,
+          orderConfirmed: false,
+        },
+        {
+          index: 1,
+          playerId: 2,
+          characteristic: 'ST',
+          advancementOrder: 1,
+          orderConfirmed: false,
+        },
+      ]);
+    });
+
+    it('never overwrites a stored confirmed increase with an unconfirmed entry', () => {
+      const writes = planner.planCharacteristics(
+        {
+          characteristics: [
+            increase({
+              characteristic: 'AG',
+              advancementOrder: 5,
+              orderConfirmed: false,
+            }),
+          ],
+          playerIds: new Set([1]),
+          entries: [],
+        },
+        [
+          characteristicRow({
+            id: 70,
+            advancementOrder: 2,
+            orderConfirmed: true,
+          }),
+        ],
+        [],
+      );
+
+      expect(writes.updates).toEqual([]);
+      expect(writes.changedPlayerIds).toEqual([]);
+    });
+
+    it('never gives a starting insert an order', () => {
+      const writes = planner.planSkills(
+        [skill({ source: 'starting', advancementOrder: 3 })],
+        [],
+        [],
+      );
+
+      expect(writes.inserts[0].values.advancementOrder).toBeNull();
+    });
+
+    it('leaves a stored order alone when the entry names none, free or paid', () => {
+      const paid = planner.planSkills(
+        [skill({ advancementOrder: undefined })],
+        [existing({ id: 40, advancementOrder: 3 })],
+        [],
+      );
+      const freeExtra = planner.planSkills(
+        [skill({ advancementOrder: undefined })],
+        [existing({ id: 40, advancementOrder: 3, isFreeExtra: true })],
+        [],
+      );
+
+      expect(paid.updates).toEqual([]);
+      expect(freeExtra.updates).toEqual([]);
+    });
+
+    it('renumbers a confirmed starting row even when flagged free, since it holds no paid slot', () => {
+      const result = planner.closeFreeExtraSlots(
+        {
+          skills: [
+            skill({
+              index: 0,
+              skillId: 11,
+              advancementOrder: 1,
+              orderConfirmed: true,
+              isFreeExtra: true,
+            }),
+            skill({
+              index: 1,
+              skillId: 12,
+              source: 'starting',
+              advancementOrder: 3,
+              orderConfirmed: true,
+              isFreeExtra: true,
+            }),
+          ],
+          characteristics: [],
+        },
+        [],
+      );
+
+      expect(result.skills[1]).toMatchObject({
+        advancementOrder: 2,
+        orderConfirmed: true,
+      });
     });
   });
 });

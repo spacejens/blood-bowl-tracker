@@ -350,6 +350,166 @@ describe('correlateCasualties', () => {
     expect(pairing.casualtyByInjuryEventId.size).toBe(1);
   });
 
+  it("does not pair when the opposing victim's injury happened on the victim's own turn", () => {
+    const casualtyEvent = casualty({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const injuryEvent = injury({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:01Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: AWAY_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateCasualties([casualtyEvent, injuryEvent]);
+
+    expect(pairing.casualtyByInjuryEventId.size).toBe(0);
+    expect(pairing.pairedCasualtyEventIds.size).toBe(0);
+  });
+
+  it('gives a second casualty the next-nearest injury once the nearest is claimed', () => {
+    const casualtyA = casualty({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const casualtyB = casualty({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:01Z',
+      lineUpId: 11,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const nearestInjury = injury({
+      tpEventId: 3,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const fartherInjury = injury({
+      tpEventId: 4,
+      instant: '2026-01-17T18:00:30Z',
+      lineUpId: 21,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateCasualties([
+      casualtyA,
+      casualtyB,
+      nearestInjury,
+      fartherInjury,
+    ]);
+
+    expect(pairing.casualtyByInjuryEventId.get(3)).toBe(casualtyA);
+    expect(pairing.casualtyByInjuryEventId.get(4)).toBe(casualtyB);
+    expect(pairing.casualtyByInjuryEventId.size).toBe(2);
+  });
+
+  it('picks the nearer injury even when a farther one is listed first', () => {
+    const casualtyEvent = casualty({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:10Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const farther = injury({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:40Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const nearer = injury({
+      tpEventId: 3,
+      instant: '2026-01-17T18:00:12Z',
+      lineUpId: 21,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateCasualties([
+      casualtyEvent,
+      farther,
+      nearer,
+    ]);
+
+    expect(pairing.casualtyByInjuryEventId.get(3)).toBe(casualtyEvent);
+    expect(pairing.casualtyByInjuryEventId.has(2)).toBe(false);
+  });
+
+  it('keeps the first of two equally near injuries', () => {
+    const casualtyEvent = casualty({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:10Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const earlier = injury({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:05Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const later = injury({
+      tpEventId: 3,
+      instant: '2026-01-17T18:00:15Z',
+      lineUpId: 21,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateCasualties([
+      casualtyEvent,
+      earlier,
+      later,
+    ]);
+
+    expect(pairing.casualtyByInjuryEventId.get(2)).toBe(casualtyEvent);
+    expect(pairing.casualtyByInjuryEventId.has(3)).toBe(false);
+  });
+
+  it('does not treat a foul as a casualty', () => {
+    const foulEvent = foul({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const injuryEvent = injury({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:01Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateCasualties([foulEvent, injuryEvent]);
+
+    expect(pairing.casualtyByInjuryEventId.size).toBe(0);
+    expect(pairing.pairedCasualtyEventIds.size).toBe(0);
+  });
+
   it('ignores non-casualty/non-injury events mixed into the match', () => {
     const touchdown: TpMatchEvent = {
       type: 'touchdown',
@@ -666,6 +826,100 @@ describe('correlateFouls', () => {
     );
 
     expect(pairing.foulByInjuryEventId.size).toBe(0);
+  });
+
+  it("does not pair when the opposing victim's injury happened on the victim's own turn", () => {
+    const foulEvent = foul({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const injuryEvent = injury({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:01Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: AWAY_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateFouls(
+      [foulEvent, injuryEvent],
+      NOTHING_PAIRED,
+    );
+
+    expect(pairing.foulByInjuryEventId.size).toBe(0);
+    expect(pairing.pairedFoulEventIds.size).toBe(0);
+  });
+
+  it('gives a second foul the next-nearest injury once the nearest is claimed', () => {
+    const foulA = foul({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const foulB = foul({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:01Z',
+      lineUpId: 11,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const nearestInjury = injury({
+      tpEventId: 3,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const fartherInjury = injury({
+      tpEventId: 4,
+      instant: '2026-01-17T18:00:30Z',
+      lineUpId: 21,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateFouls(
+      [foulA, foulB, nearestInjury, fartherInjury],
+      NOTHING_PAIRED,
+    );
+
+    expect(pairing.foulByInjuryEventId.get(3)).toBe(foulA);
+    expect(pairing.foulByInjuryEventId.get(4)).toBe(foulB);
+    expect(pairing.foulByInjuryEventId.size).toBe(2);
+  });
+
+  it('does not treat a casualty as a foul', () => {
+    const casualtyEvent = casualty({
+      tpEventId: 1,
+      instant: '2026-01-17T18:00:00Z',
+      lineUpId: 10,
+      rosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+    const injuryEvent = injury({
+      tpEventId: 2,
+      instant: '2026-01-17T18:00:01Z',
+      lineUpId: 20,
+      rosterId: AWAY_ROSTER_ID,
+      turnRosterId: HOME_ROSTER_ID,
+      turnNumber: 5,
+    });
+
+    const pairing = service.correlateFouls(
+      [casualtyEvent, injuryEvent],
+      NOTHING_PAIRED,
+    );
+
+    expect(pairing.foulByInjuryEventId.size).toBe(0);
+    expect(pairing.pairedFoulEventIds.size).toBe(0);
   });
 
   it('leaves an unpaired foul (no matching injury) unclaimed, with no crash', () => {

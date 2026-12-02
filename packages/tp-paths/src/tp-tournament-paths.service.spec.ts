@@ -69,6 +69,7 @@ describe('TpTournamentPathsService', () => {
     it.each([
       ['an empty path', ''],
       ['an empty leading segment', '/scores'],
+      ['a line break after the slug', 's30/rules\nmore'],
     ])('does not match %s', (_label, path) => {
       expect(paths.matchFrontendPath(path)).toBeUndefined();
     });
