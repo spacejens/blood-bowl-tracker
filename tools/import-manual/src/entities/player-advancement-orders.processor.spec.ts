@@ -169,4 +169,23 @@ describe('PlayerAdvancementOrdersProcessor', () => {
 
     expect(await processor.process(ctx)).toBe(0);
   });
+
+  it('labels the player and skill lookups with the player the order belongs to', async () => {
+    refResolver.resolveRef.mockResolvedValue(9);
+    refResolver.resolveRefs.mockResolvedValue([70, 71]);
+    playerSkills.syncPlayerSkills.mockResolvedValue(3);
+    const label =
+      'Cannot import the advancement order of player tourplay.net 586220';
+
+    await processor.process(
+      makeContext({ ...emptyData(), playerAdvancementOrders: [entry] }),
+    );
+
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'player', label }),
+    );
+    expect(refResolver.resolveRefs).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'skill', label }),
+    );
+  });
 });
