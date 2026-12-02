@@ -818,4 +818,151 @@ describe('TpFeedParserService', () => {
 
     expect(result).toEqual({ status: 'unrecognized' });
   });
+
+  describe('title, description and field boundaries', () => {
+    const LINK = 'https://tourplay.net/en/blood-bowl/match/1';
+    const teamField = (lines: { name?: string; coach?: string }) => ({
+      name: `${lines.name ?? '**EVERVAIN EGRETS**'}\n\`1290\` High Elf\n${lines.coach ?? ':flag_se: Patrick M'}`,
+      value: '`      0      `',
+      inline: true,
+    });
+    const awayField = {
+      name: '**ROCKET FROM THE TOMBS**\n`1650` Tomb Kings\n:flag_se: Andreas Gunnarsson',
+      value: '`      0      `',
+      inline: true,
+    };
+    const endMessage = (options: {
+      description?: string;
+      homeValue?: string;
+      awayValue?: string;
+    }) =>
+      sampleMessage({
+        title: ':checkered_flag:  End of the match',
+        description: options.description ?? 'Draw in 1 hour.',
+        fields: [
+          { ...teamField({}), value: options.homeValue ?? '`      0      `' },
+          { ...awayField, value: options.awayValue ?? '`      0      `' },
+        ],
+        url: LINK,
+      });
+
+    it.each([
+      ['an icon without the start text', ':football:  Kick-off'],
+      ['start text without the icon', '1 min - Start of match'],
+      ['an end icon without the end text', ':checkered_flag:  Full time'],
+      ['end text without the icon', 'End of the match'],
+    ])('reports a title with %s as unrecognized', (_name, title) => {
+      const result = service.parse(
+        sampleMessage({
+          title,
+          description: 'Draw in 1 hour.',
+          fields: [teamField({}), awayField],
+          url: LINK,
+        }),
+      );
+
+      expect(result).toEqual({ status: 'unrecognized' });
+    });
+
+    it('reports an unrecognized shape with the excerpt parts separated by spaces', () => {
+      service.parse(
+        sampleMessage({
+          title: ':tada:  League promotion',
+          description: 'Promoted',
+          author: { name: 'League' },
+        }),
+      );
+
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'title=:tada:  League promotion author.name=League description=Promoted',
+        ),
+      );
+    });
+
+    it('names the url as the failed field when a trophy announcement has no link', () => {
+      service.parse(
+        sampleMessage({ title: ':trophy:  Award Overall Champion!' }),
+      );
+
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('url did not match the expected shape'),
+      );
+    });
+
+    it.each([
+      ['a prefix before Winner', 'Not Winner Team A in 2 hours.'],
+      ['a prefix before Draw', 'Big Draw in 2 hours.'],
+      [
+        'a second line after the winner sentence',
+        'Winner Team A in 2 hours.\nMore',
+      ],
+      ['a second line after the draw sentence', 'Draw in 2 hours.\nMore'],
+      ['a Draw not followed by whitespace-separated in', 'Draw  of 2 hours.'],
+    ])(
+      'reports an end of match description with %s as unrecognized',
+      (_name, description) => {
+        expect(service.parse(endMessage({ description }))).toEqual({
+          status: 'unrecognized',
+        });
+      },
+    );
+
+    it('reads a winner name after several spaces following Winner', () => {
+      expect(
+        service.parse(
+          endMessage({ description: 'Winner  Team A in 2 hours.' }),
+        ),
+      ).toMatchObject({ event: { outcome: 'win', winnerName: 'Team A' } });
+    });
+
+    it('reads a draw whose words are separated by several spaces', () => {
+      expect(
+        service.parse(endMessage({ description: 'Draw  in  2 hours.' })),
+      ).toMatchObject({ event: { outcome: 'draw' } });
+    });
+
+    it('reads a multi-digit score', () => {
+      expect(
+        service.parse(endMessage({ homeValue: '`     12     `' })),
+      ).toMatchObject({ event: { homeScore: 12, awayScore: 0 } });
+    });
+
+    it.each([
+      ['trailing text', '`     1x     `'],
+      ['leading text', '`     x1     `'],
+    ])('reports a score with %s as unrecognized', (_name, homeValue) => {
+      expect(service.parse(endMessage({ homeValue }))).toEqual({
+        status: 'unrecognized',
+      });
+    });
+
+    it('trims whitespace around a bolded team name', () => {
+      const result = service.parse(
+        sampleMessage({
+          title: ':football:  1 min - Start of match',
+          fields: [teamField({ name: '** EVERVAIN EGRETS **' }), awayField],
+          url: LINK,
+        }),
+      );
+
+      expect(result).toMatchObject({
+        event: { home: { name: 'EVERVAIN EGRETS' } },
+      });
+    });
+
+    it('removes only a leading flag shortcode from the coach line', () => {
+      const result = service.parse(
+        sampleMessage({
+          title: ':football:  1 min - Start of match',
+          fields: [teamField({ coach: 'Patrick :tada: M' }), awayField],
+          url: LINK,
+        }),
+      );
+
+      expect(result).toMatchObject({
+        event: { home: { coach: 'Patrick :tada: M' } },
+      });
+    });
+  });
 });

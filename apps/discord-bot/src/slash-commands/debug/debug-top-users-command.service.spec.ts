@@ -243,6 +243,20 @@ describe('DebugTopUsersCommandService', () => {
     expect(description(reply).endsWith('…')).toBe(true);
   });
 
+  it('keeps a description of exactly the safety-net limit untouched', async () => {
+    const decoration = '1.  — 7 interactions';
+    events.topUsers.mockResolvedValue([
+      topUserRow({
+        username: 'x'.repeat(MAX_DESCRIPTION_LENGTH - decoration.length),
+      }),
+    ]);
+
+    const reply = await service.execute(interaction({}));
+
+    expect(description(reply)).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(description(reply).endsWith('…')).toBe(false);
+  });
+
   it('always replies ephemerally', async () => {
     events.topUsers.mockResolvedValue([]);
     const empty = await service.execute(interaction({}));

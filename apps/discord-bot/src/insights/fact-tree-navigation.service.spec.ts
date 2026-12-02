@@ -71,6 +71,16 @@ describe('FactTreeNavigationService', () => {
       ).toBeUndefined();
     });
 
+    it('returns undefined when the segment past a leaf names a leaf property', () => {
+      expect(
+        service.resolvePath(tree, 'coach.toplist.teams.resolve'),
+      ).toBeUndefined();
+    });
+
+    it('returns undefined when an unmatched segment is followed by more segments', () => {
+      expect(service.resolvePath(tree, 'coach.nope.matches')).toBeUndefined();
+    });
+
     it('returns the whole tree for an empty path', () => {
       expect(service.resolvePath(tree, '')).toBe(tree);
     });

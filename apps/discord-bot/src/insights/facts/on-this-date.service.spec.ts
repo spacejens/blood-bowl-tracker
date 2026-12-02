@@ -18,7 +18,10 @@ import {
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import { PlayerKillerInfoFormatterService } from '../../deepdive/facts/player-killer-info-formatter.service';
 import { PlayerRowButtonService } from '../../deepdive/player-row-button.service';
-import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
+import {
+  MAX_DESCRIPTION_LENGTH,
+  OVERFLOW_NOTE_BUDGET,
+} from '../../description-limits';
 import type { EntityComponentEntry } from '../../entity-components.service';
 import {
   CALENDAR_EMOJI,
@@ -468,6 +471,163 @@ describe('OnThisDateFactsService.resolve', () => {
     stubDatabaseTimeoutOnce(databaseTimeout);
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(result).toBe(ON_THIS_DATE_TIMEOUT_MESSAGE);
+  });
+});
+
+describe('OnThisDateFactsService victim section', () => {
+  const MATCHES_LINE = 'Matches played: 3';
+  const BLANK_LINE_AND_HEADING = '\nFamous deaths:';
+
+  /**
+   * Renders five equal-length victim rows while the counter block is padded
+   * to `fillerLength` characters, so a test can place the length budget at an
+   * exact boundary. `remainder` is the tie note the leaderboard reports.
+   */
+  async function renderWithFiller(options: {
+    fillerLength: number;
+    remainder?: string;
+  }): Promise<string> {
+    eventCountLines.build.mockReturnValue(['x'.repeat(options.fillerLength)]);
+    const victims = Array.from({ length: 5 }, (_unused, index) =>
+      victim({ playerId: index + 1 }),
+    );
+    onThisDate.getTopKilledPlayers.mockResolvedValue(victims);
+    leaderboard.topRanksWithTies.mockReturnValue({
+      rows: victims.map((row, index) => ({
+        ...row,
+        rank: index + 1,
+        count: row.sppTotal,
+      })),
+      truncatedCount: options.remainder === undefined ? 0 : 3,
+      tieGroupOpenEnded: false,
+    });
+    const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    return embed(result).description;
+  }
+
+  async function measureRowCost(): Promise<number> {
+    const description = await renderWithFiller({ fillerLength: 1 });
+    const row = description
+      .split('\n')
+      .find((line) => line.includes('killed by'));
+    if (row === undefined) {
+      throw new Error('expected a victim row in the baseline rendering');
+    }
+    return row.length + 1;
+  }
+
+  function shownRows(description: string): number {
+    return (description.match(/SPP, killed by/g) ?? []).length;
+  }
+
+  /**
+   * The filler length at which exactly `rows` rows fit the budget: the
+   * description limit, minus the counter block (the matches line, a blank
+   * line and the filler, joined by newlines), the newlines around the
+   * "Famous deaths:" heading, the reserved overflow note and any tie note.
+   */
+  function fillerFor(options: {
+    rows: number;
+    rowCost: number;
+    remainderLength?: number;
+  }): number {
+    const otherWithoutFiller =
+      MATCHES_LINE.length +
+      1 + // newline after the matches line
+      0 + // the blank line between the matches line and the filler is empty
+      1; // newline before the filler
+    const heading = BLANK_LINE_AND_HEADING.length;
+    const remainder =
+      options.remainderLength === undefined ? 0 : options.remainderLength + 1;
+    return (
+      MAX_DESCRIPTION_LENGTH -
+      otherWithoutFiller -
+      1 - // newline joining the counter block to the heading
+      heading -
+      1 - // newline joining the heading to the first victim row
+      remainder -
+      OVERFLOW_NOTE_BUDGET -
+      options.rows * options.rowCost
+    );
+  }
+
+  it('shows exactly the rows that fit when the budget is met to the character', async () => {
+    const rowCost = await measureRowCost();
+    const description = await renderWithFiller({
+      fillerLength: fillerFor({ rows: 3, rowCost }),
+    });
+    expect(shownRows(description)).toBe(3);
+    expect(description).toContain('…and 2 more not shown.');
+  });
+
+  it('drops a row when the budget is one character short of it', async () => {
+    const rowCost = await measureRowCost();
+    const description = await renderWithFiller({
+      fillerLength: fillerFor({ rows: 3, rowCost }) + 1,
+    });
+    expect(shownRows(description)).toBe(2);
+    expect(description).toContain('…and 3 more not shown.');
+  });
+
+  it('reserves room for the tie note when fitting rows', async () => {
+    const rowCost = await measureRowCost();
+    const remainder = '…and 3 more tied.';
+    const fits = await renderWithFiller({
+      fillerLength: fillerFor({
+        rows: 3,
+        rowCost,
+        remainderLength: remainder.length,
+      }),
+      remainder,
+    });
+    expect(shownRows(fits)).toBe(3);
+    expect(fits.endsWith(remainder)).toBe(true);
+
+    const short = await renderWithFiller({
+      fillerLength:
+        fillerFor({
+          rows: 3,
+          rowCost,
+          remainderLength: remainder.length,
+        }) + 1,
+      remainder,
+    });
+    expect(shownRows(short)).toBe(2);
+  });
+
+  it('separates the counter block from the heading with a blank line', async () => {
+    const description = await renderWithFiller({ fillerLength: 1 });
+    expect(description).toContain(`x\n\nFamous deaths:\n1. `);
+  });
+
+  it('reports neither a tie remainder nor a truncation note when nothing is cut', async () => {
+    const description = await renderWithFiller({ fillerLength: 1 });
+    expect(description).not.toContain('more tied');
+    expect(description).not.toContain('more not shown');
+  });
+
+  it('does not call a full tie group open-ended when the fetch window was not saturated', async () => {
+    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
+    leaderboard.topRanksWithTies.mockReturnValue({
+      rows: [{ ...victim(), rank: 1, count: 120 }],
+      truncatedCount: 0,
+      tieGroupOpenEnded: true,
+    });
+    const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    expect(embed(result).description).not.toContain('lots more tied');
+  });
+
+  it('does not call a closed tie group open-ended when the fetch window saturated', async () => {
+    onThisDate.getTopKilledPlayers.mockResolvedValue(
+      Array.from({ length: TOPLIST_FETCH_LIMIT }, () => victim()),
+    );
+    leaderboard.topRanksWithTies.mockReturnValue({
+      rows: [{ ...victim(), rank: 1, count: 120 }],
+      truncatedCount: 0,
+      tieGroupOpenEnded: false,
+    });
+    const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    expect(embed(result).description).not.toContain('lots more tied');
   });
 });
 

@@ -376,6 +376,25 @@ describe('DebugInteractionsCommandService', () => {
     );
   });
 
+  it('keeps a description of exactly the safety-net limit untouched', async () => {
+    const descriptionFor = async (errorLength: number): Promise<string> => {
+      events.listRecent.mockResolvedValue([
+        eventRow({ outcome: 'failure', errorMessage: 'x'.repeat(errorLength) }),
+      ]);
+      const reply = await service.execute(interaction({}));
+      return (reply as { embeds: { description: string }[] }).embeds[0]
+        .description;
+    };
+    const baseline = await descriptionFor(100);
+
+    const exact = await descriptionFor(
+      100 + MAX_DESCRIPTION_LENGTH - baseline.length,
+    );
+
+    expect(exact).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(exact.endsWith('…')).toBe(false);
+  });
+
   it('always replies ephemerally', async () => {
     events.listRecent.mockResolvedValue([]);
     const empty = await service.execute(interaction({}));

@@ -839,6 +839,24 @@ describe('resolveToplist', () => {
     expect(lines).not.toContain(`1. t${TOPLIST_FETCH_LIMIT - 1} — 1`); // sentinel excluded
   });
 
+  it('keeps the remainder approximate when only the sentinel row would break the boundary tie', async () => {
+    // Positions 5-20 tie at 5 and the sentinel (position 21) is the only row
+    // with a different count; because the sentinel is dropped, the tie is still
+    // open at the window edge.
+    const rows = Array.from({ length: TOPLIST_FETCH_LIMIT }, (_, i) => ({
+      name: `t${i}`,
+      count: i < 4 ? 100 - i : i === TOPLIST_FETCH_LIMIT - 1 ? 4 : 5,
+    }));
+    const result = (await leaderboardService.resolveToplist({
+      title: 'Teams by eras active',
+      fetchRows: () => Promise.resolve(rows),
+      timeoutMessage: 'timeout placeholder',
+      noDataMessage: 'no-data placeholder',
+    })) as { embeds: { description: string }[] };
+    const lines = result.embeds[0].description.split('\n');
+    expect(lines[lines.length - 1]).toBe('…and lots more tied.');
+  });
+
   it('falls back to the timeout message when fetchRows does not settle in time', async () => {
     // Exercises the branch where DatabaseTimeoutService's real "run" would
     // resolve with the fallback (null) instead of the work — the actual

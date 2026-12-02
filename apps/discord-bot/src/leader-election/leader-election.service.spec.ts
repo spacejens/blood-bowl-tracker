@@ -164,6 +164,9 @@ describe('LeaderElectionService', () => {
     await service.monitorLock();
 
     expect(sleep.sleep).toHaveBeenCalledWith(LOCK_HEALTH_CHECK_INTERVAL_MS);
+    // Keeps monitoring while the lock is held and stops after exiting once.
+    expect(lock.isStillHeld).toHaveBeenCalledTimes(2);
+    expect(processExit.exit).toHaveBeenCalledTimes(1);
     expect(processExit.exit).toHaveBeenCalledWith(1);
   });
 

@@ -485,6 +485,36 @@ describe('EraDeepdiveService', () => {
     expect(result).not.toHaveProperty('components');
   });
 
+  it('appends the overflow note after the competition lines', async () => {
+    const entityComponents = entityComponentsMock();
+    entityComponents.buildEntityComponents.mockReturnValue({
+      components: [],
+      overflowNote: '…and 2 more without a link.',
+    });
+    const { eras, competitions, externalSystems } = makeServices({
+      era: {
+        id: 1,
+        name: 'BB2020',
+        leagueName: 'Premier',
+        startDate: '2021-09-01',
+        endDate: null,
+      },
+      competitions: [],
+    });
+    const { service } = await makeService({
+      eras,
+      competitions,
+      externalSystems,
+      entityComponents,
+    });
+    const result = (await service.resolve(1)) as unknown as {
+      embeds: { description: string }[];
+    };
+    expect(result.embeds[0].description.split('\n').at(-1)).toBe(
+      '…and 2 more without a link.',
+    );
+  });
+
   it('falls back to the era timeout message when the era lookup times out', async () => {
     await expectTimeoutFallback(
       async () => {

@@ -513,6 +513,49 @@ describe('ImportTpReplyService', () => {
     ).toBe(true);
   });
 
+  describe('description limit', () => {
+    const withEra = (era: string) =>
+      embed(
+        service.build({
+          kind: 'competition',
+          tournamentSlug: 's30',
+          result: {
+            competition: imported(1),
+            teams: [],
+            participation: imported(0),
+            trophyAwards: imported(0),
+            extraTrophyAwards: imported(0),
+            sppAdjustments: imported(0),
+            era,
+          },
+        }),
+      ).description;
+
+    it('keeps a description of exactly the limit whole', () => {
+      const baseLength = withEra('').length;
+      const description = withEra(
+        'x'.repeat(MAX_DESCRIPTION_LENGTH - baseLength),
+      );
+
+      expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
+      expect(description.includes('…')).toBe(false);
+      expect(description.startsWith('**Completed**\nEra: xxx')).toBe(true);
+      expect(description.endsWith('- SPP adjustments: 0 imported')).toBe(true);
+    });
+
+    it('cuts a description one over the limit to the limit, ending in an ellipsis', () => {
+      const baseLength = withEra('').length;
+      const description = withEra(
+        'x'.repeat(MAX_DESCRIPTION_LENGTH - baseLength + 1),
+      );
+
+      expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
+      expect(description.startsWith('**Completed**\nEra: xxx')).toBe(true);
+      expect(description.endsWith('…')).toBe(true);
+      expect(description.endsWith('- SPP adjustments: 0 imported')).toBe(false);
+    });
+  });
+
   describe('unexpected failure', () => {
     it('replies ephemerally with a failed status and the error message', () => {
       expect(

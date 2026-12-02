@@ -30,6 +30,13 @@ describe('MonthDayService', () => {
       expect(result).toEqual({ month: 2, day: 29 });
     });
 
+    it.each<[string, { month: number; day: number }]>([
+      ['01-01', { month: 1, day: 1 }],
+      ['12-31', { month: 12, day: 31 }],
+    ])('accepts the boundary date "%s"', (input, expected) => {
+      expect(service.parse(input)).toEqual(expected);
+    });
+
     it.each([
       '02-30', // invalid day for February
       '04-31', // April has 30 days
@@ -39,6 +46,8 @@ describe('MonthDayService', () => {
       '1-1', // wrong format (single digits)
       '2024-06-01', // wrong format (YYYY-MM-DD)
       'june-01', // wrong format (text month)
+      '06-011', // trailing characters
+      '06-01x', // trailing text
       '', // empty string
     ])('rejects invalid input "%s"', (input: string) => {
       const result = service.parse(input);
@@ -81,6 +90,23 @@ describe('MonthDayService', () => {
       const result = service.format({ month: 2, day: 29 });
 
       expect(result).toBe('February 29');
+    });
+
+    it.each([
+      [1, 'January'],
+      [2, 'February'],
+      [3, 'March'],
+      [4, 'April'],
+      [5, 'May'],
+      [6, 'June'],
+      [7, 'July'],
+      [8, 'August'],
+      [9, 'September'],
+      [10, 'October'],
+      [11, 'November'],
+      [12, 'December'],
+    ])('names month %i as %s', (month: number, name: string) => {
+      expect(service.format({ month, day: 1 })).toBe(`${name} 1`);
     });
 
     it('formats another month-day pair', () => {

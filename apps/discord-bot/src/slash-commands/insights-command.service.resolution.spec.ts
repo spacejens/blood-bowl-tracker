@@ -137,6 +137,43 @@ describe('InsightsCommandService — fact-path resolution', () => {
     expect(result).toBe(reply);
   });
 
+  it('leaves the title of a fact that supports no scope without a scope suffix', async () => {
+    const { service, factTreeNavigation, tree } = harness;
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.starPlayers.list));
+    const result = await service.execute(chatInput('starPlayers.list'));
+    expect(result).toEqual({
+      embeds: [{ title: 'Star players', description: 'sample star players' }],
+      components: [],
+    });
+  });
+
+  it('suffixes only the first embed, and only when it has a title', () => {
+    const { service } = harness;
+    const applyTitleSuffix = (reply: unknown): unknown =>
+      (
+        service as unknown as {
+          applyTitleSuffix: (reply: unknown, suffix: string) => unknown;
+        }
+      ).applyTitleSuffix(reply, 'BB2020');
+
+    expect(
+      applyTitleSuffix({
+        embeds: [
+          { title: 'First', description: 'a' },
+          { title: 'Second', description: 'b' },
+        ],
+      }),
+    ).toEqual({
+      embeds: [
+        { title: 'First — BB2020', description: 'a' },
+        { title: 'Second', description: 'b' },
+      ],
+    });
+    expect(
+      applyTitleSuffix({ embeds: [{ description: 'a' }, { title: 'Second' }] }),
+    ).toEqual({ embeds: [{ description: 'a' }, { title: 'Second' }] });
+  });
+
   it('resolves player.toplist.completions with no era, suffixed with "All time"', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     stubLeafCategory(

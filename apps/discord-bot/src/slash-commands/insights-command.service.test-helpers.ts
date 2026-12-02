@@ -472,7 +472,9 @@ export function chatInput(
               ? league
               : name === 'match-category'
                 ? matchCategory
-                : category,
+                : name === 'category'
+                  ? category
+                  : null,
       ),
     },
   } as unknown as ChatInputCommandInteraction;

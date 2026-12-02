@@ -126,9 +126,10 @@ describe('LeagueDeepdiveService', () => {
     });
     const description = (reply as { embeds: { description: string }[] })
       .embeds[0].description;
-    expect(description).toContain('Legendary Player');
-    expect(description).toContain('Major Season');
-    expect(description).toContain('Chaos Cup');
+    expect(description).toBe(
+      'Trophies:\nLegendary Player\n\nCompetition groups:\nMajor Season\nChaos Cup',
+    );
+    expect(reply).not.toHaveProperty('components');
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
       {
         customIdPrefix: 'deepdive:competition-group:',
@@ -231,7 +232,9 @@ describe('LeagueDeepdiveService', () => {
     expect(reply).toMatchObject({ components });
     const description = (reply as { embeds: { description: string }[] })
       .embeds[0].description;
-    expect(description).toContain('…and 3 more without a link.');
+    expect(description).toBe(
+      'Trophies:\nLegendary Player\n\nCompetition groups:\nMajor Season\n…and 3 more without a link.',
+    );
   });
 
   it('says so when the league has no trophies and no groups', async () => {

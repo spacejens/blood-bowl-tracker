@@ -28,6 +28,16 @@ describe('DatabaseTimeoutService', () => {
     }
   });
 
+  it('clears the timeout timer once the work settles', async () => {
+    vi.useFakeTimers();
+    try {
+      await service.run(Promise.resolve(42), -1, 2000);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('propagates a rejection that beats the timeout', async () => {
     await expect(
       service.run(Promise.reject(new Error('boom')), 0),

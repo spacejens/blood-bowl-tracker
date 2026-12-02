@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 import {
   mockDatabaseTimeout,
@@ -10,6 +11,7 @@ import {
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
 import { passthroughLeaderboard } from '../../insights/leaderboard-mock.test-helpers';
+import { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -413,5 +415,74 @@ describe('TeamDeepdiveService buttons', () => {
     await service.resolve(1);
 
     expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
+  });
+
+  describe('honor and player row text', () => {
+    it.each([
+      ['playerId', { playerId: null }],
+      ['playerName', { playerName: null }],
+      ['playerPositionId', { playerPositionId: null }],
+      ['playerPositionName', { playerPositionName: null }],
+      ['playerIsStarPlayer', { playerIsStarPlayer: null }],
+    ] as const)(
+      'treats an honor missing only its %s as a team honor',
+      async (_field, missing) => {
+        const { service, playerRowButton } = await makeService({
+          teams: makeTeams({
+            team: grinders,
+            span: { start: '2020', end: '2021' },
+          }),
+          trophyAwards: makeTrophyAwards([{ ...mvp, ...missing }]),
+          leaderboard: passthroughLeaderboard(),
+          playerContext: passthroughPlayerContext(' (Blitzer)'),
+        });
+
+        const result = (await service.resolve(1)) as {
+          embeds: { description: string }[];
+        };
+
+        expect(result.embeds[0].description.split('\n')).toContain(
+          'Season 4 Minor (MVP)',
+        );
+        expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
+      },
+    );
+
+    it('leaves the player text bare when the context lookup gave no suffix', async () => {
+      const playerContext = mock<PlayerContextService>();
+      playerContext.attachSuffixes.mockImplementation(
+        (rows: unknown[]) =>
+          Promise.resolve(rows.map((row) => ({ ...(row as object) }))) as never,
+      );
+      const { service } = await makeService({
+        teams: makeTeams({
+          team: grinders,
+          span: { start: '2020', end: '2021' },
+        }),
+        teamStatistics: makeTeamStatistics({
+          topPlayers: [
+            {
+              playerId: 5,
+              name: 'Griff',
+              count: 20,
+              positionId: 60,
+              positionName: 'Blitzer',
+              isStarPlayer: false,
+            },
+          ],
+        }),
+        trophyAwards: makeTrophyAwards([mvp]),
+        leaderboard: passthroughLeaderboard(),
+        playerContext,
+      });
+
+      const result = (await service.resolve(1)) as {
+        embeds: { description: string }[];
+      };
+      const lines = result.embeds[0].description.split('\n');
+
+      expect(lines).toContain('Season 4 Minor (MVP): Grombrindal');
+      expect(lines).toContain('1. Griff — 20');
+    });
   });
 });

@@ -1,23 +1,12 @@
-import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
-import type { CompetitionTrophyAward } from '@blood-bowl-tracker/game-data-queries';
-import {
-  CompetitionsQueriesService,
-  TrophyAwardsQueriesService,
-} from '@blood-bowl-tracker/game-data-queries';
-import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
-import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { DatabaseTimeoutService } from '../../database-timeout.service';
 import {
   mockDatabaseTimeout,
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
-import { EntityComponentsService } from '../../entity-components.service';
 import {
   entityComponentsMock,
-  nullEntityComponents,
   passthroughEntityComponents,
   STUB_BUTTON_EMOJI,
   stubEntityEmoji,
@@ -32,7 +21,6 @@ import {
   DEEPDIVE_COMPETITION_TROPHY_CONTEXT_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
-import { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
 import { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
@@ -47,172 +35,20 @@ import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
   TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
-import { PlayerRowButtonService } from '../player-row-button.service';
-import { CompetitionDeepdiveService } from './competition-deepdive.service';
-import { CompetitionTypeLabelService } from './competition-type-label.service';
 import {
-  makeCompetitionTypeLabel,
+  competitionHeader,
+  makeCompetitions,
+  makeService,
+  makeTrophyAwards,
+  playerAward,
+  starAward,
+  teamAward,
+} from './competition-deepdive.test-helpers';
+import {
   STUB_CUP_LABEL,
   STUB_SEASON_LABEL,
 } from './competition-type-label-mock.test-helpers';
 import { makePlayerRowButton } from './team-deepdive.test-helpers';
-
-interface MakeServiceOptions {
-  competitions: CompetitionsQueriesService;
-  trophyAwards?: MockProxy<TrophyAwardsQueriesService>;
-  databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  entityComponents?: MockProxy<EntityComponentsService>;
-  teamContext?: MockProxy<TeamContextService>;
-  playerContext?: MockProxy<PlayerContextService>;
-  dateRangeFormatter?: MockProxy<DateRangeFormatterService>;
-  playerRowButton?: MockProxy<PlayerRowButtonService>;
-  competitionTypeLabel?: MockProxy<CompetitionTypeLabelService>;
-}
-
-async function makeService({
-  competitions,
-  trophyAwards = makeTrophyAwards([]),
-  databaseTimeout = mockDatabaseTimeout(),
-  entityComponents = nullEntityComponents(),
-  teamContext = passthroughTeamContext(),
-  playerContext = passthroughPlayerContext(),
-  dateRangeFormatter = makeDateRangeFormatter(),
-  playerRowButton = makePlayerRowButton(),
-  competitionTypeLabel = makeCompetitionTypeLabel(),
-}: MakeServiceOptions): Promise<{
-  service: CompetitionDeepdiveService;
-  entityComponents: MockProxy<EntityComponentsService>;
-  teamContext: MockProxy<TeamContextService>;
-  playerContext: MockProxy<PlayerContextService>;
-  dateRangeFormatter: MockProxy<DateRangeFormatterService>;
-  playerRowButton: MockProxy<PlayerRowButtonService>;
-  competitionTypeLabel: MockProxy<CompetitionTypeLabelService>;
-}> {
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      CompetitionDeepdiveService,
-      { provide: CompetitionsQueriesService, useValue: competitions },
-      { provide: TrophyAwardsQueriesService, useValue: trophyAwards },
-      { provide: DatabaseTimeoutService, useValue: databaseTimeout },
-      { provide: EntityComponentsService, useValue: entityComponents },
-      { provide: TeamContextService, useValue: teamContext },
-      { provide: PlayerContextService, useValue: playerContext },
-      { provide: DateRangeFormatterService, useValue: dateRangeFormatter },
-      { provide: PlayerRowButtonService, useValue: playerRowButton },
-      { provide: CompetitionTypeLabelService, useValue: competitionTypeLabel },
-    ],
-  }).compile();
-  return {
-    service: moduleRef.get(CompetitionDeepdiveService),
-    entityComponents,
-    teamContext,
-    playerContext,
-    dateRangeFormatter,
-    playerRowButton,
-    competitionTypeLabel,
-  };
-}
-
-type CompetitionHeaderFixture = {
-  id: number;
-  name: string;
-  type: CompetitionType;
-  eraId: number;
-  eraName: string;
-  eraStartDate: string;
-  eraEndDate: string | null;
-  competitionGroupId: number;
-  competitionGroupName: string;
-  startDate: string;
-  endDate: string | null;
-};
-
-function makeCompetitions(options: {
-  competition?: CompetitionHeaderFixture;
-  teams?: { id: number; name: string }[];
-}): MockProxy<CompetitionsQueriesService> {
-  const competitions = mock<CompetitionsQueriesService>();
-  competitions.findByIdWithEra.mockResolvedValue(options.competition);
-  competitions.listTeams.mockResolvedValue(options.teams ?? []);
-  return competitions;
-}
-
-function competitionHeader(
-  overrides: Partial<CompetitionHeaderFixture> = {},
-): CompetitionHeaderFixture {
-  return {
-    id: 1,
-    name: 'Major Season 24',
-    type: 'season',
-    eraId: 20,
-    eraName: 'BB2020',
-    eraStartDate: '2020-01-01',
-    eraEndDate: '2023-12-31',
-    competitionGroupId: 4,
-    competitionGroupName: 'The Major',
-    startDate: '2024-01-15',
-    endDate: '2024-06-30',
-    ...overrides,
-  };
-}
-
-function makeTrophyAwards(
-  awards: CompetitionTrophyAward[],
-): MockProxy<TrophyAwardsQueriesService> {
-  const trophyAwards = mock<TrophyAwardsQueriesService>();
-  trophyAwards.listForCompetition.mockResolvedValue(awards);
-  return trophyAwards;
-}
-
-function teamAward(
-  overrides: Partial<CompetitionTrophyAward> = {},
-): CompetitionTrophyAward {
-  return {
-    trophyId: 70,
-    trophyName: 'Season Gold',
-    recipientKind: 'team',
-    teamId: 5,
-    teamName: 'Gouged Eye',
-    playerId: null,
-    playerName: null,
-    playerPositionId: null,
-    playerPositionName: null,
-    playerIsStarPlayer: null,
-    ...overrides,
-  };
-}
-
-function playerAward(
-  overrides: Partial<CompetitionTrophyAward> = {},
-): CompetitionTrophyAward {
-  return {
-    trophyId: 71,
-    trophyName: 'Most Valuable Player',
-    recipientKind: 'player',
-    teamId: 9,
-    teamName: 'Reikland Reavers',
-    playerId: 40,
-    playerName: 'Griff Oberwald',
-    playerPositionId: 60,
-    playerPositionName: 'Blitzer',
-    playerIsStarPlayer: false,
-    ...overrides,
-  };
-}
-
-function starAward(
-  overrides: Partial<CompetitionTrophyAward> = {},
-): CompetitionTrophyAward {
-  return playerAward({
-    trophyId: 72,
-    playerId: 41,
-    playerName: 'Morg N Thorg',
-    playerPositionId: 61,
-    playerPositionName: 'Morg N Thorg',
-    playerIsStarPlayer: true,
-    ...overrides,
-  });
-}
 
 describe('CompetitionDeepdiveService', () => {
   it('returns the not-found message when the competition does not exist', async () => {

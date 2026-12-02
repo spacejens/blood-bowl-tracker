@@ -2,6 +2,10 @@ import type { PlayerKillEntry } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  MAX_DESCRIPTION_LENGTH,
+  OVERFLOW_NOTE_BUDGET,
+} from '../../description-limits';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -301,5 +305,36 @@ describe('PlayerKillsSectionService', () => {
     expect(section.lines[section.lines.length - 1]).toBe(
       '…and 1 more not shown.',
     );
+  });
+
+  describe('the exact budget boundary', () => {
+    // The kills section keeps a row only when the other lines, the heading,
+    // the row and its joining newline, and the overflow reserve all still fit.
+    // The other lines are several lines joined by newlines, so their length
+    // counts those separators.
+    const HEADING_LENGTH = '\nKills:'.length;
+    const NEWLINE_BEFORE_FIRST_ROW = 1;
+
+    function shownRows(otherLength: number): number {
+      const filler = otherLength - 2 * '\n'.length;
+      return service.build({
+        kills: [namedVictim],
+        killsTotal: 1,
+        otherLines: ['x'.repeat(filler - 2), 'y', 'z'],
+      }).entries.length;
+    }
+
+    it('keeps a row that exactly fills the budget and drops one that is a character over', () => {
+      const rowLength = build([namedVictim]).lines[2].length;
+      const largestOtherLength =
+        MAX_DESCRIPTION_LENGTH -
+        HEADING_LENGTH -
+        NEWLINE_BEFORE_FIRST_ROW -
+        OVERFLOW_NOTE_BUDGET -
+        (rowLength + 1);
+
+      expect(shownRows(largestOtherLength)).toBe(1);
+      expect(shownRows(largestOtherLength + 1)).toBe(0);
+    });
   });
 });

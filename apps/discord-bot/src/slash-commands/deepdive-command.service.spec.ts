@@ -71,7 +71,8 @@ function chatInput(options: {
         if (name === 'trophy') return options.trophy ?? null;
         if (name === 'competition-group')
           return options.competitionGroup ?? null;
-        return options.league ?? null;
+        if (name === 'league') return options.league ?? null;
+        return null;
       }),
     },
   } as unknown as ChatInputCommandInteraction;
@@ -296,6 +297,10 @@ describe('DeepdiveCommandService', () => {
     );
     expect(discordClient.registerSelectMenuHandler).toHaveBeenCalledWith(
       LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+      expect.any(Function),
+    );
+    expect(discordClient.registerSelectMenuHandler).toHaveBeenCalledWith(
+      POSITION_BUTTON_CUSTOM_ID_PREFIX,
       expect.any(Function),
     );
   });

@@ -8,10 +8,7 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { InsightsCommandService } from '../slash-commands/insights-command.service';
-import {
-  RANDOM_INSIGHTS_JOB_NAME,
-  RandomInsightsSchedulerService,
-} from './random-insights-scheduler.service';
+import { RandomInsightsSchedulerService } from './random-insights-scheduler.service';
 import { RandomInsightsScopeService } from './random-insights-scope.service';
 
 describe('RandomInsightsSchedulerService', () => {
@@ -63,7 +60,7 @@ describe('RandomInsightsSchedulerService', () => {
     service.start();
 
     expect(registry.addCronJob).toHaveBeenCalledTimes(1);
-    expect(registry.addCronJob.mock.calls[0][0]).toBe(RANDOM_INSIGHTS_JOB_NAME);
+    expect(registry.addCronJob.mock.calls[0][0]).toBe('random-insights');
     const job = registeredJob();
     expect(job.isActive).toBe(true);
     expect(job.cronTime.source).toBe('0 * * * *');

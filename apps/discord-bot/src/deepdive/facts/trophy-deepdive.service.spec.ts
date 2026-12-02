@@ -44,6 +44,7 @@ import {
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
   COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+  LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -310,8 +311,13 @@ describe('TrophyDeepdiveService', () => {
 
     const lines = descriptionLines(await service.resolve(1));
 
-    expect(lines).not.toContainEqual(expect.stringContaining('Description:'));
-    expect(lines[0]).toBe('Awarded for: Major');
+    expect(lines).toEqual([
+      'Awarded for: Major',
+      'How it is awarded: Recorded by the source.',
+      '',
+      'Season 24 Era (2024-01-01 – present) recipients:',
+      'Major Season 24: Reikland Reavers',
+    ]);
   });
 
   it('renders a player recipient as "<competition>: <player><context>"', async () => {
@@ -735,7 +741,11 @@ describe('TrophyDeepdiveService', () => {
       .embeds[0].description;
     expect(description).toContain('Awarded for: tLoEG');
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
-      { customIdPrefix: 'deepdive:league:', entityId: '7', label: 'tLoEG' },
+      {
+        customIdPrefix: LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '7',
+        label: 'tLoEG',
+      },
     ]);
   });
 
@@ -944,5 +954,178 @@ describe('TrophyDeepdiveService', () => {
     expect(
       (result as { embeds: { description: string }[] }).embeds[0].description,
     ).toContain('BB2020 (2020-01-01 – present) recipients:');
+  });
+  describe.each(['direct_source', 'manual'] as const)(
+    'a %s award rule',
+    (awardRuleKind) => {
+      it('never reads the curated event types', async () => {
+        const trophies = makeTrophies(trophyHeader({ awardRuleKind }));
+        const { service } = await makeService({
+          trophies,
+          trophyAwards: makeAwards([teamRecipient()]),
+        });
+
+        await service.resolve(1);
+
+        expect(trophies.findAwardRuleCuration).not.toHaveBeenCalled();
+      });
+
+      it('omits the award rule line when no procedure was recorded', async () => {
+        const { service } = await makeService({
+          trophies: makeTrophies(
+            trophyHeader({ awardRuleKind, awardProcedure: null }),
+          ),
+          trophyAwards: makeAwards([teamRecipient()]),
+        });
+
+        expect(descriptionLines(await service.resolve(1))).toEqual([
+          'Awarded for: Major',
+          'Description: The team that wins after four matches.',
+          '',
+          'Season 24 Era (2024-01-01 – present) recipients:',
+          'Major Season 24: Reikland Reavers',
+        ]);
+      });
+    },
+  );
+
+  it('includes the button rows only when there are buttons to show', async () => {
+    const withButtons = await makeService({
+      trophies: makeTrophies(trophyHeader()),
+      trophyAwards: makeAwards([teamRecipient()]),
+      entityComponents: passthroughEntityComponents(),
+    });
+    const withoutButtons = await makeService({
+      trophies: makeTrophies(trophyHeader()),
+      trophyAwards: makeAwards([teamRecipient()]),
+      entityComponents: nullEntityComponents(),
+    });
+
+    expect(await withButtons.service.resolve(1)).toHaveProperty('components');
+    expect(await withoutButtons.service.resolve(1)).not.toHaveProperty(
+      'components',
+    );
+  });
+
+  it('sends each lookup only its own kind of recipient when both kinds are listed', async () => {
+    const { service, teamContext, playerContext } = await makeService({
+      trophies: makeTrophies(trophyHeader()),
+      trophyAwards: makeAwards([teamRecipient(), playerRecipient()]),
+    });
+
+    await service.resolve(1);
+
+    expect(teamContext.attachSuffixes).toHaveBeenCalledWith(
+      [teamRecipient()],
+      expect.any(Function) as (row: unknown) => number,
+      expect.anything(),
+    );
+    expect(playerContext.attachSuffixes).toHaveBeenCalledWith(
+      [playerRecipient()],
+      expect.any(Function) as (row: unknown) => number,
+      expect.anything(),
+    );
+  });
+
+  it('leaves recipient names bare when the context lookups gave no suffix', async () => {
+    const teamContext = mock<TeamContextService>();
+    teamContext.attachSuffixes.mockImplementation(
+      (rows: unknown[]) =>
+        Promise.resolve(rows.map((row) => ({ ...(row as object) }))) as never,
+    );
+    const playerContext = mock<PlayerContextService>();
+    playerContext.attachSuffixes.mockImplementation(
+      (rows: unknown[]) =>
+        Promise.resolve(rows.map((row) => ({ ...(row as object) }))) as never,
+    );
+    const { service } = await makeService({
+      trophies: makeTrophies(trophyHeader()),
+      trophyAwards: makeAwards([teamRecipient(), playerRecipient()]),
+      teamContext,
+      playerContext,
+    });
+
+    const lines = descriptionLines(await service.resolve(1));
+
+    expect(lines).toContain('Major Season 24: Reikland Reavers');
+    expect(lines).toContain('Major Season 24: Griff Oberwald');
+  });
+
+  it.each([
+    ['playerId', { playerId: null }],
+    ['playerName', { playerName: null }],
+  ] as const)(
+    'treats a recipient missing only its %s as a team recipient',
+    async (_field, missing) => {
+      const { service, playerRowButton } = await makeService({
+        trophies: makeTrophies(trophyHeader()),
+        trophyAwards: makeAwards([playerRecipient(missing)]),
+        teamContext: passthroughTeamContext(' (Human, Ariel)'),
+        playerContext: passthroughPlayerContext(' (Blitzer)'),
+      });
+
+      const lines = descriptionLines(await service.resolve(1));
+
+      expect(lines).toContain(
+        'Major Season 24: Reikland Reavers (Human, Ariel)',
+      );
+      expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['playerPositionId', { playerPositionId: null }],
+    ['playerPositionName', { playerPositionName: null }],
+    ['playerIsStarPlayer', { playerIsStarPlayer: null }],
+  ] as const)(
+    'offers no player button for a player recipient missing only its %s',
+    async (_field, missing) => {
+      const { service, playerRowButton } = await makeService({
+        trophies: makeTrophies(trophyHeader()),
+        trophyAwards: makeAwards([playerRecipient(missing)]),
+      });
+
+      await service.resolve(1);
+
+      expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
+    },
+  );
+
+  it('labels the drill-up button with nothing when the scope has no name', async () => {
+    const group = await makeService({
+      trophies: makeTrophies(trophyHeader({ competitionGroupName: null })),
+      trophyAwards: makeAwards([]),
+      entityComponents: passthroughEntityComponents(),
+    });
+    const league = await makeService({
+      trophies: makeTrophies(
+        trophyHeader({
+          competitionGroupId: null,
+          competitionGroupName: null,
+          leagueId: 7,
+          leagueName: null,
+        }),
+      ),
+      trophyAwards: makeAwards([]),
+      entityComponents: passthroughEntityComponents(),
+    });
+
+    await group.service.resolve(1);
+    await league.service.resolve(1);
+
+    expect(group.entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      {
+        customIdPrefix: COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '4',
+        label: '',
+      },
+    ]);
+    expect(league.entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      {
+        customIdPrefix: LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '7',
+        label: '',
+      },
+    ]);
   });
 });
