@@ -133,6 +133,17 @@ describe('ManualBatchFillsStoreService', () => {
     );
   });
 
+  it('keeps the system error as the cause of the missing-directory message', async () => {
+    const original = Object.assign(new Error('no such dir'), {
+      code: 'ENOENT',
+    });
+    layout.listBatches.mockRejectedValue(original);
+
+    await expect(service.filledTpIds()).rejects.toMatchObject({
+      cause: original,
+    });
+  });
+
   it('passes on another error reading the batches directory', async () => {
     layout.listBatches.mockRejectedValue(
       Object.assign(new Error('not a directory'), { code: 'ENOTDIR' }),
@@ -163,6 +174,9 @@ describe('ManualBatchFillsStoreService', () => {
       ],
       ['./tools/import-manual/data/batches/017-x/f.json5', '017-x'],
       ['out/f.json5', undefined],
+      ['other/import-manual/data/batches/017-x/f.json5', undefined],
+      ['a/b/c/d/017-x/f.json5', undefined],
+      ['tools/import-manual/data/other/017-x/f.json5', undefined],
       ['tools/import-manual/data/batches', undefined],
       ['tools/import-manual/data/batches/f.json5', undefined],
     ])('places %s in batch %s', (out, batch) => {

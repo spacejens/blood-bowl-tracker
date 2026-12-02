@@ -189,6 +189,21 @@ describe('FillEntryBuilderService', () => {
       ).toBe(true);
     });
 
+    it('accepts a stored starting skill that is any one of the position skills', () => {
+      expect(
+        service.contradicts({
+          ...base,
+          profile: profile({
+            skills: [
+              { skillId: 100, nameId: 'Block', attributeValue: null },
+              { skillId: 101, nameId: 'Dodge', attributeValue: null },
+            ],
+          }),
+          stored: [startingBlock({ skillId: 101, skillName: 'Dodge' })],
+        }),
+      ).toBe(false);
+    });
+
     it('refuses a stored starting skill with another variant', () => {
       expect(
         service.contradicts({
