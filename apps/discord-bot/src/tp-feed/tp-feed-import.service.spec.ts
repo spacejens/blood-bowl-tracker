@@ -442,6 +442,22 @@ describe('TpFeedImportService', () => {
       expect(dispatch.dispatch).toHaveBeenCalledTimes(3);
     });
 
+    it('still runs a trophy announcement whose link the classifier throws on, reporting a failure', async () => {
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      classifier.classify.mockImplementation(() => {
+        throw new Error('not a TP link');
+      });
+
+      let result: ReturnType<typeof service.enqueue> | undefined;
+      expect(() => {
+        result = service.enqueue(TROPHY);
+      }).not.toThrow();
+      await expect(result).resolves.toMatchObject({
+        failed: true,
+        headline: 'TP import failed unexpectedly',
+      });
+    });
+
     it('does not merge other kinds of notification', async () => {
       const first = deferred<TpImportOutcome>();
       dispatch.dispatch
@@ -777,6 +793,18 @@ describe('TpFeedImportService', () => {
         await expect(service.enqueue(FIRED)).resolves.toEqual(SKIPPED);
         expect(dispatch.dispatch).toHaveBeenCalledTimes(1);
         expect(sleep.sleep.mock.calls).toEqual([[TP_FEED_IMPORT_DELAY_MS]]);
+      });
+
+      it('dispatches a job again at the very moment the back-off ends', async () => {
+        await service.enqueue(HIRED);
+        clock.now.mockReturnValue(RETRY_AT);
+        dispatch.dispatch.mockClear();
+        dispatch.dispatch.mockResolvedValueOnce(OUTCOME);
+
+        await expect(service.enqueue(FIRED)).resolves.toEqual({
+          failed: false,
+        });
+        expect(dispatch.dispatch).toHaveBeenCalledTimes(1);
       });
 
       it('resumes waiting out blocks once an import gets through again', async () => {

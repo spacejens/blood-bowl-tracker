@@ -141,6 +141,30 @@ describe('TpFeedFormatterService', () => {
     );
   });
 
+  it.each([
+    ['the home team', 'Evervain Egrets', 'Evervain Egrets'],
+    ['no winner name', null, 'EVERVAIN EGRETS'],
+    ['a winner name matching neither team', 'Someone Else', 'EVERVAIN EGRETS'],
+  ])(
+    'names the home team for a tied win whose winner name is %s',
+    (_name, winnerName, printed) => {
+      expect(
+        service.format({
+          kind: 'match-end',
+          home,
+          away,
+          homeScore: 1,
+          awayScore: 1,
+          outcome: 'win',
+          winnerName,
+          link: 'https://tp/m/1',
+        }),
+      ).toBe(
+        `Match ended: ${printed} won 1-1 vs ROCKET FROM THE TOMBS — https://tp/m/1`,
+      );
+    },
+  );
+
   it('formats a new skill/characteristic', () => {
     expect(
       service.format({
@@ -275,6 +299,38 @@ describe('TpFeedFormatterService', () => {
       expect(shown).toBeGreaterThan(0);
       expect(text.endsWith(`…and ${100 - shown} more errors not shown.`)).toBe(
         true,
+      );
+    });
+
+    it('keeps a message that is exactly at the limit unchanged', () => {
+      const link = 'https://tp/c';
+      const suffix = ` — ${link}`;
+      const headline = 'x'.repeat(2000 - suffix.length);
+
+      const text = service.formatImportFailure(
+        { failed: true, headline, errors: [] },
+        link,
+      );
+
+      expect(text).toBe(`${headline}${suffix}`);
+      expect(text).toHaveLength(2000);
+    });
+
+    it('shows an error line only while the whole message stays within the limit', () => {
+      const link = 'https://tp/c';
+      const headline = 'TP import failed';
+      const headlineLine = `${headline} — ${link}`;
+      const budget = 2000 - headlineLine.length - 1;
+      // The two rendered lines joined are one character over the budget.
+      const second = 'b'.repeat(budget + 1 - '- a'.length - 1 - '- '.length);
+
+      const text = service.formatImportFailure(
+        { failed: true, headline, errors: ['a', second] },
+        link,
+      );
+
+      expect(text).toBe(
+        [headlineLine, '- a', '…and 1 more error not shown.'].join('\n'),
       );
     });
 
