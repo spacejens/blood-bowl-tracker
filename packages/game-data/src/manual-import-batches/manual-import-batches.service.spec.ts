@@ -71,7 +71,8 @@ describe('ManualImportBatchesService', () => {
     await expect(rejection).rejects.toBeInstanceOf(
       ManualImportBatchContentMismatchError,
     );
-    await expect(rejection).rejects.toThrow(
+    await expect(rejection).rejects.toHaveProperty(
+      'message',
       `Batch ${row.name} is already recorded with content hash ${HASH}, not ${'b'.repeat(64)}.`,
     );
   });
