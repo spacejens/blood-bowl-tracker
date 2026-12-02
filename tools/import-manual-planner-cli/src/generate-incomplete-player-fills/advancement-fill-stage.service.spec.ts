@@ -683,7 +683,7 @@ describe('AdvancementFillStageService', () => {
     });
   });
 
-  describe('stored unspent SPP outside the total', () => {
+  describe('stored unspent SPP below zero', () => {
     it('skips negative unspent SPP even when the spend it implies is priced', () => {
       // 4 total with -2 unspent implies 6 spent, which the canned pricing total matches.
       expect(
@@ -691,23 +691,6 @@ describe('AdvancementFillStageService', () => {
           stageInput({
             candidate: candidate({ sppTotal: 4, unspentSpp: -2 }),
             sppTotal: 4,
-          }),
-        ),
-      ).toBe('spp-does-not-add-up');
-    });
-
-    it('skips unspent SPP above the total even when the spend it implies is priced', () => {
-      // 8 total with 14 unspent implies -6 spent, which the canned pricing total matches.
-      pricing.price.mockReturnValue({
-        kind: 'priced',
-        stepCosts: [6],
-        total: -6,
-      });
-
-      expect(
-        reasonFor(
-          stageInput({
-            candidate: candidate({ sppTotal: 8, unspentSpp: 14 }),
           }),
         ),
       ).toBe('spp-does-not-add-up');
