@@ -361,9 +361,13 @@ describe('BblMatchOutcomesImportService', () => {
 
     await service.importMatchOutcomes(options);
 
-    expect(resultArgs(mocks.importResults).errors[0].message).toContain(
-      'could not resolve team code "zzz"',
-    );
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { match: MATCH_BBL_ID },
+        message:
+          'Skipping the Team trophy tie-break for match 1830: could not resolve team code "zzz" to a team era in its competition.',
+      },
+    ]);
   });
 
   it('records an error when an override names an unknown team code', async () => {
@@ -374,9 +378,13 @@ describe('BblMatchOutcomesImportService', () => {
 
     await service.importMatchOutcomes(options);
 
-    expect(resultArgs(mocks.importResults).errors[0].message).toContain(
-      'could not resolve team code "zzz"',
-    );
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { match: MATCH_BBL_ID },
+        message:
+          'Skipping the result override for match 1830: could not resolve team code "zzz" to a team era in its competition.',
+      },
+    ]);
   });
 
   it("applies a merged pair's override keyed on either source id", async () => {
@@ -456,6 +464,53 @@ describe('BblMatchOutcomesImportService', () => {
     );
   });
 
+  it("names a merged pair's primary BBL id for an unresolved match", async () => {
+    const FIRST_BBL_ID = '1061';
+    const SECOND_BBL_ID = '1062';
+    const merges: MatchMergeResolution = {
+      primaryBblIdByBblId: new Map([
+        [FIRST_BBL_ID, FIRST_BBL_ID],
+        [SECOND_BBL_ID, FIRST_BBL_ID],
+      ]),
+      partnerBblId: (bblId) =>
+        bblId === FIRST_BBL_ID
+          ? SECOND_BBL_ID
+          : bblId === SECOND_BBL_ID
+            ? FIRST_BBL_ID
+            : undefined,
+      isPrimary: (bblId) => bblId === FIRST_BBL_ID,
+      isSecondary: (bblId) => bblId === SECOND_BBL_ID,
+      effectivePlayedAt: (_bblId, rawDate) => rawDate,
+    };
+    const { service, mocks } = await makeService({
+      matches: new Map([
+        [COMPETITION_BBL_ID, [match(FIRST_BBL_ID), match(SECOND_BBL_ID)]],
+      ]),
+      merges,
+      outcomeResult: {
+        competitionId: COMPETITION_DB_ID,
+        resolvedMatchIds: [],
+        unresolvedMatchIds: [MATCH_DB_ID],
+      },
+    });
+    const options = defaultOptions({
+      matchIdsByBblId: new Map([
+        [FIRST_BBL_ID, MATCH_DB_ID],
+        [SECOND_BBL_ID, MATCH_DB_ID],
+      ]),
+      categoriesByBblId: new Map([
+        [FIRST_BBL_ID, 'normal'],
+        [SECOND_BBL_ID, 'normal'],
+      ]),
+    });
+
+    await service.importMatchOutcomes(options);
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect.objectContaining({ item: { match: FIRST_BBL_ID } }),
+    ]);
+  });
+
   it('records an error naming the BBL id for each unresolved match', async () => {
     const { service, mocks } = await makeService({
       outcomeResult: {
@@ -468,12 +523,13 @@ describe('BblMatchOutcomesImportService', () => {
 
     await service.importMatchOutcomes(options);
 
-    expect(resultArgs(mocks.importResults).errors[0].message).toContain(
-      `Could not determine the outcome of match ${MATCH_BBL_ID}`,
-    );
-    expect(resultArgs(mocks.importResults).errors[0].message).toContain(
-      'matches.resultOverrides',
-    );
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { match: MATCH_BBL_ID },
+        message:
+          "Could not determine the outcome of match 1830: its outcome could not be resolved automatically — neither its score, the competition's Team trophy placements, nor the bracket settle it. Add a matches.resultOverrides entry for it.",
+      },
+    ]);
   });
 
   it('points at the existing override, not "add one", when it named a non-participant and the match stayed unresolved', async () => {
@@ -489,15 +545,13 @@ describe('BblMatchOutcomesImportService', () => {
 
     await service.importMatchOutcomes(options);
 
-    expect(resultArgs(mocks.importResults).errors[0].message).toContain(
-      `Could not determine the outcome of match ${MATCH_BBL_ID}`,
-    );
-    expect(resultArgs(mocks.importResults).errors[0].message).not.toContain(
-      'Add a matches.resultOverrides entry',
-    );
-    expect(resultArgs(mocks.importResults).errors[0].message).toContain(
-      'not one of the',
-    );
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { match: MATCH_BBL_ID },
+        message:
+          "Could not determine the outcome of match 1830: its outcome could not be resolved automatically — neither its score, the competition's Team trophy placements, nor the bracket settle it. Its configured matches.resultOverrides entry names a team era that is not one of the match's participants — fix that entry.",
+      },
+    ]);
   });
 
   it('counts every resolved match as imported', async () => {
@@ -522,6 +576,12 @@ describe('BblMatchOutcomesImportService', () => {
     await service.importMatchOutcomes(options);
 
     expect(mocks.matchOutcomes.resolveOutcomes).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toHaveLength(1);
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { competition: COMPETITION_BBL_ID },
+        message:
+          'Skipping match outcomes for competition id 69: it was not imported.',
+      },
+    ]);
   });
 });
