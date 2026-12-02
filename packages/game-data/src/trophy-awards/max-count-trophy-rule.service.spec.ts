@@ -80,6 +80,13 @@ const TOUCHDOWNS = {
   consequenceTypes: [] as const,
 };
 
+/** Every column the candidate query's joins compare, in join order. */
+function joinColumns(db: MockDbResult): string[] {
+  return db.chains[0].innerJoin.mock.calls.flatMap((call) =>
+    extractJoinColumns(call[1]),
+  );
+}
+
 describe('MaxCountTrophyRuleService', () => {
   it('hands the candidate rows and cutoff to the tie decision and returns its selection', async () => {
     const rows = [
@@ -173,5 +180,41 @@ describe('MaxCountTrophyRuleService', () => {
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
     expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+  });
+
+  it('joins the acting player and team for an acting rule', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'acting',
+      types: TOUCHDOWNS,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(joinColumns(db)).toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).toContain('match_events.acting_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).not.toContain(
+      'match_events.consequence_match_team_id',
+    );
+  });
+
+  it('joins the consequence player and team for a consequence rule', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'consequence',
+      types: TOUCHDOWNS,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(joinColumns(db)).toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).toContain('match_events.consequence_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_match_team_id');
   });
 });

@@ -67,6 +67,13 @@ async function makeService(
 
 const NO_TYPES = { actionTypes: [] as const, consequenceTypes: [] as const };
 
+/** Every column the candidate query's joins compare, in join order. */
+function joinColumns(db: MockDbResult): string[] {
+  return db.chains[0].innerJoin.mock.calls.flatMap((call) =>
+    extractJoinColumns(call[1]),
+  );
+}
+
 describe('MaxSppSumTrophyRuleService', () => {
   it('hands the candidate rows and cutoff to the tie decision and returns its selection', async () => {
     const rows = [
@@ -163,5 +170,95 @@ describe('MaxSppSumTrophyRuleService', () => {
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
     expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+  });
+
+  it('joins the acting player and team for an acting rule', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'acting',
+      types: NO_TYPES,
+      excludedTypes: NO_TYPES,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(joinColumns(db)).toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).toContain('match_events.acting_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).not.toContain(
+      'match_events.consequence_match_team_id',
+    );
+  });
+
+  it('joins the consequence player and team for a consequence rule', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'consequence',
+      types: NO_TYPES,
+      excludedTypes: NO_TYPES,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(joinColumns(db)).toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).toContain('match_events.consequence_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_match_team_id');
+  });
+
+  it('fetches one row past the cutoff and leaves star players out', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'acting',
+      types: NO_TYPES,
+      excludedTypes: NO_TYPES,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(db.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toContain(
+      false,
+    );
+  });
+
+  it('sums the SPP values and adds no exclusion when no type is excluded', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'acting',
+      types: NO_TYPES,
+      excludedTypes: NO_TYPES,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    const fields = firstCallArg(db.db.select) as { eventCount: unknown };
+    expect(sqlText(fields.eventCount)).toContain('coalesce(sum(');
+    expect(sqlText(firstCallArg(db.chains[0].where))).not.toContain(
+      'coalesce(',
+    );
+  });
+
+  it('subtracts the excluded types without dropping events with no action type', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 3,
+      role: 'acting',
+      types: NO_TYPES,
+      excludedTypes: { actionTypes: ['mvp_award'], consequenceTypes: [] },
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('coalesce(');
   });
 });

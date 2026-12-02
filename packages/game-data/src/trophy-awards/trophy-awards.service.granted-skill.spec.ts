@@ -12,10 +12,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
 import { UnspentSppDecisionService } from '../spp/unspent-spp-decision.service';
-import {
-  TrophyAwardGrantedSkillError,
-  TrophyAwardsService,
-} from './trophy-awards.service';
+import { TrophyAwardsService } from './trophy-awards.service';
 import { uniqueViolation } from './trophy-awards.test-helpers';
 
 const playerTrophyRow = [
@@ -365,7 +362,7 @@ describe('TrophyAwardsService.upsert granted skill', () => {
         playerId: null,
         grantedSkillId: 11,
       }),
-    ).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    ).rejects.toThrow(/only a player award can grant a skill/);
     expect(db.db.insert).not.toHaveBeenCalled();
   });
 
@@ -379,7 +376,23 @@ describe('TrophyAwardsService.upsert granted skill', () => {
 
     await expect(
       service.upsert({ ...playerAward, grantedSkillId: 404 }),
-    ).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    ).rejects.toThrow(/Cannot grant skill 404 with trophy 1 to player 4/);
     expect(db.db.insert).not.toHaveBeenCalled();
+  });
+
+  it('throws when the overlay update reports success but returns no row', async () => {
+    const { service } = await build(
+      playerTrophyRow,
+      matchingCompetitionRow,
+      playerRow,
+      skillRow,
+      uniqueViolation(),
+      [awardWithoutSkill],
+      [],
+    );
+
+    await expect(
+      service.upsert({ ...playerAward, grantedSkillId: 11 }),
+    ).rejects.toThrow(/update of award 10's granted skill/);
   });
 });

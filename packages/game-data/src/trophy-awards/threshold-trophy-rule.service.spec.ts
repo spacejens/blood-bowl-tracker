@@ -94,6 +94,13 @@ function runningTotalText(db: MockDbResult): string {
   return sqlText(fields.runningTotal);
 }
 
+/** Every column the candidate query's joins compare, in join order. */
+function joinColumns(db: MockDbResult): string[] {
+  return db.chains[0].innerJoin.mock.calls.flatMap((call) =>
+    extractJoinColumns(call[1]),
+  );
+}
+
 describe('CareerThresholdTrophyRuleService', () => {
   it('returns every player who crossed in this competition, not just the top one', async () => {
     const { service } = await makeService([
@@ -193,6 +200,8 @@ describe('CareerThresholdTrophyRuleService', () => {
     // `coalesce(players.spp_adjustment, 0) + sum(coalesce(spp_value, 0)) over ...`
     expect(runningTotalText(db)).toContain('coalesce(');
     expect(runningTotalText(db)).not.toContain('0 + sum(1)');
+    expect(runningTotalText(db).startsWith('(coalesce(')).toBe(true);
+    expect(runningTotalText(db)).toContain('sum(coalesce(');
   });
 
   it('counts events from zero, ignoring spp_adjustment, for an event_count measure', async () => {
@@ -247,5 +256,85 @@ describe('CareerThresholdTrophyRuleService', () => {
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
     expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+  });
+
+  it('joins the acting player and team for an acting rule', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    expect(joinColumns(db)).toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).toContain('match_events.acting_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).not.toContain(
+      'match_events.consequence_match_team_id',
+    );
+  });
+
+  it('joins the consequence player and team for a consequence rule', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(COUNT_OPTIONS);
+
+    expect(joinColumns(db)).toContain('match_events.consequence_player_id');
+    expect(joinColumns(db)).toContain('match_events.consequence_match_team_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_player_id');
+    expect(joinColumns(db)).not.toContain('match_events.acting_match_team_id');
+  });
+
+  it('counts only events with an SPP value for an spp_sum measure, and every event for event_count', async () => {
+    const spp = await makeService();
+    await spp.service.compute(SPP_OPTIONS);
+    const count = await makeService();
+    await count.service.compute(COUNT_OPTIONS);
+
+    expect(extractJoinColumns(firstCallArg(spp.db.chains[0].where))).toContain(
+      'match_events.spp_value',
+    );
+    expect(
+      extractJoinColumns(firstCallArg(count.db.chains[0].where)),
+    ).not.toContain('match_events.spp_value');
+  });
+
+  it('leaves star players out of the candidates', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toContain(
+      false,
+    );
+  });
+
+  it('exposes the player and event ids under distinct aliases from the named subquery', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    const fields = firstCallArg(db.db.select, 0, 0) as Record<
+      string,
+      { fieldAlias?: string; sql?: unknown }
+    >;
+    expect(fields.playerId.fieldAlias).toBe('player_id');
+    expect(extractJoinColumns(fields.playerId.sql)).toEqual(['players.id']);
+    expect(fields.eventId.fieldAlias).toBe('event_id');
+    expect(extractJoinColumns(fields.eventId.sql)).toEqual(['match_events.id']);
+    expect(fields.runningTotal.fieldAlias).toBe('running_total');
+    expect(db.chains[0].as).toHaveBeenCalledWith('threshold_progress');
+  });
+
+  it('selects one row per player, keyed on the player id, and a literal one for the already-awarded check', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    expect(db.db.selectDistinctOn).toHaveBeenCalledWith(
+      [expect.anything()],
+      expect.anything(),
+    );
+    const existsFields = firstCallArg(db.db.select, 1, 0) as {
+      one: unknown;
+    };
+    expect(sqlText(existsFields.one)).toBe('1');
   });
 });
