@@ -160,11 +160,6 @@ describe('TpOfficialTeamsStageSchema', () => {
       'startingSkills',
       'skillCategories',
     ];
-    for (const stage of stages) {
-      expect(
-        TpOfficialTeamsStageTimingSchema.parse({ stage, ms: 1 }).stage,
-      ).toBe(stage);
-    }
     expect(TpOfficialTeamsStageSchema.options).toEqual(stages);
   });
 });

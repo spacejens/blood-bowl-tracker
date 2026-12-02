@@ -141,6 +141,34 @@ describe('competition schemas', () => {
       }).competitionGroupId,
     ).toBeUndefined();
   });
+
+  it('keeps an explicit rename intent rather than stripping it', () => {
+    expect(
+      UpsertCompetitionSchema.parse({
+        name: 'Chaos Cup 1',
+        renameExisting: true,
+        externalIds: [{ externalSystemId: 1, externalId: '7' }],
+      }).renameExisting,
+    ).toBe(true);
+  });
+
+  it.each([
+    'x2024-01-15',
+    '2024-01-15x',
+    '2024-01-15\n',
+    '2024-01-1a',
+    'a024-01-15',
+  ])(
+    'UpsertCompetitionSchema rejects the malformed startDate %j',
+    (startDate) => {
+      expect(
+        UpsertCompetitionSchema.safeParse({
+          startDate,
+          externalIds: [{ externalSystemId: 1, externalId: '73' }],
+        }).success,
+      ).toBe(false);
+    },
+  );
 });
 
 describe('COMPETITION_TYPES', () => {
@@ -185,32 +213,4 @@ describe('COMPETITION_TYPES', () => {
       }),
     ).toThrow();
   });
-
-  it('keeps an explicit rename intent rather than stripping it', () => {
-    expect(
-      UpsertCompetitionSchema.parse({
-        name: 'Chaos Cup 1',
-        renameExisting: true,
-        externalIds: [{ externalSystemId: 1, externalId: '7' }],
-      }).renameExisting,
-    ).toBe(true);
-  });
-
-  it.each([
-    'x2024-01-15',
-    '2024-01-15x',
-    '2024-01-15\n',
-    '2024-01-1a',
-    'a024-01-15',
-  ])(
-    'UpsertCompetitionSchema rejects the malformed startDate %j',
-    (startDate) => {
-      expect(
-        UpsertCompetitionSchema.safeParse({
-          startDate,
-          externalIds: [{ externalSystemId: 1, externalId: '73' }],
-        }).success,
-      ).toBe(false);
-    },
-  );
 });

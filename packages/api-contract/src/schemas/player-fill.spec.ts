@@ -103,7 +103,7 @@ describe('FillIncompletePlayerSchema', () => {
 });
 
 describe('FillIncompletePlayerSchema starting skills and advancements', () => {
-  it('requires a starting skill id and keeps the variant', () => {
+  it('requires skillId and attributeValue on a starting skill and keeps the variant', () => {
     const withVariant = {
       ...fill,
       startingSkills: [{ skillId: 70, attributeValue: '4+' }],

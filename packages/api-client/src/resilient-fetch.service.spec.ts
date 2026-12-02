@@ -131,11 +131,12 @@ describe('ResilientFetchService', () => {
     promise.catch(() => undefined);
 
     await vi.advanceTimersByTimeAsync(500);
-    expect(vi.getTimerCount()).toBe(1);
+    // A count delta, not absolute counts, so other pending timers don't matter.
+    const timersBeforeAbort = vi.getTimerCount();
     controller.abort();
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(timersBeforeAbort - 1);
   });
 
   it('rejects immediately without waiting once the caller has already aborted', async () => {
