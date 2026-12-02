@@ -128,7 +128,10 @@ Typical examples:
 Fix it by strengthening an existing test, or adding a case, that asserts the
 observable result. Then re-run the same narrowed command: incremental mode
 retests only the affected mutants, so the re-run quickly confirms the mutant
-is now killed.
+is now killed. If a mutant you have just covered still shows as survived,
+re-run with `--force` (see [Incremental mode](#incremental-mode)) before
+concluding the new test misses it: after test edits, an incremental re-run
+has sometimes kept a stale result that a full run showed as killed.
 
 ### Equivalent or not worth chasing
 
