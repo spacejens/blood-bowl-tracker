@@ -416,8 +416,8 @@ describe('PlayerSkillsService.sync confirmed skill orders', () => {
       [player],
       [],
       [
-        insertedRow(90, null),
         { ...insertedRow(91, null), characteristic: 'ST' },
+        insertedRow(90, null),
       ],
     );
     const service = await makeService(db);
