@@ -137,6 +137,8 @@ describe('ResilientFetchService', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(vi.getTimerCount()).toBe(timersBeforeAbort - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expect(promise).rejects.toBe(controller.signal.reason);
   });
 
   it('rejects immediately without waiting once the caller has already aborted', async () => {
