@@ -97,7 +97,11 @@ describe('ErasProcessor', () => {
 
     expect(count).toBe(1);
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
-      expect.objectContaining({ ref: data.eras[0].league, kind: 'league' }),
+      expect.objectContaining({
+        ref: data.eras[0].league,
+        kind: 'league',
+        label: 'Cannot import era "Season 12"',
+      }),
     );
     expect(refResolver.resolveRefs).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -118,6 +122,29 @@ describe('ErasProcessor', () => {
       },
       ctx.errors,
     );
+  });
+
+  it('does not count an era whose upsert returns nothing', async () => {
+    eras.upsert.mockResolvedValue(
+      null as unknown as Awaited<ReturnType<ErasImportService['upsert']>>,
+    );
+    refResolver.resolveOptionalRef.mockResolvedValue({ ok: true, id: 3 });
+    refResolver.resolveRefs.mockResolvedValue([7]);
+    refResolver.toExternalIds.mockReturnValue([]);
+    const data = emptyData();
+    data.eras = [
+      {
+        name: 'Failed',
+        league: { system: 'Name', id: 'name:l' },
+        rulesSets: [{ system: 'Name', id: 'name:crp' }],
+        startDate: '2024-01-01',
+        externalIds: [{ system: 'Name', id: 'name:failed' }],
+      },
+    ];
+
+    const count = await processor.process(makeContext(data));
+
+    expect(count).toBe(0);
   });
 
   it('passes endDate through when present', async () => {

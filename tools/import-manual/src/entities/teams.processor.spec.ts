@@ -111,7 +111,11 @@ describe('TeamsProcessor', () => {
       ctx.errors,
     );
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
-      expect.objectContaining({ ref: data.teams[0].race, kind: 'race' }),
+      expect.objectContaining({
+        ref: data.teams[0].race,
+        kind: 'race',
+        label: 'Cannot import team "Grave Diggers"',
+      }),
     );
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
       expect.objectContaining({ ref: data.teams[0].coach, kind: 'coach' }),
@@ -119,6 +123,31 @@ describe('TeamsProcessor', () => {
     expect(refResolver.resolveRefs).toHaveBeenCalledWith(
       expect.objectContaining({ refs: data.teams[0].eras, kind: 'era' }),
     );
+  });
+
+  it('does not count a team whose upsert returns nothing', async () => {
+    teams.upsert.mockResolvedValue(
+      null as unknown as Awaited<ReturnType<TeamsImportService['upsert']>>,
+    );
+    refResolver.resolveOptionalRef
+      .mockResolvedValueOnce({ ok: true, id: 40 })
+      .mockResolvedValueOnce({ ok: true, id: 12 });
+    refResolver.resolveRefs.mockResolvedValue([]);
+    refResolver.toExternalIds.mockReturnValue([]);
+    const data = emptyData();
+    data.teams = [
+      {
+        name: 'Failed',
+        race: { system: 'Name', id: 'name:necromantic' },
+        coach: { system: 'Name', id: 'name:bob' },
+        eras: [],
+        externalIds: [{ system: 'Name', id: 'name:failed' }],
+      },
+    ];
+
+    const count = await processor.process(makeContext(data));
+
+    expect(count).toBe(0);
   });
 
   it('upserts a team with no eras', async () => {
