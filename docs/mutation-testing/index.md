@@ -77,7 +77,9 @@ mutant as `CompileError`: any change alters the inferred types, so the
 TypeScript checker drops all of them and the score reads n/a. For those
 files, re-run with `--checkers ""` to run the mutants without the compile
 check. Vitest does not type-check, so the tests still decide whether each
-mutant is killed.
+mutant is killed. Add `--force` when you switch between checker settings:
+incremental mode would otherwise reuse the earlier `CompileError` results,
+and a later default run would reuse the checker-free ones.
 
 ## Reading the report
 
