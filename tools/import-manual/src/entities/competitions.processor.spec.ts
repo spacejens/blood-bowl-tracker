@@ -374,7 +374,7 @@ describe('CompetitionsProcessor', () => {
     expect(label).not.toContain('undefined');
   });
 
-  it('labels both reference resolutions with the competition name', async () => {
+  it('labels the era resolution with the competition name', async () => {
     refResolver.resolveOptionalRef.mockResolvedValue({ ok: false });
     const data = emptyData();
     data.competitions = [

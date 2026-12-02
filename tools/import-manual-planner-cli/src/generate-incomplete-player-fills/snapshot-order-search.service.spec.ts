@@ -578,7 +578,7 @@ describe('SnapshotOrderSearchService', () => {
         reportedCost: 6,
       });
 
-      it('finds no fit, without searching, for one skill reported twice', () => {
+      it('finds no fit for one skill reported twice', () => {
         expect(
           service.search({
             skills: [DODGE, GUARD],
@@ -589,7 +589,7 @@ describe('SnapshotOrderSearchService', () => {
         ).toEqual({ kind: 'none' });
       });
 
-      it('finds no fit, without searching, for a report of a skill not gained', () => {
+      it('finds no fit for a report of a skill not gained', () => {
         expect(
           service.search({
             skills: [DODGE],

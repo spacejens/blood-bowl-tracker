@@ -10,6 +10,7 @@ import { join } from 'node:path';
 
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ZodError } from 'zod';
 
 import { ManualDataReader } from './manual-data-reader.service';
 
@@ -19,8 +20,8 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
   return {
     ...actual,
-    readdir: async (path: string) => {
-      const entries = await actual.readdir(path, { withFileTypes: true });
+    readdir: async (path: string, options: { withFileTypes: true }) => {
+      const entries = await actual.readdir(path, options);
       return [...entries].sort((a, b) => b.name.localeCompare(a.name));
     },
   };
@@ -291,7 +292,7 @@ describe('ManualDataReader', () => {
     expect((error as Error).message).toMatch(
       new RegExp(`^Invalid manual data file ${join(dir, 'bad.json5')}: .+`),
     );
-    expect((error as Error).cause).toBeDefined();
+    expect((error as Error).cause).toBeInstanceOf(ZodError);
   });
 
   it('throws with the file path when a file has an invalid shape', async () => {

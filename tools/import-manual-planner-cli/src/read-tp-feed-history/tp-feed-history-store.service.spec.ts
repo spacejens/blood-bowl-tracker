@@ -159,23 +159,26 @@ describe('TpFeedHistoryStoreService', () => {
       expect(readdirSync(channelDir)).toEqual(['state.json']);
     });
 
-    it('reports the write failure itself when the temp file could not even be created', async () => {
-      mkdirSync(channelDir, { recursive: true });
-      chmodSync(channelDir, 0o500);
+    it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+      'reports the write failure itself when the temp file could not even be created',
+      async () => {
+        mkdirSync(channelDir, { recursive: true });
+        chmodSync(channelDir, 0o500);
 
-      try {
-        await expect(
-          service.writeState(CHANNEL, {
-            guildId: '1',
-            newestId: null,
-            oldestId: null,
-            reachedStart: false,
-          }),
-        ).rejects.toThrow(/EACCES/);
-      } finally {
-        chmodSync(channelDir, 0o700);
-      }
-    });
+        try {
+          await expect(
+            service.writeState(CHANNEL, {
+              guildId: '1',
+              newestId: null,
+              oldestId: null,
+              reachedStart: false,
+            }),
+          ).rejects.toThrow(/EACCES/);
+        } finally {
+          chmodSync(channelDir, 0o700);
+        }
+      },
+    );
 
     it('keeps the parse failure as the cause of the truncated state error', async () => {
       mkdirSync(channelDir, { recursive: true });
@@ -219,14 +222,17 @@ describe('TpFeedHistoryStoreService', () => {
       );
     });
 
-    it('propagates a write failure other than an existing file', async () => {
-      mkdirSync(join(channelDir, 'messages'), { recursive: true });
-      chmodSync(join(channelDir, 'messages'), 0o500);
+    it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+      'propagates a write failure other than an existing file',
+      async () => {
+        mkdirSync(join(channelDir, 'messages'), { recursive: true });
+        chmodSync(join(channelDir, 'messages'), 0o500);
 
-      await expect(service.saveMessage(CHANNEL, message('5'))).rejects.toThrow(
-        /EACCES/,
-      );
-    });
+        await expect(
+          service.saveMessage(CHANNEL, message('5')),
+        ).rejects.toThrow(/EACCES/);
+      },
+    );
 
     it('reads no messages before the first save', async () => {
       await expect(service.readMessages(CHANNEL)).resolves.toEqual([]);

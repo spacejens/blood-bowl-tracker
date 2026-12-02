@@ -115,8 +115,13 @@ async function makeService({
       throw scanError;
     }
   });
+  const baseFiles = new Set([
+    'tournament_sasong-30.json',
+    'tournament_sasong-30-copy.json',
+    'tournament_chaos-cup.json',
+  ]);
   sourceReader.isBaseTournamentFile.mockImplementation((filename) =>
-    /^tournament_[^_]+\.json$/.test(filename),
+    baseFiles.has(filename),
   );
   const tournamentParser = mock<TournamentParserService>();
   tournamentParser.parse.mockImplementation(

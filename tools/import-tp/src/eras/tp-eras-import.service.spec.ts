@@ -83,8 +83,15 @@ async function makeService({
   erasImport.upsert.mockImplementation(asProviderMethod(upsertEra));
   const sourceReader = mock<TpSourceReader>();
   sourceReader.files.mockImplementation(files);
+  const baseFiles = new Set([
+    'tournament_a.json',
+    'tournament_b.json',
+    'tournament_broken.json',
+    'tournament_broken1.json',
+    'tournament_broken2.json',
+  ]);
   sourceReader.isBaseTournamentFile.mockImplementation((filename: string) =>
-    /^tournament_[^_]+\.json$/.test(filename),
+    baseFiles.has(filename),
   );
   const externalSystemBootstrap = mock<ExternalSystemBootstrapService>();
   externalSystemBootstrap.bootstrap.mockImplementation(

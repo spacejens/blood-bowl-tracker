@@ -190,7 +190,8 @@ All output lands inside the mutated package and is gitignored:
   not help) for the run, then put it back with the same target.
 - **The run aborts at once with exit code 1.** A TypeScript error in a spec
   file stops the whole run. Fix the spec first.
-- **No `mutation.json` is written.** The surviving mutants are in
+- **There is no `mutation.json`.** The config has no JSON reporter. For
+  machine-readable survivor data, read
   `reports/mutation/stryker-incremental.json`.
 - **The table's "errors" column is not a list of survivors.** It counts
   mutants that did not compile or could not run.

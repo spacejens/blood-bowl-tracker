@@ -35,7 +35,7 @@ describe('SkillEntryService', () => {
     ]);
   });
 
-  it('does not split a parenthetical that follows a line break', () => {
+  it('treats an entry with a line break before a parenthetical as a bare name', () => {
     expect(service.resolveSkillRefs('Loner\nBlock (x)')).toEqual([
       { name: 'Loner\nBlock (x)' },
     ]);
