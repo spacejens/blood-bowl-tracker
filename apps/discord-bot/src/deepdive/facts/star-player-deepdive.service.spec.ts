@@ -572,6 +572,7 @@ describe('StarPlayerDeepdiveService', () => {
       (result as { embeds: { description: string }[] }).embeds[0].description,
     ).toContain(STUB_STAT_LINE);
   });
+
   it('keeps a description of exactly the embed cap and truncates one a character longer', async () => {
     async function descriptionWithTeamName(teamName: string): Promise<string> {
       const { service } = await makeService({

@@ -30,10 +30,10 @@ describe('MonthDayService', () => {
       expect(result).toEqual({ month: 2, day: 29 });
     });
 
-    it.each([
+    it.each<[string, { month: number; day: number }]>([
       ['01-01', { month: 1, day: 1 }],
       ['12-31', { month: 12, day: 31 }],
-    ])('accepts the boundary date "%s"', (input: string, expected) => {
+    ])('accepts the boundary date "%s"', (input, expected) => {
       expect(service.parse(input)).toEqual(expected);
     });
 

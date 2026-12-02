@@ -44,6 +44,7 @@ import {
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
   COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+  LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -740,7 +741,11 @@ describe('TrophyDeepdiveService', () => {
       .embeds[0].description;
     expect(description).toContain('Awarded for: tLoEG');
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
-      { customIdPrefix: 'deepdive:league:', entityId: '7', label: 'tLoEG' },
+      {
+        customIdPrefix: LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '7',
+        label: 'tLoEG',
+      },
     ]);
   });
 
@@ -1116,7 +1121,11 @@ describe('TrophyDeepdiveService', () => {
       },
     ]);
     expect(league.entityComponents.buildEntityComponents).toHaveBeenCalledWith([
-      { customIdPrefix: 'deepdive:league:', entityId: '7', label: '' },
+      {
+        customIdPrefix: LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '7',
+        label: '',
+      },
     ]);
   });
 });

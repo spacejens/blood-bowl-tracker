@@ -579,6 +579,7 @@ describe('RaceDeepdiveService', () => {
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
+
   it('keeps a description of exactly the embed cap and truncates one a character longer', async () => {
     async function descriptionWithEraName(name: string): Promise<string> {
       const { service } = await makeService({

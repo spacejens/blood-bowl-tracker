@@ -180,6 +180,7 @@ describe('DeploymentInfoService', () => {
   });
 
   it('shows the subject of a commit whose second-parent lookup fails', () => {
+    // Git calls missing from gitReturns throw, which is what fails the lookup.
     gitReturns({
       'log -1 --pretty=%B':
         'Add team records\n\nWhy: the standings needed it.\n',

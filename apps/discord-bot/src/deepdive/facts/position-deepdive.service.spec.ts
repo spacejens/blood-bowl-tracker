@@ -682,11 +682,18 @@ describe('PositionDeepdiveService', () => {
 
   it('notes how many tied players the leaderboard left out', async () => {
     const leaderboard = passthroughLeaderboard();
-    leaderboard.topRanksWithTies.mockImplementation((rows) => ({
-      rows: rows.map((row) => ({ ...row, rank: 1 })),
+    const rankedGriff = {
+      id: 9,
+      name: 'Griff',
+      sppTotal: 130,
+      count: 130,
+      rank: 1,
+    };
+    leaderboard.topRanksWithTies.mockReturnValue({
+      rows: [rankedGriff],
       truncatedCount: 1234,
       tieGroupOpenEnded: false,
-    }));
+    });
     const { service } = await makeService({
       positions: makePositions({
         position: { name: 'Blitzer', races: [] },

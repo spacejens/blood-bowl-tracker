@@ -416,6 +416,7 @@ describe('TeamDeepdiveService buttons', () => {
 
     expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
   });
+
   describe('honor and player row text', () => {
     it.each([
       ['playerId', { playerId: null }],

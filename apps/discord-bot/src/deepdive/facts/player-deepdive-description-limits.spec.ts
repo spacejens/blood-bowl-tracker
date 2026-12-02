@@ -84,6 +84,14 @@ const NEWLINE_BEFORE_FIRST_ROW = 1;
  * The counter label length at which the other lines of the description (what
  * a section's budget is measured against) are exactly `otherLength` long.
  */
+function lengthOfRowStartingWith(description: string, start: string): number {
+  const row = description.split('\n').find((line) => line.startsWith(start));
+  if (row === undefined) {
+    throw new Error(`expected a row starting with "${start}"`);
+  }
+  return row.length;
+}
+
 async function labelLengthForOtherLines(otherLength: number): Promise<number> {
   const baseline = await render({ labelLength: 1 });
   return 1 + otherLength - baseline.length;
@@ -162,15 +170,13 @@ describe('PlayerDeepdiveService description limits', () => {
 
   it('keeps a trophy row that exactly fills its budget and drops one a character over', async () => {
     const withRoom = await render({ labelLength: 1, honors: [honor] });
-    const rowLength = withRoom
-      .split('\n')
-      .find((line) => line.startsWith(honor.competitionName))?.length;
+    const rowLength = lengthOfRowStartingWith(withRoom, honor.competitionName);
     // Reserved ahead of the row: the "\nTrophies:" heading, the newline
     // before the row, and the overflow note budget.
     const reserved =
       '\nTrophies:'.length + NEWLINE_BEFORE_FIRST_ROW + OVERFLOW_NOTE_BUDGET;
     const exactFit = await labelLengthForOtherLines(
-      MAX_DESCRIPTION_LENGTH - reserved - ((rowLength ?? 0) + 1),
+      MAX_DESCRIPTION_LENGTH - reserved - (rowLength + 1),
     );
 
     const atBudget = await render({ labelLength: exactFit, honors: [honor] });
@@ -187,13 +193,11 @@ describe('PlayerDeepdiveService description limits', () => {
 
   it('keeps a kill row that exactly fills its budget and drops one a character over', async () => {
     const withRoom = await render({ labelLength: 1, kills: [victim] });
-    const rowLength = withRoom
-      .split('\n')
-      .find((line) => line.startsWith(VICTIM_NAME))?.length;
+    const rowLength = lengthOfRowStartingWith(withRoom, VICTIM_NAME);
     const reserved =
       '\nKills:'.length + NEWLINE_BEFORE_FIRST_ROW + OVERFLOW_NOTE_BUDGET;
     const exactFit = await labelLengthForOtherLines(
-      MAX_DESCRIPTION_LENGTH - reserved - ((rowLength ?? 0) + 1),
+      MAX_DESCRIPTION_LENGTH - reserved - (rowLength + 1),
     );
 
     const atBudget = await render({ labelLength: exactFit, kills: [victim] });

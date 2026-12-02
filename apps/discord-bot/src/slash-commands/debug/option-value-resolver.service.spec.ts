@@ -125,7 +125,7 @@ describe('OptionValueResolverService', () => {
     }
   }
 
-  it.each(ENTITY_TYPES)(
+  it.each(ENTITY_TYPES.map(([key]) => key))(
     'resolves a %s option value through that entity type only',
     async (key) => {
       stubOnly(key);

@@ -306,6 +306,7 @@ describe('PlayerKillsSectionService', () => {
       '…and 1 more not shown.',
     );
   });
+
   describe('the exact budget boundary', () => {
     // The kills section keeps a row only when the other lines, the heading,
     // the row and its joining newline, and the overflow reserve all still fit.

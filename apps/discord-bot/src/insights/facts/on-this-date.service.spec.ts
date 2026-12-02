@@ -531,16 +531,20 @@ describe('OnThisDateFactsService victim section', () => {
     rowCost: number;
     remainderLength?: number;
   }): number {
-    const otherWithoutFiller = MATCHES_LINE.length + 1 + 0 + 1;
+    const otherWithoutFiller =
+      MATCHES_LINE.length +
+      1 + // newline after the matches line
+      0 + // the blank line between the matches line and the filler is empty
+      1; // newline before the filler
     const heading = BLANK_LINE_AND_HEADING.length;
     const remainder =
       options.remainderLength === undefined ? 0 : options.remainderLength + 1;
     return (
       MAX_DESCRIPTION_LENGTH -
       otherWithoutFiller -
-      1 -
+      1 - // newline joining the counter block to the heading
       heading -
-      1 -
+      1 - // newline joining the heading to the first victim row
       remainder -
       OVERFLOW_NOTE_BUDGET -
       options.rows * options.rowCost
