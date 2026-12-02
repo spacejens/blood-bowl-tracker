@@ -9,6 +9,8 @@ import {
 } from './shared-config.schema';
 
 describe('optionalIsoDateSchema', () => {
+  const message = 'must be an ISO date (YYYY-MM-DD) when present.';
+
   it('accepts undefined', () => {
     expect(optionalIsoDateSchema.parse(undefined)).toBeUndefined();
   });
@@ -20,9 +22,19 @@ describe('optionalIsoDateSchema', () => {
   it('rejects a bad date with the "when present" message', () => {
     const result = optionalIsoDateSchema.safeParse('2020-13-01');
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(
-      'must be an ISO date (YYYY-MM-DD) when present.',
-    );
+    expect(result.error?.issues[0].message).toBe(message);
+  });
+
+  it('rejects a non-string with the "when present" message', () => {
+    const result = optionalIsoDateSchema.safeParse(20201128);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(message);
+  });
+
+  it('rejects a day no calendar has instead of rolling it over', () => {
+    const result = optionalIsoDateSchema.safeParse('2021-02-30');
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(message);
   });
 });
 
