@@ -26,6 +26,22 @@ describe('optionalIsoDateSchema', () => {
   });
 });
 
+describe('optionalIsoDateSchema invalid inputs', () => {
+  const message = 'must be an ISO date (YYYY-MM-DD) when present.';
+
+  it('rejects a non-string with the "when present" message', () => {
+    const result = optionalIsoDateSchema.safeParse(20201128);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(message);
+  });
+
+  it('rejects a day no calendar has instead of rolling it over', () => {
+    const result = optionalIsoDateSchema.safeParse('2021-02-30');
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(message);
+  });
+});
+
 describe('nonEmptyStringSchema', () => {
   it('accepts a non-empty string', () => {
     expect(nonEmptyStringSchema.parse('data/')).toBe('data/');
