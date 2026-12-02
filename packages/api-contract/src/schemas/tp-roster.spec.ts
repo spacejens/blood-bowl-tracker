@@ -182,6 +182,24 @@ describe('TpRosterImportResultSchema', () => {
     ).toBe(true);
   });
 
+  it('keeps every part of the outcome and requires each of them', () => {
+    const empty = { success: true, imported: 0, errors: [] };
+    const full = {
+      team: { ...empty, imported: 1 },
+      players: empty,
+      teamEras: [{ id: 31, eraId: 40 }],
+      importedPlayers: [
+        { lineUpId: 5001, playerId: 700, created: true, reportedSppTotal: 12 },
+      ],
+    };
+    expect(TpRosterImportResultSchema.parse(full)).toEqual(full);
+    for (const key of Object.keys(full)) {
+      const partial: Record<string, unknown> = { ...full };
+      delete partial[key];
+      expect(TpRosterImportResultSchema.safeParse(partial).success).toBe(false);
+    }
+  });
+
   it('drops a mercenaryPositionUsages field, which is not part of the result', () => {
     const empty = { success: true, imported: 0, errors: [] };
     const parsed = TpRosterImportResultSchema.parse({
