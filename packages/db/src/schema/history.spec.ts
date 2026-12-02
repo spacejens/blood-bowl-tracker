@@ -1,11 +1,14 @@
 import {
   getTableConfig,
   integer,
+  type PgColumn,
   pgSchema,
+  type PgTable,
   varchar,
 } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { PgDialect, type SQL } from '../test-helpers/drizzle.test-helpers';
 import { historyRegistry, historyTrackedTable } from './history';
 
 describe('historyTrackedTable', () => {
@@ -134,5 +137,61 @@ describe('historyTrackedTable', () => {
         historyTableName: 'widgets_history',
       },
     ]);
+  });
+
+  function columnsByName(table: PgTable): Record<string, PgColumn> {
+    return Object.fromEntries(
+      getTableConfig(table).columns.map((c) => [c.name, c]),
+    );
+  }
+
+  it('makes created_at and updated_at timezone-aware timestamps', () => {
+    const { table } = historyTrackedTable({
+      schema: testSchema,
+      name: 'widgets',
+      columns: { id: integer('id').primaryKey() },
+    });
+    const byName = columnsByName(table);
+    expect(byName.created_at.getSQLType()).toBe('timestamp with time zone');
+    expect(byName.updated_at.getSQLType()).toBe('timestamp with time zone');
+  });
+
+  it('defaults history_period to an open-ended range starting now', () => {
+    const { table } = historyTrackedTable({
+      schema: testSchema,
+      name: 'widgets',
+      columns: { id: integer('id').primaryKey() },
+    });
+    const defaultSql = columnsByName(table).history_period.default as SQL;
+    expect(new PgDialect().sqlToQuery(defaultSql).sql).toBe(
+      'tstzrange(now(), null)',
+    );
+  });
+
+  it('makes the history id column an integer foreign key to the tracked id', () => {
+    const { table, historyTable } = historyTrackedTable({
+      schema: testSchema,
+      name: 'widgets',
+      columns: { id: integer('id').primaryKey() },
+    });
+    const idColumn = columnsByName(historyTable).id;
+    expect(idColumn.getSQLType()).toBe('integer');
+    const foreignKeys = getTableConfig(historyTable).foreignKeys;
+    expect(foreignKeys).toHaveLength(1);
+    const reference = foreignKeys[0].reference();
+    expect(reference.columns.map((c) => c.name)).toEqual(['id']);
+    expect(reference.foreignColumns).toEqual([columnsByName(table).id]);
+  });
+
+  it('qualifies schema-scoped enum types in the mirrored history column', () => {
+    const kind = testSchema.enum('widget_kind', ['small', 'large']);
+    const { historyTable } = historyTrackedTable({
+      schema: testSchema,
+      name: 'widgets',
+      columns: { id: integer('id').primaryKey(), kind: kind('kind').notNull() },
+    });
+    expect(columnsByName(historyTable).kind.getSQLType()).toBe(
+      '"history_test_schema"."widget_kind"',
+    );
   });
 });
