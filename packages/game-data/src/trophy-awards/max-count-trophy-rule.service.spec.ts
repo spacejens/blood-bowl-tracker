@@ -15,6 +15,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { MatchScopeFilterService } from '../shared/match-scope-filter.service';
 import { MaxCountTrophyRuleService } from './max-count-trophy-rule.service';
+import { joinColumns } from './trophy-awards.test-helpers';
 import { TrophyRuleEventTypeFilterService } from './trophy-rule-event-type-filter.service';
 import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.service';
 import { TrophyTiedWinnersService } from './trophy-tied-winners.service';
@@ -79,13 +80,6 @@ const TOUCHDOWNS = {
   actionTypes: ['touchdown'] as const,
   consequenceTypes: [] as const,
 };
-
-/** Every column the candidate query's joins compare, in join order. */
-function joinColumns(db: MockDbResult): string[] {
-  return db.chains[0].innerJoin.mock.calls.flatMap((call) =>
-    extractJoinColumns(call[1]),
-  );
-}
 
 describe('MaxCountTrophyRuleService', () => {
   it('hands the candidate rows and cutoff to the tie decision and returns its selection', async () => {

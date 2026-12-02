@@ -15,6 +15,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { MatchScopeFilterService } from '../shared/match-scope-filter.service';
 import { CareerThresholdTrophyRuleService } from './threshold-trophy-rule.service';
+import { joinColumns } from './trophy-awards.test-helpers';
 import { TrophyRuleEventTypeFilterService } from './trophy-rule-event-type-filter.service';
 import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.service';
 
@@ -92,13 +93,6 @@ function runningTotalText(db: MockDbResult): string {
     runningTotal: unknown;
   };
   return sqlText(fields.runningTotal);
-}
-
-/** Every column the candidate query's joins compare, in join order. */
-function joinColumns(db: MockDbResult): string[] {
-  return db.chains[0].innerJoin.mock.calls.flatMap((call) =>
-    extractJoinColumns(call[1]),
-  );
 }
 
 describe('CareerThresholdTrophyRuleService', () => {
