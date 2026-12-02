@@ -63,7 +63,7 @@ describe('TpSkillCategoryMaskDecoderService', () => {
     );
   });
 
-  it('accepts the top of the known range only as a bit-level rejection', () => {
+  it('rejects 255 for its unknown bits, not as out of range', () => {
     expect(() => decoder.decode(255)).toThrow(
       'TP skill category mask 255 sets unknown bit(s) 32, 64',
     );

@@ -331,7 +331,7 @@ describe('TpCharacteristicIncreasesService', () => {
     expect(counts?.PA).toBe(0);
   });
 
-  it('reports a missing baseline separately for each position and rules set', async () => {
+  it('reports a missing baseline separately for each position', async () => {
     positionRulesSets.listByPosition.mockResolvedValue([]);
     const cache = service.newCache();
 

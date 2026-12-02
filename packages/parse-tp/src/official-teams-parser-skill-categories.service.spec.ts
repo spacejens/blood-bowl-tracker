@@ -125,6 +125,7 @@ describe('OfficialTeamsParserService skill categories', () => {
       thrown = error;
     }
 
+    expect(thrown).toBeInstanceOf(Error);
     expect((thrown as Error).cause).toBeInstanceOf(Error);
     expect(((thrown as Error).cause as Error).message).toContain(
       'sets unknown bit(s) 32',
