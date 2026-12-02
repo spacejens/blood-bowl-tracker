@@ -63,12 +63,16 @@ describe('ManualImportBatchesService', () => {
   it('rejects a batch already recorded with different content', async () => {
     const { service } = await makeService([], [row]);
 
-    await expect(
-      service.record({ name: row.name, contentHash: 'b'.repeat(64) }),
-    ).rejects.toThrow(
-      new ManualImportBatchContentMismatchError(
-        `Batch ${row.name} is already recorded with content hash ${HASH}, not ${'b'.repeat(64)}.`,
-      ),
+    const rejection = service.record({
+      name: row.name,
+      contentHash: 'b'.repeat(64),
+    });
+
+    await expect(rejection).rejects.toBeInstanceOf(
+      ManualImportBatchContentMismatchError,
+    );
+    await expect(rejection).rejects.toThrow(
+      `Batch ${row.name} is already recorded with content hash ${HASH}, not ${'b'.repeat(64)}.`,
     );
   });
 });
