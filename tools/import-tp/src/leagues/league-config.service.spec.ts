@@ -37,6 +37,9 @@ describe('LeagueConfigService', () => {
     expect(() => service.getLeagueName()).toThrow(
       'league.name is not set in import-tp-config.json5',
     );
+    expect(() => service.getLeagueName()).toThrow(
+      'Set league.name to the curated name of the league the TP data covers (e.g. "tLoEG").',
+    );
   });
 
   it('throws when league is not set at all', () => {
