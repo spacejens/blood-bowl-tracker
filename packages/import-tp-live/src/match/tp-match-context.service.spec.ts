@@ -152,6 +152,19 @@ describe('TpMatchContextService', () => {
     ]);
   });
 
+  it('names only the home roster when only the home team era is missing', async () => {
+    teams.findTeamEraId.mockReset();
+    teams.findTeamEraId
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(AWAY_TEAM_ERA_ID);
+
+    await expect(resolve()).resolves.toBeUndefined();
+    expect(errors[0].item).toEqual({
+      match: MATCH_TP_ID,
+      rosters: [HOME_ROSTER_ID],
+    });
+  });
+
   it('names only the roster whose team era is missing', async () => {
     teams.findTeamEraId.mockReset();
     teams.findTeamEraId

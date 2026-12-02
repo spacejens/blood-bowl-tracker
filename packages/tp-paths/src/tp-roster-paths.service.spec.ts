@@ -38,6 +38,7 @@ describe('TpRosterPathsService', () => {
       ['an extra segment', 'roster/163386/extra'],
       ['a different first segment', 'rosters/163386'],
       ['a differently-cased first segment', 'Roster/163386'],
+      ['a prefix before the roster segment', 'a/roster/163386'],
       ['an empty path', ''],
     ])('does not match %s', (_label, path) => {
       expect(paths.matchFrontendPath(path)).toBeUndefined();

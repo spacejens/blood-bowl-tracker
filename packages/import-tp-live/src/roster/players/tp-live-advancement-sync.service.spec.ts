@@ -340,6 +340,22 @@ describe('TpLiveAdvancementSyncService', () => {
     expect(playerSkills.sync).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['no unspent SPP', { unspentSpp: 0, snapshotSppTotal: 35 }, 35],
+    ['all SPP unspent', { unspentSpp: 35, snapshotSppTotal: 35 }, 0],
+  ])(
+    'deduces from the spent SPP at the boundary of %s',
+    async (_label, snapshot, spent) => {
+      deduction.deduce.mockReturnValue(undefined);
+
+      await expect(syncPlayer({ snapshot })).resolves.toBe(true);
+
+      expect(deduction.deduce).toHaveBeenCalledWith(
+        expect.objectContaining({ spent }),
+      );
+    },
+  );
+
   it('confirms a lone pending advancement the spent SPP allows', async () => {
     order.liveEntries.mockReturnValue({
       entries: [SKILL_ENTRIES[0], SKILL_8_PENDING],

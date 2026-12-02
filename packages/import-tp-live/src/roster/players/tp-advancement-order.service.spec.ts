@@ -331,6 +331,51 @@ describe('TpAdvancementOrderService', () => {
       });
     });
 
+    it('confirms a lone new skill in a live import when only a starting skill is stored', () => {
+      expect(
+        service.liveEntries({
+          playerId: 1,
+          skillEntries: [starting(5), gained(7, 1)],
+          increases: undefined,
+          stored: [
+            storedSkill({
+              skillId: 5,
+              source: 'starting',
+              advancementOrder: null,
+            }),
+          ],
+          checkSpend: false,
+        }),
+      ).toEqual({
+        entries: [starting(5), { ...gained(7, 1), orderConfirmed: true }],
+        pendingIndexes: [],
+        firstNumber: 1,
+      });
+    });
+
+    it('keeps a stored starting skill as stored when a bulk player is planned afresh', () => {
+      expect(
+        service.liveEntries({
+          playerId: 1,
+          skillEntries: [gained(5, 2), gained(7, 3)],
+          increases: undefined,
+          stored: [
+            storedSkill({
+              skillId: 5,
+              source: 'starting',
+              advancementOrder: null,
+            }),
+          ],
+          checkSpend: false,
+          bulk: true,
+        }),
+      ).toEqual({
+        entries: [gained(5, 2), gained(7, 1)],
+        pendingIndexes: [],
+        firstNumber: 1,
+      });
+    });
+
     it('confirms a lone new increase at the number after the stored paid advancements', () => {
       // stored: skill 7 (paid), a free extra (not counted), one AG of unknown order (paid)
       expect(
@@ -499,6 +544,34 @@ describe('TpAdvancementOrderService', () => {
           ],
         }).entries,
       ).toEqual([increaseEntry('AG', 3)]);
+    });
+
+    it('prefers a confirmed stored increase over an ordered unconfirmed one', () => {
+      expect(
+        service.liveEntries({
+          playerId: 1,
+          skillEntries: [],
+          increases: counts({ AG: 1 }),
+          stored: [
+            storedIncrease({ advancementOrder: 1 }),
+            storedIncrease({ advancementOrder: 2, orderConfirmed: true }),
+          ],
+        }).entries,
+      ).toEqual([increaseEntry('AG', 2, true)]);
+    });
+
+    it('prefers the lower order among equally ranked stored increases', () => {
+      expect(
+        service.liveEntries({
+          playerId: 1,
+          skillEntries: [],
+          increases: counts({ AG: 1 }),
+          stored: [
+            storedIncrease({ advancementOrder: 5 }),
+            storedIncrease({ advancementOrder: 2 }),
+          ],
+        }).entries,
+      ).toEqual([increaseEntry('AG', 2)]);
     });
 
     it('sends only the skills when the increases are unknown', () => {
