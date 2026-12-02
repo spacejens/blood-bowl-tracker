@@ -185,11 +185,15 @@ describe('BblLeaguesImportService', () => {
 
     await service.importLeagues();
 
-    expect(
-      resultArgs(mocks.importResults).errors.some((e) =>
-        e.message.includes('leagues'),
-      ),
-    ).toBe(true);
+    expect(resultArgs(mocks.importResults)).toEqual({
+      imported: 0,
+      errors: [
+        {
+          item: { externalSystems: [BBL_EXTERNAL_SYSTEM_NAME, 'Name'] },
+          message: 'leagues is not set in import-bbl-config.json5',
+        },
+      ],
+    });
     expect(mocks.leaguesImport.upsert).not.toHaveBeenCalled();
   });
 

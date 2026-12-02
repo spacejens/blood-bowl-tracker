@@ -76,4 +76,30 @@ describe('RacePageParser', () => {
     );
     expect(parser.extractRace(page)).toBeNull();
   });
+
+  it('ignores a cell that is not the Race label even when the next cell has a link', () => {
+    const page = teamPage(
+      '<table><tr><td>Coach:</td>' +
+        '<td><a href="default.asp?p=tl#9">Someone</a></td></tr></table>',
+    );
+    expect(parser.extractRace(page)).toBeNull();
+  });
+
+  it('only reads the cell after the label when it is a td', () => {
+    const page = teamPage(
+      '<table><tr><td>Race:</td>' +
+        '<th><a href="default.asp?p=tl#9">Orc Team</a></th></tr></table>',
+    );
+    expect(parser.extractRace(page)).toBeNull();
+  });
+
+  it('returns the first race when several Race fields exist', () => {
+    const page = teamPage(
+      '<table><tr><td>Race:</td>' +
+        '<td><a href="default.asp?p=tl#16">Orc Team</a></td></tr>' +
+        '<tr><td>Race:</td>' +
+        '<td><a href="default.asp?p=tl#3">Chaos Dwarf Team</a></td></tr></table>',
+    );
+    expect(parser.extractRace(page)).toEqual({ id: '16', name: 'Orc Team' });
+  });
 });
