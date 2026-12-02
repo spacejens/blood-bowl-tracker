@@ -15,6 +15,7 @@ import {
   firstCallArg,
   is,
   mockDb,
+  sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -209,6 +210,14 @@ describe('CompetitionsQueriesService', () => {
       ]);
     });
 
+    it('orders by the earliest match date ascending, never-played competitions last', async () => {
+      const { chains } = await build([]);
+      await service.listByEraChronological(5);
+      const order = firstCallArg(chains[0].orderBy);
+      expect(sqlText(order)).toBe('min() asc nulls last');
+      expect(extractJoinColumns(order)).toEqual(['matches.played_at']);
+    });
+
     it('returns an empty array when the era has no competitions', async () => {
       await build([]);
       await expect(service.listByEraChronological(5)).resolves.toEqual([]);
@@ -303,6 +312,17 @@ describe('CompetitionsQueriesService', () => {
         ),
       ).toBe('eras');
       expect((eraOrderColumn as Column).name).toBe('start_date');
+    });
+
+    it('orders by the earliest match date ascending, never-played competitions last, after the era columns', async () => {
+      const { chains } = await build([]);
+
+      await service.listByCompetitionGroupChronological(4);
+
+      expect(chains[0].orderBy.mock.calls[0]).toHaveLength(3);
+      const order = firstCallArg(chains[0].orderBy, 0, 2);
+      expect(sqlText(order)).toBe('min() asc nulls last');
+      expect(extractJoinColumns(order)).toEqual(['matches.played_at']);
     });
 
     it('breaks ties on equal era start dates by era id, so two eras sharing a start date cannot interleave', async () => {
