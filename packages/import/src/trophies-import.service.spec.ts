@@ -80,6 +80,9 @@ describe('TrophiesImportService', () => {
       expect(client.trophies.resolveByName).toHaveBeenCalledWith({
         name: 'Season MVP',
       });
+      expect(runner.recordUpsertResult.mock.calls[0][0].item).toEqual({
+        trophyName: 'Season MVP',
+      });
     });
 
     it('answers undefined for a name no trophy carries', async () => {

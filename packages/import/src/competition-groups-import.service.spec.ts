@@ -74,6 +74,7 @@ describe('CompetitionGroupsImportService', () => {
       client.competitionGroups.list.mockResolvedValue(groups);
       await expect(options.upsert()).resolves.toEqual(groups);
       expect(client.competitionGroups.list).toHaveBeenCalledWith({});
+      expect(options.item).toEqual({ competitionGroups: 'list' });
     });
 
     it('builds an error message when the list call fails', async () => {

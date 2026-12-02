@@ -262,6 +262,117 @@ describe('PlayerSkillsImportService', () => {
     });
   });
 
+  it('keeps a merged entry free when the earlier duplicate was the free one', async () => {
+    runner.recordUpsertResult.mockResolvedValue({ playerSkillIds: [51] });
+
+    await service.syncPlayerSkills(
+      {
+        entries: [
+          entry({ source: 'chosen', advancementOrder: 3, isFreeExtra: true }),
+          entry({ source: 'chosen', advancementOrder: 1 }),
+        ],
+      },
+      errors,
+    );
+
+    await recordUpsertResultOptions(runner).upsert();
+    expect(client.playerSkills.sync).toHaveBeenCalledWith({
+      entries: [
+        entry({ source: 'chosen', advancementOrder: 1, isFreeExtra: true }),
+      ],
+    });
+  });
+
+  it('lets a gained candidate without an advancement order replace an existing starting entry', async () => {
+    runner.recordUpsertResult.mockResolvedValue({ playerSkillIds: [51] });
+
+    await service.syncPlayerSkills(
+      {
+        entries: [entry({ source: 'starting' }), entry({ source: 'random' })],
+      },
+      errors,
+    );
+
+    await recordUpsertResultOptions(runner).upsert();
+    expect(client.playerSkills.sync).toHaveBeenCalledWith({
+      entries: [entry({ source: 'random' })],
+    });
+  });
+
+  it('keeps the first of two starting entries for the same key', async () => {
+    runner.recordUpsertResult.mockResolvedValue({ playerSkillIds: [51] });
+
+    await service.syncPlayerSkills(
+      {
+        entries: [
+          entry({ source: 'starting', advancementOrder: 1 }),
+          entry({ source: 'starting', advancementOrder: 2 }),
+        ],
+      },
+      errors,
+    );
+
+    await recordUpsertResultOptions(runner).upsert();
+    expect(client.playerSkills.sync).toHaveBeenCalledWith({
+      entries: [entry({ source: 'starting', advancementOrder: 1 })],
+    });
+  });
+
+  it('never lets a starting candidate replace an existing gained entry, whatever its order', async () => {
+    runner.recordUpsertResult.mockResolvedValue({ playerSkillIds: [51] });
+
+    await service.syncPlayerSkills(
+      {
+        entries: [
+          entry({ source: 'chosen', advancementOrder: 5 }),
+          entry({ source: 'starting', advancementOrder: 1 }),
+        ],
+      },
+      errors,
+    );
+
+    await recordUpsertResultOptions(runner).upsert();
+    expect(client.playerSkills.sync).toHaveBeenCalledWith({
+      entries: [entry({ source: 'chosen', advancementOrder: 5 })],
+    });
+  });
+
+  it('keeps the earlier of two gained entries that share an advancement order', async () => {
+    runner.recordUpsertResult.mockResolvedValue({ playerSkillIds: [51] });
+
+    await service.syncPlayerSkills(
+      {
+        entries: [
+          entry({ source: 'chosen', advancementOrder: 2 }),
+          entry({ source: 'random', advancementOrder: 2 }),
+        ],
+      },
+      errors,
+    );
+
+    await recordUpsertResultOptions(runner).upsert();
+    expect(client.playerSkills.sync).toHaveBeenCalledWith({
+      entries: [entry({ source: 'chosen', advancementOrder: 2 })],
+    });
+  });
+
+  it('sends a player with more entries than a chunk holds as one chunk, with no empty chunk before it', async () => {
+    runner.recordUpsertResult.mockResolvedValue({ playerSkillIds: [] });
+    const many = Array.from(
+      { length: PLAYER_SKILLS_SYNC_CHUNK_SIZE + 1 },
+      (_value, index) =>
+        entry({ skillId: index + 1, source: 'chosen', advancementOrder: 1 }),
+    );
+
+    const synced = await service.syncPlayerSkills({ entries: many }, errors);
+
+    expect(runner.recordUpsertResult).toHaveBeenCalledTimes(1);
+    expect(recordUpsertResultOptions(runner).item).toEqual({
+      playerSkills: PLAYER_SKILLS_SYNC_CHUNK_SIZE + 1,
+    });
+    expect(synced).toBe(PLAYER_SKILLS_SYNC_CHUNK_SIZE + 1);
+  });
+
   it('treats a missing attributeValue and an explicit null as the same key', async () => {
     runner.recordUpsertResult.mockResolvedValue({ playerSkillIds: [51] });
 
