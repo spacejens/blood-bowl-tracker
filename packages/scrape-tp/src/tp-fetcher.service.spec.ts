@@ -223,6 +223,18 @@ describe('TpFetcherService', () => {
       expect(sentHeaders(1).cookie).toBe('ok=1');
     });
 
+    it('trims whitespace around the cookie name and value', async () => {
+      const session = service.createSession();
+      fetchMock.mockResolvedValueOnce(
+        fakeResponse({ setCookies: ['  a = 1 ; Path=/'] }),
+      );
+
+      await session.fetch(URL_A);
+      await session.fetch(URL_B);
+
+      expect(sentHeaders(1).cookie).toBe('a=1');
+    });
+
     it('keeps cookies private to their own session', async () => {
       fetchMock.mockResolvedValueOnce(fakeResponse({ setCookies: ['a=1'] }));
 
