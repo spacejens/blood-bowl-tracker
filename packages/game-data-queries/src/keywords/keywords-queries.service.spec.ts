@@ -8,6 +8,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { KeywordsQueriesService } from './keywords-queries.service';
 
 describe('KeywordsQueriesService', () => {
@@ -20,15 +21,17 @@ describe('KeywordsQueriesService', () => {
   }
 
   it('counts every keyword in the catalogue', async () => {
-    const { service } = await makeService([{ count: 48 }]);
+    const { service, db } = await makeService([{ count: 48 }]);
 
     await expect(service.countAll()).resolves.toBe(48);
+    expect(selectedKeys(db.db.select)).toEqual(['count']);
   });
 
   it('counts distinct keywords defined under the rules sets an era uses', async () => {
     const { service, db } = await makeService([{ count: 31 }]);
 
     await expect(service.countByEra(5)).resolves.toBe(31);
+    expect(selectedKeys(db.db.select)).toEqual(['count']);
 
     expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(5);
     expect(
@@ -43,6 +46,7 @@ describe('KeywordsQueriesService', () => {
     const { service, db } = await makeService([{ count: 44 }]);
 
     await expect(service.countByLeague(9)).resolves.toBe(44);
+    expect(selectedKeys(db.db.select)).toEqual(['count']);
 
     expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(9);
     expect(
@@ -54,6 +58,7 @@ describe('KeywordsQueriesService', () => {
     const { service, db } = await makeService([{ count: 31 }]);
 
     await expect(service.countByCompetition(7)).resolves.toBe(31);
+    expect(selectedKeys(db.db.select)).toEqual(['count']);
 
     expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(7);
     expect(

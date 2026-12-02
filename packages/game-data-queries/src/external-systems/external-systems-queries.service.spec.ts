@@ -10,6 +10,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { ExternalSystemsQueriesService } from './external-systems-queries.service';
 
 describe('ExternalSystemsQueriesService', () => {
@@ -29,8 +30,9 @@ describe('ExternalSystemsQueriesService', () => {
 
   describe('countAll', () => {
     it('counts only imported-data-source systems', async () => {
-      const { chains } = await build([{ count: 5 }]);
+      const { db, chains } = await build([{ count: 5 }]);
       await expect(service.countAll()).resolves.toBe(5);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
         'imported_data_source',
       ]);
@@ -43,6 +45,7 @@ describe('ExternalSystemsQueriesService', () => {
 
       await expect(service.countByEra(5)).resolves.toBe(3);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
 
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
@@ -63,6 +66,7 @@ describe('ExternalSystemsQueriesService', () => {
 
       await expect(service.countByCompetition(7)).resolves.toBe(2);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
 
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
@@ -83,6 +87,7 @@ describe('ExternalSystemsQueriesService', () => {
 
       await expect(service.countByLeague(9)).resolves.toBe(1);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
 
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
@@ -102,9 +107,10 @@ describe('ExternalSystemsQueriesService', () => {
 
   describe('listNamesByEra', () => {
     it('returns sorted imported-data-source names for the era', async () => {
-      const { chains } = await build([{ name: 'BBL' }, { name: 'TP' }]);
+      const { db, chains } = await build([{ name: 'BBL' }, { name: 'TP' }]);
 
       await expect(service.listNamesByEra(5)).resolves.toEqual(['BBL', 'TP']);
+      expect(selectedKeys(db.selectDistinct)).toEqual(['name']);
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual([
