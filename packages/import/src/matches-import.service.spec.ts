@@ -126,6 +126,29 @@ describe('MatchesImportService', () => {
     );
   });
 
+  it('still builds a failure message for a match that has no external id', async () => {
+    runner.recordUpsert.mockResolvedValue(false);
+    const noIds = { ...data, externalIds: [] };
+
+    await service.upsertMatch(noIds, []);
+
+    const { buildErrorMessage } = recordUpsertOptions(runner);
+    expect(buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import match "undefined": conflict',
+    );
+  });
+
+  it('createBatch still builds a failure message for a match that has no external id', () => {
+    batchBuffer.create.mockReturnValue({} as BatchBuffer<unknown>);
+
+    service.createBatch([]);
+
+    const options = batchBuffer.create.mock.calls[0][0];
+    expect(options.buildErrorMessage({ ...data, externalIds: [] }, 'x')).toBe(
+      'Failed to import match "undefined": x',
+    );
+  });
+
   it('addToBatch delegates to the buffer service and returns its count', async () => {
     const buffer = {} as BatchBuffer<UpsertMatch>;
     batchBuffer.add.mockResolvedValue(2);
