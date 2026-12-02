@@ -442,6 +442,9 @@ describe('CompetitionGroupDeepdiveService', () => {
       .embeds[0].description;
     expect(description).toContain('Major Gold');
     expect(description).toContain('Legendary Player');
+    expect(description.indexOf('Legendary Player')).toBeLessThan(
+      description.indexOf('Major Gold'),
+    );
     expect(trophies.listByLeague).toHaveBeenCalledWith(7);
   });
 
