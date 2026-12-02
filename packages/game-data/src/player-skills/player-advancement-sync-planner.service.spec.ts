@@ -42,6 +42,19 @@ function skill(
   };
 }
 
+function increase(
+  overrides: Partial<ResolvedCharacteristic> = {},
+): ResolvedCharacteristic {
+  return {
+    index: 0,
+    playerId: 1,
+    characteristic: 'ST',
+    advancementOrder: undefined,
+    orderConfirmed: false,
+    ...overrides,
+  };
+}
+
 describe('PlayerAdvancementSyncPlannerService', () => {
   let planner: PlayerAdvancementSyncPlannerService;
 
@@ -279,19 +292,6 @@ describe('PlayerAdvancementSyncPlannerService', () => {
   });
 
   describe('closeFreeExtraSlots', () => {
-    function increase(
-      overrides: Partial<ResolvedCharacteristic> = {},
-    ): ResolvedCharacteristic {
-      return {
-        index: 0,
-        playerId: 1,
-        characteristic: 'ST',
-        advancementOrder: undefined,
-        orderConfirmed: false,
-        ...overrides,
-      };
-    }
-
     /** A confirmed paid skill of player 1 at `order`. */
     function paid(skillId: number, order: number): ResolvedPlayerSkill {
       return skill({
@@ -544,17 +544,6 @@ describe('PlayerAdvancementSyncPlannerService', () => {
         source: 'characteristic',
         ...overrides,
       });
-    const increase = (
-      overrides: Partial<ResolvedCharacteristic> = {},
-    ): ResolvedCharacteristic => ({
-      index: 0,
-      playerId: 1,
-      characteristic: 'ST',
-      advancementOrder: undefined,
-      orderConfirmed: false,
-      ...overrides,
-    });
-
     it("appends after the player's own highest active stored or batch order", () => {
       const stored = [
         existing({ id: 40, advancementOrder: 4 }),
