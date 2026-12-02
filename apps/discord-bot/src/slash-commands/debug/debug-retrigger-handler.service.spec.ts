@@ -391,6 +391,30 @@ describe('DebugRetriggerHandlerService', () => {
     });
   });
 
+  it('finds the id parameter by key and replays a null selected value as an empty string', async () => {
+    events.findById.mockResolvedValue(
+      eventRow({
+        kind: 'select_menu',
+        name: 'coach:',
+        parameters: [
+          { key: 'value', value: '7' },
+          { key: 'value', value: null },
+          { key: 'id', value: 'menu:0' },
+        ],
+      }),
+    );
+    const handler = vi.fn().mockResolvedValue('menu answer');
+    discordClient.findSelectMenuHandler.mockReturnValue(handler);
+
+    await service.handle(click('11'));
+
+    expect(handler.mock.calls[0][0]).toEqual({
+      customId: 'coach:menu:0',
+      values: ['7', ''],
+      member: null,
+    });
+  });
+
   it('replies ephemerally when the select menu handler is gone', async () => {
     events.findById.mockResolvedValue(
       eventRow({ kind: 'select_menu', name: 'old:', parameters: [] }),

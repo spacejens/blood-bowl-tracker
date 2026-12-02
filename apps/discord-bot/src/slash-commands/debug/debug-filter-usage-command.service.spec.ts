@@ -172,6 +172,21 @@ describe('DebugFilterUsageCommandService', () => {
     expect(description(reply).endsWith('…')).toBe(true);
   });
 
+  it('keeps a description of exactly the safety-net limit untouched', async () => {
+    const prefix = '**Uses filters**\n- ';
+    filterUsage.report.mockResolvedValue({
+      usesFilters: [
+        { username: 'x'.repeat(MAX_DESCRIPTION_LENGTH - prefix.length) },
+      ],
+      plainOnly: [],
+    });
+
+    const reply = await service.execute(interaction({}));
+
+    expect(description(reply)).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(description(reply).endsWith('…')).toBe(false);
+  });
+
   it('always replies ephemerally', async () => {
     filterUsage.report.mockResolvedValue({ usesFilters: [], plainOnly: [] });
     const empty = await service.execute(interaction({}));

@@ -13,15 +13,39 @@ import {
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
+  COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+  COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+  ERA_BUTTON_CUSTOM_ID_PREFIX,
+  LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  POSITION_BUTTON_CUSTOM_ID_PREFIX,
   RACE_BUTTON_CUSTOM_ID_PREFIX,
+  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from '../../deepdive/button-custom-ids';
 import { OptionValueResolverService } from './option-value-resolver.service';
+
+/** Every entity type the resolver maps: option key and customId prefix. */
+const ENTITY_TYPES: [string, string][] = [
+  ['race', RACE_BUTTON_CUSTOM_ID_PREFIX],
+  ['era', ERA_BUTTON_CUSTOM_ID_PREFIX],
+  ['league', LEAGUE_BUTTON_CUSTOM_ID_PREFIX],
+  ['competition', COMPETITION_BUTTON_CUSTOM_ID_PREFIX],
+  ['competition-group', COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX],
+  ['coach', COACH_BUTTON_CUSTOM_ID_PREFIX],
+  ['team', TEAM_BUTTON_CUSTOM_ID_PREFIX],
+  ['player', PLAYER_BUTTON_CUSTOM_ID_PREFIX],
+  ['star-player', STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX],
+  ['position', POSITION_BUTTON_CUSTOM_ID_PREFIX],
+  ['trophy', TROPHY_BUTTON_CUSTOM_ID_PREFIX],
+];
 
 describe('OptionValueResolverService', () => {
   let service: OptionValueResolverService;
@@ -74,6 +98,54 @@ describe('OptionValueResolverService', () => {
     }).compile();
     service = moduleRef.get(OptionValueResolverService);
   });
+
+  function mockFor(key: string): { findById: ReturnType<typeof vi.fn> } {
+    const byKey: Record<string, { findById: unknown }> = {
+      race: races,
+      era: eras,
+      league: leagues,
+      competition: competitions,
+      'competition-group': { findById: competitionGroups.findByIdWithLeague },
+      coach: coaches,
+      team: teams,
+      player: players,
+      'star-player': starPlayers,
+      position: positions,
+      trophy: trophies,
+    };
+    return byKey[key] as { findById: ReturnType<typeof vi.fn> };
+  }
+
+  /** Stubs every entity lookup, resolving only the one for `key`. */
+  function stubOnly(key: string): void {
+    for (const [type] of ENTITY_TYPES) {
+      mockFor(type).findById.mockResolvedValue(
+        type === key ? { id: 5, name: `${key} name` } : undefined,
+      );
+    }
+  }
+
+  it.each(ENTITY_TYPES)(
+    'resolves a %s option value through that entity type only',
+    async (key) => {
+      stubOnly(key);
+
+      expect(await service.resolve(key, '5')).toBe(`${key} name`);
+    },
+  );
+
+  it.each(ENTITY_TYPES)(
+    'resolves a button id for %s through its prefix only',
+    async (key, prefix) => {
+      stubOnly(key);
+
+      expect(
+        await service.resolveComponentParameters(prefix, 'button', [
+          { key: 'id', value: '5' },
+        ]),
+      ).toEqual([{ key: 'id', value: `${key} name` }]);
+    },
+  );
 
   it('resolves a race id to its name', async () => {
     races.findById.mockResolvedValue({ id: 17, name: 'Orc' });
@@ -184,6 +256,24 @@ describe('OptionValueResolverService', () => {
         { key: 'value', value: 'Orc' },
         { key: 'value', value: 'Human' },
       ]);
+    });
+
+    it("leaves a button's non-id parameters and a select menu's id parameter unresolved even when numeric", async () => {
+      expect(
+        await service.resolveComponentParameters(
+          COACH_BUTTON_CUSTOM_ID_PREFIX,
+          'button',
+          [{ key: 'value', value: '5' }],
+        ),
+      ).toEqual([{ key: 'value', value: '5' }]);
+      expect(
+        await service.resolveComponentParameters(
+          COACH_BUTTON_CUSTOM_ID_PREFIX,
+          'select_menu',
+          [{ key: 'id', value: '5' }],
+        ),
+      ).toEqual([{ key: 'id', value: '5' }]);
+      expect(coaches.findById).not.toHaveBeenCalled();
     });
 
     it('falls back to the raw value for an unmapped prefix', async () => {
