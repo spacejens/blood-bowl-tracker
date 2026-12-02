@@ -175,6 +175,23 @@ describe('PlayerFillSpendCheckService', () => {
       ' has no rules set that prices advancements, so the order cannot be checked against the SPP reported as spent',
     );
     expect(spendCheck.plannedSpendProblem.mock.calls[0][1]).toEqual([]);
+    expect(db.db.select).not.toHaveBeenCalled();
+  });
+
+  it('reads no categories when the planned rows name no skill', async () => {
+    unspentSpp.advancementInputsForPlayers.mockResolvedValue(
+      new Map([[9, [storedInput]]]),
+    );
+    spendCheck.plannedSpendProblem.mockReturnValue(undefined);
+
+    await service.problem({
+      playerId: 9,
+      planned: [planned[3]],
+      sppTotal: 8,
+      unspentSpp: 2,
+    });
+
+    expect(db.db.select).not.toHaveBeenCalled();
   });
 
   it('reads no categories when there is no rules set or no skill to ask about', async () => {
