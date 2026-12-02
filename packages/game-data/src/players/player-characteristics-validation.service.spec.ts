@@ -90,6 +90,16 @@ describe('PlayerCharacteristicsValidationService', () => {
     ).rejects.toThrow(/all-or-nothing.*player 1:pid-7/s);
   });
 
+  it('lists every characteristic key in the partial-line rejection', async () => {
+    await build();
+
+    await expect(
+      service.validate({ move: 6, strength: 3, externalIds }),
+    ).rejects.toThrow(
+      'supply every one of move, strength, agility, passing, armour or none',
+    );
+  });
+
   it('rejects a complete line with no rules set to validate it against', async () => {
     await build();
 
