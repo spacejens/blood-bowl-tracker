@@ -381,7 +381,7 @@ describe('AdvancementOrderSpendCheckService', () => {
       );
     });
 
-    it('prices exactly six paid advancements', () => {
+    it('does not report too many paid advancements for exactly six', () => {
       expect(
         service.plannedSpendProblem(order([1, 2, 3, 4, 5, 6], 60), []),
       ).toBe(

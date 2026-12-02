@@ -12,7 +12,10 @@ import { mock } from 'vitest-mock-extended';
 
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
 import { UnspentSppDecisionService } from '../spp/unspent-spp-decision.service';
-import { TrophyAwardsService } from './trophy-awards.service';
+import {
+  TrophyAwardGrantedSkillError,
+  TrophyAwardsService,
+} from './trophy-awards.service';
 import { uniqueViolation } from './trophy-awards.test-helpers';
 
 const playerTrophyRow = [
@@ -354,15 +357,18 @@ describe('TrophyAwardsService.upsert granted skill', () => {
   it('rejects a granted skill on a team award', async () => {
     const { service, db } = await build(teamTrophyRow, matchingCompetitionRow);
 
-    await expect(
-      service.upsert({
-        trophyId: 1,
-        competitionId: 2,
-        teamEraId: 3,
-        playerId: null,
-        grantedSkillId: 11,
-      }),
-    ).rejects.toThrow(/only a player award can grant a skill/);
+    const promise = service.upsert({
+      trophyId: 1,
+      competitionId: 2,
+      teamEraId: 3,
+      playerId: null,
+      grantedSkillId: 11,
+    });
+
+    await expect(promise).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    await expect(promise).rejects.toThrow(
+      /only a player award can grant a skill/,
+    );
     expect(db.db.insert).not.toHaveBeenCalled();
   });
 
@@ -374,9 +380,12 @@ describe('TrophyAwardsService.upsert granted skill', () => {
       [],
     );
 
-    await expect(
-      service.upsert({ ...playerAward, grantedSkillId: 404 }),
-    ).rejects.toThrow(/Cannot grant skill 404 with trophy 1 to player 4/);
+    const promise = service.upsert({ ...playerAward, grantedSkillId: 404 });
+
+    await expect(promise).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    await expect(promise).rejects.toThrow(
+      /Cannot grant skill 404 with trophy 1 to player 4/,
+    );
     expect(db.db.insert).not.toHaveBeenCalled();
   });
 

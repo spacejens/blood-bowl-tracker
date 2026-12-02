@@ -279,7 +279,7 @@ describe('MatchesService', () => {
           externalIds: [{ externalSystemId: 1, externalId: '1830' }],
           teamEraIds: [],
         }),
-      ).resolves.toBeDefined();
+      ).resolves.toMatchObject({ created: true });
     });
 
     it('names the category, competition type and competition in the rejection', async () => {
