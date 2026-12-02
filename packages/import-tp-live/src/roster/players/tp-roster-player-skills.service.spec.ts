@@ -356,6 +356,25 @@ describe('TpRosterPlayerSkillsService', () => {
     ]);
   });
 
+  it('reports each distinct uncurated keyword code separately', async () => {
+    const player = rosterPlayer({
+      skills: {
+        starting: [
+          { skillMasterId: 307, attributeValue: '998', attributeType: 3 },
+          { skillMasterId: 307, attributeValue: '999', attributeType: 3 },
+        ],
+        gained: [],
+      },
+    });
+
+    await sync([player]);
+
+    expect(errors.map((error) => error.item)).toEqual([
+      { skillMasterId: 307, attributeValue: '998' },
+      { skillMasterId: 307, attributeValue: '999' },
+    ]);
+  });
+
   it('keeps the gained entry when a skill is both starting and gained', async () => {
     const player = rosterPlayer({
       skills: {
@@ -404,6 +423,23 @@ describe('TpRosterPlayerSkillsService', () => {
         },
       ],
     ]);
+  });
+
+  it('keeps a repeated gained skill in its first place among the gained entries', async () => {
+    const player = rosterPlayer({
+      skills: {
+        starting: [],
+        gained: [
+          { skillMasterId: 41, isRandom: false, isExtra: false },
+          { skillMasterId: 70, isRandom: false, isExtra: false },
+          { skillMasterId: 41, isRandom: true, isExtra: false },
+        ],
+      },
+    });
+
+    await sync([player]);
+
+    expect(handed()[0].map((entry) => entry.skillId)).toEqual([500, 502]);
   });
 
   it('sends a gained skill TP flags as extra as a free extra', async () => {
