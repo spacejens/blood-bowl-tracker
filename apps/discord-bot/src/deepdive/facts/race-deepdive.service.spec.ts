@@ -496,6 +496,14 @@ describe('RaceDeepdiveService', () => {
     expect(JSON.stringify(result)).toContain(
       'BB2016 (2016-01-01 – 2019-12-31) positions:\\nBlitzer\\nLineman\\n\\nBB2020 (2020-01-01 – present) positions:\\nLineman',
     );
+    const lines = (
+      result as { embeds: { description: string }[] }
+    ).embeds[0].description.split('\n');
+    expect(lines.slice(0, 3)).toEqual([
+      'Eras: None recorded',
+      '',
+      'BB2016 (2016-01-01 – 2019-12-31) positions:',
+    ]);
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith(
       expect.arrayContaining([
         {
@@ -570,5 +578,29 @@ describe('RaceDeepdiveService', () => {
       .embeds[0].description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
+  });
+  it('keeps a description of exactly the embed cap and truncates one a character longer', async () => {
+    async function descriptionWithEraName(name: string): Promise<string> {
+      const { service } = await makeService({
+        races: makeRaces({
+          race: { id: 1, name: 'Orc' },
+          eras: [{ id: 3, name }],
+        }),
+        leaderboard: passthroughLeaderboard(),
+      });
+      return (
+        (await service.resolve(1)) as { embeds: { description: string }[] }
+      ).embeds[0].description;
+    }
+    const baselineLength = (await descriptionWithEraName('E')).length;
+    const exactFit = 'E'.repeat(1 + MAX_DESCRIPTION_LENGTH - baselineLength);
+
+    const atCap = await descriptionWithEraName(exactFit);
+    const overCap = await descriptionWithEraName(`${exactFit}E`);
+
+    expect(atCap).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(atCap.endsWith('…')).toBe(false);
+    expect(overCap).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(overCap.endsWith('…')).toBe(true);
   });
 });

@@ -278,12 +278,13 @@ describe('StarPlayerDeepdiveService', () => {
   });
 
   it('renders stat lines with a no-hires note, and no team buttons, for a star nobody has hired', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       stars: makeStars({ star: griff, hires: [] }),
     });
 
     const result = await service.resolve(20);
 
+    expect(entityComponents.buildEntityComponents).not.toHaveBeenCalled();
     expect(result).toEqual({
       embeds: [
         {
@@ -570,5 +571,28 @@ describe('StarPlayerDeepdiveService', () => {
     expect(
       (result as { embeds: { description: string }[] }).embeds[0].description,
     ).toContain(STUB_STAT_LINE);
+  });
+  it('keeps a description of exactly the embed cap and truncates one a character longer', async () => {
+    async function descriptionWithTeamName(teamName: string): Promise<string> {
+      const { service } = await makeService({
+        stars: makeStars({
+          star: griff,
+          hires: [{ ...hires[1], teamName }],
+        }),
+      });
+      return (
+        (await service.resolve(20)) as { embeds: { description: string }[] }
+      ).embeds[0].description;
+    }
+    const baselineLength = (await descriptionWithTeamName('T')).length;
+    const exactFit = 'T'.repeat(1 + MAX_DESCRIPTION_LENGTH - baselineLength);
+
+    const atCap = await descriptionWithTeamName(exactFit);
+    const overCap = await descriptionWithTeamName(`${exactFit}T`);
+
+    expect(atCap).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(atCap.endsWith('…')).toBe(false);
+    expect(overCap).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(overCap.endsWith('…')).toBe(true);
   });
 });

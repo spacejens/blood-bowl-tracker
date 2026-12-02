@@ -151,7 +151,12 @@ describe('UnspentSppLineService', () => {
     ],
     [
       'a settled figure, shown as one number',
-      known({ unspentMin: 9, unspentMax: 9, storedVerdict: 'settled' }),
+      known({
+        unspentMin: 9,
+        unspentMax: 9,
+        storedVerdict: 'settled',
+        storedUnspentSpp: 9,
+      }),
       'Unspent SPP: 9 (covers another advancement)',
     ],
   ])('shows %s', (_case, result, expected) => {

@@ -631,6 +631,105 @@ describe('PositionDeepdiveService', () => {
     expect(description.endsWith('…')).toBe(true);
   });
 
+  it('renders exactly the empty-case lines for a position with no characteristics, races or players', async () => {
+    const { service } = await makeService({
+      positions: makePositions({
+        position: { name: 'Blitzer', races: [] },
+        playerCount: 0,
+        topPlayers: [],
+      }),
+      positionRulesSets: makeRulesSets([]),
+    });
+
+    expect(await service.resolve(1)).toEqual({
+      embeds: [
+        {
+          title: `${stubEntityEmoji(POSITION_BUTTON_CUSTOM_ID_PREFIX)} Blitzer`,
+          description: [
+            'Races: None recorded',
+            '',
+            DEEPDIVE_POSITION_NO_CHARACTERISTICS_MESSAGE,
+            '',
+            'Held by 0 players',
+            '',
+            'Top players by SPP:',
+            DEEPDIVE_POSITION_NO_PLAYERS_MESSAGE,
+          ].join('\n'),
+        },
+      ],
+    });
+  });
+
+  it('includes the button rows only when there are buttons to show', async () => {
+    const withButtons = await makeService({
+      positions: makePositions({
+        position: { name: 'Blitzer', races: [{ id: 2, name: 'Human' }] },
+      }),
+      positionRulesSets: makeRulesSets([bb2020]),
+    });
+    const withoutButtons = await makeService({
+      positions: makePositions({
+        position: { name: 'Blitzer', races: [] },
+      }),
+      positionRulesSets: makeRulesSets([bb2020]),
+    });
+
+    expect(await withButtons.service.resolve(1)).toHaveProperty('components');
+    expect(await withoutButtons.service.resolve(1)).not.toHaveProperty(
+      'components',
+    );
+  });
+
+  it('notes how many tied players the leaderboard left out', async () => {
+    const leaderboard = passthroughLeaderboard();
+    leaderboard.topRanksWithTies.mockImplementation((rows) => ({
+      rows: rows.map((row) => ({ ...row, rank: 1 })),
+      truncatedCount: 1234,
+      tieGroupOpenEnded: false,
+    }));
+    const { service } = await makeService({
+      positions: makePositions({
+        position: { name: 'Blitzer', races: [] },
+        topPlayers: [{ id: 9, name: 'Griff', sppTotal: 130 }],
+      }),
+      positionRulesSets: makeRulesSets([bb2020]),
+      leaderboard,
+    });
+
+    const description = (
+      (await service.resolve(1)) as { embeds: { description: string }[] }
+    ).embeds[0].description;
+
+    expect(description.split('\n').slice(-2)).toEqual([
+      '1. Griff — 130',
+      '…and 1,234 more tied.',
+    ]);
+  });
+
+  it('keeps a description of exactly the embed cap and truncates one a character longer', async () => {
+    async function descriptionWithRaceName(name: string): Promise<string> {
+      const { service } = await makeService({
+        positions: makePositions({
+          position: { name: 'Blitzer', races: [{ id: 2, name }] },
+        }),
+        positionRulesSets: makeRulesSets([bb2020]),
+      });
+      return (
+        (await service.resolve(1)) as { embeds: { description: string }[] }
+      ).embeds[0].description;
+    }
+    const baselineLength = (await descriptionWithRaceName('R')).length;
+    const exactFit = 'R'.repeat(1 + MAX_DESCRIPTION_LENGTH - baselineLength);
+
+    const atCap = await descriptionWithRaceName(exactFit);
+    const overCap = await descriptionWithRaceName(`${exactFit}R`);
+
+    expect(atCap).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(atCap.endsWith('…')).toBe(false);
+    expect(overCap).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(overCap.endsWith('…')).toBe(true);
+  });
+
   it('offers race buttons ahead of top-player buttons', async () => {
     const { service, entityComponents } = await makeService({
       positions: makePositions({

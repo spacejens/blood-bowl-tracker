@@ -159,6 +159,19 @@ describe('PositionStatLineService', () => {
       ]);
     });
 
+    it('keeps every skill of a rules set that has several, in the order given', () => {
+      const lines = service.formatLines(
+        [bb2016],
+        [
+          skill({ rulesSetId: 1, skillId: 1, skillName: 'Block' }),
+          skill({ rulesSetId: 1, skillId: 2, skillName: 'Dodge' }),
+          skill({ rulesSetId: 1, skillId: 3, skillName: 'Tackle' }),
+        ],
+      );
+
+      expect(lines).toEqual([`${BB2016_CHARACTERISTICS} Block, Dodge, Tackle`]);
+    });
+
     it('keeps the rules-set order it was given rather than the skill list order', () => {
       const lines = service.formatLines(
         [bb2020, bb2016],

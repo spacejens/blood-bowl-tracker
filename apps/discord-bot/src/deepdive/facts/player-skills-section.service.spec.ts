@@ -170,6 +170,76 @@ describe('PlayerSkillsSectionService', () => {
     ).toEqual(['Advancements: Block, ✚ Tentacles, Dodge, +AG']);
   });
 
+  it('lists a skill before an increase that shares its confirmed number', () => {
+    expect(
+      service.build(
+        [skill({ skillName: 'Block', source: 'chosen', advancementOrder: 1 })],
+        {
+          pricesByKind: false,
+          characteristicAdvancements: [increase('AG', 1)],
+        },
+      ),
+    ).toEqual(['Advancements: Block, +AG']);
+  });
+
+  it('lists skills sharing a confirmed number alphabetically whatever order they arrive in', () => {
+    expect(
+      service.build(
+        [
+          skill({
+            skillName: 'Wrestle',
+            source: 'chosen',
+            advancementOrder: 2,
+          }),
+          skill({ skillName: 'Dodge', source: 'chosen', advancementOrder: 2 }),
+          skill({ skillName: 'Block', source: 'chosen', advancementOrder: 2 }),
+        ],
+        { pricesByKind: false },
+      ),
+    ).toEqual(['Advancements: Block, Dodge, Wrestle']);
+  });
+
+  it('sorts a free extra with no recorded number among the unconfirmed advancements by name', () => {
+    expect(
+      service.build(
+        [
+          skill({
+            skillName: 'Tentacles',
+            source: 'chosen',
+            advancementOrder: null,
+            orderConfirmed: false,
+            isFreeExtra: true,
+          }),
+          skill({
+            skillName: 'Block',
+            source: 'chosen',
+            advancementOrder: null,
+            orderConfirmed: false,
+          }),
+        ],
+        { pricesByKind: false },
+      ),
+    ).toEqual(['Advancements: ⇅ Block, ✚ Tentacles']);
+  });
+
+  it('puts a free extra before the paid advancement sharing its number whichever arrives first', () => {
+    expect(
+      service.build(
+        [
+          skill({ skillName: 'Dodge', source: 'chosen', advancementOrder: 2 }),
+          skill({
+            skillName: 'Tentacles',
+            source: 'chosen',
+            advancementOrder: 2,
+            orderConfirmed: false,
+            isFreeExtra: true,
+          }),
+        ],
+        { pricesByKind: false },
+      ),
+    ).toEqual(['Advancements: ✚ Tentacles, Dodge']);
+  });
+
   it('shows the line for a player with only increases', () => {
     expect(
       service.build([], {
