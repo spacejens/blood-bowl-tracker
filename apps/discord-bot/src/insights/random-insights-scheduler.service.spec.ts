@@ -64,6 +64,7 @@ describe('RandomInsightsSchedulerService', () => {
 
     expect(registry.addCronJob).toHaveBeenCalledTimes(1);
     expect(registry.addCronJob.mock.calls[0][0]).toBe(RANDOM_INSIGHTS_JOB_NAME);
+    expect(RANDOM_INSIGHTS_JOB_NAME).toBe('random-insights');
     const job = registeredJob();
     expect(job.isActive).toBe(true);
     expect(job.cronTime.source).toBe('0 * * * *');

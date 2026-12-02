@@ -97,6 +97,7 @@ describe('RandomInsightsScopeService', () => {
   });
 
   it('scopes to an ongoing era when the current-era roll hits', async () => {
+    eras.listErasWithLeague.mockResolvedValue([FINISHED_ERA, ONGOING_ERA]);
     rolls(true, true);
     // dimension pick -> index 0 = 'era'; era pick -> index 0 of the ongoing-only list.
     picks(0, 0);
@@ -141,6 +142,23 @@ describe('RandomInsightsScopeService', () => {
   });
 
   it('scopes to a competition in an ongoing era when the current-era roll hits', async () => {
+    eras.listErasWithLeague.mockResolvedValue([FINISHED_ERA, ONGOING_ERA]);
+    competitions.listAllWithEraId.mockResolvedValue([
+      {
+        id: 11,
+        name: 'Season 1',
+        eraId: 2,
+        startDate: '2023-10-01',
+        endDate: null,
+      },
+      {
+        id: 10,
+        name: 'Season 5',
+        eraId: 1,
+        startDate: '2023-10-01',
+        endDate: null,
+      },
+    ]);
     rolls(true, true);
     // dimension pick -> index 1 = 'competition'; competition pick -> index 0 of
     // the candidates left after filtering to the ongoing era.
