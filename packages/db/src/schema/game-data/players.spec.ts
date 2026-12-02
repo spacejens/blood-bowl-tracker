@@ -13,6 +13,17 @@ describe('players', () => {
     expect(column?.notNull).toBe(false);
   });
 
+  it.each(['is_journeyman', 'miss_next_game'])(
+    'defaults %s to false and keeps it not null',
+    (name) => {
+      const column = getTableConfig(players).columns.find(
+        (c) => c.name === name,
+      );
+      expect(column?.notNull).toBe(true);
+      expect(column?.default).toBe(false);
+    },
+  );
+
   it('tracks unspent_spp in the history table', () => {
     expect(
       getTableConfig(playersHistory).columns.some(
