@@ -73,6 +73,21 @@ describe('InsightsCommandService — random pick', () => {
     expect(factTreeDeps.statsSummary.resolve).toHaveBeenCalled();
   });
 
+  it('keeps leaves that support no scope in the random pool when no scope is given', async () => {
+    const { service, factTreeDeps, factTreeNavigation, tree } = harness;
+    factTreeNavigation.collectLeaves.mockReturnValue([
+      asLeaf(tree.starPlayers.list),
+      asLeaf(tree.stats),
+    ]);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const result = await service.execute(chatInput(null));
+    expect(factTreeDeps.starPlayersList.resolve).toHaveBeenCalled();
+    expect(result).toEqual({
+      embeds: [{ title: 'Star players', description: 'sample star players' }],
+      components: [],
+    });
+  });
+
   it('restricts the random pick to era-supporting leaves when an era but no category is given', async () => {
     const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
     eras.findById.mockResolvedValue(ERA);

@@ -143,6 +143,7 @@ describe('OnThisDateCommandService', () => {
 
     expect(reply).toBe(ON_THIS_DATE_INVALID_DATE_MESSAGE);
     expect(facts.resolve).not.toHaveBeenCalled();
+    expect(insightsCommand.resolveScopeOptions).not.toHaveBeenCalled();
   });
 
   it('reports a scope that could not be resolved', async () => {
