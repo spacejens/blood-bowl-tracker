@@ -30,6 +30,9 @@ const PAID_MA: PaidAdvancementRow = {
   characteristic: 'ma',
 };
 
+const PAID_AG: PaidAdvancementRow = { ...PAID_MA, characteristic: 'ag' };
+const PAID_DODGE_2: PaidAdvancementRow = { ...PAID_DODGE, skillId: 201 };
+
 /** One chosen primary Dodge at 6, owned by a player who spent 6 of 8 SPP. */
 function fitInput(overrides: Partial<FeedFitInput> = {}): FeedFitInput {
   return {
@@ -90,6 +93,13 @@ describe('FeedOwnerFitService', () => {
     expect(service.fit(fitInput({ reports: Array(7).fill(report()) }))).toBe(
       'invalid',
     );
+  });
+
+  it('still checks exactly six reports, the most a player can have paid for', () => {
+    const input = fitInput({ reports: Array(6).fill(report()) });
+
+    expect(service.fit(input)).toBe('valid');
+    expect(skills.resolve).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -271,6 +281,82 @@ describe('FeedOwnerFitService', () => {
         }),
       ),
     ).toBe('valid');
+  });
+
+  it.each([
+    ['skill 200 then an MA increase', [PAID_DODGE, PAID_MA]],
+    ['an MA increase then skill 200', [PAID_MA, PAID_DODGE]],
+  ])(
+    'accepts reports that are exactly his stored paid advancements, stored as %s',
+    (_name, paid) => {
+      skills.resolve.mockReturnValue([skillStep(), increaseStep()]);
+      pricing.price.mockReturnValue({
+        kind: 'priced',
+        stepCosts: [6, 18],
+        total: 24,
+      });
+
+      expect(
+        service.fit(
+          fitInput({
+            owner: { ...fitInput().owner, sppTotal: 26, paid },
+            reports: [report(), report()],
+          }),
+        ),
+      ).toBe('valid');
+    },
+  );
+
+  it.each([
+    ['reports', [PAID_DODGE, PAID_MA, PAID_AG, PAID_DODGE_2]],
+    ['reversed', [PAID_DODGE_2, PAID_AG, PAID_MA, PAID_DODGE]],
+    ['interleaved', [PAID_AG, PAID_DODGE, PAID_DODGE_2, PAID_MA]],
+    ['rotated', [PAID_MA, PAID_AG, PAID_DODGE_2, PAID_DODGE]],
+  ])(
+    'accepts four reports that are exactly his stored paid advancements, stored in the %s order',
+    (_name, paid) => {
+      skills.resolve.mockReturnValue([
+        skillStep(),
+        skillStep({ skillId: 201 }),
+        increaseStep(),
+        increaseStep({ characteristic: 'ag' }),
+      ]);
+      pricing.price.mockReturnValue({
+        kind: 'priced',
+        stepCosts: [6, 6, 18, 18],
+        total: 48,
+      });
+
+      expect(
+        service.fit(
+          fitInput({
+            owner: { ...fitInput().owner, sppTotal: 50, paid },
+            reports: [report(), report(), report(), report()],
+          }),
+        ),
+      ).toBe('valid');
+    },
+  );
+
+  it('refuses an MA increase when his stored paid advancement is an AG increase', () => {
+    skills.resolve.mockReturnValue([increaseStep()]);
+    pricing.price.mockReturnValue({
+      kind: 'priced',
+      stepCosts: [18],
+      total: 18,
+    });
+
+    expect(
+      service.fit(
+        fitInput({
+          owner: {
+            ...fitInput().owner,
+            sppTotal: 20,
+            paid: [PAID_AG],
+          },
+        }),
+      ),
+    ).toBe('invalid');
   });
 
   it.each([
