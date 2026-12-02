@@ -40,6 +40,15 @@ describe('AdvancementPricingModelService', () => {
     ).toBe('fixed_threshold');
   });
 
+  it('calls a rules set mixing table rolls with another own row kind kind-priced', () => {
+    expect(
+      service.modelFor(
+        [BB2020],
+        [row(BB2020, 'table_roll'), row(BB2020, 'random_primary_skill')],
+      ),
+    ).toBe('kind_priced');
+  });
+
   it('calls a rules set with any other own row kind-priced', () => {
     expect(
       service.modelFor(

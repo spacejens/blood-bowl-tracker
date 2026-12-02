@@ -105,6 +105,13 @@ describe('AdvancementOrderSpendCheckService', () => {
       });
     });
 
+    it.each([
+      ['nothing is unspent', { sppTotal: 20, unspentSpp: 0 }, 20],
+      ['everything is unspent', { sppTotal: 20, unspentSpp: 20 }, 0],
+    ])('is consistent when %s', (_unused, figures, spent) => {
+      expect(service.reportedSpend(figures)).toEqual({ kind: 'spent', spent });
+    });
+
     it('is the total minus the unspent SPP', () => {
       expect(service.reportedSpend({ sppTotal: 20, unspentSpp: 6 })).toEqual({
         kind: 'spent',
@@ -371,6 +378,14 @@ describe('AdvancementOrderSpendCheckService', () => {
     it('reports no paid advancement with SPP spent', () => {
       expect(service.plannedSpendProblem(order([], 4), [])).toBe(
         ' has no paid advancement, but 4 SPP reported as spent',
+      );
+    });
+
+    it('prices exactly six paid advancements', () => {
+      expect(
+        service.plannedSpendProblem(order([1, 2, 3, 4, 5, 6], 60), []),
+      ).toBe(
+        ' has no rules set that prices advancements, so the order cannot be checked against the SPP reported as spent',
       );
     });
 
