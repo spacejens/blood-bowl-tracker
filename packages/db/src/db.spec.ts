@@ -1,3 +1,5 @@
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,13 +14,19 @@ interface StartupMocks {
   /** Lock-client queries whose text contains the key reject with the value. */
   failingQueries: Map<string, Error>;
   poolClient: object;
-  db: { execute: Mock<() => Promise<unknown[]>> };
+  db: { execute: Mock<(query: unknown) => Promise<unknown[]>> };
   postgres: Mock<(url: string, options?: { max?: number }) => unknown>;
   drizzle: Mock<(config: { client: unknown }) => unknown>;
   migrate: Mock<
     (db: unknown, config: { migrationsFolder: string }) => Promise<void>
   >;
   lockEnd: Mock<() => Promise<void>>;
+  /**
+   * When set, the migrations folder listing is replaced: `names` is what
+   * `readdirSync` returns (in that order) and only `withSql` entries count as
+   * having a `migration.sql`.
+   */
+  folderListing?: { names: string[]; withSql: string[] };
 }
 
 const startup = vi.hoisted(() => {
@@ -34,6 +42,24 @@ const startup = vi.hoisted(() => {
   };
 });
 
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...actual,
+    readdirSync: (...args: Parameters<typeof actual.readdirSync>) => {
+      const listing = startup.state.current?.folderListing;
+      return listing && String(args[0]).endsWith('migrations')
+        ? listing.names
+        : actual.readdirSync(...args);
+    },
+    existsSync: (path: string) => {
+      const listing = startup.state.current?.folderListing;
+      return listing && path.endsWith('migration.sql')
+        ? listing.withSql.some((name) => path.includes(`/${name}/`))
+        : actual.existsSync(path);
+    },
+  };
+});
 vi.mock('postgres', () => ({
   default: (url: string, options?: { max?: number }) =>
     startup.get().postgres(url, options),
@@ -254,5 +280,32 @@ describe('createDb', () => {
 
     expect(log).toHaveBeenCalledWith(`Applying: ${KNOWN_MIGRATION}`);
     expect(mocks.migrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('queries the tracking table for applied migration names', async () => {
+    await createDb(URL, vi.fn());
+
+    const [statement] = mocks.db.execute.mock.calls[0] ?? [];
+    const query = new PgDialect().sqlToQuery(statement as SQL);
+    expect(query.sql).toBe(
+      'SELECT name FROM drizzle.__drizzle_migrations WHERE name IS NOT NULL',
+    );
+  });
+
+  it('logs pending migrations in sorted order, skipping folders without migration.sql', async () => {
+    const log = vi.fn<(msg: string) => void>();
+    mocks.folderListing = {
+      names: ['0003_c', 'not_a_migration', '0001_a', '0002_b'],
+      withSql: ['0003_c', '0001_a', '0002_b'],
+    };
+    mocks.db.execute.mockResolvedValue([{ name: '0002_b' }]);
+
+    await createDb(URL, log);
+
+    expect(log.mock.calls.map(([msg]) => msg)).toEqual([
+      'Waiting for the migration lock',
+      'Applying: 0001_a',
+      'Applying: 0003_c',
+    ]);
   });
 });
