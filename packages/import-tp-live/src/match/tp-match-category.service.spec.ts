@@ -517,6 +517,141 @@ describe('TpMatchCategoryService', () => {
     ).toThrow(/9/);
   });
 
+  it('throws for a cup match in a non-main phase even when the competition has a valid season-shaped bracket', () => {
+    const matches = fourMatchSeason();
+
+    expect(() =>
+      classify(service, {
+        match: matches[2],
+        competitionType: 'cup',
+        competitionMatches: matches,
+      }),
+    ).toThrow(/no cup competition in the confirmed mapping/);
+  });
+
+  it('ignores main-phase matches when classifying the bracket stages', () => {
+    const matches = [
+      match({ id: 11, phaseOrder: 1, round: 1 }),
+      match({ id: 12, phaseOrder: 1, round: 2 }),
+      ...sixMatchSeason(),
+    ];
+
+    const categories = matches.map((m) =>
+      classify(service, {
+        match: m,
+        competitionType: 'season',
+        competitionMatches: matches,
+      }),
+    );
+
+    expect(categories).toEqual([
+      'normal',
+      'normal',
+      'season_qualifier',
+      'season_qualifier',
+      'season_semi_final',
+      'season_semi_final',
+      'season_final',
+      'season_bronze',
+    ]);
+  });
+
+  it('finds the stages by sorted position when the matches are listed out of order', () => {
+    const matches = [...sixMatchSeason()].reverse();
+    const invertedGrouping = [...sixMatchSeasonInvertedGrouping()].reverse();
+
+    const categoryOf = (list: TpBracketMatch[], id: number) =>
+      classify(service, {
+        match: list.find((m) => m.id === id)!,
+        competitionType: 'season',
+        competitionMatches: list,
+      });
+
+    expect([1, 2, 3, 4, 5, 6].map((id) => categoryOf(matches, id))).toEqual([
+      'season_qualifier',
+      'season_qualifier',
+      'season_semi_final',
+      'season_semi_final',
+      'season_final',
+      'season_bronze',
+    ]);
+    expect(
+      [1, 2, 3, 4, 5, 6].map((id) => categoryOf(invertedGrouping, id)),
+    ).toEqual([
+      'season_qualifier',
+      'season_qualifier',
+      'season_semi_final',
+      'season_semi_final',
+      'season_final',
+      'season_bronze',
+    ]);
+  });
+
+  it('traces a confirmed away-side semifinal winner when the other semifinal is drawn', () => {
+    const matches: TpBracketMatch[] = [
+      match({
+        id: 1,
+        phaseOrder: 2,
+        round: 1,
+        homeTeamTpId: 1,
+        awayTeamTpId: 3,
+        winner: 'draw',
+      }),
+      match({
+        id: 2,
+        phaseOrder: 2,
+        round: 1,
+        homeTeamTpId: 5,
+        awayTeamTpId: 7,
+        winner: 'away', // 7 beats 5
+      }),
+      match({
+        id: 3,
+        phaseOrder: 3,
+        round: 1,
+        homeTeamTpId: 3,
+        awayTeamTpId: 7,
+        winner: 'home',
+      }),
+      match({
+        id: 4,
+        phaseOrder: 3,
+        round: 1,
+        homeTeamTpId: 1,
+        awayTeamTpId: 5,
+        winner: 'home',
+      }),
+    ];
+
+    expect(
+      classify(service, {
+        match: matches[2],
+        competitionType: 'season',
+        competitionMatches: matches,
+      }),
+    ).toBe('season_final');
+    expect(
+      classify(service, {
+        match: matches[3],
+        competitionType: 'season',
+        competitionMatches: matches,
+      }),
+    ).toBe('season_bronze');
+  });
+
+  it('throws when the match is not among its own competition matches', () => {
+    const matches = fourMatchSeason();
+    const stranger = match({ id: 99, phaseOrder: 2, round: 2 });
+
+    expect(() =>
+      classify(service, {
+        match: stranger,
+        competitionType: 'season',
+        competitionMatches: matches,
+      }),
+    ).toThrow(/TP match 99: it was not found among its own competitionMatches/);
+  });
+
   it('never returns a season_* category for a cup competition', () => {
     const m = match({ id: 1, phaseOrder: 1 });
     const result = classify(service, {
