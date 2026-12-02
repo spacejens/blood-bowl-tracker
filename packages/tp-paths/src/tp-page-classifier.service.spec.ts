@@ -89,6 +89,13 @@ describe('TpPageClassifierService', () => {
       });
     });
 
+    it('ignores several trailing slashes', () => {
+      expect(classifier.classify(`${BASE}roster/163386//`, BASE)).toEqual({
+        kind: 'roster',
+        rosterId: 163386,
+      });
+    });
+
     it('ignores a query string and a fragment', () => {
       expect(
         classifier.classify(`${BASE}s30/match/576264?utm_source=x#top`, BASE),
