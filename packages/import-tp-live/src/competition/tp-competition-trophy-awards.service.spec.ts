@@ -184,6 +184,31 @@ describe('TpCompetitionTrophyAwardsService', () => {
     ).resolves.toBe(2);
     expect(trophies.resolve).toHaveBeenCalledTimes(1);
     expect(trophyAwards.upsert).toHaveBeenCalledTimes(2);
+    expect(errors).toEqual([]);
+  });
+
+  it("names the trophy by the competition's own group, not the first group listed", async () => {
+    competitionGroups.listAllForApi.mockResolvedValue([
+      {
+        id: 99,
+        name: 'Chaos Cup',
+        leagueId: 1,
+        createdAt: new Date('2026-01-01'),
+      },
+      {
+        id: COMPETITION_GROUP_ID,
+        name: 'Major Season',
+        leagueId: 1,
+        createdAt: new Date('2026-01-01'),
+      },
+    ]);
+
+    await importAwards([GOLD]);
+
+    expect(trophies.resolve).toHaveBeenCalledWith({
+      externalSystemId: TP_SYSTEM_ID,
+      externalId: '1-Major Season',
+    });
   });
 
   it('records one error for an award upsert failure and does not count it', async () => {
