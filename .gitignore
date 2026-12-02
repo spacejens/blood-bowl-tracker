@@ -90,6 +90,13 @@ tools/review-star-player/review-star-player-config.json5
 # same convention as tools/review-match/output/
 tools/review-star-player/output/
 
+# Stryker mutation testing output (`pnpm mutate <package-dir>`), written
+# inside the mutated package: the HTML report and incremental state under
+# reports/mutation/, and the sandbox directory .stryker-tmp/. Developer-local
+# and regenerated on demand.
+**/reports/mutation/
+.stryker-tmp/
+
 # tools/download-tp downloaded site data (never committed)
 tools/download-tp/data
 
