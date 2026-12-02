@@ -1,6 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { UpsertMatchEventSchema } from './match-event';
+import { MatchEventSchema, UpsertMatchEventSchema } from './match-event';
+
+describe('MatchEventSchema', () => {
+  const row = {
+    id: 1,
+    matchId: 2,
+    actingMatchTeamId: 3,
+    consequenceMatchTeamId: null,
+    actingPlayerId: 4,
+    consequencePlayerId: null,
+    actionType: 'touchdown',
+    consequenceType: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  it('parses a stored event and coerces createdAt to a Date', () => {
+    const parsed = MatchEventSchema.parse(row);
+    expect(parsed).toEqual({
+      ...row,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+  });
+
+  it('rejects a row missing a required column', () => {
+    expect(
+      MatchEventSchema.safeParse({ ...row, matchId: undefined }).success,
+    ).toBe(false);
+  });
+});
 
 describe('UpsertMatchEventSchema', () => {
   const base = {
