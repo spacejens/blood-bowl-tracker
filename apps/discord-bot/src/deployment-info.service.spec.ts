@@ -102,7 +102,7 @@ describe('DeploymentInfoService', () => {
       throw new Error('not a git repository');
     });
 
-    expect(service.getDeploymentInfo()).toEqual({});
+    expect(service.getDeploymentInfo()).toStrictEqual({});
   });
 
   it('prefers GIT_COMMIT_TIMESTAMP over the git committer-date lookup', () => {
@@ -176,7 +176,48 @@ describe('DeploymentInfoService', () => {
       throw new Error('not a git repository');
     });
 
-    expect(service.getDeploymentInfo().commitMessage).toBeUndefined();
+    expect(service.getDeploymentInfo()).toStrictEqual({});
+  });
+
+  it('shows the subject of a commit whose second-parent lookup fails', () => {
+    gitReturns({
+      'log -1 --pretty=%B':
+        'Add team records\n\nWhy: the standings needed it.\n',
+    });
+
+    expect(service.getDeploymentInfo().commitMessage).toBe('Add team records');
+  });
+
+  it('treats an empty second-parent lookup answer as not a merge commit', () => {
+    gitReturns({
+      'log -1 --pretty=%B':
+        'Add team records\n\nWhy: the standings needed it.\n',
+      'rev-parse --verify --quiet HEAD^2': '\n',
+    });
+
+    expect(service.getDeploymentInfo().commitMessage).toBe('Add team records');
+  });
+
+  it('ignores blank lines and indentation when picking the merge body line', () => {
+    withEnv({
+      GIT_COMMIT_MESSAGE:
+        'Merge pull request #1 from a/b\n  \n  Show records  \nmore',
+      GIT_IS_MERGE_COMMIT: 'true',
+    });
+
+    expect(service.getDeploymentInfo().commitMessage).toBe('Show records');
+  });
+
+  it('runs git quietly, with output captured as text', () => {
+    gitReturns({ 'rev-parse HEAD': 'abc\n' });
+
+    service.getDeploymentInfo();
+
+    expect(childProcess.execFileSync).toHaveBeenCalledWith(
+      'git',
+      ['rev-parse', 'HEAD'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    );
   });
 
   it('resolves once and reuses the result on later calls', () => {
@@ -262,6 +303,13 @@ describe('DeploymentInfoService', () => {
     expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
     expect(description?.endsWith('…')).toBe(true);
     expect(description?.startsWith('Branch: main\n\nxxx')).toBe(true);
+  });
+
+  it('keeps a description of exactly the Discord limit untruncated', () => {
+    const exact = 'x'.repeat(MAX_DESCRIPTION_LENGTH);
+    withEnv({ GIT_COMMIT_MESSAGE: exact, GIT_IS_MERGE_COMMIT: 'false' });
+
+    expect(service.describe('active').embeds[0].description).toBe(exact);
   });
 
   it('describes only the commit message when no labelled field resolves', () => {
