@@ -328,10 +328,13 @@ describe('CareerThresholdTrophyRuleService', () => {
 
     await service.compute(SPP_OPTIONS);
 
-    expect(db.db.selectDistinctOn).toHaveBeenCalledWith(
-      [expect.anything()],
-      expect.anything(),
-    );
+    const distinctOn = firstCallArg(db.db.selectDistinctOn, 0, 0) as unknown[];
+    expect(distinctOn).toHaveLength(1);
+    // The subquery chain is auto-mocked, so the column it hands back is a
+    // distinct stand-in per property: identity pins which column is used.
+    const progress = db.chains[0] as unknown as Record<string, unknown>;
+    expect(distinctOn[0]).toBe(progress.playerId);
+    expect(distinctOn[0]).not.toBe(progress.teamEraId);
     const existsFields = firstCallArg(db.db.select, 1, 0) as {
       one: unknown;
     };
