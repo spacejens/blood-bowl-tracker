@@ -315,6 +315,16 @@ same only in its separate "OnThisDateFactsService with real formatting
 collaborators" describe block; the main suite mocks those collaborators under
 the normal rule.
 
+## Mutation testing
+
+`pnpm mutate <package-dir>` runs Stryker mutation testing against one package
+on demand (run `pnpm build` first). It is worth a run after writing or
+changing tests for non-trivial logic (branching, boundaries, calculations,
+parsing/classification), narrowed with `--mutate` to the touched files. It is
+a local aid, not a gate: not part of `pnpm verify` or CI, and there is no
+score target. See `docs/mutation-testing/index.md` for narrowing the run,
+reading the report, and triaging surviving mutants.
+
 ## Function parameter limit
 
 Functions and methods take at most 3 parameters — enforced repo-wide by the

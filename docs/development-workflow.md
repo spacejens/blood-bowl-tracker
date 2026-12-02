@@ -14,6 +14,8 @@ Builds a feature end-to-end: from a GitHub issue (`/implement 42`) or a free-for
 
 A change that alters stored data or the schema ships its own fix to existing data: a migration or a manual batch, never a re-import — see [Changing data in a long-lived database](database.md#changing-data-in-a-long-lived-database). `implement` checks this for every task it implements.
 
+After writing tests for non-trivial logic, an implementer may run a narrowed mutation test (`pnpm mutate` on just the touched files) to find behaviour those tests do not pin down. It is an optional local aid: never a gate, never a developer prompt, and not part of `pnpm verify` or CI. See [Mutation testing](mutation-testing/index.md) for when it is worth running and how to triage surviving mutants.
+
 ## handle-pr-reviews
 
 Processes reviewer feedback on an already-open PR (`/handle-pr-reviews`, or `/handle-pr-reviews <N>` for a specific PR). Finds unhandled inline and top-level comments, fixes or rejects each with verification, pushes the results, and replies to every comment. Run this after a PR — from `implement` or otherwise — receives review feedback, including Claude's own self-review comments.
