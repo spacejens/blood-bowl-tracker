@@ -282,15 +282,17 @@ describe('CuratedAdvancementOrderService', () => {
       ],
       characteristicPlayerIds: [1, 2],
     };
-    spendCheck.reportedSpend.mockReturnValue({ kind: 'spent', spent: 14 });
+    spendCheck.reportedSpend
+      .mockReturnValueOnce({ kind: 'spent', spent: 14 })
+      .mockReturnValueOnce({ kind: 'spent', spent: 9 });
     spendCheck.storedWithFreeExtras.mockResolvedValue(
       new Map([
-        ...storedOf(storedRows),
+        ...storedOf(storedRows, { freeRowIds: new Set([16]) }),
         [
           2,
           {
             stored: [secondPlayerRow(21, 8), secondPlayerRow(22, 9)],
-            freeRowIds: new Set<number>(),
+            freeRowIds: new Set([26]),
             flagEntries: [],
           },
         ],
@@ -302,10 +304,20 @@ describe('CuratedAdvancementOrderService', () => {
 
     expect(spendCheck.spendProblems).toHaveBeenCalledTimes(2);
     expect(spendCheck.spendProblems).toHaveBeenCalledWith([
-      expect.objectContaining({ playerId: 1, rowIdsInOrder: [11, 12] }),
+      expect.objectContaining({
+        playerId: 1,
+        rowIdsInOrder: [11, 12],
+        freeRowIds: new Set([16]),
+        spent: 14,
+      }),
     ]);
     expect(spendCheck.spendProblems).toHaveBeenCalledWith([
-      expect.objectContaining({ playerId: 2, rowIdsInOrder: [21, 22] }),
+      expect.objectContaining({
+        playerId: 2,
+        rowIdsInOrder: [21, 22],
+        freeRowIds: new Set([26]),
+        spent: 9,
+      }),
     ]);
   });
 
