@@ -219,6 +219,14 @@ describe('player skill schemas', () => {
       ['the characteristic source with a skill', { ...base, skillId: 7 }],
       ['a skill source without a skill', { playerId: 1, source: 'chosen' }],
       [
+        'the characteristic source naming only a skill',
+        { playerId: 1, skillId: 7, source: 'characteristic' },
+      ],
+      [
+        'a skill source naming only a characteristic',
+        { playerId: 1, source: 'chosen', characteristic: 'AG' },
+      ],
+      [
         'a characteristic entry with a variant',
         { ...base, attributeValue: 'x' },
       ],

@@ -69,6 +69,18 @@ describe('UpsertTrophyAwardSchema', () => {
     ).toEqual({ trophyId: 2, competitionId: 3, playerId: 5 });
   });
 
+  it('reports the missing teamEraId of a team award on the teamEraId path', () => {
+    const result = UpsertTrophyAwardSchema.safeParse({
+      trophyId: 2,
+      competitionId: 3,
+      playerId: null,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+      ['teamEraId'],
+    ]);
+  });
+
   it('rejects a team award that omits teamEraId', () => {
     expect(() =>
       UpsertTrophyAwardSchema.parse({
