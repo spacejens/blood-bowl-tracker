@@ -471,7 +471,7 @@ describe('PlayerFillComparisonService', () => {
     });
   });
 
-  it('pairs an unconfirmed stored row with the first planned row, not with a free extra', () => {
+  it('pairs an unconfirmed stored row with the first planned row in array order, whatever its free-extra status', () => {
     const paidThenFree: PlannedFillRow[] = [
       planned[1],
       { ...planned[1], isFreeExtra: true, paidNumber: null },
