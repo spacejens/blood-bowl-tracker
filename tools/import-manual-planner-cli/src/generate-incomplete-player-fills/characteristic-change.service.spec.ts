@@ -100,6 +100,16 @@ describe('CharacteristicChangeService', () => {
       ).toBeUndefined();
     });
 
+    it('cannot improve a characteristic whose format is absent even when a value is stored', () => {
+      expect(
+        service.improve({
+          line: LINE,
+          formats: { ...TARGET, pa: 'absent' },
+          characteristic: 'pa',
+        }),
+      ).toBeUndefined();
+    });
+
     it('leaves the given line untouched', () => {
       const line = { ...LINE };
       service.improve({ line, formats: TARGET, characteristic: 'ma' });
@@ -109,6 +119,22 @@ describe('CharacteristicChangeService', () => {
   });
 
   describe('reduce', () => {
+    it.each<[CharacteristicKey, number]>([
+      ['ma', 2],
+      ['st', 2],
+    ])(
+      'lowers a %s of 2 to 1, since a bare characteristic only stops at 1',
+      (key, start) => {
+        expect(
+          service.reduce({
+            line: { ...LINE, [key]: start },
+            formats: TARGET,
+            reductions: { ...NONE, [key]: 1 },
+          }),
+        ).toEqual({ ...LINE, [key]: 1 });
+      },
+    );
+
     it('returns the line unchanged without reductions', () => {
       expect(
         service.reduce({ line: LINE, formats: TARGET, reductions: NONE }),

@@ -151,4 +151,65 @@ describe('PositionProfileService', () => {
       service.resolve({ rows: [row()], skills: [skill({ nameId: null })] }),
     ).toBeUndefined();
   });
+
+  it.each([
+    ['ascending', ['3+', '4+']],
+    ['descending', ['4+', '3+']],
+  ])(
+    'orders same-named skills by attribute value whatever the input order (%s)',
+    (_label, values) => {
+      expect(
+        service
+          .resolve({
+            rows: [row()],
+            skills: values.map((attributeValue, index) =>
+              skill({ skillId: 200 + index, nameId: 'Loner', attributeValue }),
+            ),
+          })
+          ?.skills.map((s) => s.attributeValue),
+      ).toEqual(['3+', '4+']);
+    },
+  );
+
+  it.each([
+    ['empty value first', [null, '4+']],
+    ['empty value last', ['4+', null]],
+  ])(
+    'orders a same-named skill without an attribute value before one with it (%s)',
+    (_label, values) => {
+      expect(
+        service
+          .resolve({
+            rows: [row()],
+            skills: values.map((attributeValue, index) =>
+              skill({ skillId: 200 + index, nameId: 'Loner', attributeValue }),
+            ),
+          })
+          ?.skills.map((s) => s.attributeValue),
+      ).toEqual([null, '4+']);
+    },
+  );
+
+  it.each([
+    ['ascending', ['Block', 'Dodge']],
+    ['descending', ['Dodge', 'Block']],
+  ])(
+    'orders skills by name even when a later name has the smaller attribute value (%s)',
+    (_label, names) => {
+      expect(
+        service
+          .resolve({
+            rows: [row()],
+            skills: names.map((nameId, index) =>
+              skill({
+                skillId: 300 + index,
+                nameId,
+                attributeValue: nameId === 'Block' ? '4+' : null,
+              }),
+            ),
+          })
+          ?.skills.map((s) => s.nameId),
+      ).toEqual(['Block', 'Dodge']);
+    },
+  );
 });
