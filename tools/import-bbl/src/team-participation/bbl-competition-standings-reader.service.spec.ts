@@ -3,7 +3,10 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import { mockBblSourceReader } from '../shared/bbl-source-reader-mock.test-helpers';
+import {
+  mockBblSourceReader,
+  mockBblSourceReaderByType,
+} from '../shared/bbl-source-reader-mock.test-helpers';
 import type { BblPage } from '../source/bbl-page.types';
 import { BblSourceReader } from '../source/bbl-source-reader';
 import { PageParseErrorService } from '../source/page-parse-error.service';
@@ -80,6 +83,20 @@ describe('BblCompetitionStandingsReaderService', () => {
     expect(result.get('69')).toEqual(new Set(['red4', 'äng']));
     expect(parser.extractRegisteredTeamIds).toHaveBeenCalledTimes(1);
     expect(errors).toHaveLength(0);
+  });
+
+  it('reads only the se standings pages', async () => {
+    const { service } = await makeService({
+      reader: mockBblSourceReaderByType({
+        se: [page({ s: '69' })],
+        m: [page({ s: '70' })],
+      }),
+      parser: makeParser({ '69': ['äng'], '70': ['red4'] }),
+    });
+
+    const result = await service.getRegisteredTeamIdsByCompetitionId([]);
+
+    expect([...result.keys()]).toEqual(['69']);
   });
 
   it('skips a page with no s param', async () => {

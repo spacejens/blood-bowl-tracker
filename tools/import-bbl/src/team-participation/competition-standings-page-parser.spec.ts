@@ -80,5 +80,19 @@ describe('CompetitionStandingsPageParser', () => {
     expect(result).toEqual(new Set(['äng']));
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toContain('no gototeam');
+    expect(errors[0].item).toEqual({ page: { s: '69' } });
+  });
+
+  it('records an error and skips a row with no onclick cell at all', () => {
+    const errors: ImportError[] = [];
+    const page = standingsPage(
+      `<tr class="trlist"><td>no click</td></tr>` + row('äng'),
+    );
+
+    const result = parser.extractRegisteredTeamIds(page, errors);
+
+    expect(result).toEqual(new Set(['äng']));
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toContain('no gototeam');
   });
 });
