@@ -262,4 +262,59 @@ describe('CuratedAdvancementOrderService', () => {
     );
     expect(spendCheck.spendProblems).not.toHaveBeenCalled();
   });
+
+  it('matches each player against only his own entries and rows', async () => {
+    const { service, playerSkills, spendCheck } = await makeService(
+      mockDb(
+        [{ sppTotal: 20, unspentSpp: 6 }],
+        [{ sppTotal: 20, unspentSpp: 6 }],
+      ),
+    );
+    const secondPlayerRow = (id: number, skillId: number): SpendCheckRow => ({
+      ...row(id, skillId, 'chosen'),
+      playerId: 2,
+    });
+    const both = {
+      ...data,
+      entries: [
+        ...data.entries,
+        ...data.entries.map((entry) => ({ ...entry, playerId: 2 })),
+      ],
+      characteristicPlayerIds: [1, 2],
+    };
+    spendCheck.reportedSpend.mockReturnValue({ kind: 'spent', spent: 14 });
+    spendCheck.storedWithFreeExtras.mockResolvedValue(
+      new Map([
+        ...storedOf(storedRows),
+        [
+          2,
+          {
+            stored: [secondPlayerRow(21, 8), secondPlayerRow(22, 9)],
+            freeRowIds: new Set<number>(),
+            flagEntries: [],
+          },
+        ],
+      ]),
+    );
+    playerSkills.sync.mockResolvedValue({ playerSkillIds: [1, 2, 3, 4] });
+
+    await service.sync(both);
+
+    expect(spendCheck.spendProblems).toHaveBeenCalledTimes(2);
+    expect(spendCheck.spendProblems).toHaveBeenCalledWith([
+      expect.objectContaining({ playerId: 1, rowIdsInOrder: [11, 12] }),
+    ]);
+    expect(spendCheck.spendProblems).toHaveBeenCalledWith([
+      expect.objectContaining({ playerId: 2, rowIdsInOrder: [21, 22] }),
+    ]);
+  });
+
+  it('reports every failing player, separated by semicolons', async () => {
+    const { service, playerSkills } = await makeService(mockDb([], []));
+
+    await expect(
+      service.sync({ ...data, characteristicPlayerIds: [1, 2] }),
+    ).rejects.toThrow('Player 1 does not exist; Player 2 does not exist');
+    expect(playerSkills.sync).not.toHaveBeenCalled();
+  });
 });
