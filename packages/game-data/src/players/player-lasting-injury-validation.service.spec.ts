@@ -131,4 +131,28 @@ describe('PlayerLastingInjuryValidationService', () => {
       }),
     ).toThrow(LastingInjuryValidationError);
   });
+
+  it('names the field, player and value when a count is invalid', () => {
+    expect(() =>
+      service.validate({
+        ...base,
+        ...fullLine,
+        nigglingInjuryCount: -1,
+        externalIds,
+      }),
+    ).toThrow(
+      'nigglingInjuryCount must be a nonnegative integer for player 1:pid-7, got -1',
+    );
+  });
+
+  it('names the player and value when missNextGame is not a boolean', () => {
+    expect(() =>
+      service.validate({
+        ...base,
+        ...fullLine,
+        missNextGame: 1 as unknown as boolean,
+        externalIds,
+      }),
+    ).toThrow('missNextGame must be a boolean for player 1:pid-7, got 1');
+  });
 });

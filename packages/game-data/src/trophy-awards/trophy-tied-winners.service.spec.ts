@@ -93,4 +93,10 @@ describe('TrophyTiedWinnersService', () => {
       { playerId: 2, teamEraId: 20 },
     ]);
   });
+
+  it('awards a top figure of exactly one', () => {
+    expect(
+      service.select([{ playerId: 3, teamEraId: 30, eventCount: 1 }], 4),
+    ).toEqual([{ playerId: 3, teamEraId: 30 }]);
+  });
 });

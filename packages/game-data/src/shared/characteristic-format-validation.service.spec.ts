@@ -109,6 +109,19 @@ describe('CharacteristicFormatValidationService', () => {
     ).toThrow(CharacteristicFormatMismatchError);
   });
 
+  it('names the rules set, characteristic and subject when a required value is missing', () => {
+    expect(() =>
+      service.validate({
+        values: { ...bb2020Values, passing: null },
+        formats: bb2020Formats,
+        rulesSetId: 4,
+        subject: 'position 3',
+      }),
+    ).toThrow(
+      'Rules set 4 requires a Passing characteristic, but position 3 supplies none',
+    );
+  });
+
   it('rejects a rules set that does not exist', () => {
     expect(() =>
       service.validate({

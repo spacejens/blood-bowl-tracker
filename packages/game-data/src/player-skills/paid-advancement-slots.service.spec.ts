@@ -3,6 +3,7 @@ import {
   extractAllFilterValues,
   firstCallArg,
   mockDb,
+  sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -42,6 +43,20 @@ describe('PaidAdvancementSlotsService', () => {
         false,
         2,
       ]);
+    });
+
+    it('lowers the number by one for each closed slot below it', async () => {
+      const db = mockDb();
+
+      await service.close(db.db, { playerId: 1, slots: [4, 2] });
+
+      const set = firstCallArg(db.chains[0].set) as {
+        advancementOrder: unknown;
+      };
+      expect(sqlText(set.advancementOrder)).toBe(
+        ' - (( > )::int + ( > )::int)',
+      );
+      expect(extractAllFilterValues(set.advancementOrder)).toEqual([4, 2]);
     });
 
     it('closes several slots in one update bounded by the lowest', async () => {

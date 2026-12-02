@@ -367,6 +367,23 @@ describe('upsertByExternalIds', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    it('names the entity and the matched row in the semantic conflict message', async () => {
+      const { db } = makeDb({
+        resolveRows: [{ ownerId: 5, externalSystemId: 1, externalId: 'a' }],
+        entityRow: { id: 5, name: 'Foo' },
+        reselectRows: [{ id: 5, name: 'Old name' }],
+      });
+
+      await expect(
+        upsertByExternalIds({
+          ...baseOpts(db),
+          detectSemanticConflict: () => true,
+        }),
+      ).rejects.toThrow(
+        'External id(s) matched an existing rules sets row (id 5) whose stored data conflicts with the incoming values',
+      );
+    });
+
     it('applies the update normally when the hook reports no conflict', async () => {
       const { db, update, updateSet } = makeDb({
         resolveRows: [{ ownerId: 5, externalSystemId: 1, externalId: 'a' }],

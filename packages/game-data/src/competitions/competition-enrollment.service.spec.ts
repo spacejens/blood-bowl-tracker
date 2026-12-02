@@ -251,6 +251,30 @@ describe('CompetitionEnrollmentService', () => {
       expect(chains).toHaveLength(3);
     });
 
+    it('names the enrolled team era that does not fit the new era, not one that already does', async () => {
+      const { service } = await makeService(
+        [owner(1)],
+        [stored],
+        [teamEra(100, { eraId: 21 }), teamEra(101, { eraId: 22 })],
+      );
+
+      await expect(
+        service.validate({ ...data, eraId: 21, teamEraIds: [] }),
+      ).rejects.toThrow(/enrolled team era 101 .* belongs to era 22$/);
+    });
+
+    it('accepts moving the competition to the era all its enrolled team eras already belong to', async () => {
+      const { service } = await makeService(
+        [owner(1)],
+        [stored],
+        [teamEra(100, { eraId: 21 }), teamEra(101, { eraId: 21 })],
+      );
+
+      await expect(
+        service.validate({ ...data, eraId: 21, teamEraIds: [] }),
+      ).resolves.toBeUndefined();
+    });
+
     it('accepts an era change when nothing is enrolled yet, checking new team eras against the new era', async () => {
       const { service } = await makeService(
         [owner(1)],

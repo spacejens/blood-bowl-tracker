@@ -286,6 +286,30 @@ describe('PlayerFillService', () => {
     expect(db.transaction).not.toHaveBeenCalled();
   });
 
+  it('lists every contradiction of an entry that contradicts stored data', async () => {
+    const { service } = await makeService(
+      incomplete({ fields: { ...incomplete().fields, move: 5, strength: 4 } }),
+    );
+
+    await expect(service.fill(fill)).rejects.toThrow(
+      new IncompletePlayerFillError(
+        'Player 9: the entry contradicts stored data: stored MA 5, the entry says 6; stored ST 4, the entry says 3',
+      ),
+    );
+  });
+
+  it('lists every contradiction of a complete player whose data differs', async () => {
+    const { service } = await makeService(complete);
+
+    await expect(
+      service.fill({ ...fill, status: 'dead', sppTotal: 9 }),
+    ).rejects.toThrow(
+      new IncompletePlayerFillError(
+        'Player 9 already has complete data that differs from the entry: stored total SPP 8, the entry says 9; stored status active, the entry says dead',
+      ),
+    );
+  });
+
   it('validates the characteristics against the era rules set with his TP id', async () => {
     const { service, validation } = await makeService(incomplete());
 
@@ -506,6 +530,7 @@ describe('PlayerFillService', () => {
 
     await service.fill(fill);
 
+    expect(sppTotals.totalsForPlayers).toHaveBeenCalledWith([9]);
     expect(db.chains[0].set).toHaveBeenCalledWith(
       expect.objectContaining({ sppAdjustment: 0 }),
     );
@@ -631,6 +656,30 @@ describe('PlayerFillService journeyman entries', () => {
       ),
     );
     expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses one that lists Loner among several advancements', async () => {
+    const { service } = await makeService(incomplete({ isJourneyman: true }));
+
+    await expect(
+      service.fill({
+        ...journeymanFill,
+        advancements: [
+          ...fill.advancements,
+          {
+            kind: 'skill',
+            skillId: 80,
+            attributeValue: '4+',
+            source: 'advancement',
+            isFreeExtra: true,
+          },
+        ],
+      }),
+    ).rejects.toThrow(
+      new IncompletePlayerFillError(
+        'Player 9 lists Loner among the skills of a journeyman entry',
+      ),
+    );
   });
 
   it('accepts his stored starting Loner, writes the entry and ensures the Loner in the same transaction', async () => {

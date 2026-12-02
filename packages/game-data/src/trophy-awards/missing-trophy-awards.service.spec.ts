@@ -173,7 +173,7 @@ describe('MissingTrophyAwardsService', () => {
   });
 
   it('never computes a direct_source or manual trophy', async () => {
-    const { service, mocks } = await makeService([
+    const { service, mocks, chains } = await makeService([
       COMPETITION_SCOPE,
       [
         trophyRow({ id: 13, awardRuleKind: 'direct_source' }),
@@ -190,10 +190,12 @@ describe('MissingTrophyAwardsService', () => {
     expect(mocks.maxSppSum.compute).not.toHaveBeenCalled();
     expect(mocks.careerThreshold.compute).not.toHaveBeenCalled();
     expect(result.createdAwardCount).toBe(0);
+    // Nothing computable, so nothing further is read.
+    expect(chains).toHaveLength(2);
   });
 
   it('skips a trophy the source importer already awarded in this competition', async () => {
-    const { service, mocks } = await makeService([
+    const { service, mocks, chains } = await makeService([
       COMPETITION_SCOPE,
       [trophyRow()],
       [{ trophyId: 10 }],
@@ -204,6 +206,8 @@ describe('MissingTrophyAwardsService', () => {
     await service.computeMissingAwards(3);
 
     expect(mocks.maxCount.compute).not.toHaveBeenCalled();
+    // Nothing pending, so the curated event types are never read.
+    expect(chains).toHaveLength(3);
   });
 
   it('still computes a career_threshold trophy already awarded in this competition', async () => {
@@ -324,11 +328,39 @@ describe('MissingTrophyAwardsService', () => {
 
     await service.computeMissingAwards(3);
 
+    // No curated position, so no external ids are resolved.
+    expect(chains).toHaveLength(6);
+
     // 3 included types, 4 excluded types, 5 curated eligible positions.
     for (const index of [3, 4, 5]) {
       expect(extractAllFilterValues(firstCallArg(chains[index].where))).toEqual(
         [11, false],
       );
     }
+  });
+
+  it('reports a trophy only when it created an award', async () => {
+    const { service, mocks } = await makeService([
+      COMPETITION_SCOPE,
+      [trophyRow({ id: 10 }), trophyRow({ id: 11 })],
+      [],
+      [],
+      [],
+    ]);
+    mocks.maxCount.compute
+      .mockResolvedValueOnce([{ playerId: 5, teamEraId: 50 }])
+      .mockResolvedValueOnce([]);
+    mocks.trophyAwards.upsert.mockResolvedValue({
+      trophyAward: { id: 1 },
+      created: false,
+    } as never);
+
+    const result = await service.computeMissingAwards(3);
+
+    expect(result).toEqual({
+      competitionId: 3,
+      createdAwardCount: 0,
+      awardedTrophyIds: [],
+    });
   });
 });

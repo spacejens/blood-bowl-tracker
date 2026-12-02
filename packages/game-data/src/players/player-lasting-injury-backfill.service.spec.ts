@@ -351,10 +351,68 @@ describe('PlayerLastingInjuryBackfillService', () => {
   });
 
   it('skips a player id with no row in the database', async () => {
-    const { service } = await build([], []);
+    const { service, db } = await build([], []);
 
     await expect(
       service.syncLastingInjuryHistory({ playerIds: [999] }),
     ).resolves.toEqual({ backfilledPlayerIds: [] });
+
+    // Only the current-state read runs; no match events are fetched.
+    expect(db.chains).toHaveLength(1);
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it('leaves a clean player with no recorded injury events untouched', async () => {
+    const { service, db } = await build([current()], []);
+
+    await expect(
+      service.syncLastingInjuryHistory({ playerIds: [7] }),
+    ).resolves.toEqual({ backfilledPlayerIds: [] });
+
+    expect(db.chains).toHaveLength(2);
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it('locks and writes players in ascending id order whatever order the rows arrive in', async () => {
+    const { service, db } = await build(
+      [current({ id: 8 }), current({ id: 7 })],
+      [
+        { playerId: 7, consequenceType: 'niggling_injury', total: 1 },
+        { playerId: 8, consequenceType: 'stat_reduction_av', total: 1 },
+      ],
+    );
+
+    await expect(
+      service.syncLastingInjuryHistory({ playerIds: [8, 7] }),
+    ).resolves.toEqual({ backfilledPlayerIds: [7, 8] });
+
+    // Player 7 is processed first: its lock is query 2, player 8's is query 6.
+    expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
+      7,
+    ]);
+    expect(extractAllFilterValues(firstCallArg(db.chains[6].where))).toEqual([
+      8,
+    ]);
+  });
+
+  it('scopes the recheck and both updates to the player being backfilled', async () => {
+    const { service, db } = await build(
+      [current()],
+      [{ playerId: 7, consequenceType: 'niggling_injury', total: 1 }],
+      [],
+      [],
+    );
+
+    await service.syncLastingInjuryHistory({ playerIds: [7] });
+
+    expect(extractAllFilterValues(firstCallArg(db.chains[3].where))).toContain(
+      7,
+    );
+    expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
+      7,
+    ]);
+    expect(extractAllFilterValues(firstCallArg(db.chains[5].where))).toEqual([
+      7,
+    ]);
   });
 });

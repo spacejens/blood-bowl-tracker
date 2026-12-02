@@ -410,4 +410,58 @@ describe('PlayerSkillsService.sync confirmed skill orders', () => {
       },
     ]);
   });
+
+  it('hands each inserted increase the id of its own characteristic', async () => {
+    const db = mockDb(
+      [player],
+      [],
+      [
+        { ...insertedRow(91, null), characteristic: 'ST' },
+        insertedRow(90, null),
+      ],
+    );
+    const service = await makeService(db);
+
+    const result = await service.sync({
+      entries: [
+        { ...ag, advancementOrder: null },
+        { ...ag, characteristic: 'ST', advancementOrder: null },
+      ],
+      characteristicPlayerIds: [1],
+    });
+
+    expect(result).toEqual({ playerSkillIds: [90, 91] });
+  });
+
+  it('updates a stored increase without inserting anything', async () => {
+    const db = mockDb([player], [storedRow(90)]);
+    const service = await makeService(db);
+
+    const result = await service.sync({
+      entries: [{ ...ag, advancementOrder: 4 }],
+      characteristicPlayerIds: [1],
+    });
+
+    expect(result).toEqual({ playerSkillIds: [90] });
+    expect(db.db.insert).not.toHaveBeenCalled();
+    expect(db.db.update).toHaveBeenCalledWith(playerAdvancements);
+  });
+
+  it('looks up every player the batch names, once each', async () => {
+    const db = mockDb(
+      [player, { id: 2, grantedSkillId: null }],
+      [],
+      [insertedRow(90, null)],
+    );
+    const service = await makeService(db);
+
+    await service.sync({
+      entries: [{ ...ag, advancementOrder: null }],
+      characteristicPlayerIds: [1, 2],
+    });
+
+    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
+      1, 2,
+    ]);
+  });
 });
