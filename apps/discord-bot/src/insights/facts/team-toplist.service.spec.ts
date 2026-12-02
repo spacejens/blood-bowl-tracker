@@ -420,6 +420,14 @@ describe.each(factoryCases)(
       ).toBe(`3. ${rows[0].name} (Orc, Skarsnik) — ${rows[0].count}`);
     });
 
+    it('renders a row whose context was never attached as just the name and count', async () => {
+      const statistics = mock<TeamsStatisticsService>();
+      const { toplist } = await makeService(statistics);
+      expect(toplist.options().formatRow?.({ ...rows[0], rank: 1 })).toBe(
+        `1. ${rows[0].name} — ${rows[0].count}`,
+      );
+    });
+
     it('renders a row with no known context without stray parentheses', async () => {
       const statistics = mock<TeamsStatisticsService>();
       const { toplist } = await makeService(statistics);

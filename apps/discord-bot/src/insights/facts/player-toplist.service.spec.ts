@@ -355,6 +355,14 @@ describe.each(cases)(
       );
     });
 
+    it('renders a row whose context was never attached as just the name and count', async () => {
+      const players = mock<PlayersQueriesService>();
+      const { toplist } = await makeService(players);
+      expect(toplist.options().formatRow?.({ ...rows[0], rank: 1 })).toBe(
+        `1. ${rows[0].name} — ${rows[0].count}`,
+      );
+    });
+
     it('renders a row with no known context without stray parentheses', async () => {
       const players = mock<PlayersQueriesService>();
       const { toplist } = await makeService(players);
