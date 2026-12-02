@@ -99,7 +99,8 @@ and still miss a flipped condition or an off-by-one.
 Narrow the run to the files you touched with `--mutate` (see
 [Narrowing the run](#narrowing-the-run)) rather than mutating the whole
 package. A narrowed run finishes much sooner, and its survivors are about the
-code you are working on.
+code you are working on. The table can still list survivors kept from earlier
+runs on other files, so look only at the files you touched when triaging.
 
 Skip it where a surviving mutant rarely means a missing test: thin wiring
 that only forwards to collaborators, DI modules, generated code, and
