@@ -15,6 +15,9 @@ describe('manual_import_batches', () => {
     expect(byName.get('content_hash')?.notNull).toBe(true);
     expect(byName.get('applied_at')?.notNull).toBe(true);
     expect(byName.get('applied_at')?.hasDefault).toBe(true);
+    expect(byName.get('applied_at')?.getSQLType()).toBe(
+      'timestamp with time zone',
+    );
   });
 
   it('is history-tracked like every other table', () => {
