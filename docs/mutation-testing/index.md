@@ -135,7 +135,8 @@ The mutant cannot change observable behaviour, for example:
 
 - a redundant guard that an earlier check already covers
 - an ordering that does not affect the result
-- a change only to log or error message text
+- a change only to log text, or to an error message that nothing asserts on
+  or shows to a user
 - a difference in performance only
 
 A mutant that could only be killed by a test pinning implementation detail
