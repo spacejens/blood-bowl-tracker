@@ -73,6 +73,13 @@ describe('createImportConfigServiceBase', () => {
     );
   });
 
+  it('shows an example connection object in the connection error', async () => {
+    const service = await makeService(writeConfig(`{}`));
+    expect(() => service.getApiBaseUrl()).toThrow(
+      "Set it to an object, e.g. { apiBaseUrl: 'http://localhost:3000', apiToken: 'your-token' } ",
+    );
+  });
+
   it('names the api base url default in the connection error', async () => {
     const service = await makeService(writeConfig(`{}`));
     expect(() => service.getApiBaseUrl()).toThrow(

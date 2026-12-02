@@ -1,3 +1,4 @@
+import { NAME_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   ImportResultService,
   NameExternalIdService,
@@ -11,6 +12,7 @@ import { ExternalSystemBootstrapService } from './external-system-bootstrap.serv
 import { PositionRulesSetSkillsImportService } from './position-rules-set-skills-import.service';
 import { SkillRulesSetsImportService } from './skill-rules-sets-import.service';
 import { SkillsImportService } from './skills-import.service';
+import type { StartingSkillRef } from './starting-skills-import.service';
 import { StartingSkillsImportService } from './starting-skills-import.service';
 import type { ImportError } from './types';
 
@@ -55,6 +57,33 @@ describe('StartingSkillsImportService', () => {
   // upsertProcedure in packages/api-contract/src/upsert-procedure.ts.
   function upserted(id: number, name: string) {
     return { id, name, createdAt: new Date(0), created: false };
+  }
+
+  const CURATION_HINT =
+    'tools/import-manual (skills.json5 in a new batch under data/batches/).';
+
+  type RefsByRulesSet = Record<number, StartingSkillRef[]>;
+
+  function syncRefs(options: {
+    refs: Record<number, RefsByRulesSet>;
+    rulesSetNames?: Map<number, string>;
+    errors: ImportError[];
+  }) {
+    return service.syncStartingSkills(
+      new Map(
+        Object.entries(options.refs).map(([positionId, byRulesSet]) => [
+          Number(positionId),
+          new Map(
+            Object.entries(byRulesSet).map(([rulesSetId, refs]) => [
+              Number(rulesSetId),
+              refs,
+            ]),
+          ),
+        ]),
+      ),
+      options.rulesSetNames ?? new Map([[4, 'CRP']]),
+      options.errors,
+    );
   }
 
   it('upserts each skill once and syncs one batch per position/rules-set pair', async () => {
@@ -275,10 +304,13 @@ describe('StartingSkillsImportService', () => {
 
     expect(synced).toBe(0);
     expect(positionSkills.syncPositionRulesSetSkills).not.toHaveBeenCalled();
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Loner');
-    expect(errors[0].message).toContain('4+');
-    expect(errors[0].message).toContain('6+');
+    expect(errors).toEqual([
+      {
+        item: { skill: 'Loner', positionId: 3, rulesSetId: 4 },
+        message:
+          'Skill "Loner" was listed with conflicting attribute values ("4+" and "6+") for position 3 under rules set 4, so it is left out of that position\'s starting skills there.',
+      },
+    ]);
   });
 
   it('skips a skill with no curated category for that rules set and records an error', async () => {
@@ -296,10 +328,12 @@ describe('StartingSkillsImportService', () => {
 
     expect(synced).toBe(0);
     expect(positionSkills.syncPositionRulesSetSkills).not.toHaveBeenCalled();
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Dodge');
-    expect(errors[0].message).toContain('"CRP"');
-    expect(errors[0].message).toContain('tools/import-manual');
+    expect(errors).toEqual([
+      {
+        item: { skill: 'Dodge', rulesSet: 4 },
+        message: `Skill "Dodge" has no curated category for rules set "CRP", so it cannot be recorded as a starting skill there. Curate one in ${CURATION_HINT}`,
+      },
+    ]);
   });
 
   it('names an unmapped rules set by its bare id rather than throwing', async () => {
@@ -484,11 +518,12 @@ describe('StartingSkillsImportService', () => {
     // Still recorded: only the curated flag disagrees, the skill itself is
     // genuinely a starting skill there.
     expect(synced).toBe(1);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toMatchObject({ item: { skill: 'Block', rulesSet: 9 } });
-    expect(errors[0].message).toContain('"Block"');
-    expect(errors[0].message).toContain('"BB2025"');
-    expect(errors[0].message).toContain('skills.json5');
+    expect(errors).toEqual([
+      {
+        item: { skill: 'Block', rulesSet: 9 },
+        message: `Skill "Block" is curated as not elite for rules set "BB2025", but the source data marks it as elite. Correct the curated value in ${CURATION_HINT} The starting skill itself is still recorded -- only the elite marker disagrees.`,
+      },
+    ]);
   });
 
   it('reports a source skill not marked elite that is curated as elite', async () => {
@@ -507,8 +542,12 @@ describe('StartingSkillsImportService', () => {
       errors,
     );
 
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('"Block"');
+    expect(errors).toEqual([
+      {
+        item: { skill: 'Block', rulesSet: 9 },
+        message: `Skill "Block" is curated as elite for rules set "BB2025", but the source data marks it as not elite. Correct the curated value in ${CURATION_HINT} The starting skill itself is still recorded -- only the elite marker disagrees.`,
+      },
+    ]);
   });
 
   it('reports an elite mismatch once per skill and rules set, not once per position', async () => {
@@ -660,6 +699,192 @@ describe('StartingSkillsImportService', () => {
           { externalSystemId: 7, externalId: '87' },
           { externalSystemId: 7, externalId: '188' },
         ],
+      },
+      errors,
+    );
+  });
+
+  it('bootstraps the Name external system', async () => {
+    skills.upsert.mockResolvedValue(upserted(5, 'Dodge'));
+    skillRulesSets.listSkillRulesSets.mockResolvedValue([]);
+
+    await syncRefs({
+      refs: { 3: { 4: [{ name: 'Dodge', isElite: false }] } },
+      errors: [],
+    });
+
+    expect(bootstrap.bootstrap).toHaveBeenCalledWith([NAME_EXTERNAL_SYSTEM]);
+  });
+
+  it('keeps an already-held attribute value when a later duplicate ref has none', async () => {
+    skills.upsert.mockResolvedValue(upserted(5, 'Loner'));
+    skillRulesSets.listSkillRulesSets.mockResolvedValue([
+      { rulesSetId: 4, category: 'general', isElite: false },
+    ]);
+    positionSkills.syncPositionRulesSetSkills.mockResolvedValue({
+      positionRulesSetSkillIds: [1],
+    });
+    const errors: ImportError[] = [];
+
+    const synced = await syncRefs({
+      refs: {
+        3: {
+          4: [
+            { name: 'Loner', attributeValue: '4+', isElite: false },
+            { name: 'Loner', isElite: false },
+          ],
+        },
+      },
+      errors,
+    });
+
+    expect(synced).toBe(1);
+    expect(errors).toEqual([]);
+    expect(positionSkills.syncPositionRulesSetSkills).toHaveBeenCalledWith(
+      {
+        entries: [
+          { positionId: 3, rulesSetId: 4, skillId: 5, attributeValue: '4+' },
+        ],
+        insertOnly: true,
+      },
+      errors,
+    );
+  });
+
+  it('keeps a conflicting skill dropped when a further ref for it follows', async () => {
+    skills.upsert.mockResolvedValue(upserted(5, 'Loner'));
+    skillRulesSets.listSkillRulesSets.mockResolvedValue([
+      { rulesSetId: 4, category: 'general', isElite: false },
+    ]);
+    const errors: ImportError[] = [];
+
+    const synced = await syncRefs({
+      refs: {
+        3: {
+          4: [
+            { name: 'Loner', attributeValue: '4+', isElite: false },
+            { name: 'Loner', attributeValue: '6+', isElite: false },
+            { name: 'Loner', attributeValue: '4+', isElite: false },
+          ],
+        },
+      },
+      errors,
+    });
+
+    expect(synced).toBe(0);
+    expect(positionSkills.syncPositionRulesSetSkills).not.toHaveBeenCalled();
+    expect(errors).toHaveLength(1);
+  });
+
+  it('reports a curation gap separately for each skill and for each rules set', async () => {
+    skills.upsert
+      .mockResolvedValueOnce(upserted(5, 'Dodge'))
+      .mockResolvedValueOnce(upserted(6, 'Block'));
+    skillRulesSets.listSkillRulesSets.mockResolvedValue([]);
+    const errors: ImportError[] = [];
+
+    await syncRefs({
+      refs: {
+        3: {
+          4: [
+            { name: 'Dodge', isElite: false },
+            { name: 'Block', isElite: false },
+          ],
+          9: [{ name: 'Dodge', isElite: false }],
+        },
+      },
+      errors,
+    });
+
+    expect(errors.map((error) => error.item)).toEqual([
+      { skill: 'Dodge', rulesSet: 4 },
+      { skill: 'Block', rulesSet: 4 },
+      { skill: 'Dodge', rulesSet: 9 },
+    ]);
+  });
+
+  it('reports an elite mismatch separately for each skill and for each rules set', async () => {
+    skills.upsert
+      .mockResolvedValueOnce(upserted(5, 'Block'))
+      .mockResolvedValueOnce(upserted(6, 'Dodge'));
+    skillRulesSets.listSkillRulesSets.mockResolvedValue([
+      { rulesSetId: 4, category: 'general', isElite: false },
+      { rulesSetId: 9, category: 'general', isElite: false },
+    ]);
+    positionSkills.syncPositionRulesSetSkills.mockResolvedValue({
+      positionRulesSetSkillIds: [1],
+    });
+    const errors: ImportError[] = [];
+
+    await syncRefs({
+      refs: {
+        3: {
+          4: [
+            { name: 'Block', isElite: true },
+            { name: 'Dodge', isElite: true },
+          ],
+          9: [{ name: 'Block', isElite: true }],
+        },
+      },
+      errors,
+    });
+
+    expect(errors.map((error) => error.item)).toEqual([
+      { skill: 'Block', rulesSet: 4 },
+      { skill: 'Dodge', rulesSet: 4 },
+      { skill: 'Block', rulesSet: 9 },
+    ]);
+  });
+
+  it('names an unmapped rules set by its bare id in an elite mismatch too', async () => {
+    skills.upsert.mockResolvedValue(upserted(5, 'Block'));
+    skillRulesSets.listSkillRulesSets.mockResolvedValue([
+      { rulesSetId: 9, category: 'general', isElite: false },
+    ]);
+    positionSkills.syncPositionRulesSetSkills.mockResolvedValue({
+      positionRulesSetSkillIds: [1],
+    });
+    const errors: ImportError[] = [];
+
+    await syncRefs({
+      refs: { 3: { 9: [{ name: 'Block', isElite: true }] } },
+      rulesSetNames: new Map(),
+      errors,
+    });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toContain('for rules set "id 9"');
+  });
+
+  it('remembers a ref-supplied skillId under its name for later refs of the same name', async () => {
+    skillRulesSets.listSkillRulesSets.mockResolvedValue([
+      { rulesSetId: 4, category: 'trait', isElite: false },
+    ]);
+    positionSkills.syncPositionRulesSetSkills.mockResolvedValue({
+      positionRulesSetSkillIds: [1],
+    });
+    const errors: ImportError[] = [];
+
+    const synced = await syncRefs({
+      refs: {
+        3: { 4: [{ name: 'TP skill 181', isElite: false, skillId: 42 }] },
+        7: { 4: [{ name: 'TP skill 181', isElite: false }] },
+      },
+      errors,
+    });
+
+    expect(synced).toBe(2);
+    expect(skills.upsert).not.toHaveBeenCalled();
+    expect(positionSkills.syncPositionRulesSetSkills).toHaveBeenCalledWith(
+      {
+        entries: [
+          expect.objectContaining({
+            positionId: 7,
+            rulesSetId: 4,
+            skillId: 42,
+          }),
+        ],
+        insertOnly: true,
       },
       errors,
     );
