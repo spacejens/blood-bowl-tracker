@@ -3,6 +3,7 @@ import {
   ExternalSystemBootstrapService,
   ImportResultService,
   ReferenceLookupService,
+  TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch, TpTournament } from '@blood-bowl-tracker/parse-tp';
@@ -163,6 +164,7 @@ async function makeService({
     tournamentParser,
     matchParser,
     lookup,
+    externalSystemBootstrap,
   };
 }
 
@@ -217,6 +219,97 @@ describe('TpCompetitionSourcesService', () => {
     expect(lookup.lookupMap).toHaveBeenCalledWith('era', [
       { externalSystemId: TP_SYSTEM_ID, externalId: ERA },
     ]);
+  });
+
+  it('bootstraps exactly the TP external system', async () => {
+    const { service, externalSystemBootstrap } = await makeService({
+      files: [],
+    });
+
+    await service.collect();
+
+    expect(externalSystemBootstrap.bootstrap).toHaveBeenCalledWith([
+      TP_EXTERNAL_SYSTEM,
+    ]);
+  });
+
+  it('keeps two directories with different tournaments as separate competitions', async () => {
+    const otherTournament: TpTournament = { ...TOURNAMENT, id: 99 };
+    const { service } = await makeService({
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch(1)),
+        tournamentFile('chaos-cup', otherTournament),
+        matchFile('chaos-cup', tpMatch(2)),
+      ],
+    });
+
+    const collected = await service.collect();
+
+    expect([...collected.competitionsByTpId.keys()]).toEqual([18442, 99]);
+    expect(collected.matchesByCompetitionTpId).toEqual(
+      new Map([
+        [18442, [tpMatch(1)]],
+        [99, [tpMatch(2)]],
+      ]),
+    );
+  });
+
+  it('takes the tournament from the base file, not from a variant file after it', async () => {
+    const { service } = await makeService({
+      files: [
+        tournamentFile('sasong-30'),
+        tournamentFile(
+          'sasong-30',
+          { ...TOURNAMENT, id: 99 },
+          'tournament_sasong-30_news.json',
+        ),
+        matchFile('sasong-30', tpMatch(1)),
+      ],
+    });
+
+    const collected = await service.collect();
+
+    expect([...collected.competitionsByTpId.keys()]).toEqual([18442]);
+  });
+
+  it('treats a match file as a match even when its filename looks like a base tournament file', async () => {
+    const { service } = await makeService({
+      files: [
+        tournamentFile('sasong-30'),
+        {
+          ...matchFile('sasong-30', tpMatch(1)),
+          filename: 'tournament_sasong-30.json',
+        },
+      ],
+    });
+
+    const collected = await service.collect();
+
+    expect(collected.competitionsByTpId.get(18442)?.tournament).toEqual(
+      TOURNAMENT,
+    );
+    expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([tpMatch(1)]);
+  });
+
+  it('does not parse a file that is neither a base tournament nor a match as a match', async () => {
+    const { service, matchParser } = await makeService({
+      files: [
+        tournamentFile('sasong-30'),
+        {
+          era: ERA,
+          competition: 'sasong-30',
+          type: 'awards',
+          filename: 'awards_sasong-30_awards.json',
+          content: {},
+        },
+        matchFile('sasong-30', tpMatch(1)),
+      ],
+    });
+
+    await service.collect();
+
+    expect(matchParser.parse).toHaveBeenCalledTimes(1);
   });
 
   it('ignores a non-base tournament variant file', async () => {
