@@ -46,6 +46,10 @@ describe('BblPageService', () => {
     expect(service.parseFilename('default.aspx?p=tm')).toBeNull();
   });
 
+  it('returns null for a filename with a different prefix of the same length even when a p= param follows', () => {
+    expect(service.parseFilename('wrongprefix_p=tm&t=knu')).toBeNull();
+  });
+
   it('skips query segments that have no = sign', () => {
     expect(service.parseFilename('default.asp?p=tm&broken&t=knu')).toEqual({
       type: 'tm',

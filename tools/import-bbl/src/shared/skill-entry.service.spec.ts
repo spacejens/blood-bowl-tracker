@@ -29,6 +29,18 @@ describe('SkillEntryService', () => {
     ]);
   });
 
+  it('treats an entry with text after the closing paren as a bare name', () => {
+    expect(service.resolveSkillRefs('Loner (4+) extra')).toEqual([
+      { name: 'Loner (4+) extra' },
+    ]);
+  });
+
+  it('does not split a parenthetical that follows a line break', () => {
+    expect(service.resolveSkillRefs('Loner\nBlock (x)')).toEqual([
+      { name: 'Loner\nBlock (x)' },
+    ]);
+  });
+
   it('repairs a known garbled entry with a missing open paren', () => {
     expect(service.resolveSkillRefs('Secret Weapon 6+)')).toEqual([
       { name: 'Secret Weapon', attributeValue: '6+' },
