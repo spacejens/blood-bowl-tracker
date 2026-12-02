@@ -146,14 +146,15 @@ describe('historyTrackedTable', () => {
   }
 
   it('makes created_at and updated_at timezone-aware timestamps', () => {
-    const { table } = historyTrackedTable({
+    const { table, historyTable } = historyTrackedTable({
       schema: testSchema,
       name: 'widgets',
       columns: { id: integer('id').primaryKey() },
     });
-    const byName = columnsByName(table);
-    expect(byName.created_at.getSQLType()).toBe('timestamp with time zone');
-    expect(byName.updated_at.getSQLType()).toBe('timestamp with time zone');
+    for (const columns of [columnsByName(table), columnsByName(historyTable)]) {
+      expect(columns.created_at.getSQLType()).toBe('timestamp with time zone');
+      expect(columns.updated_at.getSQLType()).toBe('timestamp with time zone');
+    }
   });
 
   it('defaults history_period to an open-ended range starting now', () => {
