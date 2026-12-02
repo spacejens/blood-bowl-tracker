@@ -48,6 +48,16 @@ describe('ImportRunnerService', () => {
       );
     });
 
+    it('preserves the original failure as the error cause', async () => {
+      const original = new Error('internal error');
+
+      const thrown = await service
+        .upsertExternalSystem(() => Promise.reject(original), 'BBL')
+        .catch((err: unknown) => err);
+
+      expect((thrown as Error).cause).toBe(original);
+    });
+
     it('throws a descriptive error when the upsert call rejects with a non-Error value', async () => {
       await expect(
         // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- verifying non-Error rejection handling
