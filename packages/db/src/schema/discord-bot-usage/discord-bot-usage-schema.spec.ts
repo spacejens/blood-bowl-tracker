@@ -123,6 +123,12 @@ describe('discord_bot_usage schema', () => {
       }
     });
 
+    it('stores interaction_events.occurred_at as a timezone-aware timestamp', () => {
+      const config = getTableConfig(interactionEvents);
+      const occurredAt = config.columns.find((c) => c.name === 'occurred_at');
+      expect(occurredAt!.getSQLType()).toBe('timestamp with time zone');
+    });
+
     it('cascades interaction_event_parameters when its event is deleted', () => {
       const config = getTableConfig(interactionEventParameters);
       const fk = config.foreignKeys.find((foreignKey) =>
