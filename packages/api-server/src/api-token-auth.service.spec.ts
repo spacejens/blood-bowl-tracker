@@ -38,8 +38,21 @@ describe('ApiTokenAuthService', () => {
   }
 
   describe('with every token configured', () => {
+    let warnSpy: MockInstance;
+
     beforeEach(async () => {
+      warnSpy = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
       service = await compile(tokens);
+    });
+
+    afterEach(() => {
+      warnSpy.mockRestore();
+    });
+
+    it('does not warn about missing tokens', () => {
+      expect(warnSpy).not.toHaveBeenCalled();
     });
 
     it.each([

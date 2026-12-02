@@ -34,6 +34,14 @@ describe('TpBracketMatchSchema', () => {
     ).toEqual(bracketMatch);
   });
 
+  it('accepts each winner value, including a draw', () => {
+    for (const winner of ['home', 'away', 'draw']) {
+      expect(
+        TpBracketMatchSchema.parse({ ...bracketMatch, winner }).winner,
+      ).toBe(winner);
+    }
+  });
+
   it('rejects an unknown winner', () => {
     expect(
       TpBracketMatchSchema.safeParse({ ...bracketMatch, winner: 'Local' })
@@ -86,6 +94,20 @@ describe('TpMatchImportResultSchema', () => {
 
   it('accepts one ImportResult per stage plus the hired star players', () => {
     expect(TpMatchImportResultSchema.safeParse(full).success).toBe(true);
+  });
+
+  it('keeps each hired star player with its id and created flag', () => {
+    expect(TpMatchImportResultSchema.parse(full).hiredStarPlayers).toEqual([
+      { playerId: 900, created: true },
+    ]);
+    for (const hired of [{ created: true }, { playerId: 900 }]) {
+      expect(
+        TpMatchImportResultSchema.safeParse({
+          ...full,
+          hiredStarPlayers: [hired],
+        }).success,
+      ).toBe(false);
+    }
   });
 
   it('requires the star player hires stage and the hired star players', () => {

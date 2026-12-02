@@ -102,7 +102,71 @@ describe('FillIncompletePlayerSchema', () => {
   });
 });
 
+describe('FillIncompletePlayerSchema starting skills and advancements', () => {
+  it('requires skillId and attributeValue on a starting skill and keeps the variant', () => {
+    const withVariant = {
+      ...fill,
+      startingSkills: [{ skillId: 70, attributeValue: '4+' }],
+    };
+    expect(
+      FillIncompletePlayerSchema.parse(withVariant).startingSkills,
+    ).toEqual([{ skillId: 70, attributeValue: '4+' }]);
+    expect(
+      FillIncompletePlayerSchema.safeParse({
+        ...fill,
+        startingSkills: [{ attributeValue: null }],
+      }).success,
+    ).toBe(false);
+    expect(
+      FillIncompletePlayerSchema.safeParse({
+        ...fill,
+        startingSkills: [{ skillId: 70 }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects an empty variant on a starting skill', () => {
+    expect(
+      FillIncompletePlayerSchema.safeParse({
+        ...fill,
+        startingSkills: [{ skillId: 70, attributeValue: '' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('keeps a multi-character variant on a gained skill and rejects an empty one', () => {
+    const advancement = (attributeValue: string | null) => ({
+      kind: 'skill',
+      skillId: 71,
+      attributeValue,
+      source: 'chosen',
+      isFreeExtra: false,
+    });
+    expect(
+      FillIncompletePlayerSchema.parse({
+        ...fill,
+        advancements: [advancement('4+')],
+      }).advancements,
+    ).toEqual([advancement('4+')]);
+    expect(
+      FillIncompletePlayerSchema.safeParse({
+        ...fill,
+        advancements: [advancement('')],
+      }).success,
+    ).toBe(false);
+  });
+});
+
 describe('FillIncompletePlayerResultSchema', () => {
+  it('accepts a filled outcome', () => {
+    expect(
+      FillIncompletePlayerResultSchema.parse({
+        playerId: 9,
+        outcome: 'filled',
+      }).outcome,
+    ).toBe('filled');
+  });
+
   it('reports whether the player was filled or left unchanged', () => {
     expect(
       FillIncompletePlayerResultSchema.safeParse({

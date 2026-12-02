@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ImportTpOfficialTeamsSchema,
   TpOfficialCharacteristicsSchema,
+  TpOfficialPositionCharacteristicsSchema,
   TpOfficialPositionSchema,
   TpOfficialRaceSchema,
   TpOfficialSkillRefSchema,
   TpOfficialTeamsImportResultSchema,
+  TpOfficialTeamsStageSchema,
   TpOfficialTeamsStageTimingSchema,
 } from './tp-official-teams';
 
@@ -145,6 +147,23 @@ describe('TpOfficialTeamsImportResultSchema', () => {
   });
 });
 
+describe('TpOfficialTeamsStageSchema', () => {
+  it('accepts exactly the stages the import runs', () => {
+    const stages = [
+      'context',
+      'races',
+      'positions',
+      'characteristics',
+      'keywordCatalog',
+      'keywords',
+      'skillRefs',
+      'startingSkills',
+      'skillCategories',
+    ];
+    expect(TpOfficialTeamsStageSchema.options).toEqual(stages);
+  });
+});
+
 describe('TpOfficialTeamsStageTimingSchema', () => {
   it('rejects an unknown stage', () => {
     expect(
@@ -244,6 +263,35 @@ describe('TpOfficialSkillRefSchema', () => {
     expect(TpOfficialSkillRefSchema.safeParse({ name: '' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('TpOfficialCharacteristicsSchema passing', () => {
+  it('requires a numeric passing, never null', () => {
+    expect(
+      TpOfficialCharacteristicsSchema.safeParse({
+        ...characteristics,
+        passing: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      TpOfficialCharacteristicsSchema.parse({ ...characteristics, passing: 0 })
+        .passing,
+    ).toBe(0);
+  });
+});
+
+describe('TpOfficialPositionCharacteristicsSchema', () => {
+  it('keeps the position and rules set ids and the characteristics', () => {
+    const row = { positionId: 9, rulesSetId: 20, ...characteristics };
+    expect(TpOfficialPositionCharacteristicsSchema.parse(row)).toEqual(row);
+    for (const key of ['positionId', 'rulesSetId', 'passing']) {
+      const partial: Record<string, unknown> = { ...row };
+      delete partial[key];
+      expect(
+        TpOfficialPositionCharacteristicsSchema.safeParse(partial).success,
+      ).toBe(false);
+    }
   });
 });
 

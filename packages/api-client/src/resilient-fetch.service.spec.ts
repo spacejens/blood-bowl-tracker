@@ -123,6 +123,24 @@ describe('ResilientFetchService', () => {
     await expect(promise).rejects.toBeInstanceOf(Error);
   });
 
+  it('cancels the pending backoff timer when the caller aborts during it', async () => {
+    const controller = new AbortController();
+    fetchMock.mockResolvedValueOnce(makeResponse(503));
+
+    const promise = service.fetch(makeRequest(controller.signal), {});
+    promise.catch(() => undefined);
+
+    await vi.advanceTimersByTimeAsync(500);
+    // A count delta, not absolute counts, so other pending timers don't matter.
+    const timersBeforeAbort = vi.getTimerCount();
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.getTimerCount()).toBe(timersBeforeAbort - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expect(promise).rejects.toBe(controller.signal.reason);
+  });
+
   it('rejects immediately without waiting once the caller has already aborted', async () => {
     const controller = new AbortController();
     controller.abort();

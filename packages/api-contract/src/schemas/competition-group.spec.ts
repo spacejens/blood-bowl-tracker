@@ -100,6 +100,19 @@ describe('UpsertCompetitionGroupSchema', () => {
     ).toBe(false);
   });
 
+  it('compiles the name pattern in unicode mode', () => {
+    // An identity escape of a non-syntax character is valid without the u
+    // flag but invalid with it.
+    expect(
+      UpsertCompetitionGroupSchema.safeParse({
+        name: 'Chaos Cup',
+        leagueId: 1,
+        namePattern: '^Chaos\\_Cup$',
+        externalIds,
+      }).success,
+    ).toBe(false);
+  });
+
   it('rejects a name pattern that is not a valid regular expression', () => {
     expect(
       UpsertCompetitionGroupSchema.safeParse({

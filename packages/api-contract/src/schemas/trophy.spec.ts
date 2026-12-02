@@ -1,10 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ResolveTrophyByNameSchema,
   TrophyAwardRuleEventTypeSchema,
   TrophySchema,
   UpsertTrophySchema,
 } from './trophy';
+
+describe('ResolveTrophyByNameSchema', () => {
+  it('trims the name and keeps a single-character name', () => {
+    expect(ResolveTrophyByNameSchema.parse({ name: '  Chaos Cup ' })).toEqual({
+      name: 'Chaos Cup',
+    });
+    expect(ResolveTrophyByNameSchema.parse({ name: 'X' })).toEqual({
+      name: 'X',
+    });
+  });
+
+  it('rejects an empty or whitespace-only name, or none at all', () => {
+    expect(ResolveTrophyByNameSchema.safeParse({ name: '' }).success).toBe(
+      false,
+    );
+    expect(ResolveTrophyByNameSchema.safeParse({ name: '   ' }).success).toBe(
+      false,
+    );
+    expect(ResolveTrophyByNameSchema.safeParse({}).success).toBe(false);
+  });
+});
 
 describe('trophy schemas', () => {
   it('accepts a full trophy with a description', () => {

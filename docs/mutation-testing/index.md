@@ -71,6 +71,19 @@ Other Stryker CLI options work the same way, for example `--concurrency 2`
 to use fewer worker processes. `pnpm exec stryker run --help` at the repo
 root lists every option.
 
+Files built from heavily generic types, such as the oRPC router and procedure
+builders in `packages/api-server` and `packages/api-contract`, can show every
+mutant as `CompileError`: any change alters the inferred types, so the
+TypeScript checker drops all of them and the score reads n/a. For those
+files, re-run with `--checkers ""` to run the mutants without the compile
+check. Vitest does not type-check, so the tests still decide whether each
+mutant is killed. Incremental mode would otherwise reuse the earlier
+`CompileError` results, and a later default run would reuse the checker-free
+ones. `--force` reruns only the mutants in the scope you narrowed to, so
+either force a rerun of every scope you rely on after switching checker
+settings, or keep the checker-free results apart with
+`--incrementalFile reports/mutation/stryker-incremental-no-checker.json`.
+
 ## Reading the report
 
 When the run finishes, Stryker prints a table per file with the mutation

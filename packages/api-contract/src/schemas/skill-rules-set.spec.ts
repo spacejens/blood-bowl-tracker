@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ListSkillRulesSetsSchema,
   SkillCategorySchema,
+  SkillRulesSetCategorySchema,
   SkillRulesSetEntrySchema,
   SyncSkillRulesSetsResultSchema,
   SyncSkillRulesSetsSchema,
@@ -59,5 +60,12 @@ describe('skill rules set schemas', () => {
 
   it('requires a skill id to list', () => {
     expect(ListSkillRulesSetsSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('SkillRulesSetCategorySchema', () => {
+  it('keeps rulesSetId, category and isElite', () => {
+    const row = { rulesSetId: 2, category: 'general', isElite: true };
+    expect(SkillRulesSetCategorySchema.parse(row)).toEqual(row);
   });
 });
