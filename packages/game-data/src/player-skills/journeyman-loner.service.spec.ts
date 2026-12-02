@@ -564,4 +564,67 @@ describe('JourneymanLonerService', () => {
       expect(slots.closeUnconfirmed).not.toHaveBeenCalled();
     });
   });
+
+  describe('ensureStartingLoner with removed and unconfirmed rows', () => {
+    async function ensure(rows: unknown[]) {
+      const db = mockDb([{ id: 7 }], STORED_JOURNEYMAN, rows);
+      const service = await makeService(db);
+      await service.ensureStartingLoner(1);
+      return db;
+    }
+
+    it('inserts rather than converting a removed gained Loner', async () => {
+      const db = await ensure([
+        loner({ id: 11, source: 'chosen', removed: true }),
+      ]);
+
+      expect(db.db.insert).toHaveBeenCalledTimes(1);
+      expect(db.db.update).not.toHaveBeenCalled();
+    });
+
+    it('revives the removed starting Loner, not a removed gained one listed before it', async () => {
+      const db = await ensure([
+        loner({ id: 11, source: 'chosen', removed: true }),
+        loner({ id: 10, removed: true }),
+      ]);
+
+      expect(db.db.update).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
+        10,
+      ]);
+      expect(db.chains[4].set).toHaveBeenCalledWith({ removed: false });
+    });
+
+    it('does not revive an active gained Loner as the removed starting one', async () => {
+      const db = await ensure([
+        loner({ id: 11, source: 'chosen', advancementOrder: 1 }),
+      ]);
+
+      expect(db.chains[4].set).toHaveBeenCalledWith(
+        expect.objectContaining({ source: 'starting' }),
+      );
+    });
+
+    it("closes an unconfirmed paid Loner's slot in the proxy numbering only", async () => {
+      const db = await ensure([
+        loner({
+          id: 11,
+          source: 'advancement',
+          advancementOrder: 2,
+          orderConfirmed: false,
+          isFreeExtra: false,
+        }),
+      ]);
+
+      expect(db.db.update).toHaveBeenCalledTimes(1);
+      expect(slots.close).toHaveBeenCalledWith(expect.anything(), {
+        playerId: 1,
+        slots: [],
+      });
+      expect(slots.closeUnconfirmed).toHaveBeenCalledWith(expect.anything(), {
+        playerId: 1,
+        slots: [2],
+      });
+    });
+  });
 });

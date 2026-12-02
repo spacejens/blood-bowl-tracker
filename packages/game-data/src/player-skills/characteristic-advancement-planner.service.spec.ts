@@ -280,4 +280,66 @@ describe('CharacteristicAdvancementPlannerService', () => {
     ]);
     expect(plan.inserts.map((row) => row.characteristic)).toEqual(['AG']);
   });
+
+  it('pairs equally ranked stored rows with the entries by id', () => {
+    const plan = planner.plan({
+      stored: [stored({ id: 5 }), stored({ id: 3 }), stored({ id: 7 })],
+      incoming: [incoming({ index: 0 })],
+      highestOrder: 0,
+    });
+
+    expect(plan.existingIdsByIndex.get(0)).toBe(3);
+  });
+
+  it('pairs equally ranked entries with the stored rows by batch index', () => {
+    const plan = planner.plan({
+      stored: [stored({ id: 1 }), stored({ id: 2 }), stored({ id: 3 })],
+      incoming: [
+        incoming({ index: 2 }),
+        incoming({ index: 0 }),
+        incoming({ index: 1 }),
+      ],
+      highestOrder: 0,
+    });
+
+    expect([...plan.existingIdsByIndex.entries()].sort()).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 3],
+    ]);
+  });
+
+  it('pairs confirmed rows and entries in order of their numbers', () => {
+    const confirmed = (id: number, advancementOrder: number) =>
+      stored({ id, advancementOrder, orderConfirmed: true });
+    const plan = planner.plan({
+      stored: [confirmed(1, 3), confirmed(2, 1), confirmed(3, 2)],
+      incoming: [
+        incoming({ index: 0, advancementOrder: 2, orderConfirmed: true }),
+        incoming({ index: 1, advancementOrder: 1, orderConfirmed: true }),
+      ],
+      highestOrder: 3,
+    });
+
+    expect(plan.existingIdsByIndex.get(1)).toBe(2);
+    expect(plan.existingIdsByIndex.get(0)).toBe(3);
+    expect(plan.updates.map((update) => update.id)).toEqual([1]);
+  });
+
+  it('revives the lowest-id removed row, never an active one', () => {
+    const plan = planner.plan({
+      stored: [
+        stored({ id: 2 }),
+        stored({ id: 9, removed: true }),
+        stored({ id: 4, removed: true }),
+        stored({ id: 6, removed: true }),
+      ],
+      incoming: [incoming({ index: 0 }), incoming({ index: 1 })],
+      highestOrder: 0,
+    });
+
+    expect(plan.existingIdsByIndex.get(0)).toBe(2);
+    expect(plan.existingIdsByIndex.get(1)).toBe(4);
+    expect(plan.inserts).toEqual([]);
+  });
 });
