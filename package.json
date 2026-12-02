@@ -16,6 +16,7 @@
     "test": "pnpm -r run test",
     "verify": "pnpm build && pnpm lint && pnpm typecheck && pnpm format && pnpm test",
     "db:diagram": "tools/db-diagram/db-diagram.sh",
+    "mutate": "sh -c 'if [ -z \"$1\" ] || [ ! -d \"$1\" ]; then echo \"Usage: pnpm mutate <package-dir> [stryker args], e.g. pnpm mutate packages/game-rules\" >&2; exit 1; fi; root=\"$PWD\"; cd \"$1\" && shift && exec stryker run \"$root/stryker.config.mjs\" \"$@\"' mutate",
     "hygiene:audit": "pnpm audit",
     "hygiene:audit:fix": "pnpm audit --fix=update",
     "hygiene:deadcode": "knip",
@@ -27,6 +28,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.7",
@@ -37,6 +41,8 @@
     "markdownlint-cli2": "^0.24.2",
     "prettier": "^3.10.1",
     "syncpack": "15.3.5",
-    "typescript-eslint": "^8.73.0"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.0.0"
   }
 }

@@ -115,6 +115,10 @@ Unit tests run under Vitest as `*.spec.ts` files alongside the code they cover,
 with a 90% coverage threshold (lines, functions, branches, statements) enforced
 per workspace.
 
+Mutation testing with Stryker is available on demand, one package at a time,
+through `pnpm mutate <package-dir>`; it is not part of `pnpm verify` or CI.
+See [mutation testing](mutation-testing/index.md).
+
 Reusable test-only helpers — data builders and shared mock/assertion utilities —
 live in `*.test-helpers.ts` modules co-located with the specs that use them.
 These files:
