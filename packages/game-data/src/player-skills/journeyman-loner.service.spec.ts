@@ -600,6 +600,9 @@ describe('JourneymanLonerService', () => {
         loner({ id: 11, source: 'chosen', advancementOrder: 1 }),
       ]);
 
+      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
+        11,
+      ]);
       expect(db.chains[4].set).toHaveBeenCalledWith(
         expect.objectContaining({ source: 'starting' }),
       );
