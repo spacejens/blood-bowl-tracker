@@ -48,6 +48,21 @@ describe('ListDescriptionService.build', () => {
     );
   });
 
+  it('keeps text of exactly the Discord embed cap untouched', () => {
+    const exact = 'x'.repeat(MAX_DESCRIPTION_LENGTH);
+
+    expect(service.build([exact], null)).toBe(exact);
+  });
+
+  it('keeps lines that exactly fill the budget left by the overflow note', () => {
+    const overflowNote = '…and 3 more without a link.';
+    const exact = 'x'.repeat(MAX_DESCRIPTION_LENGTH - overflowNote.length - 1);
+
+    expect(service.build([exact], overflowNote)).toBe(
+      `${exact}\n${overflowNote}`,
+    );
+  });
+
   it('truncates to the Discord embed cap with an ellipsis when there is no overflow note', () => {
     const description = service.build(longLines(), null);
 
