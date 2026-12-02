@@ -89,6 +89,67 @@ its change and status. The statuses that matter most:
 - **Timeout**: the mutant made the tests hang, usually an infinite loop;
   counted as detected.
 
+## When to run it
+
+Mutation testing is worth a run after writing or changing the tests for
+non-trivial logic: branching, boundary checks, calculations, parsing and
+classification. That is where a suite can clear the 90% coverage threshold
+and still miss a flipped condition or an off-by-one.
+
+Narrow the run to the files you touched with `--mutate` (see
+[Narrowing the run](#narrowing-the-run)) rather than mutating the whole
+package. A narrowed run finishes much sooner, and its survivors are about the
+code you are working on.
+
+Skip it where a surviving mutant rarely means a missing test: thin wiring
+that only forwards to collaborators, DI modules, generated code, and
+declarative data such as configuration or definition tables.
+
+It is a local aid, never a gate. It is not part of `pnpm verify` or CI, there
+is no score target, and a lower score is not a failure in itself. What
+matters is whether each survivor points at a real gap.
+
+## Triaging survivors
+
+Look at each surviving mutant, in the clear-text list or the HTML report, and
+decide which of two kinds it is.
+
+### Real gap
+
+The mutant changes behaviour a caller can observe, and no test notices.
+Typical examples:
+
+- a flipped comparison, or an off-by-one at a boundary
+- a removed statement or early return whose effect the caller can see
+- a swapped operator or a changed return value
+- a branch whose result no assertion checks
+
+Fix it by strengthening an existing test, or adding a case, that asserts the
+observable result. Then re-run the same narrowed command: incremental mode
+retests only the affected mutants, so the re-run quickly confirms the mutant
+is now killed.
+
+### Equivalent or not worth chasing
+
+The mutant cannot change observable behaviour, for example:
+
+- a redundant guard that an earlier check already covers
+- an ordering that does not affect the result
+- a change only to log or error message text
+- a difference in performance only
+
+A mutant that could only be killed by a test pinning implementation detail
+rather than behaviour belongs here too. Accept these consciously and move on;
+nothing needs to be recorded in the code.
+
+### Keep to the testing conventions
+
+New and strengthened tests still follow the testing conventions in
+`CLAUDE.md`: the service under test is built through
+`Test.createTestingModule`, and mocks return canned values instead of
+reimplementing a collaborator. Do not weaken those conventions to kill a
+mutant. A survivor that could only be killed that way is not worth chasing.
+
 ## Incremental mode
 
 Incremental mode is on. Each run saves its results to

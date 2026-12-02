@@ -117,7 +117,8 @@ per workspace.
 
 Mutation testing with Stryker is available on demand, one package at a time,
 through `pnpm mutate <package-dir>`; it is not part of `pnpm verify` or CI.
-See [mutation testing](mutation-testing/index.md).
+See [mutation testing](mutation-testing/index.md) for how to run it, when it
+is worth running, and how to triage surviving mutants.
 
 Reusable test-only helpers — data builders and shared mock/assertion utilities —
 live in `*.test-helpers.ts` modules co-located with the specs that use them.
