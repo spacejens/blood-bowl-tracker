@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { UpsertTeamSchema } from './team';
+import { TeamSchema, UpsertTeamSchema } from './team';
 
 describe('team schemas', () => {
   it('keeps an explicit rename intent rather than stripping it', () => {
@@ -17,5 +17,27 @@ describe('team schemas', () => {
     expect(
       UpsertTeamSchema.safeParse({ name: 'X', externalIds: [] }).success,
     ).toBe(false);
+  });
+});
+
+describe('TeamSchema', () => {
+  it('keeps every field and coerces createdAt', () => {
+    expect(
+      TeamSchema.parse({
+        id: 1,
+        name: 'Gyttjevrålarna FC',
+        raceId: 2,
+        coachId: 3,
+        eras: [{ id: 4, eraId: 5 }],
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+    ).toEqual({
+      id: 1,
+      name: 'Gyttjevrålarna FC',
+      raceId: 2,
+      coachId: 3,
+      eras: [{ id: 4, eraId: 5 }],
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
   });
 });

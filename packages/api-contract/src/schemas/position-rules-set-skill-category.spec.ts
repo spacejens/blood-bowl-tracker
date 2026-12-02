@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   PositionSkillCategoriesSchema,
+  SyncPositionRulesSetSkillCategoriesResultSchema,
   SyncPositionRulesSetSkillCategoriesSchema,
 } from './position-rules-set-skill-category';
 
@@ -51,5 +52,26 @@ describe('SyncPositionRulesSetSkillCategoriesSchema', () => {
         entries: [{ positionId: 1, rulesSetId: 2, primary: [] }],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('position skill category entry and result schemas', () => {
+  it('keeps positionId and rulesSetId on a sync entry', () => {
+    const entry = {
+      positionId: 1,
+      rulesSetId: 2,
+      primary: ['general'],
+      secondary: ['strength'],
+    };
+    expect(
+      SyncPositionRulesSetSkillCategoriesSchema.parse({ entries: [entry] }),
+    ).toEqual({ entries: [entry] });
+  });
+
+  it('SyncPositionRulesSetSkillCategoriesResultSchema keeps the ids', () => {
+    const result = { positionRulesSetSkillCategoryIds: [4, 5] };
+    expect(
+      SyncPositionRulesSetSkillCategoriesResultSchema.parse(result),
+    ).toEqual(result);
   });
 });
