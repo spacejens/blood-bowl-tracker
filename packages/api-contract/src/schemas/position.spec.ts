@@ -14,4 +14,10 @@ describe('position schemas', () => {
       }).renameExisting,
     ).toBe(true);
   });
+
+  it('UpsertPositionSchema rejects an empty externalIds array', () => {
+    expect(
+      UpsertPositionSchema.safeParse({ name: 'X', externalIds: [] }).success,
+    ).toBe(false);
+  });
 });

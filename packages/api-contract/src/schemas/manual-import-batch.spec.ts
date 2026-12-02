@@ -24,15 +24,19 @@ describe('RecordManualImportBatchSchema', () => {
     ).toBe(false);
   });
 
-  it.each(['A'.repeat(64), 'a'.repeat(63), 'g'.repeat(64)])(
-    'rejects the digest %s',
-    (bad) => {
-      expect(
-        RecordManualImportBatchSchema.safeParse({ name: 'x', contentHash: bad })
-          .success,
-      ).toBe(false);
-    },
-  );
+  it.each([
+    'A'.repeat(64),
+    'a'.repeat(63),
+    'g'.repeat(64),
+    `a${'a'.repeat(64)}`,
+    `${'a'.repeat(64)}a`,
+    `\n${'a'.repeat(64)}`,
+  ])('rejects the digest %s', (bad) => {
+    expect(
+      RecordManualImportBatchSchema.safeParse({ name: 'x', contentHash: bad })
+        .success,
+    ).toBe(false);
+  });
 });
 
 describe('ManualImportBatchSchema', () => {

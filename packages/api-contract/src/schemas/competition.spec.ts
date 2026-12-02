@@ -195,4 +195,22 @@ describe('COMPETITION_TYPES', () => {
       }).renameExisting,
     ).toBe(true);
   });
+
+  it.each([
+    'x2024-01-15',
+    '2024-01-15x',
+    '2024-01-15\n',
+    '2024-01-1a',
+    'a024-01-15',
+  ])(
+    'UpsertCompetitionSchema rejects the malformed startDate %j',
+    (startDate) => {
+      expect(
+        UpsertCompetitionSchema.safeParse({
+          startDate,
+          externalIds: [{ externalSystemId: 1, externalId: '73' }],
+        }).success,
+      ).toBe(false);
+    },
+  );
 });

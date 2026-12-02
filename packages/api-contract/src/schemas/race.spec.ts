@@ -38,4 +38,10 @@ describe('race schemas', () => {
       }).renameExisting,
     ).toBe(true);
   });
+
+  it('UpsertRaceSchema rejects an empty externalIds array', () => {
+    expect(
+      UpsertRaceSchema.safeParse({ name: 'Orc', externalIds: [] }).success,
+    ).toBe(false);
+  });
 });

@@ -142,4 +142,10 @@ describe('ResolveMatchOutcomesSchema', () => {
       }),
     ).toThrow();
   });
+
+  it('UpsertMatchSchema rejects an empty externalIds array', () => {
+    expect(
+      UpsertMatchSchema.safeParse({ name: 'X', externalIds: [] }).success,
+    ).toBe(false);
+  });
 });

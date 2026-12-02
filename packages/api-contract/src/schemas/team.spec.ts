@@ -12,4 +12,10 @@ describe('team schemas', () => {
       }).renameExisting,
     ).toBe(true);
   });
+
+  it('UpsertTeamSchema rejects an empty externalIds array', () => {
+    expect(
+      UpsertTeamSchema.safeParse({ name: 'X', externalIds: [] }).success,
+    ).toBe(false);
+  });
 });
