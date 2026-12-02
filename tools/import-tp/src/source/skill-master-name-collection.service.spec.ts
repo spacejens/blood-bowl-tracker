@@ -107,8 +107,14 @@ describe('SkillMasterNameCollectionService', () => {
     const names = await service.collect(errors);
 
     expect(names).toEqual(new Map([[87, { name: 'Dodge', isElite: false }]]));
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('rosters_1.json');
+    expect(errors).toEqual([
+      {
+        item: { era: 'third', competition: 'cup', filename: 'rosters_1.json' },
+        message:
+          'Could not read skill names from "rosters_1.json" in ' +
+          '"third/cup": boom',
+      },
+    ]);
   });
 
   it('records a scan failure and returns what it collected', async () => {
@@ -127,8 +133,12 @@ describe('SkillMasterNameCollectionService', () => {
     const names = await service.collect(errors);
 
     expect(names).toEqual(new Map([[87, { name: 'Dodge', isElite: false }]]));
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('scan blew up');
+    expect(errors).toEqual([
+      {
+        item: { scan: 'skill names' },
+        message: 'Could not complete the skill name scan: scan blew up',
+      },
+    ]);
   });
 
   it('reports a non-Error per-file failure by its string form', async () => {
