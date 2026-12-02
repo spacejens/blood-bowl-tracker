@@ -142,6 +142,13 @@ describe('TpSppAdjustmentsImportService', () => {
     await service.importSppAdjustments({ playerIds: ids });
 
     expect(adjustments.syncReportedSppAdjustments).toHaveBeenCalledTimes(2);
+    const sentIds = adjustments.syncReportedSppAdjustments.mock.calls.map(
+      ([payload]) => payload.players.map((player) => player.playerId),
+    );
+    expect(sentIds).toEqual([
+      ids.slice(0, DEFAULT_BATCH_CHUNK_SIZE),
+      ids.slice(DEFAULT_BATCH_CHUNK_SIZE),
+    ]);
     expect(resultArgs(importResults).imported).toBe(
       DEFAULT_BATCH_CHUNK_SIZE + 2,
     );

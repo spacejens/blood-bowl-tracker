@@ -48,7 +48,7 @@ describe('TpMatchEmbeddedPlayerFreshnessService', () => {
 
   it('keeps no unspent entry when none carries a figure', () => {
     const only = entry();
-    expect(fold(only)).toEqual({ latest: only });
+    expect(fold(only)).toStrictEqual({ latest: only });
   });
 
   it('takes the entry with the higher career total, in either order', () => {
