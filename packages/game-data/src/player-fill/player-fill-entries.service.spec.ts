@@ -155,7 +155,7 @@ describe('PlayerFillEntriesService', () => {
     it('expects the lowest-id Loner without a variant when he holds none', () => {
       expect(
         service.journeymanLonerRows(
-          [stored({ skillId: 80, source: 'chosen' })],
+          [stored({ skillId: 81, attributeValue: '4+', source: 'chosen' })],
           [80, 81],
         ),
       ).toEqual([

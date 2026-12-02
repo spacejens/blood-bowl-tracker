@@ -154,4 +154,65 @@ describe('MatchOutcomesService', () => {
     expect(result.resolvedMatchIds).toEqual([1]);
     expect(chains).toHaveLength(3);
   });
+
+  it('hands the resolver each match only its own teams', async () => {
+    await build(
+      [
+        { id: 1, category: 'normal', winningMatchTeamId: null },
+        { id: 2, category: 'normal', winningMatchTeamId: null },
+      ],
+      [
+        { id: 11, matchId: 1, teamEraId: 101, score: 0 },
+        { id: 21, matchId: 2, teamEraId: 201, score: 0 },
+      ],
+      [],
+    );
+    resolver.resolve.mockReturnValue({ resolved: [], unresolvedMatchIds: [] });
+
+    await service.resolveForCompetition({
+      competitionId: 7,
+      overrides: [],
+      tieBreaks: [],
+    });
+
+    expect(resolver.resolve.mock.calls[0][0].matches).toEqual([
+      {
+        matchId: 1,
+        category: 'normal',
+        teams: [{ matchTeamId: 11, teamEraId: 101, score: 0 }],
+      },
+      {
+        matchId: 2,
+        category: 'normal',
+        teams: [{ matchTeamId: 21, teamEraId: 201, score: 0 }],
+      },
+    ]);
+  });
+
+  it('compares a resolved winner with the stored winner of that same match', async () => {
+    await build(
+      [
+        { id: 1, category: 'normal', winningMatchTeamId: 11 },
+        { id: 2, category: 'normal', winningMatchTeamId: null },
+      ],
+      [
+        { id: 11, matchId: 1, teamEraId: 101, score: 0 },
+        { id: 21, matchId: 2, teamEraId: 201, score: 0 },
+      ],
+      [],
+    );
+    resolver.resolve.mockReturnValue({
+      resolved: [{ matchId: 2, winningMatchTeamId: null }],
+      unresolvedMatchIds: [],
+    });
+
+    await service.resolveForCompetition({
+      competitionId: 7,
+      overrides: [],
+      tieBreaks: [],
+    });
+
+    // Match 2 already stores no winner, so nothing is written.
+    expect(chains).toHaveLength(3);
+  });
 });

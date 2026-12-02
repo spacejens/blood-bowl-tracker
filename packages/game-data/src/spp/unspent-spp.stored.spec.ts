@@ -43,6 +43,18 @@ describe('UnspentSppService with a stored unspent figure', () => {
     });
   });
 
+  it('judges a stored figure only by the rules sets that fit the history', async () => {
+    // Rules set 99 has no cost rows, so it prices nothing and has no next cost.
+    const result = await unspentSppFor({
+      ...typePriced(10),
+      eraRulesSets: [...BB2020_ERA, { eraId: ERA, rulesSetId: 99 }],
+    });
+    expect(result).toMatchObject({
+      coversAnother: 'yes',
+      storedVerdict: 'settled',
+    });
+  });
+
   it('keeps the range and flags a stored figure outside it', async () => {
     expect(await unspentSppFor(typePriced(2))).toEqual({
       status: 'known',

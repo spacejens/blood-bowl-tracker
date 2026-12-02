@@ -57,6 +57,12 @@ describe('StoredUnspentSppSettlementService', () => {
     ).toBe('settled');
   });
 
+  it('covers another advancement when the stored figure equals the next cost', () => {
+    expect(
+      service.settle(RANGE, { stored: 6, nextCosts: [6] }).coversAnother,
+    ).toBe('yes');
+  });
+
   it('keeps the range and flags a stored figure outside it', () => {
     expect(service.settle(RANGE, { stored: 3, nextCosts: [6] })).toEqual({
       ...RANGE,

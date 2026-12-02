@@ -146,6 +146,7 @@ describe('PlayerSkillsService', () => {
       await service.markTrophyGranted(1, 7);
 
       expect(db.db.update).not.toHaveBeenCalled();
+      expect(db.transaction).not.toHaveBeenCalled();
     });
 
     it('does nothing for a skill that does not exist', async () => {
@@ -155,6 +156,7 @@ describe('PlayerSkillsService', () => {
       await service.markTrophyGranted(1, 7);
 
       expect(db.db.update).not.toHaveBeenCalled();
+      expect(db.transaction).not.toHaveBeenCalled();
     });
   });
 
@@ -202,6 +204,8 @@ describe('PlayerSkillsService', () => {
       await service.unmarkTrophyGranted(1, 7);
 
       expect(db.db.update).not.toHaveBeenCalled();
+      // Only the skill lookup runs: the awards check is skipped entirely.
+      expect(db.db.select).toHaveBeenCalledTimes(1);
     });
 
     it('does nothing for a skill that does not exist', async () => {
@@ -211,6 +215,8 @@ describe('PlayerSkillsService', () => {
       await service.unmarkTrophyGranted(1, 7);
 
       expect(db.db.update).not.toHaveBeenCalled();
+      // Only the skill lookup runs: the awards check is skipped entirely.
+      expect(db.db.select).toHaveBeenCalledTimes(1);
     });
   });
 

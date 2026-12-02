@@ -1,4 +1,8 @@
-import { DrizzleQueryError } from '@blood-bowl-tracker/db/test-helpers';
+import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  DrizzleQueryError,
+  extractJoinColumns,
+} from '@blood-bowl-tracker/db/test-helpers';
 
 /**
  * The shape production actually throws: a real `DrizzleQueryError` (imported
@@ -23,4 +27,11 @@ export function uniqueViolation(
     },
   );
   return new DrizzleQueryError('insert into "trophy_awards" ...', [], pgError);
+}
+
+/** Every column the candidate query's joins compare, in join order. */
+export function joinColumns(db: MockDbResult): string[] {
+  return db.chains[0].innerJoin.mock.calls.flatMap((call) =>
+    extractJoinColumns(call[1]),
+  );
 }

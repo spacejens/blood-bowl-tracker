@@ -357,15 +357,18 @@ describe('TrophyAwardsService.upsert granted skill', () => {
   it('rejects a granted skill on a team award', async () => {
     const { service, db } = await build(teamTrophyRow, matchingCompetitionRow);
 
-    await expect(
-      service.upsert({
-        trophyId: 1,
-        competitionId: 2,
-        teamEraId: 3,
-        playerId: null,
-        grantedSkillId: 11,
-      }),
-    ).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    const promise = service.upsert({
+      trophyId: 1,
+      competitionId: 2,
+      teamEraId: 3,
+      playerId: null,
+      grantedSkillId: 11,
+    });
+
+    await expect(promise).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    await expect(promise).rejects.toThrow(
+      /only a player award can grant a skill/,
+    );
     expect(db.db.insert).not.toHaveBeenCalled();
   });
 
@@ -377,9 +380,28 @@ describe('TrophyAwardsService.upsert granted skill', () => {
       [],
     );
 
-    await expect(
-      service.upsert({ ...playerAward, grantedSkillId: 404 }),
-    ).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    const promise = service.upsert({ ...playerAward, grantedSkillId: 404 });
+
+    await expect(promise).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
+    await expect(promise).rejects.toThrow(
+      /Cannot grant skill 404 with trophy 1 to player 4/,
+    );
     expect(db.db.insert).not.toHaveBeenCalled();
+  });
+
+  it('throws when the overlay update reports success but returns no row', async () => {
+    const { service } = await build(
+      playerTrophyRow,
+      matchingCompetitionRow,
+      playerRow,
+      skillRow,
+      uniqueViolation(),
+      [awardWithoutSkill],
+      [],
+    );
+
+    await expect(
+      service.upsert({ ...playerAward, grantedSkillId: 11 }),
+    ).rejects.toThrow(/update of award 10's granted skill/);
   });
 });

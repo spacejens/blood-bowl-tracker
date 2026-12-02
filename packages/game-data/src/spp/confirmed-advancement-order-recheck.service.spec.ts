@@ -112,7 +112,7 @@ describe('ConfirmedAdvancementOrderRecheckService', () => {
         [
           1,
           stored([
-            row(11, { source: 'starting' }),
+            row(11, { source: 'starting', advancementOrder: 1 }),
             row(12, { isFreeExtra: true }),
             row(13, { removed: true, advancementOrder: 1 }),
           ]),

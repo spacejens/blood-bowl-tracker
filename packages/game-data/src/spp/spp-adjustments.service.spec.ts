@@ -595,6 +595,17 @@ describe('SppAdjustmentsService.syncReportedAdjustments', () => {
     expect(h.totals.totalsForPlayers).toHaveBeenCalledWith([1]);
   });
 
+  it('drops an earlier reported total when the last entry has none', async () => {
+    const h = await makeService(mockDb());
+
+    const result = await h.service.syncReportedAdjustments({
+      players: [{ playerId: 1, reportedSppTotal: 9 }, { playerId: 1 }],
+    });
+
+    expect(result.updatedPlayerIds).toEqual([]);
+    expect(h.db.chains).toHaveLength(0);
+  });
+
   it('issues no query when no entry carries a reported total', async () => {
     const h = await makeService(mockDb());
 

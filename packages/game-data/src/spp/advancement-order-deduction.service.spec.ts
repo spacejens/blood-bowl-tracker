@@ -371,4 +371,18 @@ describe('AdvancementOrderDeductionService', () => {
       );
     });
   });
+
+  it('searches exactly six new advancements', () => {
+    const ids = [2, 3, 4, 5, 6, 7];
+    const flatToSeven = [1, 2, 3, 4, 5, 6, 7].map((n) =>
+      costRow(n, 'random_primary_skill', 10),
+    );
+    const rulesSets = [
+      rulesSet([STORED, ...ids.map((id) => row(id))], flatToSeven),
+    ];
+
+    expect(
+      service.deduce({ rulesSets, newRowIds: ids, firstNumber: 2, spent: 70 }),
+    ).toEqual(new Map(ids.map((id) => [id, id])));
+  });
 });

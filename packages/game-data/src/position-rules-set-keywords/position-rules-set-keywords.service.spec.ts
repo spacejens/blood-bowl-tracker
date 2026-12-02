@@ -165,13 +165,35 @@ describe('PositionRulesSetKeywordsService', () => {
     });
 
     it('rejects the same triple twice in one batch', async () => {
-      const db = mockDb([positionRulesSetRow]);
+      // The keyword exists, so only the duplicate check can reject the batch.
+      const db = mockDb([positionRulesSetRow], [{ id: 3 }], []);
       const service = await makeService(db);
 
-      await expect(
-        service.sync({ entries: [entry, entry] }),
-      ).rejects.toBeInstanceOf(KeywordValidationError);
+      const promise = service.sync({ entries: [entry, entry] });
+
+      await expect(promise).rejects.toBeInstanceOf(KeywordValidationError);
+      await expect(promise).rejects.toThrow(
+        'Position 1 under rules set 2 lists keyword 3 more than once in the same batch',
+      );
       expect(db.transaction).not.toHaveBeenCalled();
+    });
+
+    it('names the position and rules set when no characteristics are recorded', async () => {
+      const db = mockDb([]);
+      const service = await makeService(db);
+
+      await expect(service.sync({ entries: [entry] })).rejects.toThrow(
+        'Position 1 has no characteristics recorded under rules set 2, so it cannot carry keywords there',
+      );
+    });
+
+    it('fails the batch when the insert does not return a written row', async () => {
+      const db = mockDb([positionRulesSetRow], [{ id: 3 }], [], []);
+      const service = await makeService(db);
+
+      await expect(service.sync({ entries: [entry] })).rejects.toThrow(
+        'Insert into position_rules_set_keywords did not return a row for key 50|3',
+      );
     });
   });
 

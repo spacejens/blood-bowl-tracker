@@ -128,7 +128,9 @@ describe('MatchEventsService', () => {
     matchTeamRows = [{ id: 100, teamEraId: 999 }];
 
     await expect(service.upsert(baseData)).rejects.toThrow(
-      MatchEventUpsertConflictError,
+      new MatchEventUpsertConflictError(
+        "Team era 500 is not a participant of match's match_teams",
+      ),
     );
   });
 
@@ -365,7 +367,11 @@ describe('MatchEventsService', () => {
           consequenceType: 'death',
           externalIds: [{ externalSystemId: 1, externalId: 'bbl-death-1' }],
         }),
-      ).rejects.toThrow(MatchEventUpsertConflictError);
+      ).rejects.toThrow(
+        new MatchEventUpsertConflictError(
+          "A death consequence requires actionType 'death' or 'foul', got 'casualty'",
+        ),
+      );
       expect(insertCalls).toHaveLength(0);
     });
 

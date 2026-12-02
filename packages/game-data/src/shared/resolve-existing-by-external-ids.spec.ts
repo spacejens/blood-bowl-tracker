@@ -1,5 +1,6 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import { rulesSetExternalIds } from '@blood-bowl-tracker/db';
+import { extractAllFilterValues } from '@blood-bowl-tracker/db/test-helpers';
 import { describe, expect, it, vi } from 'vitest';
 
 import { resolveExistingByExternalIds } from './resolve-existing-by-external-ids';
@@ -87,5 +88,30 @@ describe('resolveExistingByExternalIds', () => {
       ],
     });
     expect(result.ownerIds).toEqual([5, 6]);
+  });
+
+  it('filters on every supplied (external system, external id) pair', async () => {
+    const where = vi.fn().mockResolvedValue([]);
+    const from = vi.fn(() => ({ where }));
+    const db = { select: vi.fn(() => ({ from })) } as unknown as Db;
+
+    await resolveExistingByExternalIds({
+      db,
+      externalIdTable: rulesSetExternalIds,
+      ownerIdColumn: rulesSetExternalIds.rulesSetId,
+      externalSystemIdColumn: rulesSetExternalIds.externalSystemId,
+      externalIdColumn: rulesSetExternalIds.externalId,
+      externalIds: [
+        { externalSystemId: 1, externalId: 'a' },
+        { externalSystemId: 2, externalId: 'b' },
+      ],
+    });
+
+    expect(extractAllFilterValues(where.mock.calls[0][0])).toEqual([
+      1,
+      'a',
+      2,
+      'b',
+    ]);
   });
 });
