@@ -1,6 +1,7 @@
-import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core';
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
+import { checkSql } from '../../test-helpers/schema-assertions.test-helpers.js';
 import { trophies } from './trophies';
 import {
   trophyAwardRuleEligiblePositions,
@@ -40,21 +41,18 @@ describe.each([
   [
     'trophy_award_rule_match_event_types_one_type',
     trophyAwardRuleMatchEventTypes,
-    'trophy_award_rule_match_event_types',
   ],
   [
     'trophy_award_rule_excluded_match_event_types_one_type',
     trophyAwardRuleExcludedMatchEventTypes,
-    'trophy_award_rule_excluded_match_event_types',
   ],
-] as const)('%s check', (checkName, table, tableName) => {
+] as const)('%s check', (checkName, table) => {
   it('requires exactly one of action type and consequence type', () => {
     const config = getTableConfig(table);
     expect(config.checks).toHaveLength(1);
     const check = config.checks[0];
     expect(check.name).toBe(checkName);
-    const { sql } = new PgDialect().sqlToQuery(check.value);
-    expect(sql.replaceAll(`"game_data"."${tableName}".`, '')).toBe(
+    expect(checkSql(table, checkName)).toBe(
       '("action_type" IS NOT NULL) != ("consequence_type" IS NOT NULL)',
     );
   });

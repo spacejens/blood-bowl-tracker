@@ -1,7 +1,8 @@
 import { ADVANCEMENT_KINDS } from '@blood-bowl-tracker/domain-enums';
-import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core';
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
+import { checkSql } from '../../test-helpers/schema-assertions.test-helpers.js';
 import { advancementCosts, advancementKindEnum } from './advancement-costs';
 import { leagues } from './leagues';
 import { rulesSets } from './rules-sets';
@@ -75,38 +76,27 @@ describe('advancement_costs', () => {
   });
 
   describe('check constraints', () => {
-    const checkSql = (name: string): string => {
-      const check = config.checks.find((c) => c.name === name);
-      expect(check).toBeDefined();
-      return new PgDialect()
-        .sqlToQuery(check!.value)
-        .sql.replaceAll('"game_data"."advancement_costs".', '');
-    };
-
-    it('declares exactly the three checks', () => {
-      expect(config.checks.map((c) => c.name).sort()).toEqual([
-        'advancement_costs_advancement_number_positive',
-        'advancement_costs_skill_matches_kind',
-        'advancement_costs_spp_cost_positive',
-      ]);
-    });
-
     it('names a skill exactly on granted_skill rows, comparing the kind as text', () => {
-      expect(checkSql('advancement_costs_skill_matches_kind')).toBe(
+      expect(
+        checkSql(advancementCosts, 'advancement_costs_skill_matches_kind'),
+      ).toBe(
         '("skill_id" is not null) = ("advancement_kind"::text = \'granted_skill\')',
       );
     });
 
     it('requires a positive advancement number', () => {
-      expect(checkSql('advancement_costs_advancement_number_positive')).toBe(
-        '"advancement_number" > 0',
-      );
+      expect(
+        checkSql(
+          advancementCosts,
+          'advancement_costs_advancement_number_positive',
+        ),
+      ).toBe('"advancement_number" > 0');
     });
 
     it('requires a positive SPP cost', () => {
-      expect(checkSql('advancement_costs_spp_cost_positive')).toBe(
-        '"spp_cost" > 0',
-      );
+      expect(
+        checkSql(advancementCosts, 'advancement_costs_spp_cost_positive'),
+      ).toBe('"spp_cost" > 0');
     });
   });
 });

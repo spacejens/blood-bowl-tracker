@@ -1,7 +1,7 @@
-import type { SQL } from 'drizzle-orm';
-import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core';
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
+import { renderSql } from '../../test-helpers/schema-assertions.test-helpers.js';
 import {
   playerAdvancements,
   playerAdvancementSourceEnum,
@@ -93,16 +93,16 @@ describe('player_advancements', () => {
   });
 
   describe('generated SQL', () => {
-    const render = (condition: SQL | undefined): string => {
-      expect(condition).toBeDefined();
-      return new PgDialect()
-        .sqlToQuery(condition!)
-        .sql.replaceAll('"game_data"."player_advancements".', '');
-    };
     const checkSql = (name: string): string =>
-      render(config.checks.find((c) => c.name === name)?.value);
+      renderSql(
+        playerAdvancements,
+        config.checks.find((c) => c.name === name)?.value,
+      );
     const indexWhere = (name: string): string =>
-      render(config.indexes.find((i) => i.config.name === name)?.config.where);
+      renderSql(
+        playerAdvancements,
+        config.indexes.find((i) => i.config.name === name)?.config.where,
+      );
 
     it('leaves advancementOrder unset on a starting row', () => {
       expect(checkSql('player_advancements_starting_has_no_order')).toBe(

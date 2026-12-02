@@ -1,18 +1,15 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
+import { expectUniqueConstraint } from '../../test-helpers/schema-assertions.test-helpers.js';
 import { matches, matchTeams } from './matches';
 
 describe('match_teams', () => {
   it('is unique on (match_id, team_era_id)', () => {
-    const config = getTableConfig(matchTeams);
-    expect(config.uniqueConstraints).toHaveLength(1);
-    const constraint = config.uniqueConstraints[0];
-    expect(constraint.name).toBe('match_teams_match_id_team_era_id_unique');
-    expect(constraint.columns.map((c) => c.name)).toEqual([
-      'match_id',
-      'team_era_id',
-    ]);
+    expectUniqueConstraint(matchTeams, {
+      name: 'match_teams_match_id_team_era_id_unique',
+      columns: ['match_id', 'team_era_id'],
+    });
   });
 });
 
