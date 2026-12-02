@@ -1,10 +1,10 @@
 import type { SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LOCK_CLASS_ID, LOCK_OBJECT_ID } from './advisory-lock.service';
 import { createDb } from './db';
+import { PgDialect } from './test-helpers/drizzle.test-helpers';
 
 interface StartupMocks {
   /** Ordered log of lock-client queries, `execute`, `migrate` and `end`. */

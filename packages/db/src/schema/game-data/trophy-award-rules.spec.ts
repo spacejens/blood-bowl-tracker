@@ -1,7 +1,10 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
-import { checkSql } from '../../test-helpers/schema-assertions.test-helpers.js';
+import {
+  checkSql,
+  expectUniqueConstraint,
+} from '../../test-helpers/schema-assertions.test-helpers.js';
 import { trophies } from './trophies';
 import {
   trophyAwardRuleEligiblePositions,
@@ -60,15 +63,9 @@ describe.each([
 
 describe('trophy_award_rule_eligible_positions', () => {
   it('is unique on (trophy_id, position_name_external_id)', () => {
-    const config = getTableConfig(trophyAwardRuleEligiblePositions);
-    expect(config.uniqueConstraints).toHaveLength(1);
-    const constraint = config.uniqueConstraints[0];
-    expect(constraint.name).toBe(
-      'trophy_award_rule_eligible_positions_trophy_position_unique',
-    );
-    expect(constraint.columns.map((c) => c.name)).toEqual([
-      'trophy_id',
-      'position_name_external_id',
-    ]);
+    expectUniqueConstraint(trophyAwardRuleEligiblePositions, {
+      name: 'trophy_award_rule_eligible_positions_trophy_position_unique',
+      columns: ['trophy_id', 'position_name_external_id'],
+    });
   });
 });

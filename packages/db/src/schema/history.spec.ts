@@ -18,6 +18,12 @@ describe('historyTrackedTable', () => {
     historyRegistry.length = 0;
   });
 
+  function columnsByName(table: PgTable): Record<string, PgColumn> {
+    return Object.fromEntries(
+      getTableConfig(table).columns.map((c) => [c.name, c]),
+    );
+  }
+
   it('appends created_at, updated_at, history_version and history_period to the tracked table', () => {
     const { table } = historyTrackedTable({
       schema: testSchema,
@@ -138,12 +144,6 @@ describe('historyTrackedTable', () => {
       },
     ]);
   });
-
-  function columnsByName(table: PgTable): Record<string, PgColumn> {
-    return Object.fromEntries(
-      getTableConfig(table).columns.map((c) => [c.name, c]),
-    );
-  }
 
   it('makes created_at and updated_at timezone-aware timestamps', () => {
     const { table, historyTable } = historyTrackedTable({

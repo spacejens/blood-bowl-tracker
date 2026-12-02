@@ -1,7 +1,10 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
-import { renderSql } from '../../test-helpers/schema-assertions.test-helpers.js';
+import {
+  checkSql,
+  renderSql,
+} from '../../test-helpers/schema-assertions.test-helpers.js';
 import {
   playerAdvancements,
   playerAdvancementSourceEnum,
@@ -93,11 +96,6 @@ describe('player_advancements', () => {
   });
 
   describe('generated SQL', () => {
-    const checkSql = (name: string): string =>
-      renderSql(
-        playerAdvancements,
-        config.checks.find((c) => c.name === name)?.value,
-      );
     const indexWhere = (name: string): string =>
       renderSql(
         playerAdvancements,
@@ -105,33 +103,46 @@ describe('player_advancements', () => {
       );
 
     it('leaves advancementOrder unset on a starting row', () => {
-      expect(checkSql('player_advancements_starting_has_no_order')).toBe(
-        '"source" != \'starting\' OR "advancement_order" IS NULL',
-      );
+      expect(
+        checkSql(
+          playerAdvancements,
+          'player_advancements_starting_has_no_order',
+        ),
+      ).toBe('"source" != \'starting\' OR "advancement_order" IS NULL');
     });
 
     it('gives a characteristic row a characteristic and no skill, and every other row a skill and no characteristic', () => {
-      expect(checkSql('player_advancements_skill_or_characteristic')).toBe(
+      expect(
+        checkSql(
+          playerAdvancements,
+          'player_advancements_skill_or_characteristic',
+        ),
+      ).toBe(
         '("source" = \'characteristic\' AND "characteristic" IS NOT NULL AND "skill_id" IS NULL) OR ("source" <> \'characteristic\' AND "characteristic" IS NULL AND "skill_id" IS NOT NULL)',
       );
     });
 
     it('keeps a characteristic row free of skill variant and free-extra', () => {
       expect(
-        checkSql('player_advancements_characteristic_has_no_skill_fields'),
+        checkSql(
+          playerAdvancements,
+          'player_advancements_characteristic_has_no_skill_fields',
+        ),
       ).toBe(
         '"source" <> \'characteristic\' OR ("attribute_value" IS NULL AND "is_free_extra" = false)',
       );
     });
 
     it('requires an advancement order on a confirmed row', () => {
-      expect(checkSql('player_advancements_confirmed_has_order')).toBe(
-        '"order_confirmed" = false OR "advancement_order" IS NOT NULL',
-      );
+      expect(
+        checkSql(playerAdvancements, 'player_advancements_confirmed_has_order'),
+      ).toBe('"order_confirmed" = false OR "advancement_order" IS NOT NULL');
     });
 
     it('lets only characteristic and starting rows be removed', () => {
-      expect(checkSql('player_advancements_removed_kinds')).toBe(
+      expect(
+        checkSql(playerAdvancements, 'player_advancements_removed_kinds'),
+      ).toBe(
         '"removed" = false OR "source" = \'characteristic\' OR "source" = \'starting\'',
       );
     });
