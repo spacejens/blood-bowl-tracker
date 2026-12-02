@@ -123,6 +123,21 @@ describe('ResilientFetchService', () => {
     await expect(promise).rejects.toBeInstanceOf(Error);
   });
 
+  it('cancels the pending backoff timer when the caller aborts during it', async () => {
+    const controller = new AbortController();
+    fetchMock.mockResolvedValueOnce(makeResponse(503));
+
+    const promise = service.fetch(makeRequest(controller.signal), {});
+    promise.catch(() => undefined);
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(vi.getTimerCount()).toBe(1);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('rejects immediately without waiting once the caller has already aborted', async () => {
     const controller = new AbortController();
     controller.abort();
