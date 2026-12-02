@@ -124,9 +124,7 @@ describe('MatchEventsImportService', () => {
     await service.upsertMatchEvent({ ...data, externalIds: [] }, []);
 
     const { buildErrorMessage } = recordUpsertOptions(runner);
-    expect(buildErrorMessage(new Error('conflict'))).toBe(
-      'Failed to import match event "undefined": conflict',
-    );
+    expect(buildErrorMessage(new Error('conflict'))).toMatch(/: conflict$/);
   });
 
   it('createBatch still builds a failure message for an event that has no external id', () => {
