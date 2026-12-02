@@ -82,6 +82,48 @@ describe('TpRosterSnapshotIndexService', () => {
     expect(snapshots.conflicts).toEqual(['9', '10']);
   });
 
+  it('sorts the sources of a state by code unit, whatever order they arrive in', () => {
+    const snapshots = service.build({
+      observations: [
+        seen('5', 'd.json'),
+        seen('5', 'b.json'),
+        seen('5', 'c.json'),
+        seen('5', 'a.json'),
+        seen('5', 'B.json'),
+      ],
+      unreadable: [],
+    });
+
+    expect(snapshots.players['5'][0].sources).toEqual([
+      'B.json',
+      'a.json',
+      'b.json',
+      'c.json',
+      'd.json',
+    ]);
+  });
+
+  it('sorts several unreadable files by source and keeps equal sources in arrival order', () => {
+    expect(
+      service.build({
+        observations: [],
+        unreadable: [
+          { source: 'c.json', reason: 'c' },
+          { source: 'a.json', reason: 'first' },
+          { source: 'd.json', reason: 'd' },
+          { source: 'a.json', reason: 'second' },
+          { source: 'b.json', reason: 'b' },
+        ],
+      }).unreadable,
+    ).toEqual([
+      { source: 'a.json', reason: 'first' },
+      { source: 'a.json', reason: 'second' },
+      { source: 'b.json', reason: 'b' },
+      { source: 'c.json', reason: 'c' },
+      { source: 'd.json', reason: 'd' },
+    ]);
+  });
+
   it('lists unreadable files by source', () => {
     expect(
       service.build({

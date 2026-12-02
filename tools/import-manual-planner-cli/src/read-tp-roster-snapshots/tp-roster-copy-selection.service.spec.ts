@@ -136,4 +136,17 @@ describe('TpRosterCopySelectionService', () => {
       ['third-era', '9'],
     ]);
   });
+
+  it('orders rosters of one era by numeric roster id when they arrive in that order', () => {
+    const groups = service.select({
+      copies: [
+        { ...copy('a', 1, ['1']), rosterId: '9' },
+        { ...copy('a', 1, ['2']), rosterId: '10' },
+        { ...copy('a', 1, ['3']), rosterId: '100' },
+      ],
+      unreadable: [],
+    });
+
+    expect(groups.map((g) => g.rosterId)).toEqual(['9', '10', '100']);
+  });
 });
