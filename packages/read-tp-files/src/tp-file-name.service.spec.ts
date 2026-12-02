@@ -48,6 +48,17 @@ describe('TpFileNameService', () => {
     ['match_abc.json', { kind: 'other' }],
     ['rosters_45.json.bak', { kind: 'other' }],
     ['notes.txt', { kind: 'other' }],
+    ['old_match_123.json', { kind: 'other' }],
+    ['match_123.json.bak', { kind: 'other' }],
+    ['old_rosters_45.json', { kind: 'other' }],
+    ['old_rosters_masters?ruleSet=20.json', { kind: 'other' }],
+    ['rosters_masters?ruleSet=20.json.bak', { kind: 'other' }],
+    ['old_tournament_x.json', { kind: 'other' }],
+    ['tournament_x.json.bak', { kind: 'other' }],
+    ['old_awards_x_awards.json', { kind: 'other' }],
+    ['awards_x_awards.json.bak', { kind: 'other' }],
+    ['old_inscriptions_x_inscriptions.json', { kind: 'other' }],
+    ['inscriptions_x_inscriptions.json.bak', { kind: 'other' }],
   ])('classifies %s', (filename, expected) => {
     expect(service.classify(filename)).toEqual(expected);
   });
