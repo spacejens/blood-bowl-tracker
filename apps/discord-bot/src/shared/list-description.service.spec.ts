@@ -63,6 +63,19 @@ describe('ListDescriptionService.build', () => {
     );
   });
 
+  it('truncates lines one character over the budget left by the overflow note', () => {
+    const overflowNote = '…and 3 more without a link.';
+    const linesBudget = MAX_DESCRIPTION_LENGTH - overflowNote.length - 1;
+    const oneOver = 'x'.repeat(linesBudget + 1);
+
+    const description = service.build([oneOver], overflowNote);
+
+    expect(description).toBe(
+      `${'x'.repeat(linesBudget - 1)}…\n${overflowNote}`,
+    );
+    expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
+  });
+
   it('truncates to the Discord embed cap with an ellipsis when there is no overflow note', () => {
     const description = service.build(longLines(), null);
 
