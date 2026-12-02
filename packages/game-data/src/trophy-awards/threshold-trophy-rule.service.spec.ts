@@ -95,6 +95,15 @@ function runningTotalText(db: MockDbResult): string {
   return sqlText(fields.runningTotal);
 }
 
+/**
+ * Every `table.column` a SQL fragment references. The test helper is named
+ * for join conditions, but it simply walks any condition, so it serves WHERE
+ * clauses and selected expressions here too.
+ */
+function columnsIn(condition: unknown): string[] {
+  return extractJoinColumns(condition);
+}
+
 describe('CareerThresholdTrophyRuleService', () => {
   it('returns every player who crossed in this competition, not just the top one', async () => {
     const { service } = await makeService([
@@ -240,7 +249,7 @@ describe('CareerThresholdTrophyRuleService', () => {
     expect(extractAllFilterValues(where)).toEqual(
       expect.arrayContaining([21, 22]),
     );
-    expect(extractJoinColumns(where)).toContain('positions.id');
+    expect(columnsIn(where)).toContain('positions.id');
   });
 
   it('awards nobody when a restriction resolved to no position at all', async () => {
@@ -282,12 +291,12 @@ describe('CareerThresholdTrophyRuleService', () => {
     const count = await makeService();
     await count.service.compute(COUNT_OPTIONS);
 
-    expect(extractJoinColumns(firstCallArg(spp.db.chains[0].where))).toContain(
+    expect(columnsIn(firstCallArg(spp.db.chains[0].where))).toContain(
       'match_events.spp_value',
     );
-    expect(
-      extractJoinColumns(firstCallArg(count.db.chains[0].where)),
-    ).not.toContain('match_events.spp_value');
+    expect(columnsIn(firstCallArg(count.db.chains[0].where))).not.toContain(
+      'match_events.spp_value',
+    );
   });
 
   it('leaves star players out of the candidates', async () => {
@@ -310,9 +319,9 @@ describe('CareerThresholdTrophyRuleService', () => {
       { fieldAlias?: string; sql?: unknown }
     >;
     expect(fields.playerId.fieldAlias).toBe('player_id');
-    expect(extractJoinColumns(fields.playerId.sql)).toEqual(['players.id']);
+    expect(columnsIn(fields.playerId.sql)).toEqual(['players.id']);
     expect(fields.eventId.fieldAlias).toBe('event_id');
-    expect(extractJoinColumns(fields.eventId.sql)).toEqual(['match_events.id']);
+    expect(columnsIn(fields.eventId.sql)).toEqual(['match_events.id']);
     expect(fields.runningTotal.fieldAlias).toBe('running_total');
     expect(db.chains[0].as).toHaveBeenCalledWith('threshold_progress');
   });
