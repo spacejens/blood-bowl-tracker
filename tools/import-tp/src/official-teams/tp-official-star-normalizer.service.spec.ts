@@ -223,6 +223,26 @@ describe('TpOfficialStarNormalizerService', () => {
     expect(service.normalize(races)).toEqual(races);
   });
 
+  it('never lets a regular position that shares a name with a star decide the star', () => {
+    const races = [
+      officialRace({
+        positions: [star({ characteristics: STATS })],
+      }),
+      officialRace({
+        name: 'Dwarf',
+        teamRaceCode: 'dwarf20',
+        positions: [
+          officialPosition({
+            name: 'Grim Ironjaw',
+            characteristics: OTHER_STATS,
+          }),
+        ],
+      }),
+    ];
+
+    expect(service.normalize(races)).toEqual(races);
+  });
+
   it('does not modify its input', () => {
     const races = [
       officialRace({
