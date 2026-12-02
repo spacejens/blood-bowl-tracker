@@ -4,6 +4,7 @@ import type {
   QueryChain,
 } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  firstCallArg,
   is,
   mockDb,
   Param,
@@ -105,6 +106,15 @@ function orderedColumnName(expr: unknown): string | undefined {
     }
   }
   return undefined;
+}
+
+/** Column names of the object passed to the nth `db.select(...)` call. */
+function selectedColumnNames(mocked: MockDbResult, call: number): string[] {
+  const fields = firstCallArg(mocked.db.select, call, 0) as Record<
+    string,
+    { name: string }
+  >;
+  return Object.entries(fields).map(([key, column]) => `${key}:${column.name}`);
 }
 
 describe('InteractionEventsQueryService', () => {
@@ -211,6 +221,19 @@ describe('InteractionEventsQueryService', () => {
     await service.listRecent({ limit: 20 });
 
     expect(filterValues(whereArg(db.chains[1]))).toEqual([7, 9]);
+  });
+
+  it('selects the event id, key and value of each parameter', async () => {
+    db = mockDb([eventRow({ id: 7 })], []);
+    const service = await makeService(db);
+
+    await service.listRecent({ limit: 20 });
+
+    expect(selectedColumnNames(db, 1)).toEqual([
+      'eventId:event_id',
+      'key:key',
+      'value:value',
+    ]);
   });
 
   it('attaches each event its own parameters and leaves the others empty', async () => {
@@ -629,6 +652,18 @@ describe('InteractionEventsQueryService', () => {
       expect(filterValues(whereArg(mocked.chains[0]))).toEqual([
         'command',
         new Date('2026-09-05T00:00:00.000Z'),
+      ]);
+    });
+
+    it('selects only the event id and key of each parameter', async () => {
+      const mocked = mockDb([invocationRow()], []);
+      const service = await makeService(mocked);
+
+      await service.commandInvocations({});
+
+      expect(selectedColumnNames(mocked, 1)).toEqual([
+        'eventId:event_id',
+        'key:key',
       ]);
     });
 
