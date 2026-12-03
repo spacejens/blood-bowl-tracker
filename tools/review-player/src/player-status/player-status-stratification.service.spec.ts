@@ -158,6 +158,8 @@ describe('PlayerStatusStratificationService', () => {
   it('rejects an unknown stratum id', async () => {
     await expect(
       service.sampleStratum({ source: 'bbl', stratumId: 'nope', limit: 5 }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(
+      /Unknown player stratum "nope"\. Known strata: status-[a-z-]+, status-[a-z, -]*status-active-ended-era\.$/,
+    );
   });
 });
