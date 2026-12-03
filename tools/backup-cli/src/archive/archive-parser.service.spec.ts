@@ -85,6 +85,12 @@ describe('ArchiveParserService', () => {
       ).toEqual([]);
     });
 
+    it('reads multi-digit entry ids and tolerates surrounding whitespace', () => {
+      expect(
+        service.schemas('  12345; 2615 16389 SCHEMA - game_data owner \r\n'),
+      ).toEqual(['game_data']);
+    });
+
     it('reports a schema once even if listed twice', () => {
       expect(
         service.schemas(
@@ -123,6 +129,34 @@ describe('ArchiveParserService', () => {
           competitions: 0,
         },
       });
+    });
+
+    it('does not start a COPY block from a line that merely contains a COPY header', () => {
+      expect(
+        service.contents(
+          [
+            '-- COPY game_data.coaches (id, name) FROM stdin;',
+            'COPY game_data.coaches (id, name) FROM stdin; -- trailing',
+            '',
+          ].join('\n'),
+        ).tableRowCounts.coaches,
+      ).toBe(0);
+    });
+
+    it('reads migration names when the name column comes first', () => {
+      expect(
+        service.contents(
+          'COPY drizzle.__drizzle_migrations (name, id) FROM stdin;\n0002_b\t2\n0001_a\t1\n\\.\n',
+        ).migrations,
+      ).toEqual(['0001_a', '0002_b']);
+    });
+
+    it('throws when the migrations table has no id column', () => {
+      expect(() =>
+        service.contents(
+          'COPY drizzle.__drizzle_migrations (name, hash) FROM stdin;\n0001_a\th1\n\\.\n',
+        ),
+      ).toThrow(/has no id or name column \(columns: name, hash\)/);
     });
 
     it('throws when a COPY block never ends', () => {

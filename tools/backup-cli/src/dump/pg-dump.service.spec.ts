@@ -54,6 +54,10 @@ describe('PgDumpService', () => {
     });
   });
 
+  it('allows a dump thirty minutes', () => {
+    expect(PG_DUMP_TIMEOUT_MS).toBe(30 * 60 * 1000);
+  });
+
   it('propagates a failure from the guarded client', async () => {
     pgClient.run.mockRejectedValue(new Error('pg_dump exited with code 1: x'));
 
