@@ -175,6 +175,8 @@ describe('SppMagnitudeStratificationService', () => {
 
     await expect(
       service.sampleStratum({ source: 'bbl', stratumId: 'nope', limit: 3 }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(
+      'Unknown player stratum "nope". Known strata: spp-zero, spp-small, spp-large.',
+    );
   });
 });

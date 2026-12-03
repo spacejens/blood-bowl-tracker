@@ -149,6 +149,21 @@ describe('PlayerSppLookupService', () => {
     });
   });
 
+  it('treats an empty aggregate result as a computed total of 0 from 0 events', async () => {
+    const service = await makeService(
+      mockDb([], [{ sppTotal: 0, sppAdjustment: 0 }]),
+    );
+
+    expect(await service.load(player)).toEqual({
+      computedTotal: 0,
+      eventCount: 0,
+      sppTotal: 0,
+      sppAdjustment: 0,
+      mismatch: false,
+      nonStandardEvents: [],
+    });
+  });
+
   it('skips the non-standard-events query entirely for a BBL-sourced player', async () => {
     const dbResult = mockDb(
       [{ computedTotal: '16', eventCount: 5 }],
