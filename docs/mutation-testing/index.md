@@ -213,9 +213,15 @@ All output lands inside the mutated package and is gitignored:
 
 - **The run fails copying the sandbox with `ENOTSUP`.** In a git worktree,
   the gitignored `data` directories of the import tools are symlinks to the
-  main checkout, and Stryker cannot copy a symlink into its sandbox. Move the
-  symlink out of the package directory (renaming it inside the package does
-  not help) for the run, then put it back with the same target.
+  main checkout, and Stryker cannot copy them into its sandbox. Leave the
+  directory out of the sandbox with `--ignorePatterns data`, which works as
+  long as the package's tests do not read it (`tools/import-bbl`'s do not):
+
+  ```bash
+  pnpm mutate tools/import-bbl --ignorePatterns data
+  ```
+
+  It combines with `--mutate` like any other option.
 - **The initial test run fails because a test reads files outside the
   package.** Stryker copies only the package into its sandbox, so a test that
   resolves a path from the repo root (for example `tools/workflow-lint`, which
