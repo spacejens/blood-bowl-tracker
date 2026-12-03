@@ -56,6 +56,9 @@ describe('MatchEventCountsService', () => {
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['players.id', 'match_events.acting_player_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['match_teams.id', 'match_events.acting_match_team_id']);
       expect(chains[0].where).toHaveBeenCalledTimes(1);
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
         'touchdown',
@@ -82,6 +85,9 @@ describe('MatchEventCountsService', () => {
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['players.id', 'match_events.consequence_player_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['match_teams.id', 'match_events.consequence_match_team_id']);
       expect(chains[0].where).toHaveBeenCalledTimes(1);
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
         'sent_off',
@@ -325,6 +331,9 @@ describe('MatchEventCountsService', () => {
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['players.id', 'match_events.acting_player_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['match_teams.id', 'match_events.acting_match_team_id']);
       expect(chains[0].where).toHaveBeenCalledTimes(1);
       // The where clause folds together the type-list inArray and the
       // eq(players.id, playerId) filter, so both the type and the id appear.
@@ -332,6 +341,20 @@ describe('MatchEventCountsService', () => {
         'mvp_award',
         42,
       ]);
+    });
+
+    it('joins the consequence player and side when the selector role is consequence', async () => {
+      const { chains } = await build([{ count: 0 }]);
+      await service.countMatchEventsForPlayer({
+        playerId: 42,
+        selector: { role: 'consequence', types: ['sent_off'] },
+      });
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+      ).toEqual(['players.id', 'match_events.consequence_player_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['match_teams.id', 'match_events.consequence_match_team_id']);
     });
   });
 
@@ -351,6 +374,16 @@ describe('MatchEventCountsService', () => {
           limit: 21,
         }),
       ).resolves.toEqual(rows);
+    });
+
+    it('sums the expensive mistake amount, coalescing an empty total to zero', async () => {
+      const { db } = await build([]);
+      await service.sumExpensiveMistakesByTeam({ limit: 21 });
+      const fields = firstCallArg(db.select) as { count: unknown };
+      expect(extractJoinColumns(fields.count)).toEqual([
+        'match_events.expensive_mistake',
+      ]);
+      expect(sqlText(fields.count)).toBe('coalesce(sum(), 0)::int');
     });
 
     it('filters by league when a leagueId is given', async () => {
@@ -395,6 +428,15 @@ describe('MatchEventCountsService', () => {
       expect(
         Object.keys(firstCallArg(db.select) as Record<string, unknown>),
       ).toContain('category');
+    });
+
+    it('reports the lost amount of the event as the count', async () => {
+      const { db } = await build([]);
+      await service.listBiggestExpensiveMistakes({ limit: 21 });
+      const fields = firstCallArg(db.select) as { count: unknown };
+      expect(extractJoinColumns(fields.count)).toEqual([
+        'match_events.expensive_mistake',
+      ]);
     });
 
     it('labels each event with the UTC calendar day of its match', async () => {

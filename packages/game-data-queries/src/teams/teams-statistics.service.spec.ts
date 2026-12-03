@@ -29,6 +29,7 @@ import { mock } from 'vitest-mock-extended';
 import { PlayersQueriesService } from '../players/players-queries.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
 import { TeamsStatisticsService } from './teams-statistics.service';
 
@@ -99,6 +100,7 @@ describe('TeamsStatisticsService', () => {
         service.countMatchesPlayedByTeam(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['teamId', 'name', 'count']);
     });
 
     it('countMatchesPlayedByTeam applies the SQL limit and filters by era when an eraId is given', async () => {
@@ -156,6 +158,7 @@ describe('TeamsStatisticsService', () => {
         service.countCompetitionsByTeam(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['teamId', 'name', 'count']);
     });
 
     it('countCompetitionsByTeam applies the SQL limit and filters by era when an eraId is given', async () => {
@@ -190,6 +193,7 @@ describe('TeamsStatisticsService', () => {
       const { db, chains } = await build(rows);
       await expect(service.countErasByTeam(21)).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['teamId', 'name', 'count']);
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['teams.id', 'team_eras.team_id']);
@@ -311,6 +315,36 @@ describe('TeamsStatisticsService', () => {
         extractAllFilterValues(firstCallArg(chains[0].innerJoin, 5, 1)),
       ).toContain('cup_final');
       expect(chains[0].limit).toHaveBeenCalledWith(21);
+    });
+  });
+
+  describe('scope filters', () => {
+    it('countMatchesPlayedByTeam adds no filter value for an unscoped query', async () => {
+      const { chains } = await build([]);
+      await service.countMatchesPlayedByTeam(FACT_SCOPE_ALL_TIME, 21);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
+    });
+
+    it('countCompetitionsByTeam adds no filter value for an unscoped query', async () => {
+      const { chains } = await build([]);
+      await service.countCompetitionsByTeam(FACT_SCOPE_ALL_TIME, 21);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
+    });
+
+    it('countCompetitionsByTeam filters on the league alone when no era is given', async () => {
+      const { chains } = await build([]);
+      await service.countCompetitionsByTeam({ leagueId: 9 }, 21);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        9,
+      ]);
+    });
+
+    it('countCompetitionsByTeam filters on the era alone when no league is given', async () => {
+      const { chains } = await build([]);
+      await service.countCompetitionsByTeam({ eraId: 20 }, 21);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        20,
+      ]);
     });
   });
 
