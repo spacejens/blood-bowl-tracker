@@ -431,4 +431,53 @@ describe('PostReviewQuestionsService', () => {
       expect(call[2]).toEqual(expect.any(Number));
     }
   });
+
+  it('ignores a head SHA printed by a lookup that exited non-zero', async () => {
+    processRunner.run
+      .mockResolvedValueOnce(
+        processResult({ exitCode: 1, stdout: `${HEAD_SHA}\n` }),
+      )
+      .mockResolvedValueOnce(topLevelPostedResult());
+    diffHunkMembership.includesLine.mockResolvedValue(true);
+
+    await service.run({ prNumber: '5', questions: [QUESTION] });
+
+    expect(diffHunkMembership.includesLine).not.toHaveBeenCalled();
+    expect(processRunner.run).toHaveBeenCalledTimes(2);
+  });
+
+  it('passes the full gh argument list for a top-level comment', async () => {
+    processRunner.run
+      .mockResolvedValueOnce(HEAD_SHA_RESULT)
+      .mockResolvedValueOnce(topLevelPostedResult());
+    diffHunkMembership.includesLine.mockResolvedValue(false);
+
+    await service.run({ prNumber: '5', questions: [QUESTION] });
+
+    const [, args] = processRunner.run.mock.calls[1];
+    expect(args).toEqual([
+      'api',
+      'repos/{owner}/{repo}/issues/5/comments',
+      '-f',
+      expect.stringContaining('This could be simplified.'),
+      '--jq',
+      '.html_url',
+    ]);
+  });
+
+  it('trims whitespace from the stderr used as the failure message', async () => {
+    processRunner.run
+      .mockResolvedValueOnce(HEAD_SHA_RESULT)
+      .mockResolvedValueOnce(
+        processResult({ exitCode: 1, stderr: '  boom (HTTP 500)\n' }),
+      );
+    diffHunkMembership.includesLine.mockResolvedValue(true);
+
+    const result = await service.run({
+      prNumber: '5',
+      questions: [QUESTION],
+    });
+
+    expect(result.failed[0].error).toBe('boom (HTTP 500)');
+  });
 });
