@@ -12,6 +12,7 @@ import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { selectedKeys } from './select-assertions.test-helpers';
 import { TrophyAwardCountsService } from './trophy-award-counts.service';
 
 describe('TrophyAwardCountsService', () => {
@@ -40,6 +41,7 @@ describe('TrophyAwardCountsService', () => {
         service.countTrophiesByTeam(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['teamId', 'name', 'count']);
       // Counts every trophy_awards row tied to the team via its team era, so
       // player-kind awards (MVP, most casualties, ...) are included.
       expect(
@@ -107,6 +109,7 @@ describe('TrophyAwardCountsService', () => {
         service.countTrophiesByCoach(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['coachId', 'name', 'count']);
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
@@ -177,6 +180,7 @@ describe('TrophyAwardCountsService', () => {
         service.countTrophiesByPlayer(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['playerId', 'name', 'count']);
       // An inner join on trophy_awards.player_id: a team-level award has a
       // null player_id, so it matches no player and never counts.
       expect(

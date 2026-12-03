@@ -11,6 +11,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { TrophyAwardsQueriesService } from './trophy-awards-queries.service';
 
 describe('TrophyAwardsQueriesService', () => {
@@ -184,6 +185,7 @@ describe('TrophyAwardsQueriesService', () => {
       await expect(service.countRecipients(1)).resolves.toBe(42);
 
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(1);
     });
 
@@ -343,6 +345,25 @@ describe('TrophyAwardsQueriesService', () => {
       expect(
         extractJoinColumns(firstCallArg(chains[0].leftJoin, 1, 1)),
       ).toEqual(['positions.id', 'players.position_id']);
+    });
+
+    it('selects every column the award rows are read back through', async () => {
+      const { db } = await build([]);
+
+      await service.listForCompetition(7);
+
+      expect(selectedKeys(db.select)).toEqual([
+        'trophyId',
+        'trophyName',
+        'recipientKind',
+        'teamId',
+        'teamName',
+        'playerId',
+        'playerName',
+        'playerPositionId',
+        'playerPositionName',
+        'playerIsStarPlayer',
+      ]);
     });
 
     it('does not cap the result, since a single competition awards a bounded number of trophies', async () => {
@@ -527,6 +548,7 @@ describe('TrophyAwardsQueriesService', () => {
       await expect(service.countByTeam(30)).resolves.toBe(7);
 
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(30);
     });
 
@@ -590,6 +612,20 @@ describe('TrophyAwardsQueriesService', () => {
       expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
     });
 
+    it('selects the trophy and competition columns the honors are read back through', async () => {
+      const { db } = await build([]);
+
+      await service.listByPlayer(40, 30);
+
+      expect(selectedKeys(db.select)).toEqual([
+        'trophyId',
+        'trophyName',
+        'competitionId',
+        'competitionName',
+        'competitionStartDate',
+      ]);
+    });
+
     it('joins trophies and competitions only', async () => {
       const { chains } = await build([]);
 
@@ -644,6 +680,7 @@ describe('TrophyAwardsQueriesService', () => {
       await expect(service.countByPlayer(40)).resolves.toBe(4);
 
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(40);
     });
 

@@ -18,6 +18,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { LikePatternService } from '../shared/like-pattern.service';
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { TrophiesQueriesService } from './trophies-queries.service';
 
 describe('TrophiesQueriesService', () => {
@@ -394,6 +395,40 @@ describe('TrophiesQueriesService', () => {
       });
     });
 
+    it('drops excluded rows that carry no action type or no consequence type from the matching list', async () => {
+      await build(
+        [],
+        [
+          { actionType: 'mvp_award', consequenceType: null },
+          { actionType: null, consequenceType: 'badly_hurt' },
+        ],
+        [],
+      );
+
+      await expect(service.findAwardRuleCuration(1)).resolves.toEqual({
+        includedActionTypes: [],
+        includedConsequenceTypes: [],
+        excludedActionTypes: ['mvp award'],
+        excludedConsequenceTypes: ['badly hurt'],
+        eligiblePositions: [],
+      });
+    });
+
+    it('displays a position id that has no race prefix unchanged', async () => {
+      await build(
+        [],
+        [],
+        [
+          { positionNameExternalId: 'Ogre Blocker' },
+          { positionNameExternalId: 'O: Ogre Runt Punter' },
+        ],
+      );
+
+      await expect(service.findAwardRuleCuration(1)).resolves.toMatchObject({
+        eligiblePositions: ['Ogre Blocker', 'Ogre Runt Punter'],
+      });
+    });
+
     it('keeps action types and consequence types separate for a compound rule', async () => {
       // Top Fouler's real curated rule: a `foul` action that ALSO caused one
       // of these consequences. Flattening both columns into one list would
@@ -461,7 +496,7 @@ describe('TrophiesQueriesService', () => {
       // chains[0] is the outer count query; chains[1] and chains[2] are the
       // two subqueries built for the inArray conditions (groups, then
       // leagues).
-      const { chains } = await build([{ count: 12 }], [], []);
+      const { db, chains } = await build([{ count: 12 }], [], []);
 
       await expect(service.countByEra(5)).resolves.toBe(12);
 
@@ -479,13 +514,15 @@ describe('TrophiesQueriesService', () => {
       expect(sqlText(firstCallArg(chains[0].where)).toLowerCase()).toContain(
         ' or ',
       );
+      expect(selectedKeys(db.select, 1)).toEqual(['competitionGroupId']);
+      expect(selectedKeys(db.select, 2)).toEqual(['leagueId']);
     });
 
     it("counts the trophies of the competition's own group, plus any trophy scoped directly to that group's league", async () => {
       // chains[0] is the outer count query; chains[1] and chains[2] are the
       // two subqueries built for the inArray conditions (group, then
       // league).
-      const { chains } = await build([{ count: 4 }], [], []);
+      const { db, chains } = await build([{ count: 4 }], [], []);
 
       await expect(service.countByCompetition(7)).resolves.toBe(4);
 
@@ -502,6 +539,8 @@ describe('TrophiesQueriesService', () => {
       expect(sqlText(firstCallArg(chains[0].where)).toLowerCase()).toContain(
         ' or ',
       );
+      expect(selectedKeys(db.select, 1)).toEqual(['competitionGroupId']);
+      expect(selectedKeys(db.select, 2)).toEqual(['leagueId']);
     });
   });
 });

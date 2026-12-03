@@ -10,6 +10,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { MatchesQueriesService } from './matches-queries.service';
 
 describe('MatchesQueriesService', () => {
@@ -29,16 +30,18 @@ describe('MatchesQueriesService', () => {
 
   describe('countAll', () => {
     it('returns the total row count', async () => {
-      const { chains } = await build([{ count: 5 }]);
+      const { db, chains } = await build([{ count: 5 }]);
       await expect(service.countAll()).resolves.toBe(5);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(chains[0].from).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('countMatchEvents', () => {
     it('countMatchEvents returns the match-events row count', async () => {
-      await build([{ count: 5200 }]);
+      const { db } = await build([{ count: 5200 }]);
       await expect(service.countMatchEvents()).resolves.toBe(5200);
+      expect(selectedKeys(db.select)).toEqual(['count']);
     });
   });
 
@@ -47,6 +50,7 @@ describe('MatchesQueriesService', () => {
       const { db, chains } = await build([{ count: 30 }]);
       await expect(service.countByEra(5)).resolves.toBe(30);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['team_eras.id', 'match_teams.team_era_id']);
@@ -54,8 +58,9 @@ describe('MatchesQueriesService', () => {
     });
 
     it('countMatchEventsByEra returns the match-event count for the era', async () => {
-      const { chains } = await build([{ count: 210 }]);
+      const { db, chains } = await build([{ count: 210 }]);
       await expect(service.countMatchEventsByEra(5)).resolves.toBe(210);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       // match_events -> match_teams -> team_eras
       expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
       expect(
@@ -73,6 +78,7 @@ describe('MatchesQueriesService', () => {
       const { db, chains } = await build([{ count: 55 }]);
       await expect(service.countByLeague(9)).resolves.toBe(55);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['team_eras.id', 'match_teams.team_era_id']);
@@ -83,8 +89,9 @@ describe('MatchesQueriesService', () => {
     });
 
     it('countMatchEventsByLeague returns the match-event count for the league', async () => {
-      const { chains } = await build([{ count: 400 }]);
+      const { db, chains } = await build([{ count: 400 }]);
       await expect(service.countMatchEventsByLeague(9)).resolves.toBe(400);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       // match_events -> match_teams -> team_eras -> eras
       expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
       expect(
@@ -105,12 +112,14 @@ describe('MatchesQueriesService', () => {
       const { db, chains } = await build([{ count: 30 }]);
       await expect(service.countByCompetition(7)).resolves.toBe(30);
       expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
     });
 
     it('countMatchEventsByCompetition returns the match-event count for the competition', async () => {
-      const { chains } = await build([{ count: 500 }]);
+      const { db, chains } = await build([{ count: 500 }]);
       await expect(service.countMatchEventsByCompetition(7)).resolves.toBe(500);
+      expect(selectedKeys(db.select)).toEqual(['count']);
       // match_events -> matches
       expect(chains[0].innerJoin).toHaveBeenCalledTimes(1);
       expect(

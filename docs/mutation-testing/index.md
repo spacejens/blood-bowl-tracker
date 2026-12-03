@@ -146,6 +146,11 @@ re-run with `--force` (see [Incremental mode](#incremental-mode)) before
 concluding the new test misses it: after test edits, an incremental re-run
 has sometimes kept a stale result that a full run showed as killed.
 
+Drizzle query services have one common real gap: a mocked database returns
+the same rows whatever is selected, so an emptied `.select({...})` field list
+survives. Assert the selected keys, or the rendered SQL of a captured
+argument, instead of only the returned rows.
+
 ### Equivalent or not worth chasing
 
 The mutant cannot change observable behaviour, for example:
@@ -155,6 +160,16 @@ The mutant cannot change observable behaviour, for example:
 - a change only to log text, or to an error message that nothing asserts on
   or shows to a user
 - a difference in performance only
+- a blanked drizzle alias name (`.as('x')` or `alias(table, 'x')` becoming
+  an empty string) that nothing else references: the generated SQL is
+  invalid, but only a real database notices. Row-only assertions on mocked
+  results cannot kill it. A test could capture the alias argument and assert
+  it is non-empty, but an exact-spelling assertion would only pin a name
+  nothing references, and even the non-empty check asserts how the query is
+  built rather than what it returns, so it is accepted as a gap for the e2e
+  suite instead. First check that no
+  raw SQL fragment refers to the alias by name; if one does, say so when
+  accepting it, because the mutant then breaks that reference too
 - a fallback like `?? ''` that a later check rejects just as it rejects the
   mutated value, or a branch only an impossible input could reach (for
   example a value the database constraints rule out)

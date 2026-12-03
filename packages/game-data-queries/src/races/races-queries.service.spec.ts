@@ -17,6 +17,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { RacesQueriesService } from './races-queries.service';
 
 describe('RacesQueriesService', () => {
@@ -192,9 +193,10 @@ describe('RacesQueriesService', () => {
     });
 
     it('narrows an era scope to the races available in that era, via race_eras', async () => {
-      const { chains } = await buildScoped();
+      const { db, chains } = await buildScoped();
       await service.countTeamsByRaceDescending({ eraId: 20 }, 21);
       expect(chains).toHaveLength(4);
+      expect(selectedKeys(db.select, 0)).toEqual(['raceId']);
       expect(firstCallArg(chains[0].from)).toBe(raceEras);
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
         20,
@@ -345,6 +347,20 @@ describe('RacesQueriesService', () => {
       const { chains } = await build(rows);
       await expect(service.searchByNamePrefix('or', 25)).resolves.toEqual(rows);
       expect(chains[0].limit).toHaveBeenCalledWith(25);
+    });
+
+    it('matches the escaped prefix followed by a wildcard', async () => {
+      likePattern.escape.mockReturnValue('50\\%\\_\\\\off');
+      const { chains } = await build([]);
+
+      await service.searchByNamePrefix('50%_\\off', 25);
+
+      expect(likePattern.escape).toHaveBeenCalledWith('50%_\\off');
+      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const condition = firstCallArg(chains[0].where) as {
+        queryChunks: unknown[];
+      };
+      expect(condition.queryChunks).toContain('50\\%\\_\\\\off%');
     });
 
     it('returns an empty array when nothing matches the prefix', async () => {
