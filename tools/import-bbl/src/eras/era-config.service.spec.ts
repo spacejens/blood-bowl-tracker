@@ -97,13 +97,17 @@ describe('EraConfigService', () => {
   it('throws when leagues is not set', async () => {
     const service = await makeServiceForLeagues(undefined);
     expect(() => service.getEras()).toThrow(
-      'leagues is not set in import-bbl-config.json5',
+      'leagues is not set in import-bbl-config.json5. Set it to a ' +
+        'non-empty array of leagues, each with a name and an eras ' +
+        'array, e.g. [{ name: "tLoEG", eras: [ ... ] }].',
     );
   });
 
   it('throws when leagues is not a non-empty array', async () => {
     const service = await makeServiceForLeagues([]);
-    expect(() => service.getEras()).toThrow('non-empty');
+    expect(() => service.getEras()).toThrow(
+      'leagues in import-bbl-config.json5 must be a non-empty array of leagues.',
+    );
   });
 
   it('stamps each era with the name of the league it came from', async () => {
@@ -182,7 +186,10 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeServiceForLeagues(leagues);
-    expect(() => service.getEras()).toThrow(/Shared/);
+    expect(() => service.getEras()).toThrow(
+      'BBL_ERAS: era name "Shared" is used in more than one league ' +
+        '(leagues "tLoEG" and "GBBL"). Era names must be unique across all leagues.',
+    );
   });
 
   it('throws when an entry has an empty name', async () => {
@@ -564,7 +571,9 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeService(eras);
-    expect(() => service.getEras()).toThrow(/30/);
+    expect(() => service.getEras()).toThrow(
+      'BBL_ERAS[0].competitions.overrides: competition id 30 appears more than once.',
+    );
   });
 
   it('rejects the same competition id across overrides in different eras', async () => {

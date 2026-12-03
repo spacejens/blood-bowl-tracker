@@ -284,6 +284,87 @@ describe('BblTeamsImportService', () => {
     expect(mocks.lookup.lookupMap).toHaveBeenCalledTimes(2);
   });
 
+  it('reads the team pages from the source', async () => {
+    const reader = mockBblSourceReader([
+      page({
+        teamId: '40g',
+        teamName: '40 grinders',
+        raceBblId: '16',
+        coachName: 'Hugo E',
+      }),
+    ]);
+    const { service } = await makeService(reader);
+
+    await service.importTeams();
+
+    expect(reader.pages).toHaveBeenCalledWith('tm');
+  });
+
+  it('leaves teams without a race or coach out of the batched lookups', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReader([
+        page({ teamId: 'a', teamName: 'No Race', coachName: 'Hugo E' }),
+        page({ teamId: 'b', teamName: 'No Coach', raceBblId: '16' }),
+      ]),
+    );
+
+    await service.importTeams();
+
+    expect(mocks.lookup.lookupMap).toHaveBeenCalledWith('race', [
+      { externalSystemId: BBL_SYSTEM_ID, externalId: '16' },
+    ]);
+    expect(mocks.lookup.lookupMap).toHaveBeenCalledWith('coach', [
+      { externalSystemId: BBL_SYSTEM_ID, externalId: 'Hugo E' },
+    ]);
+  });
+
+  it('identifies the team in the unresolved race and coach errors', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReader([
+        page({
+          teamId: 'a',
+          teamName: 'No Race',
+          raceBblId: '999',
+          coachName: 'Hugo E',
+        }),
+        page({
+          teamId: 'b',
+          teamName: 'No Coach',
+          raceBblId: '16',
+          coachName: 'Nobody',
+        }),
+      ]),
+    );
+
+    await service.importTeams();
+
+    const { errors } = resultArgs(mocks.importResults);
+    expect(errors).toEqual([
+      {
+        item: {
+          team: {
+            id: 'a',
+            name: 'No Race',
+            raceBblId: '999',
+            coachName: 'Hugo E',
+          },
+        },
+        message: 'Failed to import team "No Race": could not resolve race',
+      },
+      {
+        item: {
+          team: {
+            id: 'b',
+            name: 'No Coach',
+            raceBblId: '16',
+            coachName: 'Nobody',
+          },
+        },
+        message: 'Failed to import team "No Coach": could not resolve coach',
+      },
+    ]);
+  });
+
   it('deduplicates a team (by id) appearing on multiple pages', async () => {
     const { service, mocks } = await makeService(
       mockBblSourceReader([

@@ -88,6 +88,10 @@ describe('CandidateQueriesService', () => {
       const where = renderedWhere(chains[0]);
       expect(where.sql).toContain('"team_eras"."team_id" in ($3, $4)');
       expect(where.params).toEqual(['tourplay.net', false, 20, 25]);
+      expect(db.selectDistinctOn).toHaveBeenCalledWith(
+        [players.id],
+        expect.anything(),
+      );
       expect(
         renderSql(fieldsOf(db.selectDistinctOn, 1).isIncomplete).sql,
       ).toContain('"players"."status" is null');
@@ -177,9 +181,7 @@ describe('CandidateQueriesService', () => {
       const where = renderedWhere(chains[0]);
       expect(where.sql).toContain('"player_advancements"."source" <> $');
       expect(where.sql).toContain('"player_advancements"."is_free_extra" = $');
-      expect(where.params).toEqual(
-        expect.arrayContaining([20, false, 'starting']),
-      );
+      expect(where.params).toEqual([20, false, 'starting', false]);
     });
 
     it('reads nothing without querying when given nothing to filter by', async () => {
@@ -207,6 +209,9 @@ describe('CandidateQueriesService', () => {
         '"trophy_awards"."granted_skill_id" is not null',
       );
       expect(where.params).toEqual([9, true]);
+      expect(renderSql(fieldsOf(db.selectDistinct, 0).playerId).sql).toContain(
+        '"trophy_awards"."player_id"',
+      );
     });
 
     it('reads nothing without querying when given nothing to filter by', async () => {

@@ -259,6 +259,29 @@ describe('SnapshotFillStageService', () => {
     expect('entry' in decision && decision.entry.unspentSpp).toBe(8);
   });
 
+  it('accepts a player who has spent all his SPP and has none unspent', () => {
+    expect(
+      reasonFor(
+        stageInput({
+          snapshot: [{ ...STATE, unspentSpp: 0 }],
+          candidate: candidate({ sppTotal: 8, unspentSpp: 0 }),
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it('ignores recorded reductions when he is not flagged as having a stat reduction', () => {
+    const decision = service.decide(
+      stageInput({
+        hasStatReduction: false,
+        reductions: [REDUCTION],
+        competitions: [PLAYED],
+      }),
+    );
+
+    expect('entry' in decision && decision.entry.characteristics.av).toBe(9);
+  });
+
   it('accepts a stored unspent SPP that equals the snapshot', () => {
     expect(reasonFor(stageInput())).toBeUndefined();
   });
@@ -407,6 +430,23 @@ describe('SnapshotFillStageService', () => {
     expect(reasonFor(stageInput({ snapshot: [{ ...STATE, level: 2 }] }))).toBe(
       'duplicate-skill',
     );
+  });
+
+  it('skips him when the snapshot lacks one starting skill although it shows another', () => {
+    skills.resolve.mockReturnValue([BLOCK, DODGE]);
+
+    expect(
+      reasonFor(
+        stageInput({
+          profile: profile({
+            skills: [
+              { skillId: 100, nameId: 'Block', attributeValue: null },
+              { skillId: 201, nameId: 'Guard', attributeValue: null },
+            ],
+          }),
+        }),
+      ),
+    ).toBe('snapshot-conflicts-stored');
   });
 
   it('skips him when the snapshot lacks a starting skill of his position', () => {

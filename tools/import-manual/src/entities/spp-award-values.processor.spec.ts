@@ -60,6 +60,11 @@ describe('SppAwardValuesProcessor', () => {
     const imported = await processor.process(ctx);
 
     expect(imported).toBe(1);
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Cannot import SPP award value for "touchdown"',
+      }),
+    );
     expect(sppImport.syncSppAwardValues).toHaveBeenCalledWith(
       {
         values: [

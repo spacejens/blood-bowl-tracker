@@ -516,4 +516,253 @@ describe('ExternalSystemsProcessor', () => {
       expect([...systemIds.keys()]).toEqual(['tourplay.net']);
     });
   });
+
+  describe('systems referenced only from a single field', () => {
+    const missing = { system: 'Missing', id: 'id:1' };
+    const cases: [string, (data: ManualDataFile) => void][] = [
+      [
+        'rulesSets externalIds',
+        (d) => {
+          d.rulesSets = [{ name: 'CRP', externalIds: [missing] }];
+        },
+      ],
+      [
+        'leagues externalIds',
+        (d) => {
+          d.leagues = [{ name: 'EN', externalIds: [missing] }];
+        },
+      ],
+      [
+        'eras externalIds',
+        (d) => {
+          d.eras = [
+            {
+              name: 'E',
+              startDate: '2024-01-01',
+              rulesSets: [],
+              externalIds: [missing],
+            },
+          ];
+        },
+      ],
+      [
+        'eras league',
+        (d) => {
+          d.eras = [
+            {
+              name: 'E',
+              startDate: '2024-01-01',
+              league: missing,
+              rulesSets: [],
+              externalIds: [],
+            },
+          ];
+        },
+      ],
+      [
+        'eras rulesSets',
+        (d) => {
+          d.eras = [
+            {
+              name: 'E',
+              startDate: '2024-01-01',
+              rulesSets: [missing],
+              externalIds: [],
+            },
+          ];
+        },
+      ],
+      [
+        'races externalIds',
+        (d) => {
+          d.races = [{ name: 'Orc', eras: [], externalIds: [missing] }];
+        },
+      ],
+      [
+        'races eras',
+        (d) => {
+          d.races = [{ name: 'Orc', eras: [missing], externalIds: [] }];
+        },
+      ],
+      [
+        'positions externalIds',
+        (d) => {
+          d.positions = [
+            {
+              name: 'Zombie',
+              isStarPlayer: false,
+              raceEras: [],
+              externalIds: [missing],
+            },
+          ];
+        },
+      ],
+      [
+        'positions raceEras race',
+        (d) => {
+          d.positions = [
+            {
+              name: 'Zombie',
+              isStarPlayer: false,
+              raceEras: [{ race: missing, era: { system: 'Name', id: 'e' } }],
+              externalIds: [],
+            },
+          ];
+        },
+      ],
+      [
+        'positions raceEras era',
+        (d) => {
+          d.positions = [
+            {
+              name: 'Zombie',
+              isStarPlayer: false,
+              raceEras: [{ race: { system: 'Name', id: 'r' }, era: missing }],
+              externalIds: [],
+            },
+          ];
+        },
+      ],
+      [
+        'coaches externalIds',
+        (d) => {
+          d.coaches = [{ name: 'Bob', externalIds: [missing] }];
+        },
+      ],
+      [
+        'teams externalIds',
+        (d) => {
+          d.teams = [{ name: 'T', eras: [], externalIds: [missing] }];
+        },
+      ],
+      [
+        'teams race',
+        (d) => {
+          d.teams = [{ name: 'T', race: missing, eras: [], externalIds: [] }];
+        },
+      ],
+      [
+        'teams coach',
+        (d) => {
+          d.teams = [{ name: 'T', coach: missing, eras: [], externalIds: [] }];
+        },
+      ],
+      [
+        'teams eras',
+        (d) => {
+          d.teams = [{ name: 'T', eras: [missing], externalIds: [] }];
+        },
+      ],
+      [
+        'competitions externalIds',
+        (d) => {
+          d.competitions = [{ name: 'C', externalIds: [missing] }];
+        },
+      ],
+      [
+        'competitions era',
+        (d) => {
+          d.competitions = [{ name: 'C', era: missing, externalIds: [] }];
+        },
+      ],
+      [
+        'sppAwardValues rulesSet',
+        (d) => {
+          d.sppAwardValues = [
+            { rulesSet: missing, actionType: 'touchdown', sppValue: 3 },
+          ];
+        },
+      ],
+      [
+        'sppAwardValues race',
+        (d) => {
+          d.sppAwardValues = [
+            {
+              rulesSet: { system: 'Name', id: 'rs' },
+              race: missing,
+              actionType: 'touchdown',
+              sppValue: 3,
+            },
+          ];
+        },
+      ],
+      [
+        'positionRulesSetSkillCategories rulesSet',
+        (d) => {
+          d.positionRulesSetSkillCategories = [
+            {
+              position: { system: 'Name', id: 'p' },
+              rulesSet: missing,
+              primary: ['general'],
+              secondary: [],
+            },
+          ];
+        },
+      ],
+      [
+        'advancementCosts league',
+        (d) => {
+          d.advancementCosts = [
+            {
+              rulesSet: { system: 'Name', id: 'rs' },
+              league: missing,
+              advancementNumber: 1,
+              advancementKind: 'table_roll',
+              sppCost: 6,
+            },
+          ];
+        },
+      ],
+      [
+        'advancementCosts skill',
+        (d) => {
+          d.advancementCosts = [
+            {
+              rulesSet: { system: 'Name', id: 'rs' },
+              advancementNumber: 7,
+              advancementKind: 'granted_skill',
+              skill: missing,
+              sppCost: 125,
+            },
+          ];
+        },
+      ],
+      [
+        'keywords externalIds',
+        (d) => {
+          d.keywords = [
+            { name: 'Goblin', kind: 'species', externalIds: [missing] },
+          ];
+        },
+      ],
+    ];
+
+    it.each(cases)(
+      'throws when %s references an undeclared system',
+      async (_field, arrange) => {
+        externalSystemsImport.upsertExternalSystem.mockResolvedValue(1);
+        const data = emptyData();
+        data.externalSystems = [{ name: 'Name', category: 'bookkeeping' }];
+        arrange(data);
+
+        await expect(processor.bootstrap(data)).rejects.toThrow(
+          'External system "Missing" is referenced but not declared in externalSystems',
+        );
+      },
+    );
+  });
+
+  it('accepts the same system declared twice with the same category', async () => {
+    externalSystemsImport.upsertExternalSystem.mockResolvedValue(1);
+    const data = emptyData();
+    data.externalSystems = [
+      { name: 'Name', category: 'bookkeeping' },
+      { name: 'Name', category: 'bookkeeping' },
+    ];
+
+    const systemIds = await processor.bootstrap(data);
+
+    expect([...systemIds.keys()]).toEqual(['Name']);
+    expect(externalSystemsImport.upsertExternalSystem).toHaveBeenCalledTimes(1);
+  });
 });

@@ -63,6 +63,7 @@ describe('TpFeedHistoryStoreService', () => {
   });
 
   afterEach(() => {
+    if (existsSync(channelDir)) chmodSync(channelDir, 0o700);
     if (existsSync(join(channelDir, 'messages'))) {
       chmodSync(join(channelDir, 'messages'), 0o700);
     }
@@ -81,6 +82,15 @@ describe('TpFeedHistoryStoreService', () => {
       /Invalid Discord channel id/,
     );
   });
+
+  it.each(['123abc', 'abc123'])(
+    'refuses the channel id %s that has digits only partly',
+    async (channelId) => {
+      await expect(service.directory(channelId)).rejects.toThrow(
+        /Invalid Discord channel id/,
+      );
+    },
+  );
 
   describe('state', () => {
     it('reads no state before the first run', async () => {
@@ -149,6 +159,37 @@ describe('TpFeedHistoryStoreService', () => {
       expect(readdirSync(channelDir)).toEqual(['state.json']);
     });
 
+    it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+      'reports the write failure itself when the temp file could not even be created',
+      async () => {
+        mkdirSync(channelDir, { recursive: true });
+        chmodSync(channelDir, 0o500);
+
+        try {
+          await expect(
+            service.writeState(CHANNEL, {
+              guildId: '1',
+              newestId: null,
+              oldestId: null,
+              reachedStart: false,
+            }),
+          ).rejects.toThrow(/EACCES/);
+        } finally {
+          chmodSync(channelDir, 0o700);
+        }
+      },
+    );
+
+    it('keeps the parse failure as the cause of the truncated state error', async () => {
+      mkdirSync(channelDir, { recursive: true });
+      writeFileSync(join(channelDir, 'state.json'), '{"guildId": "1", "new');
+
+      await expect(service.readState(CHANNEL)).rejects.toHaveProperty(
+        'cause',
+        expect.any(SyntaxError),
+      );
+    });
+
     it('propagates a read failure other than a missing file', async () => {
       mkdirSync(join(channelDir, 'state.json'), { recursive: true });
 
@@ -181,14 +222,17 @@ describe('TpFeedHistoryStoreService', () => {
       );
     });
 
-    it('propagates a write failure other than an existing file', async () => {
-      mkdirSync(join(channelDir, 'messages'), { recursive: true });
-      chmodSync(join(channelDir, 'messages'), 0o500);
+    it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+      'propagates a write failure other than an existing file',
+      async () => {
+        mkdirSync(join(channelDir, 'messages'), { recursive: true });
+        chmodSync(join(channelDir, 'messages'), 0o500);
 
-      await expect(service.saveMessage(CHANNEL, message('5'))).rejects.toThrow(
-        /EACCES/,
-      );
-    });
+        await expect(
+          service.saveMessage(CHANNEL, message('5')),
+        ).rejects.toThrow(/EACCES/);
+      },
+    );
 
     it('reads no messages before the first save', async () => {
       await expect(service.readMessages(CHANNEL)).resolves.toEqual([]);
@@ -205,6 +249,15 @@ describe('TpFeedHistoryStoreService', () => {
       await service.saveMessage(CHANNEL, message('5'));
       writeFileSync(join(channelDir, 'messages/.6.abc.tmp'), '{"trunc');
       writeFileSync(join(channelDir, 'messages/7.json.tmp'), '{"trunc');
+
+      const messages = await service.readMessages(CHANNEL);
+
+      expect(messages.map((m) => m.id)).toEqual(['5']);
+    });
+
+    it('ignores a file whose name only ends like a message file', async () => {
+      await service.saveMessage(CHANNEL, message('5'));
+      writeFileSync(join(channelDir, 'messages/x5.json'), '{"trunc');
 
       const messages = await service.readMessages(CHANNEL);
 
@@ -346,6 +399,29 @@ describe('TpFeedHistoryStoreService', () => {
     it('says how to create a missing reports file', async () => {
       await expect(service.readReports(CHANNEL)).rejects.toThrow(
         `${join(channelDir, 'reports.json')} does not exist; run read-tp-feed-history ${CHANNEL} first.`,
+      );
+    });
+
+    it.each(['x1057968552151359499', '1057968552151359499x'])(
+      'rejects a report whose message id %s is not all digits',
+      async (messageId) => {
+        mkdirSync(channelDir, { recursive: true });
+        writeFileSync(
+          join(channelDir, 'reports.json'),
+          JSON.stringify({ Firestarters: { key: [{ ...REPORT, messageId }] } }),
+          'utf8',
+        );
+
+        await expect(service.readReports(CHANNEL)).rejects.toThrow(
+          'is not a valid TP feed reports file',
+        );
+      },
+    );
+
+    it('keeps the missing file error as the cause of the create-it-first hint', async () => {
+      await expect(service.readReports(CHANNEL)).rejects.toHaveProperty(
+        'cause',
+        expect.objectContaining({ code: 'ENOENT' }),
       );
     });
 

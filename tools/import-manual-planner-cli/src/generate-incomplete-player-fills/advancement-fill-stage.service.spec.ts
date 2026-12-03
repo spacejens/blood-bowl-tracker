@@ -683,6 +683,20 @@ describe('AdvancementFillStageService', () => {
     });
   });
 
+  describe('stored unspent SPP below zero', () => {
+    it('skips negative unspent SPP even when the spend it implies is priced', () => {
+      // 4 total with -2 unspent implies 6 spent, which the canned pricing total matches.
+      expect(
+        reasonFor(
+          stageInput({
+            candidate: candidate({ sppTotal: 4, unspentSpp: -2 }),
+            sppTotal: 4,
+          }),
+        ),
+      ).toBe('spp-does-not-add-up');
+    });
+  });
+
   describe('check order', () => {
     const sevenReports = Array.from({ length: 7 }, () => report());
 

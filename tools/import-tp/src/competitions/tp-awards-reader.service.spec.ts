@@ -144,8 +144,44 @@ describe('TpAwardsReaderService', () => {
     const result = await service.getAwardsByDirectory(errors);
 
     expect(result).toEqual(new Map([['Third era::good', [award]]]));
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('awards_broken_awards.json');
+    expect(errors).toEqual([
+      {
+        item: {
+          era: 'Third era',
+          competition: 'broken',
+          filename: 'awards_broken_awards.json',
+        },
+        message:
+          'Could not parse awards file "awards_broken_awards.json" in "Third era/broken": bad shape',
+      },
+    ]);
+  });
+
+  it('records the text of a non-Error thrown while parsing an awards file', async () => {
+    const parser = mock<AwardsParserService>();
+    parser.parse.mockImplementation(() => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      throw 'plain text failure';
+    });
+    const { service } = await makeService(
+      [
+        {
+          era: 'Third era',
+          competition: 'broken',
+          type: 'awards',
+          filename: 'awards_broken_awards.json',
+          content: {},
+        },
+      ],
+      parser,
+    );
+    const errors: ImportError[] = [];
+
+    await service.getAwardsByDirectory(errors);
+
+    expect(errors[0].message).toBe(
+      'Could not parse awards file "awards_broken_awards.json" in "Third era/broken": plain text failure',
+    );
   });
 
   it('records an error when the directory scan itself throws', async () => {
@@ -173,7 +209,12 @@ describe('TpAwardsReaderService', () => {
     await expect(service.getAwardsByDirectory(errors)).resolves.toEqual(
       new Map(),
     );
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('missing era directory');
+    expect(errors).toEqual([
+      {
+        item: { scan: 'awards files' },
+        message:
+          'Could not complete the awards file scan: missing era directory',
+      },
+    ]);
   });
 });

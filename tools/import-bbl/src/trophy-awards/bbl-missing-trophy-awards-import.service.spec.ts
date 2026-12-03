@@ -133,10 +133,10 @@ describe('BblMissingTrophyAwardsImportService', () => {
     await service.importMissingTrophyAwards(competitionsByBblId('101'));
 
     expect(missing.computeMissing).not.toHaveBeenCalled();
-    expect(importResults.error).toHaveBeenCalledWith(
-      expect.objectContaining({
-        item: { competition: '101' },
-      }),
-    );
+    expect(importResults.error).toHaveBeenCalledWith({
+      item: { competition: '101' },
+      message:
+        'Skipping missing trophy awards for competition id 101: it was not imported.',
+    });
   });
 });

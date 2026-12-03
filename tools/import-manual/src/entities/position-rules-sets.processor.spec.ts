@@ -132,6 +132,19 @@ describe('PositionRulesSetsProcessor', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('labels the resolution errors with the position and rules set', async () => {
+    refResolver.resolveRef.mockResolvedValue(undefined);
+
+    await processor.process(makeContext([entry]));
+
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label:
+          'Cannot import characteristics for position "Zombie Lineman" under rules set "BB2025"',
+      }),
+    );
+  });
+
   it('counts nothing when the sync call fails', async () => {
     refResolver.resolveRef.mockResolvedValueOnce(3).mockResolvedValueOnce(4);
     positionRulesSetsImport.syncPositionRulesSets.mockResolvedValue(undefined);

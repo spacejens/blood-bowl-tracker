@@ -58,6 +58,12 @@ describe('SkillRulesSetsProcessor', () => {
 
     const ctx = makeContext([entry]);
     expect(await processor.process(ctx)).toBe(1);
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ref: entry.skill,
+        label: `Cannot import category for skill "${entry.skill.id}" under rules set "${entry.rulesSet.id}"`,
+      }),
+    );
     expect(skillRulesSetsImport.syncSkillRulesSets).toHaveBeenCalledWith(
       {
         entries: [
