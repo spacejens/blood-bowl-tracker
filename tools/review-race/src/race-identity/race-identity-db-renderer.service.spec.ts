@@ -70,6 +70,15 @@ describe('RaceIdentityDbRendererService', () => {
     );
   });
 
+  it('renders the Field and Value column headers', async () => {
+    query.erasFor.mockResolvedValue([]);
+    externalIds.allForRace.mockResolvedValue([]);
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<th>Field</th><th>Value</th>');
+  });
+
   it('renders Era as none when the race has no eras', async () => {
     query.erasFor.mockResolvedValue([]);
     externalIds.allForRace.mockResolvedValue([]);
