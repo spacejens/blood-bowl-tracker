@@ -78,4 +78,80 @@ describe('manual batch schemas', () => {
       }).success,
     ).toBe(true);
   });
+
+  it('rejects a wrapped skill ref with an empty attribute value', () => {
+    expect(
+      PositionRulesSetSkillRefSchema.safeParse({
+        skill: { system: 'Name', id: 'Loner' },
+        attributeValue: '',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('keeps the skill and attribute value of a wrapped skill ref', () => {
+    const wrapped = {
+      skill: { system: 'Name', id: 'Loner' },
+      attributeValue: '4+',
+    };
+
+    expect(PositionRulesSetSkillRefSchema.parse(wrapped)).toEqual(wrapped);
+  });
+
+  it('accepts any non-empty attribute value on a skill advancement, not just one character', () => {
+    expect(
+      IncompletePlayerFillEntrySchema.safeParse({
+        ...validFill,
+        advancements: [
+          {
+            skill: { system: 'Name', id: 'Mighty Blow' },
+            attributeValue: '+1',
+          },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('accepts a characteristic advancement', () => {
+    expect(
+      IncompletePlayerFillEntrySchema.safeParse({
+        ...validFill,
+        advancements: [{ characteristic: 'MA' }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects a fill entry for a player outside TP', () => {
+    expect(
+      IncompletePlayerFillEntrySchema.safeParse({
+        ...validFill,
+        player: { system: 'Name', id: 'id:123' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('accepts a fill entry marked as a journeyman', () => {
+    expect(
+      IncompletePlayerFillEntrySchema.safeParse({
+        ...validFill,
+        journeyman: true,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects a fill entry with journeyman: false', () => {
+    expect(
+      IncompletePlayerFillEntrySchema.safeParse({
+        ...validFill,
+        journeyman: false,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a repair entry for a player outside TP', () => {
+    expect(
+      LastingInjuryRepairEntrySchema.safeParse({
+        player: { system: 'Name', id: 'id:123' },
+      }).success,
+    ).toBe(false);
+  });
 });
