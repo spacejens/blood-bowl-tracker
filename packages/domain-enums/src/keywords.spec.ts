@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import type { KeywordKind } from './keywords';
-import { KEYWORD_KINDS } from './keywords';
+import { BIG_GUY_KEYWORD_NAME, KEYWORD_KINDS } from './keywords';
 
 describe('KEYWORD_KINDS', () => {
   it('lists every keyword kind in schema order', () => {
@@ -16,5 +16,11 @@ describe('KEYWORD_KINDS', () => {
     expectTypeOf<KeywordKind>().toEqualTypeOf<
       'species' | 'positional' | 'special'
     >();
+  });
+});
+
+describe('BIG_GUY_KEYWORD_NAME', () => {
+  it('names the Big Guy positional keyword as its rows spell it', () => {
+    expect(BIG_GUY_KEYWORD_NAME).toBe('Big Guy');
   });
 });
