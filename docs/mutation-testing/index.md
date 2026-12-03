@@ -67,6 +67,11 @@ After a narrowed run the clear-text table can still list files outside the
 narrowed scope, because it includes results kept from earlier incremental
 runs.
 
+When you re-run after editing tests to confirm that a surviving mutant is now
+killed, add `--force` to the narrowed command. An incremental re-run has
+sometimes kept the old survivors after the tests changed, while a forced run
+showed them as killed (see [Incremental mode](#incremental-mode)).
+
 Other Stryker CLI options work the same way, for example `--concurrency 2`
 to use fewer worker processes. `pnpm exec stryker run --help` at the repo
 root lists every option.
@@ -222,6 +227,7 @@ All output lands inside the mutated package and is gitignored:
   ```
 
   It combines with `--mutate` like any other option.
+
 - **The initial test run fails because a test reads files outside the
   package.** Stryker copies only the package into its sandbox, so a test that
   resolves a path from the repo root (for example `tools/workflow-lint`, which
