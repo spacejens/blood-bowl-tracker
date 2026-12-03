@@ -70,4 +70,13 @@ describe('StarPlayerReviewConfigService', () => {
       /review-star-player-config\.json5/,
     );
   });
+
+  it('tells the user what each override list must contain when one is malformed', async () => {
+    const service = await makeService('{ overrides: { bbl: 5 } }');
+
+    expect(() => service.getOverrides('bbl')).toThrow(
+      'overrides.bbl in review-star-player-config.json5 must be an array of ' +
+        'BBL typIDs, TP star player names, or (for manual) the stored star player name.',
+    );
+  });
 });

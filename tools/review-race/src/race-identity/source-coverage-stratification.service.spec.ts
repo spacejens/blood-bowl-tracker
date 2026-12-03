@@ -92,6 +92,8 @@ describe('SourceCoverageStratificationService', () => {
     const joinCall = dbResult.chains[0].leftJoin.mock.calls[0][1] as SQL;
     const rendered = new PgDialect().sqlToQuery(joinCall);
     expect(rendered.params).toContain(7);
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
   it('queries no-tp with left-join and is-null filter for the TP system id', async () => {
@@ -111,6 +113,8 @@ describe('SourceCoverageStratificationService', () => {
     const joinCall = dbResult.chains[0].leftJoin.mock.calls[0][1] as SQL;
     const rendered = new PgDialect().sqlToQuery(joinCall);
     expect(rendered.params).toContain(9);
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
   it('calls manual.races() to get curated entries', async () => {
@@ -214,11 +218,27 @@ describe('SourceCoverageStratificationService', () => {
     expect(raceIds.allForRace).toHaveBeenCalledTimes(2);
   });
 
+  it('samples the races without a manual entry in random order', async () => {
+    const dbResult = mockDb([]);
+    const service = await makeService(dbResult);
+
+    await service.sampleStratum({
+      stratumId: 'no-manual',
+      limit: 3,
+      source: 'manual',
+    });
+
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
+  });
+
   it('rejects an unknown stratum id', async () => {
     const service = await makeService(mockDb());
 
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'bbl' }),
-    ).rejects.toThrow(/Unknown race stratum "nope"/);
+    ).rejects.toThrow(
+      'Unknown race stratum "nope". Known strata: no-bbl, no-tp, no-manual.',
+    );
   });
 });

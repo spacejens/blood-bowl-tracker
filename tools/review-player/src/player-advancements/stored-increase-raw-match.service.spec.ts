@@ -133,6 +133,34 @@ describe('StoredIncreaseRawMatchService', () => {
     ]);
   });
 
+  it('does not match an ordered increase to a marker of another characteristic', async () => {
+    const ma = stored('MA', 2);
+    const { service } = await makeService([
+      { characteristic: 'AG', advancementOrder: 2 },
+    ]);
+
+    const match = await service.match(player, [ma]);
+
+    expect(match.verdicts.get(ma)).toBe('not in the raw source');
+    expect(match.rawOnly).toEqual([
+      { characteristic: 'AG', advancementOrder: 2 },
+    ]);
+  });
+
+  it('does not match an unknown-order increase to a marker of another characteristic', async () => {
+    const ma = stored('MA', null);
+    const { service } = await makeService([
+      { characteristic: 'AG', advancementOrder: 1 },
+    ]);
+
+    const match = await service.match(player, [ma]);
+
+    expect(match.verdicts.get(ma)).toBe('not in the raw source');
+    expect(match.rawOnly).toEqual([
+      { characteristic: 'AG', advancementOrder: 1 },
+    ]);
+  });
+
   it('returns a marker beyond the stored increases as raw-only', async () => {
     const { service } = await makeService([
       { characteristic: 'PA', advancementOrder: 1 },

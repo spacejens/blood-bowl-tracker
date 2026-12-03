@@ -107,6 +107,17 @@ describe('BblRawStarPlayerPageService', () => {
     expect(reader.readPage).not.toHaveBeenCalled();
   });
 
+  it.each(['12abc', 'x12', ''])(
+    'rejects the non-numeric typID %j without touching the mirror',
+    async (typId) => {
+      const reader = mock<BblMirrorReaderService>();
+      const service = await makeService(reader);
+
+      expect(await service.starFor(typId)).toBeNull();
+      expect(reader.readPage).not.toHaveBeenCalled();
+    },
+  );
+
   it('caches a parsed page', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.readPage.mockResolvedValue(starPage('Eldril Sidewinder'));
@@ -161,6 +172,28 @@ describe('BblRawStarPlayerPageService', () => {
     const star = await service.starForName('Dolfar Longstride');
 
     expect(star?.typId).toBe('126');
+  });
+
+  it('prefers the exact-name page over an earlier page sharing the normalized name', async () => {
+    const reader = mock<BblMirrorReaderService>();
+    reader.listPositionPageFilenames.mockResolvedValue([
+      'default.asp?p=pt&typID=126',
+      'default.asp?p=pt&typID=127',
+    ]);
+    reader.readPage.mockImplementation((filename: string) =>
+      Promise.resolve(
+        starPage(
+          filename.endsWith('typID=126')
+            ? 'Dolfar Longstride (& Grak)'
+            : 'Dolfar Longstride',
+        ),
+      ),
+    );
+    const service = await makeService(reader);
+
+    const star = await service.starForName('Dolfar Longstride');
+
+    expect(star?.typId).toBe('127');
   });
 
   it('returns null for a name no star page carries', async () => {
@@ -270,5 +303,160 @@ describe('BblRawStarPlayerPageService', () => {
     // service, which only calls its parser when a skills cell exists at all.
     expect(skillEntries.parseCell).toHaveBeenCalledWith('');
     expect(star?.skillRefs).toEqual([]);
+  });
+
+  describe('page parsing', () => {
+    const HEADER =
+      '<tr><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th></tr>';
+
+    async function parsed(body: string, typId = '300') {
+      const reader = mock<BblMirrorReaderService>();
+      reader.readPage.mockResolvedValue(
+        `<html><body><h1>Odd Star</h1>${body}<table><tr><td>None (star player)</td></tr></table></body></html>`,
+      );
+      const service = await makeService(reader);
+      return await service.starFor(typId);
+    }
+
+    it('reads an inducement price written without a space after the colon', async () => {
+      const star = await parsed(
+        '<table><tr><td>inducement price:230 000 gp</td></tr></table>',
+      );
+
+      expect(star?.cost).toBe('230 000 gp');
+    });
+
+    it('collapses runs of whitespace and non-breaking spaces in the page name', async () => {
+      const reader = mock<BblMirrorReaderService>();
+      reader.readPage.mockResolvedValue(
+        '<h1>Eldril&nbsp;&nbsp; \n Sidewinder</h1><table><tr><td>None (star player)</td></tr></table>',
+      );
+      const service = await makeService(reader);
+
+      expect((await service.starFor('1'))?.name).toBe('Eldril Sidewinder');
+    });
+
+    it('treats a star-marker page without a name as not a star page', async () => {
+      const reader = mock<BblMirrorReaderService>();
+      reader.readPage.mockResolvedValue(
+        '<table><tr><td>None (star player)</td></tr></table>',
+      );
+      const service = await makeService(reader);
+
+      expect(await service.starFor('2')).toBeNull();
+    });
+
+    it('reads no eligibility line from an empty Can play for cell', async () => {
+      const star = await parsed(
+        '<table><tr><th>Can play for:</th></tr><tr><td> </td></tr></table>',
+      );
+
+      expect(star?.canPlayFor).toBeNull();
+    });
+
+    it('only takes a th as the Can play for header and a td as its cell', async () => {
+      const notHeader = await parsed(
+        '<table><tr><td>Can play for:</td></tr><tr><td>Any team</td></tr></table>',
+      );
+      const notCell = await parsed(
+        '<table><tr><th>Can play for:</th></tr><tr><th>Any team</th></tr></table>',
+      );
+
+      expect(notHeader?.canPlayFor).toBeNull();
+      expect(notCell?.canPlayFor).toBeNull();
+    });
+
+    it('reads an empty skills cell as no skills', async () => {
+      const star = await parsed(
+        `<table>${HEADER}<tr><td>8</td><td>3</td><td>2+</td><td>5+</td><td>8+</td><td> </td></tr></table>`,
+      );
+
+      expect(star?.characteristics).not.toBeNull();
+      expect(star?.skills).toBeNull();
+    });
+
+    it('reads a characteristics row that has no skills cell', async () => {
+      const star = await parsed(
+        '<table><tr><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr>' +
+          '<tr><td>8</td><td>3</td><td>2+</td><td>5+</td><td>8+</td></tr></table>',
+      );
+
+      expect(star?.characteristics).toEqual({
+        move: '8',
+        strength: '3',
+        agility: '2+',
+        passing: '5+',
+        armour: '8+',
+      });
+    });
+
+    it('reads a dash passing value as null while keeping the rest', async () => {
+      const star = await parsed(
+        `<table>${HEADER}<tr><td>6</td><td>3</td><td>3+</td><td>-</td><td>9+</td><td>Block</td></tr></table>`,
+      );
+
+      expect(star?.characteristics).toEqual({
+        move: '6',
+        strength: '3',
+        agility: '3+',
+        passing: null,
+        armour: '9+',
+      });
+    });
+
+    it('reads multi-digit characteristic values', async () => {
+      const star = await parsed(
+        `<table>${HEADER}<tr><td>10</td><td>3</td><td>3+</td><td>4+</td><td>10+</td><td>Block</td></tr></table>`,
+      );
+
+      expect(star?.characteristics).toEqual({
+        move: '10',
+        strength: '3',
+        agility: '3+',
+        passing: '4+',
+        armour: '10+',
+      });
+    });
+
+    it.each([
+      ['MA', ['x', '3', '3+', '4+', '9+']],
+      ['ST', ['6', 'x', '3+', '4+', '9+']],
+      ['AG', ['6', '3', 'x', '4+', '9+']],
+      ['PA', ['6', '3', '3+', 'x', '9+']],
+      ['AV', ['6', '3', '3+', '4+', 'x']],
+      ['MA with a leading prefix', ['x8', '3', '3+', '4+', '9+']],
+      ['AV with a trailing suffix', ['6', '3', '3+', '4+', '9x']],
+    ])(
+      'reads no characteristics when %s is unreadable',
+      async (_label, cells) => {
+        const star = await parsed(
+          `<table>${HEADER}<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}<td>Block</td></tr></table>`,
+        );
+
+        expect(star?.characteristics).toBeNull();
+      },
+    );
+
+    it('skips a partial header row and reads the row under the full header', async () => {
+      const star = await parsed(
+        '<table><tr><th>MA</th><td>decoy</td></tr><tr><td>1</td><td>1</td></tr>' +
+          `${HEADER}<tr><td>8</td><td>3</td><td>2+</td><td>5+</td><td>8+</td><td>Dodge</td></tr></table>`,
+      );
+
+      expect(star?.characteristics?.move).toBe('8');
+      expect(star?.skills).toBe('Dodge');
+    });
+  });
+
+  it('keeps the first star page when two pages carry the same name', async () => {
+    const reader = mock<BblMirrorReaderService>();
+    reader.listPositionPageFilenames.mockResolvedValue([
+      'default.asp?p=pt&typID=126',
+      'default.asp?p=pt&typID=127',
+    ]);
+    reader.readPage.mockResolvedValue(starPage('Eldril Sidewinder'));
+    const service = await makeService(reader);
+
+    expect((await service.starForName('Eldril Sidewinder'))?.typId).toBe('126');
   });
 });

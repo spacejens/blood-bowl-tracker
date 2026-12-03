@@ -842,6 +842,93 @@ describe('AdvancementCostRangeService', () => {
     expect(model.unknownReason).toBe(reason);
   });
 
+  it('numbers the other advancements around a house-rule number', () => {
+    const model = service.model(
+      history({
+        costs: [...CRP, { ...FAN_FAVOURITE, advancementNumber: 2 }],
+        skills: [
+          skill('Block', 'advancement'),
+          skill('Guard', 'advancement', FAN_FAVOURITE_ID),
+          skill('Dodge', 'advancement'),
+        ],
+      }),
+    );
+
+    expect(model.rows.map((row) => [row.label, row.advancementNumber])).toEqual(
+      [
+        ['Block', 1],
+        ['Guard', 2],
+        ['Dodge', 3],
+      ],
+    );
+  });
+
+  it('counts a house-rule skill among the paid advancements a confirmed number may reach', () => {
+    const model = service.model(
+      history({
+        costs: [...CRP, { ...FAN_FAVOURITE, advancementNumber: 1 }],
+        skills: [
+          skill('Guard', 'advancement', FAN_FAVOURITE_ID),
+          {
+            ...skill('Block', 'advancement'),
+            advancementOrder: 2,
+            orderConfirmed: true,
+          },
+        ],
+      }),
+    );
+
+    expect(clashing(model)).toEqual([]);
+    expect(model.unknownReason).toBeNull();
+  });
+
+  it('does not count starting skills among the paid advancements a confirmed number may reach', () => {
+    const model = service.model(
+      history({
+        skills: [
+          skill('Block', 'starting'),
+          {
+            ...skill('Dodge', 'advancement'),
+            advancementOrder: 2,
+            orderConfirmed: true,
+          },
+        ],
+      }),
+    );
+
+    expect(clashing(model)).toEqual(['Dodge']);
+    expect(model.unknownReason).toBe('order_clash');
+  });
+
+  it('is not fixed thresholds when a rules-set cost is not a table roll', () => {
+    const model = service.model(
+      history({
+        costs: [cost(1, 'table_roll', 6), cost(1, 'random_primary_skill', 3)],
+      }),
+    );
+
+    expect(model.fixedThresholds).toBe(false);
+  });
+
+  it('lists a row candidates in the canonical kind order whatever order the costs came in', () => {
+    const model = service.model(
+      history({
+        costs: [
+          cost(1, 'chosen_secondary_skill', 12),
+          cost(1, 'random_primary_skill', 3),
+          cost(1, 'chosen_primary_skill', 6),
+        ],
+        skills: [skill('Block', 'advancement')],
+      }),
+    );
+
+    expect(model.rows[0].candidates).toEqual([
+      { advancementKind: 'random_primary_skill', sppCost: 3 },
+      { advancementKind: 'chosen_primary_skill', sppCost: 6 },
+      { advancementKind: 'chosen_secondary_skill', sppCost: 12 },
+    ]);
+  });
+
   it('builds no rows when the era has no rules set', () => {
     const model = service.model(
       history({ rulesSet: null, skills: [skill('Block', 'chosen')] }),

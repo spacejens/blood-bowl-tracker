@@ -191,4 +191,70 @@ describe('MatchEventsDbRendererService', () => {
     expect(dbResult.chains[0].where).toHaveBeenCalledTimes(1);
     expect(dbResult.chains[0].orderBy).toHaveBeenCalledTimes(1);
   });
+
+  it('heads the table with every column in order', async () => {
+    const service = await makeService(mockDb([eventRow()]));
+
+    const html = await service.render(match);
+
+    expect(html).toContain(
+      '<tr><th>DB id</th><th>External ID</th><th>Action /<br>Consequence</th>' +
+        '<th>Event</th><th>Acting player</th><th>Acting team</th>' +
+        '<th>Consequence player</th><th>Consequence team</th>' +
+        '<th>Details</th></tr>',
+    );
+  });
+
+  it('lists every detail field as key=value, in a stable order', async () => {
+    const service = await makeService(
+      mockDb([
+        eventRow({
+          actingUnidentifiedKind: 'journeyman',
+          consequenceUnidentifiedKind: 'star',
+          consequenceAvoidedBy: 'apothecary',
+          consequenceAvoidedSeverity: 'badly_hurt',
+          weatherType: 'nice',
+          secretObjective: 'objective',
+          inducementsCost: 100,
+          inducementsFromTreasury: 50,
+          winnings: 60000,
+          fanFactor: 2,
+          journeymenCount: 1,
+          prayersToNuffle: 3,
+          dedicatedFans: 4,
+          expensiveMistake: 'minor',
+        }),
+      ]),
+    );
+
+    const html = await service.render(match);
+
+    expect(html).toContain(
+      '<td>acting_unidentified=journeyman, consequence_unidentified=star, ' +
+        'avoided_by=apothecary, avoided_severity=badly_hurt, weather=nice, ' +
+        'secret_objective=objective, inducements_cost=100, ' +
+        'inducements_from_treasury=50, winnings=60000, fan_factor=2, ' +
+        'journeymen=1, prayers_to_nuffle=3, dedicated_fans=4, ' +
+        'expensive_mistake=minor</td>',
+    );
+  });
+
+  it('leaves null detail fields out but keeps a zero value', async () => {
+    const service = await makeService(
+      mockDb([eventRow({ winnings: 0, fanFactor: 2 })]),
+    );
+
+    const html = await service.render(match);
+
+    expect(html).toContain('<td>winnings=0, fan_factor=2</td>');
+    expect(html).not.toContain('null');
+  });
+
+  it('shows a dash in the details column when no detail field is set', async () => {
+    const service = await makeService(mockDb([eventRow()]));
+
+    const html = await service.render(match);
+
+    expect(html).toContain('<td>—</td></tr>');
+  });
 });

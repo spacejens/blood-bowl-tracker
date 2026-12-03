@@ -29,6 +29,22 @@ describe('StarPlayerNameMatcherService', () => {
     ).toBe(true);
   });
 
+  describe('normalize', () => {
+    it.each([
+      ['Boa Kon’ssstriktr', "boa kon'ssstriktr"],
+      ['Boa Konʼssstriktr', "boa kon'ssstriktr"],
+      ['The “Big” One', 'the "big" one'],
+      ['  Grim   Ironjaw ', 'grim ironjaw'],
+      ['Dolfar Longstride (& Grak)', 'dolfar longstride'],
+      ['Dolfar Longstride(& Grak)', 'dolfar longstride'],
+      ['Dolfar Longstride (& Grak)  ', 'dolfar longstride'],
+      ['Dolfar(& Grak)', 'dolfar'],
+      ['Dolfar (A) Longstride', 'dolfar (a) longstride'],
+    ])('normalizes %j to %j', (name, expected) => {
+      expect(service.normalize(name)).toBe(expected);
+    });
+  });
+
   it('does not match two genuinely different stars', () => {
     expect(service.matchesName('Griff Oberwald', 'Grim Ironjaw')).toBe(false);
   });

@@ -100,6 +100,14 @@ describe('BblPlayerStatusRawRendererService', () => {
     );
   });
 
+  it('shows blank cells for an icon with no alt text or image source', async () => {
+    loader.loadPlayerPage.mockResolvedValue(page(`<img>`));
+
+    const html = await service.render('1000');
+
+    expect(html).toContain('<td></td><td></td>');
+  });
+
   it('notes a page with no player header block', async () => {
     loader.loadPlayerPage.mockResolvedValue(
       '<html><body><h1>X</h1></body></html>',

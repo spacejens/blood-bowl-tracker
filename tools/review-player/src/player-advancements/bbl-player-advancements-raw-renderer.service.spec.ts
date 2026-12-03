@@ -65,6 +65,7 @@ describe('BblPlayerAdvancementsRawRendererService', () => {
 
     expect(unspent.read).toHaveBeenCalledWith('1000');
     expect(html).toContain('<h5>SPP figures</h5>');
+    expect(html).toContain('<th>Field</th><th>Value</th>');
     expect(html).toContain('<td>Career SPP (in brackets)</td><td>51</td>');
     expect(html).toContain('<td>Unspent SPP (reported)</td><td>-3</td>');
   });

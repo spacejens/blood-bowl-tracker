@@ -79,6 +79,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
 
     expect(html).toContain('<h5>BBL</h5>');
     expect(html).toContain(
+      '<thead><tr><th>Position</th><th>BBL typID</th><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr></thead>',
+    );
+    expect(html).toContain(
       '<td>Blitzer</td><td>310</td><td>6</td><td>3</td><td>3</td><td>—</td><td>8</td>',
     );
   });
@@ -203,6 +206,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>TP</h5>');
+    expect(html).toContain(
+      '<thead><tr><th>Position</th><th>Rules set</th><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr></thead>',
+    );
     expect(html.match(/Blitzer/g)?.length).toBe(1);
     expect(html).not.toContain('Deathroller');
     expect(html).toContain(
@@ -333,7 +339,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 3,
-        passing: null,
+        passing: 4,
         armour: 8,
       },
       {
@@ -351,9 +357,144 @@ describe('PositionCharacteristicsRawRendererService', () => {
 
     expect(html).toContain('<h5>Manual curation</h5>');
     expect(html).toContain(
-      '<td>Blitzer</td><td>BB2020</td><td>6</td><td>3</td><td>3</td><td>—</td><td>8</td>',
+      '<thead><tr><th>Position</th><th>Rules set</th><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr></thead>',
+    );
+    expect(html).toContain(
+      '<td>Blitzer</td><td>BB2020</td><td>6</td><td>3</td><td>3</td><td>4</td><td>8</td>',
     );
     expect(html).not.toContain('Orc: Lineman');
+  });
+
+  it('keeps the first of two official TP rosters for the same (rules set, position)', async () => {
+    raceIds.forRace.mockResolvedValue({
+      bbl: [],
+      tp: ['first', 'second'],
+      name: [],
+    });
+    tp.raceFor.mockImplementation((code: string) =>
+      Promise.resolve({
+        teamRaceCode: code,
+        raceName: 'Norse',
+        rulesSets: ['BB2020'],
+        positions: [
+          {
+            tpPositionId: 100,
+            name: 'Yhetee',
+            isStar: false,
+            isOfficial: true,
+            skills: [],
+            keywordCodes: [],
+            positionTypes: null,
+            isBigGuy: false,
+            specialRuleName: null,
+            rulesSet: 'BB2020',
+            characteristics: {
+              move: 5,
+              strength: 5,
+              agility: code === 'first' ? 4 : 5,
+              passing: 0,
+              armour: 9,
+            },
+          },
+        ],
+      }),
+    );
+
+    const html = await service.render(race);
+
+    expect(html).toContain(
+      '<td>Yhetee</td><td>BB2020</td><td>5</td><td>5</td><td>4</td><td>0</td><td>9</td>',
+    );
+    expect(html).not.toContain('<td>5</td><td>5</td><td>5</td>');
+  });
+
+  it('shows — for every characteristic a curated entry leaves null', async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([[1, [{ systemName: 'Name', externalId: 'Dwarf: Blitzer' }]]]),
+    );
+    manual.characteristics.mockResolvedValue([
+      {
+        position: { system: 'Name', id: 'Dwarf: Blitzer' },
+        rulesSet: { system: 'Name', id: 'BB2020' },
+        move: null,
+        strength: null,
+        agility: null,
+        passing: null,
+        armour: null,
+      },
+    ]);
+
+    const html = await service.render(race);
+
+    expect(html).toContain(
+      '<td>Blitzer</td><td>BB2020</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>',
+    );
+  });
+
+  it("ignores a stored external id that is not in the Name system when matching a curated position's name", async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([[1, [{ systemName: 'BBL', externalId: 'Dwarf: Blitzer' }]]]),
+    );
+    manual.characteristics.mockResolvedValue([
+      {
+        position: { system: 'Name', id: 'Dwarf: Blitzer' },
+        rulesSet: { system: 'Name', id: 'BB2020' },
+        move: 6,
+        strength: 3,
+        agility: 3,
+        passing: null,
+        armour: 8,
+      },
+    ]);
+
+    const html = await service.render(race);
+
+    expect(html).not.toContain('<h5>Manual curation</h5>');
+  });
+
+  it('ignores a curated entry whose position is not identified by name', async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([[1, [{ systemName: 'Name', externalId: 'Dwarf: Blitzer' }]]]),
+    );
+    manual.characteristics.mockResolvedValue([
+      {
+        position: { system: 'BBL', id: 'Dwarf: Blitzer' },
+        rulesSet: { system: 'Name', id: 'BB2020' },
+        move: 6,
+        strength: 3,
+        agility: 3,
+        passing: null,
+        armour: 8,
+      },
+    ]);
+
+    const html = await service.render(race);
+
+    expect(html).not.toContain('<h5>Manual curation</h5>');
   });
 
   it('excludes a curated entry for a position of a different race', async () => {

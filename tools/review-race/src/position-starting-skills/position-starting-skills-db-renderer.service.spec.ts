@@ -135,6 +135,52 @@ describe('PositionStartingSkillsDbRendererService', () => {
     );
   });
 
+  it('renders the position and starting skills column headers', async () => {
+    const { service } = await makeService(
+      mockDb([{ id: 500, positionId: 1, rulesSetId: 100 }], []),
+    );
+
+    expect(await service.render(race)).toContain(
+      '<th>Position</th><th>Starting skills</th>',
+    );
+  });
+
+  it('keeps a position that is reachable through only one of its eras', async () => {
+    const { service, query } = await makeService(
+      mockDb([{ id: 500, positionId: 1, rulesSetId: 100 }], []),
+    );
+    query.positionEraIds.mockReturnValue(new Map([[1, new Set([10, 99])]]));
+
+    expect(await service.render(race)).toContain(
+      '<td>Blitzer</td><td>none</td>',
+    );
+  });
+
+  it('separates the rules set sub-tables with a newline', async () => {
+    const { service, query } = await makeService(mockDb([], []));
+    query.rulesSetEraIds.mockResolvedValue(
+      new Map([
+        [100, new Set([10])],
+        [200, new Set([10])],
+      ]),
+    );
+    query.rulesSetsFor.mockResolvedValue([
+      { ...rulesSet, rulesSetId: 100, rulesSetName: 'BB2020' },
+      { ...rulesSet, rulesSetId: 200, rulesSetName: 'BB2025' },
+    ]);
+
+    expect(await service.render(race)).toContain('</table>\n<h5>BB2025</h5>');
+  });
+
+  it('does not look up stored skills when no position has a stored row', async () => {
+    const dbResult = mockDb([], []);
+    const { service } = await makeService(dbResult);
+
+    await service.render(race);
+
+    expect(dbResult.chains).toHaveLength(1);
+  });
+
   it('renders a note when the race has no positions', async () => {
     const { service, query } = await makeService(mockDb([], []));
     query.positionsFor.mockResolvedValue([]);

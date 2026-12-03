@@ -1,3 +1,4 @@
+import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import {
   CharacteristicFormatService,
   HtmlService,
@@ -49,6 +50,15 @@ async function makeService(
   }).compile();
   return moduleRef.get(StarPlayerCharacteristicsDbRendererService);
 }
+
+const tr = (...cells: string[]): string =>
+  `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+
+const mismatchTr = (...cells: string[]): string =>
+  `<tr class="mismatch">${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+
+const table = (...rows: string[]): string =>
+  `<table><thead><tr>${['Rules set', ...PLAYER_CHARACTERISTICS].map((header) => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 
 describe('StarPlayerCharacteristicsDbRendererService', () => {
   it("renders one row per rules set in that rules set's own formats", async () => {
@@ -160,5 +170,108 @@ describe('StarPlayerCharacteristicsDbRendererService', () => {
     const service = await makeService(query);
 
     expect(await service.render(STAR)).toContain('rules set id 9');
+  });
+
+  it('renders the exact table for a stored row, a missing row and orphans with and without passing', async () => {
+    const query = mock<StarPlayerPositionsQueryService>();
+    query.rulesSetsFor.mockResolvedValue([BB2020, CRP]);
+    query.characteristicsFor.mockResolvedValue([
+      {
+        rulesSetId: 2,
+        move: 8,
+        strength: 3,
+        agility: 2,
+        passing: 5,
+        armour: 8,
+      },
+      {
+        rulesSetId: 9,
+        move: 7,
+        strength: 3,
+        agility: 3,
+        passing: null,
+        armour: 8,
+      },
+      {
+        rulesSetId: 10,
+        move: 6,
+        strength: 4,
+        agility: 3,
+        passing: 4,
+        armour: 9,
+      },
+    ]);
+    const service = await makeService(query);
+
+    expect(await service.render(STAR)).toBe(
+      table(
+        tr('BB2020', '8', '3', '2+', '5+', '8+'),
+        mismatchTr(
+          'CRP',
+          'missing',
+          'missing',
+          'missing',
+          'missing',
+          'missing',
+        ),
+        mismatchTr(
+          'rules set id 9 (not implied by any era)',
+          '7',
+          '3',
+          '3',
+          '—',
+          '8',
+        ),
+        mismatchTr(
+          'rules set id 10 (not implied by any era)',
+          '6',
+          '4',
+          '3',
+          '4',
+          '9',
+        ),
+      ),
+    );
+  });
+
+  it('renders exactly the note when there is nothing to tabulate', async () => {
+    const query = mock<StarPlayerPositionsQueryService>();
+    query.rulesSetsFor.mockResolvedValue([]);
+    query.characteristicsFor.mockResolvedValue([]);
+    const service = await makeService(query);
+
+    expect(await service.render(STAR)).toBe(
+      '<p class="note">Star player &quot;Eldril Sidewinder&quot; has no era mapped to a rules set, and no stored characteristics.</p>',
+    );
+  });
+
+  it('prefixes the era-mapping note to the table when only orphan rows exist', async () => {
+    const query = mock<StarPlayerPositionsQueryService>();
+    query.rulesSetsFor.mockResolvedValue([]);
+    query.characteristicsFor.mockResolvedValue([
+      {
+        rulesSetId: 9,
+        move: 7,
+        strength: 3,
+        agility: 3,
+        passing: null,
+        armour: 8,
+      },
+    ]);
+    const service = await makeService(query);
+
+    expect(await service.render(STAR)).toBe(
+      '<p class="note">Star player &quot;Eldril Sidewinder&quot; has no era mapped to a rules set.</p>' +
+        table(
+          mismatchTr(
+            'rules set id 9 (not implied by any era)',
+            '7',
+            '3',
+            '3',
+            '—',
+            '8',
+          ),
+        ),
+    );
   });
 });

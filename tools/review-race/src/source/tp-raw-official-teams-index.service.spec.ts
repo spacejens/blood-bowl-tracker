@@ -315,6 +315,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
       const race = await service.raceFor('Dwarf_BB2025');
 
+      expect(race?.rulesSets).toEqual(['BB2025']);
       expect(race?.positions).toHaveLength(1);
       expect(race?.positions[0]?.characteristics.armour).toBe(10);
       expect(race?.positions[0]?.isOfficial).toBe(true);
@@ -705,5 +706,93 @@ describe('TpRawOfficialTeamsIndexService', () => {
     const race = await service.raceFor('Dwarf_BB2025');
 
     expect(race?.positions[0]?.keywordCodes).toEqual([]);
+  });
+
+  it('ignores a roster whose team race code is empty', async () => {
+    write('BB2025', { rosterMasters: [roster({ teamRace: '' })] });
+
+    expect(await service.raceFor('')).toBeNull();
+  });
+
+  it('keeps the first official entry when an official roster repeats a position a legacy roster already held', async () => {
+    write('BB2025', {
+      rosterMasters: [
+        roster({
+          teamRosterType: 1,
+          lineUpMasters: [lineman({ id: 900 })],
+        }),
+        roster({
+          teamRosterType: 0,
+          lineUpMasters: [lineman({ id: 929 }), lineman({ id: 930 })],
+        }),
+      ],
+    });
+
+    const race = await service.raceFor('Dwarf_BB2025');
+
+    expect(race?.positions.map((entry) => entry.tpPositionId)).toEqual([929]);
+  });
+
+  it('includes a star made available by a team special rule the race has', async () => {
+    write('BB2025', {
+      rosterMasters: [
+        roster({
+          leagues: 0,
+          selectableLeagues: 0,
+          teamSpecialRules: 256,
+          selectableTeamSpecialRules: 0,
+        }),
+      ],
+      starplayerMasters: [
+        star({
+          position: 'Grim Ironjaw',
+          availableLeagues: 0,
+          availableTeamSpecialRules: 256,
+        }),
+      ],
+    });
+
+    const race = await service.raceFor('Dwarf_BB2025');
+
+    expect(race?.positions.map((entry) => entry.name)).toContain(
+      'Grim Ironjaw',
+    );
+  });
+
+  it('carries the numeric positionTypes value and a non-empty specialRuleName as TP gives them', async () => {
+    write('BB2025', {
+      rosterMasters: [
+        roster({
+          lineUpMasters: [
+            lineman({ positionTypes: 12, specialRuleName: 'Brawlin' }),
+            lineman({
+              id: 930,
+              position: 'Dwarf Runner',
+              specialRuleName: '',
+            }),
+          ],
+        }),
+      ],
+    });
+
+    const race = await service.raceFor('Dwarf_BB2025');
+
+    expect(race?.positions[0]?.positionTypes).toBe(12);
+    expect(race?.positions[0]?.specialRuleName).toBe('Brawlin');
+    expect(race?.positions[1]?.specialRuleName).toBeNull();
+  });
+
+  it('keeps only the numeric entries of a race array as keyword codes', async () => {
+    write('BB2025', {
+      rosterMasters: [
+        roster({
+          lineUpMasters: [lineman({ race: [100, 'x', null, 101] })],
+        }),
+      ],
+    });
+
+    const race = await service.raceFor('Dwarf_BB2025');
+
+    expect(race?.positions[0]?.keywordCodes).toEqual([100, 101]);
   });
 });

@@ -402,6 +402,48 @@ describe('PlayerAdvancementHistoryService', () => {
     await service.forPlayers(Array.from({ length: 1001 }, (_, i) => i + 1));
 
     expect(dbResult.chains).toHaveLength(4);
+    const first = extractAllFilterValues(
+      firstCallArg(dbResult.chains[2].where),
+    );
+    const second = extractAllFilterValues(
+      firstCallArg(dbResult.chains[3].where),
+    );
+    expect(first).toHaveLength(1000);
+    expect(first).toContain(1000);
+    expect(second).toEqual([1001]);
+  });
+
+  it('issues a single chunk query for exactly 1000 ids', async () => {
+    const dbResult = mockDb(ERA_RULES_SETS, COSTS, [], []);
+    const service = await makeService(dbResult);
+
+    await service.forPlayers(Array.from({ length: 1000 }, (_, i) => i + 1));
+
+    expect(dbResult.chains).toHaveLength(3);
+  });
+
+  it('leaves removed increases and category rows out and looks up the players positions', async () => {
+    const dbResult = mockDb(
+      ERA_RULES_SETS,
+      COSTS,
+      [playerRow()],
+      SKILLS,
+      INCREASES,
+      POSITION_CATEGORIES,
+      SKILL_CATEGORIES,
+    );
+    const service = await makeService(dbResult);
+
+    await service.forPlayers([42]);
+
+    const increaseFilter = extractAllFilterValues(
+      firstCallArg(dbResult.chains[4].where),
+    );
+    const positionFilter = extractAllFilterValues(
+      firstCallArg(dbResult.chains[5].where),
+    );
+    expect(increaseFilter).toEqual([42, 'characteristic', false]);
+    expect(positionFilter).toEqual([8, false]);
   });
 
   it('keeps only the league rows of the player league', async () => {

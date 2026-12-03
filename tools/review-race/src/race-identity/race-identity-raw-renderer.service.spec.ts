@@ -242,7 +242,7 @@ describe('RaceIdentityRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>BBL / TP name agreement</h5>');
-    expect(html).toContain('agree');
+    expect(html).toContain('<td>Dwarf Team</td><td>Dwarf</td><td>agree</td>');
     expect(html).not.toContain('MISMATCH');
   });
 
@@ -272,6 +272,80 @@ describe('RaceIdentityRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).not.toContain('<h5>Manual curation</h5>');
+  });
+
+  it('renders the column headers of every raw table', async () => {
+    externalIds.forRace.mockResolvedValue({
+      bbl: ['5'],
+      tp: ['dwarf'],
+      name: [],
+    });
+    externalIds.allForRace.mockResolvedValue([
+      { systemName: 'BBL', externalId: '5' },
+    ]);
+    bbl.raceFor.mockResolvedValue({
+      bblId: '5',
+      listName: 'Dwarf Team',
+      teamPageName: 'Dwarf Team',
+      teamPageCount: 1,
+      teamCodes: [],
+    });
+    tp.raceFor.mockResolvedValue({
+      teamRaceCode: 'dwarf',
+      raceName: 'Dwarf',
+      rulesSets: ['BB2025'],
+      positions: [],
+    });
+    manual.races.mockResolvedValue([
+      { name: 'Dwarf', externalIds: [{ system: 'BBL', id: '5' }] },
+    ]);
+
+    const html = await service.render(race);
+
+    expect(html).toContain(
+      '<th>BBL race id</th><th>Race-list name</th><th>Team-page name</th><th>Team pages</th><th>Team codes</th>',
+    );
+    expect(html).toContain(
+      '<th>teamRace code</th><th>Official list name</th><th>Rules sets</th><th>Positions</th>',
+    );
+    expect(html).toContain(
+      '<th>Curated name</th><th>Registered external ids</th>',
+    );
+    expect(html).toContain('<th>BBL name</th><th>TP name</th><th>Verdict</th>');
+  });
+
+  it('lays out the not-in-the-mirror BBL row and the not-on-any-list TP row in full', async () => {
+    externalIds.forRace.mockResolvedValue({
+      bbl: ['5'],
+      tp: ['ghost'],
+      name: [],
+    });
+    bbl.raceFor.mockResolvedValue(null);
+    tp.raceFor.mockResolvedValue(null);
+
+    const html = await service.render(race);
+
+    expect(html).toContain(
+      '<td>5</td><td>not in the mirror</td><td>—</td><td>0</td><td>—</td>',
+    );
+    expect(html).toContain(
+      '<td>ghost</td><td>not on any official team list</td><td>—</td><td>0</td>',
+    );
+  });
+
+  it('separates the sections with newlines and ends without a trailing one when there is no agreement table', async () => {
+    externalIds.forRace.mockResolvedValue({
+      bbl: ['5'],
+      tp: ['ghost'],
+      name: [],
+    });
+    bbl.raceFor.mockResolvedValue(null);
+    tp.raceFor.mockResolvedValue(null);
+
+    const html = await service.render(race);
+
+    expect(html).toContain('</table>\n<h5>TP</h5>');
+    expect(html.endsWith('</table>')).toBe(true);
   });
 
   it('renders a non-highlighted agreement row when BBL and TP names agree after suffix stripping', async () => {

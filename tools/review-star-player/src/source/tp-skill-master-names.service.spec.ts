@@ -72,6 +72,44 @@ describe('TpSkillMasterNamesService', () => {
     });
   });
 
+  it('keeps the elite marker when a later embedding omits it', async () => {
+    const service = await makeService({
+      'rosters_1.json': {
+        lineUps: [
+          {
+            skills: [
+              { skillMaster: { id: 220, name: 'Block', isElite: true } },
+            ],
+          },
+          { skills: [{ skillMaster: { id: 220, name: 'Block' } }] },
+        ],
+      },
+    });
+
+    expect(await service.masterFor(220)).toEqual({
+      name: 'Block',
+      isElite: true,
+    });
+  });
+
+  it('skips a null skillMaster and a master with an empty name without failing', async () => {
+    const service = await makeService({
+      'rosters_1.json': {
+        lineUps: [
+          { skills: [{ skillMaster: null }] },
+          { skills: [{ skillMaster: { id: 5, name: '' } }] },
+          { skills: [{ skillMaster: { id: 6, name: 'Guard' } }] },
+        ],
+      },
+    });
+
+    expect(await service.masterFor(5)).toBeNull();
+    expect(await service.masterFor(6)).toEqual({
+      name: 'Guard',
+      isElite: false,
+    });
+  });
+
   it('ignores files that are not roster files', async () => {
     const service = await makeService({
       'match_1.json': {

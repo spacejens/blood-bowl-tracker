@@ -221,6 +221,89 @@ describe('RaceSamplerService', () => {
     ]);
   });
 
+  it('records no gap when every override resolves', async () => {
+    const stratifier = mock<RaceStratifier>();
+    stratifier.listStrata.mockReturnValue([]);
+    const lookup = mock<RaceLookupService>();
+    lookup.findByExternalIds.mockResolvedValue([reviewRace()]);
+    const config = mock<RaceReviewConfigService>();
+    config.getRacesPerStratum.mockReturnValue(3);
+    config.getOverrides.mockImplementation((source) =>
+      source === 'bbl' ? ['5'] : [],
+    );
+    const service = await makeService({ stratifier, lookup, config });
+
+    const { gaps } = await service.sample();
+
+    expect(gaps).toEqual([]);
+  });
+
+  it('lists every requested override id, comma separated, in the gap reason', async () => {
+    const stratifier = mock<RaceStratifier>();
+    stratifier.listStrata.mockReturnValue([]);
+    const lookup = mock<RaceLookupService>();
+    lookup.findByExternalIds.mockResolvedValue([reviewRace()]);
+    const config = mock<RaceReviewConfigService>();
+    config.getRacesPerStratum.mockReturnValue(3);
+    config.getOverrides.mockImplementation((source) =>
+      source === 'bbl' ? ['5', '6'] : [],
+    );
+    const service = await makeService({ stratifier, lookup, config });
+
+    const { gaps } = await service.sample();
+
+    expect(gaps).toEqual([
+      {
+        source: 'bbl',
+        reason: 'Only 1 of 2 override race(s) were found in the database: 5, 6',
+      },
+    ]);
+  });
+
+  it('records the override reason once when two sources resolve the same race', async () => {
+    const stratifier = mock<RaceStratifier>();
+    stratifier.listStrata.mockReturnValue([]);
+    const lookup = mock<RaceLookupService>();
+    lookup.findByExternalIds.mockResolvedValue([reviewRace()]);
+    const config = mock<RaceReviewConfigService>();
+    config.getRacesPerStratum.mockReturnValue(3);
+    config.getOverrides.mockImplementation((source) =>
+      source === 'bbl' || source === 'tp' ? ['5'] : [],
+    );
+    const service = await makeService({ stratifier, lookup, config });
+
+    const { items } = await service.sample();
+
+    expect(items[0].selectedFor).toEqual(['override']);
+  });
+
+  it('sorts races by name whichever order they are sampled in', async () => {
+    const stratifier = mock<RaceStratifier>();
+    stratifier.listStrata.mockReturnValue([
+      { id: 'random', label: 'Random sample', sources: ['bbl'] },
+    ]);
+    const config = mock<RaceReviewConfigService>();
+    config.getRacesPerStratum.mockReturnValue(3);
+    config.getOverrides.mockReturnValue([]);
+    const service = await makeService({ stratifier, config });
+    const alpha = reviewRace({ raceId: 1, raceName: 'Alpha' });
+    const beta = reviewRace({ raceId: 2, raceName: 'Beta' });
+
+    stratifier.sampleStratum.mockResolvedValue([alpha, beta]);
+    const ascending = await service.sample();
+    stratifier.sampleStratum.mockResolvedValue([beta, alpha]);
+    const descending = await service.sample();
+
+    expect(ascending.items.map((race) => race.raceName)).toEqual([
+      'Alpha',
+      'Beta',
+    ]);
+    expect(descending.items.map((race) => race.raceName)).toEqual([
+      'Alpha',
+      'Beta',
+    ]);
+  });
+
   it('passes getRacesPerStratum() through as each request limit', async () => {
     const stratifier = mock<RaceStratifier>();
     stratifier.listStrata.mockReturnValue([

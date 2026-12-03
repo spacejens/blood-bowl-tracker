@@ -92,6 +92,24 @@ describe('ReportBuilderService', () => {
     expect(html).toContain('<h3>race-and-availability</h3>');
   });
 
+  it('separates consecutive panels with a newline', () => {
+    const html = service.build({
+      items: [
+        {
+          item: race,
+          panels: [
+            { dataTypeId: 'first-panel', rawHtml: '', importedHtml: '' },
+            { dataTypeId: 'second-panel', rawHtml: '', importedHtml: '' },
+          ],
+        },
+      ],
+      gaps: [],
+      generatedAt,
+    });
+
+    expect(html).toContain('</div>\n<h3>second-panel</h3>');
+  });
+
   it('escapes a race name containing "<"', () => {
     const html = service.build({
       items: [{ item: { ...race, raceName: '<script>' }, panels: [] }],

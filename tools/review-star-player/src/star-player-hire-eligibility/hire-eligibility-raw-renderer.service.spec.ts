@@ -64,6 +64,23 @@ async function makeService(
   return moduleRef.get(HireEligibilityRawRendererService);
 }
 
+const tr = (...cells: string[]): string =>
+  `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+
+const mismatchTr = (cells: string[], differing: number[] = []): string =>
+  `<tr class="mismatch">${cells
+    .map((cell, index) =>
+      differing.includes(index)
+        ? `<td class="mismatch-cell">${cell}</td>`
+        : `<td>${cell}</td>`,
+    )
+    .join('')}</tr>`;
+
+const table = (headers: readonly string[], ...rows: string[]): string =>
+  `<table><thead><tr>${headers.map((header) => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+
+const TP_HEADERS = ['Rules set', 'teamRace code', 'Special rule'];
+
 describe('HireEligibilityRawRendererService', () => {
   it('highlights BBL and TP as not found when neither source carries the star', async () => {
     const service = await makeService(deps());
@@ -496,5 +513,164 @@ describe('HireEligibilityRawRendererService', () => {
 
     expect(html).not.toContain('Race-count comparison');
     expect(html).not.toContain('WIDER IN DB');
+  });
+
+  it('renders the not-found rows of BBL and TP in full, with no manual section when no curated entry matches and no verdict', async () => {
+    const d = deps();
+    d.manual.availability.mockResolvedValue([
+      {
+        name: 'Someone Else',
+        externalIds: [],
+        raceEras: [
+          {
+            race: { system: 'Name', id: 'Orc' },
+            era: { system: 'Name', id: 'BB2020 era' },
+          },
+        ],
+      },
+    ]);
+    const service = await makeService(d);
+
+    expect(await service.render(STAR)).toBe(
+      [
+        '<h5>BBL</h5>' +
+          table(
+            ['Can play for'],
+            mismatchTr([
+              'no BBL page found for &quot;Eldril Sidewinder&quot; (no BBL typID recorded)',
+            ]),
+          ),
+        '<h5>TP</h5>' +
+          table(
+            TP_HEADERS,
+            mismatchTr([
+              'no TP entry found for spelling(s) Eldril Sidewinder',
+              '—',
+              '—',
+            ]),
+          ),
+      ].join('\n'),
+    );
+  });
+
+  it('renders every section in full, with an unhighlighted verdict when the counts match', async () => {
+    const d = deps();
+    d.lookup.bblStarFor.mockResolvedValue({
+      star: {
+        typId: '126',
+        name: 'Eldril Sidewinder',
+        cost: null,
+        canPlayFor: 'Any team',
+        skills: null,
+        skillRefs: [],
+        characteristics: null,
+      },
+      notFoundNote: '',
+    });
+    d.lookup.tpStarsFor.mockResolvedValue({
+      stars: [
+        {
+          name: 'Eldril Sidewinder',
+          entries: [
+            {
+              rulesSet: 'BB2020',
+              cost: null,
+              specialRuleName: null,
+              characteristics: null,
+              eligibleTeamRaces: ['highelf', 'woodelf'],
+              skills: [],
+              keywordCodes: [],
+              positionTypes: null,
+              isBigGuy: false,
+            },
+          ],
+        },
+      ],
+      notFoundNote: '',
+    });
+    d.manual.availability.mockResolvedValue([
+      {
+        name: 'Eldril Sidewinder',
+        externalIds: [],
+        raceEras: [
+          {
+            race: { system: 'Name', id: 'Wood Elf' },
+            era: { system: 'Name', id: 'BB2020 era' },
+          },
+          {
+            race: { system: 'TP', id: '7' },
+            era: { system: 'BBL', id: '3' },
+          },
+        ],
+      },
+    ]);
+    d.query.hireEligibilityFor.mockResolvedValue(
+      [1, 2].map((raceId) => ({
+        raceId,
+        raceName: `Race ${raceId}`,
+        eraId: 1,
+        eraName: 'Era',
+        startDate: '2020-11-28',
+        endDate: null,
+      })),
+    );
+    const service = await makeService(d);
+
+    expect(await service.render(STAR)).toBe(
+      [
+        '<h5>BBL</h5>' + table(['Can play for'], tr('Any team')),
+        '<h5>TP</h5>' +
+          table(
+            TP_HEADERS,
+            tr('BB2020', 'highelf', '—'),
+            tr('BB2020', 'woodelf', '—'),
+          ),
+        '<h5>Manual curation</h5>' +
+          table(
+            ['Race', 'Era'],
+            tr('Name: Wood Elf', 'Name: BB2020 era'),
+            tr('TP: 7', 'BBL: 3'),
+          ),
+        '<h5>Race-count comparison</h5>' +
+          table(
+            ['DB distinct races', 'TP distinct teamRace codes', 'Verdict'],
+            tr('2', '2', 'counts match (race identity not compared)'),
+          ),
+      ].join('\n'),
+    );
+  });
+
+  it('renders the highlighted placeholder row for a TP entry with no teamRace codes', async () => {
+    const d = deps();
+    d.lookup.tpStarsFor.mockResolvedValue({
+      stars: [
+        {
+          name: 'Eldril Sidewinder',
+          entries: [
+            {
+              rulesSet: 'BB2020',
+              cost: null,
+              specialRuleName: null,
+              characteristics: null,
+              eligibleTeamRaces: [],
+              skills: [],
+              keywordCodes: [],
+              positionTypes: null,
+              isBigGuy: false,
+            },
+          ],
+        },
+      ],
+      notFoundNote: '',
+    });
+    const service = await makeService(d);
+
+    expect(await service.render(STAR)).toContain(
+      '<h5>TP</h5>' +
+        table(
+          TP_HEADERS,
+          mismatchTr(['TP entry has no eligible teamRace codes', '—', '—']),
+        ),
+    );
   });
 });

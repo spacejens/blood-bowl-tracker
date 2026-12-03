@@ -59,6 +59,7 @@ describe('EligibilityMismatchStratificationService', () => {
     const whereCondition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
     const renderedWhere = new PgDialect().sqlToQuery(whereCondition).sql;
     expect(renderedWhere).toContain('is_star_player');
+    expect(new PgDialect().sqlToQuery(whereCondition).params).toContain(true);
     expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
 
     const orderByArg = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;

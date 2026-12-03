@@ -88,7 +88,7 @@ describe('ReportBuilderService', () => {
     expect(html).toContain('BBL match 1830');
     expect(html).toContain('Season 18');
     expect(html).toContain('Round 3');
-    expect(html).toContain('2021-09-25');
+    expect(html).toContain('(2021-09-25, db id 11)');
     expect(html).toContain('db id 11');
   });
 
@@ -96,7 +96,30 @@ describe('ReportBuilderService', () => {
     const html = service.build(report);
 
     expect(html).toContain('Contains a foul');
-    expect(html).toContain('override');
+    expect(html).toContain('Selected for: Contains a foul, override');
+  });
+
+  it('counts several matches with the plural noun', () => {
+    const html = service.build({
+      ...report,
+      items: [report.items[0], report.items[0]],
+    });
+
+    expect(html).toContain('2 matches.');
+  });
+
+  it('separates the panel pairs of one match with a newline', () => {
+    const panel = {
+      dataTypeId: 'match-events',
+      rawHtml: '<p>raw panel</p>',
+      importedHtml: '<p>imported panel</p>',
+    };
+    const html = service.build({
+      ...report,
+      items: [{ item: match, panels: [panel, panel] }],
+    });
+
+    expect(html).toContain('</div>\n</div>\n<h3>match-events</h3>');
   });
 
   it('places the raw and imported panels side by side, unescaped', () => {

@@ -56,6 +56,7 @@ describe('PlayerInfoDbRendererService', () => {
 
     const html = await service.render(player);
 
+    expect(html).toContain('<th>Field</th><th>Value</th>');
     expect(html).toContain('<td>Database id</td><td>42</td>');
     expect(html).toContain('<td>Name</td><td>Janhorgh</td>');
     expect(html).toContain('<td>Team</td><td>Bull Whip Whippersnappers</td>');

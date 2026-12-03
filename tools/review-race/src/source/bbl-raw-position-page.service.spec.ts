@@ -224,4 +224,103 @@ describe('BblRawPositionPageService', () => {
     expect(skillEntries.parseCell).not.toHaveBeenCalled();
     expect(position?.skills).toEqual([]);
   });
+
+  it.each(['x123', '123x'])(
+    'returns null for a typId that is not purely numeric (%s) without calling readPage',
+    async (typId) => {
+      expect(await service.positionFor(typId)).toBeNull();
+      expect(reader.readPage).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps a multi-digit race id, and skips a race link with no text', async () => {
+    reader.readPage.mockResolvedValue(
+      `<h1>Position</h1>
+<a href="default.asp?p=tl#12">Dwarf Team</a>
+<a href="default.asp?p=tl#13"></a>`,
+    );
+
+    const position = await service.positionFor('310');
+
+    expect(position?.races).toEqual([{ bblId: '12', name: 'Dwarf Team' }]);
+  });
+
+  it('is not a star player when no cell reads "None (star player)"', async () => {
+    reader.readPage.mockResolvedValue(
+      `<h1>Position</h1><table><tr><td>Blitzer</td></tr></table>`,
+    );
+
+    const position = await service.positionFor('310');
+
+    expect(position?.isStarPlayer).toBe(false);
+  });
+
+  it('reads the characteristics and skills from the MA/ST/AG/PA/AV header row, ignoring look-alike rows before it', async () => {
+    skillEntries.parseCell.mockReturnValue([
+      { name: 'Block', attributeValue: null },
+    ]);
+    reader.readPage.mockResolvedValue(
+      '<h1>Dwarf Blitzer</h1>' +
+        '<table><tr><td>Name</td></tr><tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>Name row skills</td></tr></table>' +
+        '<table><tr><td>MA</td><td>ST</td><td>AG</td><td>PA</td><td>XX</td></tr>' +
+        '<tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>Decoy skills</td></tr></table>' +
+        '<table><tr><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th></tr>' +
+        '<tr><td>6</td><td>3</td><td>3</td><td>4</td><td>9</td><td>Block</td></tr></table>',
+    );
+
+    const position = await service.positionFor('310');
+
+    expect(position?.characteristics).toEqual({
+      move: '6',
+      strength: '3',
+      agility: '3',
+      passing: '4',
+      armour: '9',
+    });
+    expect(skillEntries.parseCell).toHaveBeenCalledTimes(1);
+    expect(skillEntries.parseCell).toHaveBeenCalledWith('Block');
+  });
+
+  it.each(['x5', '5x', '5++'])(
+    'treats a characteristic cell of "%s" as unreadable',
+    async (cell) => {
+      reader.readPage.mockResolvedValue(
+        `<h1>Position</h1>
+<table><tr><td>MA</td><td>ST</td><td>AG</td><td>PA</td><td>AV</td></tr>
+<tr><td>${cell}</td><td>3</td><td>3+</td><td>-</td><td>9</td></tr></table>`,
+      );
+
+      const position = await service.positionFor('310');
+
+      expect(position?.characteristics).toBeNull();
+    },
+  );
+
+  it('keeps multi-digit characteristic values', async () => {
+    reader.readPage.mockResolvedValue(
+      `<h1>Position</h1>
+<table><tr><td>MA</td><td>ST</td><td>AG</td><td>PA</td><td>AV</td></tr>
+<tr><td>10</td><td>3</td><td>3+</td><td>-</td><td>11+</td></tr></table>`,
+    );
+
+    const position = await service.positionFor('310');
+
+    expect(position?.characteristics).toEqual({
+      move: '10',
+      strength: '3',
+      agility: '3+',
+      passing: null,
+      armour: '11+',
+    });
+  });
+
+  it('trims the name and collapses non-breaking spaces and whitespace runs', async () => {
+    reader.readPage.mockResolvedValue(
+      '<h1>\u00a0 Dwarf\u00a0\u00a0Blitzer \n</h1>',
+    );
+
+    const position = await service.positionFor('310');
+
+    expect(position?.name).toBe('Dwarf Blitzer');
+  });
 });

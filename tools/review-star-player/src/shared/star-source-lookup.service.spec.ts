@@ -72,7 +72,7 @@ describe('StarSourceLookupService', () => {
 
       const lookup = await service.bblStarFor(STAR);
 
-      expect(lookup.star).toEqual(BBL_STAR);
+      expect(lookup).toEqual({ star: BBL_STAR, notFoundNote: '' });
       expect(d.bbl.starFor).toHaveBeenCalledWith('126');
     });
 
@@ -154,8 +154,30 @@ describe('StarSourceLookupService', () => {
       const lookup = await service.tpStarsFor(STAR);
 
       expect(lookup.stars).toEqual([]);
-      expect(lookup.notFoundNote).toContain('Some Spelling');
-      expect(lookup.notFoundNote).toContain('Eldril Sidewinder');
+      expect(lookup.notFoundNote).toBe(
+        'no TP entry found for spelling(s) Some Spelling, Eldril Sidewinder',
+      );
+    });
+
+    it('keeps each distinct star found under different spellings', async () => {
+      const d = deps();
+      const other = { name: 'Eldril Sidewinder (alt)', entries: [] };
+      d.externalIds.forPosition.mockResolvedValue({
+        bbl: [],
+        tp: ['Eldril Sidewinder'],
+        name: [],
+      });
+      d.tp.starFor.mockImplementation((spelling) =>
+        Promise.resolve(spelling === 'Eldril Sidewinder' ? TP_STAR : other),
+      );
+      const service = await makeService(d);
+
+      const lookup = await service.tpStarsFor({
+        ...STAR,
+        positionName: 'Alt Spelling',
+      });
+
+      expect(lookup.stars).toEqual([TP_STAR, other]);
     });
   });
 });

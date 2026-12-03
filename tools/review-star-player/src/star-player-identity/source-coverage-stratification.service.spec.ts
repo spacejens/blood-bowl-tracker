@@ -91,6 +91,9 @@ describe('SourceCoverageStratificationService', () => {
     const whereCondition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
     const rendered = new PgDialect().sqlToQuery(whereCondition);
     expect(rendered.sql).toContain('is_star_player');
+    expect(rendered.params).toContain(true);
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
 
     const joinCall = dbResult.chains[0].leftJoin.mock.calls[0][1] as SQL;
     const joinRendered = new PgDialect().sqlToQuery(joinCall);
@@ -134,6 +137,10 @@ describe('SourceCoverageStratificationService', () => {
     });
 
     expect(manualSvc.starPlayers).toHaveBeenCalled();
+    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(where).params).toContain(true);
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
   it('excludes star players that have a matching manual curation entry, by exact name', async () => {

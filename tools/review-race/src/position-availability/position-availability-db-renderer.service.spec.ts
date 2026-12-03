@@ -48,6 +48,9 @@ describe('PositionAvailabilityDbRendererService', () => {
     const html = await service.render(race);
 
     expect(query.positionsFor).toHaveBeenCalledWith(7);
+    expect(html).toContain(
+      '<thead><tr><th>Era</th><th>Position</th><th>Position id</th></tr></thead>',
+    );
     const rowIndex = (needle: string): number => html.indexOf(needle);
     expect(html).toContain('<td>Second Era</td><td>Blitzer</td><td>1</td>');
     expect(html).toContain('<td>First Era</td><td>Blocker</td><td>3</td>');
