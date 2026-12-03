@@ -46,6 +46,31 @@ async function makeService(
 }
 
 describe('LastingInjuriesDbRendererService', () => {
+  it('heads the table with the stored column names', async () => {
+    const service = await makeService(mockDb([storedRow()]));
+
+    const html = await service.render(player);
+
+    expect(html).toContain(
+      '<th>Row</th><th>Miss next game</th><th>Niggling</th><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th>',
+    );
+  });
+
+  it.each([
+    'nigglingInjuryCount',
+    'moveReductionCount',
+    'strengthReductionCount',
+    'agilityReductionCount',
+    'passingReductionCount',
+    'armourReductionCount',
+  ])('labels a row injured when only %s is positive', async (column) => {
+    const service = await makeService(mockDb([storedRow({ [column]: 1 })]));
+
+    const html = await service.render(player);
+
+    expect(html).toContain('<td>Stored (injured)</td>');
+  });
+
   it('labels an uninjured row', async () => {
     const service = await makeService(mockDb([storedRow()]));
 
