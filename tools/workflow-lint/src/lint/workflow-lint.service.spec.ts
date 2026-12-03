@@ -64,6 +64,8 @@ describe('WorkflowLintService', () => {
   it('reads only .yml and .yaml files directly in the directory', () => {
     givenFile('ci.yml', 'ci-content');
     givenFile('README.md', 'not a workflow');
+    givenFile('ci.yml.bak', 'backup copy');
+    givenFile('ci.yamlx', 'wrong extension');
     mkdirSync(join(dir, 'nested'));
     writeFileSync(join(dir, 'nested', 'inner.yml'), 'nested-content');
     mkdirSync(join(dir, 'dir.yml'));
@@ -74,6 +76,21 @@ describe('WorkflowLintService', () => {
     expect(result.filesChecked).toBe(1);
     expect(extractor.extract).toHaveBeenCalledTimes(1);
     expect(extractor.extract).toHaveBeenCalledWith('ci-content');
+  });
+
+  it('checks the files in name order', () => {
+    givenFile('b.yml', 'b-content');
+    givenFile('c.yml', 'c-content');
+    givenFile('a.yml', 'a-content');
+    extractor.extract.mockReturnValue([]);
+
+    service.run();
+
+    expect(extractor.extract.mock.calls).toEqual([
+      ['a-content'],
+      ['b-content'],
+      ['c-content'],
+    ]);
   });
 
   it('reports each unpinned reference with file, line and value', () => {

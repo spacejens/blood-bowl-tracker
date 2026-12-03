@@ -44,6 +44,13 @@ describe('max-function-params', () => {
         options: [{ max: 3 }],
         errors: [{ message: MESSAGE }],
       },
+      // An ordinary class method over the limit is not exempt; only
+      // constructors are.
+      {
+        code: 'class C { m(a, b, c, d) { return a; } }',
+        options: [{ max: 3 }],
+        errors: [{ message: MESSAGE }],
+      },
       // Default max (no options) still flags a 4-param function.
       {
         code: 'function k(a, b, c, d) { return a; }',
