@@ -50,6 +50,27 @@ describe('RaiseAlertService', () => {
     expect(issues.comment).not.toHaveBeenCalled();
   });
 
+  it('writes the full issue body', async () => {
+    issues.findOpen.mockResolvedValue([]);
+    issues.create.mockResolvedValue(ISSUE_URL);
+
+    await service.run({ kind: KIND, runUrl: RUN_URL });
+
+    expect(issues.create.mock.calls[0][0].body).toBe(
+      [
+        'The backup failed.',
+        '',
+        `Failed run: ${RUN_URL}`,
+        '',
+        'Further failures of the same kind are added here as comments. This ' +
+          'issue is closed automatically when a later run of the same ' +
+          'workflow succeeds; a maintainer can also close it by hand.',
+        '',
+        'How to act on it: see https://github.com/spacejens/blood-bowl-tracker/blob/main/docs/discord-bot/production-backups.md#alerts.',
+      ].join('\n'),
+    );
+  });
+
   it('derives the docs url from the repository of the run url', async () => {
     issues.findOpen.mockResolvedValue([]);
     issues.create.mockResolvedValue(ISSUE_URL);

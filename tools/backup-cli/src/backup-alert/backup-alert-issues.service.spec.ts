@@ -73,10 +73,10 @@ describe('BackupAlertIssuesService', () => {
     });
 
     it('rejects output that is not JSON', async () => {
-      processRunner.run.mockResolvedValue(ghResult('oops'));
+      processRunner.run.mockResolvedValue(ghResult('  oops\n'));
 
       await expect(service.findOpen('x')).rejects.toThrow(
-        "gh issue list printed unexpected output: 'oops'",
+        new Error("gh issue list printed unexpected output: 'oops'"),
       );
     });
 
@@ -92,7 +92,7 @@ describe('BackupAlertIssuesService', () => {
       );
 
       await expect(service.findOpen('x')).rejects.toThrow(
-        'gh issue list failed (exit 1): HTTP 401: Bad credentials',
+        new Error('gh issue list failed (exit 1): HTTP 401: Bad credentials'),
       );
     });
   });

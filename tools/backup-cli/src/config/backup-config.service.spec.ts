@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { DEFAULT_LOCAL_DATABASE_URL } from '@blood-bowl-tracker/cli-shared';
 import { Test } from '@nestjs/testing';
@@ -11,6 +11,7 @@ import {
   BACKUP_ENV,
   BackupConfigService,
   BackupEnv,
+  DEFAULT_BACKUP_CONFIG_PATH,
 } from './backup-config.service';
 
 const FULL_FILE = `{
@@ -51,6 +52,21 @@ describe('BackupConfigService', () => {
     }).compile();
     return moduleRef.get(BackupConfigService);
   }
+
+  it('resolves the default config file in the package root', () => {
+    expect(basename(DEFAULT_BACKUP_CONFIG_PATH)).toBe(
+      'backup-cli-config.json5',
+    );
+    expect(basename(dirname(DEFAULT_BACKUP_CONFIG_PATH))).toBe('backup-cli');
+    expect(
+      existsSync(
+        join(
+          dirname(DEFAULT_BACKUP_CONFIG_PATH),
+          'backup-cli-config.example.json5',
+        ),
+      ),
+    ).toBe(true);
+  });
 
   it('reads storage settings from the config file', async () => {
     const service = await makeService({ file: FULL_FILE });
@@ -131,6 +147,16 @@ describe('BackupConfigService', () => {
       'database.url (DATABASE_URL) is not a postgres:// or postgresql:// connection string.',
     );
     expect(() => service.getDatabaseUrl()).not.toThrow(/secret-value/);
+  });
+
+  it('rejects a database url that only contains a postgres scheme later on', async () => {
+    const service = await makeService({
+      env: { DATABASE_URL: 'mysql://x?next=postgres://host/db' },
+    });
+
+    expect(() => service.getDatabaseUrl()).toThrow(
+      'database.url (DATABASE_URL) is not a postgres:// or postgresql:// connection string.',
+    );
   });
 
   it('names the database setting when it is missing', async () => {

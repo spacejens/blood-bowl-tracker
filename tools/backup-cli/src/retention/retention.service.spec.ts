@@ -126,6 +126,18 @@ describe('RetentionService', () => {
       ).toEqual([weekOneEarly, beyondLimit]);
     });
 
+    it('keeps the only backup of the earliest week when it is stamped exactly at that week start', () => {
+      const newest = backup('newest', '2026-10-13T01:00:00.000Z');
+      const weekStart = backup('week-start', '2026-10-05T00:00:00.000Z');
+
+      expect(
+        service.selectExpired(
+          [newest, weekStart],
+          policy({ retentionDays: 1, retentionWeeks: 2 }),
+        ),
+      ).toEqual([]);
+    });
+
     it('keeps only the daily window and the newest backup when both tiers are 0', () => {
       expect(service.selectExpired(all, policy({ retentionDays: 1 }))).toEqual([
         weekOneEarly,
