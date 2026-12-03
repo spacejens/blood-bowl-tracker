@@ -76,8 +76,13 @@ describe('PositionKeywordsRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>TP</h5>');
-    expect(html).toContain('Goblin (111)');
-    expect(html).toContain('Undead (110)');
+    expect(html).toContain(
+      '<thead><tr><th>Position</th><th>Rules set</th><th>TP keyword codes</th><th>positionTypes</th><th>isBigGuy</th></tr></thead>',
+    );
+    expect(html).toContain(
+      '<tr><td>Zombie</td><td>BB2025</td><td>Goblin (111), Undead (110)</td><td>none</td><td>no</td></tr>',
+    );
+    expect(html).not.toContain('mismatch');
   });
 
   it('highlights a TP code no curated keyword carries', async () => {
@@ -112,8 +117,7 @@ describe('PositionKeywordsRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('class="mismatch"');
-    expect(html).toContain('not curated');
-    expect(html).toContain('777');
+    expect(html).toContain('<td class="mismatch-cell">777 — not curated</td>');
   });
 
   it('shows "none" for a position TP gives no keyword codes', async () => {
@@ -265,8 +269,113 @@ describe('PositionKeywordsRawRendererService', () => {
 
     const html = await service.render(race);
 
-    expect(html).toContain('<td>none</td>');
-    expect(html).toContain('<td>no</td>');
+    expect(html).toContain(
+      '<td>Dwarf Blocker</td><td>BB2020</td><td>none</td><td>none</td><td>no</td>',
+    );
+  });
+
+  function tpPosition(overrides: {
+    name: string;
+    isStar?: boolean;
+    isOfficial?: boolean;
+    keywordCodes?: number[];
+  }): Awaited<ReturnType<TpRawOfficialTeamsIndexService['raceFor']>> & object {
+    return {
+      teamRaceCode: 'x',
+      raceName: 'Dwarf',
+      rulesSets: ['BB2025'],
+      positions: [
+        {
+          name: overrides.name,
+          isStar: overrides.isStar ?? false,
+          isOfficial: overrides.isOfficial ?? true,
+          rulesSet: 'BB2025',
+          tpPositionId: 1,
+          characteristics: {
+            move: 4,
+            strength: 3,
+            agility: 2,
+            passing: 0,
+            armour: 8,
+          },
+          skills: [],
+          keywordCodes: overrides.keywordCodes ?? [],
+          positionTypes: null,
+          isBigGuy: false,
+          specialRuleName: null,
+        },
+      ],
+    };
+  }
+
+  it('lists every distinct position, skipping star players', async () => {
+    raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf-25'], name: [] });
+    const zombie = tpPosition({ name: 'Zombie' });
+    const wraith = tpPosition({ name: 'Wraith' });
+    const star = tpPosition({ name: 'Deathroller', isStar: true });
+    tp.raceFor.mockResolvedValue({
+      ...zombie,
+      positions: [...zombie.positions, ...wraith.positions, ...star.positions],
+    });
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<td>Zombie</td>');
+    expect(html).toContain('<td>Wraith</td>');
+    expect(html).not.toContain('Deathroller');
+  });
+
+  it.each([
+    ['legacy code first', ['legacy', 'official']],
+    ['official code first', ['official', 'legacy']],
+  ])(
+    'shows the official roster keywords rather than the legacy ones (%s)',
+    async (_name, tpCodes) => {
+      raceIds.forRace.mockResolvedValue({ bbl: [], tp: tpCodes, name: [] });
+      manual.keywords.mockResolvedValue([
+        { name: 'Undead', kind: 'species', code: '110' },
+        { name: 'Goblin', kind: 'species', code: '111' },
+      ]);
+      tp.raceFor.mockImplementation((code: string) =>
+        Promise.resolve(
+          tpPosition({
+            name: 'Zombie',
+            isOfficial: code === 'official',
+            keywordCodes: code === 'official' ? [110] : [111],
+          }),
+        ),
+      );
+
+      const html = await service.render(race);
+
+      expect(html).toContain('Undead (110)');
+      expect(html).not.toContain('Goblin');
+    },
+  );
+
+  it('keeps the first of two official rosters for the same position', async () => {
+    raceIds.forRace.mockResolvedValue({
+      bbl: [],
+      tp: ['first', 'second'],
+      name: [],
+    });
+    manual.keywords.mockResolvedValue([
+      { name: 'Undead', kind: 'species', code: '110' },
+      { name: 'Goblin', kind: 'species', code: '111' },
+    ]);
+    tp.raceFor.mockImplementation((code: string) =>
+      Promise.resolve(
+        tpPosition({
+          name: 'Zombie',
+          keywordCodes: code === 'first' ? [110] : [111],
+        }),
+      ),
+    );
+
+    const html = await service.render(race);
+
+    expect(html).toContain('Undead (110)');
+    expect(html).not.toContain('Goblin');
   });
 
   it('notes that no raw keyword data exists for the race', async () => {
