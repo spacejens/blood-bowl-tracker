@@ -1,6 +1,7 @@
 import {
   ExternalSystemBootstrapService,
   ImportResultService,
+  NAME_EXTERNAL_SYSTEM,
   NameExternalIdService,
   PlayerSkillsImportService,
   SkillsImportService,
@@ -80,6 +81,18 @@ describe('BblPlayerSkillsImportService', () => {
       },
       expect.anything(),
     );
+  });
+
+  it('bootstraps the Name external system the skill external ids live in', async () => {
+    skillsImport.upsert.mockResolvedValue(upserted(100, 'Block'));
+
+    await service.syncPlayerSkills(
+      new Map([
+        [1, withSkills([{ name: 'Block', source: 'starting' as const }])],
+      ]),
+    );
+
+    expect(bootstrap.bootstrap).toHaveBeenCalledWith([NAME_EXTERNAL_SYSTEM]);
   });
 
   it('sends one entry per player skill, carrying source, attribute and confirmed order', async () => {

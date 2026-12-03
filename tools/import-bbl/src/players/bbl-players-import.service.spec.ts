@@ -499,7 +499,13 @@ describe('BblPlayersImportService', () => {
 
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
-    expect(errors).toHaveLength(1);
+    expect(errors).toEqual([
+      {
+        item: { pid: '42', name: 'Griff Oberwald' },
+        message:
+          'Skipped player "Griff Oberwald" (42): no era range contains this player id',
+      },
+    ]);
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
   });
 
@@ -514,7 +520,13 @@ describe('BblPlayersImportService', () => {
 
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
-    expect(errors).toHaveLength(1);
+    expect(errors).toEqual([
+      {
+        item: { pid: '42', teamCode: 'zzz' },
+        message:
+          'Skipped player "Griff Oberwald" (42): team "zzz" not imported',
+      },
+    ]);
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
   });
 
@@ -529,7 +541,12 @@ describe('BblPlayersImportService', () => {
 
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
-    expect(errors).toHaveLength(1);
+    expect(errors).toEqual([
+      {
+        item: { pid: '42', typId: '99', raceBblId: '7' },
+        message: 'Skipped player "Griff Oberwald" (42): no position for 99-7',
+      },
+    ]);
   });
 
   it('records an error and returns early when external systems fail', async () => {
@@ -639,7 +656,13 @@ describe('BblPlayersImportService', () => {
 
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
-    expect(errors).toHaveLength(1);
+    expect(errors).toEqual([
+      {
+        item: { pid: '42', era: 'Unimported Era' },
+        message:
+          'Skipped player "Griff Oberwald" (42): era "Unimported Era" not imported',
+      },
+    ]);
     expect(mocks.teamsImport.upsert).not.toHaveBeenCalled();
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
   });
@@ -668,7 +691,13 @@ describe('BblPlayersImportService', () => {
 
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
-    expect(errors).toHaveLength(1);
+    expect(errors).toEqual([
+      {
+        item: { pid: '42', team: 'Knights', eraId: 500 },
+        message:
+          'Skipped player "Griff Oberwald" (42): could not resolve team era',
+      },
+    ]);
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
   });
 
@@ -688,8 +717,15 @@ describe('BblPlayersImportService', () => {
 
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]?.message).toContain('33-?');
+    expect(errors).toEqual([
+      {
+        item: { pid: '42', typId: '33', raceBblId: undefined },
+        message: 'Skipped player "Griff Oberwald" (42): no position for 33-?',
+      },
+    ]);
+    // The pre-pass skips the unmapped race instead of asking the lookup for
+    // a position under an undefined race id.
+    expect(mocks.lookup.lookupMap).toHaveBeenCalledWith('position', []);
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
   });
 

@@ -104,6 +104,24 @@ describe('SustainedInjuriesParser', () => {
     });
   });
 
+  it('reads a niggling-injury count glued to its label', () => {
+    expect(parser.parse('2niggl.')).toEqual({
+      ...CLEAN,
+      nigglingInjuryCount: 2,
+    });
+  });
+
+  it('reads a multi-digit niggling-injury count', () => {
+    expect(parser.parse('12 niggling inj.')).toEqual({
+      ...CLEAN,
+      nigglingInjuryCount: 12,
+    });
+  });
+
+  it('does not count an absorbed reduction whose suffix is glued to the tag', () => {
+    expect(parser.parse('-ST(no effect)')).toEqual(CLEAN);
+  });
+
   it('reads the miss-next-game line', () => {
     expect(parser.parse('Must miss the next match due to injury')).toEqual({
       ...CLEAN,
