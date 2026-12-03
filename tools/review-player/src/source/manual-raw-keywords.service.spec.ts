@@ -137,6 +137,30 @@ describe('ManualRawKeywordsService', () => {
     ]);
   });
 
+  it('keys only external ids that are objects with a non-empty system', async () => {
+    reader.section.mockResolvedValue([
+      {
+        name: 'Goblin',
+        kind: 'species',
+        externalIds: [
+          null,
+          'text',
+          { system: '', id: '1' },
+          { system: 'Name', id: 'Goblin' },
+        ],
+      },
+    ]);
+
+    await service.all();
+
+    expect(latestByKeyCall()[0]).toEqual([
+      {
+        key: 'Name|Goblin',
+        keyword: { name: 'Goblin', kind: 'species', code: null },
+      },
+    ]);
+  });
+
   it('skips an entry whose name or kind is not a string', async () => {
     reader.section.mockResolvedValue([
       { name: 'Goblin', kind: 'species', externalIds: [] },

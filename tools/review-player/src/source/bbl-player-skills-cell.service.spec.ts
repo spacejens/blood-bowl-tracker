@@ -145,6 +145,61 @@ describe('BblPlayerSkillsCellService', () => {
     ]);
   });
 
+  it('skips a decoy row that only partly matches the characteristics header', () => {
+    const parsed = service.parse(
+      '<table>' +
+        '<tr><th>MA</th><th>Foo</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th></tr>' +
+        '<tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>Decoy</td></tr>' +
+        '<tr><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th></tr>' +
+        '<tr><td>6</td><td>3</td><td>3</td><td>4</td><td>9</td><td>Block</td></tr>' +
+        '</table>',
+    );
+
+    expect(parsed?.skills.map((skill) => skill.name)).toEqual(['Block']);
+  });
+
+  it('splits a value in brackets with or without a space before it', () => {
+    const parsed = service.parse(page('Loner(4+), Mighty Blow (+1)'));
+
+    expect(
+      parsed?.skills.map((skill) => [skill.name, skill.attributeValue]),
+    ).toEqual([
+      ['Loner', '4+'],
+      ['Mighty Blow', '+1'],
+    ]);
+  });
+
+  it('keeps a bracket that is not at the end as part of the name', () => {
+    const parsed = service.parse(page('Foo (bar) baz'));
+
+    expect(
+      parsed?.skills.map((skill) => [skill.name, skill.attributeValue]),
+    ).toEqual([['Foo (bar) baz', null]]);
+  });
+
+  it('collapses non-breaking and repeated whitespace inside a skill name', () => {
+    const parsed = service.parse(page('Mighty&nbsp;&nbsp; Blow'));
+
+    expect(parsed?.skills.map((skill) => skill.name)).toEqual(['Mighty Blow']);
+  });
+
+  it('drops a pending marker span whatever its colour or text, but not other nested spans', () => {
+    const cell =
+      '<span style="color:#006020">Guard<span>?</span></span>, ' +
+      '<span style="color:#006020">Dodge<span style="color:#f02020">x</span></span>, ' +
+      '<span style="color:#006020">Loner<span style="color:#000000"> (4+)</span></span>';
+
+    expect(
+      service
+        .parse(page(cell))
+        ?.skills.map((skill) => [skill.name, skill.attributeValue]),
+    ).toEqual([
+      ['Guard', null],
+      ['Dodge', null],
+      ['Loner', '4+'],
+    ]);
+  });
+
   it('returns null when the page has no characteristics table', () => {
     expect(service.parse('<p>nothing here</p>')).toBeNull();
   });
