@@ -399,6 +399,90 @@ describe('AdvancementKindCandidatesService', () => {
     ).toEqual([[]]);
   });
 
+  it('treats a characteristic row as an increase even when it names a skill id', () => {
+    expect(
+      service.candidates(
+        input({ skills: [gained({ skillId: 101, source: 'characteristic' })] }),
+      ),
+    ).toEqual([anyNumber('random_characteristic')]);
+  });
+
+  it('treats a row without a skill id as an increase whatever its source', () => {
+    expect(
+      service.candidates(
+        input({ skills: [gained({ skillId: null, source: 'advancement' })] }),
+      ),
+    ).toEqual([anyNumber('random_characteristic')]);
+  });
+
+  it('keeps a granted-skill number when the order is confirmed but unrecorded', () => {
+    expect(
+      service.candidates(
+        input({
+          skills: [
+            gained({
+              skillId: 9,
+              advancementOrder: null,
+              orderConfirmed: true,
+            }),
+          ],
+          costs: [
+            {
+              advancementNumber: 7,
+              advancementKind: 'granted_skill',
+              skillId: 9,
+              sppCost: 125,
+            },
+          ],
+        }),
+      ),
+    ).toEqual([[{ advancementKind: 'granted_skill', advancementNumber: 7 }]]);
+  });
+
+  it('does not let a granted-skill row for another skill grant this one', () => {
+    expect(
+      service.candidates(
+        input({
+          skills: [gained({ skillId: 101 })],
+          costs: [
+            ...BB2020,
+            {
+              advancementNumber: 7,
+              advancementKind: 'granted_skill',
+              skillId: 999,
+              sppCost: 125,
+            },
+          ],
+        }),
+      ),
+    ).toEqual([
+      anyNumber(
+        'random_primary_skill',
+        'chosen_primary_skill',
+        'random_secondary_skill',
+        'chosen_secondary_skill',
+      ),
+    ]);
+  });
+
+  it('only lets a granted-skill row grant a skill, not a priced row naming the same skill', () => {
+    expect(
+      service.candidates(
+        input({
+          skills: [gained({ skillId: 101 })],
+          costs: [
+            {
+              advancementNumber: 1,
+              advancementKind: 'random_primary_skill',
+              skillId: 101,
+              sppCost: 3,
+            },
+          ],
+        }),
+      ),
+    ).toEqual([anyNumber('random_primary_skill')]);
+  });
+
   it('skips a free extra skill even when its order is confirmed', () => {
     expect(
       service.candidates(

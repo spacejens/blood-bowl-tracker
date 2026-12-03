@@ -46,6 +46,26 @@ describe('ReportedAdvancementPricingService', () => {
     ).toEqual({ kind: 'priced', stepCosts: [18], total: 18 });
   });
 
+  it('does not treat a priced row that names the skill as a granted skill', () => {
+    expect(
+      service.price({
+        steps: [skillStep()],
+        rulesSets: [
+          pricingInput([
+            ...costRows(BB2020_COSTS),
+            {
+              leagueId: null,
+              advancementNumber: 9,
+              advancementKind: 'chosen_primary_skill',
+              skillId: 200,
+              sppCost: 1,
+            },
+          ]),
+        ],
+      }),
+    ).toEqual({ kind: 'priced', stepCosts: [6], total: 6 });
+  });
+
   it('cannot price a chosen characteristic increase', () => {
     expect(
       service.price({
@@ -289,6 +309,31 @@ describe('ReportedAdvancementPricingService', () => {
           maxNumber: 1,
         }),
       ).toBe(true);
+    });
+
+    it('does not treat league-only table rolls as fixed thresholds', () => {
+      expect(
+        service.hasConflictingCosts({
+          costs: [
+            { ...costRows(FIXED_COSTS)[0], leagueId: 5, sppCost: 5 },
+            { ...costRows(FIXED_COSTS)[0], leagueId: 6, sppCost: 7 },
+          ],
+          maxNumber: 1,
+        }),
+      ).toBe(false);
+    });
+
+    it('does not treat a rules set with some non-table-roll rows as fixed thresholds', () => {
+      expect(
+        service.hasConflictingCosts({
+          costs: [
+            ...costRows(FIXED_COSTS),
+            { ...costRows(FIXED_COSTS)[0], leagueId: 5, sppCost: 99 },
+            ...costRows(BB2020_COSTS).slice(0, 1),
+          ],
+          maxNumber: 1,
+        }),
+      ).toBe(false);
     });
 
     it('is false when every kind and number has one price', () => {

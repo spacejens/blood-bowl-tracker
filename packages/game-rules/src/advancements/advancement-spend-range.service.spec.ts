@@ -134,6 +134,23 @@ describe('AdvancementSpendRangeService', () => {
       ).toBeUndefined();
     });
 
+    it('finds no fit when two advancements are both priced only at the same number', () => {
+      const tableCosts = [
+        ...costs('table_roll', [6]),
+        { ...costs('random_characteristic', [18])[0], advancementNumber: 2 },
+      ];
+
+      expect(
+        service.range(
+          [
+            anyNumber('random_characteristic'),
+            anyNumber('random_characteristic'),
+          ],
+          tableCosts,
+        ),
+      ).toBeUndefined();
+    });
+
     describe('with a very long cost table', () => {
       function pricedUpTo(count: number): {
         options: AdvancementOption[][];
