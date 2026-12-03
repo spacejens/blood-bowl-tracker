@@ -1,5 +1,4 @@
 import {
-  chmodSync,
   closeSync,
   existsSync,
   mkdirSync,
@@ -27,6 +26,7 @@ import {
 } from './review-lock-state.service';
 
 type StatSync = typeof import('node:fs').statSync;
+type OpenSync = typeof import('node:fs').openSync;
 
 // Only `statSync` needs to be swappable, to simulate the mutex file
 // vanishing between the failed create and the stat in the tests below. It
@@ -35,8 +35,16 @@ type StatSync = typeof import('node:fs').statSync;
 // `node:fs`, so the rest of this suite's real-filesystem tests are unaffected.
 const fs = vi.hoisted(() => {
   const state: { current?: Mock<StatSync> } = {};
+  const open: { current?: Mock<OpenSync> } = {};
   return {
     state,
+    open,
+    getOpen: (): Mock<OpenSync> => {
+      if (!open.current) {
+        throw new Error('openSync mock was not installed for this test');
+      }
+      return open.current;
+    },
     get: (): Mock<StatSync> => {
       if (!state.current) {
         throw new Error('statSync mock was not installed for this test');
@@ -52,6 +60,8 @@ vi.mock('node:fs', async (importOriginal) => {
     ...actual,
     statSync: ((...args: Parameters<StatSync>) =>
       fs.get()(...args)) as StatSync,
+    openSync: ((...args: Parameters<OpenSync>) =>
+      fs.getOpen()(...args)) as OpenSync,
   };
 });
 
@@ -59,7 +69,9 @@ describe('ReviewLockStateService', () => {
   let service: ReviewLockStateService;
   let gitRoots: MockProxy<GitRootsService>;
   let statSync: Mock<StatSync>;
+  let openSyncMock: Mock<OpenSync>;
   let realStatSync: StatSync;
+  let actualOpenSync: OpenSync;
   let fixture: string;
   let mainRoot: string;
   let statePath: string;
@@ -87,6 +99,9 @@ describe('ReviewLockStateService', () => {
     realStatSync = actual.statSync;
     statSync = vi.fn(actual.statSync);
     fs.state.current = statSync;
+    actualOpenSync = actual.openSync;
+    openSyncMock = vi.fn(actual.openSync);
+    fs.open.current = openSyncMock;
 
     fixture = mkdtempSync(join(tmpdir(), 'review-lock-'));
     mainRoot = join(fixture, 'main');
@@ -113,6 +128,7 @@ describe('ReviewLockStateService', () => {
   afterEach(() => {
     vi.useRealTimers();
     fs.state.current = undefined;
+    fs.open.current = undefined;
     rmSync(fixture, { recursive: true, force: true });
   });
 
@@ -266,42 +282,60 @@ describe('ReviewLockStateService', () => {
     await pending;
   });
 
-  it('keeps waiting on a mutex that is exactly at the staleness age', async () => {
+  describe('mutex staleness boundary', () => {
+    const NOW_MS = Date.parse('2026-09-06T03:10:00.000Z');
+
+    /** Reports the mutex as `ageMs` old at the faked current time. */
+    function stubMutexAge(ageMs: number): void {
+      statSync.mockImplementation(((...args: Parameters<StatSync>) =>
+        args[0] === mutexPath
+          ? { mtimeMs: NOW_MS - ageMs }
+          : realStatSync(...args)) as StatSync);
+    }
+
+    async function runWithMutexAge(ageMs: number): Promise<void> {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW_MS);
+      mkdirSync(join(mainRoot, '.claude/review-lock'), { recursive: true });
+      writeFileSync(mutexPath, '', 'utf8');
+      stubMutexAge(ageMs);
+      void service.mutate(() => ({ state: HOLDER_STATE, result: null }));
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    it('keeps waiting on a mutex that is exactly at the staleness age', async () => {
+      await runWithMutexAge(10_000);
+
+      expect(existsSync(statePath)).toBe(false);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(readState()).toEqual(HOLDER_STATE);
+    });
+
+    it('force-clears a mutex one millisecond past the staleness age at once', async () => {
+      await runWithMutexAge(10_001);
+
+      expect(readState()).toEqual(HOLDER_STATE);
+    });
+  });
+
+  it('rethrows a mutex creation failure that is not "already exists"', async () => {
     vi.useFakeTimers();
-    mkdirSync(join(mainRoot, '.claude/review-lock'), { recursive: true });
-    writeFileSync(mutexPath, '', 'utf8');
-    const exactlyStale = new Date(Date.now() - 10_000);
-    utimesSync(mutexPath, exactlyStale, exactlyStale);
+    openSyncMock.mockImplementation((...args: Parameters<OpenSync>) => {
+      if (args[0] === mutexPath) {
+        throw Object.assign(new Error('permission denied'), {
+          code: 'EACCES',
+        });
+      }
+      return actualOpenSync(...args);
+    });
 
     const pending = service.mutate(() => ({
       state: HOLDER_STATE,
       result: null,
     }));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(existsSync(statePath)).toBe(false);
-
-    await vi.advanceTimersByTimeAsync(100);
-    await pending;
-    expect(readState()).toEqual(HOLDER_STATE);
-  });
-
-  it('rethrows a mutex creation failure that is not "already exists"', async () => {
-    vi.useFakeTimers();
-    const directory = join(mainRoot, '.claude/review-lock');
-    mkdirSync(directory, { recursive: true });
-    chmodSync(directory, 0o500);
-
-    try {
-      const pending = service.mutate(() => ({
-        state: HOLDER_STATE,
-        result: null,
-      }));
-      const expectation = expect(pending).rejects.toThrow(/EACCES/);
-      await vi.advanceTimersByTimeAsync(11_000);
-      await expectation;
-    } finally {
-      chmodSync(directory, 0o700);
-    }
+    const expectation = expect(pending).rejects.toThrow('permission denied');
+    await vi.advanceTimersByTimeAsync(11_000);
+    await expectation;
   });
 
   it('paces the vanished-mutex retry branch instead of spinning', async () => {
