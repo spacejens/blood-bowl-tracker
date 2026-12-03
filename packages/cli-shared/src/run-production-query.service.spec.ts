@@ -183,7 +183,14 @@ describe('RunProductionQueryService', () => {
     // and its read-only transaction.
     await expect(
       service.run('\\! printf "meta-command-executed"'),
-    ).rejects.toThrow(/meta-command/i);
+    ).rejects.toThrow(
+      new Error(
+        'Query text looks like a psql meta-command (starts with "\\"), ' +
+          'which this action refuses to run -- meta-commands like \\! run ' +
+          'locally, outside the database and its read-only transaction. ' +
+          'Pass plain SQL instead.',
+      ),
+    );
     expect(productionEnvFile.readDatabaseUrl).not.toHaveBeenCalled();
     expect(pgClient.runToResult).not.toHaveBeenCalled();
   });

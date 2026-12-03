@@ -111,6 +111,19 @@ describe('BblMirrorReaderService', () => {
       expect(await service.readFile(dir, '..')).toBeNull();
     });
 
+    it('reads a filename that ends in two dots', async () => {
+      // Only a filename that is exactly ".." escapes the data directory.
+      writeFileSync(join(dir, 'page..'), 'trailing dots', 'utf8');
+
+      expect(await service.readFile(dir, 'page..')).toBe('trailing dots');
+    });
+
+    it('reads a filename that starts with two dots', async () => {
+      writeFileSync(join(dir, '..page'), 'leading dots', 'utf8');
+
+      expect(await service.readFile(dir, '..page')).toBe('leading dots');
+    });
+
     it('rejects an unsafe filename without reading the file it points at', async () => {
       // The escape target exists and is readable, so a null here can only
       // come from the safety check, never from a failed read.

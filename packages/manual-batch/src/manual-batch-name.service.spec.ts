@@ -20,7 +20,7 @@ describe('ManualBatchNameService', () => {
     });
   });
 
-  it.each(['2-x', '002-Bad', '002-', '002-a--b'])(
+  it.each(['2-x', '002-Bad', '002-', '002-a--b', 'x002-a', '1002-a'])(
     'returns null for %s',
     (name) => {
       expect(service.parse(name)).toBeNull();
@@ -39,9 +39,28 @@ describe('ManualBatchNameService', () => {
     );
   });
 
+  it.each([
+    [0, '000-x'],
+    [999, '999-x'],
+  ])('formats the boundary number %i', (number, expected) => {
+    expect(service.format(number, 'x')).toBe(expected);
+  });
+
+  it.each([-1, 1.5])('rejects the batch number %s', (number) => {
+    expect(() => service.format(number, 'x')).toThrow(
+      `Batch number ${number} does not fit three digits`,
+    );
+  });
+
   it('rejects a slug that is not lowercase hyphenated', () => {
     expect(() => service.format(3, 'Bad Slug')).toThrow(
       'Batch slug "Bad Slug" is not lowercase hyphenated',
+    );
+  });
+
+  it('rejects a slug whose valid prefix is followed by an invalid part', () => {
+    expect(() => service.format(3, 'ok-Bad')).toThrow(
+      'Batch slug "ok-Bad" is not lowercase hyphenated',
     );
   });
 });

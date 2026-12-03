@@ -89,7 +89,9 @@ describe('GitRootsService', () => {
     });
 
     await expect(service.resolve()).rejects.toThrow(
-      'fatal: not a git repository',
+      new Error(
+        'git rev-parse --path-format=absolute --git-common-dir failed (exit 128): fatal: not a git repository',
+      ),
     );
   });
 });

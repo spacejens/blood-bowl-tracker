@@ -42,6 +42,16 @@ describe('ProcessRunnerService', () => {
     ).rejects.toThrow();
   });
 
+  it('captures output larger than the default 1 MiB buffer', async () => {
+    const result = await service.run(process.execPath, [
+      '-e',
+      "process.stdout.write('x'.repeat(2 * 1024 * 1024))",
+    ]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(result.stdout.length).toBe(2 * 1024 * 1024);
+  });
+
   it('resolves with TIMED_OUT_EXIT_CODE (rather than hanging or rejecting) when timeoutMs elapses', async () => {
     const result = await service.run(
       process.execPath,
@@ -50,6 +60,7 @@ describe('ProcessRunnerService', () => {
     );
 
     expect(result.exitCode).toBe(TIMED_OUT_EXIT_CODE);
+    expect(TIMED_OUT_EXIT_CODE).toBe(-1);
   });
 
   it('does not time out a command that finishes within timeoutMs', async () => {

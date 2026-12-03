@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -111,7 +112,52 @@ describe('WriteFileService', () => {
   });
 
   it('rejects an empty path', async () => {
-    await expect(service.run('', 'x')).rejects.toThrow(/path/i);
+    await expect(service.run('', 'x')).rejects.toThrow(
+      new Error('Refusing to write: no path given'),
+    );
+  });
+
+  it('rejects a whitespace-only path', async () => {
+    await expect(service.run('   ', 'x')).rejects.toThrow(
+      new Error('Refusing to write: no path given'),
+    );
+  });
+
+  it('rejects a path containing a .. segment separated by backslashes', async () => {
+    await expect(service.run('docs\\..\\escape.md', 'x')).rejects.toThrow(
+      new Error(
+        "Refusing to write 'docs\\..\\escape.md': paths containing '..' are not allowed",
+      ),
+    );
+  });
+
+  it('accepts a file name that merely contains two dots', async () => {
+    await expect(service.run('notes..md', 'x')).resolves.toEqual({
+      written: 'notes..md',
+      bytes: 1,
+    });
+  });
+
+  it('truncates a longer existing file when overwriting with shorter content', async () => {
+    writeFileSync(join(worktreeRoot, 'notes.md'), 'much longer old', 'utf8');
+
+    await service.run('notes.md', 'new');
+
+    expect(readFileSync(join(worktreeRoot, 'notes.md'), 'utf8')).toBe('new');
+  });
+
+  it('refuses a parent resolving to a sibling directory sharing the root as a prefix', async () => {
+    const evil = `${worktreeRoot}-evil`;
+    mkdirSync(evil, { recursive: true });
+    symlinkSync(evil, join(worktreeRoot, 'escape'));
+
+    await expect(service.run('escape/file.md', 'x')).rejects.toThrow(
+      new Error(
+        `Refusing to write 'escape/file.md': its parent resolves to ` +
+          `'${realpathSync(evil)}', which is outside both the worktree ` +
+          `('${worktreeRoot}') and the main checkout ('${mainRoot}')`,
+      ),
+    );
   });
 
   it('rejects empty content without writing a file', async () => {
@@ -157,7 +203,11 @@ describe('WriteFileService', () => {
     symlinkSync(outsideFile, join(worktreeRoot, 'notes.md'));
 
     await expect(service.run('notes.md', 'attacker content')).rejects.toThrow(
-      /is a symlink to/,
+      new Error(
+        `Refusing to write 'notes.md': it is a symlink to ` +
+          `'${realpathSync(outsideFile)}', which is outside both the worktree ` +
+          `('${worktreeRoot}') and the main checkout ('${mainRoot}')`,
+      ),
     );
     expect(readFileSync(outsideFile, 'utf8')).toBe('original');
   });
@@ -168,9 +218,15 @@ describe('WriteFileService', () => {
       join(worktreeRoot, 'notes.md'),
     );
 
-    await expect(service.run('notes.md', 'x')).rejects.toThrow(
-      /symlink.*(dangling|broken)/i,
+    const error = await service.run('notes.md', 'x').catch((e: unknown) => e);
+
+    expect(error).toEqual(
+      new Error(
+        `Refusing to write 'notes.md': it is a symlink that cannot be ` +
+          `resolved (dangling or broken)`,
+      ),
     );
+    expect((error as Error).cause).toBeInstanceOf(Error);
   });
 
   it('allows overwriting a destination symlink that resolves inside the repo roots', async () => {
@@ -207,9 +263,40 @@ describe('WriteFileService', () => {
       writeNoFollow: WriteNoFollow;
     };
 
-    expect(() =>
-      privateService.writeNoFollow(swapped, 'attacker content', 'swapped.md'),
-    ).toThrow(/changed to a symlink during the write/);
+    let thrown: unknown;
+    try {
+      privateService.writeNoFollow(swapped, 'attacker content', 'swapped.md');
+    } catch (error: unknown) {
+      thrown = error;
+    }
+
+    expect(thrown).toEqual(
+      new Error(
+        `Refusing to write 'swapped.md': its destination changed to a ` +
+          `symlink during the write; rejected to avoid following it ` +
+          `outside the repo`,
+      ),
+    );
+    expect((thrown as { cause: { code: string } }).cause.code).toBe('ELOOP');
     expect(readFileSync(outsideFile, 'utf8')).toBe('original');
+  });
+
+  it('rethrows an open failure other than a symlink loop unchanged', () => {
+    type WriteNoFollow = (
+      writeTarget: string,
+      content: string,
+      path: string,
+    ) => void;
+    const privateService = service as unknown as {
+      writeNoFollow: WriteNoFollow;
+    };
+
+    expect(() =>
+      privateService.writeNoFollow(
+        join(worktreeRoot, 'missing-dir', 'file.md'),
+        'x',
+        'missing-dir/file.md',
+      ),
+    ).toThrow(/ENOENT/);
   });
 });
