@@ -53,6 +53,27 @@ describe('BblJourneymanAdvancementsService', () => {
     });
   });
 
+  it('keeps the numbers before the gained Loner and closes up only those after it', () => {
+    expect(
+      service.withoutGainedLoner({
+        skills: [
+          { name: 'Block', source: 'advancement', advancementOrder: 1 },
+          { name: 'Loner', source: 'advancement', advancementOrder: 2 },
+          { name: 'Dodge', source: 'advancement', advancementOrder: 3 },
+        ],
+        characteristicIncreases: [
+          { characteristic: 'MA', advancementOrder: 4 },
+        ],
+      }),
+    ).toEqual({
+      skills: [
+        { name: 'Block', source: 'advancement', advancementOrder: 1 },
+        { name: 'Dodge', source: 'advancement', advancementOrder: 2 },
+      ],
+      characteristicIncreases: [{ characteristic: 'MA', advancementOrder: 3 }],
+    });
+  });
+
   it('keeps a starting Loner', () => {
     const advancements = {
       skills: [{ name: 'Loner', source: 'starting' as const }],
