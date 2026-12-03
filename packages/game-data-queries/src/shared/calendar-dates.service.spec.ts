@@ -31,6 +31,16 @@ describe('CalendarDatesService', () => {
     expect(sqlText(fields.day)).toContain('extract(day from d)::int');
   });
 
+  it('names the month and day columns callers join on', () => {
+    service.allDates();
+    const fields = firstCallArg(db.select) as {
+      month: { fieldAlias: string };
+      day: { fieldAlias: string };
+    };
+    expect(fields.month.fieldAlias).toBe('month');
+    expect(fields.day.fieldAlias).toBe('day');
+  });
+
   it('generates every date of a leap year, so February 29 is included', () => {
     service.allDates();
     const from = sqlText(firstCallArg(chains[0].from));
