@@ -54,6 +54,11 @@ describe('BblRawPageLoaderService', () => {
     expect(mirror.readFile).not.toHaveBeenCalled();
   });
 
+  it('rejects an id with a non-digit prefix before the digits without reading the mirror', async () => {
+    await expect(service.loadMatchPage('x1830')).resolves.toBeNull();
+    expect(mirror.readFile).not.toHaveBeenCalled();
+  });
+
   it('propagates a read failure instead of swallowing it', async () => {
     mirror.readFile.mockRejectedValue(new Error('EISDIR'));
 
