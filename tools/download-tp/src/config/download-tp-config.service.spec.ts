@@ -231,4 +231,73 @@ describe('DownloadTpConfigService', () => {
       expect(() => service.getTournaments()).toThrow(/download\.tournaments/);
     });
   });
+
+  describe('full error messages', () => {
+    it('explains how to set connection when it is missing', async () => {
+      const service = await makeService(missingPath());
+      const expected = new Error(
+        'connection is not set in download-tp-config.json5. Set it to an object, ' +
+          "e.g. { frontendBaseUrl: 'https://tourplay.net/en/blood-bowl/', " +
+          "backendApiUrl: 'https://tourplay.net/api/' }.",
+      );
+      expect(() => service.getFrontendBaseUrl()).toThrow(expected);
+    });
+
+    it('explains how to set frontendBaseUrl when it is missing', async () => {
+      const service = await makeService(writeConfig(`{ connection: {} }`));
+      expect(() => service.getFrontendBaseUrl()).toThrow(
+        new Error(
+          'connection.frontendBaseUrl is not set in download-tp-config.json5. Set it ' +
+            "to a non-empty string, e.g. 'https://tourplay.net/en/blood-bowl/'.",
+        ),
+      );
+    });
+
+    it('explains how to set backendApiUrl when it is missing', async () => {
+      const service = await makeService(writeConfig(`{ connection: {} }`));
+      expect(() => service.getBackendApiUrl()).toThrow(
+        new Error(
+          'connection.backendApiUrl is not set in download-tp-config.json5. Set it ' +
+            "to a non-empty string, e.g. 'https://tourplay.net/api/'.",
+        ),
+      );
+    });
+
+    it('explains how to set download when it is missing', async () => {
+      const service = await makeService(writeConfig(`{}`));
+      const expected = new Error(
+        'download is not set in download-tp-config.json5. Set it to an ' +
+          "object, e.g. { tournaments: ['tloegbbl-sasong-30'], rulesSets: " +
+          "['BB2020'] }.",
+      );
+      expect(() => service.getTournaments()).toThrow(expected);
+      expect(() => service.getRulesSets()).toThrow(expected);
+    });
+
+    it('explains how to set download.tournaments when it is missing', async () => {
+      const service = await makeService(
+        writeConfig(`{ download: { rulesSets: [] } }`),
+      );
+      expect(() => service.getTournaments()).toThrow(
+        new Error(
+          'download.tournaments is not set in download-tp-config.json5. Set ' +
+            'it to an array of tournament names, e.g. ' +
+            "['tloegbbl-sasong-30'], or [] to skip the per-tournament scrape.",
+        ),
+      );
+    });
+
+    it('explains how to set download.rulesSets when it is missing', async () => {
+      const service = await makeService(
+        writeConfig(`{ download: { tournaments: [] } }`),
+      );
+      expect(() => service.getRulesSets()).toThrow(
+        new Error(
+          'download.rulesSets is not set in download-tp-config.json5. Set it ' +
+            "to an array of rules set names, e.g. ['BB2020', 'DB2021', " +
+            "'BB2025'], or [] to skip the official-teams download.",
+        ),
+      );
+    });
+  });
 });
