@@ -190,6 +190,15 @@ describe('PlayersQueriesService toplist queries', () => {
     ]);
   });
 
+  it('topPlayersByTotalSpp reports the stored spp_total column as the count', async () => {
+    const { db } = await build([]);
+
+    await service.topPlayersByTotalSpp(FACT_SCOPE_ALL_TIME, 21);
+
+    const fields = firstCallArg(db.select) as { count: unknown };
+    expect(extractJoinColumns(fields.count)).toEqual(['players.spp_total']);
+  });
+
   it('topPlayersByTotalSpp excludes players with no stored spp_total', async () => {
     const { chains } = await build([]);
 
@@ -328,6 +337,15 @@ describe('PlayersQueriesService toplist queries', () => {
       );
 
       expect(chains[0].limit).toHaveBeenCalledWith(10);
+    });
+
+    it('reports the stored spp_total column as the count', async () => {
+      const { db } = await build([]);
+
+      await service.topPlayersByTotalSppForTeam(7, 10);
+
+      const fields = firstCallArg(db.select) as { count: unknown };
+      expect(extractJoinColumns(fields.count)).toEqual(['players.spp_total']);
     });
 
     it('scopes to the given team, skips null totals and excludes star players', async () => {
