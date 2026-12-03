@@ -163,8 +163,10 @@ The mutant cannot change observable behaviour, for example:
 - a blanked drizzle alias name (`.as('x')` or `alias(table, 'x')` becoming
   an empty string) that nothing else references: the generated SQL is
   invalid, but only a real database notices. Row-only assertions on mocked
-  results cannot kill it; a test could capture the alias argument, but that
-  only pins the alias's spelling, so it is accepted as a gap for the e2e
+  results cannot kill it. A test could capture the alias argument and assert
+  it is non-empty, but an exact-spelling assertion would only pin a name
+  nothing references, and even the non-empty check asserts how the query is
+  built rather than what it returns, so it is accepted as a gap for the e2e
   suite instead. First check that no
   raw SQL fragment refers to the alias by name; if one does, say so when
   accepting it, because the mutant then breaks that reference too
