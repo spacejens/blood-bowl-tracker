@@ -315,7 +315,46 @@ describe('ReviewRetriggerMergeService', () => {
       'merge --abort',
     ]);
     expect(processRunner.run.mock.calls.at(-2)?.[2]).toBe(10_000);
+    expect(processRunner.run.mock.calls.at(-1)?.[2]).toBe(10_000);
+    expect(
+      processRunner.run.mock.calls.slice(-2).map((call) => call[0]),
+    ).toEqual(['git', 'git']);
+    expect(processRunner.run.mock.calls.at(-2)?.[1]).toEqual([
+      'rev-parse',
+      '-q',
+      '--verify',
+      'MERGE_HEAD',
+    ]);
+    expect(processRunner.run.mock.calls.at(-1)?.[1]).toEqual([
+      'merge',
+      '--abort',
+    ]);
     expect(gitCalls()).not.toContain('push');
+  });
+
+  it('compares HEAD before and after the merge ignoring surrounding whitespace', async () => {
+    mockGit({}, [BEFORE_SHA, BEFORE_SHA.trim()]);
+
+    const result = await service.mergeMainAndPush(TIMEOUT_MS);
+
+    expect(result).toEqual({ pushed: false });
+    expect(gitCalls()).not.toContain('push');
+  });
+
+  it('reads the failure line from stderr despite leading and trailing whitespace', async () => {
+    mockGit({
+      merge: {
+        exitCode: 1,
+        stdout: '',
+        stderr: '  hint: x\n  fatal: boom  \n',
+      },
+    });
+
+    const result = await service.mergeMainAndPush(TIMEOUT_MS);
+
+    expect(result.failure).toBe(
+      'git merge origin/main --no-edit failed: fatal: boom',
+    );
   });
 
   it('does not flag a failed merge that left no MERGE_HEAD behind', async () => {
