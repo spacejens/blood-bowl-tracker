@@ -47,6 +47,8 @@ describe('BblPlayersImportService era pid range', () => {
     expect(mocks.playersImport.upsertPlayerResult).toHaveBeenCalled();
   });
 
+  // With no lastPlayerId the upper-bound check passes on its own, so only the
+  // firstPlayerId comparison decides whether the pid belongs to the era.
   it('does not assign a pid below the firstPlayerId of an open-ended era', async () => {
     const { service, mocks } = await makeService(
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
