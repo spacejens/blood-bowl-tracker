@@ -89,8 +89,9 @@ export const perpetrator = {
 };
 
 /** The display-only forms of the sides, without the internal matchTeamId. */
-export const { matchTeamId: _victimMatchTeamId, ...victimTeam } = victimSide;
-export const { matchTeamId: _undeadMatchTeamId, ...undeadTeam } = undeadSide;
+const { matchTeamId: _victimMatchTeamId, ...victimTeam } = victimSide;
+const { matchTeamId: _undeadMatchTeamId, ...undeadTeam } = undeadSide;
+export { undeadTeam, victimTeam };
 
 export async function build(...rowsPerQuery: unknown[][]): Promise<{
   service: PlayerDeathService;

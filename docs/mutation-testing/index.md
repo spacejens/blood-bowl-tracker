@@ -146,6 +146,11 @@ re-run with `--force` (see [Incremental mode](#incremental-mode)) before
 concluding the new test misses it: after test edits, an incremental re-run
 has sometimes kept a stale result that a full run showed as killed.
 
+Drizzle query services have one common real gap: a mocked database returns
+the same rows whatever is selected, so an emptied `.select({...})` field list
+survives. Assert the selected keys, or the rendered SQL of a captured
+argument, instead of only the returned rows.
+
 ### Equivalent or not worth chasing
 
 The mutant cannot change observable behaviour, for example:
@@ -155,15 +160,9 @@ The mutant cannot change observable behaviour, for example:
 - a change only to log text, or to an error message that nothing asserts on
   or shows to a user
 - a difference in performance only
-
 - a blanked drizzle alias name (`.as('x')` or `alias(table, 'x')` becoming
   an empty string) when the code reads the result through JS keys: only the
   generated SQL identifier changes, which a mocked database cannot show
-
-Drizzle query services have one common real gap: a mocked database returns
-the same rows whatever is selected, so an emptied `.select({...})` field list
-survives. Assert the selected keys, or the rendered SQL of a captured
-argument, instead of only the returned rows.
 
 A mutant that could only be killed by a test pinning implementation detail
 rather than behaviour belongs here too. Accept these consciously and move on;
