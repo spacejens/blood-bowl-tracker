@@ -59,6 +59,36 @@ async function makeService(
   return moduleRef.get(StarPlayerIdentityRawRendererService);
 }
 
+const tr = (...cells: string[]): string =>
+  `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+
+const mismatchTr = (cells: string[], differing: number[] = []): string =>
+  `<tr class="mismatch">${cells
+    .map((cell, index) =>
+      differing.includes(index)
+        ? `<td class="mismatch-cell">${cell}</td>`
+        : `<td>${cell}</td>`,
+    )
+    .join('')}</tr>`;
+
+const table = (headers: readonly string[], ...rows: string[]): string =>
+  `<table><thead><tr>${headers.map((header) => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+
+const FIELD_VALUE = ['Field', 'Value'];
+const TP_HEADERS = [
+  'TP name',
+  'Rules set',
+  'Cost',
+  'Special rule',
+  'Eligible rosters',
+];
+const MANUAL_HEADERS = ['Curated name', 'Registered external ids'];
+
+const NOT_FOUND_BBL =
+  'no BBL page found for &quot;Eldril Sidewinder&quot; (no BBL typID recorded)';
+const NOT_FOUND_TP = 'no TP entry found for spelling(s) Eldril Sidewinder';
+const NO_MANUAL = 'no curated entry found for &quot;Eldril Sidewinder&quot;';
+
 describe('StarPlayerIdentityRawRendererService', () => {
   it('highlights BBL and TP as not found when neither source has the star', async () => {
     const service = await makeService(deps());
@@ -283,5 +313,190 @@ describe('StarPlayerIdentityRawRendererService', () => {
 
     expect(html).toContain('agree');
     expect(html).not.toContain('MISMATCH');
+  });
+
+  it('renders the not-found rows of all three sections, with no agreement table', async () => {
+    const service = await makeService(deps());
+
+    expect(await service.render(STAR)).toBe(
+      [
+        '<h5>Identity — BBL</h5>' +
+          table(FIELD_VALUE, mismatchTr(['BBL', NOT_FOUND_BBL])),
+        '<h5>Identity — TP</h5>' +
+          table(TP_HEADERS, mismatchTr([NOT_FOUND_TP, '—', '—', '—', '—'])),
+        '<h5>Identity — Manual curation</h5>' +
+          table(MANUAL_HEADERS, mismatchTr([NO_MANUAL, '—'])),
+      ].join('\n'),
+    );
+  });
+
+  it('renders every section in full, with dashes for absent optional values and the agreement table last', async () => {
+    const d = deps();
+    d.lookup.bblStarFor.mockResolvedValue({
+      star: {
+        typId: '126',
+        name: 'Eldril Sidewinder',
+        cost: null,
+        canPlayFor: null,
+        skills: null,
+        skillRefs: [],
+        characteristics: null,
+      },
+      notFoundNote: '',
+    });
+    d.lookup.tpStarsFor.mockResolvedValue({
+      stars: [
+        {
+          name: 'Eldril Sidewinder',
+          entries: [
+            {
+              rulesSet: 'BB2025',
+              cost: 220000,
+              specialRuleName: 'Elven Kingdoms League',
+              characteristics: null,
+              eligibleTeamRaces: ['A', 'B'],
+              skills: [],
+              keywordCodes: [],
+              positionTypes: null,
+              isBigGuy: false,
+            },
+            {
+              rulesSet: 'BB2020',
+              cost: null,
+              specialRuleName: null,
+              characteristics: null,
+              eligibleTeamRaces: [],
+              skills: [],
+              keywordCodes: [],
+              positionTypes: null,
+              isBigGuy: false,
+            },
+          ],
+        },
+      ],
+      notFoundNote: '',
+    });
+    d.manual.starPlayers.mockResolvedValue([
+      {
+        name: 'Eldril Sidewinder',
+        externalIds: [
+          { system: 'Name', id: 'Eldril Sidewinder' },
+          { system: 'TP', id: '99' },
+        ],
+      },
+    ]);
+    const service = await makeService(d);
+
+    expect(await service.render(STAR)).toBe(
+      [
+        '<h5>Identity — BBL</h5>' +
+          table(
+            FIELD_VALUE,
+            tr('BBL typID', '126'),
+            tr('Page name', 'Eldril Sidewinder'),
+            tr('Inducement price', '—'),
+            tr('Can play for', '—'),
+            tr('Skills', '—'),
+          ),
+        '<h5>Identity — TP</h5>' +
+          table(
+            TP_HEADERS,
+            tr(
+              'Eldril Sidewinder',
+              'BB2025',
+              '220000',
+              'Elven Kingdoms League',
+              '2',
+            ),
+            tr('Eldril Sidewinder', 'BB2020', '—', '—', '0'),
+          ),
+        '<h5>Identity — Manual curation</h5>' +
+          table(
+            MANUAL_HEADERS,
+            '<tr><td>Eldril Sidewinder</td><td>Name: Eldril Sidewinder<br>TP: 99</td></tr>',
+          ),
+        '<h5>BBL / TP name agreement</h5>' +
+          table(
+            ['BBL name', 'TP name', 'Verdict'],
+            tr('Eldril Sidewinder', 'Eldril Sidewinder', 'agree'),
+          ),
+      ].join('\n'),
+    );
+  });
+
+  it('renders the BBL page fields verbatim when all are present', async () => {
+    const d = deps();
+    d.lookup.bblStarFor.mockResolvedValue({
+      star: {
+        typId: '126',
+        name: 'Eldril Sidewinder',
+        cost: '230 000 gp',
+        canPlayFor: 'Any team',
+        skills: 'Catch, Dodge',
+        skillRefs: [],
+        characteristics: null,
+      },
+      notFoundNote: '',
+    });
+    const service = await makeService(d);
+
+    expect(await service.render(STAR)).toContain(
+      table(
+        FIELD_VALUE,
+        tr('BBL typID', '126'),
+        tr('Page name', 'Eldril Sidewinder'),
+        tr('Inducement price', '230 000 gp'),
+        tr('Can play for', 'Any team'),
+        tr('Skills', 'Catch, Dodge'),
+      ),
+    );
+  });
+
+  it('renders the agreement table with a highlighted verdict cell when TP and BBL spell the name differently', async () => {
+    const d = deps();
+    d.lookup.bblStarFor.mockResolvedValue({
+      star: {
+        typId: '126',
+        name: 'Eldril Sidewinder',
+        cost: null,
+        canPlayFor: null,
+        skills: null,
+        skillRefs: [],
+        characteristics: null,
+      },
+      notFoundNote: '',
+    });
+    d.lookup.tpStarsFor.mockResolvedValue({
+      stars: [{ name: 'Someone Else', entries: [] }],
+      notFoundNote: '',
+    });
+    const service = await makeService(d);
+
+    expect(await service.render(STAR)).toContain(
+      '<h5>BBL / TP name agreement</h5>' +
+        table(
+          ['BBL name', 'TP name', 'Verdict'],
+          mismatchTr(['Eldril Sidewinder', 'Someone Else', 'MISMATCH'], [2]),
+        ),
+    );
+  });
+
+  it('omits the agreement table when BBL has the star but TP does not', async () => {
+    const d = deps();
+    d.lookup.bblStarFor.mockResolvedValue({
+      star: {
+        typId: '126',
+        name: 'Eldril Sidewinder',
+        cost: null,
+        canPlayFor: null,
+        skills: null,
+        skillRefs: [],
+        characteristics: null,
+      },
+      notFoundNote: '',
+    });
+    const service = await makeService(d);
+
+    expect(await service.render(STAR)).not.toContain('agreement');
   });
 });
