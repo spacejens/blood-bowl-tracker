@@ -10,6 +10,10 @@ function matchPage(id: string, html: string): BblPage {
   return { type: 'm', params: { m: id }, load: () => load(html) };
 }
 
+const COMPETITION_HEADER =
+  '<div align="center"><b>' +
+  '<a href="default.asp?p=ma&so=s&s=6">Season 4</a>, 11 - 12</b></div>';
+
 const TEAM_TABLE =
   '<table class="tblist"><tr class="trborder">' +
   '<td width="180"><a href="default.asp?p=tm&t=vor"><b>Vorgash New Order</b></a></td>' +
@@ -81,9 +85,46 @@ describe('MatchTeamsPageParser', () => {
     const page: BblPage = {
       type: 'm',
       params: {},
-      load: () => load(TEAM_TABLE),
+      load: () => load(COMPETITION_HEADER + TEAM_TABLE),
     };
     expect(parser.extractMatchTeams(page)).toBeNull();
+  });
+
+  it('returns null when params.m is only whitespace', () => {
+    const page = matchPage('   ', COMPETITION_HEADER + TEAM_TABLE);
+    expect(parser.extractMatchTeams(page)).toBeNull();
+  });
+
+  it('trims the page m param into the bblId', () => {
+    const page = matchPage(' 100 ', COMPETITION_HEADER + TEAM_TABLE);
+    expect(parser.extractMatchTeams(page)?.bblId).toBe('100');
+  });
+
+  it('keeps a comma that is part of the name and strips only the leading one', () => {
+    const page = matchPage(
+      '100',
+      '<b><a href="default.asp?p=ma&so=s&s=6">Season 4</a>,Semi, Part 2</b>' +
+        TEAM_TABLE,
+    );
+    expect(parser.extractMatchTeams(page)?.name).toBe('Semi, Part 2');
+  });
+
+  it('keeps a name that has no leading comma intact', () => {
+    const page = matchPage(
+      '100',
+      '<b><a href="default.asp?p=ma&so=s&s=6">Season 4</a> Final, Part 2</b>' +
+        TEAM_TABLE,
+    );
+    expect(parser.extractMatchTeams(page)?.name).toBe('Final, Part 2');
+  });
+
+  it('keeps the first word of a name that follows a comma with no space', () => {
+    const page = matchPage(
+      '100',
+      '<b><a href="default.asp?p=ma&so=s&s=6">Season 4</a>,Final</b>' +
+        TEAM_TABLE,
+    );
+    expect(parser.extractMatchTeams(page)?.name).toBe('Final');
   });
 
   it('returns null when the team table is missing', () => {
@@ -94,7 +135,8 @@ describe('MatchTeamsPageParser', () => {
   it('returns null when there is only one team cell', () => {
     const page = matchPage(
       '100',
-      '<table class="tblist"><tr class="trborder">' +
+      COMPETITION_HEADER +
+        '<table class="tblist"><tr class="trborder">' +
         '<td width="180"><a href="default.asp?p=tm&t=vor"><b>A</b></a></td>' +
         '</tr></table>',
     );
