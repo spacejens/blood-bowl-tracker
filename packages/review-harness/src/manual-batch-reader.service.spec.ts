@@ -104,6 +104,22 @@ describe('ManualBatchReaderService', () => {
       await expect(service.section(dir, 'races')).resolves.toEqual([]);
     });
 
+    it('counts a file whose top level is null as empty and still reads the rest', async () => {
+      write('001-a/a.json5', 'null');
+      write('001-a/b.json5', "{ races: ['kept'] }");
+      list({ '001-a': ['a.json5', 'b.json5'] });
+
+      await expect(service.section(dir, 'races')).resolves.toEqual(['kept']);
+    });
+
+    it('counts a file whose top level is a string as empty', async () => {
+      write('001-a/a.json5', "'races'");
+      list({ '001-a': ['a.json5'] });
+
+      await expect(service.section(dir, 'races')).resolves.toEqual([]);
+      await expect(service.section(dir, '0')).resolves.toEqual([]);
+    });
+
     it('counts an unreadable file as empty', async () => {
       mkdirSync(join(dir, '001-a', 'a-directory.json5'), { recursive: true });
       write('001-a/b.json5', "{ races: ['kept'] }");

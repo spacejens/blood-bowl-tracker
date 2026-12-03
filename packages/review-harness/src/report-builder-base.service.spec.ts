@@ -134,6 +134,22 @@ describe('ReportBuilderBase', () => {
     expect(html).toContain('First thing');
   });
 
+  it('puts each entity section on its own line', () => {
+    const html = service.build({
+      items: [
+        { item, panels: [] },
+        { item: { source: 'tp', name: 'Second thing' }, panels: [] },
+      ],
+      gaps: [],
+      generatedAt,
+    });
+
+    expect(html).toContain(
+      '<section class="thing"><h2>First thing</h2></section>\n' +
+        '<section class="thing"><h2>Second thing</h2></section>',
+    );
+  });
+
   it('says so explicitly when nothing was sampled', () => {
     const html = service.build({ items: [], gaps: [], generatedAt });
 
@@ -157,7 +173,12 @@ describe('ReportBuilderBase', () => {
 
     expect(html).toContain('<h2>Gaps</h2>');
     expect(html).toContain('TP');
-    expect(html).toContain('No thing found for stratum &quot;X&quot;');
+    expect(html).toContain(
+      '<thead><tr><th>Source</th><th>Gap</th></tr></thead>',
+    );
+    expect(html).toContain(
+      '<tr><td>TP</td><td>No thing found for stratum &quot;X&quot;</td></tr>',
+    );
   });
 
   it('heads a panel pair with the data type and default panel labels', () => {
