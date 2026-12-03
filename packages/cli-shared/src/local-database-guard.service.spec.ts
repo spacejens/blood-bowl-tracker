@@ -40,7 +40,7 @@ describe('LocalDatabaseGuardService', () => {
     );
   });
 
-  it.each(['not-a-url', 'mysql://localhost/db'])(
+  it.each(['not-a-url', 'mysql://localhost/db', 'xpostgres://localhost/db'])(
     'refuses a target that is not a postgres connection string: %s',
     (url) => {
       expect(() => service.assertLocal(url)).toThrow(
