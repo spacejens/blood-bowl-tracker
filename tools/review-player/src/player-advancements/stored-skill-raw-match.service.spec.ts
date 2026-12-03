@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import type { SQL } from '@blood-bowl-tracker/db/test-helpers';
+import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -140,13 +141,15 @@ describe('StoredSkillRawMatchService', () => {
 
   it('matches a differently-spelled raw skill through its curated Name id', async () => {
     const boneHead = stored(7, 'Bone-Head', 'starting');
-    const { service } = await makeService({
+    const { service, db } = await makeService({
       db: mockDb([{ externalId: 'Bone Head', skillId: 7 }]),
       bbl: bblRaw([{ name: 'Bone Head', source: 'starting' }]),
     });
 
     const match = await service.match(player, [boneHead]);
 
+    const where = db.chains[0].where.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(where).params).toContain('Bone Head');
     expect(match.verdicts.get(boneHead)).toBe('yes');
     expect(match.rawOnly).toEqual([]);
   });

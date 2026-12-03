@@ -142,6 +142,19 @@ describe('MatchSamplerService', () => {
     ]);
   });
 
+  it('does not record a gap for an override found by its only external id', async () => {
+    config.getOverrides.mockImplementation((source) =>
+      source === 'tp' ? ['1042'] : [],
+    );
+    lookup.findByExternalIds.mockImplementation((source) =>
+      Promise.resolve(source === 'tp' ? [reviewMatch('tp', 42)] : []),
+    );
+
+    const { gaps } = await service.sample();
+
+    expect(gaps.filter((gap) => gap.reason.includes('1042'))).toEqual([]);
+  });
+
   it('adds "override" to a match the strata already picked', async () => {
     stratifier.sampleStratum.mockImplementation(({ source, stratumId }) =>
       Promise.resolve(
@@ -247,5 +260,38 @@ describe('MatchSamplerService', () => {
     const { items: matches } = await service.sample();
 
     expect(matches.map((match) => match.matchId)).toEqual([1, 2, 3]);
+  });
+
+  it('orders by source even when a later source was sampled first', async () => {
+    stratifier.sampleStratum.mockImplementation(({ source, stratumId }) => {
+      if (source === 'tp' && stratumId === 'foul') {
+        return Promise.resolve([reviewMatch('tp', 3)]);
+      }
+      if (source === 'bbl' && stratumId === 'avoided') {
+        return Promise.resolve([reviewMatch('bbl', 4)]);
+      }
+      return Promise.resolve([]);
+    });
+
+    const { items: matches } = await service.sample();
+
+    expect(matches.map((match) => match.source)).toEqual(['bbl', 'tp']);
+  });
+
+  it('orders by play date before id for matches of the same source', async () => {
+    stratifier.sampleStratum.mockImplementation(({ source, stratumId }) =>
+      Promise.resolve(
+        source === 'bbl' && stratumId === 'foul'
+          ? [
+              reviewMatch('bbl', 1, '2021-10-01T00:00:00.000Z'),
+              reviewMatch('bbl', 2, '2021-09-01T00:00:00.000Z'),
+            ]
+          : [],
+      ),
+    );
+
+    const { items: matches } = await service.sample();
+
+    expect(matches.map((match) => match.matchId)).toEqual([2, 1]);
   });
 });

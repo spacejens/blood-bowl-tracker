@@ -62,6 +62,7 @@ describe('StarPlayerKeywordsStratificationService', () => {
     expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
     const params = new PgDialect().sqlToQuery(where).params;
     expect(params).toContain('BB2025');
+    expect(params).toContain(true);
   });
 
   it('rejects an unknown stratum id with the shared message', async () => {

@@ -1,6 +1,6 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { mockDb, PgDialect, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import {
   CharacteristicFormatService,
   HtmlService,
@@ -70,19 +70,18 @@ describe('PositionCharacteristicsDbRendererService', () => {
   });
 
   it('formats values per the rules set own format columns', async () => {
-    const { service, query } = await makeService(
-      mockDb([
-        {
-          positionId: 1,
-          rulesSetId: 100,
-          move: 6,
-          strength: 3,
-          agility: 3,
-          passing: null,
-          armour: 8,
-        },
-      ]),
-    );
+    const dbResult = mockDb([
+      {
+        positionId: 1,
+        rulesSetId: 100,
+        move: 6,
+        strength: 3,
+        agility: 3,
+        passing: null,
+        armour: 8,
+      },
+    ]);
+    const { service, query } = await makeService(dbResult);
     query.positionsFor.mockResolvedValue([
       {
         positionId: 1,
@@ -105,9 +104,43 @@ describe('PositionCharacteristicsDbRendererService', () => {
 
     const html = await service.render(race);
 
+    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(where).params).toEqual([1]);
+    expect(html).toContain(
+      '<thead><tr><th>Position</th><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr></thead>',
+    );
     expect(html).toContain(
       '<td>Blitzer</td><td>6</td><td>3</td><td>3+</td><td>—</td><td>8+</td>',
     );
+  });
+
+  it("includes a position in a rules set's table when any one of its eras maps to that rules set", async () => {
+    const { service, query } = await makeService(mockDb([]));
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    query.positionEraIds.mockReturnValue(new Map([[1, new Set([10, 20])]]));
+    query.rulesSetEraIds.mockResolvedValue(new Map([[100, new Set([10])]]));
+    query.rulesSetsFor.mockResolvedValue([
+      {
+        rulesSetId: 100,
+        rulesSetName: 'BB2020',
+        moveFormat: 'bare',
+        strengthFormat: 'bare',
+        agilityFormat: 'plus',
+        passingFormat: 'plus',
+        armourFormat: 'plus',
+      },
+    ]);
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<td>Blitzer</td>');
   });
 
   it('highlights a position with no stored row for a rules set as missing', async () => {

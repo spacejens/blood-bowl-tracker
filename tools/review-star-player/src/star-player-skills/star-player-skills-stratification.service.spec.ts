@@ -65,6 +65,7 @@ describe('StarPlayerSkillsStratificationService', () => {
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('is null');
     expect(rendered).toContain('is_star_player');
+    expect(new PgDialect().sqlToQuery(where).params).toContain(true);
     expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
     expect(dbResult.chains[0].limit).toHaveBeenCalledWith(4);
   });
@@ -83,6 +84,7 @@ describe('StarPlayerSkillsStratificationService', () => {
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('not exists');
     expect(rendered).toContain('is_star_player');
+    expect(new PgDialect().sqlToQuery(where).params).toContain(true);
   });
 
   it('rejects an unknown stratum id', async () => {

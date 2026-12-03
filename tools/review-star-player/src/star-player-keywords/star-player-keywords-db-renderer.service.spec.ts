@@ -59,9 +59,12 @@ describe('StarPlayerKeywordsDbRendererService', () => {
       ),
     );
 
-    expect(await service.render(star)).toContain(
-      '<td>BB2025</td><td>Star, Undead</td>',
+    const html = await service.render(star);
+
+    expect(html).toContain(
+      '<thead><tr><th>Rules set</th><th>Keywords</th></tr></thead>',
     );
+    expect(html).toContain('<td>BB2025</td><td>Star, Undead</td>');
   });
 
   it('shows "none" for a rules set with no keywords recorded', async () => {

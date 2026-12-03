@@ -69,6 +69,21 @@ describe('BblUnspentSppReaderService', () => {
     });
   });
 
+  it('reads a figure of several digits', async () => {
+    const { service } = await makeService(page('12', LINKED_TOTAL));
+
+    expect((await service.read('1020'))?.unspent).toBe(12);
+  });
+
+  it.each(['4 spent', 'about 4'])(
+    'gives a null figure for the non-numeric value "%s"',
+    async (value) => {
+      const { service } = await makeService(page(value, LINKED_TOTAL));
+
+      expect((await service.read('1020'))?.unspent).toBeNull();
+    },
+  );
+
   it('gives null figures when the page has no Unspent SPP row', async () => {
     const { service } = await makeService('<table><tr><td>x</td></tr></table>');
 

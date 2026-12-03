@@ -64,8 +64,11 @@ describe('CharacteristicsChangeStratificationService', () => {
     expect(rendered).toContain('passing');
     expect(rendered.toLowerCase()).toContain('is distinct from');
     expect(rendered).toContain('is_star_player');
+    expect(rendered).toContain('other_position_rules_sets');
+    expect(new PgDialect().sqlToQuery(whereCondition).params).toContain(true);
     expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
-    expect(dbResult.chains[0].orderBy).toHaveBeenCalled();
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
   it('rejects an unknown stratum id', async () => {

@@ -94,7 +94,7 @@ describe('ReviewPlayerConfigService', () => {
     const service = await makeService("{ overrides: { tp: 'nope' } }");
 
     expect(() => service.getOverrides('tp')).toThrow(
-      /overrides\.tp in review-player-config\.json5 must be an array/,
+      /overrides\.tp in review-player-config\.json5 must be an array of external player ids\./,
     );
   });
 

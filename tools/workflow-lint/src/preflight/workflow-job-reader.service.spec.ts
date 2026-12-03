@@ -84,6 +84,22 @@ describe('WorkflowJobReaderService', () => {
     ]);
   });
 
+  it('treats empty steps and empty env values as having no fields', () => {
+    const source = [
+      'jobs:',
+      '  a:',
+      '    steps:',
+      '      -',
+      '      - env:',
+      '',
+    ].join('\n');
+
+    expect(service.readJob(source, 'a').steps).toEqual([
+      { env: {} },
+      { env: {} },
+    ]);
+  });
+
   it('fails, naming the job, when the job is missing', () => {
     expect(() => service.readJob('jobs:\n  a:\n    steps: []\n', 'b')).toThrow(
       "Job 'b' not found",

@@ -132,6 +132,92 @@ describe('PlayerSamplerService', () => {
     expect(players[0].selectedFor).toEqual(['override']);
   });
 
+  it('records no gap for an override that was found', async () => {
+    const stratifier = mock<PlayerStratifier>();
+    stratifier.listStrata.mockReturnValue([]);
+    const lookup = mock<PlayerLookupService>();
+    lookup.findByExternalIds.mockResolvedValue([reviewPlayer()]);
+    const config = mock<ReviewPlayerConfigService>();
+    config.getPlayersPerStratum.mockReturnValue(3);
+    config.getOverrides.mockImplementation((source) =>
+      source === 'bbl' ? ['1000'] : [],
+    );
+    const service = await makeService({ stratifier, lookup, config });
+
+    const { gaps } = await service.sample();
+
+    expect(gaps).toEqual([]);
+  });
+
+  it('lists a reason once when the same player is picked twice for it', async () => {
+    const stratifier = mock<PlayerStratifier>();
+    stratifier.listStrata.mockReturnValue([
+      { id: 'random', label: 'Random sample', sources: ['bbl'] },
+    ]);
+    stratifier.sampleStratum.mockResolvedValue([
+      reviewPlayer(),
+      reviewPlayer(),
+    ]);
+    const config = mock<ReviewPlayerConfigService>();
+    config.getPlayersPerStratum.mockReturnValue(3);
+    config.getOverrides.mockReturnValue([]);
+    const service = await makeService({ stratifier, config });
+
+    const { items: players } = await service.sample();
+
+    expect(players).toHaveLength(1);
+    expect(players[0].selectedFor).toEqual(['Random sample']);
+  });
+
+  it('orders by source before name regardless of the order strata were sampled', async () => {
+    const stratifier = mock<PlayerStratifier>();
+    stratifier.listStrata.mockReturnValue([
+      { id: 'tp-only', label: 'TP only', sources: ['tp'] },
+      { id: 'bbl-only', label: 'BBL only', sources: ['bbl'] },
+    ]);
+    stratifier.sampleStratum.mockImplementation(({ source }) =>
+      Promise.resolve([
+        source === 'tp'
+          ? reviewPlayer({ source: 'tp', playerId: 1, playerName: 'Aaron' })
+          : reviewPlayer({ playerId: 2, playerName: 'Zoe' }),
+      ]),
+    );
+    const config = mock<ReviewPlayerConfigService>();
+    config.getPlayersPerStratum.mockReturnValue(3);
+    config.getOverrides.mockReturnValue([]);
+    const service = await makeService({ stratifier, config });
+
+    const { items: players } = await service.sample();
+
+    expect(players.map((player) => player.source)).toEqual(['bbl', 'tp']);
+  });
+
+  it('orders same-source players by name and then id when sampled in reverse', async () => {
+    const stratifier = mock<PlayerStratifier>();
+    stratifier.listStrata.mockReturnValue([
+      { id: 'random', label: 'Random sample', sources: ['bbl'] },
+    ]);
+    stratifier.sampleStratum.mockResolvedValue([
+      reviewPlayer({ playerId: 9, playerName: 'Zed' }),
+      reviewPlayer({ playerId: 8, playerName: 'Mid' }),
+      reviewPlayer({ playerId: 7, playerName: 'Mid' }),
+      reviewPlayer({ playerId: 6, playerName: 'Alpha' }),
+      reviewPlayer({ playerId: 5, playerName: 'Zed' }),
+      reviewPlayer({ playerId: 4, playerName: 'Beta' }),
+      reviewPlayer({ playerId: 3, playerName: 'Yak' }),
+    ]);
+    const config = mock<ReviewPlayerConfigService>();
+    config.getPlayersPerStratum.mockReturnValue(3);
+    config.getOverrides.mockReturnValue([]);
+    const service = await makeService({ stratifier, config });
+
+    const { items: players } = await service.sample();
+
+    expect(players.map((player) => player.playerId)).toEqual([
+      6, 4, 7, 8, 3, 5, 9,
+    ]);
+  });
+
   it('orders players by source, then name, then id', async () => {
     const stratifier = mock<PlayerStratifier>();
     stratifier.listStrata.mockReturnValue([

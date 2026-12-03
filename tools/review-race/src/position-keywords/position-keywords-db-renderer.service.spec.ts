@@ -72,6 +72,9 @@ describe('PositionKeywordsDbRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>BB2025</h5>');
+    expect(html).toContain(
+      '<thead><tr><th>Position</th><th>Keywords</th></tr></thead>',
+    );
     expect(html).toContain('<td>Zombie</td><td>Human, Undead</td>');
   });
 
@@ -86,10 +89,13 @@ describe('PositionKeywordsDbRendererService', () => {
   });
 
   it('highlights a position with no characteristics row at all', async () => {
-    const { service } = await makeService(mockDb([], []));
+    const dbResult = mockDb([], []);
+    const { service } = await makeService(dbResult);
 
     const html = await service.render(race);
 
+    // With no stored rows there are no keyword rows to look up.
+    expect(dbResult.chains).toHaveLength(1);
     expect(html).toContain('class="mismatch"');
     expect(html).toContain(
       '<td>Zombie</td><td class="mismatch-cell">missing</td>',
@@ -112,6 +118,17 @@ describe('PositionKeywordsDbRendererService', () => {
     expect(await service.render(race)).toBe(
       '<p class="note">Race &quot;Dwarf&quot; has no era mapped to a rules set.</p>',
     );
+  });
+
+  it("includes a position in a rules set's table when any one of its eras maps to that rules set", async () => {
+    const { service, query } = await makeService(
+      mockDb([{ id: 500, positionId: 1, rulesSetId: 100 }], []),
+    );
+    query.positionEraIds.mockReturnValue(new Map([[1, new Set([10, 20])]]));
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<td>Zombie</td><td>none</td>');
   });
 
   it("excludes a position from a rules set's table when its own era does not map to that rules set", async () => {

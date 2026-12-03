@@ -66,7 +66,9 @@ describe('KeywordCoverageStratificationService', () => {
     expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
     expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
     const params = new PgDialect().sqlToQuery(where).params;
-    expect(params).toContain('BB2025');
+    expect(params).toEqual([false, 'BB2025']);
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
   it('returns the sampled races for position-with-several-keywords', async () => {
@@ -96,6 +98,9 @@ describe('KeywordCoverageStratificationService', () => {
     const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('count');
+    expect(new PgDialect().sqlToQuery(where).params[0]).toBe(false);
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
     expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
   });
 

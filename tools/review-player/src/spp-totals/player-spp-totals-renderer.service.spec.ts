@@ -30,6 +30,7 @@ describe('PlayerSppTotalsRendererService', () => {
   it('shows the stored and the computed figures in one table', () => {
     const html = service.render(totals());
 
+    expect(html).toContain('<th>Field</th><th>Value</th>');
     expect(html).toContain('<td>Stored total (spp_total)</td><td>18</td>');
     expect(html).toContain(
       '<td>Stored adjustment (spp_adjustment)</td><td>2</td>',

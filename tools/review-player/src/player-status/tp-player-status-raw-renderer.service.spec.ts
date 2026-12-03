@@ -98,6 +98,20 @@ describe('TpPlayerStatusRawRendererService', () => {
     expect(html).not.toContain('Roster file');
   });
 
+  it('renders an absent state as the none marker beside a present isActive', async () => {
+    index.aggregateFor.mockResolvedValue(
+      aggregate({
+        matchStatus: { file: 'match_7.json', state: null, isActive: true },
+      }),
+    );
+
+    const html = await service.render('1');
+
+    expect(html).toContain(
+      '<td>Match snapshot (latest)</td><td>match_7.json</td><td>—</td><td>true</td>',
+    );
+  });
+
   it('notes a line-up id in no downloaded file', async () => {
     index.aggregateFor.mockResolvedValue(null);
 

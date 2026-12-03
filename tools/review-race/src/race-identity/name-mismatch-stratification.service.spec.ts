@@ -1,6 +1,6 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { mockDb, PgDialect, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -273,6 +273,56 @@ describe('NameMismatchStratificationService', () => {
     });
 
     expect(races).toHaveLength(2);
+  });
+
+  it('samples the races in random order', async () => {
+    const dbResult = mockDb([]);
+    const service = await makeService(dbResult);
+
+    await service.sampleStratum({
+      stratumId: 'name-mismatch',
+      limit: 10,
+      source: 'bbl',
+    });
+
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
+  });
+
+  it('uses the first BBL id that resolves to a name, skipping ids missing from the mirror', async () => {
+    const dbResult = mockDb([{ raceId: 1, raceName: 'Elven Union' }]);
+    const externalIds = mock<RaceExternalIdsService>();
+    const bblIndex = mock<BblRawRaceIndexService>();
+    const tpIndex = mock<TpRawOfficialTeamsIndexService>();
+    externalIds.forRace.mockResolvedValue({
+      bbl: ['404', '1'],
+      tp: ['w'],
+      name: [],
+    });
+    bblIndex.raceFor.mockImplementation((id) =>
+      Promise.resolve(
+        id === '1'
+          ? ({
+              listName: 'Elven Union Team',
+              teamPageName: 'Elven Union Team',
+            } as never)
+          : null,
+      ),
+    );
+    tpIndex.raceFor.mockResolvedValue({ raceName: 'Wood Elf' } as never);
+    const service = await makeService(dbResult, {
+      externalIds,
+      bblIndex,
+      tpIndex,
+    });
+
+    const races = await service.sampleStratum({
+      stratumId: 'name-mismatch',
+      limit: 10,
+      source: 'bbl',
+    });
+
+    expect(races).toEqual([{ raceId: 1, raceName: 'Elven Union' }]);
   });
 
   it('rejects an unknown stratum id', async () => {

@@ -216,6 +216,14 @@ All output lands inside the mutated package and is gitignored:
   main checkout, and Stryker cannot copy a symlink into its sandbox. Move the
   symlink out of the package directory (renaming it inside the package does
   not help) for the run, then put it back with the same target.
+- **The initial test run fails because a test reads files outside the
+  package.** Stryker copies only the package into its sandbox, so a test that
+  resolves a path from the repo root (for example `tools/workflow-lint`, which
+  scans the repo's `.github/workflows`) cannot find it. Add `--inPlace` to run
+  the mutants against the real files instead. Stryker restores them
+  afterwards, but it can leave `stryker-setup-*.js` files in the package
+  directory. They show up as untracked in `git status` and are safe to
+  delete.
 - **The run aborts at once with exit code 1.** A TypeScript error in a spec
   file stops the whole run. Fix the spec first.
 - **There is no `mutation.json`.** The config has no JSON reporter. For

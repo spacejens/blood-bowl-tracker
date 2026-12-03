@@ -67,8 +67,33 @@ describe('PositionAvailabilityRawRendererService', () => {
 
     expect(bbl.positionFor).toHaveBeenCalledWith('310');
     expect(html).toContain('<h5>BBL</h5>');
-    expect(html).toContain('Dwarf Blitzer');
-    expect(html).toContain('listed');
+    expect(html).toContain(
+      '<thead><tr><th>Stored position</th><th>BBL typID</th><th>BBL page name</th><th>Can play for this race</th></tr></thead>',
+    );
+    expect(html).toContain(
+      '<td>Blitzer</td><td>310</td><td>Dwarf Blitzer</td><td>listed</td>',
+    );
+    expect(html).not.toContain('NOT LISTED');
+  });
+
+  it('treats a BBL page as listing the race when any one of its races matches', async () => {
+    typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
+    raceIds.forRace.mockResolvedValue({ bbl: ['44'], tp: [], name: [] });
+    bbl.positionFor.mockResolvedValue({
+      typId: '310',
+      name: 'Dwarf Blitzer',
+      isStarPlayer: false,
+      races: [
+        { bblId: '99', name: 'Orc' },
+        { bblId: '44', name: 'Dwarf' },
+      ],
+      characteristics: null,
+      skills: [],
+    });
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<td>listed</td>');
     expect(html).not.toContain('NOT LISTED');
   });
 
@@ -118,7 +143,9 @@ describe('PositionAvailabilityRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>BBL</h5>');
-    expect(html).toContain('page not in the mirror');
+    expect(html).toContain(
+      '<td>Blitzer</td><td>310</td><td>page not in the mirror</td><td>—</td>',
+    );
   });
 
   it('omits the BBL sub-section when the race has no BBL typIds', async () => {
@@ -185,6 +212,9 @@ describe('PositionAvailabilityRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>TP</h5>');
+    expect(html).toContain(
+      '<thead><tr><th>teamRace code</th><th>Rules set</th><th>Position</th></tr></thead>',
+    );
     expect(html).toContain('<td>BB2025</td>');
     expect(html.match(/Blitzer/g)?.length).toBe(1);
     expect(html).not.toContain('Deathroller');
@@ -288,7 +318,10 @@ describe('PositionAvailabilityRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>Manual curation</h5>');
-    expect(html).toContain('Blitzer');
+    expect(html).toContain(
+      '<thead><tr><th>Curated position</th><th>Era</th></tr></thead>',
+    );
+    expect(html).toContain('<td>Blitzer</td><td>Name: Second Era</td>');
     expect(html).not.toContain('Lineman');
   });
 

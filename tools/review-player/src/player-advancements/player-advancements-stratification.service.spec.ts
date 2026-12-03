@@ -132,6 +132,10 @@ describe('PlayerAdvancementsStratificationService', () => {
   it('rejects an unknown stratum id', async () => {
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'bbl' }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(
+      'Unknown player stratum "nope". Known strata: ' +
+        'starting-skills-differ-from-position, gained-elite-skill, ' +
+        'randomly-rolled-skill, freely-chosen-skill.',
+    );
   });
 });

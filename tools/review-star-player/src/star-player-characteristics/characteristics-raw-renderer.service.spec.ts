@@ -1,3 +1,4 @@
+import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import { HtmlService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -58,6 +59,26 @@ async function makeService(
   }).compile();
   return moduleRef.get(StarPlayerCharacteristicsRawRendererService);
 }
+
+const tr = (...cells: string[]): string =>
+  `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+
+const mismatchTr = (...cells: string[]): string =>
+  `<tr class="mismatch">${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+
+const table = (headers: readonly string[], ...rows: string[]): string =>
+  `<table><thead><tr>${headers.map((header) => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+
+const RULES_SET_HEADERS = ['Rules set', ...PLAYER_CHARACTERISTICS];
+
+const MANUAL_STATS = {
+  rulesSet: { system: 'Name', id: 'BB2020' },
+  move: 6,
+  strength: 3,
+  agility: 3,
+  passing: null,
+  armour: 9,
+};
 
 describe('StarPlayerCharacteristicsRawRendererService', () => {
   it('highlights BBL and TP as not found when neither source carries the star', async () => {
@@ -330,5 +351,188 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
     const service = await makeService(d);
 
     expect(await service.render(STAR)).toContain('—');
+  });
+
+  it('renders the BBL, TP and manual sections in full, joined by newlines, omitting an empty manual section', async () => {
+    const d = deps();
+    d.lookup.bblStarFor.mockResolvedValue({
+      star: {
+        typId: '126',
+        name: 'Eldril Sidewinder',
+        cost: null,
+        canPlayFor: null,
+        skills: null,
+        skillRefs: [],
+        characteristics: {
+          move: '8',
+          strength: '3',
+          agility: '2+',
+          passing: null,
+          armour: '8+',
+        },
+      },
+      notFoundNote: '',
+    });
+    d.lookup.tpStarsFor.mockResolvedValue({
+      stars: [
+        {
+          name: 'Eldril Sidewinder',
+          entries: [
+            {
+              rulesSet: 'BB2020',
+              cost: null,
+              specialRuleName: null,
+              characteristics: {
+                move: 8,
+                strength: 3,
+                agility: 2,
+                passing: 0,
+                armour: 8,
+              },
+              eligibleTeamRaces: [],
+              skills: [],
+              keywordCodes: [],
+              positionTypes: null,
+              isBigGuy: false,
+            },
+            {
+              rulesSet: 'CRP',
+              cost: null,
+              specialRuleName: null,
+              characteristics: null,
+              eligibleTeamRaces: [],
+              skills: [],
+              keywordCodes: [],
+              positionTypes: null,
+              isBigGuy: false,
+            },
+          ],
+        },
+      ],
+      notFoundNote: '',
+    });
+    d.manual.characteristics.mockResolvedValue([
+      {
+        position: { system: 'Name', id: 'Someone Else' },
+        ...MANUAL_STATS,
+      },
+    ]);
+    const service = await makeService(d);
+
+    const html = await service.render(STAR);
+
+    expect(html).toBe(
+      [
+        '<h5>Characteristics — BBL (current page values)</h5>' +
+          table(PLAYER_CHARACTERISTICS, tr('8', '3', '2+', '—', '8+')),
+        '<h5>Characteristics — TP</h5>' +
+          table(
+            RULES_SET_HEADERS,
+            tr('BB2020', '8', '3', '2', '0', '8'),
+            tr('CRP', '—', '—', '—', '—', '—'),
+          ),
+      ].join('\n'),
+    );
+  });
+
+  it('renders the not-found and unreadable rows in full', async () => {
+    const d = deps();
+    const unreadable = deps();
+    unreadable.lookup.bblStarFor.mockResolvedValue({
+      star: {
+        typId: '126',
+        name: 'Eldril Sidewinder',
+        cost: null,
+        canPlayFor: null,
+        skills: null,
+        skillRefs: [],
+        characteristics: null,
+      },
+      notFoundNote: '',
+    });
+    const service = await makeService(d);
+    const unreadableService = await makeService(unreadable);
+
+    expect(await service.render(STAR)).toBe(
+      [
+        '<h5>Characteristics — BBL (current page values)</h5>' +
+          table(
+            PLAYER_CHARACTERISTICS,
+            mismatchTr(
+              'no BBL page found for &quot;Eldril Sidewinder&quot; (no BBL typID recorded)',
+              '—',
+              '—',
+              '—',
+              '—',
+            ),
+          ),
+        '<h5>Characteristics — TP</h5>' +
+          table(
+            RULES_SET_HEADERS,
+            mismatchTr(
+              'no TP entry found for spelling(s) Eldril Sidewinder',
+              '—',
+              '—',
+              '—',
+              '—',
+              '—',
+            ),
+          ),
+      ].join('\n'),
+    );
+    expect(await unreadableService.render(STAR)).toContain(
+      table(
+        PLAYER_CHARACTERISTICS,
+        mismatchTr(
+          'unreadable — no characteristics table on the page',
+          '—',
+          '—',
+          '—',
+          '—',
+        ),
+      ),
+    );
+  });
+
+  it('keeps only the curated entries matching the star by external id or by Name, with dashes for missing values', async () => {
+    const d = deps();
+    d.externalIds.allForPosition.mockResolvedValue([
+      { systemName: 'TP', externalId: '77' },
+    ]);
+    d.manual.characteristics.mockResolvedValue([
+      {
+        ...MANUAL_STATS,
+        position: { system: 'TP', id: '77' },
+        rulesSet: { system: 'Name', id: 'BY-REF' },
+      },
+      {
+        ...MANUAL_STATS,
+        position: { system: 'Name', id: 'eldril sidewinder' },
+        rulesSet: { system: 'Name', id: 'BY-NAME' },
+        passing: 4,
+      },
+      {
+        ...MANUAL_STATS,
+        position: { system: 'Name', id: 'Someone Else' },
+        rulesSet: { system: 'Name', id: 'OTHER-NAME' },
+      },
+      {
+        ...MANUAL_STATS,
+        position: { system: 'TP', id: 'Eldril Sidewinder' },
+        rulesSet: { system: 'Name', id: 'OTHER-SYSTEM' },
+      },
+    ]);
+    const service = await makeService(d);
+
+    const html = await service.render(STAR);
+
+    expect(html).toContain(
+      '<h5>Characteristics — Manual curation</h5>' +
+        table(
+          RULES_SET_HEADERS,
+          tr('BY-REF', '6', '3', '3', '—', '9'),
+          tr('BY-NAME', '6', '3', '3', '4', '9'),
+        ),
+    );
   });
 });

@@ -41,6 +41,12 @@ describe('no-test-helper-imports', () => {
         code: "import { thing } from './not-test-helpers';",
         filename: 'coaches.controller.ts',
       },
+      // A specifier that continues past `test-helpers` is not a test-helpers
+      // module.
+      {
+        code: "import { thing } from './test-helpers-extra';",
+        filename: 'coaches.controller.ts',
+      },
       // A spec file importing a package's test-helpers subpath export is
       // legitimate.
       {
@@ -91,6 +97,19 @@ describe('no-test-helper-imports', () => {
       {
         code: "import { mockDb } from '@blood-bowl-tracker/db/test-helpers';",
         filename: 'coaches.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      // A bare `test-helpers` specifier is a test-helpers module too.
+      {
+        code: "import { mockDb } from 'test-helpers';",
+        filename: 'coaches.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      // A filename that only starts like a test file, but does not end in
+      // `.spec.ts`, is production code and still caught.
+      {
+        code: "import { mockDb } from '@blood-bowl-tracker/db/test-helpers';",
+        filename: 'coaches.spec.tsx',
         errors: [{ message: MESSAGE }],
       },
       // A file that merely has "test" somewhere in its path, but is not

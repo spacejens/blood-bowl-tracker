@@ -58,6 +58,11 @@ describe('UsesRefClassifierService', () => {
       'a docker digest of the wrong length',
       `docker://alpine@sha256:${DIGEST.slice(1)}`,
     ],
+    [
+      'a SHA with something in front of the owner',
+      `x@y/actions/checkout@${SHA}`,
+    ],
+    ['a docker digest that is too long', `docker://alpine@sha256:${DIGEST}0`],
     ['an empty value', ''],
   ])('rejects %s', (_label, uses) => {
     expect(service.isPinned(uses)).toBe(false);

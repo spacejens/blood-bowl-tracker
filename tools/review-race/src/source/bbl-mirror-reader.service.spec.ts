@@ -70,6 +70,18 @@ describe('BblMirrorReaderService', () => {
       expect(shared.listFiles).toHaveBeenCalledWith(DATA_DIR);
     });
 
+    it('only accepts a filename that is exactly a team page, not one that merely contains or starts with it', async () => {
+      shared.listFiles.mockResolvedValue([
+        'old-default.asp?p=tm&t=ABC',
+        'default.asp?p=tm&t=DEF/extra',
+        'default.asp?p=tm&t=GHI',
+      ]);
+
+      expect(await service.listTeamPageFilenames()).toEqual([
+        'default.asp?p=tm&t=GHI',
+      ]);
+    });
+
     it('returns an empty array when the mirror directory has no files', async () => {
       shared.listFiles.mockResolvedValue([]);
 

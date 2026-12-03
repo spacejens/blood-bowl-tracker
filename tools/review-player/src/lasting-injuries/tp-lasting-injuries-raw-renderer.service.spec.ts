@@ -105,4 +105,24 @@ describe('TpLastingInjuriesRawRendererService', () => {
       'No lasting-injury data for line-up id 2477481',
     );
   });
+
+  it('renders the table when only canPlayNextGame is known', async () => {
+    index.aggregateFor.mockResolvedValue(
+      aggregate({ nigglingInjuries: null, canPlayNextGame: true }),
+    );
+
+    const html = await service.render('1');
+
+    expect(html).toContain('<tbody><tr><td>—</td><td>true</td></tr></tbody>');
+  });
+
+  it('renders the table when only nigglingInjuries is known', async () => {
+    index.aggregateFor.mockResolvedValue(
+      aggregate({ nigglingInjuries: 2, canPlayNextGame: null }),
+    );
+
+    const html = await service.render('1');
+
+    expect(html).toContain('<tbody><tr><td>2</td><td>—</td></tr></tbody>');
+  });
 });

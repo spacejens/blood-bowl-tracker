@@ -303,6 +303,50 @@ describe('AdvancementTableService', () => {
     expect(html).toContain('<td>#1 (confirmed)</td>');
   });
 
+  it('lists a lone non-table-roll candidate with its kind', () => {
+    const html = service.render({
+      model: {
+        ...MODEL,
+        rows: [
+          {
+            ...MODEL.rows[2],
+            candidates: [
+              { advancementKind: 'random_primary_skill', sppCost: 3 },
+            ],
+          },
+        ],
+      },
+      skills: skillsMatch([[GUARD, 'yes']]),
+      increases: increasesMatch([]),
+    });
+
+    expect(html).toContain('<td>random_primary_skill: 3</td>');
+  });
+
+  it('joins several notes on a number with commas', () => {
+    const html = service.render({
+      model: {
+        ...MODEL,
+        rows: [
+          {
+            label: 'Block',
+            kind: 'granted',
+            storedSource: 'advancement',
+            advancementNumber: 7,
+            candidates: [{ advancementKind: 'granted_skill', sppCost: 125 }],
+            skill: { ...BLOCK, advancementOrder: 6 },
+          },
+        ],
+      },
+      skills: skillsMatch([[BLOCK, 'yes']]),
+      increases: increasesMatch([]),
+    });
+
+    expect(html).toContain(
+      '<td>#7 (fixed by league house rule, stored #6)</td>',
+    );
+  });
+
   it('highlights the order cell of a clashing confirmed number', () => {
     const html = service.render({
       model: {

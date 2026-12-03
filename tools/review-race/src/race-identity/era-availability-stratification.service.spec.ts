@@ -101,6 +101,8 @@ describe('EraAvailabilityStratificationService', () => {
     });
 
     expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
   it('rejects an unknown stratum id', async () => {

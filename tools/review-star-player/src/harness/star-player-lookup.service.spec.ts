@@ -51,6 +51,7 @@ describe('StarPlayerLookupService', () => {
     const query = new PgDialect().sqlToQuery(condition);
     expect(query.sql).toContain('split_part');
     expect(query.params).toContain('126');
+    expect(query.params).toContain(true);
   });
 
   it('resolves a TP lookup by matching the external id exactly', async () => {
@@ -67,7 +68,9 @@ describe('StarPlayerLookupService', () => {
     const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
     const query = new PgDialect().sqlToQuery(condition);
     expect(query.sql).not.toContain('split_part');
+    expect(query.sql).toContain('external_id');
     expect(query.params).toContain('Eldril Sidewinder');
+    expect(query.params).toContain(true);
   });
 
   it('resolves a manual lookup by lowercased name, without touching external systems', async () => {
@@ -85,6 +88,7 @@ describe('StarPlayerLookupService', () => {
     const query = new PgDialect().sqlToQuery(condition);
     expect(query.sql).toContain('lower(');
     expect(query.params).toContain('griff oberwald');
+    expect(query.params).toContain(true);
   });
 
   it('filters every query on is_star_player', async () => {

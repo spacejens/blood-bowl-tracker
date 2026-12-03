@@ -252,4 +252,99 @@ describe('BblRawRaceIndexService', () => {
     expect(race).not.toBeNull();
     expect(race?.listName).toBeNull();
   });
+
+  it('keeps multi-digit race ids from both the race list and team page links', async () => {
+    const teamPageHtml =
+      '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#12">Dwarf Team</a></td></tr></table>';
+    reader.readPage.mockImplementation((filename: string) =>
+      Promise.resolve(
+        filename === 'default.asp?p=tl'
+          ? '<a name="12"></a><b>Dwarf Team</b>'
+          : teamPageHtml,
+      ),
+    );
+    reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
+
+    const race = await service.raceFor('12');
+
+    expect(race?.listName).toBe('Dwarf Team');
+    expect(race?.teamPageCount).toBe(1);
+  });
+
+  it.each(['top5', '5top'])(
+    'ignores a race list anchor whose name is not purely numeric (%s)',
+    async (anchor) => {
+      reader.readPage.mockResolvedValue(
+        `<a name="${anchor}"></a><b>Ignore me</b>`,
+      );
+      reader.listTeamPageFilenames.mockResolvedValue([]);
+
+      expect(await service.raceFor(anchor)).toBeNull();
+    },
+  );
+
+  it('lists at most ten team codes while counting every team page', async () => {
+    const teamPageHtml =
+      '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
+    const codes = Array.from(
+      { length: 12 },
+      (_value, i) => `T${String(i).padStart(2, '0')}`,
+    );
+    reader.readPage.mockImplementation((filename: string) =>
+      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+    );
+    reader.listTeamPageFilenames.mockResolvedValue(
+      codes.map((code) => `default.asp?p=tm&t=${code}`),
+    );
+
+    const race = await service.raceFor('5');
+
+    expect(race?.teamPageCount).toBe(12);
+    expect(race?.teamCodes).toEqual(codes.slice(0, 10));
+  });
+
+  it('keeps the filename as the team code when it is not a plain team page', async () => {
+    const teamPageHtml =
+      '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
+    reader.readPage.mockImplementation((filename: string) =>
+      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+    );
+    reader.listTeamPageFilenames.mockResolvedValue([
+      'old-default.asp?p=tm&t=ABC',
+    ]);
+
+    const race = await service.raceFor('5');
+
+    expect(race?.teamCodes).toEqual(['old-default.asp?p=tm&t=ABC']);
+  });
+
+  it('reads the race from the "Race:" cell only, and from the first such cell', async () => {
+    const teamPageHtml =
+      '<table>' +
+      '<tr><td>Coach:</td><td><a href="default.asp?p=tl#9">Somebody</a></td></tr>' +
+      '<tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr>' +
+      '<tr><td>Race:</td><td><a href="default.asp?p=tl#6">Elven Union Team</a></td></tr>' +
+      '</table>';
+    reader.readPage.mockImplementation((filename: string) =>
+      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+    );
+    reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
+
+    expect(await service.raceFor('9')).toBeNull();
+    expect(await service.raceFor('6')).toBeNull();
+    expect((await service.raceFor('5'))?.teamPageName).toBe('Dwarf Team');
+  });
+
+  it('collapses runs of whitespace inside a race name', async () => {
+    const teamPageHtml =
+      '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf&nbsp;&nbsp;Team</a></td></tr></table>';
+    reader.readPage.mockImplementation((filename: string) =>
+      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+    );
+    reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
+
+    const race = await service.raceFor('5');
+
+    expect(race?.teamPageName).toBe('Dwarf Team');
+  });
 });

@@ -2,7 +2,10 @@ import { HtmlService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { UnspentSppModel } from './advancement-cost-model.types';
+import type {
+  UnknownRangeReason,
+  UnspentSppModel,
+} from './advancement-cost-model.types';
 import type { SourceUnspentSppFigure } from './source-unspent-spp-figure.service';
 import type { UnspentSppTableInput } from './unspent-spp-table.service';
 import { UnspentSppTableService } from './unspent-spp-table.service';
@@ -58,6 +61,8 @@ describe('UnspentSppTableService', () => {
     const html = service.render(input());
 
     expect(html).toContain('<h5>Unspent SPP</h5>');
+    expect(html).toContain('<th>Figure</th><th>Value</th>');
+    expect(html.endsWith('</table>')).toBe(true);
     expect(html).toContain('<td>Modelled spend</td><td>7 to 38</td>');
     expect(html).toContain('<td>Modelled unspent</td><td>2 to 33</td>');
     expect(html).toContain('<td>BBL career SPP (bracketed)</td><td>40</td>');
@@ -213,6 +218,44 @@ describe('UnspentSppTableService', () => {
 
     expect(html).toContain('<td>Modelled spend</td><td>6</td>');
     expect(html).toContain('<td>Modelled unspent</td><td>34</td>');
+  });
+
+  it.each<[UnknownRangeReason, string]>([
+    ['star_player', 'Star players never advance, so no range is modelled.'],
+    [
+      'no_total_spp',
+      'The player has no stored total SPP, so no range is modelled.',
+    ],
+    ['no_rules_set', 'The era maps to no rules set, so no cost applies.'],
+    [
+      'no_costs',
+      'The rules set has no advancement costs, so no range is modelled.',
+    ],
+    [
+      'unpriced_advancement',
+      'At least one advancement number has no cost row, so no range is modelled.',
+    ],
+  ])('says in words why a %s player has no range', (reason, text) => {
+    const html = service.render(
+      input({
+        model: { ...MODEL, range: null, unknownReason: reason },
+        compared: { kind: 'none' },
+      }),
+    );
+
+    expect(html).toContain(`<p>${text}</p>`);
+  });
+
+  it('says in words that confirmed advancement numbers clash', () => {
+    const html = service.render(
+      input({
+        model: { ...MODEL, range: null, unknownReason: 'order_clash' },
+        compared: { kind: 'none' },
+      }),
+    );
+
+    expect(html).toContain('<p>Confirmed advancement numbers clash: ');
+    expect(html).toContain('so no range is modelled.</p>');
   });
 
   it('explains in plain text why no range could be modelled', () => {

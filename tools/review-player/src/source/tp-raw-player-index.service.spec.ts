@@ -788,6 +788,141 @@ describe('TpRawPlayerIndexService', () => {
     expect((await service.aggregateFor('2477481'))?.matchStatus).toBeNull();
   });
 
+  it('carries the match snapshot status when it has a state but no isActive', async () => {
+    writeMatch(4, matchWithStatus({ state: 16 }));
+
+    const aggregate = await service.aggregateFor('2477481');
+
+    expect(aggregate?.matchStatus).toEqual({
+      file: 'match_4.json',
+      state: 16,
+      isActive: null,
+    });
+  });
+
+  it('reads every template characteristic from its own lineUpMaster field', async () => {
+    writeRosterWithTemplate({ ma: 1, st: 2, ag: 3, pa: 4, av: 5 });
+
+    const aggregate = await service.aggregateFor('2477481');
+
+    expect(aggregate).toMatchObject({
+      templateMove: 1,
+      templateStrength: 2,
+      templateAgility: 3,
+      templatePassing: 4,
+      templateArmour: 5,
+    });
+  });
+
+  it('reports no Big Guy flag as false, not null, when the template carries only race', async () => {
+    writeRosterWithTemplate({ race: [104] });
+
+    expect((await service.aggregateFor('2477481'))?.templateIsBigGuy).toBe(
+      false,
+    );
+  });
+
+  it('reports no Big Guy flag as false, not null, when the template carries only positionTypes', async () => {
+    writeRosterWithTemplate({ positionTypes: 3 });
+
+    expect((await service.aggregateFor('2477481'))?.templateIsBigGuy).toBe(
+      false,
+    );
+  });
+
+  it('keeps the first roster entry when a later one has the same totalStarPlayerPoints', async () => {
+    writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
+    writeRoster(500, [
+      {
+        id: 2477481,
+        ma: 6,
+        st: 4,
+        ag: 3,
+        pa: 5,
+        av: 10,
+        totalStarPlayerPoints: 9,
+      },
+    ]);
+    writeRoster(700, [
+      {
+        id: 2477481,
+        ma: 8,
+        st: 2,
+        ag: 5,
+        pa: 3,
+        av: 9,
+        totalStarPlayerPoints: 9,
+      },
+    ]);
+
+    expect((await service.aggregateFor('2477481'))?.move).toBe(6);
+  });
+
+  it('keeps the first roster entry when a later one has fewer totalStarPlayerPoints', async () => {
+    writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
+    writeRoster(500, [
+      {
+        id: 2477481,
+        ma: 6,
+        st: 4,
+        ag: 3,
+        pa: 5,
+        av: 10,
+        totalStarPlayerPoints: 9,
+      },
+    ]);
+    writeRoster(700, [
+      {
+        id: 2477481,
+        ma: 8,
+        st: 2,
+        ag: 5,
+        pa: 3,
+        av: 9,
+        totalStarPlayerPoints: 2,
+      },
+    ]);
+
+    expect((await service.aggregateFor('2477481'))?.move).toBe(6);
+  });
+
+  it('does not let a roster entry without a Move displace one that has it', async () => {
+    writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
+    writeRoster(500, [
+      {
+        id: 2477481,
+        ma: 6,
+        st: 4,
+        ag: 3,
+        pa: 5,
+        av: 10,
+        totalStarPlayerPoints: 2,
+      },
+    ]);
+    writeRoster(700, [{ id: 2477481, st: 2, totalStarPlayerPoints: 9 }]);
+
+    expect((await service.aggregateFor('2477481'))?.move).toBe(6);
+  });
+
+  it('skips a null line-up entry instead of failing the scan', async () => {
+    writeMatch(1, {
+      inscriptionLocal: {
+        roster: {
+          lineUps: [
+            null,
+            { id: 2477481, name: 'Hubert Hårdråde', position: 'Flesh Golem' },
+          ],
+        },
+      },
+      inscriptionVisitor: { roster: { lineUps: [] } },
+      matchEvents: [],
+    });
+
+    expect((await service.aggregateFor('2477481'))?.name).toBe(
+      'Hubert Hårdråde',
+    );
+  });
+
   it('does not index a roster file under teams/, which is not an era', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     const teamsRoster = {

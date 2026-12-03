@@ -88,4 +88,35 @@ describe('HireEligibilityDbRendererService', () => {
 
     expect(await service.render(STAR)).toContain('No positions_race_eras rows');
   });
+
+  it('renders the exact heading and table, with dates and an ongoing end date', async () => {
+    const query = mock<StarPlayerPositionsQueryService>();
+    query.hireEligibilityFor.mockResolvedValue([
+      {
+        raceId: 4,
+        raceName: 'Wood Elf',
+        eraId: 1,
+        eraName: 'BB2020 era',
+        startDate: '2020-11-28',
+        endDate: '2024-12-31',
+      },
+      {
+        raceId: 4,
+        raceName: 'Wood Elf',
+        eraId: 2,
+        eraName: 'BB2025 era',
+        startDate: '2025-01-01',
+        endDate: null,
+      },
+    ]);
+    const service = await makeService(query);
+
+    expect(await service.render(STAR)).toBe(
+      '<h5>Hireable by 1 race(s) across 2 (race, era) row(s)</h5>' +
+        '<table><thead><tr><th>Race</th><th>Era</th><th>Era dates</th></tr></thead><tbody>' +
+        '<tr><td>Wood Elf</td><td>BB2020 era</td><td>2020-11-28 – 2024-12-31</td></tr>' +
+        '<tr><td>Wood Elf</td><td>BB2025 era</td><td>2025-01-01 – ongoing</td></tr>' +
+        '</tbody></table>',
+    );
+  });
 });

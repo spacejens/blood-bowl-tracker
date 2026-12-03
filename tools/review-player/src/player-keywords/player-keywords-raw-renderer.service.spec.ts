@@ -106,11 +106,19 @@ describe('PlayerKeywordsRawRendererService', () => {
 
     const html = await service.render(player);
 
-    expect(html).toContain('<th>Source</th><th>TP keyword codes</th>');
-    expect(html).toContain('Goblin (111)');
-    expect(html).toContain('Undead (110)');
-    expect(html).toContain('<h5>Manual curation</h5>');
-    expect(html).toContain('<td>Big Guy</td><td>positional</td><td>none</td>');
+    expect(html).toBe(
+      '<table><thead><tr><th>Source</th><th>TP keyword codes</th>' +
+        '<th>positionTypes</th><th>isBigGuy</th></tr></thead><tbody>' +
+        '<tr><td>Template</td><td>Goblin (111), Undead (110)</td>' +
+        '<td>none</td><td>no</td></tr></tbody></table>\n' +
+        '<h5>Manual curation</h5>' +
+        '<table><thead><tr><th>Keyword</th><th>Kind</th><th>TP code</th>' +
+        '</tr></thead><tbody>' +
+        '<tr><td>Goblin</td><td>species</td><td>111</td></tr>' +
+        '<tr><td>Undead</td><td>species</td><td>110</td></tr>' +
+        '<tr><td>Big Guy</td><td>positional</td><td>none</td></tr>' +
+        '</tbody></table>',
+    );
   });
 
   it('highlights a code no curated keyword carries', async () => {
@@ -120,8 +128,11 @@ describe('PlayerKeywordsRawRendererService', () => {
 
     const html = await service.render(player);
 
-    expect(html).toContain('class="mismatch"');
-    expect(html).toContain('777 — not curated');
+    expect(html).toContain(
+      '<tr class="mismatch"><td>Template</td>' +
+        '<td class="mismatch-cell">777 — not curated</td>' +
+        '<td>none</td><td>no</td></tr>',
+    );
   });
 
   it('notes that no downloaded roster file carries this player', async () => {
@@ -153,7 +164,9 @@ describe('PlayerKeywordsRawRendererService', () => {
 
     const html = await service.render(player);
 
-    expect(html).toContain('<td>Template</td><td>none</td>');
+    expect(html).toContain(
+      '<tr><td>Template</td><td>none</td><td>none</td><td>no</td></tr>',
+    );
   });
 
   it("shows the template's raw positionTypes value and isBigGuy flag", async () => {
@@ -172,13 +185,12 @@ describe('PlayerKeywordsRawRendererService', () => {
 
     const html = await service.render(player);
 
-    expect(html).toContain('positionTypes');
-    expect(html).toContain('isBigGuy');
-    expect(html).toContain('Skaven (104)');
-    expect(html).toContain('Lineman (1)');
-    expect(html).toContain('Runner (2)');
-    expect(html).toContain('<td>3</td>');
-    expect(html).toContain('<td>no</td>');
+    expect(html).toContain(
+      '<tr><td>Template</td>' +
+        '<td>Skaven (104), Lineman (1), Runner (2)</td>' +
+        '<td>3</td><td>no</td></tr>',
+    );
+    expect(html).not.toContain('class="mismatch"');
   });
 
   it("shows 'yes' for a template TP flags isBigGuy true", async () => {
@@ -196,7 +208,10 @@ describe('PlayerKeywordsRawRendererService', () => {
 
     const html = await service.render(player);
 
-    expect(html).toContain('<td>yes</td>');
+    expect(html).toContain(
+      '<tr><td>Template</td><td>Ogre (113), Big Guy (134)</td>' +
+        '<td>none</td><td>yes</td></tr>',
+    );
   });
 
   it('shows no raw positional values for a template TP carries none for', async () => {
@@ -210,8 +225,9 @@ describe('PlayerKeywordsRawRendererService', () => {
 
     const html = await service.render(player);
 
-    expect(html).toContain('<td>none</td>');
-    expect(html).toContain('<td>no</td>');
+    expect(html).toContain(
+      '<tr><td>Template</td><td>none</td><td>none</td><td>no</td></tr>',
+    );
   });
 
   it('renders no manual-curation section when the catalogue is empty', async () => {
@@ -222,6 +238,7 @@ describe('PlayerKeywordsRawRendererService', () => {
     const html = await service.render(player);
 
     expect(html).not.toContain('Manual curation');
+    expect(html.endsWith('</table>')).toBe(true);
   });
 
   it("resolves a BBL-sourced player's tourplay.net external id before querying TP", async () => {

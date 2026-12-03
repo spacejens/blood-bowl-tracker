@@ -60,6 +60,9 @@ describe('MercenaryVsEmbeddedStratificationService', () => {
       source: 'bbl',
     });
 
+    const whereCondition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    expect(new PgDialect().sqlToQuery(whereCondition).params).toContain(true);
+
     const havingCondition = dbResult.chains[0].having.mock.calls[0][0] as SQL;
     const rendered = new PgDialect().sqlToQuery(havingCondition).sql;
     expect(rendered.toLowerCase()).toContain('count(distinct');

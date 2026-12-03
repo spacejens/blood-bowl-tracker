@@ -1,4 +1,10 @@
-import { competitions, DB, matches } from '@blood-bowl-tracker/db';
+import {
+  competitions,
+  DB,
+  inArray,
+  matches,
+  matchEvents,
+} from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
@@ -69,6 +75,15 @@ describe('MatchEventStratificationService', () => {
         'bbl',
         'tp',
       ]);
+    });
+
+    it('offers the shared strata for both sources', async () => {
+      const service = await makeService(mockDb());
+      const strata = service.listStrata();
+
+      for (const id of ['foul', 'casualty', 'paired', 'unpaired']) {
+        expect(strata.find((s) => s.id === id)?.sources).toEqual(['bbl', 'tp']);
+      }
     });
 
     it('gives every stratum a non-empty label', async () => {
@@ -169,6 +184,52 @@ describe('MatchEventStratificationService', () => {
       );
     });
 
+    it('filters every stratum with its own condition', async () => {
+      const ids = [
+        'foul',
+        'casualty',
+        'paired',
+        'unpaired',
+        'unidentified',
+        'avoided',
+      ];
+      const dbResult = mockDb(...ids.map(() => []));
+      const service = await makeService(dbResult);
+
+      for (const stratumId of ids) {
+        await service.sampleStratum({ source: 'bbl', stratumId, limit: 1 });
+      }
+
+      const conditions = dbResult.chains.map(
+        (chain) => chain.where.mock.calls[0][0] as unknown,
+      );
+      for (const [i, condition] of conditions.entries()) {
+        for (const other of conditions.slice(i + 1)) {
+          expect(condition).not.toEqual(other);
+        }
+      }
+    });
+
+    it('filters the casualty stratum on the casualty-family consequence types', async () => {
+      const dbResult = mockDb([]);
+      const service = await makeService(dbResult);
+
+      await service.sampleStratum({
+        source: 'bbl',
+        stratumId: 'casualty',
+        limit: 1,
+      });
+
+      expect(dbResult.chains[0].where.mock.calls[0][0]).toEqual(
+        inArray(matchEvents.consequenceType, [
+          'casualty',
+          'badly_hurt',
+          'serious_injury',
+          'death',
+        ]),
+      );
+    });
+
     it('queries the unpaired stratum', async () => {
       const dbResult = mockDb([dbRow]);
       const service = await makeService(dbResult);
@@ -215,7 +276,10 @@ describe('MatchEventStratificationService', () => {
           stratumId: 'nonsense',
           limit: 1,
         }),
-      ).rejects.toThrow(/Unknown match-event stratum "nonsense"/);
+      ).rejects.toThrow(
+        'Unknown match-event stratum "nonsense". Known strata: ' +
+          'foul, casualty, paired, unpaired, unidentified, avoided.',
+      );
     });
 
     it('scopes the external-id join to the source it was asked for', async () => {

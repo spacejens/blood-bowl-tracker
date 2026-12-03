@@ -59,4 +59,34 @@ describe('StarPlayerIdentityDbRendererService', () => {
 
     expect(await service.render(STAR)).toContain('none');
   });
+
+  it('renders the exact identity table for a star with several external ids', async () => {
+    const externalIds = mock<StarPlayerExternalIdsService>();
+    externalIds.allForPosition.mockResolvedValue([
+      { systemName: 'Name', externalId: 'Eldril Sidewinder' },
+      { systemName: 'BBL', externalId: '126' },
+    ]);
+    const service = await makeService(externalIds);
+
+    expect(await service.render(STAR)).toBe(
+      '<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>' +
+        '<tr><td>Database id (positions.id)</td><td>5</td></tr>' +
+        '<tr><td>Name</td><td>Eldril Sidewinder</td></tr>' +
+        '<tr><td>is_star_player</td><td>true</td></tr>' +
+        '<tr><td>Cost</td><td>not stored — positions carries no cost column</td></tr>' +
+        '<tr><td>External id (Name)</td><td>Eldril Sidewinder</td></tr>' +
+        '<tr><td>External id (BBL)</td><td>126</td></tr>' +
+        '</tbody></table>',
+    );
+  });
+
+  it('renders the exact external-id row for a star with none', async () => {
+    const externalIds = mock<StarPlayerExternalIdsService>();
+    externalIds.allForPosition.mockResolvedValue([]);
+    const service = await makeService(externalIds);
+
+    expect(await service.render(STAR)).toContain(
+      '<tr><td>External id</td><td>none</td></tr></tbody></table>',
+    );
+  });
 });

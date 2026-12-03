@@ -44,7 +44,9 @@ describe('BblLastingInjuriesRawRendererService', () => {
     // Rendered as-is, not interpreted: the importer's reading of this text is
     // exactly what the report exists to check, so this panel must not
     // re-derive the same conclusion.
-    expect(html).toContain('-AV, 1 niggling inj.');
+    expect(html).toContain(
+      '<th>Sustained Injuries</th></tr></thead><tbody><tr><td>-AV, 1 niggling inj.</td></tr>',
+    );
   });
 
   it('keeps the miss-next-game sentence readable across the <br>', async () => {
@@ -81,5 +83,35 @@ describe('BblLastingInjuriesRawRendererService', () => {
     );
 
     expect(await service.render('1000')).toContain('No sustained-injuries row');
+  });
+
+  it('matches a label cell whose whitespace is collapsed and trimmed', async () => {
+    loader.loadPlayerPage.mockResolvedValue(`<table><tr>
+      <td>Team</td><td>Bockar</td>
+      <td>
+        Sustained
+          Injuries:
+      </td>
+      <td>
+        <span>-AV</span>
+          and   more
+      </td>
+    </tr></table>`);
+
+    const html = await service.render('1000');
+
+    expect(html).toContain('<tbody><tr><td>-AV and more</td></tr></tbody>');
+  });
+
+  it('notes a label cell with no value cell after it', async () => {
+    loader.loadPlayerPage.mockResolvedValue(
+      '<table><tr><td>Sustained Injuries:</td></tr></table>',
+    );
+
+    const html = await service.render('1000');
+
+    expect(html).toBe(
+      '<p class="note">No sustained-injuries row on the BBL player page for pid 1000.</p>',
+    );
   });
 });

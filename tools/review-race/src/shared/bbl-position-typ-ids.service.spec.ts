@@ -95,4 +95,50 @@ describe('BblPositionTypIdsService', () => {
 
     expect(typIds.size).toBe(0);
   });
+
+  it('uses the BBL external id even when another system id is listed first', async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([
+        [
+          1,
+          [
+            { systemName: TP_EXTERNAL_SYSTEM_NAME, externalId: '999-1' },
+            { systemName: BBL_EXTERNAL_SYSTEM_NAME, externalId: '310-44' },
+          ],
+        ],
+      ]),
+    );
+
+    const typIds = await service.forRace(7);
+
+    expect(typIds).toEqual(new Map([['Blitzer', '310']]));
+  });
+
+  it('skips a BBL external id whose typId half is empty', async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([
+        [1, [{ systemName: BBL_EXTERNAL_SYSTEM_NAME, externalId: '-44' }]],
+      ]),
+    );
+
+    const typIds = await service.forRace(7);
+
+    expect(typIds.size).toBe(0);
+  });
 });

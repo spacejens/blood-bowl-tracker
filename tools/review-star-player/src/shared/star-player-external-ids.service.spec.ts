@@ -72,6 +72,14 @@ describe('StarPlayerExternalIdsService', () => {
     expect(await service.bblTypIdsFor(5)).toEqual(['126']);
   });
 
+  it('ignores a BBL id that starts with the separator', async () => {
+    const service = await makeService(
+      mockDb([{ systemName: BBL_EXTERNAL_SYSTEM_NAME, externalId: '-5' }]),
+    );
+
+    expect(await service.bblTypIdsFor(5)).toEqual([]);
+  });
+
   it('ignores a BBL id with no race half', async () => {
     const service = await makeService(
       mockDb([{ systemName: BBL_EXTERNAL_SYSTEM_NAME, externalId: '126' }]),

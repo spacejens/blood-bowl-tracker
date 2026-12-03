@@ -27,6 +27,15 @@ export interface BblRawCharacteristics {
 }
 
 /** What BBL's own `p=pt` page says about one star player. */
+/**
+ * Exact and normalized spellings are separate maps, so an exact-name page is
+ * never shadowed by an earlier page that merely normalizes to the same name.
+ */
+interface NameIndex {
+  readonly exact: Map<string, BblRawStarPlayer>;
+  readonly normalized: Map<string, BblRawStarPlayer>;
+}
+
 export interface BblRawStarPlayer {
   typId: string;
   name: string;
@@ -67,7 +76,7 @@ export interface BblRawStarPlayer {
 @Injectable()
 export class BblRawStarPlayerPageService {
   private readonly byTypId = new Map<string, BblRawStarPlayer | null>();
-  private sweep: Promise<Map<string, BblRawStarPlayer>> | undefined;
+  private sweep: Promise<NameIndex> | undefined;
 
   constructor(
     private readonly reader: BblMirrorReaderService,
@@ -97,28 +106,35 @@ export class BblRawStarPlayerPageService {
     this.sweep ??= this.buildNameIndex();
     const index = await this.sweep;
     return (
-      index.get(this.key(name)) ?? index.get(this.names.normalize(name)) ?? null
+      index.exact.get(this.key(name)) ??
+      index.normalized.get(this.names.normalize(name)) ??
+      null
     );
   }
 
-  private async buildNameIndex(): Promise<Map<string, BblRawStarPlayer>> {
-    const index = new Map<string, BblRawStarPlayer>();
+  private async buildNameIndex(): Promise<NameIndex> {
+    const exact = new Map<string, BblRawStarPlayer>();
+    const normalized = new Map<string, BblRawStarPlayer>();
     for (const filename of await this.reader.listPositionPageFilenames()) {
       const typId = filename.slice(filename.lastIndexOf('=') + 1);
       const star = await this.starFor(typId);
       if (star === null) {
         continue;
       }
-      for (const key of [
-        this.key(star.name),
-        this.names.normalize(star.name),
-      ]) {
-        if (!index.has(key)) {
-          index.set(key, star);
-        }
-      }
+      this.addFirst(exact, this.key(star.name), star);
+      this.addFirst(normalized, this.names.normalize(star.name), star);
     }
-    return index;
+    return { exact, normalized };
+  }
+
+  private addFirst(
+    index: Map<string, BblRawStarPlayer>,
+    key: string,
+    star: BblRawStarPlayer,
+  ): void {
+    if (!index.has(key)) {
+      index.set(key, star);
+    }
   }
 
   private key(name: string): string {
