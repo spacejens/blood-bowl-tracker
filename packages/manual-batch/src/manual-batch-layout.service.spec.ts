@@ -9,7 +9,9 @@ import { ManualBatchLayoutService } from './manual-batch-layout.service';
 import { ManualBatchNameService } from './manual-batch-name.service';
 
 // readdir hands back names in descending order, so a listing that relied on
-// the directory's own order instead of sorting would come out backwards.
+// the directory's own order instead of sorting would come out backwards. It
+// also makes the tests independent of the filesystem's native order (sorted
+// on APFS, arbitrary on Linux ext4), so do not remove it as unnecessary.
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
   return {

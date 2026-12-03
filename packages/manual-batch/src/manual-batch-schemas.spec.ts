@@ -97,7 +97,7 @@ describe('manual batch schemas', () => {
     expect(PositionRulesSetSkillRefSchema.parse(wrapped)).toEqual(wrapped);
   });
 
-  it('accepts a skill advancement with a multi-character attribute value', () => {
+  it('accepts any non-empty attribute value on a skill advancement, not just one character', () => {
     expect(
       IncompletePlayerFillEntrySchema.safeParse({
         ...validFill,
