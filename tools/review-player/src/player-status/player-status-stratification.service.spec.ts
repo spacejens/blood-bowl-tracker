@@ -159,7 +159,9 @@ describe('PlayerStatusStratificationService', () => {
     await expect(
       service.sampleStratum({ source: 'bbl', stratumId: 'nope', limit: 5 }),
     ).rejects.toThrow(
-      /Unknown player stratum "nope"\. Known strata: status-[a-z-]+, status-[a-z, -]*status-active-ended-era\.$/,
+      new Error(
+        'Unknown player stratum "nope". Known strata: status-active-running-era, status-dead, status-retired, status-temporarily-retired, status-unknown, status-active-ended-era.',
+      ),
     );
   });
 });

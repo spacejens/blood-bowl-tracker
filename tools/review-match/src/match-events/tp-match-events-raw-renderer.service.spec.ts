@@ -629,7 +629,7 @@ describe('TpMatchEventsRawRendererService', () => {
 
       const html = await service.render('344820');
 
-      expect(html).toContain('<td>—</td>');
+      expect(html).toContain('<td>5</td><td>—</td>');
     },
   );
 

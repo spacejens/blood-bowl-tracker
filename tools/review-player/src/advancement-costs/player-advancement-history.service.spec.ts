@@ -442,9 +442,8 @@ describe('PlayerAdvancementHistoryService', () => {
     const positionFilter = extractAllFilterValues(
       firstCallArg(dbResult.chains[5].where),
     );
-    expect(increaseFilter).toContain(false);
-    expect(positionFilter).toContain(false);
-    expect(positionFilter).toContain(8);
+    expect(increaseFilter).toEqual([42, 'characteristic', false]);
+    expect(positionFilter).toEqual([8, false]);
   });
 
   it('keeps only the league rows of the player league', async () => {

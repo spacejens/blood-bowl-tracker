@@ -303,7 +303,7 @@ describe('BblRawRaceIndexService', () => {
     expect(race?.teamCodes).toEqual(codes.slice(0, 10));
   });
 
-  it('takes the team code only from a filename that is exactly a team page', async () => {
+  it('keeps the filename as the team code when it is not a plain team page', async () => {
     const teamPageHtml =
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) =>
