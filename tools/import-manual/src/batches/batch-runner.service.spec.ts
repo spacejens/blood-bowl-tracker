@@ -219,6 +219,40 @@ describe('BatchRunnerService.apply', () => {
       expect(ledger.record).not.toHaveBeenCalled();
     });
 
+    it('words the refusal for several unrecorded batches in the plural', async () => {
+      const { runner } = await makeService();
+
+      await expect(
+        runner.apply({ dataDir: DATA, batch: B3.name }),
+      ).rejects.toThrow(
+        'Batch 003-c can only be applied once every lower-numbered batch is recorded as applied, but 001-a, 002-b are not. Apply them first; on a database that already holds them, record them with mark-applied.',
+      );
+    });
+
+    it('words the refusal for a single unrecorded batch in the singular', async () => {
+      const { runner } = await makeService({ recorded: [recordedAs(B1)] });
+
+      await expect(
+        runner.apply({ dataDir: DATA, batch: B3.name }),
+      ).rejects.toThrow(
+        'Batch 003-c can only be applied once every lower-numbered batch is recorded as applied, but 002-b is not. Apply it first; on a database that already holds it, record it with mark-applied.',
+      );
+    });
+
+    it('skips an already recorded batch even when a lower-numbered one is unrecorded', async () => {
+      const { runner, manualImport } = await makeService({
+        recorded: [recordedAs(B2)],
+      });
+
+      expect(await runner.apply({ dataDir: DATA, batch: B2.name })).toEqual({
+        applied: [],
+        skipped: [B2.name],
+        failed: undefined,
+        imported: 0,
+      });
+      expect(manualImport.run).not.toHaveBeenCalled();
+    });
+
     it('names only the lower-numbered batches that are unrecorded', async () => {
       const { runner } = await makeService({ recorded: [recordedAs(B1)] });
 

@@ -65,6 +65,15 @@ describe('TpOfficialTeamsChunkerService', () => {
     expect(codes(chunks)).toEqual([['orc'], ['dwarf'], ['elf']]);
   });
 
+  it('does not emit an empty chunk when the first race is larger than the budget', () => {
+    const chunks = service.chunk({
+      races: [race('Dwarf', 7), race('Elf', 1)],
+      positionBudget: 5,
+    });
+
+    expect(codes(chunks)).toEqual([['dwarf'], ['elf']]);
+  });
+
   it('keeps every variant of one race name in the same chunk, in first-seen order', () => {
     const chunks = service.chunk({
       races: [

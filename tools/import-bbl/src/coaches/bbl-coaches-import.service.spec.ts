@@ -152,6 +152,15 @@ describe('BblCoachesImportService', () => {
     ]);
   });
 
+  it('reads the team pages from the source', async () => {
+    const reader = mockBblSourceReader([page('Hugo E')]);
+    const { service } = await makeService(reader);
+
+    await service.importCoaches();
+
+    expect(reader.pages).toHaveBeenCalledWith('tm');
+  });
+
   it('upserts each coach with exact-name BBL and Name external IDs', async () => {
     const { service, mocks } = await makeService(
       mockBblSourceReader([page('Hugo E')]),

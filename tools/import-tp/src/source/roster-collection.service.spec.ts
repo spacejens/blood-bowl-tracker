@@ -196,9 +196,18 @@ describe('RosterCollectionService', () => {
           content: { rosterFile: 1 },
         },
       ]);
-      expect(errors.some((e) => e.message.includes('rosters_bad.json'))).toBe(
-        true,
-      );
+      expect(errors).toEqual([
+        {
+          item: {
+            era: 'Fourth era',
+            competition: 'comp',
+            filename: 'rosters_bad.json',
+          },
+          message:
+            'Could not parse rosters file "rosters_bad.json" in ' +
+            '"Fourth era/comp": rosterMaster is required',
+        },
+      ]);
     });
 
     it('records a parse error whose thrown value is not an Error instance', async () => {
@@ -232,9 +241,14 @@ describe('RosterCollectionService', () => {
       const rosters = await service.collect(errors);
 
       expect(rosters).toHaveLength(1);
-      expect(
-        errors.some((e) => e.message.includes('Era data directory not found')),
-      ).toBe(true);
+      expect(errors).toEqual([
+        {
+          item: { scan: 'rosters files' },
+          message:
+            'Could not complete the rosters file scan: Era data directory ' +
+            'not found: /data/fifth-era (configured for era "Fifth era").',
+        },
+      ]);
     });
 
     it('records a scan failure whose thrown value is not an Error instance', async () => {

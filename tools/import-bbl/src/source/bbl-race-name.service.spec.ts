@@ -33,5 +33,7 @@ describe('BblRaceNameService', () => {
 
   it('only strips the suffix at the end of the name', () => {
     expect(service.canonical('Team Player Squad')).toBe('Team Player Squad');
+    expect(service.canonical('Chaos Team Squad')).toBe('Chaos Team Squad');
+    expect(service.canonical('Chaos Teams Squad')).toBe('Chaos Teams Squad');
   });
 });

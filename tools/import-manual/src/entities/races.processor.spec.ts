@@ -97,7 +97,11 @@ describe('RacesProcessor', () => {
 
     expect(count).toBe(1);
     expect(refResolver.resolveRefs).toHaveBeenCalledWith(
-      expect.objectContaining({ refs: data.races[0].eras, kind: 'era' }),
+      expect.objectContaining({
+        refs: data.races[0].eras,
+        kind: 'era',
+        label: 'Cannot import race "Necromantic Horror"',
+      }),
     );
     expect(races.upsert).toHaveBeenCalledWith(
       {

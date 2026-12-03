@@ -287,6 +287,59 @@ describe('BblCompetitionsImportService', () => {
     );
   });
 
+  it('treats an era start date as inclusive and the previous era end date as exclusive', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({ se: [page('se', { s: '66' })] }),
+    );
+    mocks.listParser.extractCompetitions.mockReturnValue([
+      { bblId: '1', name: 'Major Season 1' },
+    ]);
+    mocks.matchListReader.getMatchesByCompetitionId.mockResolvedValue(
+      matchesByCompetition({ '1': [new Date(Date.UTC(2011, 11, 7))] }),
+    );
+    mocks.competitionsImport.upsertCompetitionResult.mockResolvedValue(
+      upsertedCompetition(42),
+    );
+
+    // The canned range starts on 2011-12-07, the day one era ends (exclusive)
+    // and the next begins (inclusive).
+    await service.importCompetitions({
+      erasByName: new Map([
+        [
+          'Living rulebook',
+          era({ name: 'Living rulebook', endDate: '2011-12-07' }),
+        ],
+        ['BB2020', era({ name: 'BB2020', startDate: '2011-12-07' })],
+      ]),
+    });
+
+    expect(
+      mocks.competitionsImport.upsertCompetitionResult,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ eraId: 200 }),
+      expect.any(Array),
+    );
+  });
+
+  it('records an error naming the list page types when no se or sr page carries the master list', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({ se: [page('se', {})], sr: [] }),
+    );
+
+    await service.importCompetitions({ erasByName });
+
+    const { imported, errors } = resultArgs(mocks.importResults);
+    expect(imported).toBe(0);
+    expect(errors).toEqual([
+      {
+        item: { pageTypes: ['se', 'sr'] },
+        message:
+          'Cannot import competitions: no se or sr page was found to read the ' +
+          'master competition list from.',
+      },
+    ]);
+  });
+
   it('leaves an era the eras step did not return out of the date scan', async () => {
     const { service, mocks } = await makeService(
       mockBblSourceReaderByType({ se: [page('se', { s: '66' })] }),

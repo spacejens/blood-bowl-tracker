@@ -296,6 +296,7 @@ describe('ManualImportService', () => {
         leagues: 1,
         eras: 2,
         races: 1,
+        positions: 3,
         positionRulesSets: 1,
         positionRulesSetSkills: 1,
         positionRulesSetSkillCategories: 1,
@@ -315,7 +316,7 @@ describe('ManualImportService', () => {
 
     await service.run('/data/dir');
 
-    expect(resultArgs(importResults)).toEqual({ imported: 22, errors: [] });
+    expect(resultArgs(importResults)).toEqual({ imported: 25, errors: [] });
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {

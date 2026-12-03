@@ -563,6 +563,75 @@ describe('SnapshotOrderSearchService', () => {
       ).toEqual({ kind: 'none' });
     });
 
+    describe('with a cost row that grants a skill, which would end a search that ran', () => {
+      const granted = {
+        ...costRows(BB2020_COSTS)[0],
+        advancementKind: 'granted_skill' as const,
+        skillId: 200,
+      };
+      const grantingRulesSets = [
+        pricingInput([...costRows(BB2020_COSTS), granted]),
+      ];
+      const dodgeReport = fixed(DODGE, {
+        selection: 'chosen',
+        category: 'primary',
+        reportedCost: 6,
+      });
+
+      it('finds no fit for one skill reported twice', () => {
+        expect(
+          service.search({
+            skills: [DODGE, GUARD],
+            rulesSets: grantingRulesSets,
+            spent: 14,
+            fixed: [dodgeReport, dodgeReport],
+          }),
+        ).toEqual({ kind: 'none' });
+      });
+
+      it('finds no fit for a report of a skill not gained', () => {
+        expect(
+          service.search({
+            skills: [DODGE],
+            rulesSets: grantingRulesSets,
+            spent: 6,
+            fixed: [
+              fixed(SPRINT, {
+                selection: 'random',
+                category: 'primary',
+                reportedCost: 3,
+              }),
+            ],
+          }),
+        ).toEqual({ kind: 'none' });
+      });
+    });
+
+    it('reports disagreement when only one of several rules sets prices a kind two ways', () => {
+      const rulesSets = [
+        pricingInput(costRows(BB2020_COSTS)),
+        pricingInput(
+          [
+            ...costRows(BB2020_COSTS, 8),
+            {
+              eraId: 4,
+              rulesSetId: 8,
+              leagueId: 5,
+              advancementNumber: 1,
+              advancementKind: 'chosen_secondary_skill' as const,
+              skillId: null,
+              sppCost: 99,
+            },
+          ],
+          { rulesSetId: 8 },
+        ),
+      ];
+
+      expect(service.search({ skills: [DODGE], rulesSets, spent: 6 })).toEqual({
+        kind: 'disagree',
+      });
+    });
+
     it('finds no fit for more reports than gained skills', () => {
       expect(
         service.search({

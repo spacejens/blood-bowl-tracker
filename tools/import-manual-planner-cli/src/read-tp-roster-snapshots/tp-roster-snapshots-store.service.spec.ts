@@ -128,6 +128,27 @@ describe('TpRosterSnapshotsStoreService', () => {
     expect(tpFiles.listEras).toHaveBeenCalledWith(dataDir);
   });
 
+  it('sorts the sources of many files by code unit, whatever order the directory lists them in', () => {
+    layout({
+      'b-era': {
+        s2: ['match_1.json', 'match_3.json'],
+        s1: ['match_2.json'],
+      },
+      'a-era': { s9: ['match_4.json'] },
+      'c-era': { s1: ['match_5.json'] },
+    });
+
+    return expect(
+      service.listSources().then((files) => files.map((f) => f.source)),
+    ).resolves.toEqual([
+      'a-era/s9/match_4.json',
+      'b-era/s1/match_2.json',
+      'b-era/s2/match_1.json',
+      'b-era/s2/match_3.json',
+      'c-era/s1/match_5.json',
+    ]);
+  });
+
   it('lists neither the official-teams masters nor a rosters file under teams', async () => {
     layout({
       teams: {
@@ -140,7 +161,12 @@ describe('TpRosterSnapshotsStoreService', () => {
   });
 
   it('tells how to link the downloads when the data directory is missing', async () => {
-    await expect(service.listSources()).rejects.toThrow(/sync-gitignored/);
+    const error = await service.listSources().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toContain(`${dataDir} does not exist;`);
+    expect((error as Error).message).toContain('sync-gitignored');
+    expect((error as Error).cause).toMatchObject({ code: 'ENOENT' });
   });
 
   it('reads a source file through the TP files reader', async () => {
@@ -201,10 +227,64 @@ describe('TpRosterSnapshotsStoreService', () => {
     });
 
     it('asks for the collector to be run when there is none', async () => {
-      await expect(service.readSnapshots()).rejects.toThrow(
-        /run read-tp-roster-snapshots first/,
+      const error = await service.readSnapshots().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain(
+        `${join(root, TP_ROSTER_SNAPSHOTS_FILE)} does not exist;`,
       );
+      expect((error as Error).message).toContain(
+        'run read-tp-roster-snapshots first',
+      );
+      expect((error as Error).cause).toMatchObject({ code: 'ENOENT' });
     });
+
+    it('names the file and the parse error when it is not JSON', async () => {
+      save('{ not json');
+
+      const error = await service.readSnapshots().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain(
+        `${join(root, TP_ROSTER_SNAPSHOTS_FILE)} is not valid JSON: `,
+      );
+      expect((error as Error).message.length).toBeGreaterThan(
+        `${join(root, TP_ROSTER_SNAPSHOTS_FILE)} is not valid JSON: `.length,
+      );
+      expect((error as Error).cause).toBeInstanceOf(SyntaxError);
+    });
+
+    it('reads back a player with several states, each shown by several files', async () => {
+      const state = SNAPSHOTS.players['5'][0];
+      const many: TpRosterSnapshots = {
+        ...SNAPSHOTS,
+        players: {
+          '10': [
+            { ...state, sources: ['a/match_1.json', 'b/match_2.json'] },
+            { ...state, level: 1, sources: ['c/match_3.json'] },
+          ],
+        },
+      };
+      save(JSON.stringify(many));
+
+      await expect(service.readSnapshots()).resolves.toEqual(many);
+    });
+
+    it.each(['x5', '5x', ''])(
+      'refuses the player id %j, which is not all digits',
+      async (id) => {
+        save(
+          JSON.stringify({
+            ...SNAPSHOTS,
+            players: { [id]: SNAPSHOTS.players['5'] },
+          }),
+        );
+
+        await expect(service.readSnapshots()).rejects.toThrow(
+          /is not a valid TP roster snapshots file/,
+        );
+      },
+    );
 
     it('asks for a rerun when the file was saved without roster copies', async () => {
       const older: Record<string, unknown> = { ...SNAPSHOTS };

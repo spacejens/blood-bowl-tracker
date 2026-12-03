@@ -56,4 +56,12 @@ describe('TeamPageParser', () => {
     const page = teamPage('40g', '<h1>  </h1>');
     expect(parser.extractTeam(page)).toBeNull();
   });
+
+  it('trims whitespace around the id from params.t', () => {
+    const page = teamPage('  40g ', '<h1>40 grinders</h1>');
+    expect(parser.extractTeam(page)).toEqual({
+      id: '40g',
+      name: '40 grinders',
+    });
+  });
 });

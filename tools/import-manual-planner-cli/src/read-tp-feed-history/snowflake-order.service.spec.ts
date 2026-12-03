@@ -35,4 +35,11 @@ describe('SnowflakeOrderService', () => {
     expect(service.newest(ids)).toBe('1400000000000000010');
     expect(service.oldest(ids)).toBe('999');
   });
+
+  it('keeps the first-listed id of equal value, whatever its leading zeros', () => {
+    expect(service.newest(['1', '01'])).toBe('1');
+    expect(service.newest(['01', '1'])).toBe('01');
+    expect(service.oldest(['1', '01'])).toBe('1');
+    expect(service.oldest(['01', '1'])).toBe('01');
+  });
 });

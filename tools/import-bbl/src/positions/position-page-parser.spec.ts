@@ -317,6 +317,106 @@ describe('PositionPageParser', () => {
     expect(parser.extractPosition(page)?.characteristics).toBeNull();
   });
 
+  it('does not flag a star player when no table cell carries the marker', () => {
+    const page = positionPage(
+      '<h1>Orc Lineman</h1>' +
+        '<table><tr><td>Skills:</td><td>Block</td></tr></table>',
+      '10',
+    );
+    expect(parser.extractPosition(page)?.isStarPlayer).toBe(false);
+  });
+
+  it('reads the characteristics when the values row has exactly the five characteristic cells', () => {
+    const page = positionPage(
+      '<h1>Orc Lineman</h1>' +
+        '<table>' +
+        '<tr class="trlisthead">' +
+        '<th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th>' +
+        '</tr>' +
+        '<tr class="trborder">' +
+        '<td>6</td><td>4</td><td>4+</td><td>6+</td><td>10+</td>' +
+        '</tr>' +
+        '</table>',
+      '10',
+    );
+    expect(parser.extractPosition(page)?.characteristics).toEqual({
+      move: 6,
+      strength: 4,
+      agility: 4,
+      passing: 6,
+      armour: 10,
+    });
+  });
+
+  it('reads only the td cells of the values row, ignoring a th row label', () => {
+    const page = positionPage(
+      '<h1>Orc Lineman</h1>' +
+        '<table>' +
+        '<tr class="trlisthead">' +
+        '<th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th>' +
+        '</tr>' +
+        '<tr class="trborder"><th>Row</th>' +
+        '<td>6</td><td>4</td><td>4+</td><td>6+</td><td>10+</td><td>Block</td>' +
+        '</tr>' +
+        '</table>',
+      '10',
+    );
+    const position = parser.extractPosition(page);
+    expect(position?.characteristics).toEqual({
+      move: 6,
+      strength: 4,
+      agility: 4,
+      passing: 6,
+      armour: 10,
+    });
+    expect(position?.skills).toEqual([{ name: 'Block' }]);
+  });
+
+  it('rejects a cell with garbage before the number', () => {
+    const page = positionPage(
+      '<h1>Orc Lineman</h1>' +
+        '<table>' +
+        '<tr class="trlisthead">' +
+        '<th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th>' +
+        '</tr>' +
+        '<tr class="trborder">' +
+        '<td>x6</td><td>4</td><td>3+</td><td>4+</td><td>9+</td><td></td>' +
+        '</tr>' +
+        '</table>',
+      '10',
+    );
+    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+  });
+
+  it('reads the skills from the MA/ST/AG/PA/AV table, not from another trlisthead table', () => {
+    const page = positionPage(
+      '<h1>Orc Lineman</h1>' +
+        '<table><tr class="trlisthead"><th>Season</th><th>Team</th></tr>' +
+        '<tr class="trborder"><td>2019</td><td>Orcland</td><td>a</td><td>b</td><td>c</td><td>Not Skills</td></tr></table>' +
+        CHARACTERISTICS_TABLE,
+      '10',
+    );
+    expect(parser.extractPosition(page)?.skills).toEqual([
+      { name: 'Thick Skull' },
+    ]);
+  });
+
+  it('reports no skills for a table whose headers are out of MA/ST/AG/PA/AV order', () => {
+    const page = positionPage(
+      '<h1>Orc Lineman</h1>' +
+        '<table>' +
+        '<tr class="trlisthead">' +
+        '<th>ST</th><th>MA</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th>' +
+        '</tr>' +
+        '<tr class="trborder">' +
+        '<td>4</td><td>6</td><td>4+</td><td>6+</td><td>10+</td><td>Block</td>' +
+        '</tr>' +
+        '</table>',
+      '10',
+    );
+    expect(parser.extractPosition(page)?.skills).toEqual([]);
+  });
+
   it('extracts the skills column, splitting only on top-level commas', () => {
     const refsByEntry: Record<string, BblSkillRef[]> = {
       'Loner (4+)': [{ name: 'Loner', attributeValue: '4+' }],

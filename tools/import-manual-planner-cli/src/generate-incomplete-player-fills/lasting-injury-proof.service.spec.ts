@@ -208,6 +208,35 @@ describe('LastingInjuryProofService', () => {
     ).toBeUndefined();
   });
 
+  it('is uncertain when only some reductions are in a competition with no row', () => {
+    expect(
+      service.prove(
+        proofInput({
+          diedAt: '2024-03-15T19:00:00+00:00',
+          reductions: [
+            reduction(),
+            reduction({
+              competitionId: 51,
+              playedAt: '2024-03-05T19:00:00+00:00',
+            }),
+          ],
+          competitions: [competition()],
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it('is uncertain when only one of two reductions has an unreadable date', () => {
+    expect(
+      service.prove(
+        proofInput({
+          reductions: [reduction(), reduction({ playedAt: 'not a date' })],
+          competitions: [competition()],
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
   describe('in an era whose rules sets never heal', () => {
     it.each([[[true]], [[true, true, true]]])(
       'counts reductions across competitions when the flags are %j',
@@ -399,6 +428,68 @@ describe('LastingInjuryProofService', () => {
           }),
         ),
       ).toEqual({ ma: 1, st: 0, ag: 0, pa: 0, av: 0 });
+    });
+
+    it('keeps the first of two reductions at the same time as the earliest', () => {
+      expect(
+        service.prove(
+          proofInput({
+            diedAt: DIED,
+            reductions: [
+              reduction(),
+              reduction({ competitionId: 51, playedAt: reduction().playedAt }),
+            ],
+            competitions: [
+              competition({
+                firstPlayedAt: '2024-01-01T19:00:00+00:00',
+                lastPlayedAt: '2024-03-01T19:00:00+00:00',
+              }),
+              competition({
+                competitionId: 51,
+                firstPlayedAt: '2024-02-01T19:00:00+00:00',
+                lastPlayedAt: '2024-04-01T19:00:00+00:00',
+              }),
+            ],
+          }),
+        ),
+      ).toBeUndefined();
+    });
+
+    it('ignores another competition whose last match is the earliest reduction', () => {
+      expect(
+        service.prove(
+          proofInput({
+            diedAt: DIED,
+            competitions: [
+              competition({
+                competitionId: 49,
+                firstPlayedAt: '2024-01-01T19:00:00+00:00',
+                lastPlayedAt: '2024-03-01T19:00:00+00:00',
+              }),
+              competition(),
+              PLAYED_ON,
+            ],
+          }),
+        ),
+      ).toEqual({ ma: 1, st: 0, ag: 0, pa: 0, av: 0 });
+    });
+
+    it('is uncertain when another competition starts on the day of his death match', () => {
+      expect(
+        service.prove(
+          proofInput({
+            diedAt: DIED,
+            competitions: [
+              competition(),
+              competition({
+                competitionId: 51,
+                firstPlayedAt: DIED,
+                lastPlayedAt: '2024-09-01T19:00:00+00:00',
+              }),
+            ],
+          }),
+        ),
+      ).toBeUndefined();
     });
 
     it('is uncertain when a reduction is recorded after his death', () => {

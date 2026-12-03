@@ -2,7 +2,7 @@ import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { renderedWhere } from './fill-query.test-helpers';
+import { renderedWhere, renderSql } from './fill-query.test-helpers';
 import { LookupQueriesService } from './lookup-queries.service';
 
 describe('LookupQueriesService', () => {
@@ -105,6 +105,12 @@ describe('LookupQueriesService', () => {
       300, 301, 302,
     ]);
 
+    const playerSkill = (
+      db.selectDistinct as unknown as { mock: { calls: unknown[][] } }
+    ).mock.calls[0][0] as { skillId: unknown };
+    expect(renderSql(playerSkill.skillId).sql).toContain(
+      '"player_advancements"."skill_id"',
+    );
     expect(renderedWhere(chains[0]).sql).toContain(
       '"player_advancements"."attribute_value" is not null',
     );

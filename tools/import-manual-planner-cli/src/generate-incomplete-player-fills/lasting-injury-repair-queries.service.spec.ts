@@ -1,8 +1,9 @@
+import { players } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { renderedWhere } from './fill-query.test-helpers';
+import { renderedWhere, renderSql } from './fill-query.test-helpers';
 import { FillRowShapesService } from './fill-row-shapes.service';
 import { LastingInjuryRepairQueriesService } from './lasting-injury-repair-queries.service';
 
@@ -90,11 +91,13 @@ describe('LastingInjuryRepairQueriesService', () => {
       },
     ]);
 
-    const players = renderedWhere(chains[0]);
-    expect(players.sql).toContain('not (');
-    expect(players.sql).toContain('"players"."move_reduction_count" = $');
-    expect(players.sql).toContain('"players"."armour_reduction_count" = $');
-    expect(players.params).toEqual(
+    const playersWhere = renderedWhere(chains[0]);
+    expect(playersWhere.sql).toContain('not (');
+    expect(playersWhere.sql).toContain('"players"."move_reduction_count" = $');
+    expect(playersWhere.sql).toContain(
+      '"players"."armour_reduction_count" = $',
+    );
+    expect(playersWhere.params).toEqual(
       expect.arrayContaining(['tourplay.net', false, 'stat_reduction_ma']),
     );
     const increases = renderedWhere(chains[1]);
@@ -105,6 +108,54 @@ describe('LastingInjuryRepairQueriesService', () => {
       expect.arrayContaining([5, 6, false, 'characteristic']),
     );
     expect(renderedWhere(chains[2]).params).toEqual([4, 9]);
+    expect(db.selectDistinctOn).toHaveBeenCalledWith(
+      [players.id],
+      expect.anything(),
+    );
+    const selected = (db.select as unknown as { mock: { calls: unknown[][] } })
+      .mock.calls[0][0] as { characteristic: unknown };
+    expect(renderSql(selected.characteristic).sql).toContain(
+      '"player_advancements"."characteristic"',
+    );
+    expect(renderedWhere(chains[3]).params).toEqual([30, 8, 7]);
+  });
+
+  it("ignores another position's start line under the same rules set", async () => {
+    const { db } = mockDb(
+      [PLAYER],
+      [],
+      [{ eraRulesSetId: 11, eraId: 4, rulesSetId: 7, ...FORMATS }],
+      [
+        {
+          positionId: 31,
+          rulesSetId: 7,
+          move: 5,
+          strength: 4,
+          agility: 4,
+          passing: null,
+          armour: 10,
+        },
+        {
+          positionId: 30,
+          rulesSetId: 7,
+          move: 6,
+          strength: 3,
+          agility: 3,
+          passing: null,
+          armour: 9,
+        },
+      ],
+    );
+
+    const [candidate] = await service.candidates(db);
+
+    expect(candidate.context?.baseline).toEqual({
+      ma: 6,
+      st: 3,
+      ag: 3,
+      pa: null,
+      av: 9,
+    });
   });
 
   it('falls back to the last-listed rules set with no start line when none has a row for the position', async () => {

@@ -187,6 +187,33 @@ describe('TpRosterSnapshotExtractorService', () => {
     });
   });
 
+  it('keeps a line-up whose id is zero', () => {
+    const result = service.extract({
+      kind: 'match',
+      source: 'm.json',
+      content: matchFile([lineUp({ id: 0 })]),
+    });
+
+    expect(result).toEqual({
+      kind: 'observations',
+      observations: [{ playerId: '0', source: 'm.json', state: STATE }],
+    });
+  });
+
+  it('joins the reasons of every unreadable field with a semicolon', () => {
+    const result = service.extract({
+      kind: 'roster',
+      source: 'r.json',
+      content: {
+        lineUps: [lineUp({ level: 'x', totalStarPlayerPoints: 'y' })],
+      },
+    });
+
+    expect(result.kind === 'unreadable' && result.reason).toMatch(
+      /^lineUps\.0\.level: [^;]+; lineUps\.0\.totalStarPlayerPoints: [^;]+$/u,
+    );
+  });
+
   it('leaves out a negative roster line-up id as well', () => {
     const result = service.extract({
       kind: 'roster',

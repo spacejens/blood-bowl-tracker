@@ -36,13 +36,23 @@ describe('LeagueConfigService', () => {
   it('throws when leagues is not set', async () => {
     const service = await makeService(undefined);
     expect(() => service.getLeagueNames()).toThrow(
-      'leagues is not set in import-bbl-config.json5',
+      'leagues is not set in import-bbl-config.json5. Set it to a ' +
+        'non-empty array of leagues, each with a name (e.g. "tLoEG").',
     );
   });
 
   it('throws when leagues is empty', async () => {
     const service = await makeService([]);
-    expect(() => service.getLeagueNames()).toThrow('non-empty');
+    expect(() => service.getLeagueNames()).toThrow(
+      'leagues in import-bbl-config.json5 must be a non-empty array of leagues.',
+    );
+  });
+
+  it('throws the top-level message when leagues is not an array', async () => {
+    const service = await makeService('tLoEG');
+    expect(() => service.getLeagueNames()).toThrow(
+      'leagues in import-bbl-config.json5 must be a non-empty array of leagues.',
+    );
   });
 
   it('throws when a league has an empty name', async () => {

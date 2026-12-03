@@ -49,9 +49,10 @@ describe('OfficialTeamsCollectionService', () => {
     importResults = mock<ImportResultService>();
     files = mock<TpFilesReaderService>();
     sourceConfig.getDataDir.mockReturnValue(DATA_DIR);
-    importResults.error.mockImplementation(
-      ({ message }) => ({ message }) as ImportError,
-    );
+    importResults.error.mockImplementation(({ item, message }) => ({
+      item,
+      message,
+    }));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -116,8 +117,12 @@ describe('OfficialTeamsCollectionService', () => {
 
     expect(entries).toEqual([]);
     expect(errors).toHaveLength(2);
-    expect(errors[0].message).toContain('bad shape');
-    expect(errors[0].message).toContain('BB2020');
+    expect(errors[0]).toEqual({
+      item: { rulesSet: 'BB2020', filename: 'teams_Amazon.json' },
+      message:
+        'Could not parse official team list file "teams_Amazon.json" in ' +
+        '"BB2020": bad shape',
+    });
   });
 
   it('records a file that cannot be read and keeps the others', async () => {
@@ -167,9 +172,13 @@ describe('OfficialTeamsCollectionService', () => {
     files.listTeamsRulesSets.mockRejectedValue(new Error('EACCES'));
 
     expect(await service.collect(errors)).toEqual([]);
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('teams');
-    expect(errors[0].message).toContain('EACCES');
+    expect(errors).toEqual([
+      {
+        item: { scan: '/data/teams' },
+        message:
+          'Could not read the official team list directory "/data/teams": EACCES',
+      },
+    ]);
   });
 
   it('reports a non-Error listing failure by its string form', async () => {
@@ -193,8 +202,14 @@ describe('OfficialTeamsCollectionService', () => {
     const entries = await service.collect(errors);
 
     expect(entries).toEqual([{ race: AMAZON, rulesSet: 'BB2020' }]);
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('BB2025');
+    expect(errors).toEqual([
+      {
+        item: { scan: '/data/teams/BB2025' },
+        message:
+          'Could not read the official team list rules set directory ' +
+          '"/data/teams/BB2025": EACCES',
+      },
+    ]);
   });
 
   it('reports a non-Error rules set listing failure by its string form', async () => {

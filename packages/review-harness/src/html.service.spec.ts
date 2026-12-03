@@ -35,6 +35,21 @@ describe('HtmlService', () => {
       );
     });
 
+    it('concatenates several rows with nothing between them', () => {
+      const html = service.table(
+        ['A'],
+        [['one'], service.highlight(['two']), ['three']],
+      );
+
+      expect(html).toBe(
+        '<table><thead><tr><th>A</th></tr></thead><tbody>' +
+          '<tr><td>one</td></tr>' +
+          '<tr class="mismatch"><td>two</td></tr>' +
+          '<tr><td>three</td></tr>' +
+          '</tbody></table>',
+      );
+    });
+
     it('renders an empty-row note instead of a table when there are no rows', () => {
       expect(service.table(['A'], [])).toBe('<p class="note">No rows.</p>');
     });
@@ -196,6 +211,21 @@ describe('HtmlService', () => {
       );
 
       expect(html).toContain('<td class="mismatch-cell">&lt;b&gt;&amp;</td>');
+    });
+
+    it('returns a row without a differingCells key when no indices are given', () => {
+      expect(service.highlight(['Player'])).toStrictEqual({
+        cells: ['Player'],
+        highlight: true,
+      });
+    });
+
+    it('returns a row carrying the given differing indices', () => {
+      expect(service.highlight(['Player', '7'], [1])).toStrictEqual({
+        cells: ['Player', '7'],
+        highlight: true,
+        differingCells: [1],
+      });
     });
   });
 });

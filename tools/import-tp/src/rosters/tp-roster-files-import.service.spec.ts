@@ -363,14 +363,13 @@ describe('TpRosterFilesImportService', () => {
     });
 
     it('lets the later entry win when totals and unspent figures are equal', async () => {
+      const later = { unspentSpp: 3, snapshotSppTotal: 10 };
       const result = await importTwo(
         listing({ unspentSpp: 3, snapshotSppTotal: 10 }),
-        listing({ unspentSpp: 3, snapshotSppTotal: 10 }),
+        listing(later),
       );
 
-      expect(result.unspentSppSnapshotsByPlayerId).toEqual(
-        new Map([[9, { unspentSpp: 3, snapshotSppTotal: 10 }]]),
-      );
+      expect(result.unspentSppSnapshotsByPlayerId.get(9)).toBe(later);
     });
 
     it('keeps the higher total even with a higher unspent figure, in either order', async () => {

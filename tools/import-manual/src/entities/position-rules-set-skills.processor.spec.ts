@@ -202,4 +202,26 @@ describe('PositionRulesSetSkillsProcessor', () => {
 
     expect(await processor.process(makeContext([entry]))).toBe(0);
   });
+
+  it('labels every reference lookup with the position and rules set it belongs to', async () => {
+    refResolver.resolveRef.mockResolvedValueOnce(3).mockResolvedValueOnce(4);
+    refResolver.resolveRefs.mockResolvedValue([5, 6]);
+    positionRulesSetSkillsImport.syncPositionRulesSetSkills.mockResolvedValue({
+      positionRulesSetSkillIds: [1, 2],
+    });
+    const label =
+      'Cannot import starting skills for position "Dwarf: Troll Slayer" under rules set "CRP"';
+
+    await processor.process(makeContext([entry]));
+
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'position', label }),
+    );
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'rulesSet', label }),
+    );
+    expect(refResolver.resolveRefs).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'skill', label }),
+    );
+  });
 });

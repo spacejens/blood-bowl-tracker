@@ -302,11 +302,17 @@ describe('TpCoachesImportService', () => {
 
     const { imported, errors } = resultArgs(importResults);
     expect(imported).toBe(1);
-    expect(
-      errors.some((e) =>
-        e.message.includes('inscriptions_chaos-cup-8_inscriptions.json'),
-      ),
-    ).toBe(true);
+    expect(errors).toEqual([
+      {
+        item: {
+          era: 'Fourth era',
+          competition: 'chaos-cup-8',
+          filename: 'inscriptions_chaos-cup-8_inscriptions.json',
+        },
+        message:
+          'Could not parse inscriptions file "inscriptions_chaos-cup-8_inscriptions.json" in "Fourth era/chaos-cup-8": player.id: Required',
+      },
+    ]);
   });
 
   it('ignores non-inscriptions files', async () => {
@@ -339,6 +345,7 @@ describe('TpCoachesImportService', () => {
     await service.importCoaches();
 
     expect(upsertCoach).toHaveBeenCalledTimes(1);
+    expect(resultArgs(importResults).errors).toEqual([]);
     expect(resultArgs(importResults).imported).toBe(1);
   });
 
@@ -393,9 +400,13 @@ describe('TpCoachesImportService', () => {
 
     const { imported, errors } = resultArgs(importResults);
     expect(imported).toBe(1);
-    expect(
-      errors.some((e) => e.message.includes('Era data directory not found')),
-    ).toBe(true);
+    expect(errors).toEqual([
+      {
+        item: { scan: 'inscriptions files' },
+        message:
+          'Could not complete the inscriptions file scan: Era data directory not found: /data/fifth-era (configured for era "Fifth era").',
+      },
+    ]);
   });
 
   it('records an error and continues when a coach upsert fails', async () => {

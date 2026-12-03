@@ -62,6 +62,16 @@ describe('createReviewConfigServiceBase', () => {
         /database\.url is not set in review-test-config\.json5/,
       );
     });
+
+    it('explains what database.url should hold, with an example', async () => {
+      const service = await makeService('{}');
+
+      expect(() => service.getDatabaseUrl()).toThrow(
+        'database.url is not set in review-test-config.json5. Set it to the ' +
+          'connection string of the database holding the imported data, e.g. ' +
+          "'postgres://blood_bowl:blood_bowl@localhost:5433/blood_bowl'.",
+      );
+    });
   });
 
   describe('positiveInteger', () => {

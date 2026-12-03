@@ -168,6 +168,9 @@ The mutant cannot change observable behaviour, for example:
   suite instead. First check that no
   raw SQL fragment refers to the alias by name; if one does, say so when
   accepting it, because the mutant then breaks that reference too
+- a fallback like `?? ''` that a later check rejects just as it rejects the
+  mutated value, or a branch only an impossible input could reach (for
+  example a value the database constraints rule out)
 
 A mutant that could only be killed by a test pinning implementation detail
 rather than behaviour belongs here too. Accept these consciously and move on;
@@ -203,3 +206,18 @@ All output lands inside the mutated package and is gitignored:
   runs. Stryker normally cleans it up after a successful run, but an empty
   `sandbox-*` directory can remain, and an interrupted run can leave more
   behind. It is safe to delete by hand.
+
+## Troubleshooting
+
+- **The run fails copying the sandbox with `ENOTSUP`.** In a git worktree,
+  the gitignored `data` directories of the import tools are symlinks to the
+  main checkout, and Stryker cannot copy a symlink into its sandbox. Move the
+  symlink out of the package directory (renaming it inside the package does
+  not help) for the run, then put it back with the same target.
+- **The run aborts at once with exit code 1.** A TypeScript error in a spec
+  file stops the whole run. Fix the spec first.
+- **There is no `mutation.json`.** The config has no JSON reporter. For
+  machine-readable survivor data, read
+  `reports/mutation/stryker-incremental.json`.
+- **The table's "errors" column is not a list of survivors.** It counts
+  mutants that did not compile or could not run.

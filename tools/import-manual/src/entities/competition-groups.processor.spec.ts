@@ -168,6 +168,11 @@ describe('CompetitionGroupsProcessor', () => {
 
     expect(count).toBe(0);
     expect(groups.upsert).not.toHaveBeenCalled();
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Cannot import competition group "Chaos Cup"',
+      }),
+    );
   });
 
   it('does not count when the upsert fails', async () => {

@@ -462,6 +462,12 @@ describe('TrophiesProcessor', () => {
 
     expect(await processor.process(makeContext(data))).toBe(0);
     expect(trophies.upsert).not.toHaveBeenCalled();
+    expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Cannot import trophy "Major Gold"',
+        kind: 'competitionGroup',
+      }),
+    );
   });
 
   it('resolves a league reference and passes its id to the upsert', async () => {
@@ -552,6 +558,12 @@ describe('TrophiesProcessor', () => {
 
     expect(imported).toBe(0);
     expect(trophies.upsert).not.toHaveBeenCalled();
+    expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Cannot import trophy "Legendary Player"',
+        kind: 'league',
+      }),
+    );
   });
 
   it('passes both scope ids through undefined when an entry names neither', async () => {

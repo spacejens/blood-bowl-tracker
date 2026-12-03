@@ -81,6 +81,24 @@ describe('SnapshotSkillResolverService', () => {
     ]);
   });
 
+  it('takes the only Name id of a skill even when it differs from the stored name', () => {
+    expect(
+      service.resolve({
+        masterIds: [92],
+        tpSkillIds: TP_IDS,
+        skillNames: [{ skillId: 200, skillName: 'Dodge', nameId: 'Dodge (x)' }],
+        attributedSkillIds: new Set<number>(),
+      }),
+    ).toEqual([
+      {
+        skillId: 200,
+        skillName: 'Dodge',
+        nameId: 'Dodge (x)',
+        attributed: false,
+      },
+    ]);
+  });
+
   it('flags a skill held with a variant somewhere', () => {
     expect(resolve([92], [200])).toEqual([
       { skillId: 200, skillName: 'Dodge', nameId: 'Dodge', attributed: true },

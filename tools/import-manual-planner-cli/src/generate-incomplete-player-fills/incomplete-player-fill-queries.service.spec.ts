@@ -78,6 +78,7 @@ describe('IncompletePlayerFillQueriesService', () => {
     matchQueries.consequences.mockResolvedValue([
       { playerId: 1, hasStatReduction: false, hasDeath: true },
       { playerId: 2, hasStatReduction: true, hasDeath: true },
+      { playerId: 3, hasStatReduction: false, hasDeath: false },
     ]);
     matchQueries.deathTimes.mockResolvedValue([]);
     matchQueries.statReductionEvents.mockResolvedValue([]);

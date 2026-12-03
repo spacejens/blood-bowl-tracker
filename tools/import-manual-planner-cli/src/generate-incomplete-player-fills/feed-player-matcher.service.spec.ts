@@ -125,6 +125,21 @@ describe('FeedPlayerMatcherService', () => {
       });
     });
 
+    it.each(['12abc', 'abc12'])(
+      'keeps him ambiguous when the message id %j is not wholly a number',
+      (messageId) => {
+        const result = service.match(
+          matchInput({
+            reports: {
+              Firestarters: { [KEY]: [report(), report({ messageId })] },
+            },
+          }),
+        );
+
+        expect(result.byPlayer).toEqual(new Map([[1, { kind: 'ambiguous' }]]));
+      },
+    );
+
     it('finds his team under any of its roster ids', () => {
       const result = service.match(
         matchInput({
@@ -205,6 +220,26 @@ describe('FeedPlayerMatcherService', () => {
       });
     });
 
+    it('leaves a key unmatched when its roster link continues past the roster id', () => {
+      const result = service.match(
+        matchInput({
+          reports: {
+            Firestarters: {
+              [KEY]: [
+                report({
+                  rosterLink:
+                    'https://tourplay.net/en/blood-bowl/roster/24801/edit',
+                }),
+              ],
+            },
+          },
+        }),
+      );
+
+      expect(result.byPlayer.size).toBe(0);
+      expect(result.summary.unmatchedKeys).toBe(1);
+    });
+
     it('leaves a key unmatched when no stored player can afford any of its reports', () => {
       // Identical Wood Elf journeymen with 0 or 2 SPP: Tackle at 3, Wrestle at 10.
       const journeymen = [
@@ -261,6 +296,16 @@ describe('FeedPlayerMatcherService', () => {
 
       expect(result.byPlayer).toEqual(
         new Map([[9, { kind: 'reports', reports: [report()] }]]),
+      );
+    });
+
+    it('lets a player whose total equals the cost of the report own it', () => {
+      const result = service.match(
+        matchInput({ players: [teamPlayer({ sppTotal: 6 })] }),
+      );
+
+      expect(result.byPlayer).toEqual(
+        new Map([[1, { kind: 'reports', reports: [report()] }]]),
       );
     });
 
@@ -491,6 +536,26 @@ describe('FeedPlayerMatcherService', () => {
       });
     });
 
+    it('keeps both keys ambiguous without a search when only one of two keys sharing a player has a message id that is not a number', () => {
+      const result = service.match(
+        matchInput({
+          reports: {
+            Firestarters: {
+              [KEY]: [report()],
+              '#7 Flame (Gnoblar Lineman)': [report({ messageId: 'abc' })],
+            },
+          },
+        }),
+      );
+
+      expect(search.search).not.toHaveBeenCalled();
+      expect(result.byPlayer).toEqual(new Map([[1, { kind: 'ambiguous' }]]));
+      expect(result.summary).toMatchObject({
+        matchedKeys: 0,
+        ambiguousKeys: 2,
+      });
+    });
+
     it('keeps a player ambiguous whom two keys name when the search proves nothing', () => {
       const result = service.match(
         matchInput({
@@ -664,11 +729,23 @@ describe('FeedPlayerMatcherService', () => {
                 cheapestCost: 6,
               },
             ],
-            advancementCosts: [cost, { ...cost, eraId: 9, rulesSetId: 8 }],
+            advancementCosts: [
+              cost,
+              { ...cost, eraId: 9, rulesSetId: 8 },
+              { ...cost, eraId: 9, advancementNumber: 2 },
+            ],
             skillCategories: [
               { skillId: 200, rulesSetId: 7, category: 'agility' },
             ],
-            positionAccess: [access, { ...access, positionId: 31 }],
+            positionAccess: [
+              access,
+              {
+                ...access,
+                positionId: 31,
+                category: 'strength' as const,
+                access: 'secondary' as const,
+              },
+            ],
           },
         }),
       );
