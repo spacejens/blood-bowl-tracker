@@ -78,6 +78,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
     const html = await service.render('2477481');
 
     expect(html).toContain('<h5>SPP figures</h5>');
+    expect(html).toContain('<th>Field</th><th>Value</th>');
     expect(html).toContain('<td>totalStarPlayerPoints</td><td>51</td>');
     expect(html).toContain('<td>starPlayerPoints (unspent)</td><td>9</td>');
     expect(html).toContain('<td>pendingImprovements</td><td>—</td>');
@@ -101,6 +102,30 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
       '<tr><td>skill master #262</td><td>gained</td><td>not recorded</td>' +
         '<td>true</td><td>—</td></tr>',
     );
+  });
+
+  it('puts the skills table straight under its heading and ends on the derived table', async () => {
+    const html = await service.render('2477481');
+
+    expect(html).toContain('<h5>Skills and advancements</h5><table>');
+    expect(html).toMatch(
+      /<h5>Characteristic improvements \(derived from position template\)<\/h5><table>.*<\/table>$/,
+    );
+  });
+
+  it('adds the pricing line when only some gained skills are extra', async () => {
+    index.advancementsFor.mockResolvedValue(
+      advancements({
+        gainedSkills: [
+          gained('Guard'),
+          gained('Hatred', { isExtra: true, attributeValue: 'Dwarf' }),
+        ],
+      }),
+    );
+
+    const html = await service.render('2477481');
+
+    expect(html).toContain('<p>Extra skills (isExtra');
   });
 
   it('explains nothing the cells already say', async () => {
@@ -178,6 +203,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
     );
     expect(html).not.toContain('Characteristic improvements');
     expect(html).toContain('<td>Guard</td>');
+    expect(html.endsWith('</table>')).toBe(true);
   });
 
   it('notes a line-up no roster file carries', async () => {
