@@ -50,6 +50,12 @@ function selectedOpponents(db: MockDbResult): string {
   return sqlText(selection.opponents);
 }
 
+function selectedDate(db: MockDbResult): string {
+  const select = (db.db as unknown as { select: Mock }).select;
+  const selection = firstCallArg(select) as Record<string, unknown>;
+  return sqlText(selection.date);
+}
+
 describe('SppInMatchService.topPlayersBySppInMatch', () => {
   it('returns the grouped rows the query resolves to, capped to the limit', async () => {
     const rows = [griffRow, { ...griffRow, count: 9, date: '2020-03-08' }];
@@ -171,6 +177,15 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
     expect(opponents).toContain(' order by ');
     expect(opponents).toContain(' opponent_match_teams');
     expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(9);
+  });
+
+  it('reports the match date as the UTC calendar day of the played-at timestamp', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await service.topPlayersBySppInMatch({}, 21);
+
+    expect(selectedDate(db)).toBe("( at time zone 'UTC')::date");
   });
 
   it('leaves out matches with no opposing side', async () => {
@@ -315,6 +330,15 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
     expect(opponents).toContain(' order by ');
     expect(opponents).toContain(' opponent_match_teams');
     expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(9);
+  });
+
+  it('reports the match date as the UTC calendar day of the played-at timestamp', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await service.topTeamsBySppInMatch({}, 21);
+
+    expect(selectedDate(db)).toBe("( at time zone 'UTC')::date");
   });
 
   it('leaves out matches with no opposing side', async () => {

@@ -55,6 +55,20 @@ describe('TeamsQueriesService', () => {
       await expect(service.searchByNamePrefix('4', 25)).resolves.toEqual(rows);
       expect(chains[0].limit).toHaveBeenCalledWith(25);
     });
+
+    it('matches the escaped prefix followed by a wildcard', async () => {
+      likePattern.escape.mockReturnValue('50\\%\\_\\\\off');
+      const { chains } = await build([]);
+
+      await service.searchByNamePrefix('50%_\\off', 25);
+
+      expect(likePattern.escape).toHaveBeenCalledWith('50%_\\off');
+      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const condition = firstCallArg(chains[0].where) as {
+        queryChunks: unknown[];
+      };
+      expect(condition.queryChunks).toContain('50\\%\\_\\\\off%');
+    });
   });
 
   describe('findById', () => {
@@ -147,6 +161,11 @@ describe('TeamsQueriesService', () => {
       await expect(service.getCareerSpan(7)).resolves.toBeUndefined();
     });
 
+    it('returns undefined when the query yields no row at all', async () => {
+      await build([]);
+      await expect(service.getCareerSpan(7)).resolves.toBeUndefined();
+    });
+
     it('converts the min/max match timestamps to UTC calendar days', async () => {
       const { db } = await build([{ start: '2021-09-01', end: '2023-06-10' }]);
       await service.getCareerSpan(7);
@@ -169,12 +188,19 @@ describe('TeamsQueriesService', () => {
     });
   });
 
+  function expectDistinctTeamCount(db: Db): void {
+    const fields = firstCallArg(db.select) as { count: unknown };
+    // sqlText renders column references as empty, leaving the surrounding SQL.
+    expect(sqlText(fields.count)).toBe('cast(count(distinct ) as integer)');
+  }
+
   describe('countByEra', () => {
     it('returns the distinct team count for the era', async () => {
       const { db, chains } = await build([{ count: 12 }]);
       await expect(service.countByEra(5)).resolves.toBe(12);
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(5);
+      expectDistinctTeamCount(db);
     });
   });
 
@@ -187,6 +213,7 @@ describe('TeamsQueriesService', () => {
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['eras.id', 'team_eras.era_id']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      expectDistinctTeamCount(db);
     });
   });
 
@@ -199,6 +226,7 @@ describe('TeamsQueriesService', () => {
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['team_eras.id', 'competition_teams.team_era_id']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expectDistinctTeamCount(db);
     });
   });
 

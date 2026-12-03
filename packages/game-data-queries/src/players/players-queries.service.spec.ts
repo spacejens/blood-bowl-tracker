@@ -283,6 +283,26 @@ describe('PlayersQueriesService', () => {
       expect(chains[0].limit).toHaveBeenCalledWith(25);
     });
 
+    it('matches the escaped prefix followed by a wildcard', async () => {
+      likePattern.escape.mockReturnValue('50\\%\\_\\\\off');
+      const { chains } = await build([]);
+
+      await service.searchByNamePrefix('50%_\\off', 25);
+
+      expect(likePattern.escape).toHaveBeenCalledWith('50%_\\off');
+      const where = firstCallArg(chains[0].where) as {
+        queryChunks: unknown[];
+      };
+      const prefixCondition = where.queryChunks.find(
+        (chunk): chunk is { queryChunks: unknown[] } =>
+          typeof chunk === 'object' &&
+          chunk !== null &&
+          'queryChunks' in chunk &&
+          (chunk.queryChunks as unknown[]).includes('50\\%\\_\\\\off%'),
+      );
+      expect(prefixCondition).toBeDefined();
+    });
+
     it('excludes star players from the results', async () => {
       likePattern.escape.mockReturnValue('Mor');
       const { chains } = await build([]);

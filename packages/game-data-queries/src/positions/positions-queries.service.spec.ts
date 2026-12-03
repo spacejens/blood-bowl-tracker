@@ -152,6 +152,19 @@ describe('PositionsQueriesService', () => {
       });
     });
 
+    it('ignores a row that carries only one of race id and race name', async () => {
+      await build([
+        { name: 'Blitzer', raceId: 2, raceName: null },
+        { name: 'Blitzer', raceId: null, raceName: 'Human' },
+        { name: 'Blitzer', raceId: 5, raceName: 'Orc' },
+      ]);
+
+      await expect(service.findById(1)).resolves.toEqual({
+        name: 'Blitzer',
+        races: [{ id: 5, name: 'Orc' }],
+      });
+    });
+
     it('returns undefined when no such position exists', async () => {
       await build([]);
 
@@ -279,6 +292,10 @@ describe('PositionsQueriesService', () => {
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
       ).toEqual(['team_eras.id', 'players.team_era_id', 'team_eras.era_id']);
+      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'positions.is_star_player',
+      ]);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(false);
     });
 
     it('scopes to a league through the eras of the player own team era', async () => {
@@ -298,6 +315,10 @@ describe('PositionsQueriesService', () => {
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 5, 1)),
       ).toEqual(['eras.id', 'team_eras.era_id', 'eras.league_id']);
+      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'positions.is_star_player',
+      ]);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(false);
     });
 
     it('groups by the position alone (not by race), and orders by the player count descending', async () => {

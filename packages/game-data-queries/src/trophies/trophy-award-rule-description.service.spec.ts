@@ -45,6 +45,64 @@ describe('TrophyAwardRuleDescriptionService', () => {
     ).toBe('Voted on by all coaches after the season.');
   });
 
+  it('returns an empty description for a manual trophy without a procedure', () => {
+    expect(
+      service.describe({
+        ...base,
+        awardRuleKind: 'manual',
+        awardProcedure: null,
+      }),
+    ).toBe('');
+  });
+
+  it('joins several flat count types with "and"', () => {
+    expect(
+      service.describe({
+        ...base,
+        awardRuleKind: 'max_count',
+        includedActionTypes: ['touchdown', 'pass'],
+      }),
+    ).toBe(
+      'Awarded automatically to the player with the most touchdown and pass ' +
+        'events in the competition.',
+    );
+  });
+
+  it('describes a count rule with only consequence types as a flat list', () => {
+    expect(
+      service.describe({
+        ...base,
+        awardRuleKind: 'max_count',
+        includedConsequenceTypes: ['casualty'],
+      }),
+    ).toBe(
+      'Awarded automatically to the player with the most casualty events in ' +
+        'the competition.',
+    );
+  });
+
+  it('describes a count rule with no event types as qualifying events', () => {
+    expect(service.describe({ ...base, awardRuleKind: 'max_count' })).toBe(
+      'Awarded automatically to the player with the most qualifying events ' +
+        'in the competition.',
+    );
+  });
+
+  it('joins several actions with "and" and several consequences with "or" in a compound rule', () => {
+    expect(
+      service.describe({
+        ...base,
+        awardRuleKind: 'max_count',
+        includedActionTypes: ['foul', 'block'],
+        includedConsequenceTypes: ['casualty', 'death'],
+      }),
+    ).toBe(
+      'Awarded automatically to the player with the most foul and block ' +
+        'events that caused a casualty or death consequence in the ' +
+        'competition.',
+    );
+  });
+
   it('generates a sentence for a single-type count rule', () => {
     expect(
       service.describe({
@@ -118,6 +176,19 @@ describe('TrophyAwardRuleDescriptionService', () => {
         excludedActionTypes: ['mvp award'],
       }),
     ).toContain('excluding Star Player Points from mvp award events');
+  });
+
+  it('joins several exclusions of an SPP sum rule with "and"', () => {
+    expect(
+      service.describe({
+        ...base,
+        awardRuleKind: 'max_spp_sum',
+        excludedActionTypes: ['mvp award'],
+        excludedConsequenceTypes: ['casualty'],
+      }),
+    ).toContain(
+      'excluding Star Player Points from mvp award and casualty events',
+    );
   });
 
   it("names an SPP sum rule's several eligible positions (Bierhallenführer)", () => {
