@@ -83,8 +83,15 @@ async function makeService({
   erasImport.upsert.mockImplementation(asProviderMethod(upsertEra));
   const sourceReader = mock<TpSourceReader>();
   sourceReader.files.mockImplementation(files);
+  const baseFiles = new Set([
+    'tournament_a.json',
+    'tournament_b.json',
+    'tournament_broken.json',
+    'tournament_broken1.json',
+    'tournament_broken2.json',
+  ]);
   sourceReader.isBaseTournamentFile.mockImplementation((filename: string) =>
-    /^tournament_[^_]+\.json$/.test(filename),
+    baseFiles.has(filename),
   );
   const externalSystemBootstrap = mock<ExternalSystemBootstrapService>();
   externalSystemBootstrap.bootstrap.mockImplementation(
@@ -307,6 +314,36 @@ describe('TpErasImportService', () => {
     expect(errors).toHaveLength(0);
   });
 
+  it('only parses base tournament files for the rule-set check', async () => {
+    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const { service, tournamentParser } = await makeService({
+      getEras: () => [eras[0]],
+      files: makeFiles([
+        tournamentFile('Third era', 'tournament_a.json', 20),
+        tournamentFile('Third era', 'tournament_a_coach-stats.json', 99),
+        {
+          era: 'Third era',
+          competition: 'comp',
+          type: 'match',
+          filename: 'tournament_b.json',
+          content: { id: 2 },
+        },
+      ]),
+      bootstrap,
+      upsertEra,
+    });
+
+    await service.importEras();
+
+    expect(tournamentParser.parse).toHaveBeenCalledTimes(1);
+    expect(tournamentParser.parse).toHaveBeenCalledWith({
+      id: 1,
+      name: 'T',
+      ruleSet: 20,
+    });
+  });
+
   it('records an error but still upserts when an era directory reports mismatched codes', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
@@ -341,11 +378,36 @@ describe('TpErasImportService', () => {
     // Diagnostic error recorded, but the era still imported.
     const { imported, errors } = resultArgs(importResults);
     expect(imported).toBe(1);
-    expect(
-      errors.some(
-        (e) => e.message.includes('Third era') && /20|21/.test(e.message),
-      ),
-    ).toBe(true);
+    expect(errors).toEqual([
+      {
+        item: eras[0],
+        message:
+          'Era "Third era": tournaments report differing TP rule-set codes (20, 21); a tournament may live under the wrong era subdirectory.',
+      },
+    ]);
+  });
+
+  it('lists differing rule-set codes in numeric order', async () => {
+    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const { service, importResults, tournamentParser } = await makeService({
+      getEras: () => [eras[0]],
+      files: makeFiles([
+        tournamentFile('Third era', 'tournament_a.json', 0),
+        tournamentFile('Third era', 'tournament_b.json', 0),
+      ]),
+      bootstrap,
+      upsertEra,
+    });
+    tournamentParser.parse
+      .mockReturnValueOnce({ ...CANNED_TOURNAMENT, ruleSet: 100 })
+      .mockReturnValueOnce({ ...CANNED_TOURNAMENT, ruleSet: 9 });
+
+    await service.importEras();
+
+    const { errors } = resultArgs(importResults);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toContain('codes (9, 100)');
   });
 
   it('records a diagnostic error but still upserts when a tournament file fails to parse', async () => {
@@ -373,7 +435,13 @@ describe('TpErasImportService', () => {
 
     const { imported, errors } = resultArgs(importResults);
     expect(imported).toBe(1);
-    expect(errors.some((e) => e.message.includes('Third era'))).toBe(true);
+    expect(errors).toEqual([
+      {
+        item: eras[0],
+        message:
+          'Era "Third era": 1 tournament file(s) could not be parsed for the rule-set consistency check (tournament_broken.json: Invalid TP tournament JSON: missing ruleSet).',
+      },
+    ]);
   });
 
   it('records one error but still upserts every era when the rule-set scan throws partway through', async () => {
@@ -401,13 +469,13 @@ describe('TpErasImportService', () => {
     expect(upsertEra).toHaveBeenCalledTimes(2);
     const { imported, errors } = resultArgs(importResults);
     expect(imported).toBe(2);
-    expect(
-      errors.some(
-        (e) =>
-          e.message.includes('rule-set') &&
-          e.message.includes('Era data directory not found'),
-      ),
-    ).toBe(true);
+    expect(errors).toEqual([
+      {
+        item: { eras: ['Third era', 'Fourth era'] },
+        message:
+          'Could not complete the rule-set-code consistency scan across era tournament files: Era data directory not found: /data/fourth-era (configured for era "Fourth era").',
+      },
+    ]);
   });
 
   it('accumulates every parse failure for an era, not just the last one', async () => {
@@ -447,13 +515,13 @@ describe('TpErasImportService', () => {
 
     const { imported, errors } = resultArgs(importResults);
     expect(imported).toBe(1);
-    expect(
-      errors.some(
-        (e) =>
-          e.message.includes('tournament_broken1.json') &&
-          e.message.includes('tournament_broken2.json'),
-      ),
-    ).toBe(true);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toContain(
+      '2 tournament file(s) could not be parsed',
+    );
+    expect(errors[0].message).toContain(
+      '(tournament_broken1.json: Invalid TP tournament JSON: missing ruleSet; tournament_broken2.json: Invalid TP tournament JSON: missing ruleSet)',
+    );
   });
 
   it('records one error and imports nothing when the era config cannot be read', async () => {
@@ -473,6 +541,9 @@ describe('TpErasImportService', () => {
     const { errors } = resultArgs(importResults);
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toContain('TP_ERAS');
+    expect(errors[0].item).toEqual({
+      externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
+    });
     expect(bootstrap).not.toHaveBeenCalled();
     expect(upsertEra).not.toHaveBeenCalled();
   });

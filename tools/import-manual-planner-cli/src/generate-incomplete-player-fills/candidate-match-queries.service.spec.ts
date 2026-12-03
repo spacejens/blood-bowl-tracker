@@ -9,6 +9,14 @@ import { FillRowShapesService } from './fill-row-shapes.service';
 
 const at = (iso: string): Date => new Date(iso);
 
+const selectedFields = (
+  db: unknown,
+  callIndex: number,
+): Record<string, unknown> =>
+  (db as { select: { mock: { calls: unknown[][] } } }).select.mock.calls[
+    callIndex
+  ][0] as Record<string, unknown>;
+
 describe('CandidateMatchQueriesService', () => {
   let service: CandidateMatchQueriesService;
 
@@ -40,8 +48,10 @@ describe('CandidateMatchQueriesService', () => {
       'stat_reduction_pa',
       'death',
     ]);
-    const fields = (db.select as unknown as { mock: { calls: unknown[][] } })
-      .mock.calls[0][0] as Record<string, unknown>;
+    const fields = selectedFields(db, 0);
+    expect(renderSql(fields.playerId).sql).toBe(
+      '"game_data"."match_events"."consequence_player_id"',
+    );
     expect(renderSql(fields.hasStatReduction).sql).toMatch(
       /^bool_or\(.*"consequence_type" in /,
     );
@@ -55,6 +65,7 @@ describe('CandidateMatchQueriesService', () => {
       [
         { playerId: 1, diedAt: at('2024-03-15T19:00:00Z') },
         { playerId: 2, diedAt: at('2024-01-01T19:00:00Z') },
+        { playerId: 3, diedAt: at('2024-01-01T19:00:00Z') },
       ],
       [
         {
@@ -67,6 +78,16 @@ describe('CandidateMatchQueriesService', () => {
           consequencePlayerId: null,
           lastPlayedAt: at('2024-02-01T19:00:00Z'),
         },
+        {
+          actingPlayerId: 8,
+          consequencePlayerId: 3,
+          lastPlayedAt: at('2024-06-01T19:00:00Z'),
+        },
+        {
+          actingPlayerId: 8,
+          consequencePlayerId: 9,
+          lastPlayedAt: at('2024-05-01T19:00:00Z'),
+        },
       ],
     );
 
@@ -75,7 +96,10 @@ describe('CandidateMatchQueriesService', () => {
     ]);
 
     expect(renderedWhere(chains[0]).params).toEqual(['death', 1, 2, 3]);
-    expect(renderedWhere(chains[1]).params).toEqual([1, 2, 1, 2]);
+    expect(renderSql(selectedFields(db, 0).playerId).sql).toBe(
+      '"game_data"."match_events"."consequence_player_id"',
+    );
+    expect(renderedWhere(chains[1]).params).toEqual([1, 2, 3, 1, 2, 3]);
   });
 
   it('reads each stat reduction with its characteristic, competition and match time', async () => {
@@ -99,6 +123,13 @@ describe('CandidateMatchQueriesService', () => {
 
     expect(renderedWhere(chains[0]).params).toEqual(
       expect.arrayContaining([2, 'stat_reduction_ma', 'stat_reduction_pa']),
+    );
+    const fields = selectedFields(db, 0);
+    expect(renderSql(fields.playerId).sql).toBe(
+      '"game_data"."match_events"."consequence_player_id"',
+    );
+    expect(renderSql(fields.consequenceType).sql).toBe(
+      '"game_data"."match_events"."consequence_type"',
     );
   });
 

@@ -64,4 +64,21 @@ describe('CoachPageParser', () => {
     );
     expect(parser.extractCoach(page)).toBeNull();
   });
+
+  it('ignores a non-td element following the Coach label', () => {
+    const page = teamPage(
+      '<table><tr><td>Coach:</td><th>Not A Coach</th></tr></table>',
+    );
+    expect(parser.extractCoach(page)).toBeNull();
+  });
+
+  it('keeps the first coach when several Coach fields are present', () => {
+    const page = teamPage(
+      '<table>' +
+        '<tr><td>Coach:</td><td>First Coach</td></tr>' +
+        '<tr><td>Coach:</td><td>Second Coach</td></tr>' +
+        '</table>',
+    );
+    expect(parser.extractCoach(page)).toEqual({ name: 'First Coach' });
+  });
 });

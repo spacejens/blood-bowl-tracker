@@ -513,6 +513,20 @@ describe('IncompletePlayerFillPlannerService', () => {
     ]);
   });
 
+  it('keeps the input order of candidates that share a TP id', () => {
+    const plan = service.plan(
+      eligibleInput({
+        candidates: [
+          candidate({ playerId: 1, tpId: '500', sppTotal: 1 }),
+          candidate({ playerId: 2, tpId: '500', sppTotal: 2 }),
+          candidate({ playerId: 3, tpId: '500', sppTotal: 3 }),
+        ],
+      }),
+    );
+
+    expect(plan.entries.map((entry) => entry.sppTotal)).toEqual([1, 2, 3]);
+  });
+
   it('orders TP ids that are not numbers by code unit', () => {
     const plan = service.plan(
       eligibleInput({

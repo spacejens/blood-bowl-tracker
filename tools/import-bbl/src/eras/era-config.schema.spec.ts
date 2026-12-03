@@ -167,6 +167,18 @@ describe('eraConfigSchema', () => {
     );
   });
 
+  it('accepts a firstPlayerId equal to lastPlayerId', () => {
+    const result = eraConfigSchema.safeParse({
+      ...VALID_ERA,
+      players: {
+        autoAssignByPlayerId: true,
+        firstPlayerId: 7,
+        lastPlayerId: 7,
+      },
+    });
+    expect(result.success).toBe(true);
+  });
+
   it('rejects a non-positive-integer entry in playerIdOverrides, naming its index', () => {
     const result = eraConfigSchema.safeParse({
       ...VALID_ERA,
@@ -236,6 +248,32 @@ describe('eraConfigSchema', () => {
         },
       }).error?.issues[0].message,
     ).toBe('must not be before startDate.');
+  });
+
+  it('accepts a competitions.override whose endDate equals its startDate', () => {
+    const result = eraConfigSchema.safeParse({
+      ...VALID_ERA,
+      competitions: {
+        overrides: [
+          {
+            bblId: '1',
+            type: 'cup',
+            startDate: '2011-09-09',
+            endDate: '2011-09-09',
+          },
+        ],
+      },
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects a whitespace-only teamCodeOverrides entry, naming its index', () => {
+    expect(
+      eraConfigSchema.safeParse({
+        ...VALID_ERA,
+        teams: { teamCodeOverrides: ['ABC', '  '] },
+      }).error?.issues[0].path,
+    ).toEqual(['teams', 'teamCodeOverrides', 1]);
   });
 
   it('accepts teams.teamCodeOverrides and rejects a blank entry, naming its index', () => {

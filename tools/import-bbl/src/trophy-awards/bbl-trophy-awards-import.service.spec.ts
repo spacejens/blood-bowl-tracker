@@ -233,7 +233,13 @@ describe('BblTrophyAwardsImportService', () => {
     );
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toHaveLength(1);
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { competition: '1' },
+        message:
+          'Skipping trophy awards for competition id 1: it was not imported.',
+      },
+    ]);
   });
 
   it('skips a competition whose group is not in the curated catalog', async () => {
@@ -285,8 +291,14 @@ describe('BblTrophyAwardsImportService', () => {
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
     const { errors, imported } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('nope');
+    expect(errors).toEqual([
+      {
+        item: { competition: '1', trophy: 'Major 1st' },
+        message:
+          'Skipping the "Major 1st" award in competition 1: could not ' +
+          'resolve team code "nope" to a team era in its competition.',
+      },
+    ]);
   });
 
   it('records a skip error for every team-trophy row when a competition is entirely absent from teamEraIdsByCompetitionBblId', async () => {
@@ -317,7 +329,30 @@ describe('BblTrophyAwardsImportService', () => {
     await service.importTrophyAwards(options());
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toHaveLength(1);
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { competition: '1', trophy: 'Top Scorer' },
+        message:
+          'Skipping the "Top Scorer" award in competition 1: player "999" ' +
+          'was not imported.',
+      },
+    ]);
+  });
+
+  it('reports no dropped-row summary when a repeated label resolved', async () => {
+    const { service, mocks } = await makeService(
+      rows(
+        [],
+        [
+          { label: 'Top Scorer', pid: '102' },
+          { label: 'Top Scorer', pid: '103' },
+        ],
+      ),
+    );
+
+    await service.importTrophyAwards(options());
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([]);
   });
 
   it('skips every row of an unrecognized trophy label, resolving it once', async () => {

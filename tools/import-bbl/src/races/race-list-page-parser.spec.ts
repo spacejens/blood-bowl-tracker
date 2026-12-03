@@ -68,6 +68,14 @@ describe('RaceListPageParser', () => {
     expect(parser.extractRaces(page)).toEqual([]);
   });
 
+  it('ignores anchors whose name has digits only at the start or only at the end', () => {
+    const page = listPage(
+      '<a name="48abc"></a><b>College of Shadow</b>' +
+        '<a name="abc50"></a><b>College of Light</b>',
+    );
+    expect(parser.extractRaces(page)).toEqual([]);
+  });
+
   it('ignores an anchor with an empty name attribute', () => {
     const page = listPage('<a name=""></a><b>College of Shadow</b>');
     expect(parser.extractRaces(page)).toEqual([]);

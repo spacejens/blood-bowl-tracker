@@ -88,6 +88,10 @@ describe('PositionRulesQueriesService', () => {
     );
     expect(join.params).toEqual(['Name']);
     expect(renderedWhere(chains[0]).sql).toMatch(PAIR_FILTER);
+    expect(db.selectDistinctOn).toHaveBeenCalledWith(
+      [positionRulesSetSkills.id],
+      expect.anything(),
+    );
     expect(chains[0].orderBy).toHaveBeenCalledWith(
       positionRulesSetSkills.id,
       skillExternalIds.externalId,

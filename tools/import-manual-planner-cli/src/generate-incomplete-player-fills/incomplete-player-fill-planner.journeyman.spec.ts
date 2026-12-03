@@ -129,6 +129,34 @@ describe('IncompletePlayerFillPlannerService journeymen', () => {
     expect(plan.report.eligibleByStage.noAdvancement).toBe(1);
   });
 
+  it('leaves only the Loner out of his starting skills, keeping the others', () => {
+    profiles.resolve.mockReturnValue(
+      profile({
+        skills: [
+          { skillId: 100, nameId: 'Block', attributeValue: null },
+          { skillId: 102, nameId: 'Loner', attributeValue: '4+' },
+        ],
+      }),
+    );
+
+    const plan = service.plan(
+      journeymanInput({
+        skillNames: [
+          { skillId: 100, skillName: 'Block', nameId: 'Block' },
+          LONER,
+        ],
+        storedAdvancements: [
+          storedRow(),
+          storedRow({ skillId: 100, skillName: 'Block' }),
+        ],
+      }),
+    );
+
+    expect(plan.entries[0].startingSkills).toEqual([
+      { system: 'Name', id: 'Block' },
+    ]);
+  });
+
   it('fills one with no Loner stored yet', () => {
     expect(
       service.plan(journeymanInput({ storedAdvancements: [] })).entries,

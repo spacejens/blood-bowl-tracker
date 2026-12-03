@@ -332,7 +332,10 @@ describe('GenerateIncompletePlayerFillsService', () => {
     selectRepairs('929761');
 
     await expect(service.run({ out: 'x.json5' })).rejects.toThrow(
-      /1 lasting-injury repair[\s\S]*--snapshots/,
+      '1 lasting-injury repair(s) selected, and listing them needs ' +
+        '--snapshots: the roster copies read-tp-roster-snapshots saves tell ' +
+        'which players a database built from scratch has complete. Run ' +
+        'read-tp-roster-snapshots, then pass --snapshots.',
     );
     expect(scratch.split).not.toHaveBeenCalled();
     expect(writeFile.run).not.toHaveBeenCalled();

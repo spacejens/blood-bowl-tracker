@@ -373,4 +373,51 @@ describe('CompetitionsProcessor', () => {
     expect(label).toContain('42');
     expect(label).not.toContain('undefined');
   });
+
+  it('labels the era resolution with the competition name', async () => {
+    refResolver.resolveOptionalRef.mockResolvedValue({ ok: false });
+    const data = emptyData();
+    data.competitions = [
+      {
+        name: 'Spring Cup',
+        type: 'season',
+        era: { system: 'Name', id: 'name:first-era' },
+        externalIds: [{ system: 'tloeg.bbleague.se', id: '42' }],
+      },
+    ];
+
+    await processor.process(makeContext(data));
+
+    expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Cannot import competition "Spring Cup"',
+        kind: 'era',
+      }),
+    );
+  });
+
+  it('labels the competition group resolution with the competition name', async () => {
+    refResolver.resolveOptionalRef
+      .mockResolvedValueOnce({ ok: true, id: 3 })
+      .mockResolvedValueOnce({ ok: false });
+    const data = emptyData();
+    data.competitions = [
+      {
+        name: 'Spring Cup',
+        type: 'season',
+        era: { system: 'Name', id: 'name:first-era' },
+        externalIds: [{ system: 'tloeg.bbleague.se', id: '42' }],
+        competitionGroup: { system: 'Name', id: 'Nonexistent' },
+      },
+    ];
+
+    await processor.process(makeContext(data));
+
+    expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Cannot import competition "Spring Cup"',
+        kind: 'competitionGroup',
+      }),
+    );
+  });
 });

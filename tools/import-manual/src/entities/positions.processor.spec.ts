@@ -193,6 +193,11 @@ describe('PositionsProcessor', () => {
 
     expect(count).toBe(1);
     expect(positions.syncRaceEras).not.toHaveBeenCalled();
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Cannot sync race-eras for position "Zombie"',
+      }),
+    );
   });
 
   it('does not sync or count when the position upsert fails', async () => {

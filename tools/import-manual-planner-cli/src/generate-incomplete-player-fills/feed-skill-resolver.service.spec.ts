@@ -198,6 +198,33 @@ describe('FeedSkillResolverService', () => {
     ]);
   });
 
+  it('splits a variant written without a space before the parenthesis', () => {
+    expect(
+      service.resolve({
+        reports: [report({ gain: { skill: 'Mighty Blow(+1)' } })],
+        skillNames: NAMES,
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        skillId: 300,
+        nameId: 'Mighty Blow',
+        attributeValue: '+1',
+      }),
+    ]);
+  });
+
+  it.each([
+    ['text after the parenthesis', 'Mighty Blow (+1) extra'],
+    ['text on an earlier line', 'Dodge\nMighty Blow (+1)'],
+  ])('cannot resolve a variant with %s', (_name, skill) => {
+    expect(
+      service.resolve({
+        reports: [report({ gain: { skill } })],
+        skillNames: NAMES,
+      }),
+    ).toBeUndefined();
+  });
+
   it('cannot resolve a blank variant', () => {
     expect(
       service.resolve({

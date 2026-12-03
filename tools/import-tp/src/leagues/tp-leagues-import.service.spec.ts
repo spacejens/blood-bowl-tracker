@@ -159,7 +159,14 @@ describe('TpLeaguesImportService', () => {
 
     await service.importLeague();
 
-    expect(resultArgs(importResults).errors).toHaveLength(1);
+    const { errors } = resultArgs(importResults);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toBe(
+      'league.name is not set in import-tp-config.json5',
+    );
+    expect(errors[0].item).toEqual({
+      externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
+    });
     expect(upsert).not.toHaveBeenCalled();
   });
 
@@ -177,7 +184,9 @@ describe('TpLeaguesImportService', () => {
 
     await service.importLeague();
 
-    expect(resultArgs(importResults).errors).toHaveLength(1);
+    const { errors } = resultArgs(importResults);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toBe('league.name is not set');
     expect(upsert).not.toHaveBeenCalled();
   });
 

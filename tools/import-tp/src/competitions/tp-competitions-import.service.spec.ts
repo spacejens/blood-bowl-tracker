@@ -241,6 +241,38 @@ describe('TpCompetitionsImportService', () => {
     ]);
   });
 
+  it('does not report the awards of a directory a collected competition consumed', async () => {
+    awardsReader.getAwardsByDirectory.mockResolvedValue(
+      new Map([['Fourth era::sasong-30', [AWARD]]]),
+    );
+
+    await service.importCompetitions({
+      competitionsByTpId: new Map([[18442, source(18442, 'sasong-30')]]),
+      matchesByCompetitionTpId: new Map(),
+      rosters: [],
+    });
+
+    expect(importResults.result.mock.calls[2]).toEqual([
+      { imported: 1, errors: [] },
+    ]);
+  });
+
+  it('does not report a directory whose awards list is empty', async () => {
+    awardsReader.getAwardsByDirectory.mockResolvedValue(
+      new Map([['Fourth era::gone', []]]),
+    );
+
+    await service.importCompetitions({
+      competitionsByTpId: new Map(),
+      matchesByCompetitionTpId: new Map(),
+      rosters: [],
+    });
+
+    expect(importResults.result.mock.calls[2]).toEqual([
+      { imported: 0, errors: [] },
+    ]);
+  });
+
   it('reports an unreadable awards file in the trophy-awards stage', async () => {
     const unreadable = { item: { filename: 'awards_x.json' }, message: 'bad' };
     awardsReader.getAwardsByDirectory.mockImplementation((errors) => {

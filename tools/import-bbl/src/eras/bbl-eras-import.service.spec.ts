@@ -216,11 +216,12 @@ describe('BblErasImportService', () => {
 
     const { erasByName } = await service.importEras();
 
-    expect(
-      resultArgs(mocks.importResults).errors.some((e) =>
-        e.message.includes('BBL_ERAS'),
-      ),
-    ).toBe(true);
+    const { errors } = resultArgs(mocks.importResults);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toBe('BBL_ERAS is not set.');
+    expect(errors[0].item).toEqual({
+      externalSystems: [BBL_EXTERNAL_SYSTEM_NAME, 'Name'],
+    });
     expect(mocks.erasImport.upsert).not.toHaveBeenCalled();
     expect(erasByName.size).toBe(0);
   });

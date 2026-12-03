@@ -84,4 +84,34 @@ describe('CharacteristicValidityService', () => {
       service.isValid({ line: LINE, formats: { ...BB2020, ag: 'absent' } }),
     ).toBe(false);
   });
+
+  it.each(['ma', 'st', 'av'] as const)('accepts a %s of exactly 1', (key) => {
+    expect(
+      service.isValid({ line: { ...LINE, [key]: 1 }, formats: BB2020 }),
+    ).toBe(true);
+  });
+
+  it('accepts target numbers from 1+ to 6+', () => {
+    expect(service.isValid({ line: { ...LINE, ag: 1 }, formats: BB2020 })).toBe(
+      true,
+    );
+    expect(service.isValid({ line: { ...LINE, ag: 6 }, formats: BB2020 })).toBe(
+      true,
+    );
+  });
+
+  it('refuses a negative target number', () => {
+    expect(
+      service.isValid({ line: { ...LINE, ag: -1 }, formats: BB2020 }),
+    ).toBe(false);
+  });
+
+  it('accepts a bare agility of exactly 1 and one above 6', () => {
+    expect(
+      service.isValid({ line: { ...LINE, ag: 1, pa: null }, formats: CRP }),
+    ).toBe(true);
+    expect(
+      service.isValid({ line: { ...LINE, ag: 7, pa: null }, formats: CRP }),
+    ).toBe(true);
+  });
 });

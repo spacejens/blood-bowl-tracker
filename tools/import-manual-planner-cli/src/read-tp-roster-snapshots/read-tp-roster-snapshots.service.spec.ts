@@ -184,6 +184,19 @@ describe('ReadTpRosterSnapshotsService', () => {
     });
   });
 
+  it('counts every roster copy group without a chosen copy as undetermined', async () => {
+    selection.select.mockReturnValue([
+      ...GROUPS,
+      { era: 'e', rosterId: '6', chosen: [], listed: [], listedElsewhere: [] },
+      { era: 'e', rosterId: '7', chosen: [], listed: [], listedElsewhere: [] },
+    ]);
+
+    await expect(service.run()).resolves.toMatchObject({
+      rosterCopies: 4,
+      rosterCopiesUndetermined: 3,
+    });
+  });
+
   it('reads every roster file it can open as a copy, and selects the copies the import sends', async () => {
     await service.run();
 

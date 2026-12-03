@@ -253,6 +253,34 @@ describe('BblMatchesImportService', () => {
     expect(matchIdsByBblId.size).toBe(0);
   });
 
+  it('records an error naming the competition when it is absent from the id map', async () => {
+    const { service, mocks } = await makeService({ '3': [match] }, {});
+
+    await service.importMatches(new Map());
+
+    expect(mocks.importResults.error).toHaveBeenCalledWith({
+      item: { competition: '3' },
+      message: 'Skipping matches for competition id 3: it was not imported.',
+    });
+  });
+
+  it('skips a known competition whose database id could not be resolved', async () => {
+    const { service, mocks } = await makeService(
+      { '3': [match] },
+      { '89': detail('89', 'Match 3') },
+    );
+
+    await service.importMatches(new Map([['3', competition]]));
+
+    expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { competition: '3' },
+        message: 'Skipping matches for competition id 3: it was not imported.',
+      },
+    ]);
+  });
+
   it('does not count or map a match whose upsert reports failure', async () => {
     const { service, mocks } = await makeService(
       { '3': [match] },
@@ -311,6 +339,7 @@ describe('BblMatchesImportService', () => {
     );
 
     expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.importResults).errors).toEqual([]);
     expect(mocks.matchesImport.upsertMatchResult).toHaveBeenCalledTimes(1);
     expect(mocks.matchesImport.upsertMatchResult).toHaveBeenCalledWith(
       {
@@ -402,7 +431,13 @@ describe('BblMatchesImportService', () => {
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(0);
     expect(matchIdsByBblId.size).toBe(0);
-    expect(errors).toHaveLength(1);
+    expect(errors).toEqual([
+      {
+        item: { match: '89' },
+        message:
+          'Skipping match 89: its detail page was missing or failed to parse.',
+      },
+    ]);
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
@@ -497,7 +532,26 @@ describe('BblMatchesImportService', () => {
       });
       await service.importMatches(competitionsByBblId);
       expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
-      expect(resultArgs(mocks.importResults).errors).toHaveLength(1);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        {
+          item: { match: '1830' },
+          message: 'Skipping match 1830: looks like a knock-out stage',
+        },
+      ]);
+    });
+
+    it('records the stringified value when the classifier throws a non-Error', async () => {
+      mocks.classifier.classify.mockImplementation(() => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw 'plain failure';
+      });
+      await service.importMatches(competitionsByBblId);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        {
+          item: { match: '1830' },
+          message: 'Skipping match 1830: plain failure',
+        },
+      ]);
     });
 
     it('records an error and skips the match when the competition has no type', async () => {
@@ -506,7 +560,13 @@ describe('BblMatchesImportService', () => {
       competitionsByBblId = new Map([['55', withoutType]]);
       await service.importMatches(competitionsByBblId);
       expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
-      expect(resultArgs(mocks.importResults).errors).toHaveLength(1);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        {
+          item: { match: '1830' },
+          message:
+            'Skipping match 1830: its competition has no type, so its category cannot be determined.',
+        },
+      ]);
     });
 
     it('reads the override list once per import run, not once per match', async () => {

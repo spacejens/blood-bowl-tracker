@@ -66,7 +66,7 @@ describe('EraDataConfigService', () => {
   it('throws when league is not set', () => {
     withLeague(undefined);
     expect(() => service.getEras()).toThrow(
-      'league.eras is not set in import-tp-config.json5',
+      "league.eras is not set in import-tp-config.json5. Set it to an array of the eras the league played through, e.g. [{ identity: { name: 'Fourth era' }, dataSubdir: 'fourth-era' }].",
     );
   });
 

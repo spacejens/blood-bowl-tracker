@@ -140,7 +140,7 @@ describe('BblCompetitionsImportService overrides', () => {
     const upsertArg =
       mocks.competitionsImport.upsertCompetitionResult.mock.calls[0][0];
     expect(upsertArg.startDate).toBe('2023-07-01');
-    expect(upsertArg.endDate).toBeUndefined();
+    expect(upsertArg).not.toHaveProperty('endDate');
   });
 
   it('skips an overridden competition with no matches and no configured startDate, recording an error', async () => {
@@ -427,17 +427,18 @@ describe('BblCompetitionsImportService overrides', () => {
     // One override-only era (autoAssignByDate:false) whose date range would,
     // if scanned, capture the dated competition below — proving the scan skips
     // it. Its own override-listed competition still resolves to it.
+    // Side is listed first so that, were it scanned, it would win the tie.
     const overrideOnlyEras: EraConfig[] = [
-      {
-        identity: { name: 'Main' },
-        dates: { autoAssignByDate: true },
-        players: { firstPlayerId: 1, autoAssignByPlayerId: true },
-      },
       {
         identity: { name: 'Side' },
         dates: { autoAssignByDate: false },
         players: { autoAssignByPlayerId: false },
         competitions: { overrides: [{ bblId: '30', type: 'cup' }] },
+      },
+      {
+        identity: { name: 'Main' },
+        dates: { autoAssignByDate: true },
+        players: { firstPlayerId: 1, autoAssignByPlayerId: true },
       },
     ];
     const eraIds = new Map<string, number>([

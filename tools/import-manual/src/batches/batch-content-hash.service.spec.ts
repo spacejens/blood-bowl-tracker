@@ -24,6 +24,13 @@ describe('BatchContentHashService', () => {
     );
   });
 
+  it('hashes comma-separated arrays of mixed scalar values and nested objects', () => {
+    // Pinned: the SHA-256 of {"rows":[1,"ab",null,true,{"k":2}]}.
+    expect(service.hash({ rows: [1, 'ab', null, true, { k: 2 }] })).toBe(
+      '02aaba83a17dba869bd6a45bb52ae31a8cf9966866a60ef6d9cbc6b5da1a83ec',
+    );
+  });
+
   it('ignores object key order at every depth', () => {
     expect(
       service.hash({

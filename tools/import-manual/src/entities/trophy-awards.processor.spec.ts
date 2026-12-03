@@ -240,4 +240,37 @@ describe('TrophyAwardsProcessor', () => {
     await expect(processor.process(ctx)).resolves.toBe(1);
     expect(awards.upsert).toHaveBeenCalledTimes(2);
   });
+
+  it('words the unknown-trophy error in the curator terms, naming the trophy', async () => {
+    trophies.resolveByName.mockResolvedValue(undefined);
+    const ctx = makeContext({ ...emptyData(), trophyAwards: [entry] });
+
+    await processor.process(ctx);
+
+    expect(importResults.error).toHaveBeenCalledWith({
+      item: entry,
+      message:
+        'Cannot import award of trophy "Season MVP": no trophy is named "Season MVP" (or more than one is).',
+    });
+  });
+
+  it('labels every reference lookup with the trophy the award belongs to', async () => {
+    trophies.resolveByName.mockResolvedValue(31);
+    refResolver.resolveRef.mockResolvedValueOnce(12).mockResolvedValueOnce(9);
+    awards.upsert.mockResolvedValue(awardRow);
+    const label = 'Cannot import award of trophy "Season MVP"';
+    const ctx = makeContext({ ...emptyData(), trophyAwards: [entry] });
+
+    await processor.process(ctx);
+
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'competition', label }),
+    );
+    expect(refResolver.resolveRef).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'player', label }),
+    );
+    expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'skill', label }),
+    );
+  });
 });
