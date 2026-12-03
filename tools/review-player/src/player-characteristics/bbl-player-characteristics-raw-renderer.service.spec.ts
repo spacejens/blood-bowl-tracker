@@ -130,4 +130,95 @@ describe('BblPlayerCharacteristicsRawRendererService', () => {
 
     expect(html).toContain('<td>n/a</td>');
   });
+
+  it('renders only the first five cells of the row after the headers', async () => {
+    loader.loadPlayerPage.mockResolvedValue(page(['5', '3', '3+', '4+', '8+']));
+
+    const html = await service.render('1000');
+
+    expect(html).toContain(
+      '<tbody><tr><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td></tr></tbody>',
+    );
+  });
+
+  it('accepts a characteristics row with exactly five value cells', async () => {
+    loader.loadPlayerPage.mockResolvedValue(`
+      <table>
+        <tr><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr>
+        <tr><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td></tr>
+      </table>`);
+
+    const html = await service.render('1000');
+
+    expect(html).toContain(
+      '<tbody><tr><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td></tr></tbody>',
+    );
+  });
+
+  it('trims whitespace around header and value cells', async () => {
+    loader.loadPlayerPage.mockResolvedValue(`
+      <table>
+        <tr><th> MA </th><th> ST </th><th> AG </th><th> PA </th><th> AV </th></tr>
+        <tr><td> 5 </td><td> 3 </td><td> 3+ </td><td> 4+ </td><td> 8+ </td></tr>
+      </table>`);
+
+    const html = await service.render('1000');
+
+    expect(html).toContain(
+      '<tbody><tr><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td></tr></tbody>',
+    );
+  });
+
+  it('skips a header row that matches only some of the characteristic names', async () => {
+    const partial = `
+      <table>
+        <tr><th>MA</th><th>ST</th><th>XX</th><th>PA</th><th>AV</th></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      </table>`;
+    loader.loadPlayerPage.mockResolvedValue(
+      `<html><body>${partial}${page(['5', '3', '3+', '4+', '8+'])}</body></html>`,
+    );
+
+    const html = await service.render('1000');
+
+    expect(html).toContain(
+      '<tbody><tr><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td></tr></tbody>',
+    );
+  });
+
+  it('reads only td cells of the row after the headers', async () => {
+    loader.loadPlayerPage.mockResolvedValue(`
+      <table>
+        <tr><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr>
+        <tr><th>Label</th><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td></tr>
+      </table>`);
+
+    const html = await service.render('1000');
+
+    expect(html).toContain(
+      '<tbody><tr><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td></tr></tbody>',
+    );
+  });
+
+  it('shows cells that merely start or end with a zero verbatim', async () => {
+    loader.loadPlayerPage.mockResolvedValue(
+      page(['05', '0x', '10', '10+', '20+']),
+    );
+
+    const html = await service.render('1000');
+
+    expect(html).toContain(
+      '<tbody><tr><td>05</td><td>0x</td><td>10</td><td>10+</td><td>20+</td></tr></tbody>',
+    );
+  });
+
+  it('renders a zero with a plus suffix as the none marker', async () => {
+    loader.loadPlayerPage.mockResolvedValue(page(['5', '3', '3+', '0+', '8+']));
+
+    const html = await service.render('1000');
+
+    expect(html).toContain(
+      '<tbody><tr><td>5</td><td>3</td><td>3+</td><td>—</td><td>8+</td></tr></tbody>',
+    );
+  });
 });
