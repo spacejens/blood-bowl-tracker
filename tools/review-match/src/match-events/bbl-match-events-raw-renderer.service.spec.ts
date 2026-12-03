@@ -216,4 +216,148 @@ describe('BblMatchEventsRawRendererService', () => {
 
     expect(html).not.toContain('<h5>');
   });
+
+  describe('column headers', () => {
+    const eventRow =
+      '<tr><td>Betong Bengt</td><td>TD Scorers</td><td>Douglas Gran</td></tr>';
+    const headerRow = (home: string, away: string): string =>
+      `<tr><td><b>${home}</b></td><td><table><tr><td>4</td></tr></table></td>` +
+      `<td><b>${away}</b></td></tr>`;
+
+    it('keeps the generic Label header between the team names', async () => {
+      const service = await makeService(
+        pageWith(headerRow('Gutter Gunners', 'Frostheart Raptors') + eventRow),
+      );
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain(
+        '<th>Gutter Gunners</th><th>Label</th><th>Frostheart Raptors</th>',
+      );
+    });
+
+    it('uses the generic Home, Label and Away headers as a fallback', async () => {
+      const service = await makeService(pageWith(eventRow));
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<th>Home</th><th>Label</th><th>Away</th>');
+    });
+
+    it('trims whitespace around the team names', async () => {
+      const service = await makeService(
+        pageWith(
+          headerRow(' Gutter Gunners ', ' Frostheart Raptors ') + eventRow,
+        ),
+      );
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<th>Gutter Gunners</th>');
+      expect(html).toContain('<th>Frostheart Raptors</th>');
+    });
+
+    it.each([
+      ['the home', headerRow('', 'Frostheart Raptors')],
+      ['the away', headerRow('Gutter Gunners', '')],
+    ])(
+      'falls back to generic headers when %s team name is missing',
+      async (_label, header) => {
+        const service = await makeService(pageWith(header + eventRow));
+
+        const html = await service.render(['1830']);
+
+        expect(html).toContain('<th>Home</th><th>Label</th><th>Away</th>');
+      },
+    );
+
+    it('ignores a first row that does not have exactly three cells', async () => {
+      const service = await makeService(
+        pageWith(
+          '<tr><td><b>Gutter Gunners</b></td><td></td><td><b>Frostheart Raptors</b></td><td></td></tr>' +
+            eventRow,
+        ),
+      );
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<th>Home</th><th>Label</th><th>Away</th>');
+    });
+  });
+
+  describe('cell text', () => {
+    const rowWith = (cell: string): string =>
+      pageWith(`<tr><td>${cell}</td><td>x</td><td>y</td></tr>`);
+
+    it('drops empty segments between and around <br> tags', async () => {
+      const service = await makeService(rowWith('<br>a<br><br>b<br>'));
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<td>a<br>b</td>');
+    });
+
+    it('splits on a <br /> with a space before the slash', async () => {
+      const service = await makeService(rowWith('a<br />b'));
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<td>a<br>b</td>');
+    });
+
+    it('trims and collapses whitespace inside a segment', async () => {
+      const service = await makeService(rowWith('  Betong \n  Bengt  '));
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<td>Betong Bengt</td>');
+    });
+
+    it('joins the text, pids and image alts of a segment with dashes', async () => {
+      const service = await makeService(
+        rowWith(
+          'Betong <a href="p?pid=1">Bengt</a><a href="p?pid=2">Gor</a>' +
+            '<img alt="dead"><img alt="cross">',
+        ),
+      );
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain(
+        '<td>Betong BengtGor — pid=1,2 — img alt: dead, cross</td>',
+      );
+    });
+
+    it('shows an image-only segment without a leading separator', async () => {
+      const service = await makeService(rowWith('<img alt="dead">'));
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<td>img alt: dead</td>');
+    });
+
+    it('ignores links without a pid and images without a usable alt', async () => {
+      const service = await makeService(
+        rowWith(
+          'Team <a href="default.asp?p=tm&t=gut">link</a><a>bare</a>' +
+            '<img src="a.gif"><img alt="">',
+        ),
+      );
+
+      const html = await service.render(['1830']);
+
+      expect(html).toContain('<td>Team linkbare</td>');
+    });
+  });
+
+  it('renders the stacked pages back to back, subheading first', async () => {
+    const row = (text: string): string =>
+      pageWith(`<tr><td>${text}</td><td>b</td><td>c</td></tr>`);
+    const service = await makeService({ '1': row('one'), '2': row('two') });
+
+    const html = await service.render(['1', '2']);
+
+    expect(html.startsWith('<h5>Source match 1</h5>')).toBe(true);
+    expect(html).toMatch(/<\/table><h5>Source match 2<\/h5><table/);
+  });
 });

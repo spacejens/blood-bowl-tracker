@@ -222,7 +222,11 @@ describe('MatchCategoryStratificationService', () => {
           stratumId: 'nonsense',
           limit: 1,
         }),
-      ).rejects.toThrow(/Unknown match-category stratum "nonsense"/);
+      ).rejects.toThrow(
+        'Unknown match-category stratum "nonsense". Known strata: ' +
+          'cup_final, season_semi_final, season_final, season_bronze, ' +
+          'season_qualifier.',
+      );
     });
   });
 });

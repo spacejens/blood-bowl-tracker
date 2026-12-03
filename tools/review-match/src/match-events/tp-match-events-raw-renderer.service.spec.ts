@@ -533,4 +533,142 @@ describe('TpMatchEventsRawRendererService', () => {
         'bad json</p>',
     );
   });
+
+  it('numbers the rows from 1 in file order', async () => {
+    const service = await makeService({
+      matchEvents: [
+        { id: 7, matchEventType: 4 },
+        { id: 8, matchEventType: 5 },
+      ],
+    });
+
+    const html = await service.render('344820');
+
+    expect(html).toContain('<tr><td>1</td><td>code:4</td><td>7</td>');
+    expect(html).toContain('<tr><td>2</td><td>code:5</td><td>8</td>');
+  });
+
+  it('shows a dash rather than "undefined" for an event with no id', async () => {
+    const service = await makeService({ matchEvents: [{ matchEventType: 4 }] });
+
+    const html = await service.render('344820');
+
+    expect(html).toContain('<td>code:4</td><td>—</td>');
+    expect(html).not.toContain('undefined');
+  });
+
+  it('keeps a row for a matchEvents entry that is not an object', async () => {
+    const service = await makeService({
+      matchEvents: [null, 'oops', { id: 3, matchEventType: 4 }],
+    });
+
+    const html = await service.render('344820');
+
+    expect(html).toContain('<tr><td>1</td><td>—</td><td>—</td><td>—</td>');
+    expect(html).toContain('<tr><td>2</td><td>—</td><td>—</td><td>—</td>');
+    expect(html).toContain('<tr><td>3</td><td>code:4</td><td>3</td>');
+  });
+
+  it('only reads the dedicated-fans modifiers from a code-26 event', async () => {
+    const service = await makeService({
+      matchEvents: [
+        {
+          id: 13,
+          matchEventType: 4,
+          extraData: { dedicatedFansModifierLocal: 1 },
+        },
+      ],
+    });
+
+    const html = await service.render('344820');
+
+    expect(html).not.toContain('Dedicated fans');
+  });
+
+  it('summarises a dedicated fans event when only the visitor modifier is present', async () => {
+    const service = await makeService({
+      matchEvents: [
+        {
+          id: 13,
+          matchEventType: 26,
+          extraData: { dedicatedFansModifierVisitor: -2 },
+        },
+      ],
+    });
+
+    const html = await service.render('344820');
+
+    expect(html).toContain('<td>Dedicated fans: local ?, visitor -2</td>');
+  });
+
+  it('signs a zero dedicated fans modifier as positive', async () => {
+    const service = await makeService({
+      matchEvents: [
+        {
+          id: 13,
+          matchEventType: 26,
+          extraData: {
+            dedicatedFansModifierLocal: 0,
+            dedicatedFansModifierVisitor: 0,
+          },
+        },
+      ],
+    });
+
+    const html = await service.render('344820');
+
+    expect(html).toContain('<td>Dedicated fans: local +0, visitor +0</td>');
+  });
+
+  it.each([10, 11, 26])(
+    'shows no summary for a code-%i event whose extraData is null',
+    async (matchEventType) => {
+      const service = await makeService({
+        matchEvents: [{ id: 5, matchEventType, extraData: null }],
+      });
+
+      const html = await service.render('344820');
+
+      expect(html).toContain('<td>—</td>');
+    },
+  );
+
+  it('skips null star-player entries instead of failing', async () => {
+    const service = await makeService({
+      matchEvents: [
+        {
+          id: 12,
+          matchEventType: 11,
+          extraData: { starPlayers: [null, { name: 'Morg' }] },
+        },
+      ],
+    });
+
+    const html = await service.render('344820');
+
+    expect(html).toContain('<td>Morg</td>');
+  });
+
+  describe('field payload truncation', () => {
+    const blobOfJsonLength = (length: number): string =>
+      'y'.repeat(length - '{\n  "blob": "'.length - '"\n}'.length);
+    const rendered = async (jsonLength: number): Promise<string> => {
+      const service = await makeService({
+        matchEvents: [{ blob: blobOfJsonLength(jsonLength) }],
+      });
+      return service.render('344820');
+    };
+
+    it('keeps a payload of exactly the budget whole', async () => {
+      expect(await rendered(1000)).not.toContain('…');
+    });
+
+    it('truncates a payload one character over the budget', async () => {
+      expect(await rendered(1001)).toContain('…');
+    });
+
+    it('does not mark a short payload as truncated', async () => {
+      expect(await rendered(50)).not.toContain('…');
+    });
+  });
 });
