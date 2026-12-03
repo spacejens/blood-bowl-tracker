@@ -45,6 +45,14 @@ describe('checkMaxLines', () => {
     expect(error?.detail).toContain(`${MAX_MARKDOWN_LINES}`);
   });
 
+  it('tells the author to split the file rather than raise the limit', () => {
+    const error = checkMaxLines(linesOfLength(MAX_MARKDOWN_LINES + 1));
+
+    expect(error?.detail).toContain(
+      'Split it into several files rather than raising the limit.',
+    );
+  });
+
   it('reports the real count for a file well past the limit', () => {
     const error = checkMaxLines(linesOfLength(665));
 

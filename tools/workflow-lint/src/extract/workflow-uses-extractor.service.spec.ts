@@ -338,6 +338,18 @@ describe('WorkflowUsesExtractorService', () => {
     );
   });
 
+  it('throws on a merge key at the top level, which would hide jobs', () => {
+    const source = yaml([
+      'x-base: &base', // 1
+      '  jobs: {}', // 2
+      '<<: *base', // 3
+    ]);
+
+    expect(() => service.extract(source)).toThrow(
+      'Unsupported YAML: merge key (<<) at line 3; list uses: values explicitly',
+    );
+  });
+
   it('throws on a merge key in a job, which would hide steps', () => {
     const source = yaml([
       'x-base: &base', // 1
