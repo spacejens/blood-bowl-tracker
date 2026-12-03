@@ -125,4 +125,22 @@ describe('TpSkillMasterNamesService', () => {
 
     expect(await service.masterFor(261)).toBeNull();
   });
+
+  it('skips a null skillMaster and a skillMaster with an empty name, still finding the others', async () => {
+    const service = await makeService({
+      'rosters_1.json': {
+        lineUps: [
+          { skillMaster: null },
+          { skillMaster: { id: 5, name: '' } },
+          { skills: [{ skillMaster: { id: 261, name: 'Guard' } }] },
+        ],
+      },
+    });
+
+    expect(await service.masterFor(5)).toBeNull();
+    expect(await service.masterFor(261)).toEqual({
+      name: 'Guard',
+      isElite: false,
+    });
+  });
 });

@@ -34,9 +34,12 @@ describe('BblSkillEntryService', () => {
   });
 
   it('collapses non-breaking spaces and runs of whitespace', () => {
-    expect(service.parseCell('Thick Skull ,  Block')).toEqual([
+    expect(service.parseCell('Thick\u00a0Skull ,  Block')).toEqual([
       { name: 'Thick Skull', attributeValue: null },
       { name: 'Block', attributeValue: null },
+    ]);
+    expect(service.parseCell('Thick  \u00a0 Skull')).toEqual([
+      { name: 'Thick Skull', attributeValue: null },
     ]);
   });
 
@@ -49,6 +52,12 @@ describe('BblSkillEntryService', () => {
     // the page actually says, because that repair is under review.
     expect(service.parseCell('Secret Weapon 6+)')).toEqual([
       { name: 'Secret Weapon 6+)', attributeValue: null },
+    ]);
+  });
+
+  it('keeps an entry verbatim when text follows the closing parenthesis', () => {
+    expect(service.parseCell('Loner (4+) extra')).toEqual([
+      { name: 'Loner (4+) extra', attributeValue: null },
     ]);
   });
 });
