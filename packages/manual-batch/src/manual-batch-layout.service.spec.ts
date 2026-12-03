@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,19 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ManualBatchLayoutService } from './manual-batch-layout.service';
 import { ManualBatchNameService } from './manual-batch-name.service';
 
-// readdir hands back names in descending order, so a listing that relied on
-// the directory's own order instead of sorting would come out backwards. It
-// also makes the tests independent of the filesystem's native order (sorted
-// on APFS, arbitrary on Linux ext4), so do not remove it as unnecessary.
+// readdir is a bare mock here; each test installs its own implementation in
+// beforeEach (see below), so no behaviour is shared between tests.
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
-  return {
-    ...actual,
-    readdir: async (path: string, options: { withFileTypes: true }) => {
-      const entries = await actual.readdir(path, options);
-      return [...entries].sort((a, b) => b.name.localeCompare(a.name));
-    },
-  };
+  return { ...actual, readdir: vi.fn() };
 });
 
 describe('ManualBatchLayoutService', () => {
@@ -29,6 +22,23 @@ describe('ManualBatchLayoutService', () => {
   let layout: ManualBatchLayoutService;
 
   beforeEach(async () => {
+    // readdir hands back names in descending order, so a listing that relied
+    // on the directory's own order instead of sorting would come out
+    // backwards. It also makes the tests independent of the filesystem's
+    // native order (sorted on APFS, arbitrary on Linux ext4), so do not
+    // remove it as unnecessary.
+    const actualFs =
+      await vi.importActual<typeof import('node:fs/promises')>(
+        'node:fs/promises',
+      );
+    vi.mocked(readdir).mockReset();
+    vi.mocked(readdir).mockImplementation((async (
+      path: string,
+      options: { withFileTypes: true },
+    ) => {
+      const entries = await actualFs.readdir(path, options);
+      return [...entries].sort((a, b) => b.name.localeCompare(a.name));
+    }) as unknown as typeof readdir);
     // ManualBatchNameService is pure and dependency-free, so it is real.
     const moduleRef = await Test.createTestingModule({
       providers: [ManualBatchLayoutService, ManualBatchNameService],
