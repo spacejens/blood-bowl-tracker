@@ -112,6 +112,14 @@ describe('PlayerPageParser skills cell', () => {
     ]);
   });
 
+  it('skips a pending slot recognised by its "?" text alone, without the red colour', () => {
+    const player = parsePlayerWithSkillsCell(
+      "Dodge, <span style='color:#006020'> <span>?</span></span>",
+    );
+
+    expect(player?.skills).toEqual([{ name: 'Dodge', source: 'starting' }]);
+  });
+
   it('keeps a nested span inside a gained skill when it is not the pending marker', () => {
     const player = parsePlayerWithSkillsCell(
       "<span style='color:#006020'>Mighty <span>Blow</span></span>",
@@ -128,6 +136,29 @@ describe('PlayerPageParser skills cell', () => {
 
   it('reads a page whose characteristics row has no skills cell as no skills', () => {
     expect(parsePlayerWithoutSkillsCell()?.skills).toEqual([]);
+  });
+
+  it('reads skills only from the table whose headers are exactly MA/ST/AG/PA/AV', () => {
+    const page = playerPage(
+      '<h1>Griff Oberwald</h1>' +
+        PLAYER_LINKS +
+        '<table class="tblist">' +
+        '<tr class="trlisthead">' +
+        '<th>ST</th><th>MA</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th>' +
+        '</tr>' +
+        '<tr><td>3</td><td>5</td><td>3+</td><td>4+</td><td>8+</td><td>Decoy</td></tr>' +
+        '</table>' +
+        '<table class="tblist">' +
+        '<tr class="trlisthead">' +
+        '<th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th><th>Skills</th>' +
+        '</tr>' +
+        '<tr><td>5</td><td>3</td><td>3+</td><td>4+</td><td>8+</td><td>Sure Hands</td></tr>' +
+        '</table>',
+    );
+
+    expect(parser.extractPlayer(page)?.skills).toEqual([
+      { name: 'Sure Hands', source: 'starting' },
+    ]);
   });
 
   it('gives a player with no markers no characteristic increases', () => {
