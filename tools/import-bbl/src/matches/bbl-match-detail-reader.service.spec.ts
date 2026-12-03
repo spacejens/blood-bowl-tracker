@@ -4,7 +4,10 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import { mockBblSourceReader } from '../shared/bbl-source-reader-mock.test-helpers';
+import {
+  mockBblSourceReader,
+  mockBblSourceReaderByType,
+} from '../shared/bbl-source-reader-mock.test-helpers';
 import type { BblPage } from '../source/bbl-page.types';
 import { BblSourceReader } from '../source/bbl-source-reader';
 import { PageParseErrorService } from '../source/page-parse-error.service';
@@ -103,6 +106,20 @@ describe('BblMatchDetailReaderService', () => {
     expect(errors).toHaveLength(0);
   });
 
+  it('reads only the m pages', async () => {
+    const { service } = await makeService({
+      reader: mockBblSourceReaderByType({
+        m: [page({ m: '100' })],
+        ma: [page({ m: '101' })],
+      }),
+      parser: makeParser({ '100': teamsOne, '101': teamsOne }),
+    });
+
+    const result = await service.getMatchTeamsByBblId([]);
+
+    expect([...result.keys()]).toEqual(['100']);
+  });
+
   it('memoizes: a second call does not re-read the source', async () => {
     const reader = mockBblSourceReader([page({ m: '100' })]);
     const pagesSpy = vi.spyOn(reader, 'pages');
@@ -129,11 +146,9 @@ describe('BblMatchDetailReaderService', () => {
 
     expect(result.size).toBe(1);
     expect(result.get('100')).toEqual(teamsOne);
-    expect(
-      errors.some((e) =>
-        e.message.includes('Failed to parse match detail page'),
-      ),
-    ).toBe(true);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].item).toEqual({ page: { m: '101' } });
+    expect(errors[0].message).toContain('Failed to parse match detail page');
   });
 
   it('records an error and continues when a page throws', async () => {

@@ -40,6 +40,27 @@ describe('MatchResultConfigService', () => {
     expect(service.getResultOverrides().size).toBe(0);
   });
 
+  it('treats an era without resultOverrides or a matches section as having none', async () => {
+    await build([
+      { ...era([]), matches: {} },
+      { ...era([]), matches: undefined },
+    ]);
+    expect(service.getResultOverrides().size).toBe(0);
+  });
+
+  it('names the entry location in a validation error', async () => {
+    await build([
+      era([]),
+      era([
+        { matchId: '1', winnerTeamCode: 'sew' },
+        { matchId: '2', winnerTeamCode: '' },
+      ]),
+    ]);
+    expect(() => service.getResultOverrides()).toThrow(
+      /BBL_ERAS\[1\]\.matches\.resultOverrides\[1\]/,
+    );
+  });
+
   it('maps a match id to a winning team code', async () => {
     await build([era([{ matchId: '1061', winnerTeamCode: 'sew' }])]);
     expect(service.getResultOverrides().get('1061')).toBe('sew');

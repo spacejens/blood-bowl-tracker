@@ -1,3 +1,4 @@
+import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -68,6 +69,9 @@ describe('matchCategoryOverrideSchema', () => {
     });
     expect(result.error?.issues[0].path).toEqual(['category']);
     expect(result.error?.issues[0].message).toMatch(/^must be one of: /);
+    expect(result.error?.issues[0].message).toContain(
+      MATCH_CATEGORIES.join(', '),
+    );
   });
 });
 
@@ -83,6 +87,25 @@ describe('matchResultOverrideSchema', () => {
     expect(result.error?.issues[0].path).toEqual([]);
     expect(result.error?.issues[0].message).toBe(
       'must be an object of the form { matchId, winnerTeamCode }.',
+    );
+  });
+
+  it('rejects a whitespace-only winnerTeamCode', () => {
+    const result = matchResultOverrideSchema.safeParse({
+      matchId: '9',
+      winnerTeamCode: '   ',
+    });
+    expect(result.error?.issues[0].path).toEqual(['winnerTeamCode']);
+  });
+
+  it('rejects a non-string winnerTeamCode with the team-code message', () => {
+    const result = matchResultOverrideSchema.safeParse({
+      matchId: '9',
+      winnerTeamCode: 5,
+    });
+    expect(result.error?.issues[0].path).toEqual(['winnerTeamCode']);
+    expect(result.error?.issues[0].message).toBe(
+      'must be a non-empty string: a BBL team code, or "draw".',
     );
   });
 

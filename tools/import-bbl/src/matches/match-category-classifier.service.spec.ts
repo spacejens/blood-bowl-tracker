@@ -98,4 +98,41 @@ describe('MatchCategoryClassifierService', () => {
   it('names the match id in the thrown message for a season keyword on a cup', () => {
     expect(() => classify('Semifinal', 'cup')).toThrow(/1830/);
   });
+
+  it('explains how to fix a season keyword on a cup', () => {
+    expect(() => classify('Semifinal 2', 'cup')).toThrow(
+      new Error(
+        'BBL match 1830: match name "Semifinal 2" resolved via keyword ' +
+          '"semifinal" to category "season_semi_final", which is not valid ' +
+          "for a cup competition. Set the match's category explicitly " +
+          'via leagues[].eras[].matches.categoryOverrides in ' +
+          'import-bbl-config.json5.',
+      ),
+    );
+  });
+
+  it('explains how to fix an unrecognized stage-like name', () => {
+    expect(() => classify('Kvartsfinal', 'season')).toThrow(
+      new Error(
+        'BBL match 1830: match name "Kvartsfinal" looks like a knock-out ' +
+          'stage but is not a recognized keyword. Add it to the classifier ' +
+          "keyword list, or set the match's category explicitly via " +
+          'leagues[].eras[].matches.categoryOverrides in ' +
+          'import-bbl-config.json5.',
+      ),
+    );
+  });
+
+  it('collapses runs of whitespace inside a name before matching', () => {
+    expect(classify('Semi   Final', 'season')).toBe('season_semi_final');
+    expect(classify('Bronze \t Match', 'season')).toBe('season_bronze');
+  });
+
+  it('strips a multi-digit trailing sequence number', () => {
+    expect(classify('Kval 12', 'season')).toBe('season_qualifier');
+  });
+
+  it('strips only a trailing sequence number, not one in the middle', () => {
+    expect(() => classify('Semi 1 Final', 'season')).toThrow(/BBL match 1830/);
+  });
 });

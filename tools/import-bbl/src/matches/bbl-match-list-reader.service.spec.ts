@@ -3,7 +3,10 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import { mockBblSourceReader } from '../shared/bbl-source-reader-mock.test-helpers';
+import {
+  mockBblSourceReader,
+  mockBblSourceReaderByType,
+} from '../shared/bbl-source-reader-mock.test-helpers';
 import type { BblPage } from '../source/bbl-page.types';
 import { BblSourceReader } from '../source/bbl-source-reader';
 import { PageParseErrorService } from '../source/page-parse-error.service';
@@ -87,6 +90,46 @@ describe('BblMatchListReaderService', () => {
     expect(result.get('1')).toEqual([matchOne]);
     expect(parser.extractMatches).toHaveBeenCalledTimes(1);
     expect(errors).toHaveLength(0);
+  });
+
+  it('reads only the ma pages', async () => {
+    const { service } = await makeService({
+      reader: mockBblSourceReaderByType({
+        ma: [page('ma', { so: 's', s: '1' })],
+        sr: [page('sr', { so: 's', s: '2' })],
+      }),
+      parser: makeMatchParser({ '1': [matchOne], '2': [matchOne] }),
+    });
+
+    const result = await service.getMatchesByCompetitionId([]);
+
+    expect([...result.keys()]).toEqual(['1']);
+  });
+
+  it('skips a season-sorted page with no s param', async () => {
+    const parser = makeMatchParser({});
+    const { service } = await makeService({
+      reader: mockBblSourceReader([page('ma', { so: 's' })]),
+      parser,
+    });
+
+    const result = await service.getMatchesByCompetitionId([]);
+
+    expect(result.size).toBe(0);
+    expect(parser.extractMatches).not.toHaveBeenCalled();
+  });
+
+  it('skips a page that is not sorted by season even when it has an s param', async () => {
+    const parser = makeMatchParser({ '1': [matchOne] });
+    const { service } = await makeService({
+      reader: mockBblSourceReader([page('ma', { so: 't', s: '1' })]),
+      parser,
+    });
+
+    const result = await service.getMatchesByCompetitionId([]);
+
+    expect(result.size).toBe(0);
+    expect(parser.extractMatches).not.toHaveBeenCalled();
   });
 
   it('memoizes: a second call does not re-read the source', async () => {
