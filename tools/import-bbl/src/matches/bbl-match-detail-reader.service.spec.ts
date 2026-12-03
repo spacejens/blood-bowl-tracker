@@ -112,7 +112,10 @@ describe('BblMatchDetailReaderService', () => {
         m: [page({ m: '100' })],
         ma: [page({ m: '101' })],
       }),
-      parser: makeParser({ '100': teamsOne, '101': teamsOne }),
+      parser: makeParser({
+        '100': teamsOne,
+        '101': { ...teamsOne, bblId: '101' },
+      }),
     });
 
     const result = await service.getMatchTeamsByBblId([]);
