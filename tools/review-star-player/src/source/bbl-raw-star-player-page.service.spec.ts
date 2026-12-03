@@ -174,6 +174,28 @@ describe('BblRawStarPlayerPageService', () => {
     expect(star?.typId).toBe('126');
   });
 
+  it('prefers the exact-name page over an earlier page sharing the normalized name', async () => {
+    const reader = mock<BblMirrorReaderService>();
+    reader.listPositionPageFilenames.mockResolvedValue([
+      'default.asp?p=pt&typID=126',
+      'default.asp?p=pt&typID=127',
+    ]);
+    reader.readPage.mockImplementation((filename: string) =>
+      Promise.resolve(
+        starPage(
+          filename.endsWith('typID=126')
+            ? 'Dolfar Longstride (& Grak)'
+            : 'Dolfar Longstride',
+        ),
+      ),
+    );
+    const service = await makeService(reader);
+
+    const star = await service.starForName('Dolfar Longstride');
+
+    expect(star?.typId).toBe('127');
+  });
+
   it('returns null for a name no star page carries', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.listPositionPageFilenames.mockResolvedValue([]);
