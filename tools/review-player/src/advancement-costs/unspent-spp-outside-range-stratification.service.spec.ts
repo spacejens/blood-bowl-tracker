@@ -285,8 +285,9 @@ describe('UnspentSppOutsideRangeStratificationService', () => {
     });
 
     const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
-    const { sql } = new PgDialect().sqlToQuery(where);
+    const { sql, params } = new PgDialect().sqlToQuery(where);
     expect(sql).toContain('"is_star_player" = $1');
+    expect(params[0]).toBe(false);
     expect(sql).toContain('"spp_total" is not null');
   });
 
