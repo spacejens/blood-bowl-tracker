@@ -193,8 +193,7 @@ describe('PlayerPageParser', () => {
 
   it('returns null when there is no h1 element at all', () => {
     const page = playerPage(
-      '<a href="default.asp?p=pt&typID=33">Goblin Linemen</a>' +
-        '<a href="default.asp?p=tm&t=knu">Knights</a>',
+      PLAYER_LINKS + characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
     expect(parser.extractPlayer(page)).toBeNull();
   });
@@ -206,8 +205,8 @@ describe('PlayerPageParser', () => {
       load: () =>
         load(
           '<h1>Griff Oberwald</h1>' +
-            '<a href="default.asp?p=pt&typID=33">x</a>' +
-            '<a href="default.asp?p=tm&t=knu">y</a>',
+            PLAYER_LINKS +
+            characteristicsTable('5', '3', '3+', '4+', '8+'),
         ),
     };
     expect(parser.extractPlayer(page)).toBeNull();
@@ -295,6 +294,31 @@ describe('PlayerPageParser', () => {
       reportedUnspentSpp: null,
     });
   });
+
+  it('reads a multi-digit unspent figure', () => {
+    const page = playerPage(
+      '<h1>Griff Oberwald</h1>' +
+        PLAYER_LINKS +
+        '<table><tr><td class="small">Unspent SPP:</td>' +
+        '<td class="esmall" align="center">12</td></tr></table>' +
+        characteristicsTable('5', '3', '3+', '4+', '8+'),
+    );
+    expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBe(12);
+  });
+
+  it.each(['5x', 'x5'])(
+    'returns a null unspent figure when the cell is %s, a number with other text',
+    (cell) => {
+      const page = playerPage(
+        '<h1>Griff Oberwald</h1>' +
+          PLAYER_LINKS +
+          '<table><tr><td class="small">Unspent SPP:</td>' +
+          `<td class="esmall" align="center">${cell}</td></tr></table>` +
+          characteristicsTable('5', '3', '3+', '4+', '8+'),
+      );
+      expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBeNull();
+    },
+  );
 
   it('returns a null unspent figure when the page has no Unspent SPP row', () => {
     const page = playerPage(
@@ -394,6 +418,18 @@ describe('PlayerPageParser', () => {
     );
     expect(parser.extractPlayer(page)).toBeNull();
   });
+
+  it.each(['6x', 'x6'])(
+    'returns null when a characteristic cell is %s, a number with other text',
+    (cell) => {
+      const page = playerPage(
+        '<h1>Griff Oberwald</h1>' +
+          PLAYER_LINKS +
+          characteristicsTable(cell, '3', '3+', '4+', '8+'),
+      );
+      expect(parser.extractPlayer(page)).toBeNull();
+    },
+  );
 
   it('returns null when the Passing cell is neither a dash nor a number', () => {
     const page = playerPage(
