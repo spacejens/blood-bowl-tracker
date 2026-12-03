@@ -293,26 +293,35 @@ describe('ReviewLockStateService', () => {
           : realStatSync(...args)) as StatSync);
     }
 
-    async function runWithMutexAge(ageMs: number): Promise<void> {
+    /** Starts a mutation against the aged mutex and returns it still pending, boxed so the async return does not await it. */
+    async function runWithMutexAge(
+      ageMs: number,
+    ): Promise<{ pending: Promise<unknown> }> {
       vi.useFakeTimers();
       vi.setSystemTime(NOW_MS);
       mkdirSync(join(mainRoot, '.claude/review-lock'), { recursive: true });
       writeFileSync(mutexPath, '', 'utf8');
       stubMutexAge(ageMs);
-      void service.mutate(() => ({ state: HOLDER_STATE, result: null }));
+      const pending = service.mutate(() => ({
+        state: HOLDER_STATE,
+        result: null,
+      }));
       await vi.advanceTimersByTimeAsync(0);
+      return { pending };
     }
 
     it('keeps waiting on a mutex that is exactly at the staleness age', async () => {
-      await runWithMutexAge(10_000);
+      const { pending } = await runWithMutexAge(10_000);
 
       expect(existsSync(statePath)).toBe(false);
       await vi.advanceTimersByTimeAsync(100);
+      await pending;
       expect(readState()).toEqual(HOLDER_STATE);
     });
 
     it('force-clears a mutex one millisecond past the staleness age at once', async () => {
-      await runWithMutexAge(10_001);
+      const { pending } = await runWithMutexAge(10_001);
+      await pending;
 
       expect(readState()).toEqual(HOLDER_STATE);
     });

@@ -1,5 +1,5 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MockProxy } from 'vitest-mock-extended';
 
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
@@ -7,13 +7,13 @@ import {
   COMMENT_UPDATE_FAILED_COMMENT,
   commentUpdateFailedWithBody,
   createHarness,
+  mockGh,
   OPTIONS,
   rateLimitedWithBody,
-  rollingResult,
+  runWait as runWaitWith,
   starGatedWithBody,
+  useFakeTimersForWait,
 } from './wait-for-pr-review.test-helpers';
-
-type RunResult = Awaited<ReturnType<ProcessRunnerService['run']>>;
 
 /**
  * The service re-checks the coarse jq phrase match on prose only: case is
@@ -23,33 +23,23 @@ describe('WaitForPrReviewService prose phrase re-check', () => {
   let service: WaitForPrReviewService;
   let processRunner: MockProxy<ProcessRunnerService>;
 
+  useFakeTimersForWait();
+
   beforeEach(async () => {
-    vi.useFakeTimers();
     ({ service, processRunner } = await createHarness());
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   /** Every `gh pr view` poll answers `prView`; the rolling comment and trigger post match nothing. */
-  function mockPolls(prView: RunResult) {
-    processRunner.run.mockImplementation((_command, args) => {
-      if (args[1] === 'comment') {
-        return Promise.resolve({ exitCode: 0, stdout: '', stderr: '' });
-      }
-      return Promise.resolve(args[0] === 'api' ? rollingResult({}) : prView);
-    });
+  function mockPolls(prView: Parameters<typeof mockGh>[1]) {
+    mockGh(processRunner, prView);
   }
 
-  async function runWait() {
-    const pending = service.run({
+  function runWait() {
+    return runWaitWith(service, {
       ...OPTIONS,
       timeoutMs: 60_000,
       intervalMs: 30_000,
     });
-    await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
-    return pending;
   }
 
   function triggerCalls() {

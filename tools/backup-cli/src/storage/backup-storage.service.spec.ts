@@ -90,6 +90,8 @@ describe('BackupStorageService', () => {
     });
 
     it('does not wait for a body the request already consumed and closed', async () => {
+      // A regression shows up as a timeout: upload() would never settle while
+      // waiting for a close that already happened, so the test timeout is the guard.
       const filePath = join(dir, 'backup.dump');
       writeFileSync(filePath, 'dump-bytes');
       const consumeBody = (command: unknown): Promise<never> => {

@@ -104,7 +104,7 @@ describe('FetchRecentDiscordMessagesService', () => {
     expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
   });
 
-  it('accepts a count of 1, the bottom of Discord’s allowed range', async () => {
+  it("accepts a count of 1, the bottom of Discord's allowed range", async () => {
     discordRest.getRecentMessages.mockResolvedValue([]);
 
     await service.run('123456789', 1);

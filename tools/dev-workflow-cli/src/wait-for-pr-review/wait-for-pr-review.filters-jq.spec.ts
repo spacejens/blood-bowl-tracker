@@ -9,6 +9,7 @@ import {
 } from './wait-for-pr-review-filters.service';
 
 const JQ_AVAILABLE = spawnSync('jq', ['--version']).status === 0;
+const SKIP_WITHOUT_JQ = !JQ_AVAILABLE && !process.env.CI;
 
 /** 2026-01-01T00:00:10Z, the watermark every case here is measured against. */
 const SINCE = 1_767_225_610;
@@ -20,10 +21,12 @@ const HUMAN = { login: 'someone-else' };
 /**
  * Runs the generated jq programs through the real `jq` binary, so the
  * clauses (author test, watermark bound, exclusion joins, phrase sets) are
- * judged by what they select rather than by their text. Skipped where `jq`
- * is not installed.
+ * judged by what they select rather than by their text. `jq` is a
+ * prerequisite because the filter programs are jq code that only jq can
+ * judge. The suite is skipped locally where `jq` is not installed, but when
+ * `CI` is set it always runs, so CI must provide `jq` or these tests fail.
  */
-describe.skipIf(!JQ_AVAILABLE)(
+describe.skipIf(SKIP_WITHOUT_JQ)(
   'WaitForPrReviewFiltersService programs against real jq',
   () => {
     let service: WaitForPrReviewFiltersService;

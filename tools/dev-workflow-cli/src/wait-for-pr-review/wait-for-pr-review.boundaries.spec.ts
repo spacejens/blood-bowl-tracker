@@ -1,5 +1,5 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockProxy } from 'vitest-mock-extended';
 
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
@@ -15,15 +15,16 @@ import {
   FOUND,
   foundReview,
   jqProgramOf,
+  mockGh as mockGhWith,
   OPTIONS,
   RATE_LIMIT_COMMENT,
   RATE_LIMIT_EDIT_CANDIDATE,
   RATE_LIMITED,
   rateLimitEditResult,
   rollingResult,
+  runWait as runWaitWith,
+  useFakeTimersForWait,
 } from './wait-for-pr-review.test-helpers';
-
-type RunResult = Awaited<ReturnType<ProcessRunnerService['run']>>;
 
 /**
  * Pins the edges of the wait loop: the instant a deadline or trigger time
@@ -38,34 +39,22 @@ describe('WaitForPrReviewService boundaries', () => {
   let reviewComments: MockProxy<PullRequestReviewCommentsService>;
   let retriggerMerge: MockProxy<ReviewRetriggerMergeService>;
 
+  useFakeTimersForWait(START);
+
   beforeEach(async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(START);
     ({ service, processRunner, reviewComments, retriggerMerge } =
       await createHarness());
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  /** Routes `gh pr view`, `gh api` and `gh pr comment` calls to canned results. */
-  function mockGh(prView: RunResult, comments: RunResult = rollingResult({})) {
-    processRunner.run.mockImplementation((_command, args) => {
-      if (args[1] === 'comment') {
-        return Promise.resolve({ exitCode: 0, stdout: '', stderr: '' });
-      }
-      return Promise.resolve(args[0] === 'api' ? comments : prView);
-    });
+  function mockGh(
+    prView: Parameters<typeof mockGhWith>[1],
+    comments?: Parameters<typeof mockGhWith>[2],
+  ) {
+    mockGhWith(processRunner, prView, comments);
   }
 
-  /** Runs one wait to completion by advancing fake timers past its timeout. */
-  async function runWait(
-    options: Parameters<WaitForPrReviewService['run']>[0],
-  ) {
-    const pending = service.run(options);
-    await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
-    return pending;
+  function runWait(options: Parameters<typeof runWaitWith>[1]) {
+    return runWaitWith(service, options);
   }
 
   it('reports the timeout without another sleep when a poll ends exactly at the deadline', async () => {
