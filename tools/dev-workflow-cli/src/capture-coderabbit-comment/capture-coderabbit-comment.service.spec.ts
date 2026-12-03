@@ -147,6 +147,23 @@ describe('CaptureCoderabbitCommentService', () => {
     expect(result.observations.map((o) => o.commentId)).toEqual([101, 202]);
   });
 
+  it('skips whitespace-only lines in the gh output instead of failing the poll', async () => {
+    processRunner.run.mockResolvedValue({
+      exitCode: 0,
+      stdout: `${JSON.stringify(DONE)}\n   \n${JSON.stringify({ ...DONE, id: 202 })}\n`,
+      stderr: '',
+    });
+
+    const result = await runCapture({
+      prNumber: '1350',
+      timeoutMs: 1000,
+      intervalMs: 1000,
+    });
+
+    expect(result.failedPolls).toBe(0);
+    expect(result.observations.map((o) => o.commentId)).toEqual([101, 202]);
+  });
+
   it('times out without ever seeing the in-progress state', async () => {
     processRunner.run.mockResolvedValue(ghLines([DONE]));
 
