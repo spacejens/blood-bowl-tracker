@@ -46,6 +46,21 @@ describe('LocalDatabaseWipeService', () => {
     });
   });
 
+  it('pins the exact wipe statement', () => {
+    expect(WIPE_SQL).toBe(
+      [
+        'DO $$',
+        'DECLARE target text;',
+        'BEGIN',
+        "  FOR target IN SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema' LOOP",
+        "    EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', target);",
+        '  END LOOP;',
+        '  CREATE SCHEMA public;',
+        'END $$;',
+      ].join('\n'),
+    );
+  });
+
   it('drops every schema but the system ones, then recreates an empty public', () => {
     expect(WIPE_SQL).toMatch(/^DO \$\$/);
     expect(WIPE_SQL).toContain("nspname NOT LIKE 'pg\\_%'");
