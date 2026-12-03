@@ -40,4 +40,8 @@ describe('RaceNameComparisonService', () => {
   it('disagrees on a genuinely different name', () => {
     expect(service.agree('Elven Union Team', 'Wood Elf')).toBe(false);
   });
+
+  it('does not strip a "Team" word that is followed by more of the name', () => {
+    expect(service.normalize('Dark Team Crew')).toBe('dark team crew');
+  });
 });
