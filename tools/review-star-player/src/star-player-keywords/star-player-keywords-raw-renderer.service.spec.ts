@@ -69,8 +69,12 @@ describe('StarPlayerKeywordsRawRendererService', () => {
     const html = await service.render(star);
 
     expect(html).toContain('<h5>Keywords — TP</h5>');
-    expect(html).toContain('Goblin (111)');
-    expect(html).toContain('Undead (110)');
+    expect(html).toContain(
+      '<thead><tr><th>Rules set</th><th>TP keyword codes</th><th>positionTypes</th><th>isBigGuy</th></tr></thead>',
+    );
+    expect(html).toContain(
+      '<tr><td>BB2025</td><td>Goblin (111), Undead (110)</td><td>none</td><td>no</td></tr>',
+    );
   });
 
   it('highlights a code no curated keyword carries', async () => {
@@ -98,9 +102,9 @@ describe('StarPlayerKeywordsRawRendererService', () => {
 
     const html = await service.render(star);
 
-    expect(html).toContain('class="mismatch"');
-    expect(html).toContain('not curated');
-    expect(html).toContain('777');
+    expect(html).toContain(
+      '<tr class="mismatch"><td>BB2025</td><td class="mismatch-cell">777 — not curated</td><td>none</td><td>no</td></tr>',
+    );
   });
 
   it('shows "none" for a star TP gives no codes', async () => {
@@ -138,8 +142,9 @@ describe('StarPlayerKeywordsRawRendererService', () => {
 
     expect(html).toContain('<h5>Keywords — TP</h5>');
 
-    expect(html).toContain('class="mismatch"');
-    expect(html).toContain('no TP entry found for spelling(s) Grombrindal');
+    expect(html).toContain(
+      '<tr class="mismatch"><td>no TP entry found for spelling(s) Grombrindal</td><td>none</td><td>none</td><td>no</td></tr>',
+    );
   });
 
   it('shows the raw positionTypes value and isBigGuy flag beside the decoded names', async () => {
