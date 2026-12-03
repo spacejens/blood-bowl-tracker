@@ -5,6 +5,7 @@ import {
   GITIGNORED_AUTO_CREATE_SYMLINK_DIRS,
   GITIGNORED_DATA_DIRS,
   GITIGNORED_DRIFT_FILES,
+  GITIGNORED_PRODUCTION_IMPORT_CONFIG_FILES,
   GITIGNORED_SYNC_FILES,
 } from './gitignored-files';
 
@@ -35,6 +36,22 @@ describe('gitignored-files constants', () => {
     expect(GITIGNORED_DRIFT_FILES).toContainEqual(
       'tools/backup-cli/backup-cli-config.json5',
     );
+  });
+
+  it('exports GITIGNORED_PRODUCTION_IMPORT_CONFIG_FILES', () => {
+    expect(GITIGNORED_PRODUCTION_IMPORT_CONFIG_FILES).toEqual([
+      'tools/import-bbl/import-bbl-config.production.json5',
+      'tools/import-tp/import-tp-config.production.json5',
+      'tools/import-manual/import-manual-config.production.json5',
+    ]);
+  });
+
+  it('builds GITIGNORED_DRIFT_FILES from the sync files, the production env file and the production import configs', () => {
+    expect(GITIGNORED_DRIFT_FILES).toEqual([
+      ...GITIGNORED_SYNC_FILES,
+      ENV_PRODUCTION_PATH,
+      ...GITIGNORED_PRODUCTION_IMPORT_CONFIG_FILES,
+    ]);
   });
 
   it('exports GITIGNORED_DATA_DIRS as a readonly array', () => {

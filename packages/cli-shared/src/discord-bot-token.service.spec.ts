@@ -36,7 +36,11 @@ describe('DiscordBotTokenService', () => {
   it('throws when DISCORD_BOT_TOKEN is set but empty', async () => {
     productionEnvFile.readValue.mockResolvedValue('');
 
-    await expect(service.read()).rejects.toThrow(/empty/i);
+    await expect(service.read()).rejects.toThrow(
+      new Error(
+        'DISCORD_BOT_TOKEN is empty in apps/discord-bot/.env.production — aborting without calling Discord.',
+      ),
+    );
   });
 
   it('propagates the error from reading the production env file', async () => {

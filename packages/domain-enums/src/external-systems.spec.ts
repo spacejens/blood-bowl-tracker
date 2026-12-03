@@ -4,6 +4,8 @@ import type { ExternalSystemCategory } from './external-systems';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   EXTERNAL_SYSTEM_CATEGORIES,
+  NAF_EXTERNAL_SYSTEM,
+  NAF_EXTERNAL_SYSTEM_NAME,
   NAME_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
@@ -16,6 +18,10 @@ describe('source external-system names', () => {
 
   it('names TP after the site the TP data comes from', () => {
     expect(TP_EXTERNAL_SYSTEM_NAME).toBe('tourplay.net');
+  });
+
+  it('names NAF after the organisation whose numbers it holds', () => {
+    expect(NAF_EXTERNAL_SYSTEM_NAME).toBe('NAF');
   });
 });
 
@@ -53,6 +59,13 @@ describe('well-known external-system rows', () => {
     expect(TP_EXTERNAL_SYSTEM).toEqual({
       name: TP_EXTERNAL_SYSTEM_NAME,
       category: 'imported_data_source',
+    });
+  });
+
+  it('registers NAF as referenced but not imported, under its name', () => {
+    expect(NAF_EXTERNAL_SYSTEM).toEqual({
+      name: 'NAF',
+      category: 'referenced_not_imported',
     });
   });
 });

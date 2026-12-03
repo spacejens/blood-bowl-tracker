@@ -25,8 +25,15 @@ describe('ChildProcessService', () => {
 
   it('throws when the command cannot be spawned at all', () => {
     expect(() =>
-      service.spawnDetached('this-command-does-not-exist-anywhere', []),
-    ).toThrow();
+      service.spawnDetached('this-command-does-not-exist-anywhere', [
+        'first',
+        'second',
+      ]),
+    ).toThrow(
+      new Error(
+        'this-command-does-not-exist-anywhere first second failed to start (no pid)',
+      ),
+    );
   });
 
   it('kill returns false when the pid no longer exists', async () => {
