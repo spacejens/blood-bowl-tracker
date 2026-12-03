@@ -202,6 +202,77 @@ describe('StarPlayerSamplerService', () => {
     ]);
   });
 
+  it('records no gap when every override star player is found', async () => {
+    const stratifier = mock<StarPlayerStratifier>();
+    stratifier.listStrata.mockReturnValue([]);
+    const lookup = mock<StarPlayerLookupService>();
+    lookup.findByExternalIds.mockResolvedValue([
+      reviewStarPlayer({ positionId: 1, positionName: 'Alpha' }),
+      reviewStarPlayer({ positionId: 2, positionName: 'Beta' }),
+    ]);
+    const config = mock<StarPlayerReviewConfigService>();
+    config.getStarsPerStratum.mockReturnValue(3);
+    config.getOverrides.mockImplementation((source) =>
+      source === 'bbl' ? ['1', '2'] : [],
+    );
+    const service = await makeService({ stratifier, lookup, config });
+
+    const { gaps } = await service.sample();
+
+    expect(gaps).toEqual([]);
+  });
+
+  it('lists every requested override id in the gap reason, comma separated', async () => {
+    const stratifier = mock<StarPlayerStratifier>();
+    stratifier.listStrata.mockReturnValue([]);
+    const lookup = mock<StarPlayerLookupService>();
+    lookup.findByExternalIds.mockResolvedValue([
+      reviewStarPlayer({ positionId: 1, positionName: 'Alpha' }),
+    ]);
+    const config = mock<StarPlayerReviewConfigService>();
+    config.getStarsPerStratum.mockReturnValue(3);
+    config.getOverrides.mockImplementation((source) =>
+      source === 'bbl' ? ['1', '2'] : [],
+    );
+    const service = await makeService({ stratifier, lookup, config });
+
+    const { gaps } = await service.sample();
+
+    expect(gaps).toEqual([
+      {
+        source: 'bbl',
+        reason:
+          'Only 1 of 2 override star player(s) were found in the database: 1, 2',
+      },
+    ]);
+  });
+
+  it('sorts stars of different names alphabetically whatever order they arrive in', async () => {
+    const stratifier = mock<StarPlayerStratifier>();
+    stratifier.listStrata.mockReturnValue([
+      { id: 'random', label: 'Random sample', sources: ['bbl'] },
+    ]);
+    stratifier.sampleStratum.mockResolvedValue([
+      reviewStarPlayer({ positionId: 1, positionName: 'Bravo' }),
+      reviewStarPlayer({ positionId: 2, positionName: 'Delta' }),
+      reviewStarPlayer({ positionId: 3, positionName: 'Alpha' }),
+      reviewStarPlayer({ positionId: 4, positionName: 'Charlie' }),
+    ]);
+    const config = mock<StarPlayerReviewConfigService>();
+    config.getStarsPerStratum.mockReturnValue(4);
+    config.getOverrides.mockReturnValue([]);
+    const service = await makeService({ stratifier, config });
+
+    const { items: stars } = await service.sample();
+
+    expect(stars.map((star) => star.positionName)).toEqual([
+      'Alpha',
+      'Bravo',
+      'Charlie',
+      'Delta',
+    ]);
+  });
+
   it('sorts the result by star name, then position id', async () => {
     const stratifier = mock<StarPlayerStratifier>();
     stratifier.listStrata.mockReturnValue([
