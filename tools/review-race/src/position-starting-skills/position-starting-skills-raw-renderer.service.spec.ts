@@ -14,6 +14,10 @@ import { RacePositionsQueryService } from '../shared/race-positions-query.servic
 import type { SampledRace } from '../shared/review.types';
 import { BblRawPositionPageService } from '../source/bbl-raw-position-page.service';
 import { ManualRawDataService } from '../source/manual-raw-data.service';
+import type {
+  TpRawOfficialPosition,
+  TpRawOfficialRace,
+} from '../source/tp-raw-official-teams-index.service';
 import { TpRawOfficialTeamsIndexService } from '../source/tp-raw-official-teams-index.service';
 import { TpSkillMasterNamesService } from '../source/tp-skill-master-names.service';
 import { PositionStartingSkillsRawRendererService } from './position-starting-skills-raw-renderer.service';
@@ -23,6 +27,38 @@ const race: SampledRace = {
   raceName: 'Dwarf',
   selectedFor: ['Random sample'],
 };
+
+function tpPosition(
+  overrides: Partial<TpRawOfficialPosition>,
+): TpRawOfficialPosition {
+  return {
+    name: 'Blitzer',
+    isStar: false,
+    isOfficial: true,
+    rulesSet: 'BB2020',
+    tpPositionId: 1,
+    characteristics: {
+      move: 6,
+      strength: 3,
+      agility: 3,
+      passing: 4,
+      armour: 9,
+    },
+    skills: [],
+    keywordCodes: [],
+    positionTypes: null,
+    isBigGuy: false,
+    specialRuleName: null,
+    ...overrides,
+  };
+}
+
+function tpRace(
+  teamRaceCode: string,
+  positions: TpRawOfficialPosition[],
+): TpRawOfficialRace {
+  return { teamRaceCode, raceName: 'Dwarf', rulesSets: ['BB2020'], positions };
+}
 
 describe('PositionStartingSkillsRawRendererService', () => {
   let service: PositionStartingSkillsRawRendererService;
@@ -336,6 +372,178 @@ describe('PositionStartingSkillsRawRendererService', () => {
 
     expect(html).toContain(
       '<td>Carvers</td><td>CRP</td><td>Secret Weapon (7+)</td>',
+    );
+  });
+
+  it('renders the BBL column headers and highlights the skills cell of a page missing from the mirror', async () => {
+    typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
+    bbl.positionFor.mockResolvedValue(null);
+
+    const html = await service.render(race);
+
+    expect(html).toContain(
+      '<th>Position</th><th>BBL typID</th><th>Starting skills</th>',
+    );
+    expect(html).toContain(
+      '<td>Blitzer</td><td>310</td><td class="mismatch-cell">page not in the mirror</td>',
+    );
+  });
+
+  it('renders the TP column headers', async () => {
+    raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf-20'], name: [] });
+    tp.raceFor.mockResolvedValue(tpRace('dwarf-20', [tpPosition({})]));
+
+    expect(await service.render(race)).toContain(
+      '<th>Position</th><th>Rules set</th><th>Starting skills</th>',
+    );
+  });
+
+  it('renders the manual curation column headers', async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([[1, [{ systemName: 'Name', externalId: 'Dwarf: Blitzer' }]]]),
+    );
+    manual.positionSkills.mockResolvedValue([
+      {
+        position: { system: 'Name', id: 'Dwarf: Blitzer' },
+        rulesSet: { system: 'Name', id: 'CRP' },
+        skills: [],
+      },
+    ]);
+
+    const html = await service.render(race);
+
+    expect(html).toContain(
+      '<th>Position</th><th>Rules set</th><th>Starting skills</th>',
+    );
+    expect(html).toContain('<td>Blitzer</td><td>CRP</td><td>none</td>');
+  });
+
+  it('separates the source sections with a newline', async () => {
+    typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
+    bbl.positionFor.mockResolvedValue(null);
+    raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf-20'], name: [] });
+    tp.raceFor.mockResolvedValue(tpRace('dwarf-20', [tpPosition({})]));
+
+    expect(await service.render(race)).toContain('</table>\n<h5>TP</h5>');
+  });
+
+  it('leaves star players out of the TP section', async () => {
+    raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf-20'], name: [] });
+    tp.raceFor.mockResolvedValue(
+      tpRace('dwarf-20', [
+        tpPosition({ name: 'Blitzer' }),
+        tpPosition({ name: 'Grombrindal', isStar: true, tpPositionId: 2 }),
+      ]),
+    );
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<td>Blitzer</td>');
+    expect(html).not.toContain('Grombrindal');
+  });
+
+  it('lists distinct TP positions of the same rules set separately', async () => {
+    raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf-20'], name: [] });
+    tp.raceFor.mockResolvedValue(
+      tpRace('dwarf-20', [
+        tpPosition({ name: 'Blitzer' }),
+        tpPosition({ name: 'Runner', tpPositionId: 2 }),
+      ]),
+    );
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<td>Blitzer</td><td>BB2020</td><td>none</td>');
+    expect(html).toContain('<td>Runner</td><td>BB2020</td><td>none</td>');
+  });
+
+  it('keeps the first official TP entry over a later legacy or official duplicate', async () => {
+    raceIds.forRace.mockResolvedValue({
+      bbl: [],
+      tp: ['dwarf-a', 'dwarf-b', 'dwarf-legacy'],
+      name: [],
+    });
+    const byCode: Record<string, TpRawOfficialRace> = {
+      'dwarf-a': tpRace('dwarf-a', [
+        tpPosition({ skills: [{ skillMasterId: 1, attributeValue: null }] }),
+      ]),
+      'dwarf-b': tpRace('dwarf-b', [
+        tpPosition({ skills: [{ skillMasterId: 2, attributeValue: null }] }),
+      ]),
+      'dwarf-legacy': tpRace('dwarf-legacy', [
+        tpPosition({
+          isOfficial: false,
+          skills: [{ skillMasterId: 3, attributeValue: null }],
+        }),
+      ]),
+    };
+    tp.raceFor.mockImplementation((code) => Promise.resolve(byCode[code]));
+    masters.masterFor.mockImplementation((id) =>
+      Promise.resolve({ name: `Skill ${id}`, isElite: false }),
+    );
+
+    const html = await service.render(race);
+
+    expect(html).toContain('<td>Blitzer</td><td>BB2020</td><td>Skill 1</td>');
+    expect(html).not.toContain('Skill 2');
+    expect(html).not.toContain('Skill 3');
+  });
+
+  it('ignores curated skills whose position matches only through a non-Name external id', async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([[1, [{ systemName: 'BBL', externalId: '310' }]]]),
+    );
+    manual.positionSkills.mockResolvedValue([
+      {
+        position: { system: 'Name', id: '310' },
+        rulesSet: { system: 'Name', id: 'CRP' },
+        skills: [],
+      },
+    ]);
+
+    expect(await service.render(race)).toBe(
+      '<p class="note">No raw starting-skill data for race &quot;Dwarf&quot;.</p>',
+    );
+  });
+
+  it('ignores curated skills whose position is not keyed by Name', async () => {
+    query.positionsFor.mockResolvedValue([
+      {
+        positionId: 1,
+        positionName: 'Blitzer',
+        eraId: 10,
+        eraName: 'Second Era',
+      },
+    ]);
+    positionIds.forPositions.mockResolvedValue(
+      new Map([[1, [{ systemName: 'Name', externalId: 'Dwarf: Blitzer' }]]]),
+    );
+    manual.positionSkills.mockResolvedValue([
+      {
+        position: { system: 'BBL', id: 'Dwarf: Blitzer' },
+        rulesSet: { system: 'Name', id: 'CRP' },
+        skills: [],
+      },
+    ]);
+
+    expect(await service.render(race)).toBe(
+      '<p class="note">No raw starting-skill data for race &quot;Dwarf&quot;.</p>',
     );
   });
 
