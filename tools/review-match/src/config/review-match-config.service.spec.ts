@@ -110,7 +110,7 @@ describe('ReviewMatchConfigService', () => {
       const service = await makeService("{ overrides: { tp: 'nope' } }");
 
       expect(() => service.getOverrides('tp')).toThrow(
-        /overrides\.tp in review-match-config\.json5 must be an array/,
+        /overrides\.tp in review-match-config\.json5 must be an array of external match ids\./,
       );
     });
   });
