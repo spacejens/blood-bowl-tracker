@@ -156,6 +156,15 @@ The mutant cannot change observable behaviour, for example:
   or shows to a user
 - a difference in performance only
 
+- a blanked drizzle alias name (`.as('x')` or `alias(table, 'x')` becoming
+  an empty string) when the code reads the result through JS keys: only the
+  generated SQL identifier changes, which a mocked database cannot show
+
+Drizzle query services have one common real gap: a mocked database returns
+the same rows whatever is selected, so an emptied `.select({...})` field list
+survives. Assert the selected keys, or the rendered SQL of a captured
+argument, instead of only the returned rows.
+
 A mutant that could only be killed by a test pinning implementation detail
 rather than behaviour belongs here too. Accept these consciously and move on;
 nothing needs to be recorded in the code.
