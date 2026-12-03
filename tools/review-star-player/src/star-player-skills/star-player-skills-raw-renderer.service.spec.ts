@@ -66,7 +66,9 @@ describe('StarPlayerSkillsRawRendererService', () => {
 
     const html = await service.render(star);
 
-    expect(html).toContain('<h5>Starting skills — BBL</h5>');
+    expect(html).toContain(
+      '<h5>Starting skills — BBL</h5><table><thead><tr><th>Starting skills</th></tr></thead>',
+    );
     expect(html).toContain('<td>Block, Loner (4+)</td>');
   });
 
@@ -97,6 +99,15 @@ describe('StarPlayerSkillsRawRendererService', () => {
     expect(html).toContain('no BBL page found for typID(s) 900');
   });
 
+  it('puts the BBL section and the TP section on separate lines', async () => {
+    const html = await service.render(star);
+
+    expect(html).toBe(
+      '<h5>Starting skills — BBL</h5><table><thead><tr><th>Starting skills</th></tr></thead><tbody><tr class="mismatch"><td>no BBL page found for typID(s) 900</td></tr></tbody></table>\n' +
+        '<h5>Starting skills — TP</h5><table><thead><tr><th>Rules set</th><th>Starting skills</th></tr></thead><tbody><tr class="mismatch"><td>no TP entry found for spelling(s) Grombrindal</td><td>none</td></tr></tbody></table>',
+    );
+  });
+
   it("lists TP's per-rules-set skills, resolved to names", async () => {
     lookup.tpStarsFor.mockResolvedValue({
       stars: [
@@ -123,7 +134,9 @@ describe('StarPlayerSkillsRawRendererService', () => {
 
     const html = await service.render(star);
 
-    expect(html).toContain('<h5>Starting skills — TP</h5>');
+    expect(html).toContain(
+      '<h5>Starting skills — TP</h5><table><thead><tr><th>Rules set</th><th>Starting skills</th></tr></thead>',
+    );
     // Elite is advancement-only: a starting skill never carries the marker.
     expect(html).toContain('<td>BB2025</td><td>Block</td>');
   });

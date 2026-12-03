@@ -62,8 +62,8 @@ describe('StarPlayerSkillsDbRendererService', () => {
       },
     ]);
 
-    expect(await service.render(star)).toContain(
-      '<td>BB2020</td><td>Block, Loner (4+)</td>',
+    expect(await service.render(star)).toBe(
+      '<table><thead><tr><th>Rules set</th><th>Starting skills</th></tr></thead><tbody><tr><td>BB2020</td><td>Block, Loner (4+)</td></tr></tbody></table>',
     );
   });
 
@@ -104,6 +104,44 @@ describe('StarPlayerSkillsDbRendererService', () => {
     expect(html).toContain('rules set id 999 (not implied by any era)');
     expect(html).toContain(
       '<tr class="mismatch"><td>rules set id 999 (not implied by any era)</td><td>Block</td></tr>',
+    );
+  });
+
+  it('joins several orphan skills with commas', async () => {
+    query.skillsFor.mockResolvedValue([
+      {
+        rulesSetId: 999,
+        skillName: 'Block',
+        attributeValue: null,
+        category: 'general',
+      },
+      {
+        rulesSetId: 999,
+        skillName: 'Dodge',
+        attributeValue: null,
+        category: 'general',
+      },
+    ]);
+
+    expect(await service.render(star)).toContain(
+      '<td>rules set id 999 (not implied by any era)</td><td>Block, Dodge</td>',
+    );
+  });
+
+  it('notes the missing rules set above the orphan rows when no era maps to one', async () => {
+    query.rulesSetsFor.mockResolvedValue([]);
+    query.skillsFor.mockResolvedValue([
+      {
+        rulesSetId: 999,
+        skillName: 'Block',
+        attributeValue: null,
+        category: 'general',
+      },
+    ]);
+
+    expect(await service.render(star)).toBe(
+      '<p class="note">Star player &quot;Grombrindal&quot; has no era mapped to a rules set.</p>' +
+        '<table><thead><tr><th>Rules set</th><th>Starting skills</th></tr></thead><tbody><tr class="mismatch"><td>rules set id 999 (not implied by any era)</td><td>Block</td></tr></tbody></table>',
     );
   });
 
