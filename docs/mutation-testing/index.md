@@ -207,7 +207,8 @@ All output lands inside the mutated package and is gitignored:
   scans the repo's `.github/workflows`) cannot find it. Add `--inPlace` to run
   the mutants against the real files instead. Stryker restores them
   afterwards, but it can leave `stryker-setup-*.js` files in the package
-  directory, which are safe to delete.
+  directory. They show up as untracked in `git status` and are safe to
+  delete.
 - **The run aborts at once with exit code 1.** A TypeScript error in a spec
   file stops the whole run. Fix the spec first.
 - **There is no `mutation.json`.** The config has no JSON reporter. For
