@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   closeSync,
   existsSync,
   mkdirSync,
@@ -131,6 +132,51 @@ describe('ReviewLockStateService', () => {
     await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
   });
 
+  it('treats a JSON null as the empty state', async () => {
+    writeState('null');
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
+  it('drops a holder with an empty id', async () => {
+    writeState(
+      JSON.stringify({
+        holder: {
+          id: '',
+          acquiredAt: '2026-09-06T03:00:00.000Z',
+          heartbeatAt: '2026-09-06T03:04:30.000Z',
+        },
+        queue: [],
+      }),
+    );
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
+  it('reads a queue that is not an array as empty', async () => {
+    writeState(JSON.stringify({ holder: null, queue: { id: 'branch-b' } }));
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
+  it('skips null and empty-id queue entries while keeping the rest', async () => {
+    writeState(
+      JSON.stringify({
+        holder: null,
+        queue: [
+          null,
+          { id: '', enqueuedAt: '2026-09-06T03:00:00.000Z' },
+          { id: 'branch-b', enqueuedAt: '2026-09-06T03:01:00.000Z' },
+        ],
+      }),
+    );
+
+    await expect(service.read()).resolves.toEqual({
+      holder: null,
+      queue: [{ id: 'branch-b', enqueuedAt: '2026-09-06T03:01:00.000Z' }],
+    });
+  });
+
   it('drops a malformed holder while keeping well-formed queue entries', async () => {
     writeState(
       JSON.stringify({
@@ -209,10 +255,53 @@ describe('ReviewLockStateService', () => {
       state: HOLDER_STATE,
       result: null,
     }));
-    await vi.advanceTimersByTimeAsync(6000);
-    await pending;
+    // Still waiting just short of the 5s maximum wait: a fresh mutex is not
+    // cleared on sight.
+    await vi.advanceTimersByTimeAsync(4950);
+    expect(existsSync(statePath)).toBe(false);
 
+    // Exactly at the maximum wait the mutex is force-cleared.
+    await vi.advanceTimersByTimeAsync(50);
     expect(readState()).toEqual(HOLDER_STATE);
+    await pending;
+  });
+
+  it('keeps waiting on a mutex that is exactly at the staleness age', async () => {
+    vi.useFakeTimers();
+    mkdirSync(join(mainRoot, '.claude/review-lock'), { recursive: true });
+    writeFileSync(mutexPath, '', 'utf8');
+    const exactlyStale = new Date(Date.now() - 10_000);
+    utimesSync(mutexPath, exactlyStale, exactlyStale);
+
+    const pending = service.mutate(() => ({
+      state: HOLDER_STATE,
+      result: null,
+    }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(existsSync(statePath)).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(100);
+    await pending;
+    expect(readState()).toEqual(HOLDER_STATE);
+  });
+
+  it('rethrows a mutex creation failure that is not "already exists"', async () => {
+    vi.useFakeTimers();
+    const directory = join(mainRoot, '.claude/review-lock');
+    mkdirSync(directory, { recursive: true });
+    chmodSync(directory, 0o500);
+
+    try {
+      const pending = service.mutate(() => ({
+        state: HOLDER_STATE,
+        result: null,
+      }));
+      const expectation = expect(pending).rejects.toThrow(/EACCES/);
+      await vi.advanceTimersByTimeAsync(11_000);
+      await expectation;
+    } finally {
+      chmodSync(directory, 0o700);
+    }
   });
 
   it('paces the vanished-mutex retry branch instead of spinning', async () => {
@@ -248,6 +337,9 @@ describe('ReviewLockStateService', () => {
     // can happen.
     await vi.advanceTimersByTimeAsync(0);
     expect(statSync).toHaveBeenCalledTimes(1);
+    expect(statSync).toHaveBeenCalledWith(mutexPath, {
+      throwIfNoEntry: false,
+    });
 
     // Remove the real mutex file, then advance past the paced retry delay
     // so the next tryCreateMutex succeeds. Only the first of the 5 mocked
@@ -281,7 +373,10 @@ describe('ReviewLockStateService', () => {
     // Attach the rejection assertion before advancing timers, so the
     // rejection (which happens mid-advance) is never briefly unhandled.
     const expectation = expect(pending).rejects.toThrow(
-      'still held after a forced clear',
+      new Error(
+        `Could not take the review-lock mutation mutex at ${mutexPath}: ` +
+          'still held after a forced clear',
+      ),
     );
     // Advance well past MUTEX_MAX_WAIT_MS (5000ms) twice over: once to
     // trip the forced clear, once more for the still-vanished retry to
