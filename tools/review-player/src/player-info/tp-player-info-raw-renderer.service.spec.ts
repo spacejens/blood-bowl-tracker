@@ -83,6 +83,23 @@ describe('TpPlayerInfoRawRendererService', () => {
     expect(html).toContain('<td>Matches appeared in</td><td>2</td>');
   });
 
+  it('lists event codes in ascending order whatever order they were counted in', async () => {
+    const { service } = await makeService({
+      ...aggregate,
+      eventCounts: new Map([
+        [7, 1],
+        [4, 2],
+      ]),
+    });
+
+    const html = await service.render('2477481');
+
+    expect(html).toContain('<th>Field</th><th>Value</th>');
+    expect(html).toMatch(
+      /<td>Events: Interceptions<\/td><td>2<\/td><\/tr><tr><td>Events: Casualties<\/td><td>1<\/td>/,
+    );
+  });
+
   it('lists each attributed event code with its count', async () => {
     const { service } = await makeService(aggregate);
 

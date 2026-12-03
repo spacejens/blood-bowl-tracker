@@ -96,6 +96,40 @@ ${PAGE}`;
     expect(html).not.toContain('<td>Career SPP (BBL)</td><td>999</td>');
   });
 
+  it('trims surrounding whitespace from every figure and label', async () => {
+    const { service } = await makeService(`
+<h1>  Janhorgh  </h1>
+<a class="grey" href="default.asp?p=pt&typID=42">  Hobgoblin Linemen  </a>
+<a href='default.asp?p=tm&t=zha'>  Bull Whip Whippersnappers  </a>
+<table class="tblist">
+ <tr><th><b>Achievements:</b></th></tr>
+ <tr><td><table>
+  <tr><td class="small">  Touchdowns:  </td><td class="esmall">  2  </td></tr>
+  <tr><td class="small">Unspent SPP:</td><td class="esmall">1</td>
+      <td class="esmall"><a href='default.asp?p=mp&act=spp&pid=1000'>  16  </a></td></tr>
+ </table></td></tr>
+</table>`);
+
+    const html = await service.render('1000');
+
+    expect(html).toContain('<th>Field</th><th>Value</th>');
+    expect(html).toContain('<td>Name</td><td>Janhorgh</td>');
+    expect(html).toContain('<td>Position</td><td>Hobgoblin Linemen</td>');
+    expect(html).toContain('<td>Team</td><td>Bull Whip Whippersnappers</td>');
+    expect(html).toContain('<td>Career SPP (BBL)</td><td>16</td>');
+    expect(html).toContain('<td>Touchdowns</td><td>2</td>');
+  });
+
+  it('finds the achievements table after an unrelated table', async () => {
+    const { service } = await makeService(
+      `<table class="tblist"><tr><td class="small">Touchdowns:</td><td>9</td></tr></table>${PAGE}`,
+    );
+
+    const html = await service.render('1000');
+
+    expect(html).toContain('<td>Touchdowns</td><td>2</td>');
+  });
+
   it('notes a page that is not in the mirror', async () => {
     const { service } = await makeService(null);
 
