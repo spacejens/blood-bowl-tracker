@@ -52,6 +52,8 @@ describe('BblMirrorReaderService', () => {
       'default.asp?p=pt&typID=9',
       'default.asp?p=pt&typID=126',
       'index.html',
+      'archive/default.asp?p=pt&typID=5',
+      'default.asp?p=pt&typID=5.bak',
     ]);
     const service = await makeService(mirror);
 

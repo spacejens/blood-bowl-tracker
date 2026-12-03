@@ -98,6 +98,29 @@ describe('ManualRawDataService', () => {
       ]);
     });
 
+    it('drops entries with an empty name, and refs whose id is missing, of another type, or null', async () => {
+      reader.section.mockResolvedValue([
+        { name: '', isStarPlayer: true, externalIds: [] },
+        null,
+        {
+          name: 'Z',
+          isStarPlayer: true,
+          externalIds: [
+            null,
+            { system: 'Name' },
+            { system: 'Name', id: true },
+            { system: 'Name', id: 'Z' },
+          ],
+        },
+      ]);
+
+      await service.starPlayers();
+
+      expect(latestByKeyCall()[0]).toEqual([
+        { name: 'Z', externalIds: [{ system: 'Name', id: 'Z' }] },
+      ]);
+    });
+
     it('keys an entry by its sorted external ids', async () => {
       await service.starPlayers();
       const keyOf = latestByKeyCall()[1];
@@ -133,13 +156,14 @@ describe('ManualRawDataService', () => {
       reader.section.mockResolvedValue([
         {
           name: 'Griff Oberwald',
-          externalIds: [],
+          externalIds: [{ system: 'Name', id: 'Griff Oberwald' }],
           raceEras: [
             {
               race: { system: 'Name', id: 'Human' },
               era: { system: 'Name', id: 'BB2020 era' },
             },
             { race: { system: 'Name', id: 'Human' } },
+            null,
           ],
         },
         { name: 'No eras', externalIds: [] },
@@ -152,7 +176,7 @@ describe('ManualRawDataService', () => {
       expect(latestByKeyCall()[0]).toEqual([
         {
           name: 'Griff Oberwald',
-          externalIds: [],
+          externalIds: [{ system: 'Name', id: 'Griff Oberwald' }],
           raceEras: [
             {
               race: { system: 'Name', id: 'Human' },
@@ -230,6 +254,44 @@ describe('ManualRawDataService', () => {
           armour: 9,
         },
       ]);
+    });
+
+    it('reads every characteristic including a present passing value', async () => {
+      reader.section.mockResolvedValue([
+        {
+          position: { system: 'Name', id: 'Griff Oberwald' },
+          rulesSet: { system: 'Name', id: 'BB2020' },
+          move: 7,
+          strength: 4,
+          agility: 3,
+          passing: 5,
+          armour: 9,
+        },
+      ]);
+
+      await service.characteristics();
+
+      expect(latestByKeyCall()[0]).toEqual([
+        {
+          position: { system: 'Name', id: 'Griff Oberwald' },
+          rulesSet: { system: 'Name', id: 'BB2020' },
+          move: 7,
+          strength: 4,
+          agility: 3,
+          passing: 5,
+          armour: 9,
+        },
+      ]);
+    });
+
+    it('drops an entry whose position or rules set is null', async () => {
+      reader.section.mockResolvedValue([
+        { position: null, rulesSet: { system: 'Name', id: 'CRP' } },
+      ]);
+
+      await service.characteristics();
+
+      expect(latestByKeyCall()[0]).toEqual([]);
     });
 
     it('drops an entry with no position or rules-set reference', async () => {

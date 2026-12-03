@@ -40,6 +40,24 @@ describe('BblSkillEntryService', () => {
     ]);
   });
 
+  it('turns a non-breaking space inside a skill name into a plain space', () => {
+    expect(service.parseCell('Mighty\u00a0Blow')).toEqual([
+      { name: 'Mighty Blow', attributeValue: null },
+    ]);
+  });
+
+  it('collapses a run of spaces inside a skill name to one', () => {
+    expect(service.parseCell('Thick   Skull')).toEqual([
+      { name: 'Thick Skull', attributeValue: null },
+    ]);
+  });
+
+  it('keeps text after a closing parenthesis verbatim instead of splitting a value off', () => {
+    expect(service.parseCell('Loner (4+) extra')).toEqual([
+      { name: 'Loner (4+) extra', attributeValue: null },
+    ]);
+  });
+
   it('returns no refs for a blank cell', () => {
     expect(service.parseCell('  ')).toEqual([]);
   });

@@ -217,6 +217,82 @@ describe('TpRawStarPlayerIndexService', () => {
     expect(star?.name).toBe('Dolfar Longstride (& Grak)');
   });
 
+  it('prefers an exact-name match over the first star sharing its normalized name', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [WOOD_ELF],
+      starplayerMasters: [
+        { ...ELDRIL, position: 'Dolfar Longstride (& Grak)' },
+        { ...ELDRIL, position: 'Dolfar Longstride' },
+      ],
+    });
+
+    expect((await service.starFor('Dolfar Longstride'))?.name).toBe(
+      'Dolfar Longstride',
+    );
+  });
+
+  it('resolves a normalized-only lookup to the first star carrying that normalized name', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [WOOD_ELF],
+      starplayerMasters: [
+        { ...ELDRIL, position: 'Dolfar Longstride (& Grak)' },
+        { ...ELDRIL, position: 'Dolfar Longstride' },
+      ],
+    });
+
+    expect((await service.starFor('DOLFAR longstride'))?.name).toBe(
+      'Dolfar Longstride (& Grak)',
+    );
+  });
+
+  it('keeps only numeric species codes from the race array', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [WOOD_ELF],
+      starplayerMasters: [{ ...ELDRIL, race: [111, '110', null, 112] }],
+    });
+
+    const star = await service.starFor('Eldril Sidewinder');
+
+    expect(star?.entries[0]?.keywordCodes).toEqual([111, 112]);
+  });
+
+  it('skips rosters with an empty or missing teamRace code', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [
+        { ...WOOD_ELF, teamRace: '' },
+        { ...WOOD_ELF, teamRace: undefined },
+        WOOD_ELF,
+      ],
+      starplayerMasters: [ELDRIL],
+    });
+
+    const star = await service.starFor('Eldril Sidewinder');
+
+    expect(star?.entries[0]?.eligibleTeamRaces).toEqual(['WoodElf_BB2025']);
+  });
+
+  it('matches a star to a roster through the selectable-league mask', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [{ ...WOOD_ELF, leagues: 0, selectableLeagues: 256 }],
+      starplayerMasters: [ELDRIL],
+    });
+
+    const star = await service.starFor('Eldril Sidewinder');
+
+    expect(star?.entries[0]?.eligibleTeamRaces).toEqual(['WoodElf_BB2025']);
+  });
+
+  it('reads an empty special rule name as absent', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [WOOD_ELF],
+      starplayerMasters: [{ ...ELDRIL, specialRuleName: '' }],
+    });
+
+    const star = await service.starFor('Eldril Sidewinder');
+
+    expect(star?.entries[0]?.specialRuleName).toBeNull();
+  });
+
   it('returns null for a star TP does not carry', async () => {
     writeRulesSet('BB2025', { rosterMasters: [], starplayerMasters: [] });
 
