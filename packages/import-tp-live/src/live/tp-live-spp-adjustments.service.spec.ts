@@ -132,12 +132,24 @@ describe('TpLiveSppAdjustmentsService', () => {
       {
         playerId: 1,
         reportedSppTotal: 14,
-        careerCounts: { ...COUNTS, touchdown: 5 },
+        careerCounts: {
+          touchdown: 5,
+          completion: 1,
+          interception: 6,
+          mvp_award: 1,
+          casualty: 2,
+        },
       },
       {
         playerId: 1,
         reportedSppTotal: 12,
-        careerCounts: { ...COUNTS, casualty: 9 },
+        careerCounts: {
+          touchdown: 3,
+          completion: 7,
+          interception: 2,
+          mvp_award: 8,
+          casualty: 9,
+        },
       },
     ]);
 
@@ -146,7 +158,13 @@ describe('TpLiveSppAdjustmentsService', () => {
         {
           playerId: 1,
           reportedSppTotal: 14,
-          careerCounts: { ...COUNTS, touchdown: 5, casualty: 9 },
+          careerCounts: {
+            touchdown: 5,
+            completion: 7,
+            interception: 6,
+            mvp_award: 8,
+            casualty: 9,
+          },
         },
       ],
     });
@@ -307,9 +325,9 @@ describe('TpLiveSppAdjustmentsService', () => {
       { playerId: 1, reportedSppTotal: undefined },
     ]);
 
-    expect(sppAdjustments.syncReportedAdjustments).toHaveBeenCalledWith({
-      players: [{ playerId: 1 }],
-    });
+    expect(
+      sppAdjustments.syncReportedAdjustments.mock.calls[0][0],
+    ).toStrictEqual({ players: [{ playerId: 1 }] });
     expect(result).toEqual({ success: true, imported: 0, errors: [] });
   });
 

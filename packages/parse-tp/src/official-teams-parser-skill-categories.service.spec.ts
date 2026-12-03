@@ -117,6 +117,21 @@ describe('OfficialTeamsParserService skill categories', () => {
     });
   });
 
+  it('keeps the decoder error as the cause of a rejected mask', () => {
+    let thrown: unknown;
+    try {
+      parser.parse(response([{ skillNormal: 2 | 32, skillDouble: 0 }]));
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).cause).toBeInstanceOf(Error);
+    expect(((thrown as Error).cause as Error).message).toContain(
+      'sets unknown bit(s) 32',
+    );
+  });
+
   it('rejects an unknown bit, naming the roster, position and field', () => {
     expect(() =>
       parser.parse(response([{ skillNormal: 2 | 32, skillDouble: 0 }])),

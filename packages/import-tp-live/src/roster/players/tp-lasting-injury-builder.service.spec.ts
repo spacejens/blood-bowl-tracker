@@ -209,6 +209,40 @@ describe('TpLastingInjuryBuilderService', () => {
     });
   });
 
+  it('detects a lowered Strength under bare formats as a reduction', () => {
+    expect(
+      service.forRosterPlayer({
+        player: player({
+          characteristics: {
+            move: 5,
+            strength: 1,
+            agility: 3,
+            passing: 4,
+            armour: 7,
+          },
+        }),
+        rulesSet: crp,
+      }),
+    ).toEqual({ ...CLEAN, strengthReductionCount: 1 });
+  });
+
+  it('never reports a raised Strength as a reduction', () => {
+    expect(
+      service.forRosterPlayer({
+        player: player({
+          characteristics: {
+            move: 5,
+            strength: 3,
+            agility: 3,
+            passing: 4,
+            armour: 7,
+          },
+        }),
+        rulesSet: crp,
+      }),
+    ).toEqual(CLEAN);
+  });
+
   it('never compares a characteristic the rules set does not have', () => {
     expect(
       service.forRosterPlayer({
@@ -225,6 +259,23 @@ describe('TpLastingInjuryBuilderService', () => {
             strength: 2,
             agility: 3,
             passing: 4,
+            armour: 7,
+          },
+        }),
+        rulesSet: crp,
+      }),
+    ).toEqual(CLEAN);
+  });
+
+  it('never reports a reduction for a characteristic the rules set does not have, even when lower', () => {
+    expect(
+      service.forRosterPlayer({
+        player: player({
+          characteristics: {
+            move: 5,
+            strength: 2,
+            agility: 3,
+            passing: 2,
             armour: 7,
           },
         }),

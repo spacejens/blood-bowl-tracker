@@ -183,6 +183,38 @@ describe('TpMatchEventsUpsertService', () => {
     );
   });
 
+  it('also resolves a player only an event names, once, after the roster players', async () => {
+    const outsider = {
+      type: 'touchdown',
+      tpEventId: 74,
+      lineUpId: 5009,
+      rosterId: HOME_ROSTER_ID,
+    } as unknown as TpMatchEvent;
+    const match = tpMatch({
+      matchEvents: [TOUCHDOWN, outsider, outsider],
+      homeRosterPlayers: [player(5001)],
+    });
+    players.resolveBatch.mockResolvedValue([
+      { found: false },
+      { found: true, id: 720 },
+    ]);
+
+    await service.upsertEvents({
+      match,
+      matchId: MATCH_DB_ID,
+      context: matchContext(),
+      errors,
+    });
+
+    expect(players.resolveBatch).toHaveBeenCalledWith([
+      { externalSystemId: TP_SYSTEM_ID, externalId: '5001' },
+      { externalSystemId: TP_SYSTEM_ID, externalId: '5009' },
+    ]);
+    expect(builder.buildEventData.mock.calls[0][0].playerIdsByLineUpId).toEqual(
+      new Map([[5009, 720]]),
+    );
+  });
+
   it('looks up no players when the match names none', async () => {
     await service.upsertEvents({
       match: tpMatch(),

@@ -401,6 +401,20 @@ describe('TpOfficialPositionsUpsertService', () => {
     ]);
   });
 
+  it('reports a race that was not imported once even when several listings carry its code', async () => {
+    await service.upsertPositions({
+      races: [
+        officialRace({ teamRaceCode: 'orc20' }),
+        officialRace({ teamRaceCode: 'orc20', positions: [] }),
+      ],
+      racesByCode: new Map(),
+      context: officialTeamsContext(),
+      errors,
+    });
+
+    expect(errors).toHaveLength(1);
+  });
+
   it('records a failed position and still imports the others', async () => {
     positions.upsert
       .mockRejectedValueOnce(new Error('conflict'))

@@ -83,7 +83,7 @@ describe('TpOfficialSkillRefsService', () => {
       errors,
     });
 
-    expect(refs).toEqual(
+    expect(refs).toStrictEqual(
       new Map([
         [
           9,
@@ -251,6 +251,28 @@ describe('TpOfficialSkillRefsService', () => {
         message:
           'TP skill 307 (Hatred) on position "Blitzer" names keyword code "999" as its target, and no curated keyword carries that code, so it is left out of that position\'s starting skills. Curate it in tools/import-manual (keywords.json5 in a new batch under data/batches/).',
       },
+    ]);
+  });
+
+  it('reports undecodable type-3 targets separately for each distinct code', async () => {
+    await service.resolve({
+      slots: [
+        positionSlot({
+          skills: [
+            { skillMasterId: 307, attributeValue: '998', attributeType: 3 },
+            { skillMasterId: 307, attributeValue: '999', attributeType: 3 },
+          ],
+        }),
+      ],
+      skillMasters: [{ skillMasterId: 307, name: 'Hatred', isElite: false }],
+      catalog: CATALOG,
+      context: officialTeamsContext(),
+      errors,
+    });
+
+    expect(errors.map((error) => error.item)).toEqual([
+      { position: 9, skillMasterId: 307, attributeValue: '998' },
+      { position: 9, skillMasterId: 307, attributeValue: '999' },
     ]);
   });
 

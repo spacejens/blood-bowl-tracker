@@ -278,6 +278,81 @@ describe('TpCharacteristicIncreasesService', () => {
     expect(positionRulesSets.listByPosition).toHaveBeenCalledTimes(1);
   });
 
+  it('treats plus_zero_legal agility and passing as roll targets where lower is better', async () => {
+    const counts = await service.forPlayer({
+      player: { label: 'Grim (12)', positionId: 3 },
+      rulesSet: {
+        ...BARE_RULES_SET,
+        agilityFormat: 'plus_zero_legal',
+        passingFormat: 'plus_zero_legal',
+      },
+      current: { move: 6, strength: 3, agility: 2, passing: 3, armour: 9 },
+      reductions: NO_REDUCTIONS,
+      baseline: { move: 6, strength: 3, agility: 3, passing: 4, armour: 9 },
+      cache: service.newCache(),
+      errors,
+    });
+
+    expect(counts).toEqual({ MA: 0, ST: 0, AG: 1, PA: 1, AV: 0 });
+  });
+
+  it('treats bare agility and passing as higher-is-better', async () => {
+    const counts = await service.forPlayer({
+      player: { label: 'Grim (12)', positionId: 3 },
+      rulesSet: {
+        ...BARE_RULES_SET,
+        agilityFormat: 'bare',
+        passingFormat: 'bare',
+      },
+      current: { move: 6, strength: 3, agility: 4, passing: 3, armour: 9 },
+      reductions: NO_REDUCTIONS,
+      baseline: { move: 6, strength: 3, agility: 3, passing: 4, armour: 9 },
+      cache: service.newCache(),
+      errors,
+    });
+
+    expect(counts).toEqual({ MA: 0, ST: 0, AG: 1, PA: 0, AV: 0 });
+  });
+
+  it('counts 0 for a characteristic the rules set does not have, even with values present', async () => {
+    const counts = await service.forPlayer({
+      player: { label: 'Grim (12)', positionId: 3 },
+      rulesSet: { ...BARE_RULES_SET, passingFormat: 'absent' },
+      current: { move: 6, strength: 3, agility: 3, passing: 6, armour: 9 },
+      reductions: {
+        ...NO_REDUCTIONS,
+        passingReductionCount: 1,
+      },
+      baseline: { move: 6, strength: 3, agility: 3, passing: 4, armour: 9 },
+      cache: service.newCache(),
+      errors,
+    });
+
+    expect(counts?.PA).toBe(0);
+  });
+
+  it('reports a missing baseline separately for each position', async () => {
+    positionRulesSets.listByPosition.mockResolvedValue([]);
+    const cache = service.newCache();
+
+    for (const positionId of [3, 4]) {
+      await service.forPlayer({
+        player: { label: 'Grim (12)', positionId },
+        rulesSet: BARE_RULES_SET,
+        current: { move: 7, strength: 3, agility: 3, passing: 4, armour: 9 },
+        reductions: NO_REDUCTIONS,
+        baseline: undefined,
+        cache,
+        errors,
+      });
+    }
+
+    expect(errors).toHaveLength(2);
+    expect(errors[0].item).toEqual({ position: 3, rulesSet: 7 });
+    expect(errors[1].item).toEqual({ position: 4, rulesSet: 7 });
+    expect(errors[0].message).toContain('position 3 has no stored');
+  });
+
   it('adds no error of its own when the baseline read itself failed', async () => {
     positionRulesSets.listByPosition.mockRejectedValue(new Error('boom'));
 

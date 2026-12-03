@@ -156,6 +156,63 @@ describe('TpFeedAdvancementParserService', () => {
       });
     });
 
+    it('reads a multi-digit characteristic delta', () => {
+      const result = service.parse(
+        advancementEmbed('Random Characteristics ` +10 ST ` ` ★16 `'),
+      );
+
+      expect(result).toMatchObject({
+        ok: true,
+        advancement: { gain: { characteristic: 'ST', delta: 10 } },
+      });
+    });
+
+    it.each([
+      ['text before', 'x +1 AG'],
+      ['text after', '+1 AG x'],
+    ])('has no gain for a characteristic with %s', (_label, text) => {
+      const result = service.parse(
+        advancementEmbed(`Random Characteristics \` ${text} \` \` ★16 \``),
+      );
+
+      expect(result).toMatchObject({
+        ok: true,
+        advancement: { category: 'characteristics', gain: null },
+      });
+    });
+
+    it('treats backticks as word separators when collapsing the value', () => {
+      const result = service.parse(
+        advancementEmbed('Random`Primary`Wrestle`★3'),
+      );
+
+      expect(result).toMatchObject({
+        ok: true,
+        advancement: {
+          valueText: 'Random Primary Wrestle ★3',
+          selection: 'random',
+          category: 'primary',
+          gain: { skill: 'Wrestle' },
+          sppCost: 3,
+        },
+      });
+    });
+
+    it.each([
+      ['text before', 'Pick Primary Block ★16'],
+      ['text after', 'Primary Block ★16 extra'],
+    ])('does not understand a value with %s', (_label, value) => {
+      expect(service.parse(advancementEmbed(value))).toMatchObject({
+        ok: true,
+        advancement: {
+          selection: null,
+          category: null,
+          gain: null,
+          sppCost: null,
+        },
+      });
+    });
+
     it('fails on the player field when it does not match', () => {
       const embed = advancementEmbed('Primary ` Block ` ` ★16 `', {
         fields: [{ name: 'Grimgor Ironhide', value: 'Primary Block' }],
@@ -224,6 +281,23 @@ describe('TpFeedAdvancementParserService', () => {
         playerName: 'Grimgor Ironhide',
         position: 'Black Orc',
       });
+    });
+
+    it('reads a multi-digit number and a name separated by several spaces', () => {
+      expect(
+        service.parsePlayerLine('`#10`  Helmut Cool  *(Imperial Thrower)*'),
+      ).toEqual({
+        playerNumber: '10',
+        playerName: 'Helmut Cool',
+        position: 'Imperial Thrower',
+      });
+    });
+
+    it.each([
+      ['text before', 'x `#6` Grimgor *(Black Orc)*'],
+      ['text after', '`#6` Grimgor *(Black Orc)* x'],
+    ])('returns null for a line with %s', (_label, line) => {
+      expect(service.parsePlayerLine(line)).toBeNull();
     });
 
     it('returns null for a line of another shape', () => {

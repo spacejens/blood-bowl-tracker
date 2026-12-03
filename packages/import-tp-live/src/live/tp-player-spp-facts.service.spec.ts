@@ -45,7 +45,7 @@ describe('TpPlayerSppFactsService', () => {
 
     expect(
       service.collect({ roster, importedPlayers: [importedPlayer()] }),
-    ).toEqual([
+    ).toStrictEqual([
       {
         playerId: 9,
         reportedSppTotal: 12,
@@ -59,7 +59,7 @@ describe('TpPlayerSppFactsService', () => {
 
     expect(
       service.collect({ roster, importedPlayers: [importedPlayer()] }),
-    ).toEqual([{ playerId: 9, reportedSppTotal: 12 }]);
+    ).toStrictEqual([{ playerId: 9, reportedSppTotal: 12 }]);
   });
 
   it('gives no career counts to a player seen only in a match snapshot', () => {
@@ -78,7 +78,7 @@ describe('TpPlayerSppFactsService', () => {
           }),
         ],
       }),
-    ).toEqual([{ playerId: 10, reportedSppTotal: 30 }]);
+    ).toStrictEqual([{ playerId: 10, reportedSppTotal: 30 }]);
   });
 
   it('passes each imported player its unspent snapshot when it has one', () => {
@@ -97,7 +97,7 @@ describe('TpPlayerSppFactsService', () => {
           { lineUpId: 2, playerId: 11, created: false, reportedSppTotal: 5 },
         ],
       }),
-    ).toEqual([
+    ).toStrictEqual([
       { playerId: 10, reportedSppTotal: 12, unspentSppSnapshot: snapshot },
       { playerId: 11, reportedSppTotal: 5 },
     ]);
@@ -106,6 +106,6 @@ describe('TpPlayerSppFactsService', () => {
   it('returns nothing when no player was imported', () => {
     expect(
       service.collect({ roster: tpRoster(), importedPlayers: [] }),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });
