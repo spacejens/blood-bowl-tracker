@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TpPowChallengeService } from './tp-pow-challenge.service';
 
@@ -33,6 +33,9 @@ function encodeHeader(text: string): string {
     .reverse()
     .join('');
 }
+
+/** An expiry comfortably in the future, in Unix seconds. */
+const FUTURE = Math.floor(Date.now() / 1000) + 3600;
 
 describe('TpPowChallengeService', () => {
   let service: TpPowChallengeService;
@@ -96,19 +99,49 @@ describe('TpPowChallengeService', () => {
   });
 
   describe('solve', () => {
+    it('gives up without hashing when the challenge has already expired', async () => {
+      await expect(
+        service.solve({
+          nonce: 'n',
+          expires: 1,
+          difficulty: 1,
+          proofTtlMinutes: 10,
+          signature: 's',
+        }),
+      ).resolves.toBeUndefined();
+    });
+
+    it('gives up when the challenge expires during the search', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const now = Math.floor(Date.now() / 1000);
+      const searching = service.solve({
+        nonce: 'b8ea1425ea52c6dffd4200524821ab20',
+        expires: now + 5,
+        difficulty: 6,
+        proofTtlMinutes: 10,
+        signature: 's',
+      });
+      vi.setSystemTime((now + 10) * 1000);
+
+      await expect(searching).resolves.toBeUndefined();
+      vi.useRealTimers();
+    });
+
     it('returns a cookie value whose counter makes the hash start with the required zeros', async () => {
       const proof = await service.solve({
         nonce: 'c060004a4d3b0d7a',
-        expires: 1796380309,
+        expires: FUTURE,
         difficulty: 3,
         proofTtlMinutes: 10,
         signature: 'sig',
       });
 
-      const [nonce, expires, difficulty, counter, signature] = proof.split('.');
+      const [nonce, expires, difficulty, counter, signature] = (
+        proof ?? ''
+      ).split('.');
       expect([nonce, expires, difficulty, signature]).toEqual([
         'c060004a4d3b0d7a',
-        '1796380309',
+        String(FUTURE),
         '3',
         'sig',
       ]);
@@ -125,14 +158,14 @@ describe('TpPowChallengeService', () => {
 
       const proof = await service.solve({
         nonce: 'b8ea1425ea52c6dffd4200524821ab20',
-        expires: 1796380262,
+        expires: FUTURE,
         difficulty: 4,
         proofTtlMinutes: 10,
         signature: 'sig',
       });
       clearInterval(ticker);
 
-      const counter = proof.split('.')[3];
+      const counter = (proof ?? '').split('.')[3];
       expect(counter.length).toBeGreaterThan(3);
       expect(
         createHash('sha256')
@@ -154,12 +187,12 @@ describe('TpPowChallengeService', () => {
       await expect(
         service.solve({
           nonce: 'n',
-          expires: 1,
+          expires: FUTURE,
           difficulty: 1,
           proofTtlMinutes: 10,
           signature: 's',
         }),
-      ).resolves.toBe(`n.1.1.${expected}.s`);
+      ).resolves.toBe(`n.${FUTURE}.1.${expected}.s`);
     });
   });
 });

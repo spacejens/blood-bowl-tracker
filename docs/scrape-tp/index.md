@@ -107,7 +107,7 @@ refused, as TP's frontend does). `TpFetcherService` stores
 and repeats the request with `x-tp-pow-retry: 1`. If that is refused with a
 new challenge too, it solves again from a cleared proof and retries once more
 (`x-tp-pow-retry: 2`); a third 403, or a 403 without a readable challenge,
-is a block. The proof is valid for `proofTtlMinutes` (10 at the time of
+is a block, as is a challenge that expires before a proof is found. The proof is valid for `proofTtlMinutes` (10 at the time of
 writing), so later requests in a session carry the cookie and meet no
 challenge. At difficulty 4 solving takes a few tens of milliseconds.
 

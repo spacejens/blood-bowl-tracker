@@ -158,7 +158,11 @@ export class TpFetcherService {
     // Best effort: failing to release the discarded body must not stop the
     // challenge from being answered.
     await response.body?.cancel().catch(() => undefined);
-    state.cookies.set(TP_POW_COOKIE, await this.powChallenge.solve(challenge));
+    const proof = await this.powChallenge.solve(challenge);
+    if (proof === undefined) {
+      return false;
+    }
+    state.cookies.set(TP_POW_COOKIE, proof);
     return true;
   }
 

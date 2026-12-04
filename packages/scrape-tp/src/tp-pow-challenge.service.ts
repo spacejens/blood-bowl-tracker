@@ -94,13 +94,18 @@ export class TpPowChallengeService {
 
   /**
    * Finds the counter that solves the challenge and returns the `tp-pow`
-   * cookie value to send back: `nonce.expires.difficulty.counter.signature`.
+   * cookie value to send back: `nonce.expires.difficulty.counter.signature`,
+   * or `undefined` when the challenge expires before a proof is found (TP
+   * would no longer accept it, and the request gate is held meanwhile).
    * Counters are tried in order; the search yields to the event loop every
    * {@link BATCH_SIZE} attempts so a hard challenge never stalls the process.
    */
-  async solve(challenge: TpPowChallenge): Promise<string> {
+  async solve(challenge: TpPowChallenge): Promise<string | undefined> {
     const prefix = '0'.repeat(challenge.difficulty);
     for (let counter = 0; ; counter++) {
+      if (counter % BATCH_SIZE === 0 && this.isExpired(challenge)) {
+        return undefined;
+      }
       const hex = counter.toString(16);
       const hash = createHash('sha256')
         .update(challenge.nonce + hex)
@@ -118,6 +123,10 @@ export class TpPowChallengeService {
         await new Promise<void>((resolve) => setImmediate(resolve));
       }
     }
+  }
+
+  private isExpired(challenge: TpPowChallenge): boolean {
+    return Date.now() / 1000 >= challenge.expires;
   }
 
   /**

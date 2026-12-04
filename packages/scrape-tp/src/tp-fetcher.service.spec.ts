@@ -295,6 +295,15 @@ describe('TpFetcherService', () => {
       expect(gate.block).toHaveBeenCalledTimes(1);
     });
 
+    it('records a block without retrying when the challenge expired before it was solved', async () => {
+      pow.solve.mockResolvedValue(undefined);
+      fetchMock.mockResolvedValue(challenged());
+
+      await expect(service.createSession().fetch(URL_A)).rejects.toBe(BLOCKED);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('records a block without retrying when the 403 carries no usable challenge', async () => {
       pow.parse.mockReturnValue(undefined);
       fetchMock.mockResolvedValue(fakeResponse({ status: 403 }));
