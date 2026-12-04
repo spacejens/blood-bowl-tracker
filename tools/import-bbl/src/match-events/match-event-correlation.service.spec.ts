@@ -1,22 +1,11 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { BblMatchEvents } from '../matches/match-events-page-parser';
 import {
   CONSEQUENCE_CATEGORY,
   MatchEventCorrelationService,
 } from './match-event-correlation.service';
-
-function makeEvents(overrides: Partial<BblMatchEvents> = {}): BblMatchEvents {
-  return {
-    bblId: '89',
-    homeTeamId: 'hme',
-    awayTeamId: 'awy',
-    actions: [],
-    consequences: [],
-    ...overrides,
-  };
-}
+import { makeEvents } from './match-event-correlation.test-helpers';
 
 describe('MatchEventCorrelationService', () => {
   let service: MatchEventCorrelationService;
