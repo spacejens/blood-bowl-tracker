@@ -660,3 +660,207 @@ describe('MatchEventsPageParser journeyman counting', () => {
     expect(result.journeymenCount).toEqual({ home: 0, away: 1 });
   });
 });
+
+const PLAYER_LINK = '<a href="default.asp?p=pl&pid=7">Bob</a>';
+const LINK_1 = '<a href="default.asp?p=pl&pid=1">A</a>';
+const LINK_2 = '<a href="default.asp?p=pl&pid=2">B</a>';
+
+function pageWithLabel(label: string): BblPage {
+  return journeymenPage(row(label, PLAYER_LINK, ''));
+}
+
+describe('MatchEventsPageParser row label matching', () => {
+  const actionLabels: [string, string][] = [
+    ['TD Scorers', 'touchdown'],
+    ['Completions by', 'completion'],
+    ['TTM Completions by', 'completion'],
+    ['Interceptions by', 'interception'],
+    ['Deflections by', 'deflection'],
+    ['Foulers', 'foul'],
+    ["Badly Hurt'ers", 'badly_hurt'],
+    ['Badly Hurters', 'badly_hurt'],
+    ['Hurters/Injurers', 'serious_injury'],
+    ['Killers', 'death'],
+    ['MVP awards to', 'mvp_award'],
+  ];
+  const consequenceLabels: [string, string][] = [
+    ['Sent off', 'sent_off'],
+    ['Miss Next Game', 'miss_next_game'],
+    ['Niggling Injury', 'niggling_injury'],
+    ['-1 MA', 'stat_reduction_ma'],
+    ['-1 ST', 'stat_reduction_st'],
+    ['-1 AG', 'stat_reduction_ag'],
+    ['-1 AV', 'stat_reduction_av'],
+    ['-1 PA', 'stat_reduction_pa'],
+    ['Death', 'death'],
+  ];
+  // Labels anchored at both ends (Foulers is anchored only at the start and
+  // Hurters/Injurers only at the end, so each is checked on its anchored side).
+  const fullyAnchored = [...actionLabels, ...consequenceLabels]
+    .map(([label]) => label)
+    .filter((label) => label !== 'Foulers' && label !== 'Hurters/Injurers');
+
+  it.each(actionLabels)(
+    'maps the label %s to the %s action',
+    async (label, actionType) => {
+      const parser = await makeParser();
+      const result = parser.extractMatchEvents(pageWithLabel(label))!;
+      expect(result.actions).toEqual([{ actionType, side: 'home', pid: '7' }]);
+    },
+  );
+
+  it.each(consequenceLabels)(
+    'maps the label %s to the %s consequence',
+    async (label, consequenceType) => {
+      const parser = await makeParser();
+      const result = parser.extractMatchEvents(pageWithLabel(label))!;
+      expect(result.consequences).toEqual([
+        { consequenceType, side: 'home', pid: '7' },
+      ]);
+    },
+  );
+
+  it.each([...fullyAnchored, 'Hurters/Injurers'])(
+    'ignores the label %s when extra text follows it',
+    async (label) => {
+      const parser = await makeParser();
+      const result = parser.extractMatchEvents(
+        pageWithLabel(`${label} extra`),
+      )!;
+      expect(result.actions).toEqual([]);
+      expect(result.consequences).toEqual([]);
+    },
+  );
+
+  it.each([...fullyAnchored, 'Foulers'])(
+    'ignores the label %s when extra text precedes it',
+    async (label) => {
+      const parser = await makeParser();
+      const result = parser.extractMatchEvents(
+        pageWithLabel(`extra ${label}`),
+      )!;
+      expect(result.actions).toEqual([]);
+      expect(result.consequences).toEqual([]);
+    },
+  );
+
+  it('accepts a Foulers label with trailing text', async () => {
+    const parser = await makeParser();
+    const result = parser.extractMatchEvents(pageWithLabel('Foulers x'))!;
+    expect(result.actions).toHaveLength(1);
+  });
+
+  it('accepts a Hurters/Injurers label with leading text', async () => {
+    const parser = await makeParser();
+    const result = parser.extractMatchEvents(
+      pageWithLabel('Serious Hurters/Injurers'),
+    )!;
+    expect(result.actions).toHaveLength(1);
+  });
+});
+
+describe('MatchEventsPageParser input handling', () => {
+  it('trims the m param into the bblId', async () => {
+    const parser = await makeParser();
+    const result = parser.extractMatchEvents(journeymenPage('', ' 1000 '))!;
+    expect(result.bblId).toBe('1000');
+  });
+
+  it('returns null when the m param is only whitespace', async () => {
+    const parser = await makeParser();
+    expect(parser.extractMatchEvents(journeymenPage('', '  '))).toBeNull();
+  });
+
+  it('returns null when the page has no m param at all', async () => {
+    const parser = await makeParser();
+    const page: BblPage = {
+      type: 'm',
+      params: {},
+      load: () => load('<table class="tblist"></table>'),
+    };
+    expect(parser.extractMatchEvents(page)).toBeNull();
+  });
+
+  it('skips rows that do not have exactly three cells', async () => {
+    const parser = await makeParser();
+    const fourCells = `<tr><td>${PLAYER_LINK}</td><td>TD Scorers</td><td>${PLAYER_LINK}</td><td>x</td></tr>`;
+    const twoCells = `<tr><td>${PLAYER_LINK}</td><td>Killers</td></tr>`;
+    const result = parser.extractMatchEvents(
+      journeymenPage(fourCells + twoCells),
+    )!;
+    expect(result.actions).toEqual([]);
+  });
+
+  it('skips rows with an empty label, even when a side cell names a journeyman', async () => {
+    const parser = await makeParser(JOURNEYMAN);
+    const result = parser.extractMatchEvents(
+      journeymenPage(row('', 'journeyman', '')),
+    )!;
+    expect(result.journeymenCount).toEqual({ home: 0, away: 0 });
+  });
+});
+
+describe('MatchEventsPageParser segment splitting', () => {
+  it('only tags viaFoul when the whole segment text is "foul by"', async () => {
+    const parser = await makeParser();
+    const result = parser.extractMatchEvents(
+      journeymenPage(
+        row(
+          "Badly Hurt'ers",
+          `not foul by ${LINK_1}<br>foul by me ${LINK_2}`,
+          '',
+        ),
+      ),
+    )!;
+    expect(result.actions).toEqual([
+      { actionType: 'badly_hurt', side: 'home', pid: '1' },
+      { actionType: 'badly_hurt', side: 'home', pid: '2' },
+    ]);
+    expect(result.annotationErrors).toEqual([
+      {
+        label: "Badly Hurt'ers",
+        side: 'home',
+        text: 'not foul by',
+        reason: 'unrecognised',
+      },
+      {
+        label: "Badly Hurt'ers",
+        side: 'home',
+        text: 'foul by me',
+        reason: 'unrecognised',
+      },
+    ]);
+  });
+
+  it('records no annotation error for a bare link or a "foul by" prefix', async () => {
+    const parser = await makeParser();
+    const result = parser.extractMatchEvents(
+      journeymenPage(
+        row("Badly Hurt'ers", `${LINK_1}<br>foul by ${LINK_2}`, ''),
+      ),
+    )!;
+    expect(result.annotationErrors).toEqual([]);
+  });
+
+  it('does not count linked "journeyman" anchors as anonymous removals', async () => {
+    const parser = await makeParser(JOURNEYMAN);
+    const result = parser.extractMatchEvents(
+      journeymenPage(
+        row(
+          'Death',
+          '',
+          '<a href="default.asp?p=pl&pid=1">journeyman</a><br><a href="default.asp?p=pl&pid=2">journeyman</a>',
+        ),
+      ),
+    )!;
+    expect(result.journeymenCount).toEqual({ home: 0, away: 1 });
+  });
+
+  it('does not count anonymous journeymen in an achievement row as removals', async () => {
+    const parser = await makeParser(JOURNEYMAN);
+    const result = parser.extractMatchEvents(
+      journeymenPage(row('Foulers', 'journeyman<br>journeyman', '')),
+    )!;
+    expect(result.journeymenCount).toEqual({ home: 1, away: 0 });
+  });
+});

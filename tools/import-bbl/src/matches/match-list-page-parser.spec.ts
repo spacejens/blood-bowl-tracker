@@ -75,7 +75,8 @@ describe('MatchListPageParser', () => {
   it('skips "result added" rows with unknown month names', () => {
     const page = matchListPage(
       '<table>' +
-        '<tr title="result added Foo 1st, 2021"></tr>' +
+        '<tr title="result added Foo 1st, 2021" ' +
+        'onclick="self.location.href=\'default.asp?p=m&m=3\';"></tr>' +
         '<tr title="result added March 4th, 2015" ' +
         'onclick="self.location.href=\'default.asp?p=m&m=4\';"></tr>' +
         '</table>',

@@ -57,6 +57,20 @@ describe('MatchCategoryConfigService', () => {
     );
   });
 
+  it('words the duplicate-id error with both locations', () => {
+    eraConfig.getEras.mockReturnValue([
+      era([{ matchId: '1061', category: 'cup_final' }]),
+      era([{ matchId: '1061', category: 'season_final' }]),
+    ]);
+    expect(() => service.getCategoryOverrides()).toThrow(
+      new Error(
+        'BBL_ERAS: match id 1061 has a category override in more than one ' +
+          'place (BBL_ERAS[0].matches.categoryOverrides[0] and ' +
+          'BBL_ERAS[1].matches.categoryOverrides[0]).',
+      ),
+    );
+  });
+
   it('rejects a non-object entry', () => {
     eraConfig.getEras.mockReturnValue([era(['1061'])]);
     expect(() => service.getCategoryOverrides()).toThrow(/must be an object/);

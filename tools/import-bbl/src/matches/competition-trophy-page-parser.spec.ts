@@ -109,6 +109,35 @@ describe('CompetitionTrophyPageParser', () => {
       ).toBe('Snöbollskrieg');
     });
 
+    it('picks each table by its heading whatever order they appear in', () => {
+      const trophies = teamTable(trophyRow('Major 1st', 'sew'));
+      const prizes = prizeTable(prizeRow('Top Scorer', '102'));
+      const expected = {
+        teamTrophies: [{ label: 'Major 1st', teamCode: 'sew' }],
+        playerPrizes: [{ label: 'Top Scorer', pid: '102' }],
+      };
+
+      expect(parser.extractRows(page(trophies + prizes))).toEqual(expected);
+      expect(parser.extractRows(page(prizes + trophies))).toEqual(expected);
+    });
+
+    it('turns a non-breaking space inside a label into a regular space', () => {
+      const html = teamTable(trophyRow('Major&nbsp;1st', 'sew'));
+      expect(parser.extractRows(page(html)).teamTrophies[0].label).toBe(
+        'Major 1st',
+      );
+    });
+
+    it('skips a linked row whose label is blank', () => {
+      const html = teamTable(
+        trophyRow('&nbsp;', 'sew'),
+        trophyRow('Major 2nd', 'vor'),
+      );
+      expect(parser.extractRows(page(html)).teamTrophies).toEqual([
+        { label: 'Major 2nd', teamCode: 'vor' },
+      ]);
+    });
+
     it('returns empty lists when the page has neither table', () => {
       expect(parser.extractRows(page('<p>nothing here</p>'))).toEqual({
         teamTrophies: [],
