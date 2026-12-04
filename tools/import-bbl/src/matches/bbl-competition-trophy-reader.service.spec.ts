@@ -3,7 +3,10 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import { mockBblSourceReader } from '../shared/bbl-source-reader-mock.test-helpers';
+import {
+  mockBblSourceReader,
+  mockBblSourceReaderByType,
+} from '../shared/bbl-source-reader-mock.test-helpers';
 import type { BblPage } from '../source/bbl-page.types';
 import { BblSourceReader } from '../source/bbl-source-reader';
 import { PageParseErrorService } from '../source/page-parse-error.service';
@@ -117,6 +120,20 @@ describe('BblCompetitionTrophyReaderService', () => {
     const { service } = await makeService({
       reader: mockBblSourceReader([page({}), page({ s: '1' })]),
       parser: makeParser({ '1': rowsWith('sew') }),
+    });
+
+    const result = await service.getRowsByCompetitionId([]);
+
+    expect([...result.keys()]).toEqual(['1']);
+  });
+
+  it('reads only the sr pages', async () => {
+    const { service } = await makeService({
+      reader: mockBblSourceReaderByType({
+        sr: [page({ s: '1' })],
+        ma: [page({ s: '2' })],
+      }),
+      parser: makeParser({ '1': rowsWith('sew'), '2': rowsWith('sew') }),
     });
 
     const result = await service.getRowsByCompetitionId([]);

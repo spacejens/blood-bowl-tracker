@@ -87,7 +87,9 @@ describe('MatchMergeConfigService', () => {
 
   it('throws when a pair contains the same id twice', async () => {
     const service = await makeService([era('First', [['1061', '1061']])]);
-    expect(() => service.getMerges()).toThrow('1061');
+    expect(() => service.getMerges()).toThrow(
+      'BBL_ERAS[0].matches.merges[0]: a pair cannot contain the same id twice (1061).',
+    );
   });
 
   it('throws when an id appears in more than one pair within an era', async () => {

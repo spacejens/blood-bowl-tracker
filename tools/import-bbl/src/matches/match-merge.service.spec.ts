@@ -81,7 +81,56 @@ describe('MatchMergeService', () => {
     expect(merges.effectivePlayedAt('1061', d('2016-09-25'))).toEqual(
       d('2016-09-24'),
     );
-    expect(merges.effectivePlayedAt('1062', d('2016-09-24'))).toEqual(
+    expect(merges.effectivePlayedAt('1062', d('2016-09-25'))).toEqual(
+      d('2016-09-24'),
+    );
+  });
+
+  it('picks the lower id as primary when the pair is listed lower id first', async () => {
+    const service = await makeService(
+      [{ firstMatchId: '1061', secondMatchId: '1062' }],
+      {
+        '32': [
+          { bblId: '1061', date: d('2016-09-25') },
+          { bblId: '1062', date: d('2016-09-24') },
+        ],
+      },
+    );
+    const merges = await service.resolve([]);
+
+    expect(merges.isPrimary('1061')).toBe(true);
+    expect(merges.isSecondary('1062')).toBe(true);
+    expect(merges.primaryBblIdByBblId.get('1062')).toBe('1061');
+  });
+
+  it('compares ids numerically, not as strings', async () => {
+    const service = await makeService(
+      [{ firstMatchId: '99', secondMatchId: '100' }],
+      {
+        '32': [
+          { bblId: '99', date: d('2016-09-24') },
+          { bblId: '100', date: d('2016-09-25') },
+        ],
+      },
+    );
+    const merges = await service.resolve([]);
+
+    expect(merges.isPrimary('99')).toBe(true);
+  });
+
+  it('takes the earliest date when the second id of the pair is the earlier match', async () => {
+    const service = await makeService(
+      [{ firstMatchId: '1061', secondMatchId: '1062' }],
+      {
+        '32': [
+          { bblId: '1061', date: d('2016-09-24') },
+          { bblId: '1062', date: d('2016-09-25') },
+        ],
+      },
+    );
+    const merges = await service.resolve([]);
+
+    expect(merges.effectivePlayedAt('1062', d('2016-09-25'))).toEqual(
       d('2016-09-24'),
     );
   });
@@ -120,6 +169,7 @@ describe('MatchMergeService', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toContain('1061');
     expect(errors[0].message).toContain('1062');
+    expect(errors[0].item).toEqual({ matches: ['1061', '1062'] });
     expect(merges.isPrimary('1061')).toBe(false);
     expect(merges.isSecondary('1061')).toBe(false);
     expect(merges.partnerBblId('1061')).toBeUndefined();
