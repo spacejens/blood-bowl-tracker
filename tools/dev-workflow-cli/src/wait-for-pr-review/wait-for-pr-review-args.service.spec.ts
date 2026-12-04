@@ -112,6 +112,52 @@ describe('WaitForPrReviewArgsService', () => {
     );
   });
 
+  it('rejects with the full usage text', () => {
+    expect(() => service.parse(argv())).toThrow(
+      new Error(
+        'Usage: node dist/main.js wait-for-pr-review <pr-number> ' +
+          '<developer-login> <since-epoch-seconds> ' +
+          '[--timeout-ms=1200000] [--interval-ms=30000] [--exclude-review-id=<id>] ' +
+          '[--exclude-comment-id=<id>] [--exclude-comment-update-failure-id=<id>] ' +
+          '[--trigger-after=<epoch-seconds>] [--trigger-merge-main]',
+      ),
+    );
+  });
+
+  it.each([['x392'], ['392x'], ['3 92']])(
+    'rejects the non-numeric pr number %j',
+    (prNumber) => {
+      expect(() =>
+        service.parse(argv(prNumber, 'spacejens', '1760000000')),
+      ).toThrow(/Usage:/);
+    },
+  );
+
+  it('does not read a positional argument as a flag', () => {
+    const result = service.parse(
+      argv('392', '--exclude-review-id=PRR_x', '1760000000'),
+    );
+
+    expect(result).not.toHaveProperty('excludeReviewId');
+  });
+
+  it('accepts the minimum value of each integer flag', () => {
+    expect(
+      service.parse(
+        argv(
+          ...POSITIONAL,
+          '--timeout-ms=0',
+          '--interval-ms=1000',
+          '--trigger-after=1',
+        ),
+      ),
+    ).toMatchObject({
+      timeoutMs: 0,
+      intervalMs: 1000,
+      triggerAfterEpochSeconds: 1,
+    });
+  });
+
   it('rejects an interval below the minimum', () => {
     expect(() => service.parse(argv(...POSITIONAL, '--interval-ms=1'))).toThrow(
       /bad --interval-ms value/,

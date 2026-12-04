@@ -77,6 +77,8 @@ describe('CheckDriftService', () => {
       worktreeRoot: mainRoot,
       isWorktree: false,
     });
+    writeIn(mainRoot, 'apps/discord-bot/.env', 'TOKEN=main');
+    writeIn(mainRoot, 'tools/review-match/review-match-config.json5', '{}');
 
     await expect(service.run()).resolves.toEqual({
       drifted: [],
@@ -218,11 +220,13 @@ describe('CheckDriftService', () => {
     processRunner.run.mockResolvedValue({
       exitCode: 2,
       stdout: '',
-      stderr: 'diff: No such file',
+      stderr: 'diff: No such file\n',
     });
 
     await expect(service.run()).rejects.toThrow(
-      'diff of apps/discord-bot/.env failed (exit 2): diff: No such file',
+      new Error(
+        'diff of apps/discord-bot/.env failed (exit 2): diff: No such file',
+      ),
     );
   });
 });

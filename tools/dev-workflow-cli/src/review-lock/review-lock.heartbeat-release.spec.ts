@@ -71,6 +71,10 @@ describe('ReviewLockService heartbeat/release', () => {
     );
   });
 
+  it('words the not-the-holder reason as the text callers see', () => {
+    expect(NOT_CURRENT_HOLDER).toBe('not the current holder');
+  });
+
   it('reports not-the-holder when the lock is free', async () => {
     const service = await makeService({ holder: null, queue: [] });
 

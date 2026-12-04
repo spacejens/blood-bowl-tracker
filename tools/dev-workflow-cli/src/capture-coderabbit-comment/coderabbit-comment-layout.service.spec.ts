@@ -176,4 +176,33 @@ describe('CoderabbitCommentLayoutService', () => {
     expect(layout.bannerInsideStatusBlock).toBe(false);
     expect(layout.order).toEqual(['processingBanner']);
   });
+
+  it('does not join text around a masked code span into a banner phrase', () => {
+    const layout = service.describe('currently processing new`x` changes');
+
+    expect(layout.processingBanner).toBe(false);
+  });
+
+  it('reports a banner after the status block as outside it', () => {
+    const layout = service.describe(status(VERDICT) + BANNER);
+
+    expect(layout.bannerInsideStatusBlock).toBe(false);
+    expect(layout.order).toEqual(['statusBlock', 'processingBanner']);
+  });
+
+  it('reports a banner right after the end marker as outside the block', () => {
+    const layout = service.describe(
+      `${STATUS_START}\n${VERDICT}\n${STATUS_END}${BANNER}`,
+    );
+
+    expect(layout.bannerInsideStatusBlock).toBe(false);
+  });
+
+  it('reports a banner that sits right before the end marker as inside the block', () => {
+    const layout = service.describe(
+      `${STATUS_START}\ncurrently processing new changes${STATUS_END}`,
+    );
+
+    expect(layout.bannerInsideStatusBlock).toBe(true);
+  });
 });

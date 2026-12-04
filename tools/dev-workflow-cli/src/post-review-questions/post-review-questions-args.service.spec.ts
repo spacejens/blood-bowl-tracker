@@ -155,4 +155,13 @@ describe('PostReviewQuestionsArgsService', () => {
       /Usage:.*\(bad question at index 1\)/s,
     );
   });
+
+  it('rejects a PR number with trailing non-digit characters, naming the usage', () => {
+    expect(() => service.parse(argv('392abc'), '[]')).toThrow(
+      new Error(
+        'Usage: node dist/main.js post-review-questions <pr-number> ' +
+          '(a JSON array of {file, line, body} questions is read from stdin)',
+      ),
+    );
+  });
 });

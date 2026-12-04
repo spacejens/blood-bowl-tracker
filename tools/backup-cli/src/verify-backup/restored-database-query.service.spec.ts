@@ -32,7 +32,20 @@ describe('RestoredDatabaseQueryService', () => {
     service = moduleRef.get(RestoredDatabaseQueryService);
   });
 
+  it('allows each query five minutes', () => {
+    expect(PSQL_TIMEOUT_MS).toBe(300_000);
+  });
+
   describe('appliedMigrations', () => {
+    it('trims whitespace around each recorded migration name', async () => {
+      pgClient.run.mockResolvedValue('  0001_a  \n\t0002_b\n');
+
+      await expect(service.appliedMigrations(DATABASE_URL)).resolves.toEqual([
+        '0001_a',
+        '0002_b',
+      ]);
+    });
+
     it('reads recorded migration names with unaligned, tuples-only psql', async () => {
       pgClient.run.mockResolvedValue('0001_a\n0002_b\n\n');
 
@@ -111,6 +124,25 @@ describe('RestoredDatabaseQueryService', () => {
       ).resolves.toEqual({});
       expect(pgClient.run).not.toHaveBeenCalled();
     });
+
+    it('trims whitespace around each count line', async () => {
+      pgClient.run.mockResolvedValue('  teams|6  \n\tmatches|12\n');
+
+      await expect(
+        service.keyTableRowCounts(DATABASE_URL, ['teams', 'matches']),
+      ).resolves.toEqual({ teams: 6, matches: 12 });
+    });
+
+    it.each(['9coaches|3', 'coaches|3x', 'coaches|3|4'])(
+      'rejects the malformed count line %s',
+      async (line) => {
+        pgClient.run.mockResolvedValue(`${line}\n`);
+
+        await expect(service.keyTableRowCounts(DATABASE_URL)).rejects.toThrow(
+          `Unexpected psql output line: ${line}`,
+        );
+      },
+    );
 
     it('fails on output it cannot parse', async () => {
       pgClient.run.mockResolvedValue('coaches|\n');

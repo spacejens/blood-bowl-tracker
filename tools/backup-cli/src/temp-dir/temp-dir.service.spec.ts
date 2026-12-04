@@ -82,6 +82,7 @@ describe('TempDirService', () => {
     expect(dirname(seen)).toBe(tmpdir());
     expect(basename(seen).startsWith('backup-cli-test-')).toBe(true);
     expect(existsSync(seen)).toBe(false);
+    expect(rmSync).toHaveBeenCalledWith(seen, { recursive: true, force: true });
   });
 
   it('removes the directory when the work fails, and propagates the error', async () => {

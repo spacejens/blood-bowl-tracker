@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 
-/** Splits a `diff` content line into its `< `/`> ` prefix and its body. */
-const DIFF_CONTENT_LINE = /^([<>] )(.*)$/;
+/**
+ * Splits a `diff` content line into its `< `/`> ` prefix and its body. The
+ * body is `[\s\S]*` rather than `.*` so a trailing carriage return (a CRLF
+ * file) stays part of the body: `.` does not match `\r`, and a line the
+ * pattern rejected would pass through unredacted.
+ */
+const DIFF_CONTENT_LINE = /^([<>] )([\s\S]*)$/;
 
 /** `.env`-style assignment, e.g. `DATABASE_URL=postgres://...`. */
 const ENV_ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)\s*=/;

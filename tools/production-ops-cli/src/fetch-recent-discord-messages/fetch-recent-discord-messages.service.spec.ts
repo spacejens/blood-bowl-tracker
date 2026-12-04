@@ -103,4 +103,48 @@ describe('FetchRecentDiscordMessagesService', () => {
     );
     expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
   });
+
+  it("accepts a count of 1, the bottom of Discord's allowed range", async () => {
+    discordRest.getRecentMessages.mockResolvedValue([]);
+
+    await service.run('123456789', 1);
+
+    expect(discordRest.getRecentMessages).toHaveBeenCalledWith(
+      '123456789',
+      1,
+      undefined,
+    );
+  });
+
+  it('explains the allowed count range in the error, quoting the offending count', async () => {
+    await expect(service.run('123456789', 101)).rejects.toThrow(
+      new Error(
+        "count must be an integer between 1 and 100 (Discord's own limit for this endpoint), got 101.",
+      ),
+    );
+  });
+
+  it.each(['abc123', '123abc'])(
+    'rejects channel id %s that is only partly digits',
+    async (channelId) => {
+      await expect(service.run(channelId, 5)).rejects.toThrow(
+        new Error(
+          `channel id must be a Discord snowflake (digits only), got '${channelId}'.`,
+        ),
+      );
+      expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['abc123', '123abc'])(
+    'rejects before id %s that is only partly digits',
+    async (before) => {
+      await expect(service.run('123456789', 5, before)).rejects.toThrow(
+        new Error(
+          `before must be a Discord message id (digits only), got '${before}'.`,
+        ),
+      );
+      expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
+    },
+  );
 });

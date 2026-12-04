@@ -1,5 +1,6 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
 import { Test } from '@nestjs/testing';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';
 
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
@@ -403,4 +404,51 @@ export function starGatedWithBody(body: string) {
     }),
     stderr: '',
   };
+}
+
+type RunResult = Awaited<ReturnType<ProcessRunnerService['run']>>;
+
+/**
+ * Routes `gh pr view`, `gh api` and `gh pr comment` calls to canned results:
+ * `prView` answers the review polls, `comments` the rolling-comment fetch, and
+ * the trigger comment post always succeeds.
+ */
+export function mockGh(
+  processRunner: MockProxy<ProcessRunnerService>,
+  prView: RunResult,
+  comments: RunResult = rollingResult({}),
+) {
+  processRunner.run.mockImplementation((_command, args) => {
+    if (args[1] === 'comment') {
+      return Promise.resolve({ exitCode: 0, stdout: '', stderr: '' });
+    }
+    return Promise.resolve(args[0] === 'api' ? comments : prView);
+  });
+}
+
+/** Runs one wait to completion by advancing fake timers 15 minutes. */
+export async function runWait(
+  service: WaitForPrReviewService,
+  options: Parameters<WaitForPrReviewService['run']>[0],
+) {
+  const pending = service.run(options);
+  await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
+  return pending;
+}
+
+/**
+ * Registers fake timers for each test in the calling suite, optionally
+ * pinned to a fixed system time, and restores real timers afterwards.
+ */
+export function useFakeTimersForWait(systemTime?: Date) {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    if (systemTime) {
+      vi.setSystemTime(systemTime);
+    }
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 }

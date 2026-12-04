@@ -142,4 +142,27 @@ describe('DiffHunkMembershipService', () => {
 
     expect(result).toBe(false);
   });
+
+  it('parses a header that omits the old length', async () => {
+    processRunner.run.mockResolvedValue(mkResult('@@ -7 +5,4 @@\n'));
+
+    expect(await service.includesLine('file.ts', 6)).toBe(true);
+  });
+
+  it('parses headers with multi-digit old and new lengths', async () => {
+    processRunner.run.mockResolvedValue(mkResult('@@ -1,12 +5,15 @@\n'));
+
+    expect(await service.includesLine('file.ts', 19)).toBe(true);
+    expect(await service.includesLine('file.ts', 20)).toBe(false);
+  });
+
+  it('ignores hunk headers in the output when the diff exits non-zero', async () => {
+    processRunner.run.mockResolvedValue({
+      exitCode: 1,
+      stdout: '@@ -1,3 +1,4 @@\n',
+      stderr: '',
+    });
+
+    expect(await service.includesLine('file.ts', 2)).toBe(false);
+  });
 });

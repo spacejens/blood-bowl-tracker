@@ -48,6 +48,15 @@ describe('BackupFreshnessService', () => {
     );
   });
 
+  it('reports the first listed backup when several share the newest timestamp', () => {
+    const first = backup('production/first.dump', '2026-10-15T03:17:00.000Z');
+    const second = backup('production/second.dump', '2026-10-15T03:17:00.000Z');
+
+    expect(service.assess([first, second], POLICY).key).toBe(
+      'production/first.dump',
+    );
+  });
+
   it('accepts a newest backup exactly at the limit', () => {
     const boundary = backup('production/b.dump', '2026-10-13T20:41:00.000Z');
 

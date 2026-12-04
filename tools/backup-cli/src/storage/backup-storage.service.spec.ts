@@ -89,6 +89,28 @@ describe('BackupStorageService', () => {
       expect((input.Body as ReadStream).closed).toBe(true);
     });
 
+    it('does not wait for a body the request already consumed and closed', async () => {
+      // A regression shows up as a timeout: upload() would never settle while
+      // waiting for a close that already happened, so the test timeout is the guard.
+      const filePath = join(dir, 'backup.dump');
+      writeFileSync(filePath, 'dump-bytes');
+      const consumeBody = (command: unknown): Promise<never> => {
+        const body = (command as PutObjectCommand).input.Body as ReadStream;
+        const closed = new Promise<void>((resolve) => {
+          body.once('close', () => {
+            resolve();
+          });
+        });
+        body.resume();
+        return closed.then(() => ({}) as never);
+      };
+      client.send.mockImplementationOnce(consumeBody as never);
+
+      await service.upload({ key: 'production/a.dump', filePath });
+
+      expect(client.send).toHaveBeenCalledTimes(1);
+    });
+
     it('fails cleanly with ENOENT for a missing local file', async () => {
       await expect(
         service.upload({
@@ -253,6 +275,17 @@ describe('BackupStorageService', () => {
       ).toBe('page-2');
     });
 
+    it('stops after a page that is not truncated, even with a stray token', async () => {
+      client.send.mockResolvedValueOnce({
+        Contents: [],
+        IsTruncated: false,
+        NextContinuationToken: 'stray',
+      } as never);
+
+      await expect(service.list()).resolves.toEqual([]);
+      expect(client.send).toHaveBeenCalledTimes(1);
+    });
+
     it('skips incomplete entries, defaults a missing size, and handles an empty bucket', async () => {
       client.send
         .mockResolvedValueOnce({
@@ -380,8 +413,25 @@ describe('BackupStorageService', () => {
 
       await expect(
         service.download({ key: 'production/nope.dump', destinationPath }),
-      ).rejects.toThrow(/production\/nope\.dump does not exist/);
+      ).rejects.toMatchObject({
+        message: 'Backup production/nope.dump does not exist in the bucket.',
+        cause: { name: 'NoSuchKey' },
+      });
       expect(existsSync(destinationPath)).toBe(false);
+    });
+
+    it('rethrows an Error that is not NoSuchKey unchanged', async () => {
+      const failure = Object.assign(new Error('Denied'), {
+        name: 'AccessDenied',
+      });
+      client.send.mockRejectedValueOnce(failure);
+
+      await expect(
+        service.download({
+          key: 'production/a.dump',
+          destinationPath: join(dir, 'out.dump'),
+        }),
+      ).rejects.toBe(failure);
     });
 
     it('rethrows other request failures unchanged', async () => {
