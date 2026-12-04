@@ -75,7 +75,7 @@ download has already run. With both lists empty, neither URL is read and a
 missing one goes unnoticed.
 
 The download stops at the first request TP refuses with 403 "Access
-denied" — TP blocking the client — printing when TP may next be tried
+denied" that the proof-of-work retry does not get past — printing when TP may next be tried
 and exiting with status 1. There is no retry: run it again after that time.
 Files written before the block are kept.
 
@@ -95,7 +95,7 @@ sufficient though not individually isolated as necessary:
 - `sec-fetch-dest: empty`, `sec-fetch-mode: cors`, `sec-fetch-site: same-origin`
 - `x-requested-with: XMLHttpRequest`
 - `referer`: the frontend page URL the request belongs to
-- `user-agent`: a Chrome 120 macOS string (the exact value is in
+- `user-agent`: a Chrome 158 macOS string (the exact value is in
   `packages/scrape-tp/src/tp-fetcher.service.ts`)
 
 A request with the `User-Agent` alone was rejected with a 403 response, no
@@ -158,19 +158,17 @@ the file extension are the constants of
 [`packages/read-tp-files`](../read-tp-files/index.md), so the writer and its
 readers agree.
 
-After live imports started being refused with 403 on 2026-09-29, three header
-sets were tried from a developer machine, each as one request to
-`tournament/<slug>` with the matching `referer`. Earlier that day, the Chrome
-120 set above was sent to `tournament/ogretoberfest-14` (referer
-`.../ogretoberfest-14/awards`). A later probe sent a Chrome 140 user agent with
-`sec-ch-ua*` client hints to `tournament/tloegbbl-sasong-30` (referer
-`.../tloegbbl-sasong-30/news`), and 30 seconds later that same set plus
-`accept-encoding` and a fuller `accept-language` to the same URL. All three
-were answered with 403 and the body `Access denied.`. Header changes alone
-therefore do not get past TP from that network, so the header set is unchanged.
-The probe did not show whether TP now refuses every non-browser client or has
-blocked the addresses involved; a request that succeeds from a real browser on
-the same network would separate the two.
+### The proof-of-work challenge
+
+From late September 2026 TP's API answers a client it has not seen a proof
+from with 403 `Access denied.` — whatever headers it sends — plus an
+`X-TP-PoW-Challenge` response header. Its frontend solves the challenge in
+the browser and repeats the request, and so does `scrape-tp`: see
+[scrape-tp's proof-of-work section](../scrape-tp/index.md#proof-of-work-challenge).
+TP's operators have been asked and gave no objection to clients doing this.
+The load should stay at the level of a person browsing: about one page load
+every couple of seconds. That is what the gate's pacing is for, and it is why
+the download makes no request twice that would only return the same data.
 
 ## Development
 
