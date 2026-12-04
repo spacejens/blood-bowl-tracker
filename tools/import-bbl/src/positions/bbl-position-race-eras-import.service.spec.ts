@@ -484,6 +484,12 @@ describe('BblPositionRaceErasImportService', () => {
     const { errors } = resultArgs(mocks.importResults);
     expect(errors).toHaveLength(1);
     expect(errors[0]?.message).toContain('999');
+    expect(errors[0]?.item).toEqual({
+      positionId: '999',
+      raceId: '7',
+      available: false,
+      era: 'Living rulebook',
+    });
   });
 
   it('records an ImportError when an override race bblId does not resolve', async () => {
@@ -516,6 +522,12 @@ describe('BblPositionRaceErasImportService', () => {
     const { errors } = resultArgs(mocks.importResults);
     expect(errors).toHaveLength(1);
     expect(errors[0]?.message).toContain('unknown-race');
+    expect(errors[0]?.item).toEqual({
+      positionId: '10',
+      raceId: 'unknown-race',
+      available: false,
+      era: 'Living rulebook',
+    });
   });
 
   it('records an ImportError when an override containing era name does not resolve', async () => {
@@ -547,6 +559,12 @@ describe('BblPositionRaceErasImportService', () => {
     const { errors } = resultArgs(mocks.importResults);
     expect(errors).toHaveLength(1);
     expect(errors[0]?.message).toContain('Unknown era');
+    expect(errors[0]?.item).toEqual({
+      positionId: '10',
+      raceId: '7',
+      available: false,
+      era: 'Unknown era',
+    });
   });
 
   it('records one error and imports nothing when external system bootstrap fails', async () => {
@@ -741,5 +759,99 @@ describe('BblPositionRaceErasImportService', () => {
       imported: 1,
       errors: [rejection],
     });
+  });
+
+  it('bootstraps the BBL external system with a failure message prefix', async () => {
+    const { service, mocks } = await makeService([makeEra()]);
+
+    await service.syncPositionRaceEras({
+      positionRaceCandidates: new Map(),
+      racesByBblId,
+      rulesSetsByName,
+      erasByName,
+      eraIdsByRaceId: new Map(),
+      positionsUsedByEra: new Set(),
+    });
+
+    expect(mocks.bootstrap.bootstrap).toHaveBeenCalledWith(
+      [{ name: BBL_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' }],
+      'Failed to upsert external system: ',
+    );
+  });
+
+  it('applies the override of each era for one position independently', async () => {
+    const eras = [
+      makeEra({
+        positions: [{ positionId: '10', raceId: '7', available: false }],
+      }),
+      makeEra({
+        identity: { name: 'Second era' },
+        positions: [{ positionId: '10', raceId: '7', available: true }],
+      }),
+    ];
+    const { service, mocks } = await makeService(
+      eras,
+      new Map([
+        ['Living rulebook', 500],
+        ['Second era', 501],
+      ]),
+    );
+    mocks.positionsImport.syncRaceEras.mockResolvedValue({
+      positionId: 100,
+      raceEraIds: [1],
+    });
+
+    await service.syncPositionRaceEras({
+      positionRaceCandidates: new Map([
+        [100, { isStarPlayer: false, raceDbIds: new Set([7]) }],
+      ]),
+      racesByBblId,
+      rulesSetsByName,
+      erasByName,
+      eraIdsByRaceId: new Map([[7, new Set([500, 501])]]),
+      // Era 500 is used but overridden unavailable; era 501 is unused but
+      // overridden available.
+      positionsUsedByEra: new Set(['100:500']),
+    });
+
+    expect(mocks.positionsImport.syncRaceEras).toHaveBeenCalledWith(
+      { positionId: 100, raceEras: [{ raceId: 7, eraId: 501 }] },
+      expect.any(Array),
+    );
+  });
+
+  it('lists every unimported rules set of an era in one per-position error', async () => {
+    const { service, mocks } = await makeService([makeEra()]);
+    mocks.positionsImport.syncRaceEras.mockResolvedValue({
+      positionId: 100,
+      raceEraIds: [1],
+    });
+
+    await service.syncPositionRaceEras({
+      positionRaceCandidates: new Map([
+        [100, { isStarPlayer: true, raceDbIds: new Set([7]) }],
+      ]),
+      racesByBblId,
+      rulesSetsByName,
+      erasByName: new Map([
+        [
+          'Living rulebook',
+          era({
+            name: 'Living rulebook',
+            rulesSetNames: ['Nonexistent', 'Also missing'],
+          }),
+        ],
+      ]),
+      eraIdsByRaceId: new Map([[7, new Set([500])]]),
+      positionsUsedByEra: new Set(),
+    });
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { positionId: 100, rulesSets: ['Nonexistent', 'Also missing'] },
+        message:
+          'Could not resolve rules set(s) "Nonexistent", "Also missing" for position 100: not upserted by the rules sets step',
+      },
+    ]);
   });
 });

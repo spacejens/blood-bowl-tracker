@@ -1,5 +1,10 @@
+import type {
+  UpsertMatchEvent,
+  UpsertTeam,
+} from '@blood-bowl-tracker/api-contract';
 import { describe, expect, it } from 'vitest';
 
+import type { Mocks } from './bbl-match-events-import.test-helpers';
 import {
   AWAY_TEAM_ERA_ID,
   awayTeam,
@@ -11,10 +16,13 @@ import {
   homeTeam,
   makeEvents,
   makeService,
+  makeTeamRecord,
   MATCH_BBL_ID,
   MATCH_DB_ID,
+  resultArgs as resultArgsOf,
   runImport,
 } from './bbl-match-events-import.test-helpers';
+import type { EmittedEvent } from './match-event-correlation.service';
 
 describe('BblMatchEventsImportService', () => {
   it('scenario 1: a home hattrick yields td-0, td-1, td-2 occurrence ids', async () => {
@@ -625,5 +633,282 @@ describe('BblMatchEventsImportService', () => {
     const { resultArgs } = await runImport(makeEvents({}));
 
     expect(resultArgs.errors).toEqual([]);
+  });
+
+  describe('error reporting and per-run behaviour', () => {
+    const teamsByCode = new Map([
+      ['hme', homeTeam],
+      ['awy', awayTeam],
+    ]);
+
+    const touchdownFor = (sourceBblId: string): EmittedEvent => ({
+      actionType: 'touchdown',
+      actingTeamCode: 'hme',
+      actingSourceBblId: sourceBblId,
+      actingPid: null,
+    });
+
+    async function runMatches(options: {
+      bblIds: string[];
+      eventBblIds?: string[];
+      teamsByCode?: Map<string, UpsertTeam>;
+      flushed?: number;
+      arrange?: (mocks: Mocks) => void;
+    }) {
+      const { service, mocks } = await makeService();
+      mocks.matchListReader.getMatchesByCompetitionId.mockResolvedValue(
+        new Map([
+          ['3', options.bblIds.map((bblId) => ({ bblId, date: new Date(0) }))],
+        ]),
+      );
+      mocks.eventsReader.getMatchEventsByBblId.mockResolvedValue(
+        new Map(
+          (options.eventBblIds ?? options.bblIds).map((bblId) => [
+            bblId,
+            { ...makeEvents({}), bblId },
+          ]),
+        ),
+      );
+      mocks.teamsImport.upsert.mockResolvedValue(
+        makeTeamRecord([{ id: 5, eraId: 200 }]),
+      );
+      mocks.matchEventsImport.addToBatch.mockResolvedValue(1);
+      mocks.matchEventsImport.flushBatch.mockResolvedValue(
+        options.flushed ?? 0,
+      );
+      options.arrange?.(mocks);
+
+      await service.importMatchEvents({
+        competitionsByBblId: new Map([['3', competition]]),
+        teamsByCode: options.teamsByCode ?? teamsByCode,
+        matchIdsByBblId: new Map(
+          options.bblIds.map((bblId, i) => [bblId, i + 1]),
+        ),
+        playerIdsByPid: new Map(),
+      });
+
+      return { mocks, args: resultArgsOf(mocks.importResults) };
+    }
+
+    it('reports which competition and match had no imported match id', async () => {
+      const { resultArgs: args } = await runImport(
+        makeEvents({}),
+        {},
+        { matchIdsByBblId: new Map() },
+      );
+
+      expect(args.errors).toEqual([
+        {
+          item: { competition: competition.name, match: MATCH_BBL_ID },
+          message: `Skipping match events for match "${MATCH_BBL_ID}" in competition "${competition.name}": it has no imported match id.`,
+        },
+      ]);
+    });
+
+    it('reports which competition and match had unresolved team eras', async () => {
+      const { resultArgs: args } = await runImport(
+        makeEvents({}),
+        {},
+        { upsertTeam: () => Promise.resolve(undefined) },
+      );
+
+      expect(args.errors).toContainEqual({
+        item: { competition: competition.name, match: MATCH_BBL_ID },
+        message: `Skipping match events for match "${MATCH_BBL_ID}" in competition "${competition.name}": could not resolve all team eras.`,
+      });
+    });
+
+    it('reports an unknown team code against its competition and code', async () => {
+      const { resultArgs: args } = await runImport(
+        makeEvents({}),
+        {},
+        { teamsByCode: new Map([['hme', homeTeam]]) },
+      );
+
+      expect(args.errors).toContainEqual({
+        item: { competition: competition.name, team: 'awy' },
+        message: `Could not resolve team id "awy" to an imported team while importing events for competition "${competition.name}".`,
+      });
+    });
+
+    it('reports a pid with no imported id against its match and pid', async () => {
+      const { resultArgs: args } = await runImport(
+        makeEvents({}),
+        {},
+        {
+          correlatedEvents: [
+            {
+              actionType: 'touchdown',
+              actingTeamCode: 'hme',
+              actingSourceBblId: MATCH_BBL_ID,
+              actingPid: 'ghost',
+            },
+          ],
+        },
+      );
+
+      expect(args.errors).toEqual([
+        {
+          item: { match: MATCH_BBL_ID, pid: 'ghost' },
+          message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
+        },
+      ]);
+    });
+
+    it('reports an annotation error against its match and row label', async () => {
+      const { resultArgs: args } = await runImport(
+        makeEvents({
+          annotationErrors: [
+            {
+              label: 'Killers',
+              side: 'home',
+              text: 'odd',
+              reason: 'misplaced',
+            },
+          ],
+        }),
+      );
+
+      expect(args.errors).toHaveLength(1);
+      expect(args.errors[0].item).toEqual({
+        match: MATCH_BBL_ID,
+        row: 'Killers',
+      });
+    });
+
+    it('adds the count of events sent by the trailing flush to the imported total', async () => {
+      const { args } = await runMatches({
+        bblIds: ['89'],
+        flushed: 3,
+        arrange: (mocks) => {
+          mocks.correlation.correlateEvents.mockReturnValue([
+            touchdownFor('89'),
+          ]);
+        },
+      });
+
+      expect(args.imported).toBe(4);
+    });
+
+    it('skips a match that has no event pages without combining anything', async () => {
+      const { mocks, args } = await runMatches({
+        bblIds: ['89'],
+        eventBblIds: [],
+      });
+
+      expect(mocks.correlation.combineOccurrences).not.toHaveBeenCalled();
+      expect(mocks.teamsImport.upsert).not.toHaveBeenCalled();
+      expect(args.errors).toEqual([]);
+    });
+
+    it('records a failure for a match whose import throws and goes on to the next match', async () => {
+      const { args } = await runMatches({
+        bblIds: ['89', '90', '91'],
+        arrange: (mocks) => {
+          mocks.correlation.combineOccurrences
+            .mockImplementationOnce(() => {
+              throw new Error('boom');
+            })
+            .mockImplementationOnce(() => {
+              // eslint-disable-next-line @typescript-eslint/only-throw-error
+              throw 'plain';
+            });
+          mocks.correlation.correlateEvents.mockReturnValue([
+            touchdownFor('91'),
+          ]);
+        },
+      });
+
+      expect(args.errors).toEqual([
+        {
+          item: { competition: competition.name, match: '89' },
+          message: 'Failed to import events for match "89": boom',
+        },
+        {
+          item: { competition: competition.name, match: '90' },
+          message: 'Failed to import events for match "90": plain',
+        },
+      ]);
+      expect(args.imported).toBe(1);
+    });
+
+    it('resolves each team once per competition and picks the era of the competition', async () => {
+      const captured: UpsertMatchEvent[] = [];
+      const { mocks } = await runMatches({
+        bblIds: ['89', '90'],
+        arrange: (m) => {
+          m.teamsImport.upsert.mockResolvedValue(
+            makeTeamRecord([
+              { id: 1, eraId: 999 },
+              { id: HOME_TEAM_ERA_ID, eraId: 200 },
+            ]),
+          );
+          m.correlation.correlateEvents
+            .mockReturnValueOnce([touchdownFor('89')])
+            .mockReturnValueOnce([touchdownFor('90')]);
+          m.matchEventsImport.addToBatch.mockImplementation((_batch, data) => {
+            captured.push(data);
+            return Promise.resolve(1);
+          });
+        },
+      });
+
+      expect(mocks.teamsImport.upsert).toHaveBeenCalledTimes(2);
+      expect(captured).toHaveLength(2);
+      expect(captured[0].actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
+      expect(captured[1].actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
+    });
+
+    it('remembers an unresolvable team and reports it only once per competition', async () => {
+      const { args } = await runMatches({
+        bblIds: ['89', '90'],
+        teamsByCode: new Map([['hme', homeTeam]]),
+      });
+
+      const messages = args.errors.map((e) => e.message);
+      expect(
+        messages.filter((m) => m.startsWith('Could not resolve team id "awy"')),
+      ).toHaveLength(1);
+      expect(
+        messages.filter((m) => m.includes('could not resolve all team eras')),
+      ).toHaveLength(2);
+    });
+
+    it('leaves out every field the emitted event does not carry', async () => {
+      const { captured } = await runImport(
+        makeEvents({}),
+        {},
+        {
+          correlatedEvents: [
+            {
+              consequenceType: 'death',
+              consequenceTeamCode: 'awy',
+              consequenceSourceBblId: MATCH_BBL_ID,
+              consequencePid: null,
+            },
+            touchdownFor(MATCH_BBL_ID),
+          ],
+        },
+      );
+
+      expect(captured[0]).toStrictEqual({
+        matchId: MATCH_DB_ID,
+        consequenceType: 'death',
+        consequenceTeamEraId: AWAY_TEAM_ERA_ID,
+        externalIds: [
+          { externalSystemId: BBL_SYSTEM_ID, externalId: '89-awy-death-0' },
+        ],
+        computeSppValue: true,
+      });
+      expect(captured[1]).toStrictEqual({
+        matchId: MATCH_DB_ID,
+        actionType: 'touchdown',
+        actingTeamEraId: HOME_TEAM_ERA_ID,
+        externalIds: [
+          { externalSystemId: BBL_SYSTEM_ID, externalId: '89-hme-td-0' },
+        ],
+        computeSppValue: true,
+      });
+    });
   });
 });

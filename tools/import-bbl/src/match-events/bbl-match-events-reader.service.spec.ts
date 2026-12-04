@@ -102,6 +102,7 @@ describe('BblMatchEventsReaderService', () => {
     await service.getMatchEventsByBblId(errors);
 
     expect(pagesSpy).toHaveBeenCalledTimes(1);
+    expect(pagesSpy).toHaveBeenCalledWith('m');
   });
 
   it('skips pages the parser returns null for without recording an error', async () => {

@@ -377,6 +377,9 @@ describe('BblPositionsImportService', () => {
     expect(imported).toBe(1);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
     expect(errors.some((e) => e.message.includes('Unknown Race'))).toBe(true);
+    expect(
+      errors.find((e) => e.message.includes('Unknown Race'))?.item,
+    ).toEqual({ typId: '33', race: 'Unknown Race' });
   });
 
   it('imports a star player as one row with a positions_race_eras row per resolved race and a bare-name external id', async () => {
@@ -554,6 +557,11 @@ describe('BblPositionsImportService', () => {
     expect(errors.some((e) => e.message.includes('Zolcath the Zoat'))).toBe(
       true,
     );
+    expect(errors).toContainEqual({
+      item: { typId: '99', name: 'Zolcath the Zoat' },
+      message:
+        'Skipped position "Zolcath the Zoat" (99): no race listed and none resolvable from player history',
+    });
   });
 
   it('skips a zero-race non-star position when no player is found and records an error', async () => {
@@ -580,6 +588,11 @@ describe('BblPositionsImportService', () => {
     expect(imported).toBe(0);
     expect(mocks.positionsImport.upsert).not.toHaveBeenCalled();
     expect(errors.some((e) => e.message.includes('Norse Catchers'))).toBe(true);
+    expect(errors).toContainEqual({
+      item: { typId: '121', name: 'Norse Catchers' },
+      message:
+        'Skipped position "Norse Catchers" (121): no race listed and none resolvable from player history',
+    });
   });
 
   it('skips a resolved player whose team race is not in the maps', async () => {
@@ -620,6 +633,11 @@ describe('BblPositionsImportService', () => {
     expect(imported).toBe(0);
     expect(mocks.positionsImport.upsert).not.toHaveBeenCalled();
     expect(errors.some((e) => e.message.includes('Grotty'))).toBe(true);
+    expect(errors).toContainEqual({
+      item: { typId: '99', name: 'Grotty' },
+      message:
+        'Skipped position "Grotty" (99): no race listed and none resolvable from player history',
+    });
   });
 
   it('skips pages the position parser returns null for', async () => {
@@ -740,6 +758,10 @@ describe('BblPositionsImportService', () => {
     const { imported, errors } = resultArgs(mocks.importResults);
     expect(imported).toBe(1);
     expect(errors.some((e) => e.message.includes('ghost'))).toBe(true);
+    expect(errors.find((e) => e.message.includes('ghost'))?.item).toEqual({
+      typId: '10',
+      teamCode: 'ghost',
+    });
     expect(
       errors.some((e) =>
         e.message.includes('team code not in teamRaceIdsByCode'),
@@ -790,10 +812,94 @@ describe('BblPositionsImportService', () => {
     expect(imported).toBe(1);
     expect(errors.some((e) => e.message.includes('999'))).toBe(true);
     expect(
+      errors.find((e) => e.message.includes('race info missing'))?.item,
+    ).toEqual({ typId: '10', raceDbId: 999 });
+    expect(
       errors.some((e) =>
         e.message.includes('race info missing from racesByBblId'),
       ),
     ).toBe(true);
+  });
+
+  it('imports a race once when several team codes resolve to it', async () => {
+    const teamRaceIdsWithAlias = new Map<string, number>([
+      ['knu', 140],
+      ['knu2', 140],
+    ]);
+    const playerFor = (pid: string, teamCode: string) =>
+      plPage({
+        pid,
+        name: 'Catcher',
+        typId: '121',
+        teamCode,
+        sppTotal: null,
+        reportedUnspentSpp: null,
+        characteristics: ANY_PLAYER_CHARACTERISTICS,
+        lastingInjuries: ANY_LASTING_INJURIES,
+        skills: [],
+        characteristicIncreases: [],
+        status: 'active',
+      });
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({
+        pt: [
+          ptPage({
+            typId: '121',
+            name: 'Catcher',
+            isStarPlayer: false,
+            races: [],
+            characteristics: null,
+            skills: [],
+          }),
+        ],
+        pl: [playerFor('1', 'knu'), playerFor('2', 'knu2')],
+      }),
+    );
+    mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
+
+    await service.importPositions(racesByBblId, teamRaceIdsWithAlias);
+
+    expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
+    expect(resultArgs(mocks.importResults).imported).toBe(1);
+  });
+
+  it('upserts no star row when every resolved race is already listed', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({
+        pt: [
+          ptPage({
+            typId: '77',
+            name: 'Star Of Shadow',
+            isStarPlayer: true,
+            races: [{ bblId: '48', name: 'College of Shadow' }],
+            characteristics: null,
+            skills: [],
+          }),
+        ],
+        pl: [
+          plPage({
+            pid: '555',
+            name: 'Star Of Shadow',
+            typId: '77',
+            teamCode: 'col', // -> race 480 (bblId '48') = already listed
+            sppTotal: null,
+            reportedUnspentSpp: null,
+            characteristics: ANY_PLAYER_CHARACTERISTICS,
+            lastingInjuries: ANY_LASTING_INJURIES,
+            skills: [],
+            characteristicIncreases: [],
+            status: 'active',
+          }),
+        ],
+      }),
+    );
+    mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
+
+    await service.importPositions(racesByBblId, teamRaceIdsByCode);
+
+    // Only the listed-race row; no extra merged star row for zero new races.
+    expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
+    expect(resultArgs(mocks.importResults).imported).toBe(1);
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
