@@ -28,6 +28,9 @@ export const TP_POW_CHALLENGE_HEADER = 'x-tp-pow-challenge';
  */
 const MAX_DIFFICULTY = 6;
 
+/** How many counters are tried before the search yields to the event loop. */
+const BATCH_SIZE = 4096;
+
 /** The challenge header's version prefix once decoded. */
 const VERSION_PREFIX = 'v1.';
 
@@ -92,8 +95,10 @@ export class TpPowChallengeService {
   /**
    * Finds the counter that solves the challenge and returns the `tp-pow`
    * cookie value to send back: `nonce.expires.difficulty.counter.signature`.
+   * Counters are tried in order; the search yields to the event loop every
+   * {@link BATCH_SIZE} attempts so a hard challenge never stalls the process.
    */
-  solve(challenge: TpPowChallenge): string {
+  async solve(challenge: TpPowChallenge): Promise<string> {
     const prefix = '0'.repeat(challenge.difficulty);
     for (let counter = 0; ; counter++) {
       const hex = counter.toString(16);
@@ -108,6 +113,9 @@ export class TpPowChallengeService {
           hex,
           challenge.signature,
         ].join('.');
+      }
+      if ((counter + 1) % BATCH_SIZE === 0) {
+        await new Promise<void>((resolve) => setImmediate(resolve));
       }
     }
   }

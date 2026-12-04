@@ -207,9 +207,21 @@ describe('TpFetcherService', () => {
       return fakeResponse({ status: 403, challenge: 'hdr' });
     }
 
+    it('cancels the challenged response body before repeating the request', async () => {
+      const cancel = vi.fn().mockResolvedValue(undefined);
+      const first = Object.assign(challenged(), { body: { cancel } });
+      fetchMock
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(fakeResponse());
+
+      await service.createSession().fetch(URL_A);
+
+      expect(cancel).toHaveBeenCalledTimes(1);
+    });
+
     beforeEach(() => {
       pow.parse.mockReturnValue(CHALLENGE);
-      pow.solve.mockReturnValue('proof-1');
+      pow.solve.mockResolvedValue('proof-1');
     });
 
     it('solves the challenge and repeats the request with the proof cookie and a retry header', async () => {
@@ -247,7 +259,9 @@ describe('TpFetcherService', () => {
     });
 
     it('solves a second challenge afresh, replacing the first proof, then succeeds', async () => {
-      pow.solve.mockReturnValueOnce('proof-1').mockReturnValueOnce('proof-2');
+      pow.solve
+        .mockResolvedValueOnce('proof-1')
+        .mockResolvedValueOnce('proof-2');
       fetchMock
         .mockResolvedValueOnce(challenged())
         .mockResolvedValueOnce(challenged())

@@ -71,8 +71,8 @@ const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
  * How many times a request is repeated after solving a proof-of-work
- * challenge, as TP's frontend does: the second repeat starts from a cleared
- * proof and the challenge of the second refusal.
+ * challenge, as TP's frontend does: the second repeat answers the new
+ * challenge of the second refusal with a fresh proof.
  */
 const MAX_POW_RETRIES = 2;
 
@@ -106,7 +106,7 @@ export class TpFetcherService {
       for (let retry = 0; ; retry++) {
         const response = await this.send({ state, url, options, retry });
         if (response.status === 403 && retry < MAX_POW_RETRIES) {
-          if (this.solveChallenge(state, response, retry)) {
+          if (await this.solveChallenge(state, response)) {
             continue;
           }
         }
@@ -145,21 +145,18 @@ export class TpFetcherService {
    * the session's `tp-pow` cookie, replacing any earlier proof. Returns
    * whether there was a challenge to solve, i.e. whether to repeat the request.
    */
-  private solveChallenge(
+  private async solveChallenge(
     state: TpSessionState,
     response: Response,
-    retry: number,
-  ): boolean {
+  ): Promise<boolean> {
     const challenge = this.powChallenge.parse(
       response.headers.get(TP_POW_CHALLENGE_HEADER),
     );
     if (challenge === undefined) {
       return false;
     }
-    if (retry > 0) {
-      state.cookies.delete(TP_POW_COOKIE);
-    }
-    state.cookies.set(TP_POW_COOKIE, this.powChallenge.solve(challenge));
+    await response.body?.cancel();
+    state.cookies.set(TP_POW_COOKIE, await this.powChallenge.solve(challenge));
     return true;
   }
 

@@ -45,6 +45,20 @@ describe('TpPowChallengeService', () => {
   });
 
   describe('parse', () => {
+    it('decodes a header captured from the live TP API', () => {
+      const captured =
+        '=h4A0TJlT/M8v9Us9WJXjvaSB4umrm91GiyeFhep6LrS8kFr/VkhFgI0B3BIp1VpLDLMIAs3nAw9eHu/GFlneBPeJpQ8guBglmcQtfWIfsElKiy66P4qkzaG/M+WeIHeOhUnjxxAUXhfQ1CWkQI3hgyA6Bhw';
+
+      expect(service.parse(captured)).toEqual({
+        nonce: 'b8ea1425ea52c6dffd4200524821ab20',
+        expires: 1796380262,
+        difficulty: 4,
+        proofTtlMinutes: 10,
+        signature:
+          '4cdbb42154684a89922a6e1b487de67c51357105bd6522d74ca73728a98d3735',
+      });
+    });
+
     it.each([
       'v1.abcdef0123456789.1796380309.4.10.deadbeef',
       'v1.abc.1796380309.4.10.sig',
@@ -82,8 +96,8 @@ describe('TpPowChallengeService', () => {
   });
 
   describe('solve', () => {
-    it('returns a cookie value whose counter makes the hash start with the required zeros', () => {
-      const proof = service.solve({
+    it('returns a cookie value whose counter makes the hash start with the required zeros', async () => {
+      const proof = await service.solve({
         nonce: 'c060004a4d3b0d7a',
         expires: 1796380309,
         difficulty: 3,
@@ -105,7 +119,30 @@ describe('TpPowChallengeService', () => {
       ).toMatch(/^000/);
     });
 
-    it('finds the first counter that qualifies, counting in hex from 0', () => {
+    it('solves a challenge needing more than one batch of attempts without blocking the event loop', async () => {
+      let ticks = 0;
+      const ticker = setInterval(() => ticks++, 0);
+
+      const proof = await service.solve({
+        nonce: 'b8ea1425ea52c6dffd4200524821ab20',
+        expires: 1796380262,
+        difficulty: 4,
+        proofTtlMinutes: 10,
+        signature: 'sig',
+      });
+      clearInterval(ticker);
+
+      const counter = proof.split('.')[3];
+      expect(counter.length).toBeGreaterThan(3);
+      expect(
+        createHash('sha256')
+          .update(`b8ea1425ea52c6dffd4200524821ab20${counter}`)
+          .digest('hex'),
+      ).toMatch(/^0000/);
+      expect(ticks).toBeGreaterThan(0);
+    });
+
+    it('finds the first counter that qualifies, counting in hex from 0', async () => {
       let expected = '';
       for (let i = 0; expected === ''; i++) {
         const hex = i.toString(16);
@@ -114,7 +151,7 @@ describe('TpPowChallengeService', () => {
         }
       }
 
-      expect(
+      await expect(
         service.solve({
           nonce: 'n',
           expires: 1,
@@ -122,7 +159,7 @@ describe('TpPowChallengeService', () => {
           proofTtlMinutes: 10,
           signature: 's',
         }),
-      ).toBe(`n.1.1.${expected}.s`);
+      ).resolves.toBe(`n.1.1.${expected}.s`);
     });
   });
 });
