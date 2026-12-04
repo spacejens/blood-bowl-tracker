@@ -7,6 +7,8 @@ import { mock } from 'vitest-mock-extended';
 import { TpBlockedError } from './tp-blocked.error';
 import { TpFetcherService } from './tp-fetcher.service';
 import { TpGateService } from './tp-gate.service';
+import type { TpPowChallenge } from './tp-pow-challenge.service';
+import { TpPowChallengeService } from './tp-pow-challenge.service';
 
 const URL_A = 'https://tp.example/api/tournament/a';
 const URL_B = 'https://tp.example/api/tournament/b';
@@ -17,6 +19,7 @@ type FakeResponseInit = {
   status?: number;
   body?: string;
   setCookies?: string[];
+  challenge?: string;
 };
 
 /**
@@ -30,9 +33,15 @@ function fakeResponse(init: FakeResponseInit = {}): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
-    headers: new Headers(
-      (init.setCookies ?? []).map((c): [string, string] => ['set-cookie', c]),
-    ),
+    headers: new Headers([
+      ...(init.setCookies ?? []).map((c): [string, string] => [
+        'set-cookie',
+        c,
+      ]),
+      ...(init.challenge === undefined
+        ? []
+        : [['x-tp-pow-challenge', init.challenge] as [string, string]]),
+    ]),
     text: () => Promise.resolve(body),
   } as unknown as Response;
 }
@@ -41,6 +50,7 @@ describe('TpFetcherService', () => {
   let service: TpFetcherService;
   let fetchMock: Mock<typeof fetch>;
   let gate: MockProxy<TpGateService>;
+  let pow: MockProxy<TpPowChallengeService>;
   const BLOCKED = new TpBlockedError(new Date('2026-09-29T12:05:00.000Z'));
 
   function sentHeaders(callIndex: number): Record<string, string> {
@@ -57,8 +67,13 @@ describe('TpFetcherService', () => {
     gate = mock<TpGateService>();
     gate.run.mockImplementation((request) => request());
     gate.block.mockReturnValue(BLOCKED);
+    pow = mock<TpPowChallengeService>();
     const moduleRef = await Test.createTestingModule({
-      providers: [TpFetcherService, { provide: TpGateService, useValue: gate }],
+      providers: [
+        TpFetcherService,
+        { provide: TpGateService, useValue: gate },
+        { provide: TpPowChallengeService, useValue: pow },
+      ],
     }).compile();
     service = moduleRef.get(TpFetcherService);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
@@ -96,7 +111,7 @@ describe('TpFetcherService', () => {
         'sec-fetch-site': 'same-origin',
         'x-requested-with': 'XMLHttpRequest',
         'user-agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
         referer: REFERER,
       });
     });
@@ -176,6 +191,127 @@ describe('TpFetcherService', () => {
       expect(fetchMock.mock.calls[0][1]?.signal).toBe(
         timeoutSpy.mock.results[0].value,
       );
+    });
+  });
+
+  describe('a proof-of-work challenge', () => {
+    const CHALLENGE: TpPowChallenge = {
+      nonce: 'n',
+      expires: 1,
+      difficulty: 4,
+      proofTtlMinutes: 10,
+      signature: 's',
+    };
+
+    function challenged(): Response {
+      return fakeResponse({ status: 403, challenge: 'hdr' });
+    }
+
+    it('cancels the challenged response body before repeating the request', async () => {
+      const cancel = vi.fn().mockResolvedValue(undefined);
+      const first = Object.assign(challenged(), { body: { cancel } });
+      fetchMock
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(fakeResponse());
+
+      await service.createSession().fetch(URL_A);
+
+      expect(cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('still repeats the request when cancelling the challenged body rejects', async () => {
+      const cancel = vi.fn().mockRejectedValue(new Error('already locked'));
+      const first = Object.assign(challenged(), { body: { cancel } });
+      fetchMock
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(fakeResponse({ body: '{"id":2}' }));
+
+      await expect(service.createSession().fetch(URL_A)).resolves.toEqual({
+        id: 2,
+      });
+    });
+
+    beforeEach(() => {
+      pow.parse.mockReturnValue(CHALLENGE);
+      pow.solve.mockResolvedValue('proof-1');
+    });
+
+    it('solves the challenge and repeats the request with the proof cookie and a retry header', async () => {
+      fetchMock
+        .mockResolvedValueOnce(challenged())
+        .mockResolvedValueOnce(fakeResponse({ body: '{"id":1}' }));
+
+      await expect(service.createSession().fetch(URL_A)).resolves.toEqual({
+        id: 1,
+      });
+
+      expect(pow.parse).toHaveBeenCalledWith('hdr');
+      expect(pow.solve).toHaveBeenCalledWith(CHALLENGE);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(sentHeaders(0)).not.toHaveProperty('x-tp-pow-retry');
+      expect(sentHeaders(1)['x-tp-pow-retry']).toBe('1');
+      expect(sentHeaders(1).cookie).toBe('tp-pow=proof-1');
+      expect(gate.block).not.toHaveBeenCalled();
+      expect(gate.run).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the proof for the session's later requests, which then need no solving", async () => {
+      const session = service.createSession();
+      fetchMock
+        .mockResolvedValueOnce(challenged())
+        .mockResolvedValue(fakeResponse());
+
+      await session.fetch(URL_A);
+      await session.fetch(URL_B);
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(sentHeaders(2).cookie).toBe('tp-pow=proof-1');
+      expect(sentHeaders(2)).not.toHaveProperty('x-tp-pow-retry');
+      expect(pow.solve).toHaveBeenCalledTimes(1);
+    });
+
+    it('solves a second challenge afresh, replacing the first proof, then succeeds', async () => {
+      pow.solve
+        .mockResolvedValueOnce('proof-1')
+        .mockResolvedValueOnce('proof-2');
+      fetchMock
+        .mockResolvedValueOnce(challenged())
+        .mockResolvedValueOnce(challenged())
+        .mockResolvedValueOnce(fakeResponse());
+
+      await service.createSession().fetch(URL_A);
+
+      expect(sentHeaders(2)['x-tp-pow-retry']).toBe('2');
+      expect(sentHeaders(2).cookie).toBe('tp-pow=proof-2');
+    });
+
+    it('records a block when the request is still refused after solving twice', async () => {
+      fetchMock.mockResolvedValue(challenged());
+
+      await expect(service.createSession().fetch(URL_A)).rejects.toBe(BLOCKED);
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(pow.solve).toHaveBeenCalledTimes(2);
+      expect(gate.block).toHaveBeenCalledTimes(1);
+    });
+
+    it('records a block without retrying when the challenge expired before it was solved', async () => {
+      pow.solve.mockResolvedValue(undefined);
+      fetchMock.mockResolvedValue(challenged());
+
+      await expect(service.createSession().fetch(URL_A)).rejects.toBe(BLOCKED);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('records a block without retrying when the 403 carries no usable challenge', async () => {
+      pow.parse.mockReturnValue(undefined);
+      fetchMock.mockResolvedValue(fakeResponse({ status: 403 }));
+
+      await expect(service.createSession().fetch(URL_A)).rejects.toBe(BLOCKED);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(pow.solve).not.toHaveBeenCalled();
     });
   });
 

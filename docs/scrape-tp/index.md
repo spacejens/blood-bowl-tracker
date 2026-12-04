@@ -59,7 +59,7 @@ const tournament = await session.fetch(
 
 - **Headers.** Every request carries the same browser-like header set:
   `accept`, `accept-language`, `content-type`, `priority`, `sec-fetch-dest`,
-  `sec-fetch-mode`, `sec-fetch-site`, `x-requested-with` and a Chrome 120
+  `sec-fetch-mode`, `sec-fetch-site`, `x-requested-with` and a Chrome 158
   macOS `user-agent`, plus the caller's `referer`. The values are in
   `packages/scrape-tp/src/tp-fetcher.service.ts`.
 - **Cookies.** Each `Set-Cookie` a response sends is stored in the session
@@ -74,9 +74,12 @@ const tournament = await session.fetch(
   session made it. Time already spent in between counts. Only the first
   request the process makes is not delayed. Imports running side by side —
   a feed import and an `/importtp`, say — so never burst TP in parallel.
+- **Proof of work.** See [Proof-of-work challenge](#proof-of-work-challenge):
+  a 403 carrying a challenge is solved and the request repeated, inside the
+  same turn at the gate, before anything counts as a block.
 - **Blocks.** TP answers a client it is blocking with 403 and a body of
-  `Access denied.`. Any 403 counts as a block — the body is not inspected.
-  A 403 throws `TpBlockedError` and starts a back-off: until its `retryAt`,
+  `Access denied.`. Any 403 that is not solved away counts as a block — the
+  body is not inspected. Such a 403 throws `TpBlockedError` and starts a back-off: until its `retryAt`,
   every request from any session fails at once with a `TpBlockedError`,
   without contacting TP. The error's `answeredByTp` tells the two apart:
   true for the 403 TP sent, false for a request refused during the
@@ -89,6 +92,28 @@ const tournament = await session.fetch(
   retried here: a caller that wants to try again after a block waits until
   `retryAt` itself. Whether a failure aborts the caller's work is the
   caller's decision.
+
+## Proof-of-work challenge
+
+TP's API answers a request it has no valid proof for with 403 `Access
+denied.` and an `X-TP-PoW-Challenge` header. `TpPowChallengeService` reads
+it the way TP's frontend JavaScript does: the header value is unscrambled
+(alphabet rotation on the reversed string, base64, byte de-interleaving, XOR
+with a fixed key) into `v1.<nonce>.<expires>.<difficulty>.<proofTtlMinutes>.<signature>`.
+The proof is the first hex counter for which the SHA-256 hex digest of
+`nonce + counter` starts with `difficulty` zeros (difficulty above 6 is
+refused, as TP's frontend does). `TpFetcherService` stores
+`nonce.expires.difficulty.counter.signature` as the session's `tp-pow` cookie
+and repeats the request with `x-tp-pow-retry: 1`. If that is refused with a
+new challenge too, it solves again from a cleared proof and retries once more
+(`x-tp-pow-retry: 2`); a third 403, or a 403 without a readable challenge,
+is a block, as is a challenge that expires before a proof is found. The proof is valid for `proofTtlMinutes` (10 at the time of
+writing), so later requests in a session carry the cookie and meet no
+challenge. At difficulty 4 solving takes a few tens of milliseconds.
+
+TP's operators have been asked and gave no objections to clients solving the challenge.
+Load should stay at the level of a person browsing. Do not work around the pacing,
+and do not make repeat visits for data already fetched.
 
 ## Development
 

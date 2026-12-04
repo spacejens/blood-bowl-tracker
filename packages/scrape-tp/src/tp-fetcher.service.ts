@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 
 import { TpGateService } from './tp-gate.service';
+import {
+  TP_POW_CHALLENGE_HEADER,
+  TP_POW_COOKIE,
+  TP_POW_RETRY_HEADER,
+  TpPowChallengeService,
+} from './tp-pow-challenge.service';
 
 /** Options for one request made through a {@link TpFetchSession}. */
 export type TpFetchOptions = {
@@ -26,7 +32,9 @@ export type TpFetchOptions = {
 export type TpFetchSession = {
   /**
    * Requests `url` and returns its body parsed as JSON. Throws
-   * `TpBlockedError` when TP answers 403, and — without contacting TP — for
+   * `TpBlockedError` when TP answers 403 and the answer carries no
+   * proof-of-work challenge, or the challenge is still refused after solving
+   * it twice, and — without contacting TP — for
    * every request until that block's back-off ends. Throws a plain `Error`
    * when the response is any other non-2xx status, the body is not valid
    * JSON, or the request does not complete within {@link REQUEST_TIMEOUT_MS};
@@ -55,11 +63,18 @@ const BROWSER_HEADERS: Readonly<Record<string, string>> = {
   'sec-fetch-site': 'same-origin',
   'x-requested-with': 'XMLHttpRequest',
   'user-agent':
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
 };
 
 /** A request that hasn't completed within this long is aborted, not retried. */
 const REQUEST_TIMEOUT_MS = 30_000;
+
+/**
+ * How many times a request is repeated after solving a proof-of-work
+ * challenge, as TP's frontend does: the second repeat answers the new
+ * challenge of the second refusal with a fresh proof.
+ */
+const MAX_POW_RETRIES = 2;
 
 /**
  * Makes requests to TP's API that TP accepts from a non-browser client,
@@ -69,7 +84,10 @@ const REQUEST_TIMEOUT_MS = 30_000;
  */
 @Injectable()
 export class TpFetcherService {
-  constructor(private readonly gate: TpGateService) {}
+  constructor(
+    private readonly gate: TpGateService,
+    private readonly powChallenge: TpPowChallengeService,
+  ) {}
 
   /** Starts one logical visit, with its own empty cookie jar. */
   createSession(): TpFetchSession {
@@ -85,24 +103,83 @@ export class TpFetcherService {
     options: TpFetchOptions = {},
   ): Promise<unknown> {
     return this.gate.run(async () => {
-      const response = await globalThis.fetch(url, {
-        method: options.method ?? 'GET',
-        headers: this.buildHeaders(state, options.referer),
-        body: options.body,
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-      this.absorbCookies(state, response.headers.getSetCookie());
-      if (response.status === 403) {
-        throw this.gate.block();
+      for (let retry = 0; ; retry++) {
+        const response = await this.send({ state, url, options, retry });
+        if (response.status === 403 && retry < MAX_POW_RETRIES) {
+          if (await this.solveChallenge(state, response)) {
+            continue;
+          }
+        }
+        return this.handleResponse(url, response);
       }
-      if (!response.ok) {
-        throw new Error(
-          `TP request to ${url} failed with status ${response.status}`,
-        );
-      }
-      this.gate.succeeded();
-      return this.parseJson(url, await response.text());
     });
+  }
+
+  private async send({
+    state,
+    url,
+    options,
+    retry,
+  }: {
+    state: TpSessionState;
+    url: string;
+    options: TpFetchOptions;
+    retry: number;
+  }): Promise<Response> {
+    const headers = this.buildHeaders(state, options.referer);
+    if (retry > 0) {
+      headers[TP_POW_RETRY_HEADER] = String(retry);
+    }
+    const response = await globalThis.fetch(url, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    this.absorbCookies(state, response.headers.getSetCookie());
+    return response;
+  }
+
+  /**
+   * Solves the proof-of-work challenge a 403 carries and stores the proof as
+   * the session's `tp-pow` cookie, replacing any earlier proof. Returns
+   * whether there was a challenge to solve, i.e. whether to repeat the request.
+   */
+  private async solveChallenge(
+    state: TpSessionState,
+    response: Response,
+  ): Promise<boolean> {
+    const challenge = this.powChallenge.parse(
+      response.headers.get(TP_POW_CHALLENGE_HEADER),
+    );
+    if (challenge === undefined) {
+      return false;
+    }
+    // Best effort: failing to release the discarded body must not stop the
+    // challenge from being answered.
+    await response.body?.cancel().catch(() => undefined);
+    const proof = await this.powChallenge.solve(challenge);
+    if (proof === undefined) {
+      return false;
+    }
+    state.cookies.set(TP_POW_COOKIE, proof);
+    return true;
+  }
+
+  private async handleResponse(
+    url: string,
+    response: Response,
+  ): Promise<unknown> {
+    if (response.status === 403) {
+      throw this.gate.block();
+    }
+    if (!response.ok) {
+      throw new Error(
+        `TP request to ${url} failed with status ${response.status}`,
+      );
+    }
+    this.gate.succeeded();
+    return this.parseJson(url, await response.text());
   }
 
   private buildHeaders(
