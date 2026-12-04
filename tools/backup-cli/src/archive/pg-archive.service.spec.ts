@@ -101,8 +101,10 @@ describe('PgArchiveService', () => {
     });
 
     await expect(service.listContents(DUMP)).rejects.toThrow(
-      'pg_restore could not read the backup (exit code 1): ' +
-        'pg_restore: error: input file does not appear to be a valid archive',
+      new Error(
+        'pg_restore could not read the backup (exit code 1): ' +
+          'pg_restore: error: input file does not appear to be a valid archive',
+      ),
     );
   });
 

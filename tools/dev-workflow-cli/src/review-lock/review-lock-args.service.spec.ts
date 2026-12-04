@@ -21,9 +21,32 @@ describe('ReviewLockArgsService', () => {
   ];
 
   it('parses a bare holder id', () => {
-    expect(service.parse(argv('worktree-issue-757'))).toEqual({
+    // Strict equality: absent flags must be absent keys, not `undefined`.
+    expect(service.parse(argv('worktree-issue-757'))).toStrictEqual({
       holderId: 'worktree-issue-757',
     });
+  });
+
+  it('words the usage error with every subcommand and flag', () => {
+    expect(() => service.parse(argv())).toThrow(
+      new Error(
+        'Usage: node dist/main.js ' +
+          '<acquire-review-lock|heartbeat-review-lock|release-review-lock> ' +
+          '<holder-id> [--timeout-ms=<ms>] [--interval-ms=<ms>]',
+      ),
+    );
+  });
+
+  it('accepts the boundary values zero timeout and 1000ms interval', () => {
+    expect(
+      service.parse(argv('branch-a', '--timeout-ms=0', '--interval-ms=1000')),
+    ).toStrictEqual({ holderId: 'branch-a', timeoutMs: 0, intervalMs: 1000 });
+  });
+
+  it('rejects a whitespace-only flag value', () => {
+    expect(() => service.parse(argv('branch-a', '--timeout-ms=   '))).toThrow(
+      'bad --timeout-ms value',
+    );
   });
 
   it('parses the optional timeout and interval flags', () => {

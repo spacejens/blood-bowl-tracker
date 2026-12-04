@@ -70,6 +70,32 @@ describe('PullRequestReviewCommentsService', () => {
     expect(timeoutMs).toBe(5_000);
   });
 
+  it('passes the full gh api graphql argument list', async () => {
+    processRunner.run.mockResolvedValue(ghResult('0\n'));
+
+    await service.hasGenuineInlineComments('PRR_kwDO1', 5_000);
+
+    const [, args] = processRunner.run.mock.calls[0];
+    expect(args).toEqual([
+      'api',
+      'graphql',
+      '-f',
+      expect.stringMatching(/^query=query\(\$id: ID!\)/),
+      '-f',
+      'id=PRR_kwDO1',
+      '--jq',
+      '[.data.node.comments.nodes[] | select(.replyTo == null)] | length',
+    ]);
+  });
+
+  it('reports undefined for a non-zero exit even when stdout holds a count', async () => {
+    processRunner.run.mockResolvedValue(ghResult('3\n', 1));
+
+    await expect(
+      service.hasGenuineInlineComments('PRR_kwDO1', 5_000),
+    ).resolves.toBeUndefined();
+  });
+
   it('reports undefined when the lookup exits non-zero', async () => {
     processRunner.run.mockResolvedValue(ghResult('', 1));
 

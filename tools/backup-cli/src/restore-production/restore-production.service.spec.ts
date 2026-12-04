@@ -308,12 +308,12 @@ describe('RestoreProductionService', () => {
   });
 
   it('says nothing changed when production cannot be reached, with the password masked', async () => {
-    query.existingKeyTables.mockRejectedValue(
-      new Error('psql exited with code 2: connection refused'),
-    );
+    const cause = new Error('psql exited with code 2: connection refused');
+    query.existingKeyTables.mockRejectedValue(cause);
 
     const error = await failure(REAL);
 
+    expect(error.cause).toBe(cause);
     expect(redactor.mask).toHaveBeenCalledWith(PRODUCTION);
     expect(error.message).toBe(
       `Could not read ${MASKED} before restoring; nothing was changed. ` +
@@ -325,12 +325,13 @@ describe('RestoreProductionService', () => {
   });
 
   it('says nothing changed when counting production rows fails', async () => {
+    const cause = new Error('psql exited with code 1: timeout');
     query.keyTableRowCounts.mockReset();
-    query.keyTableRowCounts.mockRejectedValue(
-      new Error('psql exited with code 1: timeout'),
-    );
+    query.keyTableRowCounts.mockRejectedValue(cause);
 
     const error = await failure(REAL);
+
+    expect(error.cause).toBe(cause);
 
     expect(error.message).toBe(
       `Could not read ${MASKED} before restoring; nothing was changed. ` +
@@ -340,11 +341,14 @@ describe('RestoreProductionService', () => {
   });
 
   it('says production is unchanged when the restore script cannot be written', async () => {
-    archive.writeRestoreScript.mockRejectedValue(
-      new Error('pg_restore could not read the backup (exit code 1): bad'),
+    const cause = new Error(
+      'pg_restore could not read the backup (exit code 1): bad',
     );
+    archive.writeRestoreScript.mockRejectedValue(cause);
 
     const error = await failure(REAL);
+
+    expect(error.cause).toBe(cause);
 
     expect(error.message).toBe(
       `Could not prepare ${KEY} for restoring; ${MASKED} is unchanged. ` +
@@ -354,11 +358,12 @@ describe('RestoreProductionService', () => {
   });
 
   it('says production is unchanged when the restore fails, since it ran in one transaction', async () => {
-    productionRestore.restore.mockRejectedValue(
-      new Error('psql exited with code 3: ERROR: division by zero'),
-    );
+    const cause = new Error('psql exited with code 3: ERROR: division by zero');
+    productionRestore.restore.mockRejectedValue(cause);
 
     const error = await failure(REAL);
+
+    expect(error.cause).toBe(cause);
 
     expect(error.message).toBe(
       `Restoring ${KEY} into ${MASKED} failed. The wipe and the restore run ` +
@@ -379,11 +384,12 @@ describe('RestoreProductionService', () => {
   });
 
   it('says the data is in place when reading back the restored database fails', async () => {
-    query.appliedMigrations.mockRejectedValue(
-      new Error('psql exited with code 1: timeout'),
-    );
+    const cause = new Error('psql exited with code 1: timeout');
+    query.appliedMigrations.mockRejectedValue(cause);
 
     const error = await failure(REAL);
+
+    expect(error.cause).toBe(cause);
 
     expect(error.message).toBe(
       `Restored ${KEY} into ${MASKED}, but reading the restored database ` +

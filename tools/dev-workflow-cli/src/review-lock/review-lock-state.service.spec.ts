@@ -26,6 +26,7 @@ import {
 } from './review-lock-state.service';
 
 type StatSync = typeof import('node:fs').statSync;
+type OpenSync = typeof import('node:fs').openSync;
 
 // Only `statSync` needs to be swappable, to simulate the mutex file
 // vanishing between the failed create and the stat in the tests below. It
@@ -34,8 +35,16 @@ type StatSync = typeof import('node:fs').statSync;
 // `node:fs`, so the rest of this suite's real-filesystem tests are unaffected.
 const fs = vi.hoisted(() => {
   const state: { current?: Mock<StatSync> } = {};
+  const open: { current?: Mock<OpenSync> } = {};
   return {
     state,
+    open,
+    getOpen: (): Mock<OpenSync> => {
+      if (!open.current) {
+        throw new Error('openSync mock was not installed for this test');
+      }
+      return open.current;
+    },
     get: (): Mock<StatSync> => {
       if (!state.current) {
         throw new Error('statSync mock was not installed for this test');
@@ -51,6 +60,8 @@ vi.mock('node:fs', async (importOriginal) => {
     ...actual,
     statSync: ((...args: Parameters<StatSync>) =>
       fs.get()(...args)) as StatSync,
+    openSync: ((...args: Parameters<OpenSync>) =>
+      fs.getOpen()(...args)) as OpenSync,
   };
 });
 
@@ -58,7 +69,9 @@ describe('ReviewLockStateService', () => {
   let service: ReviewLockStateService;
   let gitRoots: MockProxy<GitRootsService>;
   let statSync: Mock<StatSync>;
+  let openSyncMock: Mock<OpenSync>;
   let realStatSync: StatSync;
+  let actualOpenSync: OpenSync;
   let fixture: string;
   let mainRoot: string;
   let statePath: string;
@@ -86,6 +99,9 @@ describe('ReviewLockStateService', () => {
     realStatSync = actual.statSync;
     statSync = vi.fn(actual.statSync);
     fs.state.current = statSync;
+    actualOpenSync = actual.openSync;
+    openSyncMock = vi.fn(actual.openSync);
+    fs.open.current = openSyncMock;
 
     fixture = mkdtempSync(join(tmpdir(), 'review-lock-'));
     mainRoot = join(fixture, 'main');
@@ -112,6 +128,7 @@ describe('ReviewLockStateService', () => {
   afterEach(() => {
     vi.useRealTimers();
     fs.state.current = undefined;
+    fs.open.current = undefined;
     rmSync(fixture, { recursive: true, force: true });
   });
 
@@ -129,6 +146,51 @@ describe('ReviewLockStateService', () => {
     writeState('{ this is not json');
 
     await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
+  it('treats a JSON null as the empty state', async () => {
+    writeState('null');
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
+  it('drops a holder with an empty id', async () => {
+    writeState(
+      JSON.stringify({
+        holder: {
+          id: '',
+          acquiredAt: '2026-09-06T03:00:00.000Z',
+          heartbeatAt: '2026-09-06T03:04:30.000Z',
+        },
+        queue: [],
+      }),
+    );
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
+  it('reads a queue that is not an array as empty', async () => {
+    writeState(JSON.stringify({ holder: null, queue: { id: 'branch-b' } }));
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
+  it('skips null and empty-id queue entries while keeping the rest', async () => {
+    writeState(
+      JSON.stringify({
+        holder: null,
+        queue: [
+          null,
+          { id: '', enqueuedAt: '2026-09-06T03:00:00.000Z' },
+          { id: 'branch-b', enqueuedAt: '2026-09-06T03:01:00.000Z' },
+        ],
+      }),
+    );
+
+    await expect(service.read()).resolves.toEqual({
+      holder: null,
+      queue: [{ id: 'branch-b', enqueuedAt: '2026-09-06T03:01:00.000Z' }],
+    });
   });
 
   it('drops a malformed holder while keeping well-formed queue entries', async () => {
@@ -209,10 +271,80 @@ describe('ReviewLockStateService', () => {
       state: HOLDER_STATE,
       result: null,
     }));
-    await vi.advanceTimersByTimeAsync(6000);
-    await pending;
+    // Still waiting just short of the 5s maximum wait: a fresh mutex is not
+    // cleared on sight.
+    await vi.advanceTimersByTimeAsync(4950);
+    expect(existsSync(statePath)).toBe(false);
 
+    // Exactly at the maximum wait the mutex is force-cleared.
+    await vi.advanceTimersByTimeAsync(50);
     expect(readState()).toEqual(HOLDER_STATE);
+    await pending;
+  });
+
+  describe('mutex staleness boundary', () => {
+    const NOW_MS = Date.parse('2026-09-06T03:10:00.000Z');
+
+    /** Reports the mutex as `ageMs` old at the faked current time. */
+    function stubMutexAge(ageMs: number): void {
+      statSync.mockImplementation(((...args: Parameters<StatSync>) =>
+        args[0] === mutexPath
+          ? { mtimeMs: NOW_MS - ageMs }
+          : realStatSync(...args)) as StatSync);
+    }
+
+    /** Starts a mutation against the aged mutex and returns it still pending, boxed so the async return does not await it. */
+    async function runWithMutexAge(
+      ageMs: number,
+    ): Promise<{ pending: Promise<unknown> }> {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW_MS);
+      mkdirSync(join(mainRoot, '.claude/review-lock'), { recursive: true });
+      writeFileSync(mutexPath, '', 'utf8');
+      stubMutexAge(ageMs);
+      const pending = service.mutate(() => ({
+        state: HOLDER_STATE,
+        result: null,
+      }));
+      await vi.advanceTimersByTimeAsync(0);
+      return { pending };
+    }
+
+    it('keeps waiting on a mutex that is exactly at the staleness age', async () => {
+      const { pending } = await runWithMutexAge(10_000);
+
+      expect(existsSync(statePath)).toBe(false);
+      await vi.advanceTimersByTimeAsync(100);
+      await pending;
+      expect(readState()).toEqual(HOLDER_STATE);
+    });
+
+    it('force-clears a mutex one millisecond past the staleness age at once', async () => {
+      const { pending } = await runWithMutexAge(10_001);
+      await pending;
+
+      expect(readState()).toEqual(HOLDER_STATE);
+    });
+  });
+
+  it('rethrows a mutex creation failure that is not "already exists"', async () => {
+    vi.useFakeTimers();
+    openSyncMock.mockImplementation((...args: Parameters<OpenSync>) => {
+      if (args[0] === mutexPath) {
+        throw Object.assign(new Error('permission denied'), {
+          code: 'EACCES',
+        });
+      }
+      return actualOpenSync(...args);
+    });
+
+    const pending = service.mutate(() => ({
+      state: HOLDER_STATE,
+      result: null,
+    }));
+    const expectation = expect(pending).rejects.toThrow('permission denied');
+    await vi.advanceTimersByTimeAsync(11_000);
+    await expectation;
   });
 
   it('paces the vanished-mutex retry branch instead of spinning', async () => {
@@ -248,6 +380,9 @@ describe('ReviewLockStateService', () => {
     // can happen.
     await vi.advanceTimersByTimeAsync(0);
     expect(statSync).toHaveBeenCalledTimes(1);
+    expect(statSync).toHaveBeenCalledWith(mutexPath, {
+      throwIfNoEntry: false,
+    });
 
     // Remove the real mutex file, then advance past the paced retry delay
     // so the next tryCreateMutex succeeds. Only the first of the 5 mocked
@@ -281,7 +416,10 @@ describe('ReviewLockStateService', () => {
     // Attach the rejection assertion before advancing timers, so the
     // rejection (which happens mid-advance) is never briefly unhandled.
     const expectation = expect(pending).rejects.toThrow(
-      'still held after a forced clear',
+      new Error(
+        `Could not take the review-lock mutation mutex at ${mutexPath}: ` +
+          'still held after a forced clear',
+      ),
     );
     // Advance well past MUTEX_MAX_WAIT_MS (5000ms) twice over: once to
     // trip the forced clear, once more for the still-vanished retry to

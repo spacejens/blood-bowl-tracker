@@ -5,6 +5,8 @@ import { BackupAlertArgsService } from './backup-alert-args.service';
 
 const RUN_URL =
   'https://github.com/spacejens/blood-bowl-tracker/actions/runs/123456';
+const USAGE =
+  'Usage: node dist/main.js <raise-alert|resolve-alert> <backup|verify|stale> <run-url>';
 
 describe('BackupAlertArgsService', () => {
   let service: BackupAlertArgsService;
@@ -47,11 +49,11 @@ describe('BackupAlertArgsService', () => {
   });
 
   it('rejects a missing kind', () => {
-    expect(() => service.parse(argv())).toThrow(/^Usage:/);
+    expect(() => service.parse(argv())).toThrow(new Error(USAGE));
   });
 
   it('rejects a missing run url', () => {
-    expect(() => service.parse(argv('backup'))).toThrow(/^Usage:/);
+    expect(() => service.parse(argv('backup'))).toThrow(new Error(USAGE));
   });
 
   it.each([
@@ -62,6 +64,7 @@ describe('BackupAlertArgsService', () => {
     ['https://github.com/own%er/repo/actions/runs/1'],
     ['https://github.com/owner/re$po/actions/runs/1'],
     ['https://github.com/owner/re po/actions/runs/1'],
+    [`see ${RUN_URL}`],
   ])('rejects %s as a run url', (url) => {
     expect(() => service.parse(argv('backup', url))).toThrow(
       /not a GitHub Actions run URL/,
@@ -70,7 +73,7 @@ describe('BackupAlertArgsService', () => {
 
   it('rejects an extra argument', () => {
     expect(() => service.parse(argv('backup', RUN_URL, 'more'))).toThrow(
-      /unexpected argument: more/,
+      new Error(`${USAGE} (unexpected argument: more)`),
     );
   });
 });

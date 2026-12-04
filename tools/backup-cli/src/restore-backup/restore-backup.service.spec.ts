@@ -152,9 +152,12 @@ describe('RestoreBackupService', () => {
   });
 
   it('says the data is unchanged when the wipe fails, naming the target with its password masked', async () => {
-    wipe.wipe.mockRejectedValue(new Error('psql exited with code 1: boom'));
+    const cause = new Error('psql exited with code 1: boom');
+    wipe.wipe.mockRejectedValue(cause);
 
     const error = await failure();
+
+    expect(error?.cause).toBe(cause);
 
     expect(redactor.mask).toHaveBeenCalledWith(TARGET);
     expect(error?.message).toBe(
@@ -166,11 +169,12 @@ describe('RestoreBackupService', () => {
   });
 
   it('says the database is now empty and to re-run when the restore fails after the wipe', async () => {
-    pgRestore.restore.mockRejectedValue(
-      new Error('pg_restore exited with code 1: boom'),
-    );
+    const cause = new Error('pg_restore exited with code 1: boom');
+    pgRestore.restore.mockRejectedValue(cause);
 
     const error = await failure();
+
+    expect(error?.cause).toBe(cause);
 
     expect(error?.message).toBe(
       `Restoring ${KEY} into ${MASKED} failed after the database was cleared, ` +

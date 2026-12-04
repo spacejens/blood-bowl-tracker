@@ -93,6 +93,26 @@ describe('PruneBackupsService', () => {
     );
   });
 
+  it('lists every already deleted key, comma separated, and keeps the cause', async () => {
+    stubRetentionSettings();
+    storage.list.mockResolvedValue([NEWER, OLDER, OLDEST]);
+    retention.selectExpired.mockReturnValue([NEWER, OLDER, OLDEST]);
+    const denied = new Error('AccessDenied');
+    storage.delete
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(denied);
+
+    const failure = await service.run().catch((error: unknown) => error);
+
+    expect(failure).toEqual(
+      new Error(
+        `Prune failed deleting ${OLDEST.key} (already deleted: ${NEWER.key}, ${OLDER.key}): AccessDenied`,
+      ),
+    );
+    expect((failure as Error).cause).toBe(denied);
+  });
+
   it('reports none deleted when the first delete fails with a non-Error', async () => {
     stubRetentionSettings();
     storage.list.mockResolvedValue([OLDER]);

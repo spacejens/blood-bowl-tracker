@@ -71,4 +71,26 @@ describe('FetchDiscordMessageService', () => {
     ).rejects.toThrow(/discord\.com\/channels/);
     expect(discordRest.getMessage).not.toHaveBeenCalled();
   });
+
+  it('rejects a link with text before the https scheme', async () => {
+    await expect(
+      service.run('see https://discord.com/channels/111/222/333'),
+    ).rejects.toThrow(/discord\.com\/channels/);
+    expect(discordRest.getMessage).not.toHaveBeenCalled();
+  });
+
+  it('rejects a link with anything after the message id', async () => {
+    await expect(
+      service.run('https://discord.com/channels/111/222/333/extra'),
+    ).rejects.toThrow(/discord\.com\/channels/);
+    expect(discordRest.getMessage).not.toHaveBeenCalled();
+  });
+
+  it('explains the expected link shape in the error, quoting the offending input', async () => {
+    await expect(service.run('nope')).rejects.toThrow(
+      new Error(
+        "Message link must look like https://discord.com/channels/<guild-id>/<channel-id>/<message-id>, got 'nope'.",
+      ),
+    );
+  });
 });

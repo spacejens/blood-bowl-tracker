@@ -119,6 +119,20 @@ describe('CheckDependencyDashboardService', () => {
     expect(() => service.run('{not json')).toThrow(/bad JSON/);
   });
 
+  it('prints the full usage text for both failure modes', () => {
+    const usage =
+      'Usage: node dist/main.js check-dependency-dashboard ' +
+      '(a JSON issue object, or an array of them, each shaped ' +
+      '{title, author: {login}}, is read from stdin)';
+
+    expect(() => service.run('{not json')).toThrow(
+      new Error(`${usage} (bad JSON)`),
+    );
+    expect(() => service.run('"x"')).toThrow(
+      new Error(`${usage} (unexpected shape)`),
+    );
+  });
+
   it('rejects empty stdin', () => {
     expect(() => service.run('')).toThrow(/bad JSON/);
   });

@@ -76,6 +76,17 @@ describe('BackupChecksService', () => {
       ).toEqual(['The backup records a migration more than once: 0001_a.']);
     });
 
+    it('lists every duplicated migration, comma separated', () => {
+      expect(
+        service.checkMigrations({
+          restored: ['0001_a', '0001_a', '0002_b', '0002_b'],
+          local: LOCAL,
+        }),
+      ).toEqual([
+        'The backup records a migration more than once: 0001_a, 0002_b.',
+      ]);
+    });
+
     it('reports every failed migration check at once', () => {
       expect(
         service.checkMigrations({

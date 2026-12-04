@@ -115,4 +115,34 @@ describe('DriftDiffRedactionService', () => {
   it('returns an empty string unchanged', () => {
     expect(service.redact('')).toBe('');
   });
+
+  it('redacts a line that ends in a carriage return from a CRLF file', () => {
+    expect(service.redact('< DATABASE_URL=postgres://user:pw@host/db\r')).toBe(
+      '< DATABASE_URL (value changed)',
+    );
+    expect(service.redact("> apiToken: 'super-secret',\r")).toBe(
+      '> apiToken (value changed)',
+    );
+    expect(service.redact('> continuation-of-a-secret\r')).toBe(
+      '> (content changed)',
+    );
+  });
+
+  it('redacts a key that is followed by whitespace before the colon', () => {
+    expect(service.redact("<   apiToken : 'super-secret',")).toBe(
+      '<   apiToken (value changed)',
+    );
+  });
+
+  it('fails closed on an assignment that is not at the start of the line', () => {
+    expect(service.redact("<   'prefix-secret=rest',")).toBe(
+      '< (content changed)',
+    );
+    expect(service.redact('<  TOKEN=abc')).toBe('< (content changed)');
+  });
+
+  it('passes a line without a diff prefix through verbatim, even if it contains one', () => {
+    expect(service.redact('2c2 < note')).toBe('2c2 < note');
+    expect(service.redact('x> y')).toBe('x> y');
+  });
 });

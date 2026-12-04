@@ -52,6 +52,12 @@ describe('RateLimitWaitTimeService', () => {
     );
   });
 
+  it('reads a duration written without a space before the unit', () => {
+    expect(availableAt('Retry in 5minutes.')).toBe(
+      SUBMITTED_EPOCH + 5 * 60 + BUFFER,
+    );
+  });
+
   it('returns undefined when no wait duration is stated', () => {
     expect(availableAt('Please wait a while before trying again.')).toBe(
       undefined,

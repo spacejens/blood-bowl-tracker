@@ -120,7 +120,7 @@ describe('CheckMainStrayService', () => {
     });
     processRunner.run.mockResolvedValueOnce({
       exitCode: 128,
-      stdout: '',
+      stdout: 'abc1234 would-be commit\n',
       stderr: "fatal: no upstream configured for branch 'main'\n",
     });
 
@@ -139,7 +139,11 @@ describe('CheckMainStrayService', () => {
       stderr: 'fatal: not a git repository\n',
     });
 
-    await expect(service.run()).rejects.toThrow('fatal: not a git repository');
+    await expect(service.run()).rejects.toThrow(
+      new Error(
+        'git status in /repo failed (exit 128): fatal: not a git repository',
+      ),
+    );
   });
 
   it('parses log lines with no subject (bare sha)', async () => {
@@ -159,6 +163,26 @@ describe('CheckMainStrayService', () => {
       isWorktree: true,
       uncommittedFiles: [],
       strayCommits: [{ sha: 'abc1234', subject: '' }],
+    });
+  });
+
+  it('ignores whitespace-only lines in the git output', async () => {
+    inWorktree();
+    processRunner.run.mockResolvedValueOnce({
+      exitCode: 0,
+      stdout: ' M a.ts\n   \n',
+      stderr: '',
+    });
+    processRunner.run.mockResolvedValueOnce({
+      exitCode: 0,
+      stdout: 'abc1234 subject\n  \n',
+      stderr: '',
+    });
+
+    await expect(service.run()).resolves.toEqual({
+      isWorktree: true,
+      uncommittedFiles: [{ status: ' M', path: 'a.ts' }],
+      strayCommits: [{ sha: 'abc1234', subject: 'subject' }],
     });
   });
 });

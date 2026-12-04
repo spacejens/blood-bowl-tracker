@@ -273,4 +273,68 @@ describe('ReviewLockService acquire', () => {
     // instead of running a fourth attempt.
     expect(store.state.mutate).toHaveBeenCalledTimes(3);
   });
+  it('gives up straight away, without sleeping, when the timeout is zero', async () => {
+    const service = await makeService({
+      holder: holderOf('branch-b', FRESH_HEARTBEAT),
+      queue: [],
+    });
+
+    // No timers are advanced: an acquire that slept before giving up would
+    // never settle under fake timers.
+    await expect(
+      service.acquire({ holderId: 'branch-a', timeoutMs: 0 }),
+    ).resolves.toEqual({ acquired: false, timedOut: true });
+    expect(store.state.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a lock whose heartbeat is exactly at the staleness threshold', async () => {
+    const service = await makeService({
+      holder: holderOf('branch-b', '2026-09-06T01:30:00.000Z'),
+      queue: [],
+    });
+
+    await expect(
+      service.acquire({ holderId: 'branch-a', timeoutMs: 0 }),
+    ).resolves.toEqual({ acquired: false, timedOut: true });
+    expect(store.current().holder?.id).toBe('branch-b');
+  });
+
+  it('reclaims a lock whose heartbeat is one millisecond past the staleness threshold', async () => {
+    const service = await makeService({
+      holder: holderOf('branch-b', '2026-09-06T01:29:59.999Z'),
+      queue: [],
+    });
+
+    await expect(service.acquire({ holderId: 'branch-a' })).resolves.toEqual({
+      acquired: true,
+      waitedMs: 0,
+    });
+    expect(store.current().holder?.id).toBe('branch-a');
+  });
+
+  it('reclaims a lock whose heartbeat is not a parseable timestamp', async () => {
+    const service = await makeService({
+      holder: holderOf('branch-b', 'not-a-timestamp'),
+      queue: [],
+    });
+
+    await expect(service.acquire({ holderId: 'branch-a' })).resolves.toEqual({
+      acquired: true,
+      waitedMs: 0,
+    });
+    expect(store.current().holder?.id).toBe('branch-a');
+  });
+
+  it('drops a queue entry whose timestamp is not parseable', async () => {
+    const service = await makeService({
+      holder: null,
+      queue: [queuedOf('branch-broken', 'not-a-timestamp')],
+    });
+
+    await expect(service.acquire({ holderId: 'branch-a' })).resolves.toEqual({
+      acquired: true,
+      waitedMs: 0,
+    });
+    expect(store.current().queue).toEqual([]);
+  });
 });
