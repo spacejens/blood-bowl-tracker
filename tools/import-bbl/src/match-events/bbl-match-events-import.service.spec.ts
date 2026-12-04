@@ -843,7 +843,9 @@ describe('BblMatchEventsImportService', () => {
               { id: HOME_TEAM_ERA_ID, eraId: 200 },
             ]),
           );
-          m.correlation.correlateEvents.mockReturnValue([touchdownFor('89')]);
+          m.correlation.correlateEvents
+            .mockReturnValueOnce([touchdownFor('89')])
+            .mockReturnValueOnce([touchdownFor('90')]);
           m.matchEventsImport.addToBatch.mockImplementation((_batch, data) => {
             captured.push(data);
             return Promise.resolve(1);

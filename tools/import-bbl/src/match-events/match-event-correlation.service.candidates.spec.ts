@@ -150,7 +150,7 @@ describe('ACTION_CATEGORY', () => {
   });
 });
 
-describe('CONSEQUENCE_CATEGORY slugs', () => {
+describe('CONSEQUENCE_CATEGORY', () => {
   it('maps every consequence type to its external-id slug', () => {
     expect(CONSEQUENCE_CATEGORY).toEqual({
       casualty: 'cas',

@@ -1,10 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  CONSEQUENCE_CATEGORY,
-  MatchEventCorrelationService,
-} from './match-event-correlation.service';
+import { MatchEventCorrelationService } from './match-event-correlation.service';
 import { makeEvents } from './match-event-correlation.test-helpers';
 
 describe('MatchEventCorrelationService', () => {
@@ -1115,11 +1112,5 @@ describe('MatchEventCorrelationService', () => {
         },
       ]);
     });
-  });
-});
-
-describe('CONSEQUENCE_CATEGORY', () => {
-  it('gives casualty_avoided its own external-id slug', () => {
-    expect(CONSEQUENCE_CATEGORY.casualty_avoided).toBe('cas-avoided');
   });
 });

@@ -779,7 +779,7 @@ describe('BblPositionRaceErasImportService', () => {
     );
   });
 
-  it('keeps every override of one position across eras', async () => {
+  it('applies the override of each era for one position independently', async () => {
     const eras = [
       makeEra({
         positions: [{ positionId: '10', raceId: '7', available: false }],
