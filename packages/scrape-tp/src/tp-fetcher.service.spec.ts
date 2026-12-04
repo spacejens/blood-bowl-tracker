@@ -219,6 +219,18 @@ describe('TpFetcherService', () => {
       expect(cancel).toHaveBeenCalledTimes(1);
     });
 
+    it('still repeats the request when cancelling the challenged body rejects', async () => {
+      const cancel = vi.fn().mockRejectedValue(new Error('already locked'));
+      const first = Object.assign(challenged(), { body: { cancel } });
+      fetchMock
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(fakeResponse({ body: '{"id":2}' }));
+
+      await expect(service.createSession().fetch(URL_A)).resolves.toEqual({
+        id: 2,
+      });
+    });
+
     beforeEach(() => {
       pow.parse.mockReturnValue(CHALLENGE);
       pow.solve.mockResolvedValue('proof-1');

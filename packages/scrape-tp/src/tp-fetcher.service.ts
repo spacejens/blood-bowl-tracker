@@ -155,7 +155,9 @@ export class TpFetcherService {
     if (challenge === undefined) {
       return false;
     }
-    await response.body?.cancel();
+    // Best effort: failing to release the discarded body must not stop the
+    // challenge from being answered.
+    await response.body?.cancel().catch(() => undefined);
     state.cookies.set(TP_POW_COOKIE, await this.powChallenge.solve(challenge));
     return true;
   }
