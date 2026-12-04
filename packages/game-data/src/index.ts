@@ -51,15 +51,12 @@ export {
 } from './matches/matches.service';
 export { PlayerFillModule } from './player-fill/player-fill.module';
 export { PlayerFillService } from './player-fill/player-fill.service';
-export type { ReductionsInput } from './player-fill/player-fill-reductions.service';
-export { PlayerFillReductionsService } from './player-fill/player-fill-reductions.service';
 export { PlayerFillReductionsRecordService } from './player-fill/player-fill-reductions-record.service';
 export type {
   PlayerCharacteristicAdvancementRow,
   StoredPlayerAdvancement,
 } from './player-skills/player-advancement-reads.service';
 export { PlayerAdvancementReadsService } from './player-skills/player-advancement-reads.service';
-export { FREE_EXTRA_SKILL_NAMES } from './player-skills/player-advancement-sync-planner.service';
 export { PlayerSkillsModule } from './player-skills/player-skills.module';
 export type { PlayerSkillRow } from './player-skills/player-skills.service';
 export { PlayerSkillsService } from './player-skills/player-skills.service';
@@ -139,10 +136,7 @@ export {
   SkillUpsertConflictError,
 } from './skills/skills.service';
 export { AdvancementCostsService } from './spp/advancement-costs.service';
-export {
-  AdvancementOrderDeductionService,
-  MAX_DEDUCED,
-} from './spp/advancement-order-deduction.service';
+export { AdvancementOrderDeductionService } from './spp/advancement-order-deduction.service';
 export { PlayerPricingModelService } from './spp/player-pricing-model.service';
 export { SppModule } from './spp/spp.module';
 export { SppAdjustmentsService } from './spp/spp-adjustments.service';
@@ -152,7 +146,6 @@ export { UnspentSppService } from './spp/unspent-spp.service';
 export type {
   CoversAnother,
   KnownUnspentSpp,
-  PricingModel,
   RulesSetAdvancementInput,
   UnspentSppResult,
   UnspentSppUnknownReason,
@@ -172,7 +165,3 @@ export {
   TrophyAwardRecipientMismatchError,
   TrophyAwardsService,
 } from './trophy-awards/trophy-awards.service';
-export {
-  AdvancementKindCandidatesService,
-  AdvancementSpendRangeService,
-} from '@blood-bowl-tracker/game-rules';
