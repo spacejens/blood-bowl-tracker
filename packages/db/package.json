@@ -48,7 +48,7 @@
     "drizzle-kit": "1.0.0-rc.6",
     "typescript": "^6.0.3",
     "vite": "^8.2.1",
-    "vitest": "^5.0.0",
+    "vitest": "^5.1.2",
     "vitest-mock-extended": "^6.0.0"
   }
 }
