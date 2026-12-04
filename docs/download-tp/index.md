@@ -167,8 +167,9 @@ the browser and repeats the request, and so does `scrape-tp`: see
 [scrape-tp's proof-of-work section](../scrape-tp/index.md#proof-of-work-challenge).
 TP's operators have been asked and gave no objection to clients doing this.
 The load should stay at the level of a person browsing: about one page load
-every couple of seconds. That is what the gate's pacing is for, and it is why
-the download makes no request twice that would only return the same data.
+every couple of seconds. That is what the gate's pacing is for. The download does not yet skip
+repeated requests: a roster listed in more than one category, or in more than
+one tournament, is requested again each time.
 
 ## Development
 
