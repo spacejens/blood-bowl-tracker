@@ -1,9 +1,12 @@
 import type { UpsertMatch } from '@blood-bowl-tracker/api-contract';
 import type { Db, Match } from '@blood-bowl-tracker/db';
 import {
+  and,
   competitions,
+  countDistinct,
   DB,
   eq,
+  inArray,
   matches,
   matchExternalIds,
   matchTeams,
@@ -46,6 +49,22 @@ export interface MatchWithTeamEras extends Match {
   teamEraIds: number[];
 }
 
+export interface FindMatchesByFixtureOptions {
+  competitionId: number;
+  /** The match's name, e.g. "Round 3": it embeds the round. */
+  name: string;
+  /** Every team era the match must be linked to. */
+  teamEraIds: number[];
+  /** The external system whose ids are returned. */
+  externalSystemId: number;
+}
+
+export interface MatchFixtureCandidate {
+  matchId: number;
+  /** The match's external ids under `externalSystemId`. */
+  externalIds: string[];
+}
+
 @Injectable()
 export class MatchesService {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -79,6 +98,61 @@ export class MatchesService {
 
     const teamEraIds = await this.syncTeams(match.id, data.teamEraIds);
     return { match: { ...match, teamEraIds }, created };
+  }
+
+  /**
+   * The matches of a competition with this name that are linked to every
+   * given team era, each with its external ids under one system. Lets an
+   * importer find a match it stored under another of the source's ids
+   * (TP's old numeric match id) before storing it again under a new one.
+   */
+  async findByFixture({
+    competitionId,
+    name,
+    teamEraIds,
+    externalSystemId,
+  }: FindMatchesByFixtureOptions): Promise<MatchFixtureCandidate[]> {
+    const distinctTeamEraIds = [...new Set(teamEraIds)];
+    if (distinctTeamEraIds.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select({ id: matches.id })
+      .from(matches)
+      .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
+      .where(
+        and(
+          eq(matches.competitionId, competitionId),
+          eq(matches.name, name),
+          inArray(matchTeams.teamEraId, distinctTeamEraIds),
+        ),
+      )
+      .groupBy(matches.id)
+      .having(
+        eq(countDistinct(matchTeams.teamEraId), distinctTeamEraIds.length),
+      );
+    if (rows.length === 0) {
+      return [];
+    }
+    const matchIds = rows.map((row) => row.id);
+    const externalRows = await this.db
+      .select({
+        matchId: matchExternalIds.matchId,
+        externalId: matchExternalIds.externalId,
+      })
+      .from(matchExternalIds)
+      .where(
+        and(
+          inArray(matchExternalIds.matchId, matchIds),
+          eq(matchExternalIds.externalSystemId, externalSystemId),
+        ),
+      );
+    return matchIds.map((matchId) => ({
+      matchId,
+      externalIds: externalRows
+        .filter((row) => row.matchId === matchId)
+        .map((row) => row.externalId),
+    }));
   }
 
   /**
