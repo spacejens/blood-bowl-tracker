@@ -9,13 +9,21 @@ export type TpFileKind =
   | { kind: 'rosters-masters'; ruleSetId: string }
   | { kind: 'other' };
 
-const MATCH = /^match_(\d+)\.json$/u;
-const ROSTERS = /^rosters_(\d+)\.json$/u;
+/** A TP roster or match id in a file name: a positive integer or a lower-case UUID. */
+const ENTITY_ID =
+  '[1-9]\\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const MATCH = new RegExp(`^match_(${ENTITY_ID})\\.json$`, 'u');
+const ROSTERS = new RegExp(`^rosters_(${ENTITY_ID})\\.json$`, 'u');
 const ROSTERS_MASTERS = /^rosters_masters\?ruleSet=(\d+)\.json$/u;
 /** TP slugs use hyphens, never underscores, so the first `_` after the slug starts a subpage. */
 const TOURNAMENT = /^tournament_([^_]+)(?:_(.+))?\.json$/u;
 const AWARDS = /^awards_([^_]+)_awards\.json$/u;
-const INSCRIPTIONS = /^inscriptions_([^_]+)_inscriptions\.json$/u;
+/**
+ * `inscriptions_<slug>_inscriptions.json`, or the per-category, paged
+ * `inscriptions_<slug>_category_<id>_inscriptions?<query>.json`.
+ */
+const INSCRIPTIONS =
+  /^inscriptions_([^_]+)(?:_category_\d+)?_inscriptions(?:\?[^/]*)?\.json$/u;
 
 /**
  * What kind of TP file a download-tp filename is, with the ids or slug its
