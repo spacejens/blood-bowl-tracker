@@ -55,6 +55,17 @@ describe('ImportTpCompetitionSchema', () => {
     ).toBe(false);
   });
 
+  it('rejects a numeric award fallback roster id', () => {
+    expect(
+      ImportTpCompetitionSchema.safeParse({
+        ...input,
+        awards: [
+          { id: 1, awardType: 1, rosterId: '163386', fallbackRosterId: 220540 },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it('rejects an award with no roster id', () => {
     expect(
       ImportTpCompetitionSchema.safeParse({
