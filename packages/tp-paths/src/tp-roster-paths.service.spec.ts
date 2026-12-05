@@ -20,11 +20,23 @@ describe('TpRosterPathsService', () => {
 
   describe('matchFrontendPath', () => {
     it("extracts the roster id from a roster's page path", () => {
-      expect(paths.matchFrontendPath('roster/163386')).toBe(163386);
+      expect(paths.matchFrontendPath('roster/163386')).toBe('163386');
+    });
+
+    it("extracts a UUID roster id from a roster's page path", () => {
+      expect(
+        paths.matchFrontendPath('roster/bdc37d92-e867-4968-b3aa-ced1ff984414'),
+      ).toBe('bdc37d92-e867-4968-b3aa-ced1ff984414');
+    });
+
+    it('accepts a large integer id as written', () => {
+      expect(paths.matchFrontendPath('roster/99999999999999999999')).toBe(
+        '99999999999999999999',
+      );
     });
 
     it('round-trips its own frontendPath', () => {
-      expect(paths.matchFrontendPath(paths.frontendPath(42))).toBe(42);
+      expect(paths.matchFrontendPath(paths.frontendPath(42))).toBe('42');
     });
 
     it.each([
@@ -32,7 +44,9 @@ describe('TpRosterPathsService', () => {
       ['a zero id', 'roster/0'],
       ['a leading-zero id', 'roster/0123'],
       ['a negative id', 'roster/-5'],
-      ['an id beyond the safe integer range', 'roster/99999999999999999999'],
+      ['an upper-case UUID', 'roster/BDC37D92-E867-4968-B3AA-CED1FF984414'],
+      ['a UUID without hyphens', 'roster/bdc37d92e8674968b3aaced1ff984414'],
+      ['a truncated UUID', 'roster/bdc37d92-e867-4968-b3aa'],
       ['a missing id', 'roster'],
       ['an empty id', 'roster/'],
       ['an extra segment', 'roster/163386/extra'],
