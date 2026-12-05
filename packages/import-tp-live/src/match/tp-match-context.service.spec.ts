@@ -232,5 +232,36 @@ describe('TpMatchContextService', () => {
       await expect(resolveUuidHome('220540')).resolves.toBeUndefined();
       expect(errors[0].item).toEqual({ match: MATCH_TP_ID, rosters: [UUID] });
     });
+
+    it('keeps each side its own team when both are looked up again', async () => {
+      const AWAY_UUID = 'f0000000-0000-4000-8000-000000000000';
+      teams.resolveBatch
+        .mockResolvedValueOnce([{ found: false }, { found: false }])
+        .mockResolvedValueOnce([
+          { found: true, id: 501 },
+          { found: true, id: 502 },
+        ]);
+
+      await expect(
+        service.resolve({
+          match: tpMatch({
+            homeTeamTpId: UUID,
+            homeTeamLegacyTpId: '220540',
+            awayTeamTpId: AWAY_UUID,
+            awayTeamLegacyTpId: '220524',
+          }),
+          competitionTpId: COMPETITION_TP_ID,
+          externalSystemName: 'TP',
+          errors,
+        }),
+      ).resolves.toEqual(matchContext());
+      expect(teams.resolveBatch).toHaveBeenNthCalledWith(2, [
+        { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
+        { externalSystemId: TP_SYSTEM_ID, externalId: '220524' },
+      ]);
+      expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 501, ERA_ID);
+      expect(teams.findTeamEraId).toHaveBeenNthCalledWith(2, 502, ERA_ID);
+      expect(errors).toEqual([]);
+    });
   });
 });

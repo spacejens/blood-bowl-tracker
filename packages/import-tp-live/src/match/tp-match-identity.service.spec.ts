@@ -283,7 +283,7 @@ describe('TpMatchIdentityService', () => {
     ).resolves.toEqual([predecessor, own]);
   });
 
-  it('does not rule out a stored match on the date when a date is unusable', async () => {
+  it('never merges into a stored match when either date is unusable', async () => {
     matches.findByFixture.mockResolvedValue([
       {
         matchId: 7,
@@ -298,13 +298,13 @@ describe('TpMatchIdentityService', () => {
         match: tpMatch({ id: UUID }),
         context: matchContext(),
       }),
-    ).resolves.toEqual([predecessor, own]);
+    ).resolves.toEqual([own]);
     await expect(
       service.externalIds({
         match: tpMatch({ id: UUID, playedDate: new Date(Number.NaN) }),
         context: matchContext(),
       }),
-    ).resolves.toEqual([predecessor, own]);
+    ).resolves.toEqual([own]);
   });
 
   it('never merges into a stored match with no TP id', async () => {

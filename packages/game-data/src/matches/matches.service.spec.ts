@@ -358,7 +358,7 @@ describe('MatchesService', () => {
     const playedAt8 = new Date('2026-02-07T18:00:00.000Z');
 
     it('returns each match linked to every team era, with its played date, external ids and all its team eras', async () => {
-      const { chains } = await build(
+      const { chains, db } = await build(
         [
           { id: 7, playedAt: playedAt7 },
           { id: 8, playedAt: playedAt8 },
@@ -391,6 +391,12 @@ describe('MatchesService', () => {
           teamEraIds: [31, 32, 33],
         },
       ]);
+      // The canned rows above carry playedAt whatever is selected, so the
+      // selection itself is what shows the column is read.
+      expect(db.select).toHaveBeenNthCalledWith(1, {
+        id: matches.id,
+        playedAt: matches.playedAt,
+      });
       expect(chains[0].from).toHaveBeenCalledWith(matches);
       expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchTeams);
       expect(chains[0].groupBy).toHaveBeenCalled();

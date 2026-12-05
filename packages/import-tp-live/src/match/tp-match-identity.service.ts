@@ -87,16 +87,14 @@ export class TpMatchIdentityService {
   }
 
   /**
-   * Whether two played times are within {@link PLAYED_AT_TOLERANCE_MS}. A
-   * side without a usable date (an invalid `Date`) never rules a match out
-   * on its own: the other fixture checks still decide.
+   * Whether two played times are within {@link PLAYED_AT_TOLERANCE_MS}.
+   * False when either side has no usable date (an invalid `Date`): an
+   * unknown time cannot confirm the match was played at about the same time.
    */
   private playedClose(stored: Date, incoming: Date): boolean {
-    const storedMs = stored.getTime();
-    const incomingMs = incoming.getTime();
-    if (Number.isNaN(storedMs) || Number.isNaN(incomingMs)) {
-      return true;
-    }
-    return Math.abs(storedMs - incomingMs) <= PLAYED_AT_TOLERANCE_MS;
+    // NaN fails the comparison, so an invalid date on either side is false.
+    return (
+      Math.abs(stored.getTime() - incoming.getTime()) <= PLAYED_AT_TOLERANCE_MS
+    );
   }
 }

@@ -218,7 +218,7 @@ teams, classifies it, and upserts it:
   changing precision (a date alone against a full timestamp, or another time
   zone), while the same pairing replayed weeks later in another phase, under
   the same round name, stays a separate match. A side without a usable date
-  does not rule a match out on its own. A match among them with at least one
+  cannot confirm the played time, so that stored match is not reused. A match among them with at least one
   TP id, all of them numeric or this same UUID, is reused, and gains the
   UUID, only when it is the only one. With none, or more than one, the match
   is keyed by its UUID alone, so a fixture whose date really differs is
