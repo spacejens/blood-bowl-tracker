@@ -15,7 +15,7 @@ import type { UpsertedTpCompetition } from './tp-competition-upsert.service';
 export interface LinkTpParticipantsOptions {
   competition: UpsertedTpCompetition;
   /** TP roster ids of every team registered to the competition. */
-  participantRosterIds: number[];
+  participantRosterIds: string[];
   errors: ImportError[];
 }
 
@@ -43,8 +43,8 @@ export class TpCompetitionParticipantsService {
     competition,
     participantRosterIds,
     errors,
-  }: LinkTpParticipantsOptions): Promise<Map<number, number> | undefined> {
-    const teamEraIdsByRosterId = new Map<number, number>();
+  }: LinkTpParticipantsOptions): Promise<Map<string, number> | undefined> {
+    const teamEraIdsByRosterId = new Map<string, number>();
     const rosterIds = [...new Set(participantRosterIds)];
     if (rosterIds.length === 0) {
       return teamEraIdsByRosterId;
@@ -52,7 +52,7 @@ export class TpCompetitionParticipantsService {
     const refs = await this.teams.resolveBatch(
       rosterIds.map((rosterId) => ({
         externalSystemId: competition.tpSystemId,
-        externalId: String(rosterId),
+        externalId: rosterId,
       })),
     );
     for (const [index, rosterId] of rosterIds.entries()) {

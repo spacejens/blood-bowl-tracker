@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ImportResultSchema } from './import-result';
+import { TpIdSchema } from './tp-id';
 
 /**
  * One match's position in its TP competition's bracket: all a match's
@@ -10,11 +11,11 @@ import { ImportResultSchema } from './import-result';
  * the semifinals — so classifying one match needs this for all of them.
  */
 export const TpBracketMatchSchema = z.object({
-  id: z.number().int(),
+  id: TpIdSchema,
   phaseOrder: z.number().int(),
   round: z.number().int(),
-  homeTeamTpId: z.number().int(),
-  awayTeamTpId: z.number().int(),
+  homeTeamTpId: TpIdSchema,
+  awayTeamTpId: TpIdSchema,
   /** Absent when TP records no result for the match yet. */
   winner: z.enum(['home', 'away', 'draw']).optional(),
 });

@@ -11,6 +11,7 @@ import {
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -22,7 +23,7 @@ import { TpRosterFilesImportService } from './tp-roster-files-import.service';
 
 /** A minimal roster entry: a distinguishable id, era and competition. */
 function entry(
-  rosterId: number,
+  rosterId: string,
   era: string,
   competition = 'comp',
 ): RosterEntry {
@@ -47,7 +48,7 @@ function copy(options: {
   content: string;
   lastMatchFinishedAt?: number;
 }): RosterEntry {
-  const base = entry(1, options.era, options.competition);
+  const base = entry('1', options.era, options.competition);
   return {
     ...base,
     roster: {
@@ -67,7 +68,7 @@ function rosterPlayer(
     name: 'Grim',
     number: 1,
     lineUpMasterId: 77,
-    rosterId: 163386,
+    rosterId: '163386',
     fallbackPositionName: 'Lineman',
     isBigGuy: false,
     totalStarPlayerPoints: 12,
@@ -93,6 +94,7 @@ describe('TpRosterFilesImportService', () => {
   let client: DeepMockProxy<ApiClient>;
   let importRunner: MockProxy<ImportRunnerService>;
   let importResults: ReturnType<typeof mockImportResultService>;
+  let ids: TpIdShapeService;
 
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
@@ -107,25 +109,29 @@ describe('TpRosterFilesImportService', () => {
         { provide: ImportResultService, useValue: importResults },
         // Pure and dependency-free, so the precedence cases assert the whole path.
         RosterCopyPrecedenceService,
+        // Pure and dependency-free (CLAUDE.md carve-out).
+        TpIdShapeService,
       ],
     }).compile();
     service = moduleRef.get(TpRosterFilesImportService);
+    ids = moduleRef.get(TpIdShapeService);
   });
 
   it('sends each roster file raw, with its era, system name and match-embedded players', async () => {
-    const departed = rosterPlayer({ id: 5009, rosterId: 1 });
+    const departed = rosterPlayer({ id: 5009, rosterId: '1' });
     importRunner.recordUpsertResult.mockResolvedValue(outcome());
 
     await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era', 'league-a')],
-      matchEmbeddedPlayersByRosterId: new Map([[1, [departed]]]),
+      rosters: [entry('1', 'Fourth era', 'league-a')],
+      matchEmbeddedPlayersByRosterId: new Map([['1', [departed]]]),
+      legacyIdsByUuid: new Map(),
     });
 
     const [options] = importRunner.recordUpsertResult.mock.calls[0];
     client.tpRosters.import.mockResolvedValue(outcome());
     await options.upsert();
     expect(client.tpRosters.import).toHaveBeenCalledWith({
-      roster: { raw: 1 },
+      roster: { raw: '1' },
       era: 'Fourth era',
       externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       deferSppTotal: true,
@@ -135,16 +141,102 @@ describe('TpRosterFilesImportService', () => {
           name: departed.name,
           number: departed.number,
           lineUpMasterId: departed.lineUpMasterId,
-          rosterId: 1,
+          rosterId: '1',
           fallbackPositionName: departed.fallbackPositionName,
           isBigGuy: departed.isBigGuy,
           totalStarPlayerPoints: departed.totalStarPlayerPoints,
         },
       ],
     });
-    expect(options.item).toEqual({ rosterId: 1, era: 'Fourth era' });
+    expect(options.item).toEqual({ rosterId: '1', era: 'Fourth era' });
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import roster 1 (era "Fourth era"): boom',
+    );
+  });
+
+  it('sends a UUID roster the match-embedded players stored under its UUID', async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const departed = rosterPlayer({ id: 5010, rosterId: uuid });
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+
+    await service.importRosterFiles({
+      rosters: [entry(uuid, 'Fourth era', 'ogretoberfest-14')],
+      matchEmbeddedPlayersByRosterId: new Map([[uuid, [departed]]]),
+      legacyIdsByUuid: new Map(),
+    });
+
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    client.tpRosters.import.mockResolvedValue(outcome());
+    await options.upsert();
+    expect(client.tpRosters.import).toHaveBeenCalledWith(
+      expect.objectContaining({
+        matchEmbeddedPlayers: [expect.objectContaining({ id: 5010 })],
+      }),
+    );
+    expect(options.item).toEqual({ rosterId: uuid, era: 'Fourth era' });
+  });
+
+  it('sends a UUID roster the match-embedded players filed under its old numeric id', async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const departed = rosterPlayer({ id: 5011, rosterId: '220540' });
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+
+    // This copy names no old id itself; the run's alias map does.
+    await service.importRosterFiles({
+      rosters: [entry(uuid, 'Fourth era', 'ogretoberfest-14')],
+      matchEmbeddedPlayersByRosterId: new Map([['220540', [departed]]]),
+      legacyIdsByUuid: new Map([[uuid, '220540']]),
+    });
+
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    client.tpRosters.import.mockResolvedValue(outcome());
+    await options.upsert();
+    expect(client.tpRosters.import).toHaveBeenCalledWith(
+      expect.objectContaining({
+        matchEmbeddedPlayers: [expect.objectContaining({ id: 5011 })],
+      }),
+    );
+    expect(options.item).toEqual({ rosterId: uuid, era: 'Fourth era' });
+  });
+
+  it("sends the alias map's old id when a UUID copy naming none wins its team's bucket", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const numeric = entry('220540', 'Fourth era', 'old-format');
+    const plain = entry(uuid, 'Fourth era', 'new-format');
+    plain.roster = { ...plain.roster, lastMatchFinishedAt: 300 };
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+    client.tpRosters.import.mockResolvedValue(outcome());
+
+    await service.importRosterFiles({
+      rosters: [numeric, plain],
+      matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map([[uuid, '220540']]),
+    });
+
+    expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+    expect(client.tpRosters.import).toHaveBeenCalledWith(
+      expect.objectContaining({ roster: { raw: uuid }, legacyTpId: '220540' }),
+    );
+  });
+
+  it('sends no legacyTpId for a roster the alias map has no old id for', async () => {
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+    client.tpRosters.import.mockResolvedValue(outcome());
+
+    await service.importRosterFiles({
+      rosters: [entry('220540', 'Fourth era', 'old-format')],
+      matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map([
+        ['bdc37d92-e867-4968-b3aa-ced1ff984414', '220540'],
+      ]),
+    });
+
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+    expect(client.tpRosters.import.mock.calls[0][0]).not.toHaveProperty(
+      'legacyTpId',
     );
   });
 
@@ -160,8 +252,9 @@ describe('TpRosterFilesImportService', () => {
       .mockResolvedValueOnce(listing(7));
 
     const result = await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era'), entry(1, 'Third era')],
+      rosters: [entry('1', 'Fourth era'), entry('1', 'Third era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(result.reportedSppTotalsByPlayerId).toEqual(new Map([[9, 10]]));
@@ -174,6 +267,8 @@ describe('TpRosterFilesImportService', () => {
       await service.importRosterFiles({
         rosters,
         matchEmbeddedPlayersByRosterId: new Map(),
+        // As main.ts builds it (through TpTeamKeysService), from the copies.
+        legacyIdsByUuid: ids.legacyIdsByUuid(rosters.map((e) => e.roster)),
       });
       const sent: unknown[] = [];
       for (const [options] of importRunner.recordUpsertResult.mock.calls) {
@@ -252,6 +347,84 @@ describe('TpRosterFilesImportService', () => {
       expect(sent).toEqual(['dated']);
     });
 
+    it('treats copies under a numeric id and under the UUID naming it as one team', async () => {
+      const uuidCopy = (lastMatchFinishedAt: number): RosterEntry => {
+        const base = copy({
+          era: 'Fourth era',
+          competition: 'new-format',
+          content: 'uuid',
+          lastMatchFinishedAt,
+        });
+        return {
+          ...base,
+          roster: {
+            ...base.roster,
+            id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+            legacyId: '1',
+          },
+        };
+      };
+      const numericCopy = (lastMatchFinishedAt: number) =>
+        copy({
+          era: 'Fourth era',
+          competition: 'old-format',
+          content: 'numeric',
+          lastMatchFinishedAt,
+        });
+
+      expect(await sentCompetitions([numericCopy(300), uuidCopy(100)])).toEqual(
+        ['numeric'],
+      );
+      importRunner.recordUpsertResult.mockReset();
+      client.tpRosters.import.mockReset();
+      expect(await sentCompetitions([numericCopy(100), uuidCopy(300)])).toEqual(
+        ['uuid'],
+      );
+    });
+
+    it.each([
+      ['the copy naming the old id first', true],
+      ['the copy naming no old id first', false],
+    ])(
+      'treats copies of one UUID roster as one team even when only some name its old id, %s',
+      async (_label, namingFirst) => {
+        const uuidCopy = (options: {
+          content: string;
+          lastMatchFinishedAt: number;
+          legacyId?: string;
+        }): RosterEntry => {
+          const base = copy({
+            era: 'Fourth era',
+            competition: options.content,
+            content: options.content,
+            lastMatchFinishedAt: options.lastMatchFinishedAt,
+          });
+          return {
+            ...base,
+            roster: {
+              ...base.roster,
+              id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+              ...(options.legacyId === undefined
+                ? {}
+                : { legacyId: options.legacyId }),
+            },
+          };
+        };
+        const naming = uuidCopy({
+          content: 'naming',
+          lastMatchFinishedAt: 100,
+          legacyId: '220540',
+        });
+        const plain = uuidCopy({ content: 'plain', lastMatchFinishedAt: 300 });
+
+        expect(
+          await sentCompetitions(
+            namingFirst ? [naming, plain] : [plain, naming],
+          ),
+        ).toEqual(['plain']);
+      },
+    );
+
     it('chooses per era and roster independently', async () => {
       const sent = await sentCompetitions([
         copy({
@@ -296,8 +469,9 @@ describe('TpRosterFilesImportService', () => {
       .mockResolvedValueOnce(listing(7, 1));
 
     const result = await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era'), entry(1, 'Third era')],
+      rosters: [entry('1', 'Fourth era'), entry('1', 'Third era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(result.unspentSppSnapshotsByPlayerId).toEqual(
@@ -330,8 +504,9 @@ describe('TpRosterFilesImportService', () => {
         .mockResolvedValueOnce(first)
         .mockResolvedValueOnce(second);
       return service.importRosterFiles({
-        rosters: [entry(1, 'Fourth era'), entry(1, 'Third era')],
+        rosters: [entry('1', 'Fourth era'), entry('1', 'Third era')],
         matchEmbeddedPlayersByRosterId: new Map(),
+        legacyIdsByUuid: new Map(),
       });
     };
 
@@ -415,8 +590,9 @@ describe('TpRosterFilesImportService', () => {
     importRunner.recordUpsertResult.mockResolvedValue(outcome());
 
     await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era', 'a'), entry(1, 'Fourth era', 'b')],
+      rosters: [entry('1', 'Fourth era', 'a'), entry('1', 'Fourth era', 'b')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
@@ -426,8 +602,9 @@ describe('TpRosterFilesImportService', () => {
     importRunner.recordUpsertResult.mockResolvedValue(outcome());
 
     await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era'), entry(1, 'Third era')],
+      rosters: [entry('1', 'Fourth era'), entry('1', 'Third era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(2);
@@ -454,8 +631,9 @@ describe('TpRosterFilesImportService', () => {
     );
 
     const result = await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era')],
+      rosters: [entry('1', 'Fourth era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect([...result.playerIdsByLineUpId]).toEqual([
@@ -489,8 +667,9 @@ describe('TpRosterFilesImportService', () => {
       .mockReturnValueOnce(cannedPlayerResult);
 
     const result = await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era')],
+      rosters: [entry('1', 'Fourth era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(importResults.result).toHaveBeenNthCalledWith(1, {
@@ -522,8 +701,9 @@ describe('TpRosterFilesImportService', () => {
     );
 
     await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era'), entry(2, 'Fourth era')],
+      rosters: [entry('1', 'Fourth era'), entry('2', 'Fourth era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(importResults.result).toHaveBeenNthCalledWith(1, {
@@ -559,8 +739,9 @@ describe('TpRosterFilesImportService', () => {
       );
 
     await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era'), entry(2, 'Fourth era')],
+      rosters: [entry('1', 'Fourth era'), entry('2', 'Fourth era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(importResults.result).toHaveBeenNthCalledWith(1, {
@@ -581,8 +762,9 @@ describe('TpRosterFilesImportService', () => {
       );
 
     const result = await service.importRosterFiles({
-      rosters: [entry(1, 'Fourth era'), entry(2, 'Fourth era')],
+      rosters: [entry('1', 'Fourth era'), entry('2', 'Fourth era')],
       matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map(),
     });
 
     expect(importResults.result).toHaveBeenNthCalledWith(1, {

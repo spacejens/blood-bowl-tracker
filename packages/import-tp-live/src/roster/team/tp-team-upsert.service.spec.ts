@@ -10,6 +10,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -63,6 +64,8 @@ describe('TpTeamUpsertService', () => {
         ImportResultService,
         UpsertRecorderService,
         NameExternalIdService,
+        // Pure and dependency-free (CLAUDE.md carve-out).
+        TpIdShapeService,
         { provide: RacesService, useValue: races },
         { provide: CoachesService, useValue: coaches },
         { provide: TeamsService, useValue: teams },
@@ -91,6 +94,78 @@ describe('TpTeamUpsertService', () => {
         { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
       ],
     });
+  });
+
+  it("adds the team's old numeric id as a second TP external id", async () => {
+    await upsert({
+      id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      legacyId: '220540',
+    });
+
+    expect(teams.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+          },
+          { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+        ],
+      }),
+    );
+  });
+
+  const UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+  const tpIdsSent = () =>
+    teams.upsert.mock.calls[0][0].externalIds
+      .filter((row) => row.externalSystemId === TP_SYSTEM_ID)
+      .map((row) => row.externalId);
+
+  it("keys a UUID team by the given legacyTpId instead of its image file's old id", async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: '200' }),
+      context: rosterContext(),
+      errors,
+      legacyTpId: '100',
+    });
+
+    expect(tpIdsSent()).toEqual([UUID, '100']);
+  });
+
+  it('keys a UUID team by the given legacyTpId when its image file names no old id', async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: undefined }),
+      context: rosterContext(),
+      errors,
+      legacyTpId: '220540',
+    });
+
+    expect(tpIdsSent()).toEqual([UUID, '220540']);
+  });
+
+  it('keys a numeric-id team by its own id alone even when a legacyTpId is given', async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: '163386', legacyId: '163999' }),
+      context: rosterContext(),
+      errors,
+      legacyTpId: '100',
+    });
+
+    expect(tpIdsSent()).toEqual(['163386']);
+  });
+
+  it('keys a numeric-id team by its own id alone when its image file names another number', async () => {
+    await upsert({ id: '163386', legacyId: '163999' });
+
+    expect(teams.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          { externalSystemId: TP_SYSTEM_ID, externalId: '163386' },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+        ],
+      }),
+    );
   });
 
   it('resolves the race by team race code', async () => {
@@ -130,7 +205,7 @@ describe('TpTeamUpsertService', () => {
     expect(teams.upsert).not.toHaveBeenCalled();
     expect(errors).toEqual([
       {
-        item: { team: 163386, teamRaceCode: 'orc' },
+        item: { team: '163386', teamRaceCode: 'orc' },
         message:
           'Failed to import team "Da Boyz": could not resolve race for code "orc"',
       },
@@ -186,7 +261,7 @@ describe('TpTeamUpsertService', () => {
     expect(teams.upsert).not.toHaveBeenCalled();
     expect(errors).toEqual([
       {
-        item: { team: 163386, coachTpId: 'c-42', coachName: 'Grimgor' },
+        item: { team: '163386', coachTpId: 'c-42', coachName: 'Grimgor' },
         message:
           'Failed to import team "Da Boyz": could not import coach "Grimgor": coach conflict',
       },

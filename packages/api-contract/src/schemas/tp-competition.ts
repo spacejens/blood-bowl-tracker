@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ImportResultSchema } from './import-result';
+import { TpIdSchema } from './tp-id';
 
 /** A TP tournament's identity: all a competition import reads of it. */
 export const TpCompetitionTournamentSchema = z.object({
@@ -13,7 +14,8 @@ export const TpCompetitionTournamentSchema = z.object({
  * `awards_<slug>_awards.json`, as packages/parse-tp's AwardsParserService
  * reads it.
  *
- * `rosterId` comes from `inscription.roster.id`. The award entry's coach and
+ * `rosterId` is the team's current TP id once linked through the
+ * inscriptions file, else `inscription.roster.id`. The award entry's coach and
  * player identity fields (`inscription.player`, `inscription.players`,
  * `inscription.coachRank`) are deliberately not carried: they are a less
  * complete duplicate of data the inscriptions import already covers, and TP
@@ -35,7 +37,14 @@ export const TpCompetitionAwardSchema = z.object({
    * within one file.
    */
   name: z.string().optional(),
-  rosterId: z.number().int(),
+  rosterId: TpIdSchema,
+  /**
+   * Another TP id of the same team, tried when `rosterId` names no linked
+   * participant: the team's old numeric id, read from the award's
+   * `imageFile` prefix or carried over when the award was linked through
+   * its inscription.
+   */
+  fallbackRosterId: TpIdSchema.optional(),
 });
 
 /** Input of `tpCompetitions.import`. */
@@ -47,7 +56,7 @@ export const ImportTpCompetitionSchema = z.object({
   /** The era to import a new competition under, by name (its TP external id). */
   era: z.string().min(1),
   /** TP roster ids of every team registered to the competition. */
-  participantRosterIds: z.array(z.number().int()),
+  participantRosterIds: z.array(TpIdSchema),
   /** The competition's awards; empty for one with none yet. */
   awards: z.array(TpCompetitionAwardSchema),
   /** The name TP's external system is registered under. */

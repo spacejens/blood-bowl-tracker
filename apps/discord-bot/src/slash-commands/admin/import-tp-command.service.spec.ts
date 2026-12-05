@@ -25,8 +25,11 @@ import { ImportTpReplyService } from './import-tp-reply.service';
 
 const BASE = 'https://tourplay.net/en/blood-bowl/';
 const ROSTER_URL = `${BASE}roster/163386`;
-const ROSTER_PAGE: TpPageClassification = { kind: 'roster', rosterId: 163386 };
-const OUTCOME = { kind: 'roster', rosterId: 163386 } as TpImportOutcome;
+const ROSTER_PAGE: TpPageClassification = {
+  kind: 'roster',
+  rosterId: '163386',
+};
+const OUTCOME = { kind: 'roster', rosterId: '163386' } as TpImportOutcome;
 const REPLY: InteractionReplyOptions = {
   embeds: [],
   flags: MessageFlags.Ephemeral,

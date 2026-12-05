@@ -15,19 +15,40 @@ match/competition directory structure) the teams registered to a competition
 A roster file appears under every competition its team played in, and each
 copy was downloaded at its own time, so copies of one roster differ in how
 current they are (players hired later, a changed status). The importer sends
-one copy per (era, roster): the one whose newest finished match is latest,
+one copy per (era, team): the one whose newest finished match is latest,
 from the largest `lastMatches[].scores[].finishInstant`, which the parser
 exposes as `lastMatchFinishedAt` (epoch milliseconds). A copy with no finish
 instant counts as older than any copy with one, and a tie keeps the copy
-first seen in the order the source reader walks the folders.
+first seen in the order the source reader walks the folders. A team is told
+by its team key (`TpIdShapeService.teamKey`): its id when numeric, else its
+old numeric id, else its UUID. A UUID's old id is collected once per run
+from every roster copy and match side naming one, so copies of one UUID
+roster of which only some name the old id still share one key. When copies
+claim different old ids for one UUID, the numerically lowest wins. So a
+team downloaded under its numeric id in an older directory and under its
+UUID in a newer one is one team, and only its freshest copy is sent. The
+players seen only in match snapshots are filed under the same key, so the
+copy sent gets those of matches naming the team in either format. A UUID
+copy is sent with its run-wide old id as `legacyTpId`, so the team keeps
+that id even when the copy sent names none, or names another. One old id
+mapped to by more than one UUID, or a UUID whose old id's numeric roster
+copies share neither a team name nor a coach with its own, is reported as an
+import error; the teams are still imported as one.
 
 ## What the parser extracts
 
-`packages/parse-tp`'s `RosterParserService.parse()` extracts `{ id, teamName,
-teamRaceCode, raceName, coachTpId, positions, starPositions, players,
-lastMatchFinishedAt }`:
+`packages/parse-tp`'s `RosterParserService.parse()` extracts `{ id, legacyId,
+teamName, teamRaceCode, raceName, coachTpId, positions, starPositions,
+players, lastMatchFinishedAt }`:
 
-- `id` — TP's roster id, used as a TP external id for teams.
+- `id` — TP's roster id, used as a TP external id for teams: a number in
+  older files, a UUID in newer ones, carried as a string either way (see
+  [entity identifiers](./file-format-general.md#entity-identifiers)).
+- `legacyId` — the team's old numeric roster id, read from the `imageFile`
+  prefix; present only when it differs from `id`, i.e. for a team TP has
+  given a UUID, and never read from a file name that starts with a UUID.
+  Used as a second TP external id for the team, unless the call gives
+  `legacyTpId` (see [Teams](#teams)).
 - `teamName` — the team's registered name, used as a Name external id for teams.
 - `teamRaceCode` — extracted from the `teamRace` field (which carries a
   rule-set-looking suffix like `"Dwarf"` or `"Snotling_BB2025"`). Team import
@@ -67,7 +88,9 @@ strength: st, agility: ag, passing: pa, armour: av } }`. Parsed here, but
   below), same shape as `positions`. Likewise parsed here but not consumed
   for star position/characteristics import, for the same reason.
 - `players` — extracted from `lineUps[]`, each entry becomes `{ id, name,
-number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`. `id` is
+number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`.
+  `rosterId` is the roster's own id, in the roster's format (a UUID in newer
+  files). `id`, numeric in both formats, is
   the per-instance line-up id that `matchEvents[].lineUpId` (see
   [`match_<id>.json`](./file-format-match.md))
   references; `lineUpMasterId` links to a position TP position id, resolved
@@ -130,7 +153,10 @@ the same run.
 ## Teams
 
 Teams are keyed by roster `id` and `teamName`
-(one TP and one Name external id). Their race resolves server-side, by
+(one TP and one Name external id), plus an old numeric id as a second TP
+external id for a team whose `id` is a UUID: `tpRosters.import`'s
+`legacyTpId` when the call gives it (the bulk import's run-wide old id),
+else `legacyId` when present. Their race resolves server-side, by
 `teamRaceCode`; a team whose race cannot be resolved is recorded as an error
 and skipped. Their coach is upserted server-side, from `coachTpId` and
 `coachName` (created if unknown; an existing coach keeps its stored name); only a
@@ -302,7 +328,7 @@ result is not chosen yet.
 ## Not yet handled
 
 Still not handled (future work): the other top-level fields on a roster
-(`imageFile`, `assistantCoaches`, `cheerLeaders`,
+(`imageFile` beyond its legacy-id prefix, `assistantCoaches`, `cheerLeaders`,
 `fanFactor`, `ruleSet`, `necromancer`, `reRolls`, `shortTeamName`, `sponsors`,
 `teamColor`, `treasury`, `extraGoldQuantity`, `teamSpecialRules`, `league`,
 `hasMatchesInProgress`, `hasMatchesPlayed`, and -- newly observed 2026-07 with

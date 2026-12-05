@@ -35,7 +35,7 @@ export type TpImportStatus = 'completed' | 'completedWithErrors' | 'failed';
 
 /** Everything one import outcome says about itself, ready to render. */
 export interface TpImportAssessment {
-  /** What was imported, e.g. `match 576264 (s30)`. */
+  /** What was imported, e.g. `match 400a295c-6de6-4f14-bea8-422dfd85cf4e (ogretoberfest-14)`. */
   subject: string;
   status: TpImportStatus;
   /** Lines shown under the status, such as the era. */
@@ -278,7 +278,7 @@ export class TpImportFailureService {
     return result === undefined ? [] : [{ label, result }];
   }
 
-  private roster(rosterId: number, result: TpLiveTeamImportResult): Summary {
+  private roster(rosterId: string, result: TpLiveTeamImportResult): Summary {
     return {
       subject: `team ${rosterId}`,
       failed: result.team.imported === 0,

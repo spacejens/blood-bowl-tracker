@@ -16,7 +16,10 @@ import type {
   TpInducedStarPlayer,
   TpMatchEvent,
 } from '@blood-bowl-tracker/parse-tp';
-import { TpStarHireKeyService } from '@blood-bowl-tracker/parse-tp';
+import {
+  TpIdShapeService,
+  TpStarHireKeyService,
+} from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -51,7 +54,7 @@ const RULES_SET_ID = 7;
 const BASELINE = { move: 7, strength: 4, agility: 2, passing: 3, armour: 9 };
 
 function inducements(
-  rosterId: number,
+  rosterId: string,
   starPlayers: TpInducedStarPlayer[],
   tpEventId = 1,
 ): TpMatchEvent {
@@ -79,7 +82,7 @@ function characteristicsContext(
   };
 }
 
-function hireItem(rosterId: number, star: TpInducedStarPlayer) {
+function hireItem(rosterId: string, star: TpInducedStarPlayer) {
   return {
     rosterId,
     lineUpMasterId: star.lineUpMasterId,
@@ -134,6 +137,8 @@ describe('TpStarPlayerHiresService', () => {
         // Constructor-free key formatting, passed real so the tests assert
         // on the actual hired-star external id.
         TpStarHireKeyService,
+        // Pure and dependency-free id-shape checks, passed real.
+        TpIdShapeService,
         { provide: ExternalSystemsService, useValue: externalSystems },
         { provide: PositionsService, useValue: positions },
         { provide: PositionRulesSetsService, useValue: positionRulesSets },
@@ -233,6 +238,76 @@ describe('TpStarPlayerHiresService', () => {
     );
   });
 
+  it("keys a UUID team's hire by the team's old numeric id", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const star: TpInducedStarPlayer = { ...GRIFF, lineUpMasterId: 1088 };
+
+    await service.importHires({
+      match: tpMatch({
+        homeTeamTpId: uuid,
+        homeTeamLegacyTpId: '220540',
+        matchEvents: [inducements(uuid, [star])],
+      }),
+      context: matchContext(),
+    });
+
+    expect(players.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamEraId: HOME_TEAM_ERA_ID,
+        externalIds: [
+          { externalSystemId: TP_SYSTEM_ID, externalId: 'star-220540-1088' },
+        ],
+      }),
+    );
+  });
+
+  it("names both the UUID and the hire key in a UUID team's hire error", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    positionRulesSets.findCharacteristicsContext.mockResolvedValue(undefined);
+
+    const result = await service.importHires({
+      match: tpMatch({
+        homeTeamTpId: uuid,
+        homeTeamLegacyTpId: '220540',
+        matchEvents: [inducements(uuid, [GRIFF])],
+      }),
+      context: matchContext(),
+    });
+
+    expect(result.result.errors).toEqual([
+      {
+        item: {
+          rosterId: uuid,
+          hireKeyRosterId: '220540',
+          lineUpMasterId: GRIFF.lineUpMasterId,
+          starPlayer: GRIFF.name,
+        },
+        message: `Skipped hired star player "Griff Oberwald" (roster ${uuid} (hire key 220540)): position ${GRIFF_POSITION_ID} has no catalog characteristics in era ${ERA_ID}; import the official team list first`,
+      },
+    ]);
+  });
+
+  it('keys a numeric-id team by its own id even when given a differing legacy id', async () => {
+    await service.importHires({
+      match: tpMatch({
+        homeTeamLegacyTpId: '220540',
+        matchEvents: [inducements(HOME_ROSTER_ID, [GRIFF])],
+      }),
+      context: matchContext(),
+    });
+
+    expect(players.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: `star-${HOME_ROSTER_ID}-${GRIFF.lineUpMasterId}`,
+          },
+        ],
+      }),
+    );
+  });
+
   it('records an error for a hire with no catalog characteristics and still imports the others', async () => {
     positionRulesSets.findCharacteristicsContext
       .mockResolvedValueOnce(characteristicsContext(undefined))
@@ -296,11 +371,11 @@ describe('TpStarPlayerHiresService', () => {
   });
 
   it('records an error for a hire by a roster that is neither side of the match', async () => {
-    const result = await importHires([inducements(999, [GRIFF])]);
+    const result = await importHires([inducements('999', [GRIFF])]);
 
     expect(result.result.errors).toEqual([
       {
-        item: hireItem(999, GRIFF),
+        item: hireItem('999', GRIFF),
         message:
           'Skipped hired star player "Griff Oberwald" (roster 999): could not resolve the hiring team era',
       },

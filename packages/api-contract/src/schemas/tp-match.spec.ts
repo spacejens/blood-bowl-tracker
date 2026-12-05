@@ -7,15 +7,28 @@ import {
 } from './tp-match';
 
 const bracketMatch = {
-  id: 662796,
+  id: '662796',
   phaseOrder: 3,
   round: 1,
-  homeTeamTpId: 163386,
-  awayTeamTpId: 179769,
+  homeTeamTpId: '163386',
+  awayTeamTpId: '179769',
   winner: 'away',
 };
 
 describe('TpBracketMatchSchema', () => {
+  it('accepts UUID ids and rejects a numeric team id', () => {
+    const uuid = {
+      ...bracketMatch,
+      id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      homeTeamTpId: '0b1c2d3e-e867-4968-b3aa-ced1ff984414',
+    };
+    expect(TpBracketMatchSchema.safeParse(uuid).success).toBe(true);
+    expect(
+      TpBracketMatchSchema.safeParse({ ...bracketMatch, homeTeamTpId: 163386 })
+        .success,
+    ).toBe(false);
+  });
+
   it('accepts a bracket match, with or without a winner', () => {
     expect(TpBracketMatchSchema.safeParse(bracketMatch).success).toBe(true);
     const undecided = {

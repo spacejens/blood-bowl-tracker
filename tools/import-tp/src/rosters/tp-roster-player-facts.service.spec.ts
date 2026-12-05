@@ -13,7 +13,7 @@ function player(overrides: Partial<TpRosterPlayer> = {}): TpRosterPlayer {
     name: 'Grim',
     number: 1,
     lineUpMasterId: 77,
-    rosterId: 163386,
+    rosterId: '163386',
     fallbackPositionName: 'Lineman',
     isBigGuy: false,
     totalStarPlayerPoints: 12,
@@ -22,7 +22,7 @@ function player(overrides: Partial<TpRosterPlayer> = {}): TpRosterPlayer {
 }
 
 /** A minimal roster file entry carrying the given players. */
-function entry(players: TpRosterPlayer[], rosterId = 163386): RosterEntry {
+function entry(players: TpRosterPlayer[], rosterId = '163386'): RosterEntry {
   const roster: TpRoster = {
     id: rosterId,
     teamName: `Team ${rosterId}`,

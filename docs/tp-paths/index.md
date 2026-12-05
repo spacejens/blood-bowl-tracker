@@ -21,7 +21,10 @@ on it.
 
 `TpPageClassifierService` classifies a TP frontend URL as a competition,
 competition scores, match, roster or official-teams page (or unknown), with
-the ids the matching `packages/import-tp-live` entry point needs. Every
+the ids the matching `packages/import-tp-live` entry point needs. A roster or
+match id in a URL is returned as a string, either a positive integer (older
+TP data) or a lower-case hyphenated UUID (newer); any other shape is not
+recognised. Every
 on-demand consumer makes the same determination with it: `apps/discord-bot`
 classifies a pasted URL for `/importtp` and a notification's link for the
 [TP feed](../discord-bot/tp-feed.md).

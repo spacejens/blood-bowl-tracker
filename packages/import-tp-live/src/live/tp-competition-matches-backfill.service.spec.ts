@@ -46,9 +46,9 @@ const BRACKET: TpBracket = {
     categoryIds: [22308],
   },
   matches: [
-    bracketMatch({ id: 1 }),
-    bracketMatch({ id: 2, winner: undefined }),
-    bracketMatch({ id: 3, winner: 'draw' }),
+    bracketMatch({ id: '1' }),
+    bracketMatch({ id: '2', winner: undefined }),
+    bracketMatch({ id: '3', winner: 'draw' }),
   ],
   playedDates: [new Date('2026-06-13')],
 };
@@ -91,7 +91,7 @@ describe('TpCompetitionMatchesBackfillService', () => {
     });
     expect(matchData.importMatchData).toHaveBeenCalledTimes(2);
     expect(matchData.importMatchData).toHaveBeenNthCalledWith(1, {
-      matchId: 1,
+      matchId: '1',
       tournamentSlug: 's30',
       era: 'Fourth era',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
@@ -100,7 +100,7 @@ describe('TpCompetitionMatchesBackfillService', () => {
     });
     expect(matchData.importMatchData).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ matchId: 3 }),
+      expect.objectContaining({ matchId: '3' }),
     );
   });
 
@@ -143,9 +143,9 @@ describe('TpCompetitionMatchesBackfillService', () => {
     const bracket: TpBracket = {
       ...BRACKET,
       matches: [
-        bracketMatch({ id: 1 }),
-        bracketMatch({ id: 3 }),
-        bracketMatch({ id: 4 }),
+        bracketMatch({ id: '1' }),
+        bracketMatch({ id: '3' }),
+        bracketMatch({ id: '4' }),
       ],
     };
     matchData.importMatchData.mockRejectedValueOnce(new Error('db down'));
@@ -189,9 +189,9 @@ describe('TpCompetitionMatchesBackfillService', () => {
     const bracket: TpBracket = {
       ...BRACKET,
       matches: [
-        bracketMatch({ id: 1 }),
-        bracketMatch({ id: 3 }),
-        bracketMatch({ id: 4 }),
+        bracketMatch({ id: '1' }),
+        bracketMatch({ id: '3' }),
+        bracketMatch({ id: '4' }),
       ],
     };
 
@@ -249,7 +249,7 @@ describe('TpCompetitionMatchesBackfillService', () => {
 
         const { eventFailedPlayerIds } = await backfill({
           ...BRACKET,
-          matches: [bracketMatch({ id: 1 })],
+          matches: [bracketMatch({ id: '1' })],
         });
 
         expect(eventFailedPlayerIds).toEqual(expected);
@@ -261,7 +261,7 @@ describe('TpCompetitionMatchesBackfillService', () => {
 
       const { eventFailedPlayerIds } = await backfill({
         ...BRACKET,
-        matches: [bracketMatch({ id: 1 })],
+        matches: [bracketMatch({ id: '1' })],
       });
 
       expect(eventFailedPlayerIds).toEqual([]);
@@ -419,7 +419,7 @@ describe('TpCompetitionMatchesBackfillService', () => {
         imported: 1,
         errors: [
           {
-            item: { matchId: 1 },
+            item: { matchId: '1' },
             message: 'Unexpected error backfilling match 1: db down',
           },
         ],
@@ -443,7 +443,7 @@ describe('TpCompetitionMatchesBackfillService', () => {
     await expect(
       backfill({
         ...BRACKET,
-        matches: [bracketMatch({ id: 2, winner: undefined })],
+        matches: [bracketMatch({ id: '2', winner: undefined })],
       }),
     ).resolves.toEqual({
       result: nothing,

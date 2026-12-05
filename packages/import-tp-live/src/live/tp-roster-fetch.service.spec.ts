@@ -16,7 +16,7 @@ import { TpRequestFetchService } from './tp-request-fetch.service';
 import { TpRosterFetchService } from './tp-roster-fetch.service';
 
 const ROSTER: TpRoster = {
-  id: 163386,
+  id: '163386',
   teamName: 'Da Boyz',
   teamRaceCode: 'Orc',
   raceName: 'Orc',
@@ -64,7 +64,7 @@ describe('TpRosterFetchService', () => {
     requestFetch.fetch.mockResolvedValue({ content: body });
     parser.parse.mockReturnValue(ROSTER);
 
-    const fetched = await service.fetchRoster({ rosterId: 163386, errors });
+    const fetched = await service.fetchRoster({ rosterId: '163386', errors });
 
     expect(fetched).toEqual({ roster: ROSTER, content: body });
     expect(fetched?.roster).toBe(ROSTER);
@@ -76,7 +76,7 @@ describe('TpRosterFetchService', () => {
         referer: 'https://tp.example/blood-bowl/roster/163386',
       },
       what: 'TP roster 163386',
-      item: { rosterId: 163386 },
+      item: { rosterId: '163386' },
       errors,
       session: undefined,
     });
@@ -89,7 +89,7 @@ describe('TpRosterFetchService', () => {
     requestFetch.fetch.mockResolvedValue({ content: {} });
     parser.parse.mockReturnValue(ROSTER);
 
-    await service.fetchRoster({ rosterId: 163386, errors, session: given });
+    await service.fetchRoster({ rosterId: '163386', errors, session: given });
 
     expect(requestFetch.fetch.mock.calls[0][0].session).toBe(given);
   });
@@ -98,7 +98,7 @@ describe('TpRosterFetchService', () => {
     requestFetch.fetch.mockResolvedValue(undefined);
 
     await expect(
-      service.fetchRoster({ rosterId: 163386, errors }),
+      service.fetchRoster({ rosterId: '163386', errors }),
     ).resolves.toBeUndefined();
     expect(parser.parse).not.toHaveBeenCalled();
   });
@@ -109,12 +109,12 @@ describe('TpRosterFetchService', () => {
       throw new Error('teamName: Required');
     });
 
-    const roster = await service.fetchRoster({ rosterId: 163386, errors });
+    const roster = await service.fetchRoster({ rosterId: '163386', errors });
 
     expect(roster).toBeUndefined();
     expect(errors).toEqual([
       {
-        item: { rosterId: 163386 },
+        item: { rosterId: '163386' },
         message: 'Could not parse TP roster 163386: teamName: Required',
       },
     ]);
@@ -127,7 +127,7 @@ describe('TpRosterFetchService', () => {
       throw 'bad shape';
     });
 
-    await service.fetchRoster({ rosterId: 1, errors });
+    await service.fetchRoster({ rosterId: '1', errors });
 
     expect(errors[0].message).toBe('Could not parse TP roster 1: bad shape');
   });
@@ -137,7 +137,7 @@ describe('TpRosterFetchService', () => {
     requestFetch.fetch.mockRejectedValue(blocked);
 
     await expect(
-      service.fetchRoster({ rosterId: 163386, errors }),
+      service.fetchRoster({ rosterId: '163386', errors }),
     ).rejects.toBe(blocked);
     expect(parser.parse).not.toHaveBeenCalled();
   });
@@ -151,10 +151,10 @@ describe('TpRosterFetchService', () => {
 
     it('returns a roster already noted in this run without a request', async () => {
       const noted = { roster: ROSTER, content: { raw: true } };
-      notes.rosters.set(163386, noted);
+      notes.rosters.set('163386', noted);
 
       const fetched = await service.fetchRoster({
-        rosterId: 163386,
+        rosterId: '163386',
         errors,
         notes,
       });
@@ -170,26 +170,26 @@ describe('TpRosterFetchService', () => {
       parser.parse.mockReturnValue(ROSTER);
 
       const first = await service.fetchRoster({
-        rosterId: 163386,
+        rosterId: '163386',
         errors,
         notes,
       });
       const second = await service.fetchRoster({
-        rosterId: 163386,
+        rosterId: '163386',
         errors,
         notes,
       });
 
       expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
-      expect(notes.rosters.get(163386)).toBe(first);
+      expect(notes.rosters.get('163386')).toBe(first);
     });
 
     it('notes nothing when the fetch fails, so the next fetch requests it again', async () => {
       requestFetch.fetch.mockResolvedValue(undefined);
 
-      await service.fetchRoster({ rosterId: 163386, errors, notes });
-      await service.fetchRoster({ rosterId: 163386, errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, notes });
 
       expect(notes.rosters.size).toBe(0);
       expect(requestFetch.fetch).toHaveBeenCalledTimes(2);
@@ -201,7 +201,7 @@ describe('TpRosterFetchService', () => {
         throw new Error('teamName: Required');
       });
 
-      await service.fetchRoster({ rosterId: 163386, errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, notes });
 
       expect(notes.rosters.size).toBe(0);
     });
@@ -212,7 +212,7 @@ describe('TpRosterFetchService', () => {
       );
 
       await expect(
-        service.fetchRoster({ rosterId: 163386, errors, notes }),
+        service.fetchRoster({ rosterId: '163386', errors, notes }),
       ).rejects.toBeInstanceOf(TpBlockedError);
       expect(notes.rosters.size).toBe(0);
     });

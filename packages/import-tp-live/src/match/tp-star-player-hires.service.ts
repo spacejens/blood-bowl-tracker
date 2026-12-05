@@ -20,7 +20,10 @@ import type {
   TpInducedStarPlayer,
   TpMatch,
 } from '@blood-bowl-tracker/parse-tp';
-import { TpStarHireKeyService } from '@blood-bowl-tracker/parse-tp';
+import {
+  TpIdShapeService,
+  TpStarHireKeyService,
+} from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 import type { TpMatchContext } from './tp-match-context.service';
@@ -42,7 +45,10 @@ export interface TpStarPlayerHiresOutcome {
 
 /** One star player hired by one roster in the match. */
 interface StarPlayerHire {
-  rosterId: number;
+  /** The roster id the hire is keyed by (see `hireKeyRosterId`). */
+  rosterId: string;
+  /** The hiring roster's id as the match event names it. */
+  eventRosterId: string;
   /** The hiring side's team era; undefined for a roster on neither side. */
   teamEraId: number | undefined;
   starPlayer: TpInducedStarPlayer;
@@ -87,6 +93,7 @@ export class TpStarPlayerHiresService {
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
     private readonly starHireKey: TpStarHireKeyService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
@@ -144,19 +151,44 @@ export class TpStarPlayerHiresService {
         continue;
       }
       const teamEraId = this.teamEraIdFor(event.rosterId, match, context);
+      const keyRosterId = this.hireKeyRosterId(event.rosterId, match);
       for (const starPlayer of event.starPlayers) {
-        const key = `${event.rosterId}:${starPlayer.lineUpMasterId}`;
+        const key = `${keyRosterId}:${starPlayer.lineUpMasterId}`;
         if (!hires.has(key)) {
-          hires.set(key, { rosterId: event.rosterId, teamEraId, starPlayer });
+          hires.set(key, {
+            rosterId: keyRosterId,
+            eventRosterId: event.rosterId,
+            teamEraId,
+            starPlayer,
+          });
         }
       }
     }
     return [...hires.values()];
   }
 
+  /**
+   * The roster id a hire is keyed by: the hiring team's old numeric id when
+   * TP has since given it a UUID, so the hire keeps the external id it was
+   * first stored under; otherwise the event's own roster id. A team whose id
+   * is already numeric always keys by that id.
+   */
+  private hireKeyRosterId(rosterId: string, match: TpMatch): string {
+    if (this.ids.isLegacyNumeric(rosterId)) {
+      return rosterId;
+    }
+    if (rosterId === match.homeTeamTpId) {
+      return match.homeTeamLegacyTpId ?? rosterId;
+    }
+    if (rosterId === match.awayTeamTpId) {
+      return match.awayTeamLegacyTpId ?? rosterId;
+    }
+    return rosterId;
+  }
+
   /** The hiring side's team era, by whichever side's TP roster id matches. */
   private teamEraIdFor(
-    rosterId: number,
+    rosterId: string,
     match: TpMatch,
     context: TpMatchContext,
   ): number | undefined {
@@ -176,15 +208,26 @@ export class TpStarPlayerHiresService {
     nameSystemId,
     errors,
   }: ImportHireOptions): Promise<TpHiredStarPlayer | undefined> {
-    const { rosterId, teamEraId, starPlayer } = hire;
+    const { rosterId, eventRosterId, teamEraId, starPlayer } = hire;
     const { name, lineUpMasterId } = starPlayer;
     const { tpSystemId, eraId } = context;
-    const item = { rosterId, lineUpMasterId, starPlayer: name };
+    const keyedByOwnId = eventRosterId === rosterId;
+    const item = keyedByOwnId
+      ? { rosterId, lineUpMasterId, starPlayer: name }
+      : {
+          rosterId: eventRosterId,
+          hireKeyRosterId: rosterId,
+          lineUpMasterId,
+          starPlayer: name,
+        };
+    const roster = keyedByOwnId
+      ? rosterId
+      : `${eventRosterId} (hire key ${rosterId})`;
     if (teamEraId === undefined) {
       errors.push(
         this.importResults.error({
           item,
-          message: `Skipped hired star player "${name}" (roster ${rosterId}): could not resolve the hiring team era`,
+          message: `Skipped hired star player "${name}" (roster ${roster}): could not resolve the hiring team era`,
         }),
       );
       return undefined;
@@ -231,7 +274,7 @@ export class TpStarPlayerHiresService {
       errors.push(
         this.importResults.error({
           item,
-          message: `Skipped hired star player "${name}" (roster ${rosterId}): position ${positionId} has no catalog characteristics in era ${eraId}; import the official team list first`,
+          message: `Skipped hired star player "${name}" (roster ${roster}): position ${positionId} has no catalog characteristics in era ${eraId}; import the official team list first`,
         }),
       );
       return undefined;
@@ -259,7 +302,7 @@ export class TpStarPlayerHiresService {
       item,
       errors,
       buildErrorMessage: (error) =>
-        `Failed to upsert hired star player "${name}" (roster ${rosterId}): ${this.recorder.messageOf(error)}`,
+        `Failed to upsert hired star player "${name}" (roster ${roster}): ${this.recorder.messageOf(error)}`,
     });
     return player === undefined
       ? undefined

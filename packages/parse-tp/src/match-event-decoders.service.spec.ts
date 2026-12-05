@@ -5,6 +5,7 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import type { Decoder } from './match-event.types';
 import { MatchEventDecodersService } from './match-event-decoders.service';
 import { SecretObjectiveService } from './secret-objective.service';
+import { TpIdShapeService } from './tp-id-shape.service';
 import { WeatherTypeService } from './weather-type.service';
 
 /**
@@ -32,6 +33,8 @@ describe('MatchEventDecodersService', () => {
         MatchEventDecodersService,
         { provide: SecretObjectiveService, useValue: secretObjective },
         { provide: WeatherTypeService, useValue: weatherType },
+        // Pure and dependency-free, so passed real.
+        TpIdShapeService,
       ],
     }).compile();
     service = moduleRef.get(MatchEventDecodersService);
@@ -67,7 +70,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150320,
       instant: '2026-01-17T18:49:00Z',
       lineUpId: 2442075,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 1,
     });
   });
@@ -86,7 +89,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150327,
       instant: '2026-01-17T18:50:14Z',
       lineUpId: 2442075,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 5,
     });
   });
@@ -105,7 +108,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150321,
       instant: '2026-01-17T18:49:10Z',
       lineUpId: 2442076,
-      rosterId: 167242,
+      rosterId: '167242',
       starPoints: 2,
     });
   });
@@ -124,7 +127,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150322,
       instant: '2026-01-17T18:49:20Z',
       lineUpId: 2442077,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 3,
     });
   });
@@ -143,7 +146,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150224,
       instant: '2026-01-17T18:44:15.5783948+00:00',
       lineUpId: 2565349,
-      rosterId: 168446,
+      rosterId: '168446',
       turnNumber: 14,
     });
   });
@@ -162,7 +165,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150378,
       instant: '2026-01-17T18:54:42.4449189+00:00',
       lineUpId: 2442076,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 4,
     });
   });
@@ -183,8 +186,8 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7147568,
       instant: '2026-01-17T16:32:44Z',
       lineUpId: 2459782,
-      rosterId: 167242,
-      turnRosterId: 168304,
+      rosterId: '167242',
+      turnRosterId: '168304',
       injuryType: 'Dead',
       starPoints: 0,
     });
@@ -206,10 +209,37 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150231,
       instant: '2026-01-17T18:44:30.335919+00:00',
       lineUpId: 2442083,
-      rosterId: 164868,
-      turnRosterId: 168446,
+      rosterId: '164868',
+      turnRosterId: '168446',
       turnNumber: 14,
       injuryType: 'None',
+    });
+  });
+
+  it('hyphenates a touchdown (code 4) roster id given as 32 hex digits', () => {
+    expect(
+      decode(4, {
+        id: 1,
+        instant: 'x',
+        lineUpId: 1,
+        rosterId: 'bdc37d92e8674968b3aaced1ff984414',
+      }),
+    ).toMatchObject({ rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414' });
+  });
+
+  it('hyphenates an injury (code 8) roster and acting-team ids given as 32 hex digits', () => {
+    expect(
+      decode(8, {
+        id: 1,
+        instant: 'x',
+        lineUpId: 1,
+        rosterId: 'bdc37d92e8674968b3aaced1ff984414',
+        turnRosterId: 'bdc37d92e8674968b3aaced1ff984414',
+        injuryType: 'Dead',
+      }),
+    ).toMatchObject({
+      rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      turnRosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
     });
   });
 
@@ -226,7 +256,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 8,
       instant: 'x',
       lineUpId: 1,
-      rosterId: 2,
+      rosterId: '2',
       injuryType: 'NigglingInjury',
     });
     expect(event).not.toHaveProperty('turnRosterId');
@@ -341,7 +371,7 @@ describe('MatchEventDecodersService', () => {
       type: 'inducements_roll',
       tpEventId: 2,
       instant: '2026-01-17T16:27:41Z',
-      rosterId: 168446,
+      rosterId: '168446',
       totalCost: 80,
       starPlayers: [
         { name: 'Fungus the Loon', lineUpMasterId: 1122, number: 11 },
@@ -361,7 +391,7 @@ describe('MatchEventDecodersService', () => {
       type: 'inducements_roll',
       tpEventId: 22,
       instant: '2026-01-17T09:07:04Z',
-      rosterId: 168304,
+      rosterId: '168304',
       totalCost: 80,
       starPlayers: [],
       fromTreasury: 50,
@@ -463,7 +493,7 @@ describe('MatchEventDecodersService', () => {
       type: 'expensive_mistake',
       tpEventId: 32,
       instant: '2026-01-17T12:42:25Z',
-      rosterId: 167599,
+      rosterId: '167599',
       expensiveMistake: 20000,
     });
   });
@@ -484,7 +514,7 @@ describe('MatchEventDecodersService', () => {
       type: 'journeyman_signing',
       tpEventId: 33,
       instant: '2026-01-17T12:42:31Z',
-      rosterId: 164868,
+      rosterId: '164868',
       journeymenCount: 1,
     });
   });
@@ -544,7 +574,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150323,
       instant: '2026-01-17T18:49:30Z',
       lineUpId: 2442078,
-      rosterId: 167242,
+      rosterId: '167242',
       starPoints: 1,
     });
   });
@@ -587,9 +617,9 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7149125,
       instant: '2026-01-17T17:50:25.1365072+00:00',
       lineUpId: 2477487,
-      rosterId: 165280,
+      rosterId: '165280',
       turnNumber: 10,
-      turnRosterId: 165280,
+      turnRosterId: '165280',
       starPoints: 0,
     });
   });
@@ -606,7 +636,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150324,
       instant: '2026-01-17T18:49:40Z',
       lineUpId: 2442079,
-      rosterId: 164868,
+      rosterId: '164868',
     });
     expect(event).not.toHaveProperty('turnNumber');
     expect(event).not.toHaveProperty('turnRosterId');
@@ -638,7 +668,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150325,
       instant: '2026-01-17T18:49:50Z',
       lineUpId: 2442079,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 0,
     });
   });
@@ -658,7 +688,7 @@ describe('MatchEventDecodersService', () => {
       type: 'secret_objective',
       tpEventId: 37,
       instant: '2024-07-09T16:09:45Z',
-      rosterId: 60677,
+      rosterId: '60677',
       secretObjective: 'just_a_little_further',
     });
   });
@@ -677,7 +707,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150326,
       instant: '2026-01-17T18:50:00Z',
       lineUpId: 2442075,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 1,
     });
   });
@@ -696,7 +726,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150325,
       instant: '2026-01-17T18:49:52Z',
       lineUpId: 2442071,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 1,
     });
   });
@@ -715,7 +745,7 @@ describe('MatchEventDecodersService', () => {
       tpEventId: 7150328,
       instant: '2026-01-17T18:50:03Z',
       lineUpId: 2442075,
-      rosterId: 164868,
+      rosterId: '164868',
       starPoints: 1,
     });
   });

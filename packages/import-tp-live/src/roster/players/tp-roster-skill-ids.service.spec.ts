@@ -67,7 +67,7 @@ describe('TpRosterSkillIdsService', () => {
     service.resolve({
       masterIds: new Set(masterIds),
       content: CONTENT,
-      rosterId: 163386,
+      rosterId: '163386',
       context: rosterContext(),
       errors,
     });
@@ -167,7 +167,7 @@ describe('TpRosterSkillIdsService', () => {
     expect(resolved).toEqual(new Map());
     expect(errors).toEqual([
       {
-        item: { rosterId: 163386, skillMasterId: 99 },
+        item: { rosterId: '163386', skillMasterId: 99 },
         message:
           "Could not resolve TP skill 99 (roster 163386): the roster does not name it and no skill carries it as a TP external id, so it is left out of that player's skills. Import a roster or match that names it, or curate it in tools/import-manual (skills.json5 in a new batch under data/batches/).",
       },

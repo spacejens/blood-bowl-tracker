@@ -30,7 +30,7 @@ type InjuryEvent = Extract<TpMatchEvent, { type: 'injury' }>;
 function touchdown(options: {
   tpEventId: number;
   lineUpId: number;
-  rosterId: number;
+  rosterId: string;
   starPoints?: number;
 }): Extract<TpMatchEvent, { type: 'touchdown' }> {
   return { type: 'touchdown', instant: 'x', ...options };
@@ -39,7 +39,7 @@ function touchdown(options: {
 function sentOff(options: {
   tpEventId: number;
   lineUpId: number;
-  rosterId: number;
+  rosterId: string;
   starPoints?: number;
 }): Extract<TpMatchEvent, { type: 'sent_off' }> {
   return { type: 'sent_off', instant: 'x', ...options };
@@ -48,7 +48,7 @@ function sentOff(options: {
 function casualtyCaused(options: {
   tpEventId: number;
   lineUpId: number;
-  rosterId: number;
+  rosterId: string;
   starPoints?: number;
 }): CasualtyEvent {
   return { type: 'casualty_caused', instant: 'x', turnNumber: 5, ...options };
@@ -57,7 +57,7 @@ function casualtyCaused(options: {
 function foulEvent(options: {
   tpEventId: number;
   lineUpId: number;
-  rosterId: number;
+  rosterId: string;
   starPoints?: number;
 }): Extract<TpMatchEvent, { type: 'foul' }> {
   return { type: 'foul', instant: 'x', turnNumber: 5, ...options };
@@ -66,8 +66,8 @@ function foulEvent(options: {
 function injury(options: {
   tpEventId: number;
   lineUpId: number;
-  rosterId: number;
-  turnRosterId?: number;
+  rosterId: string;
+  turnRosterId?: string;
   injuryType: TpInjuryType;
   starPoints?: number;
 }): InjuryEvent {

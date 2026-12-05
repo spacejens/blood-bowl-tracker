@@ -21,7 +21,7 @@ export interface TpFetchedRoster {
  */
 export class TpFetchNotes {
   /** Fetched rosters, by TP roster id. */
-  readonly rosters = new Map<number, TpFetchedRoster>();
+  readonly rosters = new Map<string, TpFetchedRoster>();
   /** Fetched matches, by TP match id. */
-  readonly matches = new Map<number, TpMatch>();
+  readonly matches = new Map<string, TpMatch>();
 }

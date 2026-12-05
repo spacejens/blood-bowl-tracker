@@ -22,7 +22,7 @@ import {
 } from './tp-competition.test-helpers';
 import { TpCompetitionParticipantsService } from './tp-competition-participants.service';
 
-const skipped = (rosterId: number): ImportError => ({
+const skipped = (rosterId: string): ImportError => ({
   item: { competition: COMPETITION_TP_ID, roster: rosterId },
   message: `Skipping roster ${rosterId} in competition ${COMPETITION_TP_ID}: its team is not imported, or has no team era in the competition's era.`,
 });
@@ -53,7 +53,7 @@ describe('TpCompetitionParticipantsService', () => {
     service = moduleRef.get(TpCompetitionParticipantsService);
   });
 
-  const link = (participantRosterIds: number[]) =>
+  const link = (participantRosterIds: string[]) =>
     service.linkParticipants({
       competition: upsertedCompetition(),
       participantRosterIds,
@@ -67,10 +67,10 @@ describe('TpCompetitionParticipantsService', () => {
     ]);
     teams.findTeamEraId.mockResolvedValueOnce(31).mockResolvedValueOnce(32);
 
-    await expect(link([163386, 179769])).resolves.toEqual(
+    await expect(link(['163386', '179769'])).resolves.toEqual(
       new Map([
-        [163386, 31],
-        [179769, 32],
+        ['163386', 31],
+        ['179769', 32],
       ]),
     );
     expect(teams.resolveBatch).toHaveBeenCalledWith([
@@ -95,8 +95,8 @@ describe('TpCompetitionParticipantsService', () => {
     teams.resolveBatch.mockResolvedValue([{ found: true, id: 501 }]);
     teams.findTeamEraId.mockResolvedValue(31);
 
-    await expect(link([163386, 163386])).resolves.toEqual(
-      new Map([[163386, 31]]),
+    await expect(link(['163386', '163386'])).resolves.toEqual(
+      new Map([['163386', 31]]),
     );
     expect(teams.resolveBatch).toHaveBeenCalledWith([
       { externalSystemId: TP_SYSTEM_ID, externalId: '163386' },
@@ -113,8 +113,8 @@ describe('TpCompetitionParticipantsService', () => {
       .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce(33);
 
-    await expect(link([1, 2, 3])).resolves.toEqual(new Map([[3, 33]]));
-    expect(errors).toEqual([skipped(1), skipped(2)]);
+    await expect(link(['1', '2', '3'])).resolves.toEqual(new Map([['3', 33]]));
+    expect(errors).toEqual([skipped('1'), skipped('2')]);
     expect(competitions.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ teamEraIds: [33] }),
     );
@@ -129,8 +129,8 @@ describe('TpCompetitionParticipantsService', () => {
   it('writes no link when no roster resolves', async () => {
     teams.resolveBatch.mockResolvedValue([{ found: false }]);
 
-    await expect(link([1])).resolves.toEqual(new Map());
-    expect(errors).toEqual([skipped(1)]);
+    await expect(link(['1'])).resolves.toEqual(new Map());
+    expect(errors).toEqual([skipped('1')]);
     expect(competitions.upsert).not.toHaveBeenCalled();
   });
 
@@ -139,7 +139,7 @@ describe('TpCompetitionParticipantsService', () => {
     teams.findTeamEraId.mockResolvedValue(31);
     competitions.upsert.mockRejectedValue(new Error('db down'));
 
-    await expect(link([163386])).resolves.toBeUndefined();
+    await expect(link(['163386'])).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
         item: { competition: COMPETITION_TP_ID, teamEraIds: [31] },
@@ -157,7 +157,7 @@ describe('TpCompetitionParticipantsService', () => {
       new CompetitionEnrollmentError(reason),
     );
 
-    await expect(link([163386])).resolves.toBeUndefined();
+    await expect(link(['163386'])).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
         item: { competition: COMPETITION_TP_ID, teamEraIds: [31] },

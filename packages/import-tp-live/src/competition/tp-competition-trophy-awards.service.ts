@@ -13,6 +13,7 @@ import {
 } from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
 
+import { TpAwardTeamEraService } from './tp-award-team-era.service';
 import type { UpsertedTpCompetition } from './tp-competition-upsert.service';
 
 /** Options for {@link TpCompetitionTrophyAwardsService.importAwards}. */
@@ -21,7 +22,7 @@ export interface ImportTpTrophyAwardsOptions {
   /** The competition's parsed awards; empty for one with none yet. */
   awards: TpCompetitionAward[];
   /** Each linked participant's team era id, by TP roster id. */
-  teamEraIdsByRosterId: ReadonlyMap<number, number>;
+  teamEraIdsByRosterId: ReadonlyMap<string, number>;
   errors: ImportError[];
 }
 
@@ -29,7 +30,7 @@ export interface ImportTpTrophyAwardsOptions {
 interface AwardContext {
   competition: UpsertedTpCompetition;
   groupName: string;
-  teamEraIdsByRosterId: ReadonlyMap<number, number>;
+  teamEraIdsByRosterId: ReadonlyMap<string, number>;
   /** Each trophy key already looked up, failures included (undefined). */
   trophyIdsByKey: Map<string, number | undefined>;
   /** Per already-unresolvable key, how many further rows were dropped. */
@@ -45,6 +46,7 @@ export class TpCompetitionTrophyAwardsService {
     private readonly trophyAwards: TrophyAwardsService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly awardTeamEra: TpAwardTeamEraService,
   ) {}
 
   /**
@@ -55,10 +57,12 @@ export class TpCompetitionTrophyAwardsService {
    * different trophy in a different competition group. The disambiguator is
    * the award's own `name` where it has one (Best Stunty and Wooden Spoon
    * share a numeric code), else the numeric code. The group name comes from
-   * the competition's own curated group. An award whose roster is not a
-   * linked participant is skipped with an error. An unresolvable key is
-   * reported once, and its further rows are summarized in one error at the
-   * end. Resolves the number of award rows written.
+   * the competition's own curated group. An award's team is found among the
+   * linked participants by its roster id, its fallback id, or the team either
+   * id resolves to; one with no such participant is skipped with an error
+   * naming both ids. An unresolvable key is reported once, and its further
+   * rows are summarized in one error at the end. Resolves the number of award
+   * rows written.
    */
   async importAwards({
     competition,
@@ -115,12 +119,16 @@ export class TpCompetitionTrophyAwardsService {
     const { competition, errors } = context;
     // `||`, not `??`: an empty name must fall back to the numeric code too.
     const key = `${award.name || award.awardType}-${context.groupName}`;
-    const teamEraId = context.teamEraIdsByRosterId.get(award.rosterId);
+    const teamEraId = await this.awardTeamEra.teamEraIdFor({
+      award,
+      competition,
+      teamEraIdsByRosterId: context.teamEraIdsByRosterId,
+    });
     if (teamEraId === undefined) {
       errors.push(
         this.importResults.error({
           item: { competition: competition.competitionTpId, trophy: key },
-          message: `Skipping the "${key}" award in competition ${competition.competitionTpId}: roster ${award.rosterId} is not a linked participant of the competition.`,
+          message: `Skipping the "${key}" award in competition ${competition.competitionTpId}: roster ${award.rosterId}${award.fallbackRosterId === undefined ? '' : ` (or ${award.fallbackRosterId})`} is not a linked participant of the competition.`,
         }),
       );
       return false;

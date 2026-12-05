@@ -27,7 +27,11 @@ const CANNED_RESULT: ImportResult = {
   imported: -1,
   errors: [],
 };
-const AWARD: TpCompetitionAward = { id: 24112, awardType: 1, rosterId: 179769 };
+const AWARD: TpCompetitionAward = {
+  id: 24112,
+  awardType: 1,
+  rosterId: '179769',
+};
 const ONE = { success: true, imported: 1, errors: [] };
 const NOTHING = { success: true, imported: 0, errors: [] };
 const IMPORTED: TpCompetitionImportResult = {
@@ -60,13 +64,13 @@ function source(tpId: number, competition: string): TpCompetitionSource {
   };
 }
 
-function tpMatch(id: number, playedDate: string): TpMatch {
+function tpMatch(id: string, playedDate: string): TpMatch {
   return {
     id,
     playedDate: new Date(playedDate),
     name: `Match ${id}`,
-    homeTeamTpId: 1,
-    awayTeamTpId: 2,
+    homeTeamTpId: '1',
+    awayTeamTpId: '2',
     matchEvents: [],
     homeRosterPlayers: [],
     awayRosterPlayers: [],
@@ -77,7 +81,7 @@ function tpMatch(id: number, playedDate: string): TpMatch {
   };
 }
 
-function rosterEntry(id: number, competition: string): RosterEntry {
+function rosterEntry(id: string, competition: string): RosterEntry {
   return {
     roster: mock<TpRoster>({ id }),
     era: 'Fourth era',
@@ -121,13 +125,13 @@ describe('TpCompetitionsImportService', () => {
     await service.importCompetitions({
       competitionsByTpId: new Map([[18442, source(18442, 'sasong-30')]]),
       matchesByCompetitionTpId: new Map([
-        [18442, [tpMatch(1, '2026-01-10'), tpMatch(2, '2026-06-20')]],
+        [18442, [tpMatch('1', '2026-01-10'), tpMatch('2', '2026-06-20')]],
       ]),
       rosters: [
-        rosterEntry(163386, 'sasong-30'),
-        rosterEntry(163386, 'sasong-30'),
-        rosterEntry(179769, 'sasong-30'),
-        rosterEntry(555, 'chaos-cup-8'),
+        rosterEntry('163386', 'sasong-30'),
+        rosterEntry('163386', 'sasong-30'),
+        rosterEntry('179769', 'sasong-30'),
+        rosterEntry('555', 'chaos-cup-8'),
       ],
     });
 
@@ -145,10 +149,30 @@ describe('TpCompetitionsImportService', () => {
       tournament: { id: 18442, name: 'Competition 18442' },
       playedDates: [new Date('2026-01-10'), new Date('2026-06-20')],
       era: 'Fourth era',
-      participantRosterIds: [163386, 179769],
+      participantRosterIds: ['163386', '179769'],
       awards: [AWARD],
       externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
+  });
+
+  it('sends numeric and UUID roster ids of one directory alike, in first-seen order', async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    await service.importCompetitions({
+      competitionsByTpId: new Map([[26674, source(26674, 'ogretoberfest-14')]]),
+      matchesByCompetitionTpId: new Map(),
+      rosters: [
+        rosterEntry('167599', 'ogretoberfest-14'),
+        rosterEntry(uuid, 'ogretoberfest-14'),
+        rosterEntry('167599', 'ogretoberfest-14'),
+      ],
+    });
+
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    client.tpCompetitions.import.mockResolvedValue(IMPORTED);
+    await options.upsert();
+    expect(client.tpCompetitions.import).toHaveBeenCalledWith(
+      expect.objectContaining({ participantRosterIds: ['167599', uuid] }),
+    );
   });
 
   it('sends empty lists for a competition with no matches, rosters or awards', async () => {

@@ -1,6 +1,6 @@
 # TP source file format — general notes and entity identifiers
 
-On-disk layout, filename conventions, and how TP's own numeric ids and
+On-disk layout, filename conventions, and how TP's own ids and numeric
 rule-set codes are — and are not — used. See
 [file-format.md](./file-format.md) for the other pages.
 
@@ -44,6 +44,30 @@ rule-set codes are — and are not — used. See
   config, since TP's data carries no human-readable name for either. The
   config names only which curated era each data subdirectory holds (see
   [index.md](./index.md)).
+- Roster and match ids come in two formats. Older TP data gives them as
+  positive integers (`163386`); newer data as lower-case hyphenated UUIDs
+  (`bdc37d92-e867-4968-b3aa-ced1ff984414`), and file names follow suit
+  (`rosters_<uuid>.json`, `match_<uuid>.json`). One download, even one
+  competition directory, may mix both, so each id's format is told by its
+  shape, per id, never per file set (`packages/parse-tp`'s
+  `TpIdShapeService`). Every id is carried as a string: a numeric id as its
+  plain decimal string, which is also its TP external id. All other TP ids
+  (competition, category, phase, line-up, line-up master, skill master,
+  award, inscription) stay numeric in both formats.
+- Match events give a UUID roster id (`rosterId`, `turnRosterId`) as 32 bare
+  hex digits without hyphens; the parser normalises it to the hyphenated
+  form, so it equals the roster's own id.
+- A roster's `imageFile` (on standalone roster files and on the rosters
+  nested in match, inscriptions and awards files) starts with the team's old
+  numeric roster id, in both formats: `167599-wtyewp1m.2ep.png` (older),
+  `220540_x3_2ytqr45g0a33.avif` (newer). It is read as the team's legacy id.
+  A team seen in the new format is therefore keyed by both TP ids, its UUID
+  and its old numeric id, so a team first imported under its numeric id is
+  found again and gains the UUID rather than being duplicated.
+- Two more fields differ in the newer format, neither read by the importer:
+  `rosterMaster.lineUpMasters[].positionType` is named `positionTypes`, and
+  `rosterMaster.teamRace` is a number (the importer reads the roster's own
+  `teamRace` string, below).
 - `tournament.ruleSet` (and the same field mirrored on `match` and `rosters`
   bodies) is an **opaque numeric code** with no name anywhere in the API
   response — e.g. `20` for `third-era`, `21` for `second-dungeon-bowl-era`,

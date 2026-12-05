@@ -153,33 +153,52 @@ describe('TpImportDispatchService', () => {
 
     await expect(
       service.dispatch({
-        page: { kind: 'match', tournamentSlug: 's30', matchId: 576264 },
+        page: { kind: 'match', tournamentSlug: 's30', matchId: '576264' },
         era: 'Fourth era',
       }),
     ).resolves.toEqual({
       kind: 'match',
       tournamentSlug: 's30',
-      matchId: 576264,
+      matchId: '576264',
       result: MATCH_RESULT,
     });
     expect(matchImport.importMatch).toHaveBeenCalledWith({
-      matchId: 576264,
+      matchId: '576264',
       tournamentSlug: 's30',
       era: 'Fourth era',
       externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
   });
 
+  it('imports a UUID match page by its UUID', async () => {
+    const matchId = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
+    matchImport.importMatch.mockResolvedValue(MATCH_RESULT);
+
+    await expect(
+      service.dispatch({
+        page: { kind: 'match', tournamentSlug: 'ogretoberfest-14', matchId },
+      }),
+    ).resolves.toEqual({
+      kind: 'match',
+      tournamentSlug: 'ogretoberfest-14',
+      matchId,
+      result: MATCH_RESULT,
+    });
+    expect(matchImport.importMatch).toHaveBeenCalledWith(
+      expect.objectContaining({ matchId }),
+    );
+  });
+
   it('passes forceMatchBackfill on to a match import', async () => {
     matchImport.importMatch.mockResolvedValue(MATCH_RESULT);
 
     await service.dispatch({
-      page: { kind: 'match', tournamentSlug: 's30', matchId: 576264 },
+      page: { kind: 'match', tournamentSlug: 's30', matchId: '576264' },
       forceMatchBackfill: true,
     });
 
     expect(matchImport.importMatch).toHaveBeenCalledWith({
-      matchId: 576264,
+      matchId: '576264',
       tournamentSlug: 's30',
       era: undefined,
       externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
@@ -208,16 +227,16 @@ describe('TpImportDispatchService', () => {
 
     await expect(
       service.dispatch({
-        page: { kind: 'matchTeams', tournamentSlug: 's31', matchId: 670570 },
+        page: { kind: 'matchTeams', tournamentSlug: 's31', matchId: '670570' },
       }),
     ).resolves.toEqual({
       kind: 'matchTeams',
       tournamentSlug: 's31',
-      matchId: 670570,
+      matchId: '670570',
       result: MATCH_TEAMS_RESULT,
     });
     expect(matchTeamsImport.importMatchTeams).toHaveBeenCalledWith({
-      matchId: 670570,
+      matchId: '670570',
       tournamentSlug: 's31',
       era: undefined,
       externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
@@ -229,14 +248,14 @@ describe('TpImportDispatchService', () => {
     teamImport.importTeam.mockResolvedValue(TEAM_RESULT);
 
     await expect(
-      service.dispatch({ page: { kind: 'roster', rosterId: 163386 } }),
+      service.dispatch({ page: { kind: 'roster', rosterId: '163386' } }),
     ).resolves.toEqual({
       kind: 'roster',
-      rosterId: 163386,
+      rosterId: '163386',
       result: TEAM_RESULT,
     });
     expect(teamImport.importTeam).toHaveBeenCalledWith({
-      rosterId: 163386,
+      rosterId: '163386',
       era: undefined,
       externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });

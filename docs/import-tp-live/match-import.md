@@ -8,13 +8,14 @@ callers are `TpLiveMatchImportService.importMatch(...)`, below, and the
 
 ```ts
 const result = await tpLiveMatchImportService.importMatch({
-  matchId: 662796,
+  matchId: '662796',
   tournamentSlug: 'tloegbbl-sasong-30',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
 ```
 
-- `matchId`: TP's match id, the number in the match page URL.
+- `matchId`: TP's match id, as the match page URL shows it: a number in
+  older data, a UUID in newer.
 - `tournamentSlug`: the match's tournament, as named in TP's frontend URLs.
 - `era`: optional. The era to import the home team under, by name. The away
   team and the competition follow whichever era the home team was imported
@@ -143,7 +144,7 @@ backfills.
 
 ```ts
 const result = await tpLiveMatchTeamsImportService.importMatchTeams({
-  matchId: 670570,
+  matchId: '670570',
   tournamentSlug: 'tloeg-blood-bowl-league-sasong-31',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
@@ -183,7 +184,10 @@ and TP `lineUpMasterId`, however many times it is listed):
   characteristics there is skipped with an error.
 - **The hired player** is upserted into the hiring team's era, keyed by TP
   id `star-<rosterId>-<lineUpMasterId>`, built by `packages/parse-tp`'s
-  `TpStarHireKeyService`, so re-importing a hire updates one row.
+  `TpStarHireKeyService`, so re-importing a hire updates one row. For a
+  team TP has since given a UUID, `rosterId` is the team's old numeric id
+  (read from its image file name), so the hire keeps the key it was first
+  stored under.
 
 It is a step of the shared core below, so `tpMatches.import`, the live match
 import and its matches backfill all import hires the same way. It runs once
@@ -197,7 +201,10 @@ teams, classifies it, and upserts it:
 
 - **Context**: the competition by its TP id (must already be imported), and
   each team by its TP roster id, resolved to its team era in the
-  competition's era.
+  competition's era. A team TP names by UUID that is not found under it is
+  looked up again by its old numeric id (`homeTeamLegacyTpId` /
+  `awayTeamLegacyTpId`), since a team stored before the switch is known by
+  that id until its roster is imported again.
 - **Star player hires**: see [Star player hires](#star-player-hires).
 - **Classification**: by the match's ascending `(phaseOrder, round)` position
   among its competition's bracket — see
@@ -205,7 +212,23 @@ teams, classifies it, and upserts it:
   for the full algorithm, including how a final is told from a bronze match
   by which teams won the preceding semifinals.
 - **The match row**: upserted under the TP system, keyed by its TP match id
-  (matches carry no Name external id — match names are not unique).
+  (matches carry no Name external id — match names are not unique). A match
+  TP names by UUID may already be stored under its old numeric id, which its
+  file no longer gives. So before the upsert, `TpMatchIdentityService` looks
+  up the stored matches of the same fixture: competition, name (which embeds
+  the round), exactly these two team eras, in either order, and a played time
+  within 24 hours of this match's. The day of slack absorbs TP's dates
+  changing precision (a date alone against a full timestamp, or another time
+  zone), while the same pairing replayed weeks later in another phase, under
+  the same round name, stays a separate match. A side without a usable date
+  cannot confirm the played time, so that stored match is not reused. A
+  match among them with at least one
+  TP id, all of them numeric or this same UUID, is reused, and gains the
+  UUID, only when it is the only one. With none, or more than one, the match
+  is keyed by its UUID alone, so a fixture whose date really differs is
+  stored again rather than merged. The lookup runs one way only: a UUID
+  match finds a stored numeric match, but a numeric-id match never looks for
+  a stored UUID one: it is keyed by its numeric id.
 - **Participation**: both teams' eras are linked to the match (`match_teams`)
   and to the competition (`competition_teams`); both syncs only ever add, so
   re-importing a match is harmless.

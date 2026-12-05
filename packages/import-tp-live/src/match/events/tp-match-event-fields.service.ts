@@ -5,8 +5,8 @@ import type {
 import { Injectable } from '@nestjs/common';
 
 export interface ResolveTeamEraOptions {
-  teamErasByRosterId: Map<number, TeamEra[]>;
-  rosterId: number;
+  teamErasByRosterId: Map<string, TeamEra[]>;
+  rosterId: string;
   eraId: number;
 }
 

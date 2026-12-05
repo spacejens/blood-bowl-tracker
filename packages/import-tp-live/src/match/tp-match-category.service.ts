@@ -159,7 +159,7 @@ export class TpMatchCategoryService {
     semifinalMatches: TpBracketMatch[],
     terminalMatches: TpBracketMatch[],
   ): MatchCategory {
-    const winnerTeamId = (m: TpBracketMatch): number | undefined =>
+    const winnerTeamId = (m: TpBracketMatch): string | undefined =>
       m.winner === 'home'
         ? m.homeTeamTpId
         : m.winner === 'away'
@@ -168,7 +168,7 @@ export class TpMatchCategoryService {
 
     const confirmedWinners = semifinalMatches
       .map(winnerTeamId)
-      .filter((id): id is number => id !== undefined);
+      .filter((id): id is string => id !== undefined);
 
     if (confirmedWinners.length === 0) {
       throw new Error(

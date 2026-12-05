@@ -7,6 +7,7 @@ import {
   ImportResultService,
   ImportRunSummaryService,
 } from '@blood-bowl-tracker/import';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
@@ -27,6 +28,7 @@ import {
 } from './rosters/tp-match-embedded-player-freshness.service';
 import { TpRosterFilesImportService } from './rosters/tp-roster-files-import.service';
 import { TpRosterPlayerFactsService } from './rosters/tp-roster-player-facts.service';
+import { TpTeamKeysService } from './rosters/tp-team-keys.service';
 import { TpRulesSetsImportService } from './rules-sets/tp-rules-sets-import.service';
 import { OfficialTeamsCollectionService } from './source/official-teams-collection.service';
 import { RosterCollectionService } from './source/roster-collection.service';
@@ -124,17 +126,35 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // own homeRosterPlayers/awayRosterPlayers (parsed from
   // inscriptionLocal/Visitor.roster.lineUps[]) embeds a per-match snapshot
   // of that side's roster, so accumulating them across every match a
-  // roster played (deduped by player id) fills that gap.
+  // roster played (deduped by player id) fills that gap. Each side is
+  // filed under its team key (TpIdShapeService's teamKey), so the snapshots
+  // of a team TP named by its numeric id in older matches and by its UUID in
+  // newer ones land together, under the key the roster import looks up.
+  // Every key comes through one alias map, built from every roster copy and
+  // match side that names a UUID's old numeric id, so a team gets one key
+  // even when only some of its copies name that id. An alias that may join
+  // two different teams is reported under its own result.
+  const teamKeyErrors: ImportError[] = [];
+  const legacyIdsByUuid = app.get(TpTeamKeysService).legacyIdsByUuid({
+    rosters,
+    matches: [...competitionSources.matchesByCompetitionTpId.values()].flat(),
+    errors: teamKeyErrors,
+  });
+  const teamKeysResult = app.get(ImportResultService).result({
+    imported: 0,
+    errors: teamKeyErrors,
+  });
   const matchEmbeddedPlayersByRosterIdMut = new Map<
-    number,
+    string,
     Map<number, FreshestMatchEntries>
   >();
   // An entry shows the player as of the download, not as of its match, so
   // the freshest entry is kept, and separately the freshest one that
   // carries an unspent figure (see TpMatchEmbeddedPlayerFreshnessService).
   const freshness = app.get(TpMatchEmbeddedPlayerFreshnessService);
+  const ids = app.get(TpIdShapeService);
   const accumulateMatchEmbeddedPlayers = (
-    rosterId: number,
+    rosterId: string,
     players: TpMatchEmbeddedPlayer[],
   ) => {
     let byPlayerId = matchEmbeddedPlayersByRosterIdMut.get(rosterId);
@@ -149,11 +169,11 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   for (const matches of competitionSources.matchesByCompetitionTpId.values()) {
     for (const match of matches) {
       accumulateMatchEmbeddedPlayers(
-        match.homeTeamTpId,
+        ids.teamKey(match.homeTeamTpId, legacyIdsByUuid),
         match.homeRosterPlayers,
       );
       accumulateMatchEmbeddedPlayers(
-        match.awayTeamTpId,
+        ids.teamKey(match.awayTeamTpId, legacyIdsByUuid),
         match.awayRosterPlayers,
       );
     }
@@ -173,7 +193,11 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // returned ids are what every later step resolves teams and players by.
   const rosterImport = await app
     .get(TpRosterFilesImportService)
-    .importRosterFiles({ rosters, matchEmbeddedPlayersByRosterId });
+    .importRosterFiles({
+      rosters,
+      matchEmbeddedPlayersByRosterId,
+      legacyIdsByUuid,
+    });
   const {
     playerIdsByLineUpId,
     insertedPlayerIds,
@@ -287,6 +311,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
     rosterCollectionResult,
     officialTeamsCollectionResult,
     skillNameCollectionResult,
+    teamKeysResult,
     officialTeamsOutcome.racesResult,
     officialTeamsOutcome.positionsResult,
     officialTeamsOutcome.characteristicsResult,

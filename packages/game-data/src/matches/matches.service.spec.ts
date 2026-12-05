@@ -346,4 +346,99 @@ describe('MatchesService', () => {
       expect(chains).toHaveLength(3);
     });
   });
+
+  describe('findByFixture', () => {
+    const options = {
+      competitionId: 20,
+      name: 'Round 3',
+      teamEraIds: [31, 32],
+      externalSystemId: 1,
+    };
+    const playedAt7 = new Date('2026-01-10T18:00:00.000Z');
+    const playedAt8 = new Date('2026-02-07T18:00:00.000Z');
+
+    it('returns each match linked to every team era, with its played date, external ids and all its team eras', async () => {
+      const { chains, db } = await build(
+        [
+          { id: 7, playedAt: playedAt7 },
+          { id: 8, playedAt: playedAt8 },
+        ],
+        [
+          { matchId: 7, teamEraId: 31 },
+          { matchId: 7, teamEraId: 32 },
+          { matchId: 8, teamEraId: 31 },
+          { matchId: 8, teamEraId: 32 },
+          { matchId: 8, teamEraId: 33 },
+        ],
+        [
+          { matchId: 7, externalId: '566088' },
+          { matchId: 7, externalId: 'other' },
+          { matchId: 8, externalId: '566089' },
+        ],
+      );
+
+      await expect(service.findByFixture(options)).resolves.toEqual([
+        {
+          matchId: 7,
+          playedAt: playedAt7,
+          externalIds: ['566088', 'other'],
+          teamEraIds: [31, 32],
+        },
+        {
+          matchId: 8,
+          playedAt: playedAt8,
+          externalIds: ['566089'],
+          teamEraIds: [31, 32, 33],
+        },
+      ]);
+      // The canned rows above carry playedAt whatever is selected, so the
+      // selection itself is what shows the column is read.
+      expect(db.select).toHaveBeenNthCalledWith(1, {
+        id: matches.id,
+        playedAt: matches.playedAt,
+      });
+      expect(chains[0].from).toHaveBeenCalledWith(matches);
+      expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchTeams);
+      expect(chains[0].groupBy).toHaveBeenCalled();
+      expect(chains[0].having).toHaveBeenCalled();
+      expect(chains[1].from).toHaveBeenCalledWith(matchTeams);
+      expect(chains[2].from).toHaveBeenCalledWith(matchExternalIds);
+    });
+
+    it('returns a match with no external ids under the system as an empty list', async () => {
+      await build(
+        [{ id: 7, playedAt: playedAt7 }],
+        [
+          { matchId: 7, teamEraId: 31 },
+          { matchId: 7, teamEraId: 32 },
+        ],
+        [],
+      );
+
+      await expect(service.findByFixture(options)).resolves.toEqual([
+        {
+          matchId: 7,
+          playedAt: playedAt7,
+          externalIds: [],
+          teamEraIds: [31, 32],
+        },
+      ]);
+    });
+
+    it('issues no team or external-id query when no match fits', async () => {
+      const { db } = await build([]);
+
+      await expect(service.findByFixture(options)).resolves.toEqual([]);
+      expect(db.select).toHaveBeenCalledTimes(1);
+    });
+
+    it('queries nothing for no team eras', async () => {
+      const { db } = await build();
+
+      await expect(
+        service.findByFixture({ ...options, teamEraIds: [] }),
+      ).resolves.toEqual([]);
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
 });

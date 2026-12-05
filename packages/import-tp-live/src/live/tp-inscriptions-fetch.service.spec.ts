@@ -3,6 +3,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
 import { InscriptionsParserService } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import {
@@ -25,12 +26,24 @@ const inscriptionsPath = (categoryId: number) =>
   `inscriptions/s30/category/${categoryId}/inscriptions?page=0&pageSize=75`;
 
 /**
- * Canned parsed roster ids, keyed by the URL the raw body came from: the
+ * Canned parsed inscriptions, keyed by the URL the raw body came from: the
  * request fetch mock answers every request with its own URL.
  */
-const ROSTER_IDS = new Map<string, number[]>([
-  [`${API}${inscriptionsPath(22308)}`, [163386, 179769]],
-  [`${API}${inscriptionsPath(22309)}`, [179769, 180001]],
+const INSCRIPTION_TEAMS = new Map<string, TpInscriptionTeam[]>([
+  [
+    `${API}${inscriptionsPath(22308)}`,
+    [
+      { inscriptionId: 1, rosterId: '163386' },
+      { inscriptionId: 2, rosterId: '179769' },
+    ],
+  ],
+  [
+    `${API}${inscriptionsPath(22309)}`,
+    [
+      { inscriptionId: 2, rosterId: '179769' },
+      { inscriptionId: 3, rosterId: '180001' },
+    ],
+  ],
 ]);
 
 describe('TpInscriptionsFetchService', () => {
@@ -56,12 +69,12 @@ describe('TpInscriptionsFetchService', () => {
     session = mock<TpFetchSession>();
     fetcher.createSession.mockReturnValue(session);
     parser = mock<InscriptionsParserService>();
-    parser.parseRosterIds.mockImplementation((body) => {
-      const ids = ROSTER_IDS.get(body as string);
-      if (ids === undefined) {
-        throw new Error(`no canned roster ids for ${String(body)}`);
+    parser.parseInscriptionTeams.mockImplementation((body) => {
+      const teams = INSCRIPTION_TEAMS.get(body as string);
+      if (teams === undefined) {
+        throw new Error(`no canned inscriptions for ${String(body)}`);
       }
-      return ids;
+      return teams;
     });
     errors = [];
     const moduleRef = await Test.createTestingModule({
@@ -78,14 +91,18 @@ describe('TpInscriptionsFetchService', () => {
     service = moduleRef.get(TpInscriptionsFetchService);
   });
 
-  it("requests every category's inscriptions with the players page as referer through one visit, deduping roster ids", async () => {
+  it("requests every category's inscriptions with the players page as referer through one visit, deduping teams by roster id", async () => {
     await expect(
-      service.fetchParticipantRosterIds({
+      service.fetchParticipants({
         tournamentSlug: 's30',
         categoryIds: [22308, 22309],
         errors,
       }),
-    ).resolves.toEqual([163386, 179769, 180001]);
+    ).resolves.toEqual([
+      { inscriptionId: 1, rosterId: '163386' },
+      { inscriptionId: 2, rosterId: '179769' },
+      { inscriptionId: 3, rosterId: '180001' },
+    ]);
     expect(requestFetch.fetch.mock.calls.map(([o]) => o)).toEqual([
       {
         request: {
@@ -114,10 +131,30 @@ describe('TpInscriptionsFetchService', () => {
     expect(errors).toEqual([]);
   });
 
+  it('keeps the first-seen inscription of a team registered in two categories', async () => {
+    parser.parseInscriptionTeams
+      .mockReturnValueOnce([{ inscriptionId: 7, rosterId: '179769' }])
+      .mockReturnValueOnce([
+        { inscriptionId: 8, rosterId: '179769' },
+        { inscriptionId: 9, rosterId: '180001' },
+      ]);
+
+    await expect(
+      service.fetchParticipants({
+        tournamentSlug: 's30',
+        categoryIds: [22308, 22309],
+        errors,
+      }),
+    ).resolves.toEqual([
+      { inscriptionId: 7, rosterId: '179769' },
+      { inscriptionId: 9, rosterId: '180001' },
+    ]);
+  });
+
   it('fetches through a given session', async () => {
     const given = mock<TpFetchSession>();
 
-    await service.fetchParticipantRosterIds({
+    await service.fetchParticipants({
       tournamentSlug: 's30',
       categoryIds: [22308],
       errors,
@@ -128,9 +165,9 @@ describe('TpInscriptionsFetchService', () => {
     expect(requestFetch.fetch.mock.calls[0][0].session).toBe(given);
   });
 
-  it('returns no roster ids, fetching nothing, for a tournament with no categories', async () => {
+  it('returns no teams, fetching nothing, for a tournament with no categories', async () => {
     await expect(
-      service.fetchParticipantRosterIds({
+      service.fetchParticipants({
         tournamentSlug: 's30',
         categoryIds: [],
         errors,
@@ -143,23 +180,23 @@ describe('TpInscriptionsFetchService', () => {
     requestFetch.fetch.mockResolvedValue(undefined);
 
     await expect(
-      service.fetchParticipantRosterIds({
+      service.fetchParticipants({
         tournamentSlug: 's30',
         categoryIds: [22308, 22309],
         errors,
       }),
     ).resolves.toBeUndefined();
     expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
-    expect(parser.parseRosterIds).not.toHaveBeenCalled();
+    expect(parser.parseInscriptionTeams).not.toHaveBeenCalled();
   });
 
   it('records one error and yields undefined when a response does not parse', async () => {
-    parser.parseRosterIds.mockImplementation(() => {
+    parser.parseInscriptionTeams.mockImplementation(() => {
       throw new Error('Invalid TP inscriptions JSON: 22308.0.roster.id');
     });
 
     await expect(
-      service.fetchParticipantRosterIds({
+      service.fetchParticipants({
         tournamentSlug: 's30',
         categoryIds: [22308],
         errors,
@@ -179,7 +216,7 @@ describe('TpInscriptionsFetchService', () => {
     requestFetch.fetch.mockRejectedValue(blocked);
 
     await expect(
-      service.fetchParticipantRosterIds({
+      service.fetchParticipants({
         tournamentSlug: 's30',
         categoryIds: [22308, 22309],
         errors,

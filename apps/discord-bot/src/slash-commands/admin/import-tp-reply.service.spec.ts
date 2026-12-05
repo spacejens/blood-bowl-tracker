@@ -53,7 +53,7 @@ describe('ImportTpReplyService', () => {
   it('replies ephemerally', () => {
     const reply = service.build({
       kind: 'roster',
-      rosterId: 163386,
+      rosterId: '163386',
       result: team(12),
     });
 
@@ -68,8 +68,8 @@ describe('ImportTpReplyService', () => {
         result: {
           competition: imported(1),
           teams: [
-            { rosterId: 1, ...team(12) },
-            { rosterId: 2, ...team(11) },
+            { rosterId: '1', ...team(12) },
+            { rosterId: '2', ...team(11) },
           ],
           participation: imported(2),
           trophyAwards: imported(1),
@@ -136,7 +136,7 @@ describe('ImportTpReplyService', () => {
           competition: imported(1),
           teams: [
             {
-              rosterId: 163386,
+              rosterId: '163386',
               team: failedWith('no coach'),
               players: imported(0),
               era: undefined,
@@ -203,7 +203,7 @@ describe('ImportTpReplyService', () => {
       const reply = service.build({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
         result: {
           competition: imported(1),
           homeTeam: team(12),
@@ -242,7 +242,7 @@ describe('ImportTpReplyService', () => {
       const reply = service.build({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
         result: {
           competition: imported(0),
           homeTeam: team(0),
@@ -265,7 +265,7 @@ describe('ImportTpReplyService', () => {
       const reply = service.build({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
         result: {
           competition: imported(1),
           homeTeam: team(12),
@@ -290,7 +290,7 @@ describe('ImportTpReplyService', () => {
       const reply = service.build({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
         result: {
           competition: imported(1),
           homeTeam: team(12),
@@ -303,9 +303,9 @@ describe('ImportTpReplyService', () => {
           sppAdjustments: imported(0),
           participantsBackfill: {
             teams: [
-              { rosterId: 1, ...team(12) },
+              { rosterId: '1', ...team(12) },
               {
-                rosterId: 2,
+                rosterId: '2',
                 team: failedWith('no coach'),
                 players: imported(0),
                 era: undefined,
@@ -355,7 +355,7 @@ describe('ImportTpReplyService', () => {
     it('summarizes the team, its players and its era', () => {
       const reply = service.build({
         kind: 'roster',
-        rosterId: 163386,
+        rosterId: '163386',
         result: team(12),
       });
 
@@ -374,7 +374,7 @@ describe('ImportTpReplyService', () => {
     it('fails when the team was not imported', () => {
       const reply = service.build({
         kind: 'roster',
-        rosterId: 163386,
+        rosterId: '163386',
         result: {
           team: failedWith('could not resolve race for code "orc"'),
           players: imported(0),
@@ -403,7 +403,7 @@ describe('ImportTpReplyService', () => {
     const reply = service.build({
       kind: 'matchTeams',
       tournamentSlug: 's31',
-      matchId: 670570,
+      matchId: '670570',
       result: { match: imported(0), homeTeam: team(12), awayTeam: team(11) },
     });
 
@@ -487,7 +487,7 @@ describe('ImportTpReplyService', () => {
       result: {
         competition: imported(1),
         teams: Array.from({ length: 200 }, (_, index) => ({
-          rosterId: index,
+          rosterId: String(index),
           team: failedWith('x'.repeat(100)),
           players: imported(0),
           era: undefined,

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ImportResultSchema } from './import-result';
 import { UnspentSppSnapshotSchema } from './player';
 import { TeamEraSchema } from './team';
+import { TpIdSchema } from './tp-id';
 
 /**
  * A player known only from a match's embedded roster snapshot: a player who
@@ -14,7 +15,7 @@ export const TpMatchEmbeddedPlayerSchema = z.object({
   name: z.string(),
   number: z.number().int(),
   lineUpMasterId: z.number().int(),
-  rosterId: z.number().int(),
+  rosterId: TpIdSchema,
   fallbackPositionName: z.string(),
   isBigGuy: z.boolean(),
   totalStarPlayerPoints: z.number(),
@@ -60,6 +61,14 @@ export const ImportTpRosterSchema = z.object({
    * competition import, settles it in-process afterwards.
    */
   deferSppTotal: z.boolean().optional(),
+  /**
+   * The team's old numeric TP id, when the roster's own id is a UUID and the
+   * caller knows that UUID's old id from more than this one copy (the bulk
+   * import's run-wide alias map). When given, the team is keyed by it instead
+   * of the old id this copy's image file names; when absent, that image file
+   * id is used. Ignored for a roster whose own id is numeric.
+   */
+  legacyTpId: TpIdSchema.regex(/^[1-9]\d*$/).optional(),
 });
 
 /** One player the import upserted, by TP `lineUps[].id`. */

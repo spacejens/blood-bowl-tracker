@@ -21,12 +21,12 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
-const AWARD: TpCompetitionAward = { id: 1, awardType: 1, rosterId: 163386 };
+const AWARD: TpCompetitionAward = { id: 1, awardType: 1, rosterId: '163386' };
 const OPTIONS: ImportCompetitionOptions = {
   tournament: { id: COMPETITION_TP_ID, name: 'Säsong 30' },
   playedDates: [new Date('2026-01-10')],
   era: 'Fourth era',
-  participantRosterIds: [163386],
+  participantRosterIds: ['163386'],
   awards: [AWARD],
   externalSystemName: 'TP',
 };
@@ -43,7 +43,7 @@ describe('TpCompetitionImportService', () => {
     participants = mock<TpCompetitionParticipantsService>();
     trophyAwards = mock<TpCompetitionTrophyAwardsService>();
     upsert.upsertCompetition.mockResolvedValue(upsertedCompetition());
-    participants.linkParticipants.mockResolvedValue(new Map([[163386, 31]]));
+    participants.linkParticipants.mockResolvedValue(new Map([['163386', 31]]));
     trophyAwards.importAwards.mockResolvedValue(1);
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -82,13 +82,13 @@ describe('TpCompetitionImportService', () => {
     });
     expect(participants.linkParticipants).toHaveBeenCalledWith({
       competition: upsertedCompetition(),
-      participantRosterIds: [163386],
+      participantRosterIds: ['163386'],
       errors: [],
     });
     expect(trophyAwards.importAwards).toHaveBeenCalledWith({
       competition: upsertedCompetition(),
       awards: [AWARD],
-      teamEraIdsByRosterId: new Map([[163386, 31]]),
+      teamEraIdsByRosterId: new Map([['163386', 31]]),
       errors: [],
     });
   });
@@ -129,7 +129,7 @@ describe('TpCompetitionImportService', () => {
   it("reports each stage's own errors in that stage", async () => {
     participants.linkParticipants.mockImplementation(({ errors }) => {
       errors.push(failure);
-      return Promise.resolve(new Map([[163386, 31]]));
+      return Promise.resolve(new Map([['163386', 31]]));
     });
     trophyAwards.importAwards.mockImplementation(({ errors }) => {
       errors.push(failure);

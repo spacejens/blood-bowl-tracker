@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
+import { TpIdShapeService } from './tp-id-shape.service';
+import { TpRawIdSchema } from './tp-raw-id.schema';
+
 /**
  * One registered coach extracted from a TP
  * `inscriptions_<slug>_inscriptions.json` file. `id` is TP's own stable
@@ -30,15 +33,25 @@ const InscriptionsSchema = z.record(
   z.array(InscriptionEntrySchema),
 );
 
-// The same file, read only for each registration's team: every entry carries
-// a nested `roster` copy whose `id` is the team's TP roster id.
-const InscriptionRostersSchema = z.record(
+/** One registration's inscription id and its team's TP roster id. */
+export interface TpInscriptionTeam {
+  inscriptionId: number;
+  rosterId: string;
+}
+
+// The same file, read for each registration's own id and its team: every
+// entry carries a nested `roster` copy whose `id` is the team's TP roster id.
+const InscriptionTeamsSchema = z.record(
   z.string(),
-  z.array(z.object({ roster: z.object({ id: z.number() }) })),
+  z.array(
+    z.object({ id: z.number().int(), roster: z.object({ id: TpRawIdSchema }) }),
+  ),
 );
 
 @Injectable()
 export class InscriptionsParserService {
+  constructor(private readonly ids: TpIdShapeService) {}
+
   /**
    * Validate and flatten a parsed TP inscriptions JSON body into one flat
    * `TpCoach[]` across every category. `name` is `player.userNameToShow`
@@ -67,17 +80,31 @@ export class InscriptionsParserService {
 
   /**
    * Validate and flatten a parsed TP inscriptions JSON body into the TP
-   * roster id of every registration, across every category, in file order.
-   * Duplicates are left in place — deduping is the caller's job. Throws an
-   * Error whose message names the failing field on any shape mismatch.
+   * roster id of every registration, across every category, in file order,
+   * each normalised to its string form. Duplicates are left in place —
+   * deduping is the caller's job. Throws an Error whose message names the
+   * failing field on any shape mismatch.
    */
-  parseRosterIds(content: unknown): number[] {
-    const result = InscriptionRostersSchema.safeParse(content);
+  parseRosterIds(content: unknown): string[] {
+    return this.parseInscriptionTeams(content).map((team) => team.rosterId);
+  }
+
+  /**
+   * Every registration's inscription id with its team's TP roster id
+   * (normalised), across every category, in file order. An award names its
+   * team by inscription id; this is how it is looked up. Throws an Error
+   * whose message names the failing field on any shape mismatch.
+   */
+  parseInscriptionTeams(content: unknown): TpInscriptionTeam[] {
+    const result = InscriptionTeamsSchema.safeParse(content);
     if (!result.success) {
       throw this.invalid(result.error);
     }
     return Object.values(result.data).flatMap((entries) =>
-      entries.map((entry) => entry.roster.id),
+      entries.map((entry) => ({
+        inscriptionId: entry.id,
+        rosterId: this.ids.normalize(entry.roster.id),
+      })),
     );
   }
 

@@ -63,6 +63,39 @@ describe('TpFileNameService', () => {
     expect(service.classify(filename)).toEqual(expected);
   });
 
+  it('classifies a UUID match file', () => {
+    expect(
+      service.classify('match_400a295c-6de6-4f14-bea8-422dfd85cf4e.json'),
+    ).toEqual({
+      kind: 'match',
+      matchId: '400a295c-6de6-4f14-bea8-422dfd85cf4e',
+    });
+  });
+
+  it('classifies a UUID roster file', () => {
+    expect(
+      service.classify('rosters_bdc37d92-e867-4968-b3aa-ced1ff984414.json'),
+    ).toEqual({
+      kind: 'rosters',
+      rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    });
+  });
+
+  it('classifies a paged, per-category inscriptions file', () => {
+    expect(
+      service.classify(
+        'inscriptions_ogretoberfest-14_category_26674_inscriptions?page=0&pageSize=75.json',
+      ),
+    ).toEqual({ kind: 'inscriptions', slug: 'ogretoberfest-14' });
+  });
+
+  it.each([
+    ['an upper-case UUID', 'match_400A295C-6DE6-4F14-BEA8-422DFD85CF4E.json'],
+    ['a malformed id', 'rosters_abc.json'],
+  ])('does not read %s as a match or roster', (_label, name) => {
+    expect(service.classify(name)).toEqual({ kind: 'other' });
+  });
+
   it('never reads rosters_masters as a roster', () => {
     expect(service.classify('rosters_masters?ruleSet=25.json').kind).toBe(
       'rosters-masters',

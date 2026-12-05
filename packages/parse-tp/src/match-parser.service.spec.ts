@@ -5,6 +5,9 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import type { TpMatchEvent } from './match-event-parser.service';
 import { MatchEventParserService } from './match-event-parser.service';
 import { MatchParserService } from './match-parser.service';
+import { TpIdShapeService } from './tp-id-shape.service';
+
+const HOME_UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
 
 /**
  * A minimal valid match body. `round`, `group.phase.roundName`,
@@ -20,8 +23,12 @@ function matchBody(overrides: Record<string, unknown> = {}) {
     round: 3,
     group: { phase: { roundName: 'ROUND', type: 160, order: 1 } },
     createdInstant: '2021-04-01T09:00:00Z',
-    inscriptionLocal: { roster: { id: 10, lineUps: [] } },
-    inscriptionVisitor: { roster: { id: 20, lineUps: [] } },
+    inscriptionLocal: {
+      roster: { id: 10, imageFile: '10-u22cgcly.2j3.png', lineUps: [] },
+    },
+    inscriptionVisitor: {
+      roster: { id: 20, imageFile: '20-k3d9xq0b.7fa.png', lineUps: [] },
+    },
     ...overrides,
   };
 }
@@ -44,6 +51,8 @@ describe('MatchParserService', () => {
       providers: [
         MatchParserService,
         { provide: MatchEventParserService, useValue: matchEventParser },
+        // Pure and dependency-free, so passed real.
+        TpIdShapeService,
       ],
     }).compile();
     service = moduleRef.get(MatchParserService);
@@ -61,11 +70,11 @@ describe('MatchParserService', () => {
       }),
     );
     expect(result).toEqual({
-      id: 566088,
+      id: '566088',
       playedDate: new Date('2021-05-15T18:00:03Z'),
       name: 'Round 3',
-      homeTeamTpId: 10,
-      awayTeamTpId: 20,
+      homeTeamTpId: '10',
+      awayTeamTpId: '20',
       matchEvents: [],
       homeRosterPlayers: [],
       awayRosterPlayers: [],
@@ -168,7 +177,7 @@ describe('MatchParserService', () => {
         name: 'The Agitated Deviation',
         number: 1,
         lineUpMasterId: 952,
-        rosterId: 10,
+        rosterId: '10',
         fallbackPositionName: 'Dwarf Lineman',
         isBigGuy: false,
         totalStarPlayerPoints: 23,
@@ -181,7 +190,7 @@ describe('MatchParserService', () => {
         name: 'A Departed Player',
         number: 7,
         lineUpMasterId: 953,
-        rosterId: 20,
+        rosterId: '20',
         fallbackPositionName: 'Dwarf Runner',
         isBigGuy: false,
         totalStarPlayerPoints: 35,
@@ -303,7 +312,7 @@ describe('MatchParserService', () => {
         name: 'Giant',
         number: 20,
         lineUpMasterId: 440,
-        rosterId: 20,
+        rosterId: '20',
         fallbackPositionName: 'Giant Mercenary',
         isBigGuy: true,
         totalStarPlayerPoints: 10,
@@ -435,13 +444,97 @@ describe('MatchParserService', () => {
         name: 'Bangnewick',
         number: 1,
         lineUpMasterId: 325,
-        rosterId: 47062,
+        rosterId: '47062',
         fallbackPositionName: 'Blitzer',
         isBigGuy: false,
         totalStarPlayerPoints: 15,
         skillMasterIds: [],
       },
     ]);
+  });
+
+  it('reads a new-format match: UUID ids, legacy team ids from image files', () => {
+    const body = matchBody({
+      matchId: '400a295c-6de6-4f14-bea8-422dfd85cf4e',
+      inscriptionLocal: {
+        roster: {
+          id: HOME_UUID,
+          imageFile: '220540_x3_2ytqr45g0a33.avif',
+          lineUps: [],
+        },
+      },
+      inscriptionVisitor: {
+        roster: {
+          id: '11106fa7-2679-4ed5-9846-8f8c0902c86e',
+          imageFile: '220524_x3_sdcftrly0sym.avif',
+          lineUps: [],
+        },
+      },
+    });
+
+    const match = service.parse(body);
+
+    expect(match.id).toBe('400a295c-6de6-4f14-bea8-422dfd85cf4e');
+    expect(match.homeTeamTpId).toBe(HOME_UUID);
+    expect(match.awayTeamTpId).toBe('11106fa7-2679-4ed5-9846-8f8c0902c86e');
+    expect(match.homeTeamLegacyTpId).toBe('220540');
+    expect(match.awayTeamLegacyTpId).toBe('220524');
+  });
+
+  it('gives an old-format match no legacy team ids', () => {
+    const match = service.parse(matchBody());
+
+    expect(match.homeTeamLegacyTpId).toBeUndefined();
+    expect(match.awayTeamLegacyTpId).toBeUndefined();
+  });
+
+  it("defaults an embedded player's roster id to its UUID roster", () => {
+    const result = service.parse(
+      matchBody({
+        inscriptionLocal: {
+          roster: {
+            id: HOME_UUID,
+            lineUps: [
+              {
+                id: 727141,
+                name: 'Bangnewick',
+                number: 1,
+                lineUpMasterId: 325,
+                position: 'Blitzer',
+                totalStarPlayerPoints: 15,
+              },
+            ],
+          },
+        },
+      }),
+    );
+
+    expect(result.homeRosterPlayers[0].rosterId).toBe(HOME_UUID);
+  });
+
+  it("normalises an embedded player's own roster id", () => {
+    const result = service.parse(
+      matchBody({
+        inscriptionLocal: {
+          roster: {
+            id: 10,
+            lineUps: [
+              {
+                id: 727141,
+                name: 'Bangnewick',
+                number: 1,
+                lineUpMasterId: 325,
+                rosterId: 'BDC37D92E8674968B3AACED1FF984414',
+                position: 'Blitzer',
+                totalStarPlayerPoints: 15,
+              },
+            ],
+          },
+        },
+      }),
+    );
+
+    expect(result.homeRosterPlayers[0].rosterId).toBe(HOME_UUID);
   });
 
   it('passes the raw matchEvents array to MatchEventParserService.parse and returns its output unmodified as matchEvents', () => {
@@ -461,7 +554,7 @@ describe('MatchParserService', () => {
         tpEventId: 7150327,
         instant: '2026-01-17T18:50:14Z',
         lineUpId: 2442075,
-        rosterId: 164868,
+        rosterId: '164868',
       },
     ];
     matchEventParser.parse.mockReturnValue(decodedEvents);
@@ -484,8 +577,8 @@ describe('MatchParserService', () => {
         inscriptionVisitor: { roster: { id: 888, lineUps: [] } },
       }),
     );
-    expect(result.homeTeamTpId).toBe(777);
-    expect(result.awayTeamTpId).toBe(888);
+    expect(result.homeTeamTpId).toBe('777');
+    expect(result.awayTeamTpId).toBe('888');
   });
 
   it('title-cases an all-caps roundName ("ROUND" + 3 -> "Round 3")', () => {
@@ -556,8 +649,8 @@ describe('MatchParserService', () => {
     ).toThrow(/matchId/);
   });
 
-  it('throws naming the field when matchId is not a number', () => {
-    expect(() => service.parse(matchBody({ matchId: 'nope' }))).toThrow(
+  it('throws naming the field when matchId is neither a number nor a string', () => {
+    expect(() => service.parse(matchBody({ matchId: true }))).toThrow(
       /matchId/,
     );
   });
@@ -613,9 +706,11 @@ describe('MatchParserService', () => {
     ).toThrow(/inscriptionVisitor/);
   });
 
-  it('throws naming the field when inscriptionLocal.roster.id is not a number', () => {
+  it('throws naming the field when inscriptionLocal.roster.id is neither a number nor a string', () => {
     expect(() =>
-      service.parse(matchBody({ inscriptionLocal: { roster: { id: 'x' } } })),
+      service.parse(
+        matchBody({ inscriptionLocal: { roster: { id: true, lineUps: [] } } }),
+      ),
     ).toThrow(/inscriptionLocal/);
   });
 
