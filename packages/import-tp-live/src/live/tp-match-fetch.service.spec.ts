@@ -144,10 +144,10 @@ describe('TpMatchFetchService', () => {
 
     it('returns a match already noted in this run without a request', async () => {
       const noted = tpMatch();
-      notes.matches.set(662796, noted);
+      notes.matches.set('662796', noted);
 
       const match = await service.fetchMatch({
-        matchId: 662796,
+        matchId: '662796',
         tournamentSlug: 's30',
         errors,
         notes,
@@ -161,21 +161,26 @@ describe('TpMatchFetchService', () => {
     it('notes a fetched match, so the next fetch in the run makes no request', async () => {
       requestFetch.fetch.mockResolvedValue({ content: { raw: true } });
       parser.parse.mockReturnValue(tpMatch());
-      const options = { matchId: 662796, tournamentSlug: 's30', errors, notes };
+      const options = {
+        matchId: '662796',
+        tournamentSlug: 's30',
+        errors,
+        notes,
+      };
 
       const first = await service.fetchMatch(options);
       const second = await service.fetchMatch(options);
 
       expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
-      expect(notes.matches.get(662796)).toBe(first);
+      expect(notes.matches.get('662796')).toBe(first);
     });
 
     it('notes nothing when the fetch fails', async () => {
       requestFetch.fetch.mockResolvedValue(undefined);
 
       await service.fetchMatch({
-        matchId: 662796,
+        matchId: '662796',
         tournamentSlug: 's30',
         errors,
         notes,
@@ -191,7 +196,7 @@ describe('TpMatchFetchService', () => {
       });
 
       await service.fetchMatch({
-        matchId: 662796,
+        matchId: '662796',
         tournamentSlug: 's30',
         errors,
         notes,
@@ -207,7 +212,7 @@ describe('TpMatchFetchService', () => {
 
       await expect(
         service.fetchMatch({
-          matchId: 662796,
+          matchId: '662796',
           tournamentSlug: 's30',
           errors,
           notes,

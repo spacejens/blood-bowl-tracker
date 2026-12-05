@@ -87,12 +87,12 @@ describe('TpLiveTeamImportService', () => {
     const notes = new TpFetchNotes();
 
     await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
       notes,
     });
     await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
       notes,
     });

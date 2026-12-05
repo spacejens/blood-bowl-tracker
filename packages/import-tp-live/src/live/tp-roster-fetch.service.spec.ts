@@ -151,10 +151,10 @@ describe('TpRosterFetchService', () => {
 
     it('returns a roster already noted in this run without a request', async () => {
       const noted = { roster: ROSTER, content: { raw: true } };
-      notes.rosters.set(163386, noted);
+      notes.rosters.set('163386', noted);
 
       const fetched = await service.fetchRoster({
-        rosterId: 163386,
+        rosterId: '163386',
         errors,
         notes,
       });
@@ -170,26 +170,26 @@ describe('TpRosterFetchService', () => {
       parser.parse.mockReturnValue(ROSTER);
 
       const first = await service.fetchRoster({
-        rosterId: 163386,
+        rosterId: '163386',
         errors,
         notes,
       });
       const second = await service.fetchRoster({
-        rosterId: 163386,
+        rosterId: '163386',
         errors,
         notes,
       });
 
       expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
-      expect(notes.rosters.get(163386)).toBe(first);
+      expect(notes.rosters.get('163386')).toBe(first);
     });
 
     it('notes nothing when the fetch fails, so the next fetch requests it again', async () => {
       requestFetch.fetch.mockResolvedValue(undefined);
 
-      await service.fetchRoster({ rosterId: 163386, errors, notes });
-      await service.fetchRoster({ rosterId: 163386, errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, notes });
 
       expect(notes.rosters.size).toBe(0);
       expect(requestFetch.fetch).toHaveBeenCalledTimes(2);
@@ -201,7 +201,7 @@ describe('TpRosterFetchService', () => {
         throw new Error('teamName: Required');
       });
 
-      await service.fetchRoster({ rosterId: 163386, errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, notes });
 
       expect(notes.rosters.size).toBe(0);
     });
@@ -212,7 +212,7 @@ describe('TpRosterFetchService', () => {
       );
 
       await expect(
-        service.fetchRoster({ rosterId: 163386, errors, notes }),
+        service.fetchRoster({ rosterId: '163386', errors, notes }),
       ).rejects.toBeInstanceOf(TpBlockedError);
       expect(notes.rosters.size).toBe(0);
     });
