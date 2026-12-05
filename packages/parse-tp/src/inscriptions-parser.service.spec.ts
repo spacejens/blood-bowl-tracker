@@ -2,13 +2,15 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { InscriptionsParserService } from './inscriptions-parser.service';
+import { TpIdShapeService } from './tp-id-shape.service';
 
 describe('InscriptionsParserService', () => {
   let service: InscriptionsParserService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [InscriptionsParserService],
+      // The id shaper is pure and dependency-free, so it is passed real.
+      providers: [InscriptionsParserService, TpIdShapeService],
     }).compile();
     service = moduleRef.get(InscriptionsParserService);
   });
@@ -132,17 +134,59 @@ describe('InscriptionsParserService', () => {
     expect(() => service.parseCoaches('not json')).toThrow();
   });
 
+  it('reads each inscription with its team, in either id format', () => {
+    const content = {
+      '22494': [
+        {
+          id: 181278,
+          player: { id: 'g2', userNameToShow: 'B' },
+          roster: { id: 164848 },
+        },
+      ],
+      '26674': [
+        {
+          id: 240132,
+          player: { id: 'g1', userNameToShow: 'A' },
+          roster: { id: 'bdc37d92-e867-4968-b3aa-ced1ff984414' },
+        },
+      ],
+    };
+
+    expect(service.parseInscriptionTeams(content)).toEqual([
+      { inscriptionId: 181278, rosterId: '164848' },
+      {
+        inscriptionId: 240132,
+        rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      },
+    ]);
+    expect(service.parseRosterIds(content)).toEqual([
+      '164848',
+      'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    ]);
+  });
+
+  it('rejects an inscription with no id', () => {
+    expect(() =>
+      service.parseInscriptionTeams({
+        '1': [{ player: { id: 'g', userNameToShow: 'A' }, roster: { id: 1 } }],
+      }),
+    ).toThrow(/Invalid TP inscriptions JSON:.*id/);
+  });
+
   describe('parseRosterIds', () => {
     it("lists every registration's roster id across categories, keeping duplicates", () => {
       expect(
         service.parseRosterIds({
           '22308': [
-            { roster: { id: 163386, teamName: 'Ruddalen Rotters' } },
-            { roster: { id: 179769 } },
+            {
+              id: 181001,
+              roster: { id: 163386, teamName: 'Ruddalen Rotters' },
+            },
+            { id: 181002, roster: { id: 179769 } },
           ],
-          '22309': [{ roster: { id: 163386 } }],
+          '22309': [{ id: 181003, roster: { id: 163386 } }],
         }),
-      ).toEqual([163386, 179769, 163386]);
+      ).toEqual(['163386', '179769', '163386']);
     });
 
     it('returns an empty list for a body with no registrations', () => {
@@ -151,7 +195,7 @@ describe('InscriptionsParserService', () => {
 
     it('throws naming the field when a registration has no roster id', () => {
       expect(() =>
-        service.parseRosterIds({ '22308': [{ roster: {} }] }),
+        service.parseRosterIds({ '22308': [{ id: 181001, roster: {} }] }),
       ).toThrow(/22308\.0\.roster\.id/);
     });
   });

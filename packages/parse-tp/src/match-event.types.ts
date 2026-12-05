@@ -53,33 +53,33 @@ export type TpMatchEvent =
   | (TpMatchEventBase & {
       type: 'touchdown';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       type: 'mvp_award';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       type: 'completion';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       type: 'interception';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       type: 'deflection';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       type: 'foul';
       lineUpId: number;
       /** The fouling player's own team roster id. */
-      rosterId: number;
+      rosterId: string;
       /**
        * The game turn this foul happened on, when present (absent on some
        * older events). The hard, order-independent key used to pair this
@@ -92,17 +92,17 @@ export type TpMatchEvent =
        * present. For a foul this is the fouler's own team, so it normally
        * equals `rosterId`; carried for symmetry with `injury.turnRosterId`.
        */
-      turnRosterId?: number;
+      turnRosterId?: string;
     })
   | (TpMatchEventBase & {
       type: 'sent_off';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       type: 'successful_landing';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       /**
@@ -113,7 +113,7 @@ export type TpMatchEvent =
        */
       type: 'throw_team_mate';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       /**
@@ -124,7 +124,7 @@ export type TpMatchEvent =
        */
       type: 'catch';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
     })
   | (TpMatchEventBase & {
       /**
@@ -138,7 +138,7 @@ export type TpMatchEvent =
        */
       type: 'casualty_caused';
       lineUpId: number;
-      rosterId: number;
+      rosterId: string;
       /**
        * The game turn this casualty-causing action happened on, when
        * present (absent on some older events). The hard, order-independent
@@ -151,9 +151,9 @@ export type TpMatchEvent =
       type: 'injury';
       lineUpId: number;
       /** Victim team's roster id. */
-      rosterId: number;
+      rosterId: string;
       /** Acting team's roster id (whose turn it was), when present. */
-      turnRosterId?: number;
+      turnRosterId?: string;
       /**
        * The game turn this injury roll happened on, when present (absent on
        * some older events). See `casualty_caused.turnNumber`.
@@ -164,7 +164,7 @@ export type TpMatchEvent =
   | (TpMatchEventBase & { type: 'weather_roll'; weatherType: WeatherType })
   | (TpMatchEventBase & {
       type: 'inducements_roll';
-      rosterId: number;
+      rosterId: string;
       totalCost: number;
       starPlayers: TpInducedStarPlayer[];
       /**
@@ -193,12 +193,12 @@ export type TpMatchEvent =
     })
   | (TpMatchEventBase & {
       type: 'journeyman_signing';
-      rosterId: number;
+      rosterId: string;
       journeymenCount: number;
     })
   | (TpMatchEventBase & {
       type: 'expensive_mistake';
-      rosterId: number;
+      rosterId: string;
       expensiveMistake: number;
     })
   | (TpMatchEventBase & {
@@ -208,7 +208,7 @@ export type TpMatchEvent =
     })
   | (TpMatchEventBase & {
       type: 'secret_objective';
-      rosterId: number;
+      rosterId: string;
       secretObjective: SecretObjective;
     })
   | (TpMatchEventBase & { type: 'prayers_to_nuffle'; prayersToNuffle: number })

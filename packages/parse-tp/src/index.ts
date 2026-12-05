@@ -1,5 +1,5 @@
 export { AwardsParserService } from './awards-parser.service';
-export type { TpCoach } from './inscriptions-parser.service';
+export type { TpCoach, TpInscriptionTeam } from './inscriptions-parser.service';
 export { InscriptionsParserService } from './inscriptions-parser.service';
 export type {
   TpInducedStarPlayer,
@@ -24,5 +24,6 @@ export type { TpSkillMaster } from './skill-master-names-parser.service';
 export { SkillMasterNamesParserService } from './skill-master-names-parser.service';
 export type { TpTournament } from './tournament-parser.service';
 export { TournamentParserService } from './tournament-parser.service';
+export { TpIdShapeService } from './tp-id-shape.service';
 export { TpOfficialListingPrecedenceService } from './tp-official-listing-precedence.service';
 export { TpStarHireKeyService } from './tp-star-hire-key.service';

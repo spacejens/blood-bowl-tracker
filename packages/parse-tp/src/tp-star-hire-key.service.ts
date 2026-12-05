@@ -2,8 +2,11 @@ import { Injectable } from '@nestjs/common';
 
 /** Options for {@link TpStarHireKeyService.externalId}. */
 export interface TpStarHireKeyOptions {
-  /** TP roster id of the team that hired the star. */
-  rosterId: number;
+  /**
+   * The TP roster id the hire is keyed by: the hiring team's old numeric id
+   * when it has one, else its current id.
+   */
+  rosterId: string;
   /** The star's `lineUpMasterId`, as TP's `inducements_roll` event gives it. */
   lineUpMasterId: number;
 }
