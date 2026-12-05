@@ -184,6 +184,23 @@ describe('TpCompetitionTrophyAwardsService', () => {
     ]);
   });
 
+  it('names the fallback id too when an award with one is skipped', async () => {
+    awardTeamEra.teamEraIdFor.mockResolvedValueOnce(undefined);
+
+    await expect(
+      importAwards([
+        {
+          ...GOLD,
+          rosterId: '220540',
+          fallbackRosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+        },
+      ]),
+    ).resolves.toBe(0);
+    expect(errors[0].message).toBe(
+      `Skipping the "1-Major Season" award in competition ${COMPETITION_TP_ID}: roster 220540 (or bdc37d92-e867-4968-b3aa-ced1ff984414) is not a linked participant of the competition.`,
+    );
+  });
+
   it('reports an unresolvable trophy key once, summarizing its further rows', async () => {
     trophies.resolve.mockResolvedValue({ found: false });
     awardTeamEra.teamEraIdFor.mockResolvedValue(32);

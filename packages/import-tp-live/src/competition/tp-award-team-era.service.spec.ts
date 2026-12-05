@@ -99,4 +99,42 @@ describe('TpAwardTeamEraService', () => {
       }),
     ).resolves.toBeUndefined();
   });
+
+  it('prefers the roster id when both ids name different linked participants', async () => {
+    await expect(
+      service.teamEraIdFor({
+        award: award({ rosterId: '220540', fallbackRosterId: UUID }),
+        competition,
+        teamEraIdsByRosterId: new Map([
+          [UUID, 31],
+          ['220540', 32],
+        ]),
+      }),
+    ).resolves.toBe(32);
+  });
+
+  it('resolves the fallback id when the roster id names no team', async () => {
+    teams.resolve
+      .mockResolvedValueOnce({ found: false })
+      .mockResolvedValueOnce({ found: true, id: 500 });
+    teams.findTeamEraId.mockResolvedValue(31);
+
+    await expect(
+      service.teamEraIdFor({
+        award: award({ rosterId: '220540', fallbackRosterId: '220541' }),
+        competition,
+        teamEraIdsByRosterId: new Map([[UUID, 31]]),
+      }),
+    ).resolves.toBe(31);
+    expect(teams.resolve).toHaveBeenNthCalledWith(1, {
+      externalSystemId: 1,
+      externalId: '220540',
+    });
+    expect(teams.resolve).toHaveBeenNthCalledWith(2, {
+      externalSystemId: 1,
+      externalId: '220541',
+    });
+    expect(teams.findTeamEraId).toHaveBeenCalledTimes(1);
+    expect(teams.findTeamEraId).toHaveBeenCalledWith(500, 40);
+  });
 });

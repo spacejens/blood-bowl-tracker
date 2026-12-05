@@ -274,9 +274,9 @@ describe('TpAwardsReaderService', () => {
     );
     expect(errors).toEqual([
       {
-        item: { scan: 'awards files' },
+        item: { scan: 'awards and inscriptions files' },
         message:
-          'Could not complete the awards file scan: missing era directory',
+          'Could not complete the awards and inscriptions file scan: missing era directory',
       },
     ]);
   });
@@ -318,6 +318,44 @@ describe('TpAwardsReaderService', () => {
       inscriptionTeams: teams,
     });
     expect(result.get('Fourth era::ogretoberfest-14')).toEqual(linked);
+  });
+
+  it("merges a directory's paged inscriptions files before linking its awards", async () => {
+    const firstPage: TpInscriptionTeam[] = [
+      { inscriptionId: 240132, rosterId: UUID },
+    ];
+    const secondPage: TpInscriptionTeam[] = [
+      { inscriptionId: 240133, rosterId: '163386' },
+    ];
+    const parser = mock<AwardsParserService>();
+    parser.parse.mockReturnValue([award]);
+    const inscriptionsParser = mock<InscriptionsParserService>();
+    inscriptionsParser.parseInscriptionTeams
+      .mockReturnValueOnce(firstPage)
+      .mockReturnValueOnce(secondPage);
+    const awardLink = mock<TpAwardTeamLinkService>();
+    awardLink.link.mockReturnValue([award]);
+    const { service } = await makeService({
+      files: [
+        file('inscriptions', INSCRIPTIONS_FILE),
+        file('awards', AWARDS_FILE),
+        file(
+          'inscriptions',
+          'inscriptions_ogretoberfest-14_category_26674_inscriptions?page=1&pageSize=75.json',
+        ),
+      ],
+      parser,
+      inscriptionsParser,
+      awardLink,
+    });
+
+    await service.getAwardsByDirectory([]);
+
+    expect(awardLink.link).toHaveBeenCalledTimes(1);
+    expect(awardLink.link).toHaveBeenCalledWith({
+      awards: [award],
+      inscriptionTeams: [...firstPage, ...secondPage],
+    });
   });
 
   it('links a directory with awards but no inscriptions file with no inscription teams', async () => {

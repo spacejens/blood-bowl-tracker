@@ -57,12 +57,12 @@ export class TpCompetitionTrophyAwardsService {
    * different trophy in a different competition group. The disambiguator is
    * the award's own `name` where it has one (Best Stunty and Wooden Spoon
    * share a numeric code), else the numeric code. The group name comes from
-   * the competition's own curated group. An award's team is found among
-   * the linked participants by its roster id, its fallback id, or the team
-   * either id resolves to; one with no such participant is skipped with an
-   * error. An unresolvable key is
-   * reported once, and its further rows are summarized in one error at the
-   * end. Resolves the number of award rows written.
+   * the competition's own curated group. An award's team is found among the
+   * linked participants by its roster id, its fallback id, or the team either
+   * id resolves to; one with no such participant is skipped with an error
+   * naming both ids. An unresolvable key is reported once, and its further
+   * rows are summarized in one error at the end. Resolves the number of award
+   * rows written.
    */
   async importAwards({
     competition,
@@ -128,7 +128,7 @@ export class TpCompetitionTrophyAwardsService {
       errors.push(
         this.importResults.error({
           item: { competition: competition.competitionTpId, trophy: key },
-          message: `Skipping the "${key}" award in competition ${competition.competitionTpId}: roster ${award.rosterId} is not a linked participant of the competition.`,
+          message: `Skipping the "${key}" award in competition ${competition.competitionTpId}: roster ${award.rosterId}${award.fallbackRosterId === undefined ? '' : ` (or ${award.fallbackRosterId})`} is not a linked participant of the competition.`,
         }),
       );
       return false;

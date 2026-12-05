@@ -1,4 +1,7 @@
-import type { ImportError } from '@blood-bowl-tracker/api-contract';
+import type {
+  ImportError,
+  ResolveResult,
+} from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import {
   CompetitionsService,
@@ -48,7 +51,10 @@ export class TpMatchContextService {
   /**
    * Upserts TP's external system, then resolves the match's competition by
    * its TP id (for its database id, type and era) and each participating
-   * team by its TP roster id to its team era in that era. A match file
+   * team by its TP roster id to its team era in that era; a team not found
+   * by its roster id is looked up again by its old numeric id, when the
+   * match names one, since a team stored before TP gave it a UUID is known
+   * by that id until its roster is imported again. A match file
    * carries no competition of its own, so the caller names it. The
    * competition and both teams must already be imported; anything that
    * cannot be resolved records one error and resolves nothing.
@@ -91,10 +97,7 @@ export class TpMatchContextService {
       return undefined;
     }
 
-    const [home, away] = await this.teams.resolveBatch([
-      { externalSystemId: tpSystemId, externalId: match.homeTeamTpId },
-      { externalSystemId: tpSystemId, externalId: match.awayTeamTpId },
-    ]);
+    const [home, away] = await this.resolveTeams(match, tpSystemId);
     const homeTeamEraId = home.found
       ? await this.teams.findTeamEraId(home.id, competition.eraId)
       : undefined;
@@ -124,5 +127,39 @@ export class TpMatchContextService {
       homeTeamEraId,
       awayTeamEraId,
     };
+  }
+
+  /**
+   * Both sides' teams by TP roster id, in one batch; a side not found that
+   * has an old numeric id is retried by it, in a second batch.
+   */
+  private async resolveTeams(
+    match: TpMatch,
+    tpSystemId: number,
+  ): Promise<ResolveResult[]> {
+    const sides = [
+      { id: match.homeTeamTpId, legacyId: match.homeTeamLegacyTpId },
+      { id: match.awayTeamTpId, legacyId: match.awayTeamLegacyTpId },
+    ];
+    const refs = await this.teams.resolveBatch(
+      sides.map(({ id }) => ({ externalSystemId: tpSystemId, externalId: id })),
+    );
+    const retries = sides.map(({ legacyId }, index) =>
+      refs[index].found ? undefined : legacyId,
+    );
+    const legacyIds = retries.filter((id) => id !== undefined);
+    if (legacyIds.length === 0) {
+      return refs;
+    }
+    const legacyRefs = await this.teams.resolveBatch(
+      legacyIds.map((externalId) => ({
+        externalSystemId: tpSystemId,
+        externalId,
+      })),
+    );
+    let next = 0;
+    return refs.map((ref, index) =>
+      retries[index] === undefined ? ref : legacyRefs[next++],
+    );
   }
 }

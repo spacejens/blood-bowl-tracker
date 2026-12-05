@@ -198,7 +198,10 @@ teams, classifies it, and upserts it:
 
 - **Context**: the competition by its TP id (must already be imported), and
   each team by its TP roster id, resolved to its team era in the
-  competition's era.
+  competition's era. A team TP names by UUID that is not found under it is
+  looked up again by its old numeric id (`homeTeamLegacyTpId` /
+  `awayTeamLegacyTpId`), since a team stored before the switch is known by
+  that id until its roster is imported again.
 - **Star player hires**: see [Star player hires](#star-player-hires).
 - **Classification**: by the match's ascending `(phaseOrder, round)` position
   among its competition's bracket — see

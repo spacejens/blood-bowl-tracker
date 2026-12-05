@@ -261,6 +261,32 @@ describe('TpStarPlayerHiresService', () => {
     );
   });
 
+  it("names both the UUID and the hire key in a UUID team's hire error", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    positionRulesSets.findCharacteristicsContext.mockResolvedValue(undefined);
+
+    const result = await service.importHires({
+      match: tpMatch({
+        homeTeamTpId: uuid,
+        homeTeamLegacyTpId: '220540',
+        matchEvents: [inducements(uuid, [GRIFF])],
+      }),
+      context: matchContext(),
+    });
+
+    expect(result.result.errors).toEqual([
+      {
+        item: {
+          rosterId: uuid,
+          hireKeyRosterId: '220540',
+          lineUpMasterId: GRIFF.lineUpMasterId,
+          starPlayer: GRIFF.name,
+        },
+        message: `Skipped hired star player "Griff Oberwald" (roster ${uuid} (hire key 220540)): position ${GRIFF_POSITION_ID} has no catalog characteristics in era ${ERA_ID}; import the official team list first`,
+      },
+    ]);
+  });
+
   it('keys a numeric-id team by its own id even when given a differing legacy id', async () => {
     await service.importHires({
       match: tpMatch({

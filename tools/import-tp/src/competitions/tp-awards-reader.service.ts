@@ -78,9 +78,9 @@ export class TpAwardsReaderService {
     } catch (error) {
       errors.push(
         this.importResults.error({
-          item: { scan: 'awards files' },
+          item: { scan: 'awards and inscriptions files' },
           message:
-            'Could not complete the awards file scan: ' +
+            'Could not complete the awards and inscriptions file scan: ' +
             `${error instanceof Error ? error.message : String(error)}`,
         }),
       );
