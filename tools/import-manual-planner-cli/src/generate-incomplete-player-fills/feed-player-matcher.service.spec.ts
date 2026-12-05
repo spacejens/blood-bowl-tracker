@@ -152,6 +152,26 @@ describe('FeedPlayerMatcherService', () => {
 
       expect(result.byPlayer.get(1)?.kind).toBe('reports');
     });
+
+    it('finds his team by a roster link naming a UUID', () => {
+      const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+      const result = service.match(
+        matchInput({
+          reports: {
+            Firestarters: {
+              [KEY]: [
+                report({
+                  rosterLink: `https://tourplay.net/en/blood-bowl/roster/${uuid}`,
+                }),
+              ],
+            },
+          },
+          rosters: [{ teamId: 20, rosterId: uuid }],
+        }),
+      );
+
+      expect(result.byPlayer.get(1)?.kind).toBe('reports');
+    });
   });
 
   describe('keys that name nobody stored', () => {

@@ -1,4 +1,5 @@
 import { RosterCopyPrecedenceService } from '@blood-bowl-tracker/import-shared';
+import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
 import { Injectable } from '@nestjs/common';
 
 import type {
@@ -30,7 +31,10 @@ interface Collected {
  */
 @Injectable()
 export class TpRosterCopySelectionService {
-  constructor(private readonly precedence: RosterCopyPrecedenceService) {}
+  constructor(
+    private readonly precedence: RosterCopyPrecedenceService,
+    private readonly idOrder: TpIdOrderService,
+  ) {}
 
   select(input: SelectRosterCopiesInput): TpRosterCopyGroup[] {
     const groups = new Map<string, Collected>();
@@ -93,7 +97,7 @@ export class TpRosterCopySelectionService {
   }
 
   private ids(ids: ReadonlySet<string>): string[] {
-    return [...ids].sort((a, b) => Number(a) - Number(b));
+    return [...ids].sort((a, b) => this.idOrder.compare(a, b));
   }
 
   private compareLocations(
@@ -101,7 +105,7 @@ export class TpRosterCopySelectionService {
     b: TpRosterCopyLocation,
   ): number {
     return (
-      this.compare(a.era, b.era) || Number(a.rosterId) - Number(b.rosterId)
+      this.compare(a.era, b.era) || this.idOrder.compare(a.rosterId, b.rosterId)
     );
   }
 

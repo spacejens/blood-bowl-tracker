@@ -3,7 +3,10 @@ import {
   type TpRoster,
   type TpRosterPlayer,
 } from '@blood-bowl-tracker/parse-tp';
-import { TpFileNameService } from '@blood-bowl-tracker/read-tp-files';
+import {
+  TpFileNameService,
+  TpIdOrderService,
+} from '@blood-bowl-tracker/read-tp-files';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -15,7 +18,7 @@ const CONTENT = { any: 'content' };
 
 function roster(overrides: Partial<TpRoster> = {}): TpRoster {
   return {
-    id: 164848,
+    id: '164848',
     players: [{ id: 2463398 }, { id: 99 }] as TpRosterPlayer[],
     ...overrides,
   } as TpRoster;
@@ -31,7 +34,9 @@ describe('TpRosterCopyReaderService', () => {
       providers: [
         TpRosterCopyReaderService,
         { provide: RosterParserService, useValue: parser },
+        // Pure and dependency-free, so both run real.
         TpFileNameService,
+        TpIdOrderService,
       ],
     }).compile();
     service = moduleRef.get(TpRosterCopyReaderService);
@@ -96,6 +101,22 @@ describe('TpRosterCopyReaderService', () => {
     expect(service.locate('e/odd.json')).toEqual({
       era: 'e',
       rosterId: 'e/odd.json',
+    });
+  });
+
+  it('reads a roster named by a UUID', () => {
+    const id = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    parser.parse.mockReturnValue(roster({ id }));
+
+    const result = service.read({
+      source: `fourth-era/c/rosters_${id}.json`,
+      content: CONTENT,
+    });
+
+    expect(result.kind === 'copy' && result.copy.rosterId).toBe(id);
+    expect(service.locate(`fourth-era/c/rosters_${id}.json`)).toEqual({
+      era: 'fourth-era',
+      rosterId: id,
     });
   });
 });

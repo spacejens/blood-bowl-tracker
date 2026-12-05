@@ -1,4 +1,5 @@
 import { RosterCopyPrecedenceService } from '@blood-bowl-tracker/import-shared';
+import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -25,8 +26,13 @@ describe('TpRosterCopySelectionService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      // Pure and dependency-free, so the cases assert the whole rule.
-      providers: [TpRosterCopySelectionService, RosterCopyPrecedenceService],
+      // Both collaborators are pure and dependency-free, so the cases assert
+      // the whole rule.
+      providers: [
+        TpRosterCopySelectionService,
+        RosterCopyPrecedenceService,
+        TpIdOrderService,
+      ],
     }).compile();
     service = moduleRef.get(TpRosterCopySelectionService);
   });
@@ -120,7 +126,7 @@ describe('TpRosterCopySelectionService', () => {
     ]);
   });
 
-  it('groups by era directory and roster id, ordered by era then numeric roster id', () => {
+  it('groups by era directory and roster id, ordered by era then TP id order', () => {
     const groups = service.select({
       copies: [
         { ...copy('a', 1, ['1']), rosterId: '10' },
@@ -137,7 +143,7 @@ describe('TpRosterCopySelectionService', () => {
     ]);
   });
 
-  it('orders rosters of one era by numeric roster id when they arrive in that order', () => {
+  it('orders rosters of one era by TP id order when they arrive in that order', () => {
     const groups = service.select({
       copies: [
         { ...copy('a', 1, ['1']), rosterId: '9' },
@@ -148,5 +154,30 @@ describe('TpRosterCopySelectionService', () => {
     });
 
     expect(groups.map((g) => g.rosterId)).toEqual(['9', '10', '100']);
+  });
+
+  it('orders rosters of one era numeric ids first, then UUIDs', () => {
+    const at = (rosterId: string): TpRosterCopy => ({
+      era: 'fourth-era',
+      rosterId,
+      source: `fourth-era/c/rosters_${rosterId}.json`,
+      finishedAt: 1,
+      playerIds: ['1'],
+    });
+
+    const groups = service.select({
+      copies: [
+        at('bdc37d92-e867-4968-b3aa-ced1ff984414'),
+        at('167599'),
+        at('9'),
+      ],
+      unreadable: [],
+    });
+
+    expect(groups.map((group) => group.rosterId)).toEqual([
+      '9',
+      '167599',
+      'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    ]);
   });
 });
