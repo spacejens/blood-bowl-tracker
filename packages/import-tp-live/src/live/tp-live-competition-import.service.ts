@@ -17,6 +17,7 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpLiveCompetitionTeamResult } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 
 export type { TpLiveCompetitionTeamResult } from './tp-competition-participants-backfill.service';
@@ -128,7 +129,10 @@ export class TpLiveCompetitionImportService {
    * reported errors, since a missing match would skew them for good; when no
    * backfill ran they rely on the matches imported earlier. That stage
    * reports its own failures in `extraTrophyAwards` and never fails the
-   * import. Last of all, once the competition is imported, every registered
+   * import. Each call keeps its own fetch notes (`TpFetchNotes`) for its
+   * whole run, so a roster or match page is fetched from TP once per run even
+   * though the match backfill re-imports every team per match; the notes are
+   * dropped when the call ends. Last of all, once the competition is imported, every registered
    * team's players, and every player the match backfill imported, have their
    * SPP total and adjustment settled through `TpLiveSppAdjustmentsService`,
    * after the match backfill (the backfill re-imports their rosters),
@@ -147,6 +151,7 @@ export class TpLiveCompetitionImportService {
     let backfilling = false;
     try {
       const visit = session ?? this.fetcher.createSession();
+      const notes = new TpFetchNotes();
       const competitionErrors: ImportError[] = [];
       const bracket = await this.bracketFetch.fetchBracket({
         tournamentSlug,
@@ -166,6 +171,7 @@ export class TpLiveCompetitionImportService {
         era,
         externalSystemName,
         session: visit,
+        notes,
       });
       teams.push(...registered.teams);
       const participationErrors = registered.errors;
@@ -238,6 +244,7 @@ export class TpLiveCompetitionImportService {
             externalSystemName,
             session: visit,
             bracket,
+            notes,
           })
         : undefined;
       const matchesBackfill = backfilledMatches?.result;

@@ -18,6 +18,7 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpParticipantsBackfillResult } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
@@ -154,7 +155,10 @@ export class TpLiveMatchImportService {
    * finished, which settles its end date, and awarded the trophies TP does
    * not record, reported in `extraTrophyAwards` (skipped, with one error,
    * when the match backfill reported errors). A failed awards fetch leaves
-   * the finished state unknown, so neither happens. Last, once the match row
+   * the finished state unknown, so neither happens. Each call keeps its own
+   * fetch notes (`TpFetchNotes`) for its whole run, so the backfill fetches
+   * neither the requested match nor a roster already fetched in this run
+   * again; the notes are dropped when the call ends. Last, once the match row
    * is written (and after the backfill, when it ran), the SPP total and
    * adjustment of the players whose events it wrote are settled through
    * `TpLiveSppAdjustmentsService`, reported in `sppAdjustments`; after a
@@ -172,6 +176,7 @@ export class TpLiveMatchImportService {
     let backfilling = false;
     try {
       const visit = session ?? this.fetcher.createSession();
+      const notes = new TpFetchNotes();
       const { matchFetch, homeTeam, awayTeam, ready } =
         await this.matchData.importTeams({
           matchId,
@@ -179,6 +184,7 @@ export class TpLiveMatchImportService {
           era,
           externalSystemName,
           session: visit,
+          notes,
         });
       if (ready === undefined) {
         return {
@@ -247,6 +253,7 @@ export class TpLiveMatchImportService {
         externalSystemName,
         session: visit,
         competition: upserted,
+        notes,
       });
       const backfilledMatches = await this.matchesBackfill.backfill({
         tournamentSlug,
@@ -254,6 +261,7 @@ export class TpLiveMatchImportService {
         externalSystemName,
         session: visit,
         bracket,
+        notes,
       });
       const matchesBackfill = backfilledMatches.result;
       const finished =
