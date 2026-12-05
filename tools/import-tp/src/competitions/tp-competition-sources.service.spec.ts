@@ -45,13 +45,13 @@ const TOURNAMENT: TpTournament = {
   categoryIds: [22308],
 };
 
-function tpMatch(id: number): TpMatch {
+function tpMatch(id: string): TpMatch {
   return {
     id,
     playedDate: new Date('2026-01-10'),
     name: `Match ${id}`,
-    homeTeamTpId: 1,
-    awayTeamTpId: 2,
+    homeTeamTpId: '1',
+    awayTeamTpId: '2',
     matchEvents: [],
     homeRosterPlayers: [],
     awayRosterPlayers: [],
@@ -187,8 +187,8 @@ describe('TpCompetitionSourcesService', () => {
     const { service, importResults } = await makeService({
       files: [
         tournamentFile('sasong-30'),
-        matchFile('sasong-30', tpMatch(1)),
-        matchFile('sasong-30', tpMatch(2)),
+        matchFile('sasong-30', tpMatch('1')),
+        matchFile('sasong-30', tpMatch('2')),
       ],
     });
 
@@ -209,7 +209,7 @@ describe('TpCompetitionSourcesService', () => {
       ]),
     );
     expect(collected.matchesByCompetitionTpId).toEqual(
-      new Map([[18442, [tpMatch(1), tpMatch(2)]]]),
+      new Map([[18442, [tpMatch('1'), tpMatch('2')]]]),
     );
     expect(collected.result).toBe(CANNED_RESULT);
     expect(errorsOf(importResults)).toEqual([]);
@@ -243,9 +243,9 @@ describe('TpCompetitionSourcesService', () => {
     const { service } = await makeService({
       files: [
         tournamentFile('sasong-30'),
-        matchFile('sasong-30', tpMatch(1)),
+        matchFile('sasong-30', tpMatch('1')),
         tournamentFile('chaos-cup', otherTournament),
-        matchFile('chaos-cup', tpMatch(2)),
+        matchFile('chaos-cup', tpMatch('2')),
       ],
     });
 
@@ -254,8 +254,8 @@ describe('TpCompetitionSourcesService', () => {
     expect([...collected.competitionsByTpId.keys()]).toEqual([18442, 99]);
     expect(collected.matchesByCompetitionTpId).toEqual(
       new Map([
-        [18442, [tpMatch(1)]],
-        [99, [tpMatch(2)]],
+        [18442, [tpMatch('1')]],
+        [99, [tpMatch('2')]],
       ]),
     );
   });
@@ -269,7 +269,7 @@ describe('TpCompetitionSourcesService', () => {
           { ...TOURNAMENT, id: 99 },
           'tournament_sasong-30_news.json',
         ),
-        matchFile('sasong-30', tpMatch(1)),
+        matchFile('sasong-30', tpMatch('1')),
       ],
     });
 
@@ -283,7 +283,7 @@ describe('TpCompetitionSourcesService', () => {
       files: [
         tournamentFile('sasong-30'),
         {
-          ...matchFile('sasong-30', tpMatch(1)),
+          ...matchFile('sasong-30', tpMatch('1')),
           filename: 'tournament_sasong-30.json',
         },
       ],
@@ -294,7 +294,9 @@ describe('TpCompetitionSourcesService', () => {
     expect(collected.competitionsByTpId.get(18442)?.tournament).toEqual(
       TOURNAMENT,
     );
-    expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([tpMatch(1)]);
+    expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([
+      tpMatch('1'),
+    ]);
   });
 
   it('does not parse a file that is neither a base tournament nor a match as a match', async () => {
@@ -308,7 +310,7 @@ describe('TpCompetitionSourcesService', () => {
           filename: 'awards_sasong-30_awards.json',
           content: {},
         },
-        matchFile('sasong-30', tpMatch(1)),
+        matchFile('sasong-30', tpMatch('1')),
       ],
     });
 
@@ -326,7 +328,7 @@ describe('TpCompetitionSourcesService', () => {
           TOURNAMENT,
           'tournament_sasong-30_news.json',
         ),
-        matchFile('sasong-30', tpMatch(1)),
+        matchFile('sasong-30', tpMatch('1')),
       ],
     });
 
@@ -339,23 +341,23 @@ describe('TpCompetitionSourcesService', () => {
     const { service } = await makeService({
       files: [
         tournamentFile('sasong-30'),
-        matchFile('sasong-30', tpMatch(1)),
+        matchFile('sasong-30', tpMatch('1')),
         tournamentFile('sasong-30-copy'),
-        matchFile('sasong-30-copy', tpMatch(2)),
+        matchFile('sasong-30-copy', tpMatch('2')),
       ],
     });
 
     const collected = await service.collect();
 
     expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([
-      tpMatch(1),
-      tpMatch(2),
+      tpMatch('1'),
+      tpMatch('2'),
     ]);
   });
 
   it('skips a directory with no base tournament file', async () => {
     const { service, importResults } = await makeService({
-      files: [matchFile('sasong-30', tpMatch(1))],
+      files: [matchFile('sasong-30', tpMatch('1'))],
     });
 
     const collected = await service.collect();
@@ -372,7 +374,10 @@ describe('TpCompetitionSourcesService', () => {
 
   it('skips a directory whose tournament file does not parse', async () => {
     const { service, importResults, tournamentParser } = await makeService({
-      files: [tournamentFile('sasong-30'), matchFile('sasong-30', tpMatch(1))],
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+      ],
     });
     tournamentParser.parse.mockImplementation(() => {
       throw new Error('Invalid TP tournament JSON: id');
@@ -409,7 +414,10 @@ describe('TpCompetitionSourcesService', () => {
 
   it('skips a directory whose era has no known database id', async () => {
     const { service, importResults } = await makeService({
-      files: [tournamentFile('sasong-30'), matchFile('sasong-30', tpMatch(1))],
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+      ],
       eraIdsByName: new Map(),
     });
 
@@ -429,8 +437,8 @@ describe('TpCompetitionSourcesService', () => {
     const { service, importResults, matchParser } = await makeService({
       files: [
         tournamentFile('sasong-30'),
-        matchFile('sasong-30', tpMatch(1)),
-        matchFile('sasong-30', tpMatch(2)),
+        matchFile('sasong-30', tpMatch('1')),
+        matchFile('sasong-30', tpMatch('2')),
       ],
     });
     matchParser.parse
@@ -441,7 +449,9 @@ describe('TpCompetitionSourcesService', () => {
 
     const collected = await service.collect();
 
-    expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([tpMatch(2)]);
+    expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([
+      tpMatch('2'),
+    ]);
     expect(errorsOf(importResults)).toEqual([
       {
         item: { era: ERA, competition: 'sasong-30', filename: 'match_1.json' },
@@ -453,7 +463,10 @@ describe('TpCompetitionSourcesService', () => {
 
   it('records one error and collects nothing when the TP system cannot be set up', async () => {
     const { service, importResults } = await makeService({
-      files: [tournamentFile('sasong-30'), matchFile('sasong-30', tpMatch(1))],
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+      ],
       bootstrapOk: false,
     });
 
@@ -471,7 +484,10 @@ describe('TpCompetitionSourcesService', () => {
 
   it('records one error and collects nothing when the era config cannot be read', async () => {
     const { service, importResults } = await makeService({
-      files: [tournamentFile('sasong-30'), matchFile('sasong-30', tpMatch(1))],
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+      ],
       getEras: () => {
         throw new Error('league.eras is missing');
       },
@@ -490,7 +506,10 @@ describe('TpCompetitionSourcesService', () => {
 
   it('keeps the directories collected before a scan failure, recording it', async () => {
     const { service, importResults } = await makeService({
-      files: [tournamentFile('sasong-30'), matchFile('sasong-30', tpMatch(1))],
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+      ],
       scanError: new Error('missing era directory'),
     });
 

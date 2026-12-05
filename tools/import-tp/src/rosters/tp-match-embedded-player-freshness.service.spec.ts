@@ -15,7 +15,7 @@ function entry(
     name: 'Grim',
     number: 1,
     lineUpMasterId: 77,
-    rosterId: 163386,
+    rosterId: '163386',
     fallbackPositionName: 'Lineman',
     isBigGuy: false,
     totalStarPlayerPoints: 12,

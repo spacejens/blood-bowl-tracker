@@ -1,19 +1,31 @@
 import type { TpCompetitionAward } from '@blood-bowl-tracker/api-contract';
 import type { ImportError } from '@blood-bowl-tracker/import';
 import { ImportResultService } from '@blood-bowl-tracker/import';
-import { AwardsParserService } from '@blood-bowl-tracker/parse-tp';
+import type {
+  TpInscriptionTeam,
+  TpParsedAward,
+} from '@blood-bowl-tracker/parse-tp';
+import {
+  AwardsParserService,
+  InscriptionsParserService,
+  TpAwardTeamLinkService,
+} from '@blood-bowl-tracker/parse-tp';
 import type { TpFileKind } from '@blood-bowl-tracker/read-tp-files';
 import { Injectable } from '@nestjs/common';
 
+import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 
 const AWARDS_FILE_TYPE: TpFileKind['kind'] = 'awards';
+const INSCRIPTIONS_FILE_TYPE: TpFileKind['kind'] = 'inscriptions';
 
 @Injectable()
 export class TpAwardsReaderService {
   constructor(
     private readonly sourceReader: TpSourceReader,
     private readonly awardsParser: AwardsParserService,
+    private readonly inscriptionsParser: InscriptionsParserService,
+    private readonly awardLink: TpAwardTeamLinkService,
     private readonly importResults: ImportResultService,
   ) {}
 
@@ -22,49 +34,45 @@ export class TpAwardsReaderService {
    * `${era}::${competition}` -- the same directory key
    * TpCompetitionSourcesService groups its competitions by, which is how an
    * award is later matched to the competition it belongs to (award files
-   * carry no tournament id).
+   * carry no tournament id). Each award names its team by the team's current
+   * TP id, linked through the same directory's inscriptions files.
    *
    * A competition with no awards file is simply absent from the map: TP only
    * writes one for a finished competition, so that is normal, not an error. A
-   * malformed file records an error and costs that one competition its
-   * awards, nothing more. A throw from the directory walk itself (e.g. a
-   * missing era directory) is recorded and whatever was collected so far is
-   * returned -- the same shape TpCompetitionSourcesService.collectGroups
-   * uses.
+   * malformed awards file records an error and costs that one competition its
+   * awards, nothing more; a malformed inscriptions file records an error and
+   * costs that directory its linking, not its awards. A throw from the
+   * directory walk itself (e.g. a missing era directory) is recorded and
+   * whatever was collected so far is returned -- the same shape
+   * TpCompetitionSourcesService.collectGroups uses.
    */
   async getAwardsByDirectory(
     errors: ImportError[],
   ): Promise<Map<string, TpCompetitionAward[]>> {
-    const awardsByDirectory = new Map<string, TpCompetitionAward[]>();
+    const awardsByDirectory = new Map<string, TpParsedAward[]>();
+    const teamsByDirectory = new Map<string, TpInscriptionTeam[]>();
     try {
-      for await (const file of this.sourceReader.filesOfType(
+      for await (const file of this.sourceReader.filesOfType([
         AWARDS_FILE_TYPE,
-      )) {
+        INSCRIPTIONS_FILE_TYPE,
+      ])) {
+        const key = `${file.era}::${file.competition}`;
         try {
-          const key = `${file.era}::${file.competition}`;
-          // Accumulate rather than overwrite: if a competition directory ever
-          // held two awards_*.json files, overwriting would silently drop the
-          // first file's awards -- the same silent data-loss bug
-          // TpCompetitionSourcesService's matchesByCompetitionTpId
-          // accumulation guards against.
-          awardsByDirectory.set(key, [
-            ...(awardsByDirectory.get(key) ?? []),
-            ...this.awardsParser.parse(file.content),
-          ]);
+          // Accumulate rather than overwrite: a directory holding two files
+          // of one kind would otherwise silently lose the first's entries.
+          if (file.type === AWARDS_FILE_TYPE) {
+            awardsByDirectory.set(key, [
+              ...(awardsByDirectory.get(key) ?? []),
+              ...this.awardsParser.parse(file.content),
+            ]);
+          } else {
+            teamsByDirectory.set(key, [
+              ...(teamsByDirectory.get(key) ?? []),
+              ...this.inscriptionsParser.parseInscriptionTeams(file.content),
+            ]);
+          }
         } catch (error) {
-          errors.push(
-            this.importResults.error({
-              item: {
-                era: file.era,
-                competition: file.competition,
-                filename: file.filename,
-              },
-              message:
-                `Could not parse awards file "${file.filename}" in ` +
-                `"${file.era}/${file.competition}": ` +
-                `${error instanceof Error ? error.message : String(error)}`,
-            }),
-          );
+          errors.push(this.unparsable(file, error));
         }
       }
     } catch (error) {
@@ -77,6 +85,28 @@ export class TpAwardsReaderService {
         }),
       );
     }
-    return awardsByDirectory;
+    return new Map(
+      [...awardsByDirectory].map(([key, awards]) => [
+        key,
+        this.awardLink.link({
+          awards,
+          inscriptionTeams: teamsByDirectory.get(key) ?? [],
+        }),
+      ]),
+    );
+  }
+
+  private unparsable(file: TpSourceFile, error: unknown): ImportError {
+    return this.importResults.error({
+      item: {
+        era: file.era,
+        competition: file.competition,
+        filename: file.filename,
+      },
+      message:
+        `Could not parse ${file.type} file "${file.filename}" in ` +
+        `"${file.era}/${file.competition}": ` +
+        `${error instanceof Error ? error.message : String(error)}`,
+    });
   }
 }

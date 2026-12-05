@@ -11,6 +11,7 @@ import {
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { TpSourceReader } from '../source/tp-source-reader';
@@ -42,7 +43,7 @@ export interface MatchFilesImportOutcome {
 interface CompetitionOfFiles {
   tpId: number;
   bracket: TpBracketMatch[];
-  matchIds: Set<number>;
+  matchIds: Set<string>;
 }
 
 interface Tally {
@@ -59,6 +60,7 @@ export class TpMatchFilesImportService {
     private readonly sourceReader: TpSourceReader,
     private readonly importRunner: ImportRunnerService,
     private readonly importResults: ImportResultService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
@@ -174,13 +176,18 @@ export class TpMatchFilesImportService {
     return byDirectory;
   }
 
-  /** A raw match file's TP match id, when it has one. */
-  private matchIdOf(content: unknown): number | undefined {
-    return typeof content === 'object' &&
-      content !== null &&
-      'matchId' in content &&
-      typeof content.matchId === 'number'
-      ? content.matchId
+  /** A raw match file's TP match id, normalised as the parser does; undefined when absent. */
+  private matchIdOf(content: unknown): string | undefined {
+    if (
+      typeof content !== 'object' ||
+      content === null ||
+      !('matchId' in content)
+    ) {
+      return undefined;
+    }
+    const raw = content.matchId;
+    return typeof raw === 'number' || (typeof raw === 'string' && raw !== '')
+      ? this.ids.normalize(raw)
       : undefined;
   }
 }

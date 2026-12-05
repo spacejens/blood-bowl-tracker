@@ -21,7 +21,7 @@ import type { RosterEntry } from '../source/roster-collection.service';
 export interface ImportRosterFilesOptions {
   rosters: RosterEntry[];
   /** Players seen only in match snapshots, by roster id (from main.ts). */
-  matchEmbeddedPlayersByRosterId: Map<number, TpMatchEmbeddedPlayer[]>;
+  matchEmbeddedPlayersByRosterId: Map<string, TpMatchEmbeddedPlayer[]>;
 }
 
 /** What importing every roster file did, plus what later steps resolve by. */

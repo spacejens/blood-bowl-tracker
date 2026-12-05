@@ -126,7 +126,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // of that side's roster, so accumulating them across every match a
   // roster played (deduped by player id) fills that gap.
   const matchEmbeddedPlayersByRosterIdMut = new Map<
-    number,
+    string,
     Map<number, FreshestMatchEntries>
   >();
   // An entry shows the player as of the download, not as of its match, so
@@ -134,7 +134,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // carries an unspent figure (see TpMatchEmbeddedPlayerFreshnessService).
   const freshness = app.get(TpMatchEmbeddedPlayerFreshnessService);
   const accumulateMatchEmbeddedPlayers = (
-    rosterId: number,
+    rosterId: string,
     players: TpMatchEmbeddedPlayer[],
   ) => {
     let byPlayerId = matchEmbeddedPlayersByRosterIdMut.get(rosterId);

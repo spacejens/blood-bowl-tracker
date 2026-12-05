@@ -20,7 +20,7 @@ import { TpSourceReader } from './tp-source-reader';
  * distinguishable.
  */
 const ORC_ROSTER: TpRoster = {
-  id: 1,
+  id: '1',
   teamName: 'Team 1',
   teamRaceCode: 'Orc',
   raceName: 'Orc',
@@ -32,7 +32,7 @@ const ORC_ROSTER: TpRoster = {
 };
 
 const DWARF_ROSTER: TpRoster = {
-  id: 2,
+  id: '2',
   teamName: 'Team 2',
   teamRaceCode: 'Dwarf',
   raceName: 'Dwarf',
