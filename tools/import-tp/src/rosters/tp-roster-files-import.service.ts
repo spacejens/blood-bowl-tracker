@@ -27,6 +27,12 @@ export interface ImportRosterFilesOptions {
    * else its UUID, so a team's snapshots from either format are found.
    */
   matchEmbeddedPlayersByRosterId: Map<string, TpMatchEmbeddedPlayer[]>;
+  /**
+   * Each UUID's old numeric id (TpIdShapeService's `legacyIdsByUuid`), built
+   * once in main.ts from every roster copy and match side, so every copy of a
+   * team and its match snapshots get the same team key.
+   */
+  legacyIdsByUuid: ReadonlyMap<string, string>;
 }
 
 /** What importing every roster file did, plus what later steps resolve by. */
@@ -73,6 +79,7 @@ export class TpRosterFilesImportService {
   async importRosterFiles({
     rosters,
     matchEmbeddedPlayersByRosterId,
+    legacyIdsByUuid,
   }: ImportRosterFilesOptions): Promise<RosterFilesImportOutcome> {
     const teamErrors: ImportError[] = [];
     const seenTeamErrors = new Set<string>();
@@ -85,7 +92,7 @@ export class TpRosterFilesImportService {
     const reportedSppTotalsByPlayerId = new Map<number, number>();
     const unspentSppSnapshotsByPlayerId = new Map<number, UnspentSppSnapshot>();
 
-    for (const entry of this.distinctByEraAndRoster(rosters)) {
+    for (const entry of this.distinctByEraAndRoster(rosters, legacyIdsByUuid)) {
       const rosterId = entry.roster.id;
       const outcome: TpRosterImportResult | undefined =
         await this.importRunner.recordUpsertResult({
@@ -99,7 +106,7 @@ export class TpRosterFilesImportService {
               deferSppTotal: true,
               matchEmbeddedPlayers:
                 matchEmbeddedPlayersByRosterId.get(
-                  this.ids.teamKey(entry.roster),
+                  this.ids.teamKey(rosterId, legacyIdsByUuid),
                 ) ?? [],
             }),
           item: { rosterId, era: entry.era },
@@ -195,10 +202,14 @@ export class TpRosterFilesImportService {
    * One copy per (era, team key): import-shared's roster-copy precedence,
    * first seen on a tie.
    */
-  private distinctByEraAndRoster(rosters: RosterEntry[]): RosterEntry[] {
+  private distinctByEraAndRoster(
+    rosters: RosterEntry[],
+    legacyIdsByUuid: ReadonlyMap<string, string>,
+  ): RosterEntry[] {
     const byKey = new Map<string, RosterEntry[]>();
     for (const entry of rosters) {
-      const key = `${entry.era}\t${this.ids.teamKey(entry.roster)}`;
+      const teamKey = this.ids.teamKey(entry.roster.id, legacyIdsByUuid);
+      const key = `${entry.era}\t${teamKey}`;
       const bucket = byKey.get(key);
       if (bucket === undefined) {
         byKey.set(key, [entry]);

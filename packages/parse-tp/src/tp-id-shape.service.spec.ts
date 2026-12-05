@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { TpIdShapeService } from './tp-id-shape.service';
 
+const TEAM_UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+
 describe('TpIdShapeService', () => {
   let ids: TpIdShapeService;
 
@@ -47,24 +49,45 @@ describe('TpIdShapeService', () => {
     });
   });
 
+  describe('legacyIdsByUuid', () => {
+    it('maps a UUID to the old id any of its copies names', () => {
+      expect(
+        ids.legacyIdsByUuid([
+          { id: TEAM_UUID },
+          { id: TEAM_UUID, legacyId: '220540' },
+          { id: '163386', legacyId: '163999' },
+        ]),
+      ).toEqual(new Map([[TEAM_UUID, '220540']]));
+    });
+
+    it.each([
+      ['the lower one first', ['220540', '230000']],
+      ['the higher one first', ['230000', '220540']],
+    ])(
+      'keeps the lowest of several claimed old ids, given %s',
+      (_label, claims) => {
+        const teams = claims.map((legacyId) => ({ id: TEAM_UUID, legacyId }));
+
+        expect(ids.legacyIdsByUuid(teams).get(TEAM_UUID)).toBe('220540');
+      },
+    );
+  });
+
   describe('teamKey', () => {
-    it('keys a numeric-id team by its own id, whatever its image file names', () => {
-      expect(ids.teamKey({ id: '163386', legacyId: '163999' })).toBe('163386');
+    it('keys a numeric-id team by its own id, whatever the aliases say', () => {
+      expect(ids.teamKey('163386', new Map([['163386', '163999']]))).toBe(
+        '163386',
+      );
     });
 
     it('keys a UUID team by its old numeric id', () => {
-      expect(
-        ids.teamKey({
-          id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
-          legacyId: '220540',
-        }),
-      ).toBe('220540');
+      expect(ids.teamKey(TEAM_UUID, new Map([[TEAM_UUID, '220540']]))).toBe(
+        '220540',
+      );
     });
 
     it('keys a UUID team with no old numeric id by its UUID', () => {
-      expect(ids.teamKey({ id: 'bdc37d92-e867-4968-b3aa-ced1ff984414' })).toBe(
-        'bdc37d92-e867-4968-b3aa-ced1ff984414',
-      );
+      expect(ids.teamKey(TEAM_UUID, new Map())).toBe(TEAM_UUID);
     });
   });
 
@@ -83,6 +106,8 @@ describe('TpIdShapeService', () => {
       ['default.png'],
       ['220540.png'],
       ['0123_x.png'],
+      ['12345678-1234-4abc-8def-123456789abc.png'],
+      ['12345678-1234-4ABC-8DEF-123456789ABC_x3.avif'],
     ])('reads nothing from %s', (imageFile) => {
       expect(ids.legacyIdFromImageFile(imageFile)).toBeUndefined();
     });

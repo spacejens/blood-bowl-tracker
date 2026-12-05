@@ -29,7 +29,10 @@ interface Collected {
  * rule the TP import applies; every tied copy counts as sent here, since the
  * import's read order is not known. A team is grouped by its team key, as the
  * TP import groups it, so a copy read under its numeric id and one read under
- * its UUID fall in one group. A group with an unreadable copy is
+ * its UUID fall in one group. A UUID's old numeric id comes from every
+ * readable copy of it together, so copies of which only some name that id
+ * still group as one; when copies claim different old ids, the numerically
+ * lowest wins, as in the import. A group with an unreadable copy is
  * undetermined: no copy counts as sent. An unreadable copy is located by its
  * file name alone, so a UUID-named one joins its team's numeric-id group only
  * through a readable copy of the same UUID; with none, it stays a group of
@@ -46,15 +49,15 @@ export class TpRosterCopySelectionService {
   ) {}
 
   select(input: SelectRosterCopiesInput): TpRosterCopyGroup[] {
-    const teamKeys = new Map(
-      input.copies.map((copy) => [
-        copy.rosterId,
-        this.tpIds.teamKey({ id: copy.rosterId, legacyId: copy.legacyId }),
-      ]),
+    const legacyIdsByUuid = this.tpIds.legacyIdsByUuid(
+      input.copies.map((copy) => ({
+        id: copy.rosterId,
+        legacyId: copy.legacyId,
+      })),
     );
     const groups = new Map<string, Collected>();
     const groupOf = (location: TpRosterCopyLocation): Collected => {
-      const teamKey = teamKeys.get(location.rosterId) ?? location.rosterId;
+      const teamKey = this.tpIds.teamKey(location.rosterId, legacyIdsByUuid);
       const key = JSON.stringify([location.era, teamKey]);
       const known = groups.get(key);
       if (known !== undefined) {

@@ -27,6 +27,7 @@ export type { TpTournament } from './tournament-parser.service';
 export { TournamentParserService } from './tournament-parser.service';
 export type { LinkAwardTeamsOptions } from './tp-award-team-link.service';
 export { TpAwardTeamLinkService } from './tp-award-team-link.service';
+export type { TpTeamIds } from './tp-id-shape.service';
 export { TpIdShapeService } from './tp-id-shape.service';
 export { TpOfficialListingPrecedenceService } from './tp-official-listing-precedence.service';
 export { TpStarHireKeyService } from './tp-star-hire-key.service';

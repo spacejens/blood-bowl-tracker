@@ -5,6 +5,16 @@ const HYPHENLESS_UUID =
   /^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/u;
 /** A team image's file name starts with its old numeric roster id. */
 const IMAGE_FILE_LEGACY_ID = /^([1-9]\d*)[-_]/u;
+/** A file name that starts with a UUID, whose first group may be all digits. */
+const UUID_PREFIX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu;
+
+/** A team as one roster copy or match side names it. */
+export interface TpTeamIds {
+  id: string;
+  /** The team's old numeric id, as this copy's image file name gives it. */
+  legacyId?: string;
+}
 
 /**
  * The one string spelling of a TP roster or match id, and what an id's
@@ -33,22 +43,47 @@ export class TpIdShapeService {
   }
 
   /**
+   * Each UUID's old numeric id, from every roster copy and match side given
+   * that names one, so all copies of a team agree on its key even when only
+   * some of them name the old id. When copies claim different old ids for
+   * one UUID, the numerically lowest wins, whatever the order given; the
+   * others stay keys of their own numeric-id teams.
+   */
+  legacyIdsByUuid(teams: Iterable<TpTeamIds>): Map<string, string> {
+    const byUuid = new Map<string, string>();
+    for (const { id, legacyId } of teams) {
+      if (legacyId === undefined || this.isLegacyNumeric(id)) {
+        continue;
+      }
+      const known = byUuid.get(id);
+      if (known === undefined || Number(legacyId) < Number(known)) {
+        byUuid.set(id, legacyId);
+      }
+    }
+    return byUuid;
+  }
+
+  /**
    * The one id a team is known by across both formats, so copies of it read
    * under its numeric id and under its UUID group together: a numeric id
-   * itself, else the team's old numeric id, else its UUID.
+   * itself, else the UUID's old numeric id from `legacyIdsByUuid` (built from
+   * every copy and match side at hand), else the UUID.
    */
-  teamKey({ id, legacyId }: { id: string; legacyId?: string }): string {
-    return this.isLegacyNumeric(id) ? id : (legacyId ?? id);
+  teamKey(id: string, legacyIdsByUuid: ReadonlyMap<string, string>): string {
+    return this.isLegacyNumeric(id) ? id : (legacyIdsByUuid.get(id) ?? id);
   }
 
   /**
    * The team's old numeric roster id, read from its image's file name
    * (`220540_x3_....avif`, `167599-....png`); undefined when the name does
-   * not start with one.
+   * not start with one, or starts with a UUID instead.
    */
   legacyIdFromImageFile(
     imageFile: string | null | undefined,
   ): string | undefined {
-    return imageFile ? IMAGE_FILE_LEGACY_ID.exec(imageFile)?.[1] : undefined;
+    if (!imageFile || UUID_PREFIX.test(imageFile)) {
+      return undefined;
+    }
+    return IMAGE_FILE_LEGACY_ID.exec(imageFile)?.[1];
   }
 }

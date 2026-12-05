@@ -21,11 +21,14 @@ exposes as `lastMatchFinishedAt` (epoch milliseconds). A copy with no finish
 instant counts as older than any copy with one, and a tie keeps the copy
 first seen in the order the source reader walks the folders. A team is told
 by its team key (`TpIdShapeService.teamKey`): its id when numeric, else its
-old numeric `legacyId`, else its UUID. So a team downloaded under its
-numeric id in an older directory and under its UUID in a newer one is one
-team, and only its freshest copy is sent. The players seen only in match
-snapshots are filed under the same key, so the copy sent gets those of
-matches naming the team in either format.
+old numeric id, else its UUID. A UUID's old id is collected once per run
+from every roster copy and match side naming one, so copies of one UUID
+roster of which only some name the old id still share one key. When copies
+claim different old ids for one UUID, the numerically lowest wins. So a
+team downloaded under its numeric id in an older directory and under its
+UUID in a newer one is one team, and only its freshest copy is sent. The
+players seen only in match snapshots are filed under the same key, so the
+copy sent gets those of matches naming the team in either format.
 
 ## What the parser extracts
 
@@ -38,7 +41,7 @@ players, lastMatchFinishedAt }`:
   [entity identifiers](./file-format-general.md#entity-identifiers)).
 - `legacyId` — the team's old numeric roster id, read from the `imageFile`
   prefix; present only when it differs from `id`, i.e. for a team TP has
-  given a UUID. Used as a second TP external id for the team.
+  given a UUID, and never read from a file name that starts with a UUID. Used as a second TP external id for the team.
 - `teamName` — the team's registered name, used as a Name external id for teams.
 - `teamRaceCode` — extracted from the `teamRace` field (which carries a
   rule-set-looking suffix like `"Dwarf"` or `"Snotling_BB2025"`). Team import

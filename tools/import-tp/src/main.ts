@@ -28,6 +28,7 @@ import {
 } from './rosters/tp-match-embedded-player-freshness.service';
 import { TpRosterFilesImportService } from './rosters/tp-roster-files-import.service';
 import { TpRosterPlayerFactsService } from './rosters/tp-roster-player-facts.service';
+import { TpTeamKeysService } from './rosters/tp-team-keys.service';
 import { TpRulesSetsImportService } from './rules-sets/tp-rules-sets-import.service';
 import { OfficialTeamsCollectionService } from './source/official-teams-collection.service';
 import { RosterCollectionService } from './source/roster-collection.service';
@@ -129,6 +130,13 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // filed under its team key (TpIdShapeService's teamKey), so the snapshots
   // of a team TP named by its numeric id in older matches and by its UUID in
   // newer ones land together, under the key the roster import looks up.
+  // Every key comes through one alias map, built from every roster copy and
+  // match side that names a UUID's old numeric id, so a team gets one key
+  // even when only some of its copies name that id.
+  const legacyIdsByUuid = app.get(TpTeamKeysService).legacyIdsByUuid({
+    rosters,
+    matches: [...competitionSources.matchesByCompetitionTpId.values()].flat(),
+  });
   const matchEmbeddedPlayersByRosterIdMut = new Map<
     string,
     Map<number, FreshestMatchEntries>
@@ -154,17 +162,11 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   for (const matches of competitionSources.matchesByCompetitionTpId.values()) {
     for (const match of matches) {
       accumulateMatchEmbeddedPlayers(
-        ids.teamKey({
-          id: match.homeTeamTpId,
-          legacyId: match.homeTeamLegacyTpId,
-        }),
+        ids.teamKey(match.homeTeamTpId, legacyIdsByUuid),
         match.homeRosterPlayers,
       );
       accumulateMatchEmbeddedPlayers(
-        ids.teamKey({
-          id: match.awayTeamTpId,
-          legacyId: match.awayTeamLegacyTpId,
-        }),
+        ids.teamKey(match.awayTeamTpId, legacyIdsByUuid),
         match.awayRosterPlayers,
       );
     }
@@ -184,7 +186,11 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // returned ids are what every later step resolves teams and players by.
   const rosterImport = await app
     .get(TpRosterFilesImportService)
-    .importRosterFiles({ rosters, matchEmbeddedPlayersByRosterId });
+    .importRosterFiles({
+      rosters,
+      matchEmbeddedPlayersByRosterId,
+      legacyIdsByUuid,
+    });
   const {
     playerIdsByLineUpId,
     insertedPlayerIds,

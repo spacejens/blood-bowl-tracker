@@ -256,5 +256,52 @@ describe('TpRosterCopySelectionService', () => {
 
       expect(groups.map((group) => group.rosterId)).toEqual(['164848', uuid]);
     });
+
+    it.each([
+      ['the copy naming the old id first', true],
+      ['the copy naming no old id first', false],
+    ])(
+      'groups copies of one UUID of which only some name the old id, %s',
+      (_label, namingFirst) => {
+        const naming = {
+          ...uuidCopy(100, ['1']),
+          source: 'fourth-era/a/x.json',
+        };
+        const { legacyId: _unnamed, ...plainCopy } = uuidCopy(300, ['1']);
+        const plain = { ...plainCopy, source: 'fourth-era/b/x.json' };
+
+        const groups = service.select({
+          copies: namingFirst ? [naming, plain] : [plain, naming],
+          unreadable: [],
+        });
+
+        expect(groups).toEqual([
+          {
+            era: 'fourth-era',
+            rosterId: '164848',
+            chosen: ['fourth-era/b/x.json'],
+            listed: ['1'],
+            listedElsewhere: [],
+          },
+        ]);
+      },
+    );
+
+    it('keys a UUID claimed with different old ids by the lowest, in either order', () => {
+      const claiming = (legacyId: string): TpRosterCopy => ({
+        ...uuidCopy(100, ['1']),
+        legacyId,
+        source: `fourth-era/${legacyId}/x.json`,
+      });
+
+      for (const copies of [
+        [claiming('164848'), claiming('170000')],
+        [claiming('170000'), claiming('164848')],
+      ]) {
+        expect(
+          service.select({ copies, unreadable: [] }).map((g) => g.rosterId),
+        ).toEqual(['164848']);
+      }
+    });
   });
 });
