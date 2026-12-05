@@ -68,7 +68,8 @@ export class TpRosterFilesImportService {
   /**
    * Imports every roster file through `tpRosters.import`: its raw content,
    * the era its directory belongs to, and the roster's match-snapshot-only
-   * players. The server parses the roster and upserts the team and its
+   * players, plus a UUID roster's old numeric id from the run-wide alias
+   * map. The server parses the roster and upserts the team and its
    * players. A roster file appears under every competition its team played
    * in, so each (era, team) pair is sent once, from the freshest copy; a team
    * is told by its team key, so a copy read under its numeric id and one read
@@ -94,6 +95,7 @@ export class TpRosterFilesImportService {
 
     for (const entry of this.distinctByEraAndRoster(rosters, legacyIdsByUuid)) {
       const rosterId = entry.roster.id;
+      const legacyTpId = legacyIdsByUuid.get(rosterId);
       const outcome: TpRosterImportResult | undefined =
         await this.importRunner.recordUpsertResult({
           upsert: () =>
@@ -104,6 +106,9 @@ export class TpRosterFilesImportService {
               // spp_total is written by the reported-adjustments step, its
               // only writer in this run.
               deferSppTotal: true,
+              // The run-wide old id, so the team keeps it as an external id
+              // even when the copy sent names none, or names another.
+              ...(legacyTpId === undefined ? {} : { legacyTpId }),
               matchEmbeddedPlayers:
                 matchEmbeddedPlayersByRosterId.get(
                   this.ids.teamKey(rosterId, legacyIdsByUuid),

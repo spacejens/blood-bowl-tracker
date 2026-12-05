@@ -29,6 +29,7 @@ describe('RpcRouterFactoryService tpRosters router', () => {
       era: 'Fourth era',
       externalSystemName: 'TP',
       deferSppTotal: true,
+      legacyTpId: '220540',
     });
 
     expect(result).toEqual(outcome);
@@ -40,6 +41,7 @@ describe('RpcRouterFactoryService tpRosters router', () => {
       externalSystemName: 'TP',
       matchEmbeddedPlayers: [],
       deferSppTotal: true,
+      legacyTpId: '220540',
     });
   });
 });

@@ -405,6 +405,7 @@ export function buildTpRostersRoutes(tpRosterImport: TpRosterImportService) {
         externalSystemName: input.externalSystemName,
         matchEmbeddedPlayers: input.matchEmbeddedPlayers,
         deferSppTotal: input.deferSppTotal,
+        legacyTpId: input.legacyTpId,
       }),
     ),
   };

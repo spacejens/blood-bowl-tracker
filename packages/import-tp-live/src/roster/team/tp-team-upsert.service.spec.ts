@@ -116,6 +116,45 @@ describe('TpTeamUpsertService', () => {
     );
   });
 
+  const UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+  const tpIdsSent = () =>
+    teams.upsert.mock.calls[0][0].externalIds
+      .filter((row) => row.externalSystemId === TP_SYSTEM_ID)
+      .map((row) => row.externalId);
+
+  it("keys a UUID team by the given legacyTpId instead of its image file's old id", async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: '200' }),
+      context: rosterContext(),
+      errors,
+      legacyTpId: '100',
+    });
+
+    expect(tpIdsSent()).toEqual([UUID, '100']);
+  });
+
+  it('keys a UUID team by the given legacyTpId when its image file names no old id', async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: undefined }),
+      context: rosterContext(),
+      errors,
+      legacyTpId: '220540',
+    });
+
+    expect(tpIdsSent()).toEqual([UUID, '220540']);
+  });
+
+  it('keys a numeric-id team by its own id alone even when a legacyTpId is given', async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: '163386', legacyId: '163999' }),
+      context: rosterContext(),
+      errors,
+      legacyTpId: '100',
+    });
+
+    expect(tpIdsSent()).toEqual(['163386']);
+  });
+
   it('keys a numeric-id team by its own id alone when its image file names another number', async () => {
     await upsert({ id: '163386', legacyId: '163999' });
 

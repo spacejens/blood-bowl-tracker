@@ -18,6 +18,25 @@ const embedded = {
 };
 
 describe('ImportTpRosterSchema', () => {
+  const base = { roster: {}, era: 'Season 1', externalSystemName: 'TP' };
+
+  it('keeps a canonical numeric legacyTpId and leaves it absent by default', () => {
+    expect(
+      ImportTpRosterSchema.parse({ ...base, legacyTpId: '220540' }).legacyTpId,
+    ).toBe('220540');
+    expect(ImportTpRosterSchema.parse(base).legacyTpId).toBeUndefined();
+  });
+
+  it.each([
+    ['a UUID', '0f8e4a52-6d3b-4c1e-9a7f-2b5c8d9e1f30'],
+    ['a leading zero', '0220540'],
+    ['an empty string', ''],
+  ])('rejects a legacyTpId that is %s', (_label, legacyTpId) => {
+    expect(
+      ImportTpRosterSchema.safeParse({ ...base, legacyTpId }).success,
+    ).toBe(false);
+  });
+
   it('keeps the defer flag and reports each player total', () => {
     expect(
       ImportTpRosterSchema.parse({

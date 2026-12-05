@@ -48,6 +48,12 @@ export interface ImportRosterOptions {
    * after every stored one.
    */
   confirmNewAdvancements?: boolean;
+  /**
+   * The team's old numeric id from the bulk import's run-wide alias map
+   * (`tpRosters.import`'s `legacyTpId`); the live import leaves it out, so
+   * the roster's own image file names the old id.
+   */
+  legacyTpId?: string;
 }
 
 /** Options for {@link TpRosterImportService.importRawRoster}. */
@@ -141,6 +147,7 @@ export class TpRosterImportService {
     rawContent,
     deferSppTotal,
     confirmNewAdvancements,
+    legacyTpId,
   }: ImportRosterOptions): Promise<TpRosterImportOutcome> {
     const teamErrors: ImportError[] = [];
     const context = await this.rosterContext.resolve({
@@ -156,6 +163,7 @@ export class TpRosterImportService {
       roster,
       context,
       errors: teamErrors,
+      legacyTpId,
     });
     if (teamEras === undefined) {
       return this.notImported(teamErrors);
