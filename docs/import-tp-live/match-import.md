@@ -8,7 +8,7 @@ callers are `TpLiveMatchImportService.importMatch(...)`, below, and the
 
 ```ts
 const result = await tpLiveMatchImportService.importMatch({
-  matchId: 662796,
+  matchId: '662796',
   tournamentSlug: 'tloegbbl-sasong-30',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
@@ -141,7 +141,7 @@ backfills.
 
 ```ts
 const result = await tpLiveMatchTeamsImportService.importMatchTeams({
-  matchId: 670570,
+  matchId: '670570',
   tournamentSlug: 'tloeg-blood-bowl-league-sasong-31',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
@@ -208,11 +208,13 @@ teams, classifies it, and upserts it:
 - **The match row**: upserted under the TP system, keyed by its TP match id
   (matches carry no Name external id — match names are not unique). A match
   TP names by UUID may already be stored under its old numeric id, which its
-  file no longer gives. So before the upsert, the stored matches of the same
-  competition, name (which embeds the round) and exactly these two team eras,
-  in either order, are looked up. A match among them whose TP ids are all
-  numeric or this same UUID is reused, and gains the UUID, only when it is
-  the only one. Otherwise the match is keyed by its UUID alone.
+  file no longer gives. So before the upsert, `TpMatchIdentityService` looks
+  up the stored matches of the same fixture: competition, name (which embeds
+  the round) and exactly these two team eras, in either order. A match among
+  them whose TP ids are all numeric or this same UUID is reused, and gains
+  the UUID, only when it is the only one. With none, or more than one, the
+  match is keyed by its UUID alone. A numeric-id match is never looked up
+  this way: it is keyed by its numeric id.
 - **Participation**: both teams' eras are linked to the match (`match_teams`)
   and to the competition (`competition_teams`); both syncs only ever add, so
   re-importing a match is harmless.

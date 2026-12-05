@@ -14,7 +14,17 @@ names and getting JSON out of them, with no opinion on what it says.
   listings return only plain `.json` files.
 - Classifies a filename (`TpFileNameService`) as a match, roster, tournament
   (with its slug and optional subpage), awards, inscriptions, a rosters-masters
-  list, or other. `rosters_masters?ruleSet=` is never read as a roster.
+  list, or other. `rosters_masters?ruleSet=` is never read as a roster. A
+  match or roster file's id is a positive integer (`match_566088.json`) or a
+  lower-case UUID (`match_400a295c-6de6-4f14-bea8-422dfd85cf4e.json`), returned
+  as a string. Inscriptions files come as one
+  `inscriptions_<slug>_inscriptions.json` or as paged per-category
+  `inscriptions_<slug>_category_<n>_inscriptions?page=<p>&pageSize=<s>.json`.
+- Orders roster and match ids (`TpIdOrderService`): numeric ids first, in
+  numeric order (older before newer), then UUIDs in code-unit order, which is
+  stable but not chronological since UUIDs carry no time. It never returns
+  `NaN`, as a numeric subtraction on a UUID would, so it is a consistent
+  `Array.prototype.sort` comparator.
 - Reads one file as parsed JSON, resolving its path safely against the data
   directory: a segment that is empty, `.`, `..` or contains a path separator is
   rejected. A missing file is `null`; malformed JSON is an error naming the

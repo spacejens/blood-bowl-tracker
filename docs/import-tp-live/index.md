@@ -80,7 +80,7 @@ procedures use it:
 
 ```ts
 const { team, players } = await tpLiveTeamImportService.importTeam({
-  rosterId: 163386,
+  rosterId: '163386',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
 ```

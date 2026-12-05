@@ -3,7 +3,9 @@
 See [file-format.md](./file-format.md) for the other pages.
 
 `packages/parse-tp`'s `MatchParserService.parse()` extracts
-`{ id: number, playedDate: Date, name: string }` — mapping `matchId` to `id`,
+`{ id: string, playedDate: Date, name: string }` — mapping `matchId` (a
+number in older files, a UUID string in newer ones; see
+[entity identifiers](./file-format-general.md#entity-identifiers)) to `id`,
 building `name` from `group.phase.roundName` title-cased plus `round` (e.g.
 `"Round 3"`, `"Day 2"`; only `"ROUND"` and `"DAY"` roundNames appear in the
 dataset, but the field is treated as an arbitrary string), and resolving
@@ -20,13 +22,20 @@ imported as a `Match` row linked to its competition through `tpMatches.import`
 (`tools/import-tp`'s `TpMatchFilesImportService` sends each match file's raw
 content to it; a live match import calls the same shared core — see
 [import-tp-live's match import](../import-tp-live/match-import.md)), carrying
-only a TP external id (the stringified `matchId`); match names are not unique,
-so they are never used as an external id. The parser also reads
+only a TP external id (the `matchId` as a string); match names are not unique,
+so they are never used as an external id. A UUID match file carries no trace
+of the match's old numeric id; a match stored under that old id is found by
+its fixture instead (see
+[import-tp-live's match import](../import-tp-live/match-import.md)). The
+parser also reads
 `inscriptionLocal.roster.id` / `inscriptionVisitor.roster.id` (the home/away
 team roster ids); the server resolves these to team eras and links them to the
 match (`match_teams`), and the competition import (`tpCompetitions.import`)
 separately links every team registered to the competition — in bulk, the
-roster files under its directory.
+roster files under its directory. Each side's roster `imageFile` gives that
+team's old numeric id, parsed as `homeTeamLegacyTpId` / `awayTeamLegacyTpId`
+when it differs from the team's id; star hires are keyed by it (see
+[Match events](#match-events)).
 
 ## Match category classification (`phaseType`/`phaseOrder`/`round`/`winner`)
 
@@ -115,7 +124,14 @@ objective. **Skip-listed codes** — dropped unconditionally, along with any
 unrecognized code, so new/unmapped TP codes never crash the import: `0, 1,
 18, 19, 27` — these are structural markers or per-roll noise with no useful
 modeled payload (e.g. code `27`, "player assigned to line-up", is a
-structural row, not a modeled roll). A `None` `injuryType` is a real,
+structural row, not a modeled roll). Every event's `rosterId` and
+`turnRosterId` is a number in older files and 32 bare hex digits in newer
+ones, normalised to the roster's hyphenated UUID. A code-11 event's
+`extraData.starPlayers[].rosterId` stays the hiring team's old numeric id
+even in newer files and is not read: the hire belongs to the event's own
+`rosterId`, and is keyed by that team's `homeTeamLegacyTpId` /
+`awayTeamLegacyTpId` when it has one, so a hire keeps the external id it was
+first stored under. A `None` `injuryType` is a real,
 imported event (a genuine "Badly Hurt" result — see below).
 
 `packages/import-tp-live`'s match event builders turn each decoded event
@@ -348,9 +364,10 @@ different matches for different rosters.
 Notable remaining fields seen: `matchId`, `state`, `statePostMatch`,
 `createdInstant`, `ruleSet`, `weatherTable`, `round`, `order`,
 `turn { current, half, ... }`,
-`inscriptionLocal.roster { id, lineUps, ... }` /
-`inscriptionVisitor.roster { id, lineUps, ... }` (the home/away teams — each
-side's roster `id` is parsed into `homeTeamTpId`/`awayTeamTpId`, and its
+`inscriptionLocal.roster { id, imageFile, lineUps, ... }` /
+`inscriptionVisitor.roster { id, imageFile, lineUps, ... }` (the home/away
+teams — each side's roster `id` is parsed into `homeTeamTpId`/`awayTeamTpId`,
+its `imageFile` into the legacy id above, and its
 `lineUps[]` — a per-match snapshot of that side's roster, same shape as the
 standalone roster file's own `lineUps[]` — is parsed into
 `homeRosterPlayers`/`awayRosterPlayers`, see [`rosters_<id>.json`](./file-format-rosters.md);

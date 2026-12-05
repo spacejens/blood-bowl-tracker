@@ -23,11 +23,16 @@ first seen in the order the source reader walks the folders.
 
 ## What the parser extracts
 
-`packages/parse-tp`'s `RosterParserService.parse()` extracts `{ id, teamName,
-teamRaceCode, raceName, coachTpId, positions, starPositions, players,
-lastMatchFinishedAt }`:
+`packages/parse-tp`'s `RosterParserService.parse()` extracts `{ id, legacyId,
+teamName, teamRaceCode, raceName, coachTpId, positions, starPositions,
+players, lastMatchFinishedAt }`:
 
-- `id` — TP's roster id, used as a TP external id for teams.
+- `id` — TP's roster id, used as a TP external id for teams: a number in
+  older files, a UUID in newer ones, carried as a string either way (see
+  [entity identifiers](./file-format-general.md#entity-identifiers)).
+- `legacyId` — the team's old numeric roster id, read from the `imageFile`
+  prefix; present only when it differs from `id`, i.e. for a team TP has
+  given a UUID. Used as a second TP external id for the team.
 - `teamName` — the team's registered name, used as a Name external id for teams.
 - `teamRaceCode` — extracted from the `teamRace` field (which carries a
   rule-set-looking suffix like `"Dwarf"` or `"Snotling_BB2025"`). Team import
@@ -67,7 +72,9 @@ strength: st, agility: ag, passing: pa, armour: av } }`. Parsed here, but
   below), same shape as `positions`. Likewise parsed here but not consumed
   for star position/characteristics import, for the same reason.
 - `players` — extracted from `lineUps[]`, each entry becomes `{ id, name,
-number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`. `id` is
+number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`.
+  `rosterId` is the roster's own id, in the roster's format (a UUID in newer
+  files). `id`, numeric in both formats, is
   the per-instance line-up id that `matchEvents[].lineUpId` (see
   [`match_<id>.json`](./file-format-match.md))
   references; `lineUpMasterId` links to a position TP position id, resolved
@@ -130,7 +137,8 @@ the same run.
 ## Teams
 
 Teams are keyed by roster `id` and `teamName`
-(one TP and one Name external id). Their race resolves server-side, by
+(one TP and one Name external id), plus `legacyId` as a second TP external id
+when present. Their race resolves server-side, by
 `teamRaceCode`; a team whose race cannot be resolved is recorded as an error
 and skipped. Their coach is upserted server-side, from `coachTpId` and
 `coachName` (created if unknown; an existing coach keeps its stored name); only a
@@ -302,7 +310,7 @@ result is not chosen yet.
 ## Not yet handled
 
 Still not handled (future work): the other top-level fields on a roster
-(`imageFile`, `assistantCoaches`, `cheerLeaders`,
+(`imageFile` beyond its legacy-id prefix, `assistantCoaches`, `cheerLeaders`,
 `fanFactor`, `ruleSet`, `necromancer`, `reRolls`, `shortTeamName`, `sponsors`,
 `teamColor`, `treasury`, `extraGoldQuantity`, `teamSpecialRules`, `league`,
 `hasMatchesInProgress`, `hasMatchesPlayed`, and -- newly observed 2026-07 with

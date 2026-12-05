@@ -14,6 +14,17 @@ It also owns the TP keys and rules both import paths must agree on:
   server-side hire import that bulk and live both reach.
 - **`TpOfficialListingPrecedenceService`** — the official-over-legacy listing
   precedence.
+- **`TpIdShapeService`** — the one string spelling of a TP roster or match
+  id. TP gives these as positive integers in older data and as UUIDs in newer
+  data, mixed within one download, so every parser accepts either, per id,
+  and outputs a string: a number as its decimal string, a UUID lower-cased
+  and hyphenated (match events give it as 32 bare hex digits). It also reads
+  a team's old numeric id from its `imageFile` prefix. See
+  [import-tp's entity identifiers](../import-tp/file-format-general.md#entity-identifiers).
+- **`TpAwardTeamLinkService`** — names each award's team by its current
+  roster id, through the inscription the award carries, keeping the award's
+  own (old numeric) id as its fallback. See
+  [import-tp's awards file](../import-tp/file-format-awards.md).
 
 ## Typed with the contract's TP wire shapes
 
