@@ -52,7 +52,7 @@ export class LeaguesDownloaderService {
 
   async downloadAllLeagues(): Promise<void> {
     const visitedPages: VisitedPages = new Map();
-    for (const slug of this.downloadTpConfigService.getTournaments()) {
+    for (const slug of new Set(this.downloadTpConfigService.getTournaments())) {
       const dirName = slug;
       this.fileSystemService.mkdir(dirName);
       await this.downloadLeague({
@@ -68,7 +68,11 @@ export class LeaguesDownloaderService {
    * One tournament's whole crawl, through one session so pacing and cookies
    * carry across every page as one continuous visit. Pages are covered in
    * the order a browser-based crawl visited them, each with the API requests
-   * TP's frontend makes for that page (see packages/tp-paths).
+   * TP's frontend makes for that page (see packages/tp-paths). Within one
+   * run, no TP page is visited twice: a phase or category listed more than
+   * once is crawled once, and a match or roster seen again is only copied
+   * into this tournament's folder when needed (see
+   * `ApiResponseStoringService.storeOnce`).
    */
   private async downloadLeague(crawl: LeagueCrawl): Promise<void> {
     const paths = this.tpTournamentPathsService;
@@ -91,10 +95,9 @@ export class LeaguesDownloaderService {
     await this.fetch(crawl, paths.lineupStatsRequest(urls, slug));
     await this.fetch(crawl, paths.coachStatsRequest(urls, slug));
     await this.fetch(crawl, paths.statisticsRequest(urls, slug));
-    await this.downloadParticipants(
-      crawl,
-      (tournament.categories ?? []).map((category) => category.id),
-    );
+    await this.downloadParticipants(crawl, [
+      ...new Set((tournament.categories ?? []).map((category) => category.id)),
+    ]);
     await this.fetch(crawl, paths.awardsRequest(urls, slug));
   }
 
@@ -134,7 +137,7 @@ export class LeaguesDownloaderService {
     }
     for (const phase of phases) {
       for (const match of phase.matches ?? []) {
-        await this.fetch(
+        await this.storeOnce(
           crawl,
           this.tpMatchPathsService.request(urls, crawl.slug, match.matchId),
         );
@@ -168,7 +171,7 @@ export class LeaguesDownloaderService {
     for (const response of responses) {
       for (const inscriptions of Object.values(response)) {
         for (const inscription of inscriptions) {
-          await this.fetch(
+          await this.storeOnce(
             crawl,
             this.tpRosterPathsService.request(urls, inscription.roster.id),
           );
@@ -177,11 +180,18 @@ export class LeaguesDownloaderService {
     }
   }
 
-  /** Every phase id across the tournament's categories, in listed order. */
+  /**
+   * Every phase id across the tournament's categories, without repeats, in
+   * listed order.
+   */
   private phaseIds(tournament: TpTournament, slug: string): number[] {
-    const phaseIds = (tournament.categories ?? []).flatMap((category) =>
-      (category.phases ?? []).map((phase) => phase.id),
-    );
+    const phaseIds = [
+      ...new Set(
+        (tournament.categories ?? []).flatMap((category) =>
+          (category.phases ?? []).map((phase) => phase.id),
+        ),
+      ),
+    ];
     if (phaseIds.length === 0) {
       throw new Error(`Tournament ${slug} lists no phases in its categories`);
     }
@@ -190,5 +200,13 @@ export class LeaguesDownloaderService {
 
   private fetch(crawl: LeagueCrawl, request: TpRequest): Promise<unknown> {
     return this.apiResponseStoringService.fetchAndStore(crawl, request);
+  }
+
+  /**
+   * A page whose body the crawl does not traverse (a match, a roster): TP is
+   * visited for it at most once per run, across every tournament.
+   */
+  private storeOnce(crawl: LeagueCrawl, request: TpRequest): Promise<void> {
+    return this.apiResponseStoringService.storeOnce(crawl, request);
   }
 }
