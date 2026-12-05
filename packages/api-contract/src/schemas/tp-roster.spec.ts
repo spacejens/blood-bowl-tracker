@@ -11,7 +11,7 @@ const embedded = {
   name: 'Grim',
   number: 1,
   lineUpMasterId: 77,
-  rosterId: 163386,
+  rosterId: '163386',
   fallbackPositionName: 'Lineman',
   isBigGuy: false,
   totalStarPlayerPoints: 12,
@@ -39,12 +39,12 @@ describe('ImportTpRosterSchema', () => {
 
   it('accepts raw roster JSON and defaults matchEmbeddedPlayers to none', () => {
     const parsed = ImportTpRosterSchema.parse({
-      roster: { id: 163386, anything: ['raw'] },
+      roster: { id: '163386', anything: ['raw'] },
       era: 'Fourth era',
       externalSystemName: 'TP',
     });
     expect(parsed.matchEmbeddedPlayers).toEqual([]);
-    expect(parsed.roster).toEqual({ id: 163386, anything: ['raw'] });
+    expect(parsed.roster).toEqual({ id: '163386', anything: ['raw'] });
   });
 
   it("passes the roster's gained skill row ids through untouched", () => {

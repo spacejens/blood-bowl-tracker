@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ImportResultSchema } from './import-result';
 import { UnspentSppSnapshotSchema } from './player';
 import { TeamEraSchema } from './team';
+import { TpIdSchema } from './tp-id';
 
 /**
  * A player known only from a match's embedded roster snapshot: a player who
@@ -14,7 +15,7 @@ export const TpMatchEmbeddedPlayerSchema = z.object({
   name: z.string(),
   number: z.number().int(),
   lineUpMasterId: z.number().int(),
-  rosterId: z.number().int(),
+  rosterId: TpIdSchema,
   fallbackPositionName: z.string(),
   isBigGuy: z.boolean(),
   totalStarPlayerPoints: z.number(),
