@@ -306,6 +306,27 @@ teams and players by these. See
 bulk run uses it. In the same call it writes each roster player's own
 skills, named from the skill masters the roster file embeds.
 
+## Visiting each TP page once
+
+A live competition or match import visits each TP roster and match page at
+most once per run once it has been fetched and parsed successfully. The import needs a roster's contents again for every match
+its team played (the match's roster snapshot is merged in, the raw roster is
+scanned for skills, and the import steps run per match), and a match import's
+backfill reaches the triggering match and its rosters again. So each run
+keeps fetch notes: every roster page it fetched (the parsed roster and the
+raw response) and every match page, by TP id. A page already in the notes is
+not requested again; the import steps (era resolution, the roster import per
+match) still run each time. A page answered from the notes makes no request,
+so it takes no pacing slot.
+
+The notes are created fresh when `TpLiveCompetitionImportService.importCompetition`
+or `TpLiveMatchImportService.importMatch` is called, passed down next to the
+session, and dropped when that call ends, so a later import always fetches
+fresh data, even when the caller shares one TP session across imports. Only a
+page that was fetched and parsed successfully is kept; a failed fetch, a page
+that does not parse, and a TP block are not. A plain live team import and the
+match-teams import keep no notes: they fetch each page once per call anyway.
+
 ## Failures
 
 Every import problem is one `ImportError` in the result — with one exception for the live imports: when TP blocks

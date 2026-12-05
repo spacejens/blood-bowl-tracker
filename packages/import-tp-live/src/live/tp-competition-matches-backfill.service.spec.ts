@@ -10,6 +10,7 @@ import { mock } from 'vitest-mock-extended';
 import { bracketMatch } from '../match/tp-match.test-helpers';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-backfill.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
@@ -101,6 +102,24 @@ describe('TpCompetitionMatchesBackfillService', () => {
       2,
       expect.objectContaining({ matchId: '3' }),
     );
+  });
+
+  it("passes the run's notes to every match import", async () => {
+    const notes = new TpFetchNotes();
+
+    await service.backfill({
+      tournamentSlug: 's30',
+      era: 'Fourth era',
+      externalSystemName: EXTERNAL_SYSTEM_NAME,
+      session,
+      bracket: BRACKET,
+      notes,
+    });
+
+    expect(matchData.importMatchData).toHaveBeenCalledTimes(2);
+    for (const [options] of matchData.importMatchData.mock.calls) {
+      expect(options.notes).toBe(notes);
+    }
   });
 
   it('returns the SPP facts of both teams of every backfilled match, also when another match fails', async () => {

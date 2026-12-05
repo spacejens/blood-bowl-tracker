@@ -17,6 +17,7 @@ import { TpCompetitionParticipantsService } from '../competition/tp-competition-
 import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-trophy-awards.service';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import { TpInscriptionsFetchService } from './tp-inscriptions-fetch.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
@@ -136,6 +137,23 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       });
     });
 
+    it("passes the run's notes to every team import", async () => {
+      const notes = new TpFetchNotes();
+
+      await service.importRegisteredTeams({
+        tournamentSlug: 's30',
+        categoryIds: [22308],
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+        session,
+        notes,
+      });
+
+      expect(teamImport.importTeam).toHaveBeenCalledTimes(2);
+      for (const [options] of teamImport.importTeam.mock.calls) {
+        expect(options.notes).toBe(notes);
+      }
+    });
+
     it('leaves each team to resolve its own era when none is given', async () => {
       await importRegisteredTeams();
 
@@ -223,6 +241,25 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         teamEraIdsByRosterId: LINKED,
         errors: [],
       });
+    });
+
+    it("passes the run's notes to every team import", async () => {
+      const notes = new TpFetchNotes();
+
+      await service.backfill({
+        tournamentSlug: 's30',
+        categoryIds: [22308],
+        era: 'Fourth era',
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+        session,
+        competition: upsertedCompetition({ created: true }),
+        notes,
+      });
+
+      expect(teamImport.importTeam).toHaveBeenCalledTimes(2);
+      for (const [options] of teamImport.importTeam.mock.calls) {
+        expect(options.notes).toBe(notes);
+      }
     });
 
     it('links no team and records no award when the inscriptions fetch fails', async () => {

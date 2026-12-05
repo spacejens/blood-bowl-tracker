@@ -10,6 +10,7 @@ import { Injectable } from '@nestjs/common';
 
 import { TpMatchImportService } from '../match/tp-match-import.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
 import { TpMatchFetchService } from './tp-match-fetch.service';
@@ -30,6 +31,11 @@ export interface ImportMatchTeamsOptions {
   externalSystemName: string;
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
+  /**
+   * The import run's notes, so a roster or match page already fetched in
+   * this run is not fetched again. Every page is fetched when omitted.
+   */
+  notes?: TpFetchNotes;
 }
 
 /** A fetched, completed match whose two teams are both imported. */
@@ -107,6 +113,7 @@ export class TpMatchDataImportService {
     era,
     externalSystemName,
     session,
+    notes,
   }: ImportMatchTeamsOptions): Promise<TpMatchTeamsImport> {
     const matchErrors: ImportError[] = [];
     const match = await this.matchFetch.fetchMatch({
@@ -114,6 +121,7 @@ export class TpMatchDataImportService {
       tournamentSlug,
       errors: matchErrors,
       session,
+      notes,
     });
     if (match !== undefined && match.winner === undefined) {
       matchErrors.push(
@@ -141,6 +149,7 @@ export class TpMatchDataImportService {
       era,
       externalSystemName,
       session,
+      notes,
       matchEmbeddedPlayers: match.homeRosterPlayers,
     });
     if (homeTeam.era === undefined) {
@@ -156,6 +165,7 @@ export class TpMatchDataImportService {
       era: homeTeam.era,
       externalSystemName,
       session,
+      notes,
       matchEmbeddedPlayers: match.awayRosterPlayers,
     });
     if (awayTeam.era === undefined) {

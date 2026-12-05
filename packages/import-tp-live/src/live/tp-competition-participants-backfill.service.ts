@@ -12,6 +12,7 @@ import { TpCompetitionParticipantsService } from '../competition/tp-competition-
 import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-trophy-awards.service';
 import type { UpsertedTpCompetition } from '../competition/tp-competition-upsert.service';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import { TpInscriptionsFetchService } from './tp-inscriptions-fetch.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
@@ -36,6 +37,11 @@ export interface ImportRegisteredTeamsOptions {
   externalSystemName: string;
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
+  /**
+   * The import run's notes, so a roster or match page already fetched in
+   * this run is not fetched again. Every page is fetched when omitted.
+   */
+  notes?: TpFetchNotes;
 }
 
 /** What {@link TpCompetitionParticipantsBackfillService.importRegisteredTeams} did. */
@@ -106,6 +112,7 @@ export class TpCompetitionParticipantsBackfillService {
     era,
     externalSystemName,
     session,
+    notes,
   }: ImportRegisteredTeamsOptions): Promise<TpRegisteredTeamsImport> {
     const errors: ImportError[] = [];
     const inscriptionTeams = await this.inscriptionsFetch.fetchParticipants({
@@ -122,6 +129,7 @@ export class TpCompetitionParticipantsBackfillService {
         era,
         externalSystemName,
         session,
+        notes,
       });
       teams.push({ rosterId, ...team });
     }

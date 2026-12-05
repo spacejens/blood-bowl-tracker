@@ -7,6 +7,7 @@ import { FileSystemService } from './file-system.service';
 type Fs = typeof import('node:fs');
 
 interface FsMocks {
+  copyFileSync: Mock<Fs['copyFileSync']>;
   existsSync: Mock<Fs['existsSync']>;
   mkdirSync: Mock<Fs['mkdirSync']>;
   writeFileSync: Mock<Fs['writeFileSync']>;
@@ -29,6 +30,8 @@ const fs = vi.hoisted(() => {
 });
 
 vi.mock('node:fs', () => ({
+  copyFileSync: (...args: Parameters<Fs['copyFileSync']>) =>
+    fs.get().copyFileSync(...args),
   existsSync: (...args: Parameters<Fs['existsSync']>) =>
     fs.get().existsSync(...args),
   mkdirSync: (...args: Parameters<Fs['mkdirSync']>) =>
@@ -43,6 +46,7 @@ describe('FileSystemService', () => {
 
   beforeEach(async () => {
     fsMocks = {
+      copyFileSync: vi.fn(),
       existsSync: vi.fn(),
       mkdirSync: vi.fn(),
       writeFileSync: vi.fn(),
@@ -87,6 +91,19 @@ describe('FileSystemService', () => {
     expect(fsMocks.writeFileSync).toHaveBeenCalledWith(
       'data/season-30/phases?type=COACH_x.json',
       JSON.stringify({ a: 1 }, null, 2),
+    );
+  });
+
+  it('copies a written file into another dir under the same flattened name', () => {
+    service.copyJsonFile({
+      fromDir: 'season-29',
+      toDir: 'season-30',
+      fileName: 'rosters/21',
+    });
+
+    expect(fsMocks.copyFileSync).toHaveBeenCalledWith(
+      'data/season-29/rosters_21.json',
+      'data/season-30/rosters_21.json',
     );
   });
 });

@@ -63,6 +63,9 @@ when an earlier one fails:
    match import imports its own match (fetch it, import both teams, write
    it), reusing the bracket already fetched in step 1. Matches not played
    yet are skipped. Re-importing an already-imported match is harmless.
+   Rosters already fetched in step 3 are not fetched from TP again: the
+   import keeps its fetched pages for the whole run (see
+   [index.md](index.md#visiting-each-tp-page-once)).
 8. **Award the extra trophies**: only once the competition is imported and
    finished, meaning step 5 returned at least one award.
    - The trophies TP does not record itself (`max_count`, `max_spp_sum` and `career_threshold` rules) are computed by game-data's `MissingTrophyAwardsService`, the same service `tools/import-tp`'s bulk run calls at its end.

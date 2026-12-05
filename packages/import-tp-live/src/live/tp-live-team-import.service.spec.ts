@@ -13,6 +13,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { TpRosterImportService } from '../roster/tp-roster-import.service';
 import { TpEraResolutionService } from './tp-era-resolution.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
 import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
 import { TpPlayerSppFactsService } from './tp-player-spp-facts.service';
@@ -80,6 +81,29 @@ describe('TpLiveTeamImportService', () => {
       importedPlayers: [],
     });
   }
+
+  it("passes the run's notes to the roster fetch, and still imports the roster on every call", async () => {
+    stubHappyPath();
+    const notes = new TpFetchNotes();
+
+    await service.importTeam({
+      rosterId: 163386,
+      externalSystemName: EXTERNAL_SYSTEM_NAME,
+      notes,
+    });
+    await service.importTeam({
+      rosterId: 163386,
+      externalSystemName: EXTERNAL_SYSTEM_NAME,
+      notes,
+    });
+
+    expect(rosterFetch.fetchRoster).toHaveBeenCalledTimes(2);
+    for (const [options] of rosterFetch.fetchRoster.mock.calls) {
+      expect(options.notes).toBe(notes);
+    }
+    expect(eraResolution.resolveEra).toHaveBeenCalledTimes(2);
+    expect(rosterImport.importRoster).toHaveBeenCalledTimes(2);
+  });
 
   it('fetches the roster, resolves its era, then imports the team and its players', async () => {
     stubHappyPath();

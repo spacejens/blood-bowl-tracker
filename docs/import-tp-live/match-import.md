@@ -101,6 +101,9 @@ up to four more steps after the shared core:
 2. **Backfill its completed matches**: every bracket match with a recorded
    result, one at a time through the same session, the requested match
    included again (harmless: every write is an upsert).
+   The requested match and every roster already fetched in this run are
+   not fetched from TP again (see
+   [index.md](index.md#visiting-each-tp-page-once)).
 3. **Finish it**: only when step 1's awards fetch returned at least one TP
    award, which means the competition is finished (a failed awards fetch
    leaves that unknown, so nothing here runs). Re-upsert the competition as

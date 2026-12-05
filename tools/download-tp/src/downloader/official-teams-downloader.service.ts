@@ -4,6 +4,7 @@ import { TpOfficialTeamsPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
 
 import { DownloadTpConfigService } from '../config/download-tp-config.service';
+import type { VisitedPages } from './api-response-storing.service';
 import { ApiResponseStoringService } from './api-response-storing.service';
 import { FileSystemService } from './file-system.service';
 
@@ -26,14 +27,17 @@ export class OfficialTeamsDownloaderService {
    * The whole run is one visit to the teams page — switching between rules
    * sets the way a user would switch tabs — so every rules set's request goes
    * through the same shared session, not a fresh one each time. No session is
-   * created at all when there is nothing to download.
+   * created at all when there is nothing to download. A rules set configured
+   * twice is downloaded once; two names differing only by case share one TP
+   * request, and the second folder gets a copy of the file.
    */
   async downloadOfficialTeams(): Promise<void> {
-    const rulesSets = this.downloadTpConfigService.getRulesSets();
+    const rulesSets = [...new Set(this.downloadTpConfigService.getRulesSets())];
     if (rulesSets.length === 0) {
       return;
     }
     const session = this.tpFetcherService.createSession();
+    const visitedPages: VisitedPages = new Map();
     for (const rulesSet of rulesSets) {
       const request = this.officialTeamsPaths.request(
         this.downloadTpConfigService,
@@ -41,10 +45,9 @@ export class OfficialTeamsDownloaderService {
       );
       const dirName = `${TP_TEAMS_DIR}/${rulesSet}`;
       this.fileSystemService.mkdir(dirName);
-      await this.apiResponseStoringService.fetchAndStore(
-        session,
+      await this.apiResponseStoringService.storeOnce(
+        { session, dirName, visitedPages },
         request,
-        dirName,
       );
     }
   }
