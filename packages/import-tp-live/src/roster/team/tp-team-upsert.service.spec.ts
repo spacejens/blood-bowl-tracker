@@ -93,6 +93,26 @@ describe('TpTeamUpsertService', () => {
     });
   });
 
+  it("adds the team's old numeric id as a second TP external id", async () => {
+    await upsert({
+      id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      legacyId: '220540',
+    });
+
+    expect(teams.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+          },
+          { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+        ],
+      }),
+    );
+  });
+
   it('resolves the race by team race code', async () => {
     await upsert();
 

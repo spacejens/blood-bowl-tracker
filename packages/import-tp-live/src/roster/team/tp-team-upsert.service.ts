@@ -59,6 +59,9 @@ export class TpTeamUpsertService {
    * the team is skipped — intentional: the coach is a valid entity in its
    * own right, and a later import of the same roster converges once the
    * race is resolvable.
+   * A team TP has since given a UUID is also keyed by its old numeric id
+   * (from its image file), so an already-imported team is found and gains
+   * the UUID rather than being duplicated.
    * Returns every team era the team now has — the era sync only ever adds,
    * so an era an earlier import linked stays linked — or undefined when
    * nothing was upserted.
@@ -128,6 +131,14 @@ export class TpTeamUpsertService {
           externalSystemId: context.tpSystemId,
           externalId: roster.id,
         },
+        ...(roster.legacyId === undefined
+          ? []
+          : [
+              {
+                externalSystemId: context.tpSystemId,
+                externalId: roster.legacyId,
+              },
+            ]),
         {
           externalSystemId: context.nameSystemId,
           externalId: this.nameExternalId.forTeam(roster.teamName),
