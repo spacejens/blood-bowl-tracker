@@ -19,6 +19,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 import type { TpRosterContext } from '../tp-roster-context.service';
@@ -39,6 +40,7 @@ export class TpTeamUpsertService {
     private readonly nameExternalId: NameExternalIdService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
@@ -61,7 +63,8 @@ export class TpTeamUpsertService {
    * race is resolvable.
    * A team TP has since given a UUID is also keyed by its old numeric id
    * (from its image file), so an already-imported team is found and gains
-   * the UUID rather than being duplicated.
+   * the UUID rather than being duplicated. A team whose own id is numeric is
+   * keyed by that id alone, even when its image file names another number.
    * Returns every team era the team now has — the era sync only ever adds,
    * so an era an earlier import linked stays linked — or undefined when
    * nothing was upserted.
@@ -131,7 +134,7 @@ export class TpTeamUpsertService {
           externalSystemId: context.tpSystemId,
           externalId: roster.id,
         },
-        ...(roster.legacyId === undefined
+        ...(roster.legacyId === undefined || this.ids.isLegacyNumeric(roster.id)
           ? []
           : [
               {

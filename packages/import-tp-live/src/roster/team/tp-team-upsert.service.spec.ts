@@ -10,6 +10,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -63,6 +64,8 @@ describe('TpTeamUpsertService', () => {
         ImportResultService,
         UpsertRecorderService,
         NameExternalIdService,
+        // Pure and dependency-free (CLAUDE.md carve-out).
+        TpIdShapeService,
         { provide: RacesService, useValue: races },
         { provide: CoachesService, useValue: coaches },
         { provide: TeamsService, useValue: teams },
@@ -107,6 +110,19 @@ describe('TpTeamUpsertService', () => {
             externalId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
           },
           { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+        ],
+      }),
+    );
+  });
+
+  it('keys a numeric-id team by its own id alone when its image file names another number', async () => {
+    await upsert({ id: '163386', legacyId: '163999' });
+
+    expect(teams.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          { externalSystemId: TP_SYSTEM_ID, externalId: '163386' },
           { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
         ],
       }),
