@@ -58,7 +58,7 @@ describe('LeaguesDownloaderService', () => {
 
   /** Cans each API path's response; a path not listed answers `{}`. */
   function stubResponses(responses: Record<string, unknown>): void {
-    storingService.fetchAndStore.mockImplementation((_session, request) =>
+    storingService.fetchAndStore.mockImplementation((_target, request) =>
       Promise.resolve(responses[request.path] ?? {}),
     );
   }
@@ -68,7 +68,9 @@ describe('LeaguesDownloaderService', () => {
   }
 
   function dirNames(): string[] {
-    return storingService.fetchAndStore.mock.calls.map((call) => call[2]);
+    return storingService.fetchAndStore.mock.calls.map(
+      (call) => call[0].dirName,
+    );
   }
 
   function requestedPaths(): string[] {
@@ -136,10 +138,9 @@ describe('LeaguesDownloaderService', () => {
     await service.downloadAllLeagues();
 
     expect(tpFetcherService.createSession).toHaveBeenCalledTimes(1);
-    for (const [session, , dirName] of storingService.fetchAndStore.mock
-      .calls) {
-      expect(session).toBe(sessions[0]);
-      expect(dirName).toBe('season-30');
+    for (const [target] of storingService.fetchAndStore.mock.calls) {
+      expect(target.session).toBe(sessions[0]);
+      expect(target.dirName).toBe('season-30');
     }
   });
 
@@ -157,9 +158,10 @@ describe('LeaguesDownloaderService', () => {
       ['season-30'],
     ]);
     expect(sessions).toHaveLength(2);
-    for (const [session, , dirName] of storingService.fetchAndStore.mock
-      .calls) {
-      expect(session).toBe(dirName === 'season-29' ? sessions[0] : sessions[1]);
+    for (const [target] of storingService.fetchAndStore.mock.calls) {
+      expect(target.session).toBe(
+        target.dirName === 'season-29' ? sessions[0] : sessions[1],
+      );
     }
     expect(new Set(dirNames())).toEqual(new Set(['season-29', 'season-30']));
   });

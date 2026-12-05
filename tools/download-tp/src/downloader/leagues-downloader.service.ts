@@ -1,4 +1,3 @@
-import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpFetcherService } from '@blood-bowl-tracker/scrape-tp';
 import type { TpRequest } from '@blood-bowl-tracker/tp-paths';
 import {
@@ -9,6 +8,7 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { DownloadTpConfigService } from '../config/download-tp-config.service';
+import type { StoreTarget, VisitedPages } from './api-response-storing.service';
 import { ApiResponseStoringService } from './api-response-storing.service';
 import { FileSystemService } from './file-system.service';
 
@@ -32,12 +32,11 @@ type TpPhase = {
 /** Shape of the parts of a TP inscriptions response this service traverses. */
 type TpInscription = { roster: { id: number | string } };
 
-/** What every request of one tournament's crawl shares. */
-type LeagueCrawl = {
-  session: TpFetchSession;
-  slug: string;
-  dirName: string;
-};
+/**
+ * What every request of one tournament's crawl shares: its session, its
+ * folder, and the run's visited pages (shared by every tournament's crawl).
+ */
+type LeagueCrawl = StoreTarget & { slug: string };
 
 @Injectable()
 export class LeaguesDownloaderService {
@@ -52,6 +51,7 @@ export class LeaguesDownloaderService {
   ) {}
 
   async downloadAllLeagues(): Promise<void> {
+    const visitedPages: VisitedPages = new Map();
     for (const slug of this.downloadTpConfigService.getTournaments()) {
       const dirName = slug;
       this.fileSystemService.mkdir(dirName);
@@ -59,6 +59,7 @@ export class LeaguesDownloaderService {
         session: this.tpFetcherService.createSession(),
         slug,
         dirName,
+        visitedPages,
       });
     }
   }
@@ -188,10 +189,6 @@ export class LeaguesDownloaderService {
   }
 
   private fetch(crawl: LeagueCrawl, request: TpRequest): Promise<unknown> {
-    return this.apiResponseStoringService.fetchAndStore(
-      crawl.session,
-      request,
-      crawl.dirName,
-    );
+    return this.apiResponseStoringService.fetchAndStore(crawl, request);
   }
 }

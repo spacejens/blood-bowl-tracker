@@ -65,7 +65,10 @@ describe('OfficialTeamsDownloaderService', () => {
     await service.downloadOfficialTeams();
 
     expect(
-      storingService.fetchAndStore.mock.calls.map((call) => [call[1], call[2]]),
+      storingService.fetchAndStore.mock.calls.map((call) => [
+        call[1],
+        call[0].dirName,
+      ]),
     ).toEqual([
       [
         {
@@ -91,8 +94,8 @@ describe('OfficialTeamsDownloaderService', () => {
 
     const calls = storingService.fetchAndStore.mock.calls;
     expect(sessions).toHaveLength(1);
-    expect(calls[0][0]).toBe(sessions[0]);
-    expect(calls[1][0]).toBe(sessions[0]);
+    expect(calls[0][0].session).toBe(sessions[0]);
+    expect(calls[1][0].session).toBe(sessions[0]);
   });
 
   it('matches rules set names case-insensitively', async () => {
@@ -100,9 +103,9 @@ describe('OfficialTeamsDownloaderService', () => {
 
     await service.downloadOfficialTeams();
 
-    const [, request, dirName] = storingService.fetchAndStore.mock.calls[0];
+    const [target, request] = storingService.fetchAndStore.mock.calls[0];
     expect(request.path).toBe('rosters/masters?ruleSet=21');
-    expect(dirName).toBe('teams/db2021');
+    expect(target.dirName).toBe('teams/db2021');
   });
 
   it('fails with a helpful message for a rules set TP has no id for', async () => {
