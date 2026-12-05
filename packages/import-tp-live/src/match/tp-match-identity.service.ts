@@ -14,14 +14,25 @@ export interface TpMatchIdentityOptions {
 }
 
 /**
+ * How far apart a stored match's played time and a new match's may be and
+ * still count as the same fixture. TP's dates can change precision between
+ * formats (a date alone against a full timestamp, or a different time zone),
+ * so a day of slack absorbs that, while a replayed pairing in a later phase,
+ * weeks later, stays a separate match.
+ */
+export const PLAYED_AT_TOLERANCE_MS = 24 * 60 * 60 * 1000;
+
+/**
  * The TP external ids a match is upserted under. An old-format match is
  * keyed by its numeric id alone. A UUID match may have been stored before
  * TP switched formats, under its old numeric id, which its file no longer
  * names; so the one stored match of the same fixture (competition, name —
- * which embeds the round — and exactly these two team eras, in either
- * order) whose TP ids are all numeric, or this UUID, is reused: its ids are
- * sent alongside the UUID, so the upsert finds it and adds the UUID. No
- * such match, or more than one, and the match is keyed by its UUID alone.
+ * which embeds the round — exactly these two team eras, in either order,
+ * and played within {@link PLAYED_AT_TOLERANCE_MS} of this match) whose TP
+ * ids are all numeric, or this UUID, is reused: its ids are sent alongside
+ * the UUID, so the upsert finds it and adds the UUID. A stored match with no
+ * TP id at all is never reused, since every match TP imports carries one.
+ * No such match, or more than one, and the match is keyed by its UUID alone.
  */
 @Injectable()
 export class TpMatchIdentityService {
@@ -49,6 +60,8 @@ export class TpMatchIdentityService {
     ).filter(
       (candidate) =>
         this.hasOnlyTeams(candidate, teamEraIds) &&
+        this.playedClose(candidate.playedAt, match.playedDate) &&
+        candidate.externalIds.length > 0 &&
         candidate.externalIds.every(
           (id) => id === match.id || this.ids.isLegacyNumeric(id),
         ),
@@ -71,5 +84,19 @@ export class TpMatchIdentityService {
     teamEraIds: number[],
   ): boolean {
     return candidate.teamEraIds.every((id) => teamEraIds.includes(id));
+  }
+
+  /**
+   * Whether two played times are within {@link PLAYED_AT_TOLERANCE_MS}. A
+   * side without a usable date (an invalid `Date`) never rules a match out
+   * on its own: the other fixture checks still decide.
+   */
+  private playedClose(stored: Date, incoming: Date): boolean {
+    const storedMs = stored.getTime();
+    const incomingMs = incoming.getTime();
+    if (Number.isNaN(storedMs) || Number.isNaN(incomingMs)) {
+      return true;
+    }
+    return Math.abs(storedMs - incomingMs) <= PLAYED_AT_TOLERANCE_MS;
   }
 }

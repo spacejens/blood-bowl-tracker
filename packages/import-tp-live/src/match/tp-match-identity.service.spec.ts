@@ -14,10 +14,16 @@ import {
   TP_SYSTEM_ID,
   tpMatch,
 } from './tp-match.test-helpers';
-import { TpMatchIdentityService } from './tp-match-identity.service';
+import {
+  PLAYED_AT_TOLERANCE_MS,
+  TpMatchIdentityService,
+} from './tp-match-identity.service';
 
 const UUID = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
 const TEAM_ERA_IDS = [HOME_TEAM_ERA_ID, AWAY_TEAM_ERA_ID];
+/** The played time of `tpMatch()`, shared by the stored candidates. */
+const PLAYED = new Date('2026-06-13T14:23:37Z');
+const HOUR_MS = 60 * 60 * 1000;
 
 describe('TpMatchIdentityService', () => {
   let service: TpMatchIdentityService;
@@ -50,7 +56,12 @@ describe('TpMatchIdentityService', () => {
 
   it('adds the UUID to the one stored numeric match of the same fixture', async () => {
     matches.findByFixture.mockResolvedValue([
-      { matchId: 7, externalIds: ['566088'], teamEraIds: TEAM_ERA_IDS },
+      {
+        matchId: 7,
+        playedAt: PLAYED,
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
     ]);
 
     await expect(
@@ -69,7 +80,12 @@ describe('TpMatchIdentityService', () => {
 
   it('finds the stored match whichever team is home', async () => {
     matches.findByFixture.mockResolvedValue([
-      { matchId: 7, externalIds: ['566088'], teamEraIds: TEAM_ERA_IDS },
+      {
+        matchId: 7,
+        playedAt: PLAYED,
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
     ]);
 
     await expect(
@@ -85,7 +101,12 @@ describe('TpMatchIdentityService', () => {
 
   it('reuses a match already stored under this UUID', async () => {
     matches.findByFixture.mockResolvedValue([
-      { matchId: 7, externalIds: ['566088', UUID], teamEraIds: TEAM_ERA_IDS },
+      {
+        matchId: 7,
+        playedAt: PLAYED,
+        externalIds: ['566088', UUID],
+        teamEraIds: TEAM_ERA_IDS,
+      },
     ]);
 
     await expect(
@@ -111,6 +132,7 @@ describe('TpMatchIdentityService', () => {
     matches.findByFixture.mockResolvedValue([
       {
         matchId: 7,
+        playedAt: PLAYED,
         externalIds: ['11106fa7-2679-4ed5-9846-8f8c0902c86e'],
         teamEraIds: TEAM_ERA_IDS,
       },
@@ -128,6 +150,7 @@ describe('TpMatchIdentityService', () => {
     matches.findByFixture.mockResolvedValue([
       {
         matchId: 7,
+        playedAt: PLAYED,
         externalIds: ['566088'],
         teamEraIds: [...TEAM_ERA_IDS, 33],
       },
@@ -143,8 +166,173 @@ describe('TpMatchIdentityService', () => {
 
   it('does not guess between several stored matches of the fixture', async () => {
     matches.findByFixture.mockResolvedValue([
-      { matchId: 7, externalIds: ['566088'], teamEraIds: TEAM_ERA_IDS },
-      { matchId: 8, externalIds: ['566089'], teamEraIds: TEAM_ERA_IDS },
+      {
+        matchId: 7,
+        playedAt: PLAYED,
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+      {
+        matchId: 8,
+        playedAt: PLAYED,
+        externalIds: ['566089'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([own]);
+  });
+  it('merges a stored match played within the tolerance, such as a date alone', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: new Date('2026-06-13T00:00:00Z'),
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([predecessor, own]);
+  });
+
+  it('merges a stored match played exactly the tolerance apart', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: new Date(PLAYED.getTime() + PLAYED_AT_TOLERANCE_MS),
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([predecessor, own]);
+  });
+
+  it('never merges into a stored match played more than the tolerance apart', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: new Date(PLAYED.getTime() - PLAYED_AT_TOLERANCE_MS - HOUR_MS),
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([own]);
+  });
+
+  it('keeps the same pairing in another phase, weeks earlier under the same round name, separate', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: new Date('2026-05-16T14:00:00Z'),
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID, name: 'Round 3' }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([own]);
+  });
+
+  it('picks the stored match of this phase when another phase repeats the fixture', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: new Date('2026-05-16T14:00:00Z'),
+        externalIds: ['566001'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+      {
+        matchId: 8,
+        playedAt: PLAYED,
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID, name: 'Round 3' }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([predecessor, own]);
+  });
+
+  it('does not rule out a stored match on the date when a date is unusable', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: new Date(Number.NaN),
+        externalIds: ['566088'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([predecessor, own]);
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID, playedDate: new Date(Number.NaN) }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([predecessor, own]);
+  });
+
+  it('never merges into a stored match with no TP id', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: PLAYED,
+        externalIds: [],
+        teamEraIds: TEAM_ERA_IDS,
+      },
+    ]);
+
+    await expect(
+      service.externalIds({
+        match: tpMatch({ id: UUID }),
+        context: matchContext(),
+      }),
+    ).resolves.toEqual([own]);
+  });
+
+  it('never merges into a stored match holding a TP id that is neither numeric nor a UUID', async () => {
+    matches.findByFixture.mockResolvedValue([
+      {
+        matchId: 7,
+        playedAt: PLAYED,
+        externalIds: ['566088', 'not-an-id'],
+        teamEraIds: TEAM_ERA_IDS,
+      },
     ]);
 
     await expect(

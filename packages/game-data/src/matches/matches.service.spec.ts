@@ -354,10 +354,15 @@ describe('MatchesService', () => {
       teamEraIds: [31, 32],
       externalSystemId: 1,
     };
+    const playedAt7 = new Date('2026-01-10T18:00:00.000Z');
+    const playedAt8 = new Date('2026-02-07T18:00:00.000Z');
 
-    it('returns each match linked to every team era, with its external ids and all its team eras', async () => {
+    it('returns each match linked to every team era, with its played date, external ids and all its team eras', async () => {
       const { chains } = await build(
-        [{ id: 7 }, { id: 8 }],
+        [
+          { id: 7, playedAt: playedAt7 },
+          { id: 8, playedAt: playedAt8 },
+        ],
         [
           { matchId: 7, teamEraId: 31 },
           { matchId: 7, teamEraId: 32 },
@@ -373,8 +378,18 @@ describe('MatchesService', () => {
       );
 
       await expect(service.findByFixture(options)).resolves.toEqual([
-        { matchId: 7, externalIds: ['566088', 'other'], teamEraIds: [31, 32] },
-        { matchId: 8, externalIds: ['566089'], teamEraIds: [31, 32, 33] },
+        {
+          matchId: 7,
+          playedAt: playedAt7,
+          externalIds: ['566088', 'other'],
+          teamEraIds: [31, 32],
+        },
+        {
+          matchId: 8,
+          playedAt: playedAt8,
+          externalIds: ['566089'],
+          teamEraIds: [31, 32, 33],
+        },
       ]);
       expect(chains[0].from).toHaveBeenCalledWith(matches);
       expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchTeams);
@@ -386,7 +401,7 @@ describe('MatchesService', () => {
 
     it('returns a match with no external ids under the system as an empty list', async () => {
       await build(
-        [{ id: 7 }],
+        [{ id: 7, playedAt: playedAt7 }],
         [
           { matchId: 7, teamEraId: 31 },
           { matchId: 7, teamEraId: 32 },
@@ -395,7 +410,12 @@ describe('MatchesService', () => {
       );
 
       await expect(service.findByFixture(options)).resolves.toEqual([
-        { matchId: 7, externalIds: [], teamEraIds: [31, 32] },
+        {
+          matchId: 7,
+          playedAt: playedAt7,
+          externalIds: [],
+          teamEraIds: [31, 32],
+        },
       ]);
     });
 

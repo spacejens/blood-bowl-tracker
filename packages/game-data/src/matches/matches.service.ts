@@ -61,6 +61,8 @@ export interface FindMatchesByFixtureOptions {
 
 export interface MatchFixtureCandidate {
   matchId: number;
+  /** When the stored match was played. */
+  playedAt: Date;
   /** The match's external ids under `externalSystemId`. */
   externalIds: string[];
   /**
@@ -107,8 +109,8 @@ export class MatchesService {
 
   /**
    * The matches of a competition with this name that are linked to every
-   * given team era, each with its external ids under one system and all the
-   * team eras it is linked to. Lets an
+   * given team era, each with when it was played, its external ids under one
+   * system and all the team eras it is linked to. Lets an
    * importer find a match it stored under another of the source's ids
    * (TP's old numeric match id) before storing it again under a new one.
    */
@@ -123,7 +125,7 @@ export class MatchesService {
       return [];
     }
     const rows = await this.db
-      .select({ id: matches.id })
+      .select({ id: matches.id, playedAt: matches.playedAt })
       .from(matches)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .where(
@@ -160,8 +162,9 @@ export class MatchesService {
           eq(matchExternalIds.externalSystemId, externalSystemId),
         ),
       );
-    return matchIds.map((matchId) => ({
+    return rows.map(({ id: matchId, playedAt }) => ({
       matchId,
+      playedAt,
       externalIds: externalRows
         .filter((row) => row.matchId === matchId)
         .map((row) => row.externalId),
