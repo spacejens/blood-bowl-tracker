@@ -15,11 +15,17 @@ match/competition directory structure) the teams registered to a competition
 A roster file appears under every competition its team played in, and each
 copy was downloaded at its own time, so copies of one roster differ in how
 current they are (players hired later, a changed status). The importer sends
-one copy per (era, roster): the one whose newest finished match is latest,
+one copy per (era, team): the one whose newest finished match is latest,
 from the largest `lastMatches[].scores[].finishInstant`, which the parser
 exposes as `lastMatchFinishedAt` (epoch milliseconds). A copy with no finish
 instant counts as older than any copy with one, and a tie keeps the copy
-first seen in the order the source reader walks the folders.
+first seen in the order the source reader walks the folders. A team is told
+by its team key (`TpIdShapeService.teamKey`): its id when numeric, else its
+old numeric `legacyId`, else its UUID. So a team downloaded under its
+numeric id in an older directory and under its UUID in a newer one is one
+team, and only its freshest copy is sent. The players seen only in match
+snapshots are filed under the same key, so the copy sent gets those of
+matches naming the team in either format.
 
 ## What the parser extracts
 

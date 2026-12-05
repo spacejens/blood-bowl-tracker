@@ -33,6 +33,15 @@ export class TpIdShapeService {
   }
 
   /**
+   * The one id a team is known by across both formats, so copies of it read
+   * under its numeric id and under its UUID group together: a numeric id
+   * itself, else the team's old numeric id, else its UUID.
+   */
+  teamKey({ id, legacyId }: { id: string; legacyId?: string }): string {
+    return this.isLegacyNumeric(id) ? id : (legacyId ?? id);
+  }
+
+  /**
    * The team's old numeric roster id, read from its image's file name
    * (`220540_x3_....avif`, `167599-....png`); undefined when the name does
    * not start with one.

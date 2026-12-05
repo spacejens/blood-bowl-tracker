@@ -13,6 +13,7 @@ import {
   RosterCopyPrecedenceService,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { RosterEntry } from '../source/roster-collection.service';
@@ -20,7 +21,11 @@ import type { RosterEntry } from '../source/roster-collection.service';
 /** Options for {@link TpRosterFilesImportService.importRosterFiles}. */
 export interface ImportRosterFilesOptions {
   rosters: RosterEntry[];
-  /** Players seen only in match snapshots, by roster id (from main.ts). */
+  /**
+   * Players seen only in match snapshots, by team key (TpIdShapeService's
+   * `teamKey`, from main.ts): a team's numeric id, else its old numeric id,
+   * else its UUID, so a team's snapshots from either format are found.
+   */
   matchEmbeddedPlayersByRosterId: Map<string, TpMatchEmbeddedPlayer[]>;
 }
 
@@ -51,6 +56,7 @@ export class TpRosterFilesImportService {
     private readonly importRunner: ImportRunnerService,
     private readonly importResults: ImportResultService,
     private readonly precedence: RosterCopyPrecedenceService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
@@ -58,7 +64,9 @@ export class TpRosterFilesImportService {
    * the era its directory belongs to, and the roster's match-snapshot-only
    * players. The server parses the roster and upserts the team and its
    * players. A roster file appears under every competition its team played
-   * in, so each (era, roster) pair is sent once, from the freshest copy. A team
+   * in, so each (era, team) pair is sent once, from the freshest copy; a team
+   * is told by its team key, so a copy read under its numeric id and one read
+   * under its UUID count as the same team. A team
    * seen under several eras is imported once per era; the server's era sync
    * only ever adds, so its team eras accumulate across those calls.
    */
@@ -90,7 +98,9 @@ export class TpRosterFilesImportService {
               // only writer in this run.
               deferSppTotal: true,
               matchEmbeddedPlayers:
-                matchEmbeddedPlayersByRosterId.get(rosterId) ?? [],
+                matchEmbeddedPlayersByRosterId.get(
+                  this.ids.teamKey(entry.roster),
+                ) ?? [],
             }),
           item: { rosterId, era: entry.era },
           errors: teamErrors,
@@ -181,11 +191,14 @@ export class TpRosterFilesImportService {
     }
   }
 
-  /** One copy per (era, roster): import-shared's roster-copy precedence, first seen on a tie. */
+  /**
+   * One copy per (era, team key): import-shared's roster-copy precedence,
+   * first seen on a tie.
+   */
   private distinctByEraAndRoster(rosters: RosterEntry[]): RosterEntry[] {
     const byKey = new Map<string, RosterEntry[]>();
     for (const entry of rosters) {
-      const key = `${entry.era}\t${entry.roster.id}`;
+      const key = `${entry.era}\t${this.ids.teamKey(entry.roster)}`;
       const bucket = byKey.get(key);
       if (bucket === undefined) {
         byKey.set(key, [entry]);

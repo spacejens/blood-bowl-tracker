@@ -59,6 +59,18 @@ describe('TpRosterCopyReaderService', () => {
     expect(parser.parse).toHaveBeenCalledWith(CONTENT);
   });
 
+  it("carries a UUID roster's old numeric id", () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    parser.parse.mockReturnValue(roster({ id: uuid, legacyId: '220540' }));
+
+    const result = service.read({ source: SOURCE, content: CONTENT });
+
+    expect(result.kind === 'copy' && result.copy).toMatchObject({
+      rosterId: uuid,
+      legacyId: '220540',
+    });
+  });
+
   it('has no finish instant when the parser reads none', () => {
     parser.parse.mockReturnValue(roster());
 

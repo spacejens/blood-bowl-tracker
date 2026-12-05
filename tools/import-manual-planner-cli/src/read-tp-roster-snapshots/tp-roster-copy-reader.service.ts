@@ -17,6 +17,11 @@ export interface TpRosterCopyLocation {
 
 /** One downloaded copy of a roster, as the TP import chooses between them. */
 export interface TpRosterCopy extends TpRosterCopyLocation {
+  /**
+   * The team's old numeric id, read from its image file, when its own id is
+   * a UUID and the image names one; groups it with copies read under that id.
+   */
+  readonly legacyId?: string;
   /** The file's path relative to the TP data directory. */
   readonly source: string;
   /** When its newest listed match finished (epoch ms); null when none did. */
@@ -62,6 +67,7 @@ export class TpRosterCopyReaderService {
       copy: {
         era: location.era,
         rosterId: roster.id,
+        ...(roster.legacyId === undefined ? {} : { legacyId: roster.legacyId }),
         source: input.source,
         finishedAt: roster.lastMatchFinishedAt ?? null,
         playerIds: roster.players

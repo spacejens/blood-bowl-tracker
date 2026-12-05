@@ -7,6 +7,7 @@ import {
   ImportResultService,
   ImportRunSummaryService,
 } from '@blood-bowl-tracker/import';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
@@ -124,7 +125,10 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // own homeRosterPlayers/awayRosterPlayers (parsed from
   // inscriptionLocal/Visitor.roster.lineUps[]) embeds a per-match snapshot
   // of that side's roster, so accumulating them across every match a
-  // roster played (deduped by player id) fills that gap.
+  // roster played (deduped by player id) fills that gap. Each side is
+  // filed under its team key (TpIdShapeService's teamKey), so the snapshots
+  // of a team TP named by its numeric id in older matches and by its UUID in
+  // newer ones land together, under the key the roster import looks up.
   const matchEmbeddedPlayersByRosterIdMut = new Map<
     string,
     Map<number, FreshestMatchEntries>
@@ -133,6 +137,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // the freshest entry is kept, and separately the freshest one that
   // carries an unspent figure (see TpMatchEmbeddedPlayerFreshnessService).
   const freshness = app.get(TpMatchEmbeddedPlayerFreshnessService);
+  const ids = app.get(TpIdShapeService);
   const accumulateMatchEmbeddedPlayers = (
     rosterId: string,
     players: TpMatchEmbeddedPlayer[],
@@ -149,11 +154,17 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   for (const matches of competitionSources.matchesByCompetitionTpId.values()) {
     for (const match of matches) {
       accumulateMatchEmbeddedPlayers(
-        match.homeTeamTpId,
+        ids.teamKey({
+          id: match.homeTeamTpId,
+          legacyId: match.homeTeamLegacyTpId,
+        }),
         match.homeRosterPlayers,
       );
       accumulateMatchEmbeddedPlayers(
-        match.awayTeamTpId,
+        ids.teamKey({
+          id: match.awayTeamTpId,
+          legacyId: match.awayTeamLegacyTpId,
+        }),
         match.awayRosterPlayers,
       );
     }

@@ -47,6 +47,27 @@ describe('TpIdShapeService', () => {
     });
   });
 
+  describe('teamKey', () => {
+    it('keys a numeric-id team by its own id, whatever its image file names', () => {
+      expect(ids.teamKey({ id: '163386', legacyId: '163999' })).toBe('163386');
+    });
+
+    it('keys a UUID team by its old numeric id', () => {
+      expect(
+        ids.teamKey({
+          id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+          legacyId: '220540',
+        }),
+      ).toBe('220540');
+    });
+
+    it('keys a UUID team with no old numeric id by its UUID', () => {
+      expect(ids.teamKey({ id: 'bdc37d92-e867-4968-b3aa-ced1ff984414' })).toBe(
+        'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      );
+    });
+  });
+
   describe('legacyIdFromImageFile', () => {
     it.each([
       ['220540_x3_2ytqr45g0a33.avif', '220540'],

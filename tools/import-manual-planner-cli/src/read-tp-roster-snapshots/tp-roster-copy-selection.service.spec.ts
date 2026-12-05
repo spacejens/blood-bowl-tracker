@@ -1,4 +1,5 @@
 import { RosterCopyPrecedenceService } from '@blood-bowl-tracker/import-shared';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -26,12 +27,13 @@ describe('TpRosterCopySelectionService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      // Both collaborators are pure and dependency-free, so the cases assert
+      // Every collaborator is pure and dependency-free, so the cases assert
       // the whole rule.
       providers: [
         TpRosterCopySelectionService,
         RosterCopyPrecedenceService,
         TpIdOrderService,
+        TpIdShapeService,
       ],
     }).compile();
     service = moduleRef.get(TpRosterCopySelectionService);
@@ -179,5 +181,80 @@ describe('TpRosterCopySelectionService', () => {
       '167599',
       'bdc37d92-e867-4968-b3aa-ced1ff984414',
     ]);
+  });
+
+  describe('a team read under its numeric id and under its UUID', () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const uuidCopy = (
+      finishedAt: number,
+      playerIds: string[],
+    ): TpRosterCopy => ({
+      era: 'fourth-era',
+      rosterId: uuid,
+      legacyId: '164848',
+      source: `fourth-era/new/rosters_${uuid}.json`,
+      finishedAt,
+      playerIds,
+    });
+
+    it('groups both under the old numeric id and picks the newest copy', () => {
+      const groups = service.select({
+        copies: [copy('old', 300, ['1', '2']), uuidCopy(100, ['1'])],
+        unreadable: [],
+      });
+
+      expect(groups).toEqual([
+        {
+          era: 'fourth-era',
+          rosterId: '164848',
+          chosen: ['fourth-era/old/rosters_164848.json'],
+          listed: ['1', '2'],
+          listedElsewhere: [],
+        },
+      ]);
+    });
+
+    it('picks the UUID copy when it is the newer one', () => {
+      const groups = service.select({
+        copies: [copy('old', 100, ['1', '2']), uuidCopy(300, ['1'])],
+        unreadable: [],
+      });
+
+      expect(groups).toEqual([
+        {
+          era: 'fourth-era',
+          rosterId: '164848',
+          chosen: [`fourth-era/new/rosters_${uuid}.json`],
+          listed: ['1'],
+          listedElsewhere: ['2'],
+        },
+      ]);
+    });
+
+    it('marks the group undetermined for an unreadable copy of a UUID a readable copy names', () => {
+      const groups = service.select({
+        copies: [copy('old', 100, ['1']), uuidCopy(300, ['1'])],
+        unreadable: [{ era: 'fourth-era', rosterId: uuid }],
+      });
+
+      expect(groups).toEqual([
+        {
+          era: 'fourth-era',
+          rosterId: '164848',
+          chosen: [],
+          listed: [],
+          listedElsewhere: ['1'],
+        },
+      ]);
+    });
+
+    it('leaves an unreadable UUID copy no readable copy names in a group of its own', () => {
+      const groups = service.select({
+        copies: [copy('old', 100, ['1'])],
+        unreadable: [{ era: 'fourth-era', rosterId: uuid }],
+      });
+
+      expect(groups.map((group) => group.rosterId)).toEqual(['164848', uuid]);
+    });
   });
 });
