@@ -76,13 +76,44 @@ describe('TpMatchRecencyService', () => {
       expect(service.isAtLeast(earlier, later)).toBe(false);
     });
 
-    it('orders by play time over id order, numeric ids included', () => {
+    it('orders a UUID match against a numeric one by play time', () => {
       expect(
         service.isAtLeast(
           { matchId: '100', playedAt: Date.parse(START) },
           { matchId: UUID_A, playedAt: Date.parse(CREATED) },
         ),
       ).toBe(true);
+      expect(
+        service.isAtLeast(
+          { matchId: UUID_A, playedAt: Date.parse(CREATED) },
+          { matchId: '100', playedAt: Date.parse(START) },
+        ),
+      ).toBe(false);
+    });
+
+    it('orders two numeric matches by id even when their times disagree', () => {
+      const older = { matchId: '100', playedAt: Date.parse(START) };
+      const newer = { matchId: '200', playedAt: Date.parse(CREATED) };
+
+      expect(service.isAtLeast(newer, older)).toBe(true);
+      expect(service.isAtLeast(older, newer)).toBe(false);
+    });
+
+    it('orders UUID matches by time whichever id sorts first', () => {
+      // UUID_B sorts after UUID_A in id order, so only the times decide here.
+      const earlier = { matchId: UUID_A, playedAt: Date.parse(CREATED) };
+      const later = { matchId: UUID_B, playedAt: Date.parse(START) };
+
+      expect(service.isAtLeast(later, earlier)).toBe(true);
+      expect(service.isAtLeast(earlier, later)).toBe(false);
+    });
+
+    it('falls back to id order between a UUID and a numeric match without a time', () => {
+      const numeric = { matchId: '100', playedAt: Date.parse(START) };
+      const undated = { matchId: UUID_A, playedAt: null };
+
+      expect(service.isAtLeast(undated, numeric)).toBe(true);
+      expect(service.isAtLeast(numeric, undated)).toBe(false);
     });
 
     it('falls back to id order when either time is missing', () => {

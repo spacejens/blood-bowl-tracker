@@ -58,13 +58,14 @@ From whichever source the player was sampled through:
   calling the player active. For TP, the raw `state` bitmask and `isActive`
   flag of the player's `lineUps[]` entry, verbatim with no bit decoded, from
   the roster file and from the latest match snapshot carrying them, each with
-  the file it came from. The "most recent" and "latest" match file is the
-  one played last, by the match's own `scoreResume.startInstant`, else its
-  `scheduledDate`, else its `createdInstant`, since a UUID match id says
-  nothing about time. When either match has no such time, or both have the
-  same one, TP id order decides (numeric ids grow over time and every UUID
-  counts as newer than every numeric id), and of two equal ones the file
-  scanned later wins.
+  the file it came from. Between two numeric match ids, the "most recent"
+  and "latest" match file is the one with the higher id, since numeric ids
+  grow over time. A UUID match id says nothing about time, so when either id
+  is a UUID the file played last wins, by the match's own
+  `scoreResume.startInstant`, else its `scheduledDate`, else its
+  `createdInstant`. When either of those two matches has no such time, or
+  both have the same one, TP id order decides (every UUID counts as newer
+  than every numeric id). Of two equal ones the file scanned later wins.
 - **Keywords (TP template codes and manual curation)** — a player carries no
   keywords of their own; they come from the position. Only TP publishes
   keyword codes, so this part reads TP for every player, BBL-sampled ones

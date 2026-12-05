@@ -111,6 +111,35 @@ describe('TpRawPlayerIndexService match recency', () => {
     },
   );
 
+  it.each([
+    ['the higher id first', ['200', '100']],
+    ['the lower id first', ['100', '200']],
+  ])(
+    'orders numeric matches by id, not play time, scanning %s',
+    async (_label, ids) => {
+      const startOf: Record<string, string> = {
+        '100': '2026-05-20T18:00:00Z',
+        '200': '2026-05-01T18:00:00Z',
+      };
+      const totalOf: Record<string, number> = { '100': 4, '200': 9 };
+      files.push(
+        ...ids.map((id) =>
+          match({
+            id,
+            total: totalOf[id],
+            state: 1,
+            startInstant: startOf[id],
+          }),
+        ),
+      );
+
+      const aggregate = await service.aggregateFor(String(LINE_UP_ID));
+
+      expect(aggregate?.totalStarPlayerPoints).toBe(9);
+      expect(aggregate?.matchStatus?.file).toBe('match_200.json');
+    },
+  );
+
   it('falls back to TP id order between UUID matches without a play time', async () => {
     files.push(
       match({ id: UUID_EARLY, total: 4, state: 1 }),

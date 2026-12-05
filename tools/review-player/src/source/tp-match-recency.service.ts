@@ -1,6 +1,9 @@
 import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
 import { Injectable } from '@nestjs/common';
 
+/** A legacy numeric TP id, as opposed to a UUID. */
+const NUMERIC = /^\d+$/u;
+
 /** One match file, as far as telling which of two is more recent needs. */
 export interface TpMatchStamp {
   matchId: string;
@@ -9,11 +12,13 @@ export interface TpMatchStamp {
 }
 
 /**
- * Which of two raw TP match files is the more recent. UUID match ids say
- * nothing about time, so matches are ordered by when they were played, read
- * from the file itself; only when either has no usable time, or both have
- * the same one, does TP id order decide (numeric ids grow over time and
- * every UUID counts as newer than every numeric id; see TpIdOrderService).
+ * Which of two raw TP match files is the more recent. Two numeric match ids
+ * are ordered by TP id order alone, since numeric ids grow over time. A UUID
+ * match id says nothing about time, so when either id is a UUID the matches
+ * are ordered by when they were played, read from the file itself; only when
+ * either has no usable time, or both have the same one, does TP id order
+ * decide there too (every UUID counts as newer than every numeric id; see
+ * TpIdOrderService).
  *
  * Reads the raw JSON itself rather than reusing packages/parse-tp, whose
  * reading of these files is the code under review. Pure, with no I/O.
@@ -47,13 +52,18 @@ export class TpMatchRecencyService {
   /**
    * Whether `candidate` is at least as recent as `latest`; always true
    * before any (`latest` null). Equal recency counts, so of two equally
-   * recent files the one scanned later wins.
+   * recent files the one scanned later wins. Each pair is ordered by one
+   * rule, so a scan mixing dated numeric and UUID matches can still, rarely,
+   * end on a different file depending on scan order.
    */
   isAtLeast(candidate: TpMatchStamp, latest: TpMatchStamp | null): boolean {
     if (latest === null) {
       return true;
     }
+    const bothNumeric =
+      NUMERIC.test(candidate.matchId) && NUMERIC.test(latest.matchId);
     if (
+      !bothNumeric &&
       candidate.playedAt !== null &&
       latest.playedAt !== null &&
       candidate.playedAt !== latest.playedAt
