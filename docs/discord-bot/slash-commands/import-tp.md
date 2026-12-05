@@ -26,7 +26,8 @@ disabled, and nothing is fetched from TP or imported.
   `<base><tournament>/news`), a competition's scores page
   (`<base><tournament>/scores`), a match page
   (`<base><tournament>/match/<id>`), a team roster page
-  (`<base>roster/<id>`) or the official teams page (`<base>teams`). Anything
+  (`<base>roster/<id>`; each `<id>` is either a numeric id or a UUID) or the
+  official teams page (`<base>teams`). Anything
   else gets a private error saying so, and nothing is imported.
 - `era` — optional. The era to import under, by name. Omitted, it is
   resolved automatically: a team from its race's one ongoing era, a match

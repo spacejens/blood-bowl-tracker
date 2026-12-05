@@ -46,7 +46,11 @@ describe('TpImportFailureService', () => {
   describe('assess', () => {
     it('assesses a clean team import as completed, with its rows and era', () => {
       expect(
-        service.assess({ kind: 'roster', rosterId: 163386, result: team(12) }),
+        service.assess({
+          kind: 'roster',
+          rosterId: '163386',
+          result: team(12),
+        }),
       ).toEqual({
         subject: 'team 163386',
         status: 'completed',
@@ -62,7 +66,7 @@ describe('TpImportFailureService', () => {
     it('assesses a team that was not imported as failed, labelling its error', () => {
       const result = service.assess({
         kind: 'roster',
-        rosterId: 163386,
+        rosterId: '163386',
         result: {
           team: failedWith('could not resolve race for code "orc"'),
           players: imported(0),
@@ -83,7 +87,7 @@ describe('TpImportFailureService', () => {
       const result = service.assess({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
         result: {
           competition: imported(0),
           homeTeam: team(0),
@@ -104,11 +108,34 @@ describe('TpImportFailureService', () => {
       ]);
     });
 
+    it('names a UUID match by its UUID in the subject', () => {
+      const result = service.assess({
+        kind: 'match',
+        tournamentSlug: 'ogretoberfest-14',
+        matchId: '400a295c-6de6-4f14-bea8-422dfd85cf4e',
+        result: {
+          competition: imported(1),
+          homeTeam: team(12),
+          awayTeam: team(11),
+          starPlayerHires: imported(0),
+          match: imported(1),
+          participation: imported(2),
+          events: imported(40),
+          outcome: imported(1),
+          sppAdjustments: imported(0),
+        },
+      });
+
+      expect(result.subject).toBe(
+        'match 400a295c-6de6-4f14-bea8-422dfd85cf4e (ogretoberfest-14)',
+      );
+    });
+
     it('assesses a match with a stage error but the match imported as completed with errors', () => {
       const result = service.assess({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
         result: {
           competition: imported(1),
           homeTeam: team(12),
@@ -132,7 +159,7 @@ describe('TpImportFailureService', () => {
       const result = service.assess({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
         result: {
           competition: imported(1),
           homeTeam: team(12),
@@ -216,7 +243,7 @@ describe('TpImportFailureService', () => {
       const result = service.assess({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 1,
+        matchId: '1',
         result: {
           competition: imported(1),
           homeTeam: team,
@@ -254,7 +281,7 @@ describe('TpImportFailureService', () => {
           competition: imported(1),
           teams: [
             {
-              rosterId: 7,
+              rosterId: '7',
               team: failedWith('no coach'),
               players: failedWith('unknown position'),
               era: undefined,
@@ -324,7 +351,7 @@ describe('TpImportFailureService', () => {
           service.assess({
             kind: 'matchTeams',
             tournamentSlug: 's31',
-            matchId: 670570,
+            matchId: '670570',
             result: {
               match: imported(0),
               homeTeam: team(12),
@@ -349,7 +376,7 @@ describe('TpImportFailureService', () => {
         const result = service.assess({
           kind: 'matchTeams',
           tournamentSlug: 's31',
-          matchId: 670570,
+          matchId: '670570',
           result: {
             match: failedWith('Could not fetch TP match 670570: status 429'),
             homeTeam: { ...notImported, team: imported(0) },
@@ -370,7 +397,7 @@ describe('TpImportFailureService', () => {
         const result = service.assess({
           kind: 'matchTeams',
           tournamentSlug: 's31',
-          matchId: 670570,
+          matchId: '670570',
           result: {
             match: imported(0),
             homeTeam: team(12),
@@ -388,7 +415,7 @@ describe('TpImportFailureService', () => {
         const result = service.assess({
           kind: 'matchTeams',
           tournamentSlug: 's31',
-          matchId: 670570,
+          matchId: '670570',
           result: {
             match: imported(0),
             homeTeam: notImported,
@@ -406,7 +433,7 @@ describe('TpImportFailureService', () => {
         const result = service.assess({
           kind: 'matchTeams',
           tournamentSlug: 's31',
-          matchId: 670570,
+          matchId: '670570',
           result: {
             match: imported(0),
             homeTeam: { ...team(0), players: failedWith('unknown position') },

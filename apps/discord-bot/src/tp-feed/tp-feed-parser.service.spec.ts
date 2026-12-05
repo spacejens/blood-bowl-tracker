@@ -18,6 +18,7 @@ import {
   sampleMessage,
   temporarilyRetiredMessage,
   unrecognizedMessage,
+  uuidMatchStartMessage,
 } from './tp-feed-samples.test-helpers';
 
 describe('TpFeedParserService', () => {
@@ -35,6 +36,16 @@ describe('TpFeedParserService', () => {
       providers: [TpFeedParserService, TpFeedAdvancementParserService],
     }).compile();
     service = moduleRef.get(TpFeedParserService);
+  });
+
+  it('keeps the UUID match link of a start of match notification', () => {
+    expect(service.parse(uuidMatchStartMessage())).toMatchObject({
+      status: 'event',
+      event: {
+        kind: 'match-start',
+        link: 'https://tourplay.net/en/blood-bowl/ogretoberfest-14/match/400a295c-6de6-4f14-bea8-422dfd85cf4e',
+      },
+    });
   });
 
   it('parses a start of match notification', () => {
