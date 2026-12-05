@@ -18,6 +18,7 @@ import {
 } from '../match/tp-match.test-helpers';
 import { TpMatchImportService } from '../match/tp-match-import.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
@@ -107,6 +108,16 @@ describe('TpMatchDataImportService', () => {
   });
 
   describe('importTeams', () => {
+    it("passes the run's notes to the match fetch and both team imports", async () => {
+      const notes = new TpFetchNotes();
+
+      await service.importTeams({ ...teamOptions(), notes });
+
+      expect(matchFetch.fetchMatch.mock.calls[0][0].notes).toBe(notes);
+      expect(teamImport.importTeam.mock.calls[0][0].notes).toBe(notes);
+      expect(teamImport.importTeam.mock.calls[1][0].notes).toBe(notes);
+    });
+
     it("fetches the match, then imports the home team and the away team in the home team's era, through the given session", async () => {
       await expect(service.importTeams(teamOptions())).resolves.toEqual({
         matchFetch: nothing,
@@ -228,6 +239,19 @@ describe('TpMatchDataImportService', () => {
   });
 
   describe('importMatchData', () => {
+    it("passes the run's notes on to the match fetch and team imports", async () => {
+      const notes = new TpFetchNotes();
+
+      await service.importMatchData({
+        ...teamOptions(),
+        bracket: BRACKET,
+        notes,
+      });
+
+      expect(matchFetch.fetchMatch.mock.calls[0][0].notes).toBe(notes);
+      expect(teamImport.importTeam.mock.calls[0][0].notes).toBe(notes);
+    });
+
     it('imports both teams, then the match against the given bracket', async () => {
       await expect(
         service.importMatchData({ ...teamOptions(), bracket: BRACKET }),

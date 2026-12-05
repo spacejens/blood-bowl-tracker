@@ -34,7 +34,6 @@ describe('OfficialTeamsDownloaderService', () => {
       return session;
     });
     storingService = mock<ApiResponseStoringService>();
-    storingService.fetchAndStore.mockResolvedValue({});
     fileSystemService = mock<FileSystemService>();
 
     const moduleRef = await Test.createTestingModule({
@@ -65,7 +64,10 @@ describe('OfficialTeamsDownloaderService', () => {
     await service.downloadOfficialTeams();
 
     expect(
-      storingService.fetchAndStore.mock.calls.map((call) => [call[1], call[2]]),
+      storingService.storeOnce.mock.calls.map((call) => [
+        call[1],
+        call[0].dirName,
+      ]),
     ).toEqual([
       [
         {
@@ -84,15 +86,16 @@ describe('OfficialTeamsDownloaderService', () => {
         'teams/BB2025',
       ],
     ]);
+    expect(storingService.fetchAndStore).not.toHaveBeenCalled();
   });
 
   it('uses one shared session for the whole official-teams run', async () => {
     await service.downloadOfficialTeams();
 
-    const calls = storingService.fetchAndStore.mock.calls;
+    const calls = storingService.storeOnce.mock.calls;
     expect(sessions).toHaveLength(1);
-    expect(calls[0][0]).toBe(sessions[0]);
-    expect(calls[1][0]).toBe(sessions[0]);
+    expect(calls[0][0].session).toBe(sessions[0]);
+    expect(calls[1][0].session).toBe(sessions[0]);
   });
 
   it('matches rules set names case-insensitively', async () => {
@@ -100,9 +103,9 @@ describe('OfficialTeamsDownloaderService', () => {
 
     await service.downloadOfficialTeams();
 
-    const [, request, dirName] = storingService.fetchAndStore.mock.calls[0];
+    const [target, request] = storingService.storeOnce.mock.calls[0];
     expect(request.path).toBe('rosters/masters?ruleSet=21');
-    expect(dirName).toBe('teams/db2021');
+    expect(target.dirName).toBe('teams/db2021');
   });
 
   it('fails with a helpful message for a rules set TP has no id for', async () => {
@@ -111,7 +114,7 @@ describe('OfficialTeamsDownloaderService', () => {
     await expect(service.downloadOfficialTeams()).rejects.toThrow(
       'No TP ruleSet id is known for rules set "BB2016". Known rules sets are BB2020, DB2021, BB2025 (matched case-insensitively).',
     );
-    expect(storingService.fetchAndStore).not.toHaveBeenCalled();
+    expect(storingService.storeOnce).not.toHaveBeenCalled();
   });
 
   it('does nothing when no rules set is configured', async () => {
@@ -120,7 +123,31 @@ describe('OfficialTeamsDownloaderService', () => {
     await service.downloadOfficialTeams();
 
     expect(tpFetcherService.createSession).not.toHaveBeenCalled();
-    expect(storingService.fetchAndStore).not.toHaveBeenCalled();
+    expect(storingService.storeOnce).not.toHaveBeenCalled();
     expect(fileSystemService.mkdir).not.toHaveBeenCalled();
+  });
+
+  it('downloads a rules set configured twice once', async () => {
+    configService.getRulesSets.mockReturnValue(['BB2020', 'BB2020']);
+
+    await service.downloadOfficialTeams();
+
+    expect(storingService.storeOnce).toHaveBeenCalledTimes(1);
+    expect(fileSystemService.mkdir).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares one run's visited pages across rules sets, so a name differing only by case is not requested again", async () => {
+    configService.getRulesSets.mockReturnValue(['BB2020', 'bb2020']);
+
+    await service.downloadOfficialTeams();
+
+    const [[first, firstRequest], [second, secondRequest]] =
+      storingService.storeOnce.mock.calls;
+    expect(firstRequest.path).toBe(secondRequest.path);
+    expect(first.visitedPages).toBe(second.visitedPages);
+    expect([first.dirName, second.dirName]).toEqual([
+      'teams/BB2020',
+      'teams/bb2020',
+    ]);
   });
 });

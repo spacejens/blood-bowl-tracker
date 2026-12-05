@@ -6,6 +6,7 @@ import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpMatchPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
 
+import type { TpFetchNotes } from './tp-fetch-notes';
 import { TpRequestFetchService } from './tp-request-fetch.service';
 
 /** Options for {@link TpMatchFetchService.fetchMatch}. */
@@ -18,6 +19,12 @@ export interface FetchMatchOptions {
   errors: ImportError[];
   /** The session to fetch through; a fresh one is started when omitted. */
   session?: TpFetchSession;
+  /**
+   * The import run's notes: a match already fetched in this run is returned
+   * from them without a request, and one fetched and parsed now is added.
+   * Every call makes its request when omitted.
+   */
+  notes?: TpFetchNotes;
 }
 
 @Injectable()
@@ -35,14 +42,20 @@ export class TpMatchFetchService {
    * rate-limiting it) or a response that does not parse as a match is
    * recorded as one ImportError naming the match id, and yields undefined. A TP
    * block (`TpBlockedError`) is rethrown instead, so the whole import stops
-   * rather than carrying on against a TP that refuses every request.
+   * rather than carrying on against a TP that refuses every request. A match
+   * already in the run's `notes` is returned from them, with no request.
    */
   async fetchMatch({
     matchId,
     tournamentSlug,
     errors,
     session,
+    notes,
   }: FetchMatchOptions): Promise<TpMatch | undefined> {
+    const noted = notes?.matches.get(matchId);
+    if (noted !== undefined) {
+      return noted;
+    }
     const what = `TP match ${matchId}`;
     const item = { matchId };
     const fetched = await this.requestFetch.fetch({
@@ -60,7 +73,9 @@ export class TpMatchFetchService {
       return undefined;
     }
     try {
-      return this.matchParser.parse(fetched.content);
+      const match = this.matchParser.parse(fetched.content);
+      notes?.matches.set(matchId, match);
+      return match;
     } catch (error) {
       errors.push(
         this.importResults.error({

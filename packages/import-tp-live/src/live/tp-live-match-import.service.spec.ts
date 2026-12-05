@@ -26,6 +26,7 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpParticipantsBackfillResult } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
+import { TpFetchNotes } from './tp-fetch-notes';
 import { TpLiveMatchImportService } from './tp-live-match-import.service';
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
@@ -137,6 +138,8 @@ const SKIPPED = {
   ],
 };
 
+const anyNotes = (): TpFetchNotes => expect.any(TpFetchNotes) as TpFetchNotes;
+
 describe('TpLiveMatchImportService', () => {
   let service: TpLiveMatchImportService;
   let fetcher: MockProxy<TpFetcherService>;
@@ -225,6 +228,7 @@ describe('TpLiveMatchImportService', () => {
       era: undefined,
       externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
+      notes: anyNotes(),
     });
     expect(bracketFetch.fetchBracket).toHaveBeenCalledWith({
       tournamentSlug: 's30',
@@ -260,6 +264,27 @@ describe('TpLiveMatchImportService', () => {
     expect(matchData.importTeams).toHaveBeenCalledWith(
       expect.objectContaining({ era: 'Fourth era', session: given }),
     );
+  });
+
+  it('starts fresh fetch notes for every import, even through one shared session', async () => {
+    const given = mock<TpFetchSession>();
+    const run = () =>
+      service.importMatch({
+        matchId: MATCH_TP_ID,
+        tournamentSlug: 's30',
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+        session: given,
+      });
+
+    await run();
+    await run();
+
+    const [first, second] = matchData.importTeams.mock.calls.map(
+      ([options]) => options.notes,
+    );
+    expect(first).toBeInstanceOf(TpFetchNotes);
+    expect(second).toBeInstanceOf(TpFetchNotes);
+    expect(second).not.toBe(first);
   });
 
   it("reports the shared core's star player hires stage", async () => {
@@ -635,6 +660,15 @@ describe('TpLiveMatchImportService', () => {
       );
     });
 
+    it("shares one set of fetch notes across the match's teams and both backfills", async () => {
+      await importMatch();
+
+      const notes = matchData.importTeams.mock.calls[0][0].notes;
+      expect(notes).toBeInstanceOf(TpFetchNotes);
+      expect(participantsBackfill.backfill.mock.calls[0][0].notes).toBe(notes);
+      expect(matchesBackfill.backfill.mock.calls[0][0].notes).toBe(notes);
+    });
+
     it("backfills the competition's registered teams, then every completed match, after importing its own match", async () => {
       await expect(importMatch()).resolves.toEqual({
         competition: one,
@@ -653,6 +687,7 @@ describe('TpLiveMatchImportService', () => {
         externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         competition: upsertedCompetition({ created: true }),
+        notes: anyNotes(),
       });
       expect(matchesBackfill.backfill).toHaveBeenCalledWith({
         tournamentSlug: 's30',
@@ -660,6 +695,7 @@ describe('TpLiveMatchImportService', () => {
         externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         bracket: BRACKET,
+        notes: anyNotes(),
       });
       const [writeOrder] = matchData.writeMatch.mock.invocationCallOrder;
       const [participantsOrder] =

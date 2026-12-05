@@ -167,9 +167,28 @@ the browser and repeats the request, and so does `scrape-tp`: see
 [scrape-tp's proof-of-work section](../scrape-tp/index.md#proof-of-work-challenge).
 TP's operators have been asked and gave no objection to clients doing this.
 The load should stay at the level of a person browsing: about one page load
-every couple of seconds. That is what the gate's pacing is for. The download does not yet skip
-repeated requests: a roster listed in more than one category, or in more than
-one tournament, is requested again each time.
+every couple of seconds. That is what the gate's pacing is for.
+
+### Visiting each page once
+
+Within one run, no TP page (API path) that was fetched successfully is
+requested again. (The repeat of a request that `scrape-tp` makes after solving
+a proof-of-work challenge, described above, is not a second visit.)
+
+- Configured tournaments and rules sets listed more than once are downloaded
+  once, and a phase or category listed more than once in a tournament is
+  crawled once.
+- The run remembers which API paths it has fetched successfully, and the
+  folders holding each one's file; it keeps no response bodies. A match or
+  roster met again — a roster listed in several categories, or in several
+  configured tournaments — is not requested again. If its file is not yet in
+  the current folder, the already-saved file is copied there; otherwise
+  nothing is written. A rules-set name differing from another only by case
+  gets the other's team-list file copied the same way.
+- A failed request is not remembered, and writes nothing.
+
+So every folder holds exactly the files it would if each page were requested
+for it.
 
 ## Development
 
