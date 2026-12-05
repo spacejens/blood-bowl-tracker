@@ -171,7 +171,9 @@ every couple of seconds. That is what the gate's pacing is for.
 
 ### Visiting each page once
 
-Within one run, no TP page (API path) is visited twice:
+Within one run, no TP page (API path) that was fetched successfully is
+requested again. (The repeat of a request that `scrape-tp` makes after solving
+a proof-of-work challenge, described above, is not a second visit.)
 
 - Configured tournaments and rules sets listed more than once are downloaded
   once, and a phase or category listed more than once in a tournament is

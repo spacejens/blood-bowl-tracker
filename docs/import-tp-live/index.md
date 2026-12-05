@@ -305,7 +305,7 @@ skills, named from the skill masters the roster file embeds.
 ## Visiting each TP page once
 
 A live competition or match import visits each TP roster and match page at
-most once per run. The import needs a roster's contents again for every match
+most once per run once it has been fetched and parsed successfully. The import needs a roster's contents again for every match
 its team played (the match's roster snapshot is merged in, the raw roster is
 scanned for skills, and the import steps run per match), and a match import's
 backfill reaches the triggering match and its rosters again. So each run

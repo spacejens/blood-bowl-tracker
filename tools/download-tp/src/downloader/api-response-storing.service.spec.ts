@@ -156,5 +156,41 @@ describe('ApiResponseStoringService', () => {
       expect(session.fetch).toHaveBeenCalledTimes(2);
       expect(fileSystemService.writeJsonFile).toHaveBeenCalledTimes(1);
     });
+
+    it('records nothing and retries the write when writing the response fails', async () => {
+      session.fetch.mockResolvedValue({ id: 21 });
+      fileSystemService.writeJsonFile.mockImplementationOnce(() => {
+        throw new Error('disk full');
+      });
+
+      await expect(service.storeOnce(target('s30'), ROSTER)).rejects.toThrow(
+        'disk full',
+      );
+      expect(visitedPages.has('rosters/21')).toBe(false);
+
+      await service.storeOnce(target('s30'), ROSTER);
+
+      expect(session.fetch).toHaveBeenCalledTimes(2);
+      expect(visitedPages.get('rosters/21')).toEqual(['s30']);
+    });
+
+    it('does not record the folder and retries the copy when copying the saved file fails', async () => {
+      session.fetch.mockResolvedValue({ id: 21 });
+      fileSystemService.copyJsonFile.mockImplementationOnce(() => {
+        throw new Error('copy failed');
+      });
+
+      await service.storeOnce(target('s29'), ROSTER);
+      await expect(service.storeOnce(target('s30'), ROSTER)).rejects.toThrow(
+        'copy failed',
+      );
+      expect(visitedPages.get('rosters/21')).toEqual(['s29']);
+
+      await service.storeOnce(target('s30'), ROSTER);
+
+      expect(session.fetch).toHaveBeenCalledTimes(1);
+      expect(fileSystemService.copyJsonFile).toHaveBeenCalledTimes(2);
+      expect(visitedPages.get('rosters/21')).toEqual(['s29', 's30']);
+    });
   });
 });
