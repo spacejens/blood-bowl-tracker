@@ -11,6 +11,7 @@ import { RosterParserService } from './roster-parser.service';
 import { SecretObjectiveService } from './secret-objective.service';
 import { SkillMasterNamesParserService } from './skill-master-names-parser.service';
 import { TournamentParserService } from './tournament-parser.service';
+import { TpAwardTeamLinkService } from './tp-award-team-link.service';
 import { TpIdShapeService } from './tp-id-shape.service';
 import { TpOfficialListingPrecedenceService } from './tp-official-listing-precedence.service';
 import { TpSkillCategoryMaskDecoderService } from './tp-skill-category-mask-decoder.service';
@@ -25,6 +26,7 @@ import { WeatherTypeService } from './weather-type.service';
     MatchParserService,
     MatchEventParserService,
     MatchEventDecodersService,
+    TpAwardTeamLinkService,
     TpIdShapeService,
     InscriptionsParserService,
     OfficialTeamsParserService,
@@ -48,6 +50,7 @@ import { WeatherTypeService } from './weather-type.service';
     PhaseFixturesParserService,
     RosterParserService,
     SkillMasterNamesParserService,
+    TpAwardTeamLinkService,
     TpIdShapeService,
     TpOfficialListingPrecedenceService,
     TpStarHireKeyService,
