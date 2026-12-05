@@ -28,7 +28,12 @@ claim different old ids for one UUID, the numerically lowest wins. So a
 team downloaded under its numeric id in an older directory and under its
 UUID in a newer one is one team, and only its freshest copy is sent. The
 players seen only in match snapshots are filed under the same key, so the
-copy sent gets those of matches naming the team in either format.
+copy sent gets those of matches naming the team in either format. A UUID
+copy is sent with its run-wide old id as `legacyTpId`, so the team keeps
+that id even when the copy sent names none, or names another. One old id
+mapped to by more than one UUID, or a UUID whose old id's numeric roster
+copies share no team name or no coach with its own, is reported as an
+import error; the teams are still imported as one.
 
 ## What the parser extracts
 
@@ -41,7 +46,9 @@ players, lastMatchFinishedAt }`:
   [entity identifiers](./file-format-general.md#entity-identifiers)).
 - `legacyId` — the team's old numeric roster id, read from the `imageFile`
   prefix; present only when it differs from `id`, i.e. for a team TP has
-  given a UUID, and never read from a file name that starts with a UUID. Used as a second TP external id for the team.
+  given a UUID, and never read from a file name that starts with a UUID.
+  Used as a second TP external id for the team, unless the call gives
+  `legacyTpId` (see [Teams](#teams)).
 - `teamName` — the team's registered name, used as a Name external id for teams.
 - `teamRaceCode` — extracted from the `teamRace` field (which carries a
   rule-set-looking suffix like `"Dwarf"` or `"Snotling_BB2025"`). Team import
@@ -146,8 +153,10 @@ the same run.
 ## Teams
 
 Teams are keyed by roster `id` and `teamName`
-(one TP and one Name external id), plus `legacyId` as a second TP external id
-when present. Their race resolves server-side, by
+(one TP and one Name external id), plus an old numeric id as a second TP
+external id for a team whose `id` is a UUID: `tpRosters.import`'s
+`legacyTpId` when the call gives it (the bulk import's run-wide old id),
+else `legacyId` when present. Their race resolves server-side, by
 `teamRaceCode`; a team whose race cannot be resolved is recorded as an error
 and skipped. Their coach is upserted server-side, from `coachTpId` and
 `coachName` (created if unknown; an existing coach keeps its stored name); only a

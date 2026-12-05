@@ -30,9 +30,11 @@ interface Collected {
  * import's read order is not known. A team is grouped by its team key, as the
  * TP import groups it, so a copy read under its numeric id and one read under
  * its UUID fall in one group. A UUID's old numeric id comes from every
- * readable copy of it together, so copies of which only some name that id
- * still group as one; when copies claim different old ids, the numerically
- * lowest wins, as in the import. A group with an unreadable copy is
+ * readable roster copy of it together, so copies of which only some name
+ * that id still group as one; when copies claim different old ids, the
+ * numerically lowest wins. Only roster copies are read for it: the import
+ * also reads the old ids match files name, so a UUID whose old id only a
+ * match names groups apart here. A group with an unreadable copy is
  * undetermined: no copy counts as sent. An unreadable copy is located by its
  * file name alone, so a UUID-named one joins its team's numeric-id group only
  * through a readable copy of the same UUID; with none, it stays a group of

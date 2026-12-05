@@ -294,7 +294,10 @@ and, in a match or competition import, overwrites it in-process with the
 settled total once the match events are in. A live team import on its own
 leaves TP's raw total in place, so re-importing a bulk-imported player's team
 that way rewrites `spp_total` (raw, then settled again by the next match,
-competition or bulk import), adding history rows each way.
+competition or bulk import), adding history rows each way. Optionally
+`legacyTpId`, a UUID team's old numeric id: the team is keyed by it instead
+of the old id the roster's image file names. The bulk importer sends its
+run-wide old id; the live import leaves it out, so the image file's is used.
 Output: the `team` and `players` results, plus the team's team eras, each
 imported player's `lineUpId` → player id (and whether it was inserted) and the
 career SPP total TP reports for it. The bulk importer's later steps resolve

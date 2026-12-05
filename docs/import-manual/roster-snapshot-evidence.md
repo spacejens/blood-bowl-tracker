@@ -63,8 +63,10 @@ complete.
 `read-tp-roster-snapshots` records this under `rosterCopies`: for each era
 directory and team, named by its team key in `rosterId` (its numeric id,
 else its old numeric id, else its UUID; a UUID's old id is taken from all
-its readable copies together, the lowest when they disagree, as in the
-import), the copies the import sends (`chosen`), the
+its readable roster copies together, the lowest when they disagree; the
+import also takes it from match files, which this does not read, so a UUID
+whose old id only a match names forms a group of its own here), the copies
+the import sends (`chosen`), the
 players they list (`listed`), and every other player any of its copies
 lists (`listedElsewhere`). On a tie the import's choice follows the order
 the directories are read in, so every tied copy is in `chosen`, `listed`
