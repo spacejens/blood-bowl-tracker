@@ -11,6 +11,7 @@ import { mock } from 'vitest-mock-extended';
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
 import type { TpEraFixture } from './tp-files-fixtures.test-helpers';
 import { stubTpFiles } from './tp-files-fixtures.test-helpers';
+import { TpMatchRecencyService } from './tp-match-recency.service';
 import { TpRawPlayerIndexService } from './tp-raw-player-index.service';
 
 const UUID_MATCH = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
@@ -98,7 +99,8 @@ describe('TpRawPlayerIndexService', () => {
       providers: [
         TpRawPlayerIndexService,
         TpFileNameService,
-        // Pure and dependency-free, so passed real rather than mocked.
+        // A pure chain, so passed real rather than mocked.
+        TpMatchRecencyService,
         TpIdOrderService,
         { provide: TpFilesReaderService, useValue: tpFiles },
         { provide: ReviewPlayerConfigService, useValue: config },
