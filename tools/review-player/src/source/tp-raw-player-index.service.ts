@@ -1,6 +1,7 @@
 import {
   TpFileNameService,
   TpFilesReaderService,
+  TpIdOrderService,
 } from '@blood-bowl-tracker/read-tp-files';
 import { Injectable } from '@nestjs/common';
 
@@ -140,9 +141,10 @@ export interface TpRawPlayerAggregate {
 
 /** Mutable accumulator, plus the match id the reported total came from. */
 interface Accumulator extends TpRawPlayerAggregate {
-  latestMatchId: number;
+  latestMatchId: string | null;
   /** The match id `matchStatus` came from; 0 while none has. */
-  latestStatusMatchId: number;
+  /** The match id `matchStatus` came from; null while none has. */
+  latestStatusMatchId: string | null;
 }
 
 /**
@@ -172,7 +174,7 @@ interface RawCharacteristics {
 
 /** Which match file a line-up entry was read from. */
 interface MatchSource {
-  matchId: number;
+  matchId: string;
   fileName: string;
 }
 
@@ -208,6 +210,7 @@ export class TpRawPlayerIndexService {
     private readonly config: ReviewPlayerConfigService,
     private readonly tpFiles: TpFilesReaderService,
     private readonly names: TpFileNameService,
+    private readonly idOrder: TpIdOrderService,
   ) {}
 
   async aggregateFor(externalId: string): Promise<TpRawPlayerAggregate | null> {
@@ -269,7 +272,7 @@ export class TpRawPlayerIndexService {
     }
     if (kind.kind === 'match') {
       this.absorb(players, body, {
-        matchId: Number(kind.matchId),
+        matchId: kind.matchId,
         fileName: file.name,
       });
     } else {
@@ -330,6 +333,11 @@ export class TpRawPlayerIndexService {
     }
   }
 
+  /** Whether `matchId` is at least as recent as `latest`, null before any. */
+  private isAtLeast(matchId: string, latest: string | null): boolean {
+    return latest === null || this.idOrder.compare(matchId, latest) >= 0;
+  }
+
   private absorbLineUp(
     players: Map<number, Accumulator>,
     entry: unknown,
@@ -352,7 +360,7 @@ export class TpRawPlayerIndexService {
       starPointsFromEvents: 0,
       eventCounts: new Map(),
       matchCount: 0,
-      latestMatchId: 0,
+      latestMatchId: null,
       move: null,
       strength: null,
       agility: null,
@@ -370,19 +378,23 @@ export class TpRawPlayerIndexService {
       templateIsBigGuy: null,
       rosterStatus: null,
       matchStatus: null,
-      latestStatusMatchId: 0,
+      latestStatusMatchId: null,
     };
     player.matchCount += 1;
-    // TP's match ids increase over time, so the highest one a player appears
-    // in carries their latest reported total, name and position.
-    if (matchId >= player.latestMatchId) {
+    // Newer TP data has newer ids: numeric ids grow over time and every
+    // UUID is newer than every numeric id. Among UUIDs the order is only
+    // stable (see TpIdOrderService).
+    if (this.isAtLeast(matchId, player.latestMatchId)) {
       player.latestMatchId = matchId;
       player.name = name;
       player.position = typeof position === 'string' ? position : 'unknown';
       player.totalStarPlayerPoints = typeof total === 'number' ? total : null;
     }
     const status = this.statusOf(entry, fileName);
-    if (status !== null && matchId >= player.latestStatusMatchId) {
+    if (
+      status !== null &&
+      this.isAtLeast(matchId, player.latestStatusMatchId)
+    ) {
       player.latestStatusMatchId = matchId;
       player.matchStatus = status;
     }
