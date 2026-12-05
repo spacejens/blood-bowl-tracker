@@ -6,7 +6,9 @@ import { SourceModule } from '../source/source.module';
 import { TpMatchFilesImportService } from './tp-match-files-import.service';
 
 @Module({
-  // SourceModule supplies TpSourceReader, ImportModule supplies ImportRunnerService and ImportResultService, and ParseTpModule supplies TpIdShapeService.
+  // SourceModule supplies TpSourceReader, ImportModule supplies
+  // ImportRunnerService and ImportResultService, and ParseTpModule supplies
+  // TpIdShapeService.
   imports: [ImportModule, ParseTpModule, SourceModule],
   providers: [TpMatchFilesImportService],
   exports: [TpMatchFilesImportService],

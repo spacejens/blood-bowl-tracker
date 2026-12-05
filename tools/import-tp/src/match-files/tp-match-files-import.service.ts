@@ -176,7 +176,10 @@ export class TpMatchFilesImportService {
     return byDirectory;
   }
 
-  /** A raw match file's TP match id, normalised as the parser does; undefined when absent. */
+  /**
+   * A raw match file's TP match id, normalised as the parser does; undefined
+   * when absent.
+   */
   private matchIdOf(content: unknown): string | undefined {
     if (
       typeof content !== 'object' ||

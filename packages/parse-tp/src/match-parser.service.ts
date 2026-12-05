@@ -153,8 +153,9 @@ export class MatchParserService {
    * through `TpIdShapeService`. `homeTeamLegacyTpId`/`awayTeamLegacyTpId`
    * are each side's old numeric id read from its roster's `imageFile`, left
    * out when absent or equal to the team's id. `matchEvents` is the raw
-   * `matchEvents[]` array decoded via `MatchEventParserService.parse`. `homeRosterPlayers`/
-   * `awayRosterPlayers` map `inscriptionLocal.roster.lineUps[]` /
+   * `matchEvents[]` array decoded via `MatchEventParserService.parse`.
+   * `homeRosterPlayers`/`awayRosterPlayers` map
+   * `inscriptionLocal.roster.lineUps[]` /
    * `inscriptionVisitor.roster.lineUps[]` field-for-field the same way
    * `RosterParserService.parse()` maps its own `lineUps[]` to `players`,
    * except a missing `rosterId` (real match-embedded entries omit it)

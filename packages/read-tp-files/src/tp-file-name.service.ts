@@ -9,7 +9,10 @@ export type TpFileKind =
   | { kind: 'rosters-masters'; ruleSetId: string }
   | { kind: 'other' };
 
-/** A TP roster or match id in a file name: a positive integer or a lower-case UUID. */
+/**
+ * A TP roster or match id in a file name: a positive integer or a lower-case
+ * UUID.
+ */
 const ENTITY_ID =
   '[1-9]\\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const MATCH = new RegExp(`^match_(${ENTITY_ID})\\.json$`, 'u');

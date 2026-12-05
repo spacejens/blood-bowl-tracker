@@ -38,9 +38,12 @@ export class TpInscriptionsFetchService {
   /**
    * Fetch every category's registered participants, the way TP's own
    * players page does, and return every registered team's inscription id and
-   * TP roster id, deduped by roster id in first-seen order. Any request that fails or does not parse
-   * records one ImportError and yields undefined: a partial list would
-   * silently leave registered teams unlinked. A TP block (`TpBlockedError`) is
+   * TP roster id, deduped by roster id in first-seen order: a team registered
+   * in two categories keeps only its first inscription, so an award linked
+   * through its second one falls back to resolving the team by external id.
+   * Any request that fails or does not parse records one ImportError and
+   * yields undefined: a partial list would silently leave registered teams
+   * unlinked. A TP block (`TpBlockedError`) is
    * rethrown instead, so the whole import stops rather than carrying on
    * against a TP that refuses every request.
    */
