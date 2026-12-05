@@ -139,26 +139,20 @@ describe('TpTeamKeysService', () => {
     ]);
   });
 
-  it('reports a UUID whose old id is a numeric roster with a different team name', () => {
+  it('reports no error for a team renamed when it moved to a UUID', () => {
     service.legacyIdsByUuid({
       rosters: [
         rosterEntry('220540', undefined, { teamName: 'Da Boyz' }),
         rosterEntry(UUID, '220540', { teamName: 'Elf Lords' }),
-        rosterEntry(UUID, undefined, { teamName: 'Elf Kings' }),
       ],
       matches: [],
       errors,
     });
 
-    expect(errors).toEqual([
-      {
-        item: { tpId: UUID, legacyTpId: '220540' },
-        message: `TP team ${UUID} names old TP id 220540, but their roster copies share no team name (${UUID}: "Elf Kings", "Elf Lords"; 220540: "Da Boyz"), so they are imported as one team`,
-      },
-    ]);
+    expect(errors).toEqual([]);
   });
 
-  it('reports a UUID whose old id is a numeric roster of another coach', () => {
+  it('reports no error for a team whose coach changed with the same name', () => {
     service.legacyIdsByUuid({
       rosters: [
         rosterEntry('220540', undefined, { coachTpId: 'coach-2' }),
@@ -168,15 +162,10 @@ describe('TpTeamKeysService', () => {
       errors,
     });
 
-    expect(errors).toEqual([
-      {
-        item: { tpId: UUID, legacyTpId: '220540' },
-        message: `TP team ${UUID} names old TP id 220540, but their roster copies share no coach (${UUID}: "Team"; 220540: "Team"), so they are imported as one team`,
-      },
-    ]);
+    expect(errors).toEqual([]);
   });
 
-  it('reports a differing team name and coach in one error', () => {
+  it('reports a UUID whose old id is a numeric roster sharing neither team name nor coach', () => {
     service.legacyIdsByUuid({
       rosters: [
         rosterEntry('220540', undefined, { teamName: 'A', coachTpId: 'c-2' }),
@@ -186,8 +175,11 @@ describe('TpTeamKeysService', () => {
       errors,
     });
 
-    expect(errors.map((error) => error.message)).toEqual([
-      `TP team ${UUID} names old TP id 220540, but their roster copies share no team name and no coach (${UUID}: "B"; 220540: "A"), so they are imported as one team`,
+    expect(errors).toEqual([
+      {
+        item: { tpId: UUID, legacyTpId: '220540' },
+        message: `TP team ${UUID} names old TP id 220540, but their roster copies share neither a team name nor a coach (${UUID}: "B"; 220540: "A"), so they are imported as one team`,
+      },
     ]);
   });
 

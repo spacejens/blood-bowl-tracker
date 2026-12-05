@@ -32,7 +32,7 @@ copy sent gets those of matches naming the team in either format. A UUID
 copy is sent with its run-wide old id as `legacyTpId`, so the team keeps
 that id even when the copy sent names none, or names another. One old id
 mapped to by more than one UUID, or a UUID whose old id's numeric roster
-copies share no team name or no coach with its own, is reported as an
+copies share neither a team name nor a coach with its own, is reported as an
 import error; the teams are still imported as one.
 
 ## What the parser extracts

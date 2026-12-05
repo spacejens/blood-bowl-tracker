@@ -46,8 +46,9 @@ export class TpTeamKeysService {
   /**
    * Each UUID's old numeric id (TpIdShapeService's `legacyIdsByUuid`). One
    * error is reported per old id that more than one UUID maps to, and per
-   * UUID whose old id is also a numeric roster copy in the run sharing no
-   * team name, or no coach, with the UUID's copies. Either way, the teams
+   * UUID whose old id is also a numeric roster copy in the run sharing
+   * neither a team name nor a coach with the UUID's copies (a team merely
+   * renamed, or with a new coach, is the same team). Either way, the teams
    * are still imported as one.
    */
   legacyIdsByUuid({
@@ -115,21 +116,16 @@ export class TpTeamKeysService {
       if (uuidCopies === undefined || oldCopies === undefined) {
         continue;
       }
-      const differs = [
-        ...(this.disjoint(uuidCopies.names, oldCopies.names)
-          ? ['team name']
-          : []),
-        ...(this.disjoint(uuidCopies.coaches, oldCopies.coaches)
-          ? ['coach']
-          : []),
-      ];
-      if (differs.length === 0) {
+      if (
+        !this.disjoint(uuidCopies.names, oldCopies.names) ||
+        !this.disjoint(uuidCopies.coaches, oldCopies.coaches)
+      ) {
         continue;
       }
       errors.push(
         this.importResults.error({
           item: { tpId: uuid, legacyTpId: oldId },
-          message: `TP team ${uuid} names old TP id ${oldId}, but their roster copies share no ${differs.join(' and no ')} (${uuid}: ${this.quoted(uuidCopies.names)}; ${oldId}: ${this.quoted(oldCopies.names)}), so they are imported as one team`,
+          message: `TP team ${uuid} names old TP id ${oldId}, but their roster copies share neither a team name nor a coach (${uuid}: ${this.quoted(uuidCopies.names)}; ${oldId}: ${this.quoted(oldCopies.names)}), so they are imported as one team`,
         }),
       );
     }
