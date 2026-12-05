@@ -355,34 +355,51 @@ describe('MatchesService', () => {
       externalSystemId: 1,
     };
 
-    it('returns each match linked to every team era, with its external ids', async () => {
+    it('returns each match linked to every team era, with its external ids and all its team eras', async () => {
       const { chains } = await build(
-        [{ id: 7 }],
+        [{ id: 7 }, { id: 8 }],
+        [
+          { matchId: 7, teamEraId: 31 },
+          { matchId: 7, teamEraId: 32 },
+          { matchId: 8, teamEraId: 31 },
+          { matchId: 8, teamEraId: 32 },
+          { matchId: 8, teamEraId: 33 },
+        ],
         [
           { matchId: 7, externalId: '566088' },
           { matchId: 7, externalId: 'other' },
+          { matchId: 8, externalId: '566089' },
         ],
       );
 
       await expect(service.findByFixture(options)).resolves.toEqual([
-        { matchId: 7, externalIds: ['566088', 'other'] },
+        { matchId: 7, externalIds: ['566088', 'other'], teamEraIds: [31, 32] },
+        { matchId: 8, externalIds: ['566089'], teamEraIds: [31, 32, 33] },
       ]);
       expect(chains[0].from).toHaveBeenCalledWith(matches);
       expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchTeams);
       expect(chains[0].groupBy).toHaveBeenCalled();
       expect(chains[0].having).toHaveBeenCalled();
-      expect(chains[1].from).toHaveBeenCalledWith(matchExternalIds);
+      expect(chains[1].from).toHaveBeenCalledWith(matchTeams);
+      expect(chains[2].from).toHaveBeenCalledWith(matchExternalIds);
     });
 
     it('returns a match with no external ids under the system as an empty list', async () => {
-      await build([{ id: 7 }], []);
+      await build(
+        [{ id: 7 }],
+        [
+          { matchId: 7, teamEraId: 31 },
+          { matchId: 7, teamEraId: 32 },
+        ],
+        [],
+      );
 
       await expect(service.findByFixture(options)).resolves.toEqual([
-        { matchId: 7, externalIds: [] },
+        { matchId: 7, externalIds: [], teamEraIds: [31, 32] },
       ]);
     });
 
-    it('issues no external-id query when no match fits', async () => {
+    it('issues no team or external-id query when no match fits', async () => {
       const { db } = await build([]);
 
       await expect(service.findByFixture(options)).resolves.toEqual([]);

@@ -63,6 +63,11 @@ export interface MatchFixtureCandidate {
   matchId: number;
   /** The match's external ids under `externalSystemId`. */
   externalIds: string[];
+  /**
+   * Every team era the match is linked to, the requested ones included: a
+   * match may have more teams than were asked for.
+   */
+  teamEraIds: number[];
 }
 
 @Injectable()
@@ -102,7 +107,8 @@ export class MatchesService {
 
   /**
    * The matches of a competition with this name that are linked to every
-   * given team era, each with its external ids under one system. Lets an
+   * given team era, each with its external ids under one system and all the
+   * team eras it is linked to. Lets an
    * importer find a match it stored under another of the source's ids
    * (TP's old numeric match id) before storing it again under a new one.
    */
@@ -135,6 +141,13 @@ export class MatchesService {
       return [];
     }
     const matchIds = rows.map((row) => row.id);
+    const teamRows = await this.db
+      .select({
+        matchId: matchTeams.matchId,
+        teamEraId: matchTeams.teamEraId,
+      })
+      .from(matchTeams)
+      .where(inArray(matchTeams.matchId, matchIds));
     const externalRows = await this.db
       .select({
         matchId: matchExternalIds.matchId,
@@ -152,6 +165,9 @@ export class MatchesService {
       externalIds: externalRows
         .filter((row) => row.matchId === matchId)
         .map((row) => row.externalId),
+      teamEraIds: teamRows
+        .filter((row) => row.matchId === matchId)
+        .map((row) => row.teamEraId),
     }));
   }
 

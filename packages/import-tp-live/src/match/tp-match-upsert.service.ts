@@ -17,6 +17,7 @@ import { Injectable } from '@nestjs/common';
 
 import { TpMatchCategoryService } from './tp-match-category.service';
 import type { TpMatchContext } from './tp-match-context.service';
+import { TpMatchIdentityService } from './tp-match-identity.service';
 
 /** Options for {@link TpMatchUpsertService.upsertMatch}. */
 export interface UpsertTpMatchOptions {
@@ -42,14 +43,18 @@ export class TpMatchUpsertService {
     private readonly competitions: CompetitionsService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly identity: TpMatchIdentityService,
   ) {}
 
   /**
    * Classifies the match's category from its place in its competition's
    * bracket, then upserts its row under the TP system, keyed by its TP match
-   * id. Matches carry no Name external id: their names are not unique. A
-   * match that cannot be classified, or whose upsert fails, records one
-   * error and is not written. Resolves to the match's database id.
+   * id. A UUID match stored earlier under TP's old numeric id is found
+   * through TpMatchIdentityService and gains the UUID. Matches carry no Name
+   * external id: their names are not unique. A match that cannot be
+   * classified, or whose upsert fails, records one error and is not
+   * written; so does one whose ids cannot be resolved. Resolves to the
+   * match's database id.
    */
   async upsertMatch({
     match,
@@ -83,13 +88,13 @@ export class TpMatchUpsertService {
       return undefined;
     }
     const upserted = await this.recorder.record({
-      run: () =>
+      run: async () =>
         this.matches.upsert({
           competitionId: context.competitionId,
           playedAt: match.playedDate,
           name: match.name,
           category,
-          externalIds: this.matchExternalIds(match, context),
+          externalIds: await this.identity.externalIds({ match, context }),
           teamEraIds: [],
         }),
       item: { match: match.id },

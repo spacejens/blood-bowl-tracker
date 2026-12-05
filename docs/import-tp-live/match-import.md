@@ -206,7 +206,13 @@ teams, classifies it, and upserts it:
   for the full algorithm, including how a final is told from a bronze match
   by which teams won the preceding semifinals.
 - **The match row**: upserted under the TP system, keyed by its TP match id
-  (matches carry no Name external id — match names are not unique).
+  (matches carry no Name external id — match names are not unique). A match
+  TP names by UUID may already be stored under its old numeric id, which its
+  file no longer gives. So before the upsert, the stored matches of the same
+  competition, name (which embeds the round) and exactly these two team eras,
+  in either order, are looked up. A match among them whose TP ids are all
+  numeric or this same UUID is reused, and gains the UUID, only when it is
+  the only one. Otherwise the match is keyed by its UUID alone.
 - **Participation**: both teams' eras are linked to the match (`match_teams`)
   and to the competition (`competition_teams`); both syncs only ever add, so
   re-importing a match is harmless.
