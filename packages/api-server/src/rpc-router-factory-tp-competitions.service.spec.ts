@@ -16,13 +16,13 @@ describe('RpcRouterFactoryService tpCompetitions router', () => {
     harness.mocks.tpCompetitionImportService.importCompetition.mockResolvedValue(
       { ...outcome, competitionCreated: true, competitionId: 12 },
     );
-    const awards = [{ id: 24112, awardType: 1, rosterId: 179769 }];
+    const awards = [{ id: 24112, awardType: 1, rosterId: '179769' }];
 
     const result = await call(harness.router.tpCompetitions.import, {
       tournament: { id: 18442, name: 'Säsong 30' },
       playedDates: ['2026-01-10T00:00:00.000Z'],
       era: 'Fourth era',
-      participantRosterIds: [179769],
+      participantRosterIds: ['179769'],
       awards,
       externalSystemName: 'TP',
     });
@@ -34,7 +34,7 @@ describe('RpcRouterFactoryService tpCompetitions router', () => {
       tournament: { id: 18442, name: 'Säsong 30' },
       playedDates: [new Date('2026-01-10T00:00:00.000Z')],
       era: 'Fourth era',
-      participantRosterIds: [179769],
+      participantRosterIds: ['179769'],
       awards,
       externalSystemName: 'TP',
     });
