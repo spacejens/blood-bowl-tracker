@@ -50,7 +50,7 @@ describe('TpMatchFetchService', () => {
     parser.parse.mockReturnValue(tpMatch());
 
     const match = await service.fetchMatch({
-      matchId: 662796,
+      matchId: '662796',
       tournamentSlug: 's30',
       errors,
     });
@@ -63,7 +63,7 @@ describe('TpMatchFetchService', () => {
         referer: 'https://tp.example/blood-bowl/s30/match/662796',
       },
       what: 'TP match 662796',
-      item: { matchId: 662796 },
+      item: { matchId: '662796' },
       errors,
       session: undefined,
     });
@@ -77,7 +77,7 @@ describe('TpMatchFetchService', () => {
     parser.parse.mockReturnValue(tpMatch());
 
     await service.fetchMatch({
-      matchId: 662796,
+      matchId: '662796',
       tournamentSlug: 's30',
       errors,
       session: given,
@@ -90,7 +90,7 @@ describe('TpMatchFetchService', () => {
     requestFetch.fetch.mockResolvedValue(undefined);
 
     await expect(
-      service.fetchMatch({ matchId: 662796, tournamentSlug: 's30', errors }),
+      service.fetchMatch({ matchId: '662796', tournamentSlug: 's30', errors }),
     ).resolves.toBeUndefined();
     expect(parser.parse).not.toHaveBeenCalled();
   });
@@ -102,11 +102,11 @@ describe('TpMatchFetchService', () => {
     });
 
     await expect(
-      service.fetchMatch({ matchId: 662796, tournamentSlug: 's30', errors }),
+      service.fetchMatch({ matchId: '662796', tournamentSlug: 's30', errors }),
     ).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
-        item: { matchId: 662796 },
+        item: { matchId: '662796' },
         message: 'Could not parse TP match 662796: matchId: Required',
       },
     ]);
@@ -119,7 +119,7 @@ describe('TpMatchFetchService', () => {
       throw 'bad shape';
     });
 
-    await service.fetchMatch({ matchId: 1, tournamentSlug: 's30', errors });
+    await service.fetchMatch({ matchId: '1', tournamentSlug: 's30', errors });
 
     expect(errors[0].message).toBe('Could not parse TP match 1: bad shape');
   });
@@ -129,7 +129,7 @@ describe('TpMatchFetchService', () => {
     requestFetch.fetch.mockRejectedValue(blocked);
 
     await expect(
-      service.fetchMatch({ matchId: 662796, tournamentSlug: 's30', errors }),
+      service.fetchMatch({ matchId: '662796', tournamentSlug: 's30', errors }),
     ).rejects.toBe(blocked);
     expect(parser.parse).not.toHaveBeenCalled();
   });

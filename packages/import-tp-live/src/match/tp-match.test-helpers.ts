@@ -7,11 +7,11 @@ export const TP_SYSTEM_ID = 1;
 export const COMPETITION_ID = 12;
 export const COMPETITION_TP_ID = 18442;
 export const ERA_ID = 40;
-export const HOME_ROSTER_ID = 163386;
-export const AWAY_ROSTER_ID = 179769;
+export const HOME_ROSTER_ID = '163386';
+export const AWAY_ROSTER_ID = '179769';
 export const HOME_TEAM_ERA_ID = 31;
 export const AWAY_TEAM_ERA_ID = 32;
-export const MATCH_TP_ID = 662796;
+export const MATCH_TP_ID = '662796';
 export const MATCH_DB_ID = 900;
 
 /** A parsed, completed main-phase TP match with no events. */

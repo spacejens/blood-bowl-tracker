@@ -21,7 +21,7 @@ import { TpRosterFetchService } from './tp-roster-fetch.service';
 const EXTERNAL_SYSTEM_NAME = 'some-external-system';
 
 const ROSTER: TpRoster = {
-  id: 163386,
+  id: '163386',
   teamName: 'Da Boyz',
   teamRaceCode: 'Orc',
   raceName: 'Orc',
@@ -85,7 +85,7 @@ describe('TpLiveTeamImportService', () => {
     stubHappyPath();
 
     const result = await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -97,7 +97,7 @@ describe('TpLiveTeamImportService', () => {
       sppPlayers: [],
     });
     expect(rosterFetch.fetchRoster).toHaveBeenCalledWith({
-      rosterId: 163386,
+      rosterId: '163386',
       errors: [],
       session: undefined,
     });
@@ -120,7 +120,7 @@ describe('TpLiveTeamImportService', () => {
     stubHappyPath();
 
     await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -148,7 +148,7 @@ describe('TpLiveTeamImportService', () => {
     const session = mock<TpFetchSession>();
 
     await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       era: 'Fourth era',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
@@ -164,7 +164,7 @@ describe('TpLiveTeamImportService', () => {
 
   it('reports a fetch or parse failure in the team result and imports nothing', async () => {
     const fetchError: ImportError = {
-      item: { rosterId: 163386 },
+      item: { rosterId: '163386' },
       message: 'Could not fetch TP roster 163386: status 403',
     };
     rosterFetch.fetchRoster.mockImplementation(({ errors }) => {
@@ -173,7 +173,7 @@ describe('TpLiveTeamImportService', () => {
     });
 
     const result = await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -192,7 +192,7 @@ describe('TpLiveTeamImportService', () => {
 
   it('reports an era resolution failure in the team result and imports nothing', async () => {
     const eraError: ImportError = {
-      item: { team: 163386, teamRaceCode: 'Orc', ongoingEras: [] },
+      item: { team: '163386', teamRaceCode: 'Orc', ongoingEras: [] },
       message:
         'Could not resolve an era for team "Da Boyz": race "Orc" has no ongoing era',
     };
@@ -203,7 +203,7 @@ describe('TpLiveTeamImportService', () => {
     });
 
     const result = await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -220,14 +220,14 @@ describe('TpLiveTeamImportService', () => {
     rosterImport.importRoster.mockRejectedValue(new Error('db down'));
 
     const result = await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(result.team.success).toBe(false);
     expect(result.team.errors).toHaveLength(1);
     expect(result.team.errors[0]).toEqual({
-      item: { rosterId: 163386 },
+      item: { rosterId: '163386' },
       message: 'Unexpected error importing team 163386: db down',
     });
     expect(result.players.success).toBe(true);
@@ -243,14 +243,14 @@ describe('TpLiveTeamImportService', () => {
       name: 'Grim',
       number: 9,
       lineUpMasterId: 77,
-      rosterId: 163386,
+      rosterId: '163386',
       fallbackPositionName: 'Lineman',
       isBigGuy: false,
       totalStarPlayerPoints: 4,
     };
 
     await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
       matchEmbeddedPlayers: [departed],
     });
@@ -269,7 +269,7 @@ describe('TpLiveTeamImportService', () => {
     stubHappyPath();
 
     await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -294,7 +294,7 @@ describe('TpLiveTeamImportService', () => {
     });
 
     const result = await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -321,7 +321,7 @@ describe('TpLiveTeamImportService', () => {
     sppFacts.collect.mockReturnValue(facts);
 
     const result = await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -336,7 +336,7 @@ describe('TpLiveTeamImportService', () => {
     rosterFetch.fetchRoster.mockResolvedValue(undefined);
 
     const result = await service.importTeam({
-      rosterId: 163386,
+      rosterId: '163386',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
@@ -350,7 +350,7 @@ describe('TpLiveTeamImportService', () => {
 
     await expect(
       service.importTeam({
-        rosterId: 163386,
+        rosterId: '163386',
         externalSystemName: EXTERNAL_SYSTEM_NAME,
       }),
     ).rejects.toBe(blocked);

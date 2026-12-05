@@ -16,7 +16,7 @@ describe('TpMatchEventFieldsService', () => {
   describe('resolveTeamEraId', () => {
     const teamErasByRosterId = new Map([
       [
-        10,
+        '10',
         [
           { id: 100, eraId: 1 },
           { id: 101, eraId: 2 },
@@ -28,7 +28,7 @@ describe('TpMatchEventFieldsService', () => {
       expect(
         service.resolveTeamEraId({
           teamErasByRosterId,
-          rosterId: 10,
+          rosterId: '10',
           eraId: 2,
         }),
       ).toBe(101);
@@ -38,7 +38,7 @@ describe('TpMatchEventFieldsService', () => {
       expect(
         service.resolveTeamEraId({
           teamErasByRosterId,
-          rosterId: 10,
+          rosterId: '10',
           eraId: 3,
         }),
       ).toBeUndefined();
@@ -48,7 +48,7 @@ describe('TpMatchEventFieldsService', () => {
       expect(
         service.resolveTeamEraId({
           teamErasByRosterId,
-          rosterId: 11,
+          rosterId: '11',
           eraId: 1,
         }),
       ).toBeUndefined();

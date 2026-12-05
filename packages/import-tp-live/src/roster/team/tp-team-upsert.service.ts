@@ -126,7 +126,7 @@ export class TpTeamUpsertService {
       externalIds: [
         {
           externalSystemId: context.tpSystemId,
-          externalId: String(roster.id),
+          externalId: roster.id,
         },
         {
           externalSystemId: context.nameSystemId,

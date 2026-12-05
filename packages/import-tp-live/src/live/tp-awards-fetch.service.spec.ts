@@ -22,7 +22,7 @@ import { TpRequestFetchService } from './tp-request-fetch.service';
 const API = 'https://tp.example/api/';
 const AWARDS_PAGE = 'https://tp.example/blood-bowl/s30/awards';
 const AWARDS: TpCompetitionAward[] = [
-  { id: 24112, awardType: 1, rosterId: 179769 },
+  { id: 24112, awardType: 1, rosterId: '179769' },
 ];
 
 describe('TpAwardsFetchService', () => {

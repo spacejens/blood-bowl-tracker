@@ -11,7 +11,7 @@ export interface BuildEventDataOptions {
   matchId: number;
   eraId: number;
   tpSystemId: number;
-  teamErasByRosterId: Map<number, TeamEra[]>;
+  teamErasByRosterId: Map<string, TeamEra[]>;
   playerIdsByLineUpId: Map<number, number>;
   homeTeamEraId: number | undefined;
   awayTeamEraId: number | undefined;

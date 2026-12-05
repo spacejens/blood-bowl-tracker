@@ -64,12 +64,16 @@ const BRACKET: TpBracket = {
     categoryIds: [22308],
   },
   matches: [
-    bracketMatch({ id: 1 }),
-    bracketMatch({ id: 2, winner: undefined }),
+    bracketMatch({ id: '1' }),
+    bracketMatch({ id: '2', winner: undefined }),
   ],
   playedDates: [new Date('2026-01-10'), new Date('2026-06-20')],
 };
-const AWARD: TpCompetitionAward = { id: 24112, awardType: 1, rosterId: 179769 };
+const AWARD: TpCompetitionAward = {
+  id: 24112,
+  awardType: 1,
+  rosterId: '179769',
+};
 const CORE: TpCoreCompetitionImportResult = {
   competition: one,
   participation: { success: true, imported: 2, errors: [] },
@@ -86,7 +90,7 @@ const CLEAN_MATCHES_BACKFILL: ImportResult = {
 const MATCHES_BACKFILL: ImportResult = {
   success: false,
   imported: 1,
-  errors: [{ item: { matchId: 3 }, message: 'status 403' }],
+  errors: [{ item: { matchId: '3' }, message: 'status 403' }],
 };
 
 /** Both registered teams, imported with the given results. */
@@ -95,10 +99,10 @@ function registered(
   second: TpLiveTeamImportResult,
 ): TpRegisteredTeamsImport {
   return {
-    rosterIds: [163386, 179769],
+    rosterIds: ['163386', '179769'],
     teams: [
-      { rosterId: 163386, ...first },
-      { rosterId: 179769, ...second },
+      { rosterId: '163386', ...first },
+      { rosterId: '179769', ...second },
     ],
     errors: [],
   };
@@ -187,8 +191,8 @@ describe('TpLiveCompetitionImportService', () => {
     await expect(importCompetition()).resolves.toEqual({
       competition: one,
       teams: [
-        { rosterId: 163386, ...teamImported },
-        { rosterId: 179769, ...teamImported },
+        { rosterId: '163386', ...teamImported },
+        { rosterId: '179769', ...teamImported },
       ],
       participation: CORE.participation,
       trophyAwards: one,
@@ -217,7 +221,7 @@ describe('TpLiveCompetitionImportService', () => {
       tournament: { id: 18442, name: 'Säsong 30' },
       playedDates: BRACKET.playedDates,
       era: 'Fourth era',
-      participantRosterIds: [163386, 179769],
+      participantRosterIds: ['163386', '179769'],
       awards: [AWARD],
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
@@ -322,11 +326,11 @@ describe('TpLiveCompetitionImportService', () => {
     const result = await importCompetition();
 
     expect(result.teams).toEqual([
-      { rosterId: 163386, ...teamNotImported },
-      { rosterId: 179769, ...teamImported },
+      { rosterId: '163386', ...teamNotImported },
+      { rosterId: '179769', ...teamImported },
     ]);
     expect(competitionImport.importCompetition).toHaveBeenCalledWith(
-      expect.objectContaining({ participantRosterIds: [163386, 179769] }),
+      expect.objectContaining({ participantRosterIds: ['163386', '179769'] }),
     );
   });
 
@@ -345,8 +349,8 @@ describe('TpLiveCompetitionImportService', () => {
         ],
       },
       teams: [
-        { rosterId: 163386, ...teamImported },
-        { rosterId: 179769, ...teamImported },
+        { rosterId: '163386', ...teamImported },
+        { rosterId: '179769', ...teamImported },
       ],
       participation: nothing,
       trophyAwards: nothing,
@@ -699,8 +703,8 @@ describe('TpLiveCompetitionImportService', () => {
           'Could not resolve an era for competition s30: its registered teams were imported under different eras (Fourth era, Fifth era). Pass an era explicitly.',
         ),
         teams: [
-          { rosterId: 163386, ...teamImported },
-          { rosterId: 179769, ...fifthEraTeam },
+          { rosterId: '163386', ...teamImported },
+          { rosterId: '179769', ...fifthEraTeam },
         ],
         participation: nothing,
         trophyAwards: nothing,

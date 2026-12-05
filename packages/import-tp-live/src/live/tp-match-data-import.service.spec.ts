@@ -60,7 +60,7 @@ const BRACKET: TpBracket = {
     phases: [],
     categoryIds: [22308],
   },
-  matches: [bracketMatch(), bracketMatch({ id: 662797, winner: undefined })],
+  matches: [bracketMatch(), bracketMatch({ id: '662797', winner: undefined })],
   playedDates: [new Date('2026-06-13')],
 };
 const CORE: TpMatchImportResult = {

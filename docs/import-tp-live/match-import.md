@@ -14,7 +14,8 @@ const result = await tpLiveMatchImportService.importMatch({
 });
 ```
 
-- `matchId`: TP's match id, the number in the match page URL.
+- `matchId`: TP's match id, as the match page URL shows it: a number in
+  older data, a UUID in newer.
 - `tournamentSlug`: the match's tournament, as named in TP's frontend URLs.
 - `era`: optional. The era to import the home team under, by name. The away
   team and the competition follow whichever era the home team was imported
@@ -180,7 +181,10 @@ and TP `lineUpMasterId`, however many times it is listed):
   characteristics there is skipped with an error.
 - **The hired player** is upserted into the hiring team's era, keyed by TP
   id `star-<rosterId>-<lineUpMasterId>`, built by `packages/parse-tp`'s
-  `TpStarHireKeyService`, so re-importing a hire updates one row.
+  `TpStarHireKeyService`, so re-importing a hire updates one row. For a
+  team TP has since given a UUID, `rosterId` is the team's old numeric id
+  (read from its image file name), so the hire keeps the key it was first
+  stored under.
 
 It is a step of the shared core below, so `tpMatches.import`, the live match
 import and its matches backfill all import hires the same way. It runs once

@@ -48,10 +48,10 @@ export class TpInscriptionsFetchService {
     categoryIds,
     errors,
     session,
-  }: FetchParticipantsOptions): Promise<number[] | undefined> {
+  }: FetchParticipantsOptions): Promise<string[] | undefined> {
     const visit = session ?? this.fetcher.createSession();
     const baseUrls = this.requestFetch.baseUrls();
-    const rosterIds = new Set<number>();
+    const rosterIds = new Set<string>();
     for (const categoryId of categoryIds) {
       const request = this.tournamentPaths.inscriptionsRequest(
         baseUrls,

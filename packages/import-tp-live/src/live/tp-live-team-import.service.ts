@@ -17,8 +17,8 @@ import { TpRosterFetchService } from './tp-roster-fetch.service';
 
 /** Options for {@link TpLiveTeamImportService.importTeam}. */
 export interface ImportTeamOptions {
-  /** TP's roster id for the team: the number in its roster page URL. */
-  rosterId: number;
+  /** TP's roster id for the team, as its roster page URL shows it: a number in older data, a UUID in newer. */
+  rosterId: string;
   /**
    * The era to import the team under, by name. Resolved from the team's
    * race's one ongoing era when omitted.

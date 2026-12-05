@@ -45,10 +45,10 @@ const TOURNAMENT: TpTournament = {
 
 function fixture(id: number, round: number, playedDate?: Date) {
   return {
-    id,
+    id: String(id),
     round,
-    homeTeamTpId: id * 10,
-    awayTeamTpId: id * 10 + 1,
+    homeTeamTpId: String(id * 10),
+    awayTeamTpId: String(id * 10 + 1),
     playedDate,
     winner: 'home' as const,
   };
@@ -90,27 +90,27 @@ const EXPECTED_BRACKET = {
   tournament: TOURNAMENT,
   matches: [
     {
-      id: 2,
+      id: '2',
       phaseOrder: 1,
       round: 2,
-      homeTeamTpId: 20,
-      awayTeamTpId: 21,
+      homeTeamTpId: '20',
+      awayTeamTpId: '21',
       winner: 'home',
     },
     {
-      id: 1,
+      id: '1',
       phaseOrder: 1,
       round: 1,
-      homeTeamTpId: 10,
-      awayTeamTpId: 11,
+      homeTeamTpId: '10',
+      awayTeamTpId: '11',
       winner: 'home',
     },
     {
-      id: 3,
+      id: '3',
       phaseOrder: 2,
       round: 1,
-      homeTeamTpId: 30,
-      awayTeamTpId: 31,
+      homeTeamTpId: '30',
+      awayTeamTpId: '31',
       winner: 'home',
     },
   ],

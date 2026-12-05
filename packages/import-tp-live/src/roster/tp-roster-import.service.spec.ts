@@ -257,7 +257,7 @@ describe('TpRosterImportService', () => {
       imported: 0,
       errors: [
         {
-          item: { rosterId: 163386, era: 'Fourth era' },
+          item: { rosterId: '163386', era: 'Fourth era' },
           message:
             'Skipped the players of roster 163386: could not resolve its team era for era "Fourth era"',
         },

@@ -35,7 +35,7 @@ export function rosterPlayer(
     name: 'Grim',
     number: 1,
     lineUpMasterId: 77,
-    rosterId: 163386,
+    rosterId: '163386',
     fallbackPositionName: 'Lineman',
     isBigGuy: false,
     totalStarPlayerPoints: 12,
@@ -45,7 +45,7 @@ export function rosterPlayer(
 
 export function tpRoster(overrides: Partial<TpRoster> = {}): TpRoster {
   return {
-    id: 163386,
+    id: '163386',
     teamName: 'Da Boyz',
     teamRaceCode: 'orc',
     raceName: 'Orc',

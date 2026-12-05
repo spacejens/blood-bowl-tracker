@@ -96,8 +96,8 @@ describe('TpMatchContextService', () => {
     });
     expect(competitions.findById).toHaveBeenCalledWith(COMPETITION_ID);
     expect(teams.resolveBatch).toHaveBeenCalledWith([
-      { externalSystemId: TP_SYSTEM_ID, externalId: String(HOME_ROSTER_ID) },
-      { externalSystemId: TP_SYSTEM_ID, externalId: String(AWAY_ROSTER_ID) },
+      { externalSystemId: TP_SYSTEM_ID, externalId: HOME_ROSTER_ID },
+      { externalSystemId: TP_SYSTEM_ID, externalId: AWAY_ROSTER_ID },
     ]);
     expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 501, ERA_ID);
     expect(teams.findTeamEraId).toHaveBeenNthCalledWith(2, 502, ERA_ID);

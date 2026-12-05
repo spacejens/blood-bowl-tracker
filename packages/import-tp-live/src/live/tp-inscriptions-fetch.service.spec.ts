@@ -28,9 +28,9 @@ const inscriptionsPath = (categoryId: number) =>
  * Canned parsed roster ids, keyed by the URL the raw body came from: the
  * request fetch mock answers every request with its own URL.
  */
-const ROSTER_IDS = new Map<string, number[]>([
-  [`${API}${inscriptionsPath(22308)}`, [163386, 179769]],
-  [`${API}${inscriptionsPath(22309)}`, [179769, 180001]],
+const ROSTER_IDS = new Map<string, string[]>([
+  [`${API}${inscriptionsPath(22308)}`, ['163386', '179769']],
+  [`${API}${inscriptionsPath(22309)}`, ['179769', '180001']],
 ]);
 
 describe('TpInscriptionsFetchService', () => {
@@ -85,7 +85,7 @@ describe('TpInscriptionsFetchService', () => {
         categoryIds: [22308, 22309],
         errors,
       }),
-    ).resolves.toEqual([163386, 179769, 180001]);
+    ).resolves.toEqual(['163386', '179769', '180001']);
     expect(requestFetch.fetch.mock.calls.map(([o]) => o)).toEqual([
       {
         request: {

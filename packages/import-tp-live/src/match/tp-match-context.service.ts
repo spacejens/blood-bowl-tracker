@@ -92,8 +92,8 @@ export class TpMatchContextService {
     }
 
     const [home, away] = await this.teams.resolveBatch([
-      { externalSystemId: tpSystemId, externalId: String(match.homeTeamTpId) },
-      { externalSystemId: tpSystemId, externalId: String(match.awayTeamTpId) },
+      { externalSystemId: tpSystemId, externalId: match.homeTeamTpId },
+      { externalSystemId: tpSystemId, externalId: match.awayTeamTpId },
     ]);
     const homeTeamEraId = home.found
       ? await this.teams.findTeamEraId(home.id, competition.eraId)

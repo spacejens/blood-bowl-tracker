@@ -85,7 +85,8 @@ const { team, players } = await tpLiveTeamImportService.importTeam({
 });
 ```
 
-- `rosterId`: TP's roster id, the number in the team's roster page URL.
+- `rosterId`: TP's roster id, as the team's roster page URL shows it: a
+  number in older data, a UUID in newer.
 - `era`: optional. The era to import the team under, by name. If left out,
   it is resolved automatically.
 - `externalSystemName`: required. The name TP's external system is

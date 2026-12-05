@@ -10,8 +10,8 @@ import { TpRequestFetchService } from './tp-request-fetch.service';
 
 /** Options for {@link TpRosterFetchService.fetchRoster}. */
 export interface FetchRosterOptions {
-  /** TP's roster id: the number in the team's roster page URL. */
-  rosterId: number;
+  /** TP's roster id, as the team's roster page URL shows it: a number in older data, a UUID in newer. */
+  rosterId: string;
   /** Where a fetch or parse failure is recorded. */
   errors: ImportError[];
   /**

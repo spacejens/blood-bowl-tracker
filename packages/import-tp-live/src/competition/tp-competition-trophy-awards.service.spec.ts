@@ -27,15 +27,15 @@ import {
 import { TpCompetitionTrophyAwardsService } from './tp-competition-trophy-awards.service';
 
 const TEAM_ERAS = new Map([
-  [163386, 31],
-  [179769, 32],
+  ['163386', 31],
+  ['179769', 32],
 ]);
-const GOLD: TpCompetitionAward = { id: 1, awardType: 1, rosterId: 179769 };
+const GOLD: TpCompetitionAward = { id: 1, awardType: 1, rosterId: '179769' };
 const STUNTY: TpCompetitionAward = {
   id: 2,
   awardType: 100,
   name: 'Best Stunty',
-  rosterId: 163386,
+  rosterId: '163386',
 };
 
 describe('TpCompetitionTrophyAwardsService', () => {
@@ -148,7 +148,7 @@ describe('TpCompetitionTrophyAwardsService', () => {
 
   it('skips an award whose roster is not a linked participant, recording the rest', async () => {
     await expect(
-      importAwards([{ ...GOLD, rosterId: 555 }, STUNTY]),
+      importAwards([{ ...GOLD, rosterId: '555' }, STUNTY]),
     ).resolves.toBe(1);
     expect(errors).toEqual([
       {
@@ -180,7 +180,7 @@ describe('TpCompetitionTrophyAwardsService', () => {
 
   it('resolves a shared key once, recording each tied winner', async () => {
     await expect(
-      importAwards([GOLD, { ...GOLD, id: 3, rosterId: 163386 }]),
+      importAwards([GOLD, { ...GOLD, id: 3, rosterId: '163386' }]),
     ).resolves.toBe(2);
     expect(trophies.resolve).toHaveBeenCalledTimes(1);
     expect(trophyAwards.upsert).toHaveBeenCalledTimes(2);
@@ -220,7 +220,7 @@ describe('TpCompetitionTrophyAwardsService', () => {
         item: {
           competition: COMPETITION_TP_ID,
           trophy: '1-Major Season',
-          roster: 179769,
+          roster: '179769',
         },
         message: `Failed to record the "1-Major Season" award in competition ${COMPETITION_TP_ID}: scope mismatch`,
       },

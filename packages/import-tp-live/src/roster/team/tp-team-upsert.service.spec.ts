@@ -130,7 +130,7 @@ describe('TpTeamUpsertService', () => {
     expect(teams.upsert).not.toHaveBeenCalled();
     expect(errors).toEqual([
       {
-        item: { team: 163386, teamRaceCode: 'orc' },
+        item: { team: '163386', teamRaceCode: 'orc' },
         message:
           'Failed to import team "Da Boyz": could not resolve race for code "orc"',
       },
@@ -186,7 +186,7 @@ describe('TpTeamUpsertService', () => {
     expect(teams.upsert).not.toHaveBeenCalled();
     expect(errors).toEqual([
       {
-        item: { team: 163386, coachTpId: 'c-42', coachName: 'Grimgor' },
+        item: { team: '163386', coachTpId: 'c-42', coachName: 'Grimgor' },
         message:
           'Failed to import team "Da Boyz": could not import coach "Grimgor": coach conflict',
       },

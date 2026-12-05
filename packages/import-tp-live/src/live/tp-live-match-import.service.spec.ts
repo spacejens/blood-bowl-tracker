@@ -76,7 +76,7 @@ const BRACKET: TpBracket = {
     phases: [],
     categoryIds: [22308],
   },
-  matches: [bracketMatch(), bracketMatch({ id: 662797, winner: undefined })],
+  matches: [bracketMatch(), bracketMatch({ id: '662797', winner: undefined })],
   playedDates: [new Date('2026-06-13')],
 };
 const CORE: TpMatchImportResult = {
@@ -90,7 +90,7 @@ const CORE: TpMatchImportResult = {
 /** The shared core's stages: the live result leaves out the hired players. */
 const { hiredStarPlayers: _hired, ...CORE_STAGES } = CORE;
 const PARTICIPANTS_BACKFILL: TpParticipantsBackfillResult = {
-  teams: [{ rosterId: 163386, ...teamImported }],
+  teams: [{ rosterId: '163386', ...teamImported }],
   participation: one,
   trophyAwards: nothing,
   awardsFetched: 0,
@@ -112,7 +112,7 @@ const UNKNOWN_AWARDS_BACKFILL: TpParticipantsBackfillResult = {
 const FAILED_MATCHES_BACKFILL: ImportResult = {
   success: false,
   imported: 1,
-  errors: [{ item: { matchId: 3 }, message: 'status 403' }],
+  errors: [{ item: { matchId: '3' }, message: 'status 403' }],
 };
 const SETTLED: ImportResult = { success: true, imported: 3, errors: [] };
 const HOME_SPP = { playerId: 501, reportedSppTotal: 12 };
@@ -504,7 +504,7 @@ describe('TpLiveMatchImportService', () => {
       participantsBackfill.backfill.mockResolvedValue({
         ...AWARDED_BACKFILL,
         teams: [
-          { rosterId: 163386, ...teamImported, sppPlayers: [REGISTERED_SPP] },
+          { rosterId: '163386', ...teamImported, sppPlayers: [REGISTERED_SPP] },
         ],
       });
 

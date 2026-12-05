@@ -21,7 +21,7 @@ const TP_SYSTEM_ID = 1;
 const EXTERNAL_SYSTEM_NAME = 'some-external-system';
 
 const roster: TpRoster = {
-  id: 163386,
+  id: '163386',
   teamName: 'Da Boyz',
   teamRaceCode: 'orc',
   raceName: 'Orc',
@@ -96,7 +96,7 @@ describe('TpEraResolutionService', () => {
     ).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
-        item: { team: 163386, era: 'Ghost era' },
+        item: { team: '163386', era: 'Ghost era' },
         message:
           'Could not resolve an era for team "Da Boyz": era "Ghost era" does not exist',
       },
@@ -158,7 +158,7 @@ describe('TpEraResolutionService', () => {
     expect(errors).toEqual([
       {
         item: {
-          team: 163386,
+          team: '163386',
           teamRaceCode: 'orc',
           ongoingEras: ['Fourth era', 'Fifth era'],
         },
@@ -180,7 +180,7 @@ describe('TpEraResolutionService', () => {
     ).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
-        item: { team: 163386, teamRaceCode: 'orc' },
+        item: { team: '163386', teamRaceCode: 'orc' },
         message:
           'Could not resolve an era for team "Da Boyz": could not resolve race for code "orc"',
       },

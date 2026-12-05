@@ -7,11 +7,11 @@ import { TpMatchCategoryService } from './tp-match-category.service';
 
 /** A bracket match; only `id` is required, the rest default to a main-phase home win. */
 function match(
-  overrides: Partial<TpBracketMatch> & { id: number },
+  overrides: Partial<TpBracketMatch> & { id: string },
 ): TpBracketMatch {
   return {
-    homeTeamTpId: 1,
-    awayTeamTpId: 2,
+    homeTeamTpId: '1',
+    awayTeamTpId: '2',
     phaseOrder: 1,
     round: 1,
     winner: 'home',
@@ -33,54 +33,54 @@ function sixMatchSeason(): TpBracketMatch[] {
   return [
     // Qualifier: order 2, round 1.
     match({
-      id: 1,
+      id: '1',
       phaseOrder: 2,
       round: 1,
-      homeTeamTpId: 1,
-      awayTeamTpId: 2,
+      homeTeamTpId: '1',
+      awayTeamTpId: '2',
       winner: 'home', // 1 beats 2
     }),
     match({
-      id: 2,
+      id: '2',
       phaseOrder: 2,
       round: 1,
-      homeTeamTpId: 3,
-      awayTeamTpId: 4,
+      homeTeamTpId: '3',
+      awayTeamTpId: '4',
       winner: 'home', // 3 beats 4
     }),
     // Semifinal: order 3, round 1.
     match({
-      id: 3,
+      id: '3',
       phaseOrder: 3,
       round: 1,
-      homeTeamTpId: 5,
-      awayTeamTpId: 3,
+      homeTeamTpId: '5',
+      awayTeamTpId: '3',
       winner: 'home', // 5 beats 3
     }),
     match({
-      id: 4,
+      id: '4',
       phaseOrder: 3,
       round: 1,
-      homeTeamTpId: 1,
-      awayTeamTpId: 7,
+      homeTeamTpId: '1',
+      awayTeamTpId: '7',
       winner: 'away', // 7 beats 1
     }),
     // Terminal: order 3, round 2 -- final (5 v 7, both semifinal winners) and
     // bronze (3 v 1, both semifinal losers).
     match({
-      id: 5,
+      id: '5',
       phaseOrder: 3,
       round: 2,
-      homeTeamTpId: 5,
-      awayTeamTpId: 7,
+      homeTeamTpId: '5',
+      awayTeamTpId: '7',
       winner: 'home', // final: 5 beats 7
     }),
     match({
-      id: 6,
+      id: '6',
       phaseOrder: 3,
       round: 2,
-      homeTeamTpId: 3,
-      awayTeamTpId: 1,
+      homeTeamTpId: '3',
+      awayTeamTpId: '1',
       winner: 'away', // bronze: 1 beats 3
     }),
   ];
@@ -100,36 +100,36 @@ function fourMatchSeason(): TpBracketMatch[] {
     // to prove the stage is found by sorted (order, round) position, not
     // fixed numbers).
     match({
-      id: 1,
+      id: '1',
       phaseOrder: 2,
       round: 2,
-      homeTeamTpId: 5,
-      awayTeamTpId: 3,
+      homeTeamTpId: '5',
+      awayTeamTpId: '3',
       winner: 'home', // 5 beats 3
     }),
     match({
-      id: 2,
+      id: '2',
       phaseOrder: 2,
       round: 2,
-      homeTeamTpId: 1,
-      awayTeamTpId: 7,
+      homeTeamTpId: '1',
+      awayTeamTpId: '7',
       winner: 'away', // 7 beats 1
     }),
     // Terminal: order 3, round 1.
     match({
-      id: 3,
+      id: '3',
       phaseOrder: 3,
       round: 1,
-      homeTeamTpId: 5,
-      awayTeamTpId: 7,
+      homeTeamTpId: '5',
+      awayTeamTpId: '7',
       winner: 'home', // final: 5 beats 7
     }),
     match({
-      id: 4,
+      id: '4',
       phaseOrder: 3,
       round: 1,
-      homeTeamTpId: 3,
-      awayTeamTpId: 1,
+      homeTeamTpId: '3',
+      awayTeamTpId: '1',
       winner: 'away', // bronze: 1 beats 3
     }),
   ];
@@ -148,54 +148,54 @@ function sixMatchSeasonInvertedGrouping(): TpBracketMatch[] {
   return [
     // Qualifier: order 2, round 1.
     match({
-      id: 1,
+      id: '1',
       phaseOrder: 2,
       round: 1,
-      homeTeamTpId: 1,
-      awayTeamTpId: 2,
+      homeTeamTpId: '1',
+      awayTeamTpId: '2',
       winner: 'home', // 1 beats 2
     }),
     match({
-      id: 2,
+      id: '2',
       phaseOrder: 2,
       round: 1,
-      homeTeamTpId: 3,
-      awayTeamTpId: 4,
+      homeTeamTpId: '3',
+      awayTeamTpId: '4',
       winner: 'home', // 3 beats 4
     }),
     // Semifinal: order 2, round 2 (still phaseOrder 2, unlike the normal
     // grouping where the semifinal moves to phaseOrder 3).
     match({
-      id: 3,
+      id: '3',
       phaseOrder: 2,
       round: 2,
-      homeTeamTpId: 5,
-      awayTeamTpId: 3,
+      homeTeamTpId: '5',
+      awayTeamTpId: '3',
       winner: 'home', // 5 beats 3
     }),
     match({
-      id: 4,
+      id: '4',
       phaseOrder: 2,
       round: 2,
-      homeTeamTpId: 1,
-      awayTeamTpId: 7,
+      homeTeamTpId: '1',
+      awayTeamTpId: '7',
       winner: 'away', // 7 beats 1
     }),
     // Terminal: order 3, round 1 -- final (5 v 7) and bronze (3 v 1).
     match({
-      id: 5,
+      id: '5',
       phaseOrder: 3,
       round: 1,
-      homeTeamTpId: 5,
-      awayTeamTpId: 7,
+      homeTeamTpId: '5',
+      awayTeamTpId: '7',
       winner: 'home', // final: 5 beats 7
     }),
     match({
-      id: 6,
+      id: '6',
       phaseOrder: 3,
       round: 1,
-      homeTeamTpId: 3,
-      awayTeamTpId: 1,
+      homeTeamTpId: '3',
+      awayTeamTpId: '1',
       winner: 'away', // bronze: 1 beats 3
     }),
   ];
@@ -219,7 +219,7 @@ describe('TpMatchCategoryService', () => {
   });
 
   it('classifies a main-phase (phaseOrder 1) match as normal for a season competition', () => {
-    const m = match({ id: 1, phaseOrder: 1 });
+    const m = match({ id: '1', phaseOrder: 1 });
     expect(
       classify(service, {
         match: m,
@@ -230,7 +230,7 @@ describe('TpMatchCategoryService', () => {
   });
 
   it('classifies a main-phase (phaseOrder 1) match as normal for a cup competition', () => {
-    const m = match({ id: 1, phaseOrder: 1 });
+    const m = match({ id: '1', phaseOrder: 1 });
     expect(
       classify(service, {
         match: m,
@@ -251,7 +251,7 @@ describe('TpMatchCategoryService', () => {
       [5, 'season_final'],
       [6, 'season_bronze'],
     ] as const)('classifies match %i as %s', (id, expected) => {
-      const m = matches.find((candidate) => candidate.id === id);
+      const m = matches.find((candidate) => candidate.id === String(id));
       expect(m).toBeDefined();
       expect(
         classify(service, {
@@ -276,7 +276,7 @@ describe('TpMatchCategoryService', () => {
     ] as const)(
       'classifies match %i as %s (the sasong-28 inversion)',
       (id, expected) => {
-        const m = matches.find((candidate) => candidate.id === id);
+        const m = matches.find((candidate) => candidate.id === String(id));
         expect(m).toBeDefined();
         expect(
           classify(service, {
@@ -298,7 +298,7 @@ describe('TpMatchCategoryService', () => {
       [3, 'season_final'],
       [4, 'season_bronze'],
     ] as const)('classifies match %i as %s', (id, expected) => {
-      const m = matches.find((candidate) => candidate.id === id);
+      const m = matches.find((candidate) => candidate.id === String(id));
       expect(m).toBeDefined();
       expect(
         classify(service, {
@@ -320,41 +320,41 @@ describe('TpMatchCategoryService', () => {
     // terminal match (3 v 7) is therefore bronze.
     const matches: TpBracketMatch[] = [
       match({
-        id: 1,
+        id: '1',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 1,
-        awayTeamTpId: 3,
+        homeTeamTpId: '1',
+        awayTeamTpId: '3',
         winner: 'draw',
       }),
       match({
-        id: 2,
+        id: '2',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 5,
-        awayTeamTpId: 7,
+        homeTeamTpId: '5',
+        awayTeamTpId: '7',
         winner: 'home', // 5 beats 7
       }),
       match({
-        id: 3,
+        id: '3',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 1,
-        awayTeamTpId: 5,
+        homeTeamTpId: '1',
+        awayTeamTpId: '5',
         winner: 'away', // final: 5 beats 1
       }),
       match({
-        id: 4,
+        id: '4',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 3,
-        awayTeamTpId: 7,
+        homeTeamTpId: '3',
+        awayTeamTpId: '7',
         winner: 'home', // bronze: 3 beats 7
       }),
     ];
 
-    const finalMatch = matches.find((m) => m.id === 3)!;
-    const bronzeMatch = matches.find((m) => m.id === 4)!;
+    const finalMatch = matches.find((m) => m.id === '3')!;
+    const bronzeMatch = matches.find((m) => m.id === '4')!;
 
     expect(
       classify(service, {
@@ -375,39 +375,39 @@ describe('TpMatchCategoryService', () => {
   it('throws naming the match id when both semifinal-stage matches are drawn (unresolvable)', () => {
     const matches: TpBracketMatch[] = [
       match({
-        id: 1,
+        id: '1',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 1,
-        awayTeamTpId: 3,
+        homeTeamTpId: '1',
+        awayTeamTpId: '3',
         winner: 'draw',
       }),
       match({
-        id: 2,
+        id: '2',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 5,
-        awayTeamTpId: 7,
+        homeTeamTpId: '5',
+        awayTeamTpId: '7',
         winner: 'draw',
       }),
       match({
-        id: 3,
+        id: '3',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 1,
-        awayTeamTpId: 5,
+        homeTeamTpId: '1',
+        awayTeamTpId: '5',
         winner: 'home',
       }),
       match({
-        id: 4,
+        id: '4',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 3,
-        awayTeamTpId: 7,
+        homeTeamTpId: '3',
+        awayTeamTpId: '7',
         winner: 'home',
       }),
     ];
-    const terminalMatch = matches.find((m) => m.id === 3)!;
+    const terminalMatch = matches.find((m) => m.id === '3')!;
 
     expect(() =>
       classify(service, {
@@ -428,39 +428,39 @@ describe('TpMatchCategoryService', () => {
     // still catch it and throw rather than pick one arbitrarily.
     const matches: TpBracketMatch[] = [
       match({
-        id: 1,
+        id: '1',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 5,
-        awayTeamTpId: 6,
+        homeTeamTpId: '5',
+        awayTeamTpId: '6',
         winner: 'home', // 5 beats 6
       }),
       match({
-        id: 2,
+        id: '2',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 7,
-        awayTeamTpId: 8,
+        homeTeamTpId: '7',
+        awayTeamTpId: '8',
         winner: 'home', // 7 beats 8
       }),
       match({
-        id: 3,
+        id: '3',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 5,
-        awayTeamTpId: 3,
+        homeTeamTpId: '5',
+        awayTeamTpId: '3',
         winner: 'home',
       }),
       match({
-        id: 4,
+        id: '4',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 7,
-        awayTeamTpId: 1,
+        homeTeamTpId: '7',
+        awayTeamTpId: '1',
         winner: 'home',
       }),
     ];
-    const terminalMatch = matches.find((m) => m.id === 3)!;
+    const terminalMatch = matches.find((m) => m.id === '3')!;
 
     expect(() =>
       classify(service, {
@@ -475,9 +475,9 @@ describe('TpMatchCategoryService', () => {
 
   it('throws for a season competition whose non-main match count is not 4 or 6', () => {
     const matches: TpBracketMatch[] = [
-      match({ id: 1, phaseOrder: 2, round: 1 }),
-      match({ id: 2, phaseOrder: 2, round: 1 }),
-      match({ id: 3, phaseOrder: 2, round: 1 }),
+      match({ id: '1', phaseOrder: 2, round: 1 }),
+      match({ id: '2', phaseOrder: 2, round: 1 }),
+      match({ id: '3', phaseOrder: 2, round: 1 }),
     ];
     expect(() =>
       classify(service, {
@@ -490,10 +490,10 @@ describe('TpMatchCategoryService', () => {
 
   it('throws when a stage bucket does not contain exactly 2 matches', () => {
     const matches: TpBracketMatch[] = [
-      match({ id: 1, phaseOrder: 2, round: 1 }),
-      match({ id: 2, phaseOrder: 2, round: 1 }),
-      match({ id: 3, phaseOrder: 2, round: 1 }),
-      match({ id: 4, phaseOrder: 3, round: 1 }),
+      match({ id: '1', phaseOrder: 2, round: 1 }),
+      match({ id: '2', phaseOrder: 2, round: 1 }),
+      match({ id: '3', phaseOrder: 2, round: 1 }),
+      match({ id: '4', phaseOrder: 3, round: 1 }),
     ];
     expect(() =>
       classify(service, {
@@ -507,7 +507,7 @@ describe('TpMatchCategoryService', () => {
   });
 
   it('throws for a cup competition match with a non-main phase (no confirmed cup playoff mapping)', () => {
-    const m = match({ id: 9, phaseOrder: 2, round: 1 });
+    const m = match({ id: '9', phaseOrder: 2, round: 1 });
     expect(() =>
       classify(service, {
         match: m,
@@ -531,8 +531,8 @@ describe('TpMatchCategoryService', () => {
 
   it('ignores main-phase matches when classifying the bracket stages', () => {
     const matches = [
-      match({ id: 11, phaseOrder: 1, round: 1 }),
-      match({ id: 12, phaseOrder: 1, round: 2 }),
+      match({ id: '11', phaseOrder: 1, round: 1 }),
+      match({ id: '12', phaseOrder: 1, round: 2 }),
       ...sixMatchSeason(),
     ];
 
@@ -560,14 +560,16 @@ describe('TpMatchCategoryService', () => {
     const matches = [...sixMatchSeason()].reverse();
     const invertedGrouping = [...sixMatchSeasonInvertedGrouping()].reverse();
 
-    const categoryOf = (list: TpBracketMatch[], id: number) =>
+    const categoryOf = (list: TpBracketMatch[], id: string) =>
       classify(service, {
         match: list.find((m) => m.id === id)!,
         competitionType: 'season',
         competitionMatches: list,
       });
 
-    expect([1, 2, 3, 4, 5, 6].map((id) => categoryOf(matches, id))).toEqual([
+    expect(
+      [1, 2, 3, 4, 5, 6].map((id) => categoryOf(matches, String(id))),
+    ).toEqual([
       'season_qualifier',
       'season_qualifier',
       'season_semi_final',
@@ -576,7 +578,7 @@ describe('TpMatchCategoryService', () => {
       'season_bronze',
     ]);
     expect(
-      [1, 2, 3, 4, 5, 6].map((id) => categoryOf(invertedGrouping, id)),
+      [1, 2, 3, 4, 5, 6].map((id) => categoryOf(invertedGrouping, String(id))),
     ).toEqual([
       'season_qualifier',
       'season_qualifier',
@@ -590,35 +592,35 @@ describe('TpMatchCategoryService', () => {
   it('traces a confirmed away-side semifinal winner when the other semifinal is drawn', () => {
     const matches: TpBracketMatch[] = [
       match({
-        id: 1,
+        id: '1',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 1,
-        awayTeamTpId: 3,
+        homeTeamTpId: '1',
+        awayTeamTpId: '3',
         winner: 'draw',
       }),
       match({
-        id: 2,
+        id: '2',
         phaseOrder: 2,
         round: 1,
-        homeTeamTpId: 5,
-        awayTeamTpId: 7,
+        homeTeamTpId: '5',
+        awayTeamTpId: '7',
         winner: 'away', // 7 beats 5
       }),
       match({
-        id: 3,
+        id: '3',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 3,
-        awayTeamTpId: 7,
+        homeTeamTpId: '3',
+        awayTeamTpId: '7',
         winner: 'home',
       }),
       match({
-        id: 4,
+        id: '4',
         phaseOrder: 3,
         round: 1,
-        homeTeamTpId: 1,
-        awayTeamTpId: 5,
+        homeTeamTpId: '1',
+        awayTeamTpId: '5',
         winner: 'home',
       }),
     ];
@@ -641,7 +643,7 @@ describe('TpMatchCategoryService', () => {
 
   it('throws when the match is not among its own competition matches', () => {
     const matches = fourMatchSeason();
-    const stranger = match({ id: 99, phaseOrder: 2, round: 2 });
+    const stranger = match({ id: '99', phaseOrder: 2, round: 2 });
 
     expect(() =>
       classify(service, {
@@ -653,7 +655,7 @@ describe('TpMatchCategoryService', () => {
   });
 
   it('never returns a season_* category for a cup competition', () => {
-    const m = match({ id: 1, phaseOrder: 1 });
+    const m = match({ id: '1', phaseOrder: 1 });
     const result = classify(service, {
       match: m,
       competitionType: 'cup',
@@ -664,7 +666,7 @@ describe('TpMatchCategoryService', () => {
   });
 
   it('never returns cup_final for a season competition', () => {
-    const m = match({ id: 1, phaseOrder: 1 });
+    const m = match({ id: '1', phaseOrder: 1 });
     const result = classify(service, {
       match: m,
       competitionType: 'season',
