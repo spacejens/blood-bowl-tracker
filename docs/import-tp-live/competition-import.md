@@ -50,6 +50,9 @@ when an earlier one fails:
    stops here and reports it in `competition`.
 5. **Fetch the awards**, the way TP's awards page does. An unfinished
    competition has none yet. That is not an error, and nothing is awarded.
+   Each award names its team by the inscription it carries, through the
+   inscriptions fetched in step 2: the team's current roster id, keeping the
+   award's own (old numeric) roster id as its fallback.
 6. **The shared core**, below.
 7. **Backfill the completed matches** — only when the shared core newly
    created the competition, or `forceMatchBackfill` is set, and the
@@ -150,7 +153,11 @@ already-fetched, already-parsed input.
   reject a single registered team, the whole participants batch fails and
   the trophy awards are skipped.
 - **Trophy awards**: each award is recorded as a team award for its winning
-  team, which must be one of the linked participants. The trophy is resolved
+  team, which must be one of the linked participants. The team is the
+  participant linked under the award's `rosterId`, else under its
+  `fallbackRosterId`, else the team either id resolves to through its TP
+  external ids (a team linked under its UUID that the award names only by
+  its old numeric id). The trophy is resolved
   by its TP external id `${disambiguator}-${groupName}` and never created.
   The disambiguator is the award's `name` when present (Best Stunty, Wooden
   Spoon) and its numeric `awardType` otherwise. `groupName` is the

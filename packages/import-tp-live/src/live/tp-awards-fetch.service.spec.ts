@@ -6,7 +6,10 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
-import { AwardsParserService } from '@blood-bowl-tracker/parse-tp';
+import {
+  AwardsParserService,
+  TpAwardTeamLinkService,
+} from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import type { TpBaseUrls } from '@blood-bowl-tracker/tp-paths';
@@ -24,11 +27,13 @@ const AWARDS_PAGE = 'https://tp.example/blood-bowl/s30/awards';
 const AWARDS: TpCompetitionAward[] = [
   { id: 24112, awardType: 1, rosterId: '179769' },
 ];
+const UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
 
 describe('TpAwardsFetchService', () => {
   let service: TpAwardsFetchService;
   let requestFetch: MockProxy<TpRequestFetchService>;
   let parser: MockProxy<AwardsParserService>;
+  let awardLink: MockProxy<TpAwardTeamLinkService>;
   let errors: ImportError[];
 
   beforeEach(async () => {
@@ -42,6 +47,8 @@ describe('TpAwardsFetchService', () => {
     requestFetch.fetch.mockResolvedValue({ content: { raw: true } });
     parser = mock<AwardsParserService>();
     parser.parse.mockReturnValue(AWARDS);
+    awardLink = mock<TpAwardTeamLinkService>();
+    awardLink.link.mockReturnValue(AWARDS);
     errors = [];
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -49,6 +56,7 @@ describe('TpAwardsFetchService', () => {
         { provide: TpRequestFetchService, useValue: requestFetch },
         TpTournamentPathsService,
         { provide: AwardsParserService, useValue: parser },
+        { provide: TpAwardTeamLinkService, useValue: awardLink },
         ImportResultService,
         UpsertRecorderService,
       ],
@@ -72,7 +80,34 @@ describe('TpAwardsFetchService', () => {
       session: undefined,
     });
     expect(parser.parse).toHaveBeenCalledWith({ raw: true });
+    expect(awardLink.link).toHaveBeenCalledWith({
+      awards: AWARDS,
+      inscriptionTeams: [],
+    });
     expect(errors).toEqual([]);
+  });
+
+  it('links the fetched awards to teams through the given inscriptions', async () => {
+    const parsed = [
+      { id: 1, awardType: 1, rosterId: '220540', inscriptionId: 9 },
+    ];
+    const linked: TpCompetitionAward[] = [
+      { id: 1, awardType: 1, rosterId: UUID, fallbackRosterId: '220540' },
+    ];
+    parser.parse.mockReturnValue(parsed);
+    awardLink.link.mockReturnValue(linked);
+
+    await expect(
+      service.fetchAwards({
+        tournamentSlug: 'ogretoberfest-14',
+        errors: [],
+        inscriptionTeams: [{ inscriptionId: 9, rosterId: UUID }],
+      }),
+    ).resolves.toEqual(linked);
+    expect(awardLink.link).toHaveBeenCalledWith({
+      awards: parsed,
+      inscriptionTeams: [{ inscriptionId: 9, rosterId: UUID }],
+    });
   });
 
   it('passes the given session on', async () => {
