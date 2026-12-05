@@ -129,16 +129,18 @@ export class TpLiveCompetitionImportService {
    * reported errors, since a missing match would skew them for good; when no
    * backfill ran they rely on the matches imported earlier. That stage
    * reports its own failures in `extraTrophyAwards` and never fails the
-   * import. Each call keeps its own fetch notes (`TpFetchNotes`) for its
-   * whole run, so a roster or match page is fetched from TP once per run even
-   * though the match backfill re-imports every team per match; the notes are
-   * dropped when the call ends. Last of all, once the competition is imported, every registered
+   * import. Last of all, once the competition is imported, every registered
    * team's players, and every player the match backfill imported, have their
    * SPP total and adjustment settled through `TpLiveSppAdjustmentsService`,
    * after the match backfill (the backfill re-imports their rosters),
    * reported in `sppAdjustments`. A failed awards or inscriptions fetch
    * leaves the competition's finished state unknown, so its stored end date
    * is left as stored.
+   *
+   * Each call keeps its own fetch notes (`TpFetchNotes`) for its whole run,
+   * so a roster or match page is fetched from TP once per run even though
+   * the match backfill re-imports every team per match; the notes are
+   * dropped when the call ends.
    */
   async importCompetition({
     tournamentSlug,

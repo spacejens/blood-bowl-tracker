@@ -345,6 +345,69 @@ describe('LeaguesDownloaderService', () => {
     expect(count(inscriptionsPath('season-30', 8))).toBe(1);
   });
 
+  it('requests a round listed twice in one phase only once', async () => {
+    const base = phasePath('season-30', 1);
+    stubResponses({
+      'tournament/season-30': { categories: [{ id: 7, phases: [{ id: 1 }] }] },
+      [base]: {
+        currentRound: 2,
+        rounds: [
+          { roundNumber: 1 },
+          { roundNumber: 2 },
+          { roundNumber: 1 },
+          { roundNumber: 2 },
+        ],
+        matches: [],
+      },
+      [`${base}&round=1`]: { matches: [{ matchId: 'r1' }] },
+    });
+
+    await service.downloadAllLeagues();
+
+    const roundPaths = requestedPaths().filter((path) =>
+      path.includes('&round='),
+    );
+    expect(roundPaths).toEqual([`${base}&round=1`]);
+    expect(requestedPaths().filter((path) => path === 'match/r1')).toHaveLength(
+      1,
+    );
+  });
+
+  it("stores a roster into each tournament folder it is listed in, leaving a repeat within one tournament to the storing service's once-only handling", async () => {
+    configService.getTournaments.mockReturnValue(['season-29', 'season-30']);
+    const tournament = (slug: string) => ({
+      [`tournament/${slug}`]: {
+        categories: [
+          { id: 7, phases: [{ id: 1 }] },
+          { id: 8, phases: [{ id: 1 }] },
+        ],
+      },
+      [phasePath(slug, 1)]: {
+        currentRound: 1,
+        rounds: [{ roundNumber: 1 }],
+        matches: [],
+      },
+      [inscriptionsPath(slug, 7)]: { '7': [{ roster: { id: 21 } }] },
+      [inscriptionsPath(slug, 8)]: { '8': [{ roster: { id: 21 } }] },
+    });
+    stubResponses({ ...tournament('season-29'), ...tournament('season-30') });
+
+    await service.downloadAllLeagues();
+
+    const rosterDirs = storingCalls()
+      .filter(
+        (call) =>
+          call.method === 'storeOnce' && call.request.path === 'rosters/21',
+      )
+      .map((call) => call.target.dirName);
+    expect(rosterDirs).toEqual([
+      'season-29',
+      'season-29',
+      'season-30',
+      'season-30',
+    ]);
+  });
+
   it.each([
     ['no categories', {}],
     ['an empty categories list', { categories: [] }],

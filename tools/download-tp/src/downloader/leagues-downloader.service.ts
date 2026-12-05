@@ -121,18 +121,18 @@ export class LeaguesDownloaderService {
         paths.phaseRequest(urls, crawl.slug, phaseId),
       )) as TpPhase;
       phases.push(phase);
-      for (const round of phase.rounds ?? []) {
-        if (round.roundNumber !== phase.currentRound) {
-          phases.push(
-            (await this.fetch(
-              crawl,
-              paths.phaseRoundRequest(urls, crawl.slug, {
-                phaseId,
-                roundNumber: round.roundNumber,
-              }),
-            )) as TpPhase,
-          );
-        }
+      const roundNumbers = new Set(
+        (phase.rounds ?? [])
+          .map((round) => round.roundNumber)
+          .filter((roundNumber) => roundNumber !== phase.currentRound),
+      );
+      for (const roundNumber of roundNumbers) {
+        phases.push(
+          (await this.fetch(
+            crawl,
+            paths.phaseRoundRequest(urls, crawl.slug, { phaseId, roundNumber }),
+          )) as TpPhase,
+        );
       }
     }
     for (const phase of phases) {
