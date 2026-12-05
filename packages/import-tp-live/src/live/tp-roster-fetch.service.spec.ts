@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { TpFetchNotes } from './tp-fetch-notes';
 import { TpRequestFetchService } from './tp-request-fetch.service';
 import { TpRosterFetchService } from './tp-roster-fetch.service';
 
@@ -139,5 +140,81 @@ describe('TpRosterFetchService', () => {
       service.fetchRoster({ rosterId: 163386, errors }),
     ).rejects.toBe(blocked);
     expect(parser.parse).not.toHaveBeenCalled();
+  });
+
+  describe("with the run's notes", () => {
+    let notes: TpFetchNotes;
+
+    beforeEach(() => {
+      notes = new TpFetchNotes();
+    });
+
+    it('returns a roster already noted in this run without a request', async () => {
+      const noted = { roster: ROSTER, content: { raw: true } };
+      notes.rosters.set(163386, noted);
+
+      const fetched = await service.fetchRoster({
+        rosterId: 163386,
+        errors,
+        notes,
+      });
+
+      expect(fetched).toBe(noted);
+      expect(requestFetch.fetch).not.toHaveBeenCalled();
+      expect(parser.parse).not.toHaveBeenCalled();
+      expect(errors).toEqual([]);
+    });
+
+    it('notes a fetched roster, so the next fetch in the run makes no request', async () => {
+      requestFetch.fetch.mockResolvedValue({ content: { raw: true } });
+      parser.parse.mockReturnValue(ROSTER);
+
+      const first = await service.fetchRoster({
+        rosterId: 163386,
+        errors,
+        notes,
+      });
+      const second = await service.fetchRoster({
+        rosterId: 163386,
+        errors,
+        notes,
+      });
+
+      expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
+      expect(second).toBe(first);
+      expect(notes.rosters.get(163386)).toBe(first);
+    });
+
+    it('notes nothing when the fetch fails, so the next fetch requests it again', async () => {
+      requestFetch.fetch.mockResolvedValue(undefined);
+
+      await service.fetchRoster({ rosterId: 163386, errors, notes });
+      await service.fetchRoster({ rosterId: 163386, errors, notes });
+
+      expect(notes.rosters.size).toBe(0);
+      expect(requestFetch.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('notes nothing when the response does not parse', async () => {
+      requestFetch.fetch.mockResolvedValue({ content: {} });
+      parser.parse.mockImplementation(() => {
+        throw new Error('teamName: Required');
+      });
+
+      await service.fetchRoster({ rosterId: 163386, errors, notes });
+
+      expect(notes.rosters.size).toBe(0);
+    });
+
+    it('notes nothing on a TP block', async () => {
+      requestFetch.fetch.mockRejectedValue(
+        new TpBlockedError(new Date('2026-09-29T12:05:00Z')),
+      );
+
+      await expect(
+        service.fetchRoster({ rosterId: 163386, errors, notes }),
+      ).rejects.toBeInstanceOf(TpBlockedError);
+      expect(notes.rosters.size).toBe(0);
+    });
   });
 });
