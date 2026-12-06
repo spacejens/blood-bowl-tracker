@@ -31,9 +31,10 @@ players seen only in match snapshots are filed under the same key, so the
 copy sent gets those of matches naming the team in either format. A UUID
 copy is sent with its run-wide old id as `legacyTpId`, so the team keeps
 that id even when the copy sent names none, or names another. Every other
-id the team's dropped copies were read under (its UUIDs when a numeric copy
-wins, another UUID mapped to the same old id) is sent as `aliasTpIds`, so
-each of them resolves to the team too. One old id
+id the team is known by is sent as `aliasTpIds`, so each of them resolves
+to the team too: the ids its dropped copies were read under (its UUIDs when
+a numeric copy wins), and every UUID the alias map ties to the team's old
+id, even one seen only on a match side with no roster file of its own. One old id
 mapped to by more than one UUID, or a UUID whose old id's numeric roster
 copies share neither a team name nor a coach with its own, is reported as an
 import error; the teams are still imported as one.

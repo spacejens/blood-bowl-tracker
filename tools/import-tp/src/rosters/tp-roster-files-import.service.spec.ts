@@ -257,7 +257,54 @@ describe('TpRosterFilesImportService', () => {
     expect(sent).not.toHaveProperty('legacyTpId');
   });
 
-  it('sends no legacyTpId for a roster the alias map has no old id for', async () => {
+  it('sends a numeric roster the UUIDs the alias map ties to it, though no roster file carries them', async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+    client.tpRosters.import.mockResolvedValue(outcome());
+
+    await service.importRosterFiles({
+      rosters: [entry('220540', 'Fourth era', 'old-format')],
+      matchEmbeddedPlayersByRosterId: new Map(),
+      // Learned from a match side only.
+      legacyIdsByUuid: new Map([
+        [uuid, '220540'],
+        ['f0000000-0000-4000-8000-000000000000', '999999'],
+      ]),
+    });
+
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+    const sent = client.tpRosters.import.mock.calls[0][0];
+    expect(sent).not.toHaveProperty('legacyTpId');
+    expect(sent).toEqual(expect.objectContaining({ aliasTpIds: [uuid] }));
+  });
+
+  it("sends a UUID roster the alias map's other UUIDs with the same old id", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const otherUuid = 'f0000000-0000-4000-8000-000000000000';
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+    client.tpRosters.import.mockResolvedValue(outcome());
+
+    await service.importRosterFiles({
+      rosters: [entry(uuid, 'Fourth era', 'new-format')],
+      matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map([
+        [uuid, '220540'],
+        [otherUuid, '220540'],
+      ]),
+    });
+
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+    expect(client.tpRosters.import).toHaveBeenCalledWith(
+      expect.objectContaining({
+        legacyTpId: '220540',
+        aliasTpIds: [otherUuid],
+      }),
+    );
+  });
+
+  it('sends no legacyTpId or alias ids for a roster the alias map names nowhere', async () => {
     importRunner.recordUpsertResult.mockResolvedValue(outcome());
     client.tpRosters.import.mockResolvedValue(outcome());
 
@@ -265,7 +312,7 @@ describe('TpRosterFilesImportService', () => {
       rosters: [entry('220540', 'Fourth era', 'old-format')],
       matchEmbeddedPlayersByRosterId: new Map(),
       legacyIdsByUuid: new Map([
-        ['bdc37d92-e867-4968-b3aa-ced1ff984414', '220540'],
+        ['bdc37d92-e867-4968-b3aa-ced1ff984414', '999999'],
       ]),
     });
 

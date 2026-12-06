@@ -76,7 +76,8 @@ export class TpRosterFilesImportService {
    * Imports every roster file through `tpRosters.import`: its raw content,
    * the era its directory belongs to, and the roster's match-snapshot-only
    * players, plus a UUID roster's old numeric id from the run-wide alias
-   * map and every other id the team's dropped copies were read under. The
+   * map and every other id the team is known by: those its dropped copies
+   * were read under and every UUID the alias map ties to it. The
    * server parses the roster and upserts the team and its
    * players. A roster file appears under every competition its team played
    * in, so each (era, team) pair is sent once, from the freshest copy; a team
@@ -101,17 +102,21 @@ export class TpRosterFilesImportService {
     const reportedSppTotalsByPlayerId = new Map<number, number>();
     const unspentSppSnapshotsByPlayerId = new Map<number, UnspentSppSnapshot>();
 
+    const uuidsByLegacyId = this.uuidsByLegacyId(legacyIdsByUuid);
     for (const { entry, bucketTpIds } of this.distinctByEraAndRoster(
       rosters,
       legacyIdsByUuid,
     )) {
       const rosterId = entry.roster.id;
       const legacyTpId = legacyIdsByUuid.get(rosterId);
-      // Every other id the dropped copies of this team were read under, so
-      // each one still resolves to the team the chosen copy imports.
-      const aliasTpIds = bucketTpIds.filter(
-        (id) => id !== rosterId && id !== legacyTpId,
-      );
+      const teamKey = this.ids.teamKey(rosterId, legacyIdsByUuid);
+      // Every other id the team is known by: those its dropped copies were
+      // read under, and every UUID the alias map ties to its key, even one
+      // seen only on a match side, so each still resolves to the team the
+      // chosen copy imports.
+      const aliasTpIds = [
+        ...new Set([...bucketTpIds, ...(uuidsByLegacyId.get(teamKey) ?? [])]),
+      ].filter((id) => id !== rosterId && id !== legacyTpId);
       const outcome: TpRosterImportResult | undefined =
         await this.importRunner.recordUpsertResult({
           upsert: () =>
@@ -127,9 +132,7 @@ export class TpRosterFilesImportService {
               ...(legacyTpId === undefined ? {} : { legacyTpId }),
               ...(aliasTpIds.length === 0 ? {} : { aliasTpIds }),
               matchEmbeddedPlayers:
-                matchEmbeddedPlayersByRosterId.get(
-                  this.ids.teamKey(rosterId, legacyIdsByUuid),
-                ) ?? [],
+                matchEmbeddedPlayersByRosterId.get(teamKey) ?? [],
             }),
           item: { rosterId, era: entry.era },
           errors: teamErrors,
@@ -218,6 +221,17 @@ export class TpRosterFilesImportService {
         target.push(error);
       }
     }
+  }
+
+  /** Every UUID the alias map gives an old numeric id, by that id. */
+  private uuidsByLegacyId(
+    legacyIdsByUuid: ReadonlyMap<string, string>,
+  ): Map<string, string[]> {
+    const byLegacyId = new Map<string, string[]>();
+    for (const [uuid, legacyId] of legacyIdsByUuid) {
+      byLegacyId.set(legacyId, [...(byLegacyId.get(legacyId) ?? []), uuid]);
+    }
+    return byLegacyId;
   }
 
   /**
