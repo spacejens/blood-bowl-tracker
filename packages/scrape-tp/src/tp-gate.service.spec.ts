@@ -174,6 +174,29 @@ describe('TpGateService', () => {
       await expect(turns).resolves.toEqual(['one', 'two', 'three']);
     });
 
+    it('holds a same-page request until the one before it finishes, then runs it without a page gap', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(1); // a 12 s page gap
+      let finishFirst: (value: string) => void = () => undefined;
+      const first = vi.fn(
+        () =>
+          new Promise<string>((resolve) => {
+            finishFirst = resolve;
+          }),
+      );
+
+      const firstTurn = gate.run(first, PAGE_A);
+      const secondTurn = gate.run(request, PAGE_A);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(request).not.toHaveBeenCalled();
+
+      finishFirst('first');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(1);
+      await expect(firstTurn).resolves.toBe('first');
+      await expect(secondTurn).resolves.toBe('ok');
+    });
+
     it('keeps the queue going after a request fails', async () => {
       const failing = gate.run(() => Promise.reject(new Error('boom')));
       const failed = expect(failing).rejects.toThrow('boom');
