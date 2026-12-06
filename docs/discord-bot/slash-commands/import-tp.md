@@ -110,7 +110,8 @@ lets the bot update its reply. The import still finishes and its data still
 lands; its result is then posted as a new message in the channel the
 command was run in, mentioning the admin so they are notified. Unlike the
 private reply, that message is visible to everyone in the channel. Should
-even that post fail, the result is only in the server logs.
+even that post fail, the result is lost (only the failure to post it is
+logged); the imported data in the database still shows what happened.
 
 When TP is blocking the bot's requests, the import stops at the first
 refused request and the result is a single line instead: TP is blocking
@@ -121,14 +122,15 @@ and the time before which the bot sends TP nothing more. A block can be a
 (see [scrape-tp](../../scrape-tp/index.md#what-a-request-does)) the command
 answers at once without contacting TP. A 429 instead pauses the import,
 which waits and retries, so the command waits too; only once it gives up,
-after 28 minutes or more, does it answer, and by then as a channel message.
+after up to five pauses (28 minutes when TP sends no `Retry-After`), does it
+answer, by then possibly as a channel message.
 Run it again after the time shown.
 
 ## Retriggering
 
 `/importtp` appears in [`/debuginteractions`](debug-interactions.md)' listing
 like any command. Retriggering it runs the import again (checking the
-clicking member against the admin role), but that path shows no underway
-reply and never falls back to a channel message, so the reply of an import
-that outlasts Discord's 15 minutes fails to arrive there even though the
-import itself runs.
+clicking member against the admin role) and shows the same underway
+reply, but that path never falls back to a channel message, so the reply of
+an import that outlasts Discord's 15 minutes fails to arrive there even
+though the import itself runs.

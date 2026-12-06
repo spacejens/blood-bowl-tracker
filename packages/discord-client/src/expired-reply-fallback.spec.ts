@@ -1,4 +1,5 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -8,6 +9,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
   installDiscordJsMocks,
@@ -50,12 +52,15 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
     return call[1] as (interaction: unknown) => void;
   }
 
-  /** A slash-command interaction whose `deferReply` marks it deferred. */
+  /**
+   * A slash-command interaction already deferred: deferring is the mocked
+   * `CommandDeferralService`'s job, so this is its state once that took effect.
+   */
   function commandInteraction(
     editReply: ReturnType<typeof vi.fn>,
     channelId: string | null,
   ): Record<string, unknown> {
-    const interaction: Record<string, unknown> = {
+    return {
       isAutocomplete: () => false,
       isButton: () => false,
       isStringSelectMenu: () => false,
@@ -69,16 +74,11 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
       channelId,
       channel: { name: 'general' },
       options: { data: [] },
-      deferred: false,
+      deferred: true,
       replied: false,
       reply: vi.fn().mockResolvedValue(undefined),
-      deferReply: vi.fn().mockImplementation(() => {
-        interaction.deferred = true;
-        return Promise.resolve(undefined);
-      }),
       editReply,
     };
-    return interaction;
   }
 
   async function run(options: {
@@ -118,6 +118,10 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
         DiscordClientService,
         MemberRoleAccessService,
         InteractionReplyShapeService,
+        {
+          provide: CommandDeferralService,
+          useValue: mock<CommandDeferralService>(),
+        },
         HandledInteractionBuilderService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: DEBUG_COMMAND_ROLE_ID, useValue: undefined },
@@ -131,6 +135,7 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
 
   afterEach(() => {
     resetDiscordJsMocks();
+    vi.restoreAllMocks();
   });
 
   it.each([
@@ -156,6 +161,27 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
       expect(errorLog.logError).not.toHaveBeenCalled();
     },
   );
+
+  it('logs who the redirected reply is for and where it goes, without its content', async () => {
+    const logSpy = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+
+    await run({
+      optedIn: true,
+      execute: vi.fn().mockResolvedValue('the secret answer'),
+      editReply: vi
+        .fn()
+        .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN)),
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(
+      'Posting the /slowstuff reply for spacejens#0001 (u1) to channel c1 instead, as the interaction expired',
+    );
+    expect(logSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining('the secret answer'),
+    );
+  });
 
   it('prefixes a plain-text reply with the mention', async () => {
     await run({

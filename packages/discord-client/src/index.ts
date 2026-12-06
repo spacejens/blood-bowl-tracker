@@ -1,3 +1,5 @@
+export type { CommandDeferralOptions } from './command-deferral.service';
+export { CommandDeferralService } from './command-deferral.service';
 export { DiscordClientModule } from './discord-client.module';
 export type {
   MessageHandler,

@@ -1,6 +1,7 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
 
+import { CommandDeferralService } from './command-deferral.service';
 import {
   ADMIN_COMMAND_ROLE_ID,
   DEBUG_COMMAND_ROLE_ID,
@@ -52,12 +53,14 @@ export class DiscordClientModule {
         MemberRoleAccessService,
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        CommandDeferralService,
         ErrorLogService,
         DiscordClientService,
       ],
       exports: [
         DiscordClientService,
         MemberRoleAccessService,
+        CommandDeferralService,
         DEBUG_COMMAND_ROLE_ID,
         ADMIN_COMMAND_ROLE_ID,
       ],
@@ -86,12 +89,14 @@ export class DiscordClientModule {
         MemberRoleAccessService,
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        CommandDeferralService,
         ErrorLogService,
         DiscordClientService,
       ],
       exports: [
         DiscordClientService,
         MemberRoleAccessService,
+        CommandDeferralService,
         DEBUG_COMMAND_ROLE_ID,
         ADMIN_COMMAND_ROLE_ID,
       ],

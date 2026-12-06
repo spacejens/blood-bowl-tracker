@@ -2,12 +2,14 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
   installDiscordJsMocks,
@@ -29,6 +31,7 @@ const OCCURRED_AT = new Date('2026-09-25T12:00:00.000Z');
 describe('DiscordClientService deferred commands', () => {
   let listener: Mock<InteractionHandledListener>;
   let discord: DiscordJsMocks;
+  let commandDeferral: MockProxy<CommandDeferralService>;
 
   const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -49,6 +52,7 @@ describe('DiscordClientService deferred commands', () => {
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: adminRoleId },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        { provide: CommandDeferralService, useValue: commandDeferral },
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],
     }).compile();
@@ -67,11 +71,9 @@ describe('DiscordClientService deferred commands', () => {
   }
 
   /**
-   * `deferReply` sets `deferred` to `true` as a side effect, exactly like the
-   * real `discord.js` interaction it stands in for, so `sendReply`'s actual
-   * acknowledgment-state check behaves the same way in tests as in
-   * production. A test that overrides `deferReply` to reject bypasses this,
-   * so `deferred` correctly stays `false`.
+   * Deferring is `CommandDeferralService`'s job and is mocked here, so a test
+   * of the reply after a deferral passes `deferred: true`: the interaction's
+   * state once the deferral took effect, which is what `sendReply` checks.
    */
   function commandInteraction(
     overrides: Record<string, unknown> = {},
@@ -93,10 +95,6 @@ describe('DiscordClientService deferred commands', () => {
       deferred: false,
       replied: false,
       reply: vi.fn().mockResolvedValue(undefined),
-      deferReply: vi.fn().mockImplementation(() => {
-        interaction.deferred = true;
-        return Promise.resolve(undefined);
-      }),
       editReply: vi.fn().mockResolvedValue(undefined),
       ...overrides,
     };
@@ -108,6 +106,7 @@ describe('DiscordClientService deferred commands', () => {
     discord.client.destroy.mockResolvedValue(undefined);
     discord.client.application.commands.set.mockResolvedValue(undefined);
     listener = vi.fn<InteractionHandledListener>().mockResolvedValue(undefined);
+    commandDeferral = mock<CommandDeferralService>();
   });
 
   afterEach(() => {
@@ -121,24 +120,26 @@ describe('DiscordClientService deferred commands', () => {
       service = await compile(undefined);
     });
 
-    it('defers ephemerally before running the command, then edits the deferred reply with its result', async () => {
+    it('defers through the command deferral before running the command, then edits the deferred reply with its result', async () => {
       const execute = vi.fn().mockResolvedValue('the answer');
-      await service.registerCommands([
-        {
-          name: 'slowstuff',
-          description: 'Slow',
-          deferEphemeral: true,
-          execute,
-        },
-      ]);
-      const interaction = commandInteraction();
+      const definition = {
+        name: 'slowstuff',
+        description: 'Slow',
+        deferEphemeral: true,
+        deferredMessage: 'Working on it.',
+        execute,
+      };
+      await service.registerCommands([definition]);
+      const interaction = commandInteraction({ deferred: true });
 
       interactionHandler()(interaction);
       await flush();
 
-      const deferReply = interaction.deferReply as ReturnType<typeof vi.fn>;
-      expect(deferReply).toHaveBeenCalledWith({ flags: 64 });
-      expect(deferReply.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(commandDeferral.defer).toHaveBeenCalledWith(
+        interaction,
+        definition,
+      );
+      expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
         execute.mock.invocationCallOrder[0],
       );
       expect(interaction.editReply).toHaveBeenCalledWith('the answer');
@@ -155,7 +156,7 @@ describe('DiscordClientService deferred commands', () => {
           execute: vi.fn().mockResolvedValue({ embeds, flags: 64 }),
         },
       ]);
-      const interaction = commandInteraction();
+      const interaction = commandInteraction({ deferred: true });
 
       interactionHandler()(interaction);
       await flush();
@@ -176,7 +177,7 @@ describe('DiscordClientService deferred commands', () => {
           execute: vi.fn().mockRejectedValue(new Error('boom')),
         },
       ]);
-      const interaction = commandInteraction();
+      const interaction = commandInteraction({ deferred: true });
 
       interactionHandler()(interaction);
       await flush();
@@ -188,7 +189,7 @@ describe('DiscordClientService deferred commands', () => {
       );
     });
 
-    it('replies directly, without deferring, to a command that does not opt in', async () => {
+    it('replies directly when the interaction was not deferred', async () => {
       await service.registerCommands([
         {
           name: 'slowstuff',
@@ -201,11 +202,11 @@ describe('DiscordClientService deferred commands', () => {
       interactionHandler()(interaction);
       await flush();
 
-      expect(interaction.deferReply).not.toHaveBeenCalled();
+      expect(interaction.editReply).not.toHaveBeenCalled();
       expect(interaction.reply).toHaveBeenCalledWith('the answer');
     });
 
-    it('falls back to a plain failure reply and still notifies listeners when deferReply itself throws', async () => {
+    it('falls back to a plain failure reply and still notifies listeners when deferring throws', async () => {
       const execute = vi.fn();
       await service.registerCommands([
         {
@@ -215,9 +216,8 @@ describe('DiscordClientService deferred commands', () => {
           execute,
         },
       ]);
-      const interaction = commandInteraction({
-        deferReply: vi.fn().mockRejectedValue(new Error('expired interaction')),
-      });
+      commandDeferral.defer.mockRejectedValue(new Error('expired interaction'));
+      const interaction = commandInteraction();
 
       interactionHandler()(interaction);
       await flush();
@@ -230,7 +230,7 @@ describe('DiscordClientService deferred commands', () => {
       );
     });
 
-    it('still notifies listeners when both deferReply and the fallback failure reply throw', async () => {
+    it('still notifies listeners when both deferring and the fallback failure reply throw', async () => {
       const execute = vi.fn();
       await service.registerCommands([
         {
@@ -240,8 +240,8 @@ describe('DiscordClientService deferred commands', () => {
           execute,
         },
       ]);
+      commandDeferral.defer.mockRejectedValue(new Error('expired interaction'));
       const interaction = commandInteraction({
-        deferReply: vi.fn().mockRejectedValue(new Error('expired interaction')),
         reply: vi.fn().mockRejectedValue(new Error('also expired')),
       });
 
@@ -332,7 +332,7 @@ describe('DiscordClientService deferred commands', () => {
       interactionHandler()(interaction);
       await flush();
 
-      expect(interaction.deferReply).not.toHaveBeenCalled();
+      expect(commandDeferral.defer).not.toHaveBeenCalled();
       expect(execute).not.toHaveBeenCalled();
       expect(interaction.reply).toHaveBeenCalledWith({
         content: "You don't have permission to use this command.",

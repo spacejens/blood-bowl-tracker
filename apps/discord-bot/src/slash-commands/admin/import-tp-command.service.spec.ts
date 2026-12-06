@@ -53,7 +53,6 @@ function interaction(options: {
   mocked.options.getString.mockImplementation(
     (name: string) => values.get(name) ?? null,
   );
-  mocked.editReply.mockResolvedValue(mock());
   return mocked;
 }
 
@@ -136,6 +135,7 @@ describe('ImportTpCommandService', () => {
     expect(command.restrictedRole).toBe('admin');
     expect(command.deferEphemeral).toBe(true);
     expect(command.postToChannelWhenReplyExpires).toBe(true);
+    expect(command.deferredMessage).toBe(IMPORT_TP_UNDERWAY_MESSAGE);
     expect(command.options).toEqual([
       expect.objectContaining({
         name: 'url',
@@ -163,31 +163,11 @@ describe('ImportTpCommandService', () => {
     expect(reply.build).toHaveBeenCalledWith(OUTCOME);
   });
 
-  it('tells the admin the import is underway before importing', async () => {
+  it('leaves the underway reply to the dispatcher, never editing the reply itself', async () => {
     const invocation = interaction({ url: ROSTER_URL });
-
-    await service.execute(invocation);
-
-    expect(invocation.editReply).toHaveBeenCalledWith(
-      IMPORT_TP_UNDERWAY_MESSAGE,
-    );
-    expect(invocation.editReply.mock.invocationCallOrder[0]).toBeLessThan(
-      dispatch.dispatch.mock.invocationCallOrder[0],
-    );
-  });
-
-  it('still imports, logging a warning, when the underway reply cannot be sent', async () => {
-    const invocation = interaction({ url: ROSTER_URL });
-    const error = new Error('Unknown interaction');
-    invocation.editReply.mockRejectedValue(error);
 
     await expect(service.execute(invocation)).resolves.toBe(REPLY);
-    expect(dispatch.dispatch).toHaveBeenCalled();
-    expect(errorLog.logWarn).toHaveBeenCalledWith(
-      service['logger'],
-      'Failed to send the /importtp underway reply',
-      error,
-    );
+    expect(invocation.editReply).not.toHaveBeenCalled();
   });
 
   it('passes a given era through, trimmed', async () => {

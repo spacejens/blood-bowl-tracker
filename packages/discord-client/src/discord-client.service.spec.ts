@@ -18,6 +18,7 @@ import {
   Routes,
 } from 'discord.js';
 
+import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
   installDiscordJsMocks,
@@ -82,6 +83,10 @@ describe('DiscordClientService', () => {
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        {
+          provide: CommandDeferralService,
+          useValue: mock<CommandDeferralService>(),
+        },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();

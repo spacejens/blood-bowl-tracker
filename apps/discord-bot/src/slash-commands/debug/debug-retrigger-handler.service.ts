@@ -1,6 +1,7 @@
 import type { InteractionEventRow } from '@blood-bowl-tracker/discord-bot-usage';
 import { InteractionEventsQueryService } from '@blood-bowl-tracker/discord-bot-usage';
 import {
+  CommandDeferralService,
   DiscordClientService,
   MemberRoleAccessService,
 } from '@blood-bowl-tracker/discord-client';
@@ -64,8 +65,9 @@ import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
  * service's own three error/denial replies are ephemeral.
  *
  * Retriggering a command whose `deferEphemeral` is set defers the real
- * button `interaction` (with `MessageFlags.Ephemeral`, same as
- * `DiscordClientService.handleInteraction` does for a direct invocation)
+ * button `interaction` through `CommandDeferralService`, exactly as
+ * `DiscordClientService.handleInteraction` does for a direct invocation
+ * (ephemerally, then showing the command's `deferredMessage`, if any),
  * before calling `execute`, so a retriggered import that outlasts Discord's
  * 3-second ack window still gets a reply. This deliberately defers the real
  * `interaction`, not the synthetic command object passed to `execute`: the
@@ -94,6 +96,7 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
     private readonly registry: SlashCommandRegistryService,
     private readonly discordClient: DiscordClientService,
     private readonly memberRoleAccess: MemberRoleAccessService,
+    private readonly commandDeferral: CommandDeferralService,
   ) {}
 
   onModuleInit(): void {
@@ -140,14 +143,13 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
     ) {
       return this.ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE);
     }
-    // Mirrors `DiscordClientService.handleInteraction`'s own deferral for a
-    // direct invocation: deferred on the real button `interaction`, not the
-    // synthetic command object below, since Discord tracks the ack window
-    // against the real interaction the click delivered, and the synthetic
-    // object only stubs `options` for `execute` to read.
-    if (definition.deferEphemeral) {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    }
+    // The same deferral `DiscordClientService.handleInteraction` applies to
+    // a direct invocation, deferred message included: on the real button
+    // `interaction`, not the synthetic command object below, since Discord
+    // tracks the ack window against the real interaction the click
+    // delivered, and the synthetic object only stubs `options` for `execute`
+    // to read.
+    await this.commandDeferral.defer(interaction, definition);
     const optionsByName = new Map(
       event.parameters.map((parameter) => [parameter.key, parameter.value]),
     );

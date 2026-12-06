@@ -10,6 +10,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
   installDiscordJsMocks,
@@ -130,6 +131,10 @@ describe('DiscordClientService interaction-handled listeners', () => {
         MemberRoleAccessService,
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        {
+          provide: CommandDeferralService,
+          useValue: mock<CommandDeferralService>(),
+        },
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: ErrorLogService, useValue: errorLog },
       ],

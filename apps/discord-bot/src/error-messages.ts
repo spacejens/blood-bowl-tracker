@@ -314,4 +314,4 @@ export const IMPORT_TP_UNSUPPORTED_URL_MESSAGE =
 export const IMPORT_TP_DISABLED_MESSAGE =
   'TP scraping is disabled in this deployment, so nothing can be imported from TP right now.';
 export const IMPORT_TP_UNDERWAY_MESSAGE =
-  'Import underway. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, or as a new message in this channel if Discord no longer lets this one be updated.';
+  'Import underway. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, or as a new message in this channel if Discord no longer lets this one be updated. Such a new message is visible to everyone in the channel.';
