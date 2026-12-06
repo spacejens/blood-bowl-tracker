@@ -174,6 +174,32 @@ describe('TpFetcherService', () => {
       expect(gate.rateLimited).toHaveBeenCalledWith(null);
     });
 
+    it('waits for the 429 body cancellation before handing it to the gate', async () => {
+      let finishCancel: () => void = () => undefined;
+      const cancel = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishCancel = resolve;
+          }),
+      );
+      fetchMock.mockResolvedValue(
+        Object.assign(fakeResponse({ status: 429, retryAfter: '120' }), {
+          body: { cancel },
+        }),
+      );
+
+      const result = service.createSession().fetch(URL_A);
+      const rejected = expect(result).rejects.toBe(RATE_LIMITED);
+      await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+      await Promise.resolve();
+      expect(gate.rateLimited).not.toHaveBeenCalled();
+
+      finishCancel();
+
+      await rejected;
+      expect(gate.rateLimited).toHaveBeenCalledWith('120');
+    });
+
     it('cancels a 429 body before handing it to the gate, ignoring a failed cancel', async () => {
       const cancel = vi.fn().mockRejectedValue(new Error('already locked'));
       fetchMock.mockResolvedValue(
