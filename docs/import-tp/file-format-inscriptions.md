@@ -22,11 +22,13 @@ per coach:
 - `player.nafNumber` — the coach's NAF number when NAF-linked (absent for some
   coaches). When present, used as a NAF external id (stringified).
 
-`InscriptionsParserService.parseRosterIds()` reads the same file for each
-entry's `roster.id` only: the TP roster id of every registered team (a number
-in older files and a UUID in newer ones, carried as a string), across every
-category, duplicates kept. A competition import links these teams to the
-competition (see
+`InscriptionsParserService.parseInscriptionTeams()` reads the same file for
+each entry's own `id` (the inscription id, numeric in both formats) and its
+`roster.id` (the team's TP roster id, a number in older files and a UUID in
+newer ones, carried as a string), across every category, duplicates kept.
+`parseRosterIds()` returns just those roster ids. A competition import links
+these teams to the competition, and links each award to its team through the
+inscription id (see [awards](./file-format-awards.md) and
 [import-tp-live's competition import](../import-tp-live/competition-import.md)).
 
 The rest of each entry is unhandled — `state`, `inscriptionDate`, `categoryId`,

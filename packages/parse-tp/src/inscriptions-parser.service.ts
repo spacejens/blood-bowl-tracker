@@ -33,11 +33,19 @@ const InscriptionsSchema = z.record(
   z.array(InscriptionEntrySchema),
 );
 
-// The same file, read only for each registration's team: every entry carries
-// a nested `roster` copy whose `id` is the team's TP roster id.
-const InscriptionRostersSchema = z.record(
+/** One registration's inscription id and its team's TP roster id. */
+export interface TpInscriptionTeam {
+  inscriptionId: number;
+  rosterId: string;
+}
+
+// The same file, read for each registration's own id and its team: every
+// entry carries a nested `roster` copy whose `id` is the team's TP roster id.
+const InscriptionTeamsSchema = z.record(
   z.string(),
-  z.array(z.object({ roster: z.object({ id: TpRawIdSchema }) })),
+  z.array(
+    z.object({ id: z.number().int(), roster: z.object({ id: TpRawIdSchema }) }),
+  ),
 );
 
 @Injectable()
@@ -78,12 +86,25 @@ export class InscriptionsParserService {
    * failing field on any shape mismatch.
    */
   parseRosterIds(content: unknown): string[] {
-    const result = InscriptionRostersSchema.safeParse(content);
+    return this.parseInscriptionTeams(content).map((team) => team.rosterId);
+  }
+
+  /**
+   * Every registration's inscription id with its team's TP roster id
+   * (normalised), across every category, in file order. An award names its
+   * team by inscription id; this is how it is looked up. Throws an Error
+   * whose message names the failing field on any shape mismatch.
+   */
+  parseInscriptionTeams(content: unknown): TpInscriptionTeam[] {
+    const result = InscriptionTeamsSchema.safeParse(content);
     if (!result.success) {
       throw this.invalid(result.error);
     }
     return Object.values(result.data).flatMap((entries) =>
-      entries.map((entry) => this.ids.normalize(entry.roster.id)),
+      entries.map((entry) => ({
+        inscriptionId: entry.id,
+        rosterId: this.ids.normalize(entry.roster.id),
+      })),
     );
   }
 

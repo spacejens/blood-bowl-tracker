@@ -1,4 +1,6 @@
 import { RosterCopyPrecedenceService } from '@blood-bowl-tracker/import-shared';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
+import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -25,8 +27,14 @@ describe('TpRosterCopySelectionService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      // Pure and dependency-free, so the cases assert the whole rule.
-      providers: [TpRosterCopySelectionService, RosterCopyPrecedenceService],
+      // Every collaborator is pure and dependency-free, so the cases assert
+      // the whole rule.
+      providers: [
+        TpRosterCopySelectionService,
+        RosterCopyPrecedenceService,
+        TpIdOrderService,
+        TpIdShapeService,
+      ],
     }).compile();
     service = moduleRef.get(TpRosterCopySelectionService);
   });
@@ -120,7 +128,7 @@ describe('TpRosterCopySelectionService', () => {
     ]);
   });
 
-  it('groups by era directory and roster id, ordered by era then numeric roster id', () => {
+  it('groups by era directory and roster id, ordered by era then TP id order', () => {
     const groups = service.select({
       copies: [
         { ...copy('a', 1, ['1']), rosterId: '10' },
@@ -137,7 +145,7 @@ describe('TpRosterCopySelectionService', () => {
     ]);
   });
 
-  it('orders rosters of one era by numeric roster id when they arrive in that order', () => {
+  it('orders rosters of one era by TP id order when they arrive in that order', () => {
     const groups = service.select({
       copies: [
         { ...copy('a', 1, ['1']), rosterId: '9' },
@@ -148,5 +156,152 @@ describe('TpRosterCopySelectionService', () => {
     });
 
     expect(groups.map((g) => g.rosterId)).toEqual(['9', '10', '100']);
+  });
+
+  it('orders rosters of one era numeric ids first, then UUIDs', () => {
+    const at = (rosterId: string): TpRosterCopy => ({
+      era: 'fourth-era',
+      rosterId,
+      source: `fourth-era/c/rosters_${rosterId}.json`,
+      finishedAt: 1,
+      playerIds: ['1'],
+    });
+
+    const groups = service.select({
+      copies: [
+        at('bdc37d92-e867-4968-b3aa-ced1ff984414'),
+        at('167599'),
+        at('9'),
+      ],
+      unreadable: [],
+    });
+
+    expect(groups.map((group) => group.rosterId)).toEqual([
+      '9',
+      '167599',
+      'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    ]);
+  });
+
+  describe('a team read under its numeric id and under its UUID', () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const uuidCopy = (
+      finishedAt: number,
+      playerIds: string[],
+    ): TpRosterCopy => ({
+      era: 'fourth-era',
+      rosterId: uuid,
+      legacyId: '164848',
+      source: `fourth-era/new/rosters_${uuid}.json`,
+      finishedAt,
+      playerIds,
+    });
+
+    it('groups both under the old numeric id and picks the newest copy', () => {
+      const groups = service.select({
+        copies: [copy('old', 300, ['1', '2']), uuidCopy(100, ['1'])],
+        unreadable: [],
+      });
+
+      expect(groups).toEqual([
+        {
+          era: 'fourth-era',
+          rosterId: '164848',
+          chosen: ['fourth-era/old/rosters_164848.json'],
+          listed: ['1', '2'],
+          listedElsewhere: [],
+        },
+      ]);
+    });
+
+    it('picks the UUID copy when it is the newer one', () => {
+      const groups = service.select({
+        copies: [copy('old', 100, ['1', '2']), uuidCopy(300, ['1'])],
+        unreadable: [],
+      });
+
+      expect(groups).toEqual([
+        {
+          era: 'fourth-era',
+          rosterId: '164848',
+          chosen: [`fourth-era/new/rosters_${uuid}.json`],
+          listed: ['1'],
+          listedElsewhere: ['2'],
+        },
+      ]);
+    });
+
+    it('marks the group undetermined for an unreadable copy of a UUID a readable copy names', () => {
+      const groups = service.select({
+        copies: [copy('old', 100, ['1']), uuidCopy(300, ['1'])],
+        unreadable: [{ era: 'fourth-era', rosterId: uuid }],
+      });
+
+      expect(groups).toEqual([
+        {
+          era: 'fourth-era',
+          rosterId: '164848',
+          chosen: [],
+          listed: [],
+          listedElsewhere: ['1'],
+        },
+      ]);
+    });
+
+    it('leaves an unreadable UUID copy no readable copy names in a group of its own', () => {
+      const groups = service.select({
+        copies: [copy('old', 100, ['1'])],
+        unreadable: [{ era: 'fourth-era', rosterId: uuid }],
+      });
+
+      expect(groups.map((group) => group.rosterId)).toEqual(['164848', uuid]);
+    });
+
+    it.each([
+      ['the copy naming the old id first', true],
+      ['the copy naming no old id first', false],
+    ])(
+      'groups copies of one UUID of which only some name the old id, %s',
+      (_label, namingFirst) => {
+        const naming = {
+          ...uuidCopy(100, ['1']),
+          source: 'fourth-era/a/x.json',
+        };
+        const { legacyId: _unnamed, ...plainCopy } = uuidCopy(300, ['1']);
+        const plain = { ...plainCopy, source: 'fourth-era/b/x.json' };
+
+        const groups = service.select({
+          copies: namingFirst ? [naming, plain] : [plain, naming],
+          unreadable: [],
+        });
+
+        expect(groups).toEqual([
+          {
+            era: 'fourth-era',
+            rosterId: '164848',
+            chosen: ['fourth-era/b/x.json'],
+            listed: ['1'],
+            listedElsewhere: [],
+          },
+        ]);
+      },
+    );
+
+    it('keys a UUID claimed with different old ids by the lowest, in either order', () => {
+      const claiming = (legacyId: string): TpRosterCopy => ({
+        ...uuidCopy(100, ['1']),
+        legacyId,
+        source: `fourth-era/${legacyId}/x.json`,
+      });
+
+      for (const copies of [
+        [claiming('164848'), claiming('170000')],
+        [claiming('170000'), claiming('164848')],
+      ]) {
+        expect(
+          service.select({ copies, unreadable: [] }).map((g) => g.rosterId),
+        ).toEqual(['164848']);
+      }
+    });
   });
 });

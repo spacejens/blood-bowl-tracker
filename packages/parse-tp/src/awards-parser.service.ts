@@ -9,8 +9,21 @@ const TpAwardEntrySchema = z.object({
   id: z.number(),
   awardType: z.number(),
   name: z.string().optional(),
-  inscription: z.object({ roster: z.object({ id: TpRawIdSchema }) }),
+  inscription: z.object({
+    id: z.number().int().optional(),
+    roster: z.object({
+      id: TpRawIdSchema,
+      imageFile: z.string().nullish(),
+    }),
+  }),
 });
+
+/**
+ * One parsed award, before TpAwardTeamLinkService names its team through
+ * the inscriptions file: `inscriptionId` is present only in newer data,
+ * whose `inscription.roster.id` is still the team's old numeric id.
+ */
+export type TpParsedAward = TpCompetitionAward & { inscriptionId?: number };
 
 /** The file is an object keyed by TP's category id, each value an array. */
 const TpAwardsFileSchema = z.record(z.string(), z.array(TpAwardEntrySchema));
@@ -26,10 +39,9 @@ export class AwardsParserService {
    * shape mismatch. A file with no categories, or with only empty ones,
    * yields an empty list rather than an error -- TP writes those. Each award
    * is one `TpCompetitionAward` (packages/api-contract), which documents what
-   * `awardType` and `name` mean. The roster id is normalised to its string
-   * form.
+   * `awardType` and `name` mean.
    */
-  parse(content: unknown): TpCompetitionAward[] {
+  parse(content: unknown): TpParsedAward[] {
     const result = TpAwardsFileSchema.safeParse(content);
     if (!result.success) {
       throw new Error(
@@ -41,12 +53,24 @@ export class AwardsParserService {
       );
     }
     return Object.values(result.data).flatMap((entries) =>
-      entries.map((entry) => ({
-        id: entry.id,
-        awardType: entry.awardType,
-        ...(entry.name === undefined ? {} : { name: entry.name }),
-        rosterId: this.ids.normalize(entry.inscription.roster.id),
-      })),
+      entries.map((entry): TpParsedAward => {
+        const rosterId = this.ids.normalize(entry.inscription.roster.id);
+        const fallback = this.ids.legacyIdFromImageFile(
+          entry.inscription.roster.imageFile,
+        );
+        return {
+          id: entry.id,
+          awardType: entry.awardType,
+          ...(entry.name === undefined ? {} : { name: entry.name }),
+          rosterId,
+          ...(fallback === undefined || fallback === rosterId
+            ? {}
+            : { fallbackRosterId: fallback }),
+          ...(entry.inscription.id === undefined
+            ? {}
+            : { inscriptionId: entry.inscription.id }),
+        };
+      }),
     );
   }
 }

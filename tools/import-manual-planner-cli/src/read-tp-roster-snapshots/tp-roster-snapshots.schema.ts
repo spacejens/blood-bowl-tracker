@@ -14,7 +14,9 @@ const variantSchema = z.object({
 });
 
 /**
- * One era directory's copies of one roster: the copies the TP import sends
+ * One era directory's copies of one team, `rosterId` being its team key:
+ * its numeric id, else its old numeric id, else its UUID, so copies read
+ * under either of a team's ids form one group. The copies the TP import sends
  * (`chosen`; several on a tie, none when a copy could not be read), the
  * players all of them list (`listed`) and every other player any of its
  * copies lists (`listedElsewhere`): those only unsent copies list, and on a
@@ -40,7 +42,7 @@ export const tpRosterSnapshotsSchema = z.object({
   conflicts: z.array(z.string()),
   /** Source files that could not be read as snapshots. */
   unreadable: z.array(z.object({ source: z.string(), reason: z.string() })),
-  /** Per era directory and roster id, the copies the TP import sends. */
+  /** Per era directory and team, the copies the TP import sends. */
   rosterCopies: z.array(rosterCopyGroupSchema),
 });
 

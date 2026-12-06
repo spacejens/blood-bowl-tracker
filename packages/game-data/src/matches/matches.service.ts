@@ -1,9 +1,12 @@
 import type { UpsertMatch } from '@blood-bowl-tracker/api-contract';
 import type { Db, Match } from '@blood-bowl-tracker/db';
 import {
+  and,
   competitions,
+  countDistinct,
   DB,
   eq,
+  inArray,
   matches,
   matchExternalIds,
   matchTeams,
@@ -46,6 +49,29 @@ export interface MatchWithTeamEras extends Match {
   teamEraIds: number[];
 }
 
+export interface FindMatchesByFixtureOptions {
+  competitionId: number;
+  /** The match's name, e.g. "Round 3": it embeds the round. */
+  name: string;
+  /** Every team era the match must be linked to. */
+  teamEraIds: number[];
+  /** The external system whose ids are returned. */
+  externalSystemId: number;
+}
+
+export interface MatchFixtureCandidate {
+  matchId: number;
+  /** When the stored match was played. */
+  playedAt: Date;
+  /** The match's external ids under `externalSystemId`. */
+  externalIds: string[];
+  /**
+   * Every team era the match is linked to, the requested ones included: a
+   * match may have more teams than were asked for.
+   */
+  teamEraIds: number[];
+}
+
 @Injectable()
 export class MatchesService {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -79,6 +105,73 @@ export class MatchesService {
 
     const teamEraIds = await this.syncTeams(match.id, data.teamEraIds);
     return { match: { ...match, teamEraIds }, created };
+  }
+
+  /**
+   * The matches of a competition with this name that are linked to every
+   * given team era, each with when it was played, its external ids under one
+   * system and all the team eras it is linked to. Lets an
+   * importer find a match it stored under another of the source's ids
+   * (TP's old numeric match id) before storing it again under a new one.
+   */
+  async findByFixture({
+    competitionId,
+    name,
+    teamEraIds,
+    externalSystemId,
+  }: FindMatchesByFixtureOptions): Promise<MatchFixtureCandidate[]> {
+    const distinctTeamEraIds = [...new Set(teamEraIds)];
+    if (distinctTeamEraIds.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select({ id: matches.id, playedAt: matches.playedAt })
+      .from(matches)
+      .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
+      .where(
+        and(
+          eq(matches.competitionId, competitionId),
+          eq(matches.name, name),
+          inArray(matchTeams.teamEraId, distinctTeamEraIds),
+        ),
+      )
+      .groupBy(matches.id)
+      .having(
+        eq(countDistinct(matchTeams.teamEraId), distinctTeamEraIds.length),
+      );
+    if (rows.length === 0) {
+      return [];
+    }
+    const matchIds = rows.map((row) => row.id);
+    const teamRows = await this.db
+      .select({
+        matchId: matchTeams.matchId,
+        teamEraId: matchTeams.teamEraId,
+      })
+      .from(matchTeams)
+      .where(inArray(matchTeams.matchId, matchIds));
+    const externalRows = await this.db
+      .select({
+        matchId: matchExternalIds.matchId,
+        externalId: matchExternalIds.externalId,
+      })
+      .from(matchExternalIds)
+      .where(
+        and(
+          inArray(matchExternalIds.matchId, matchIds),
+          eq(matchExternalIds.externalSystemId, externalSystemId),
+        ),
+      );
+    return rows.map(({ id: matchId, playedAt }) => ({
+      matchId,
+      playedAt,
+      externalIds: externalRows
+        .filter((row) => row.matchId === matchId)
+        .map((row) => row.externalId),
+      teamEraIds: teamRows
+        .filter((row) => row.matchId === matchId)
+        .map((row) => row.teamEraId),
+    }));
   }
 
   /**
