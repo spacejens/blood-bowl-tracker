@@ -211,6 +211,23 @@ describe('TpGateService rate limiting (HTTP 429)', () => {
     );
   });
 
+  it('does not reset the 403 back-off progression: a 403 after an intervening 429 backs off 15 minutes', async () => {
+    expect(gate.block().retryAt).toEqual(new Date(T0 + 5 * MINUTE));
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+
+    const fn = vi
+      .fn<() => Promise<string>>()
+      .mockImplementationOnce(rateLimited())
+      .mockImplementationOnce(() => Promise.reject(gate.block()));
+    const turn = gate.run(fn, PAGE);
+    const outcome = expect(turn).rejects.toMatchObject({
+      retryAt: new Date(T0 + 5 * MINUTE + MINUTE + 15 * MINUTE),
+    });
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    await outcome;
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
   it('logs each pause with its length', async () => {
     retryAfter.pauseMs.mockReturnValue(2 * MINUTE);
     const turn = gate.run(limitedThenOk(1), PAGE);
