@@ -18,6 +18,7 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
   IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
@@ -136,6 +137,10 @@ describe('ImportTpCommandService', () => {
     expect(command.deferEphemeral).toBe(true);
     expect(command.postToChannelWhenReplyExpires).toBe(true);
     expect(command.deferredMessage).toBe(IMPORT_TP_UNDERWAY_MESSAGE);
+    expect(command.retriggerDeferredMessage).toBe(
+      IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
+    );
+    expect(command.retriggerDeferredMessage).not.toContain('new message');
     expect(command.options).toEqual([
       expect.objectContaining({
         name: 'url',

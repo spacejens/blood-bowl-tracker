@@ -12,6 +12,7 @@ import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
   IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
@@ -33,7 +34,9 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * therefore acknowledges at once and replies privately that the import is
  * underway (the command's `deferredMessage`), and the result replaces that
  * reply, or, once Discord no longer allows that, is posted as a new message
- * in the channel mentioning the admin, visible to everyone there. `era`
+ * in the channel mentioning the admin, visible to everyone there. A
+ * `/debuginteractions` retrigger has no such fallback, so it shows the
+ * `retriggerDeferredMessage` instead, which does not promise one. `era`
  * overrides era auto-resolution, which is also the way to force through a
  * competition whose teams' eras cannot be reconciled.
  *
@@ -86,6 +89,7 @@ export class ImportTpCommandService implements OnModuleInit {
       restrictedRole: 'admin',
       deferEphemeral: true,
       deferredMessage: IMPORT_TP_UNDERWAY_MESSAGE,
+      retriggerDeferredMessage: IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
       postToChannelWhenReplyExpires: true,
       options: [
         {

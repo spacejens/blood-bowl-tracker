@@ -67,7 +67,8 @@ import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
  * Retriggering a command whose `deferEphemeral` is set defers the real
  * button `interaction` through `CommandDeferralService`, exactly as
  * `DiscordClientService.handleInteraction` does for a direct invocation
- * (ephemerally, then showing the command's `deferredMessage`, if any),
+ * (ephemerally, then showing the command's `retriggerDeferredMessage`, or
+ * else its `deferredMessage`, if any),
  * before calling `execute`, so a retriggered import that outlasts Discord's
  * 3-second ack window still gets a reply. This deliberately defers the real
  * `interaction`, not the synthetic command object passed to `execute`: the
@@ -144,12 +145,17 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
       return this.ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE);
     }
     // The same deferral `DiscordClientService.handleInteraction` applies to
-    // a direct invocation, deferred message included: on the real button
-    // `interaction`, not the synthetic command object below, since Discord
-    // tracks the ack window against the real interaction the click
-    // delivered, and the synthetic object only stubs `options` for `execute`
-    // to read.
-    await this.commandDeferral.defer(interaction, definition);
+    // a direct invocation: on the real button `interaction`, not the
+    // synthetic command object below, since Discord tracks the ack window
+    // against the real interaction the click delivered, and the synthetic
+    // object only stubs `options` for `execute` to read. The deferred reply
+    // shows the command's `retriggerDeferredMessage` when it has one, since
+    // this path never falls back to a channel message.
+    await this.commandDeferral.defer(interaction, {
+      ...definition,
+      deferredMessage:
+        definition.retriggerDeferredMessage ?? definition.deferredMessage,
+    });
     const optionsByName = new Map(
       event.parameters.map((parameter) => [parameter.key, parameter.value]),
     );

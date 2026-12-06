@@ -5,13 +5,34 @@ import { MessageFlags } from 'discord.js';
 
 /**
  * The parts of a slash command's definition that decide how its reply is
- * deferred. `SlashCommandDefinition` satisfies it; see its fields of the
- * same names.
+ * deferred. `SlashCommandDefinition` extends it.
  */
 export interface CommandDeferralOptions {
   name: string;
+  /**
+   * For a command whose `execute` can outlast Discord's 3-second window for
+   * acknowledging an interaction (e.g. one that fetches from another site):
+   * the dispatcher acknowledges with an ephemeral deferred reply before
+   * calling `execute`, then edits that reply with `execute`'s result. The
+   * reply is therefore always ephemeral, whatever flags `execute` returns.
+   */
   deferEphemeral?: boolean;
+  /**
+   * For a `deferEphemeral` command: text the deferred reply shows while
+   * `execute` works, in place of Discord's "thinking" indicator, until the
+   * result replaces it. Sent best-effort: a failure to show it is logged as
+   * a warning and never stops the command.
+   */
   deferredMessage?: string;
+  /**
+   * For a `deferEphemeral` command: text shown in place of
+   * `deferredMessage` when the command is run outside the dispatcher (the
+   * `/debuginteractions` retrigger button), whose reply never falls back to
+   * the channel, so a `deferredMessage` describing that fallback would
+   * promise something that does not happen. That caller swaps it in before
+   * deferring; omitted, it shows `deferredMessage`.
+   */
+  retriggerDeferredMessage?: string;
 }
 
 /**

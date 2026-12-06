@@ -135,7 +135,8 @@ Run it again after the time shown.
 
 `/importtp` appears in [`/debuginteractions`](debug-interactions.md)' listing
 like any command. Retriggering it runs the import again (checking the
-clicking member against the admin role) and shows the same underway
-reply, but that path never falls back to a channel message, so the reply of
-an import that outlasts Discord's 15 minutes fails to arrive there even
-though the import itself runs.
+clicking member against the admin role) and replies privately that the
+import is underway, like the command itself. That path never falls back to
+a channel message, so its underway text promises none: the result of an
+import that outlasts Discord's 15 minutes never arrives, even though the
+import itself runs and its data lands.

@@ -31,6 +31,7 @@ import {
   Routes,
 } from 'discord.js';
 
+import type { CommandDeferralOptions } from './command-deferral.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type {
   HandledInteractionParameter,
@@ -82,8 +83,7 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * command that reads `.user`, `.member`, `.guild` or `.channel` would throw
  * when retriggered.
  */
-export interface SlashCommandDefinition {
-  name: string;
+export interface SlashCommandDefinition extends CommandDeferralOptions {
   description: string;
   options?: ApplicationCommandOptionData[];
   /**
@@ -96,21 +96,8 @@ export interface SlashCommandDefinition {
    * rule, so the naming convention and the access rule stay independent.
    */
   restrictedRole?: RestrictedRole;
-  /**
-   * For a command whose `execute` can outlast Discord's 3-second window for
-   * acknowledging an interaction (e.g. one that fetches from another site):
-   * the dispatcher acknowledges with an ephemeral deferred reply before
-   * calling `execute`, then edits that reply with `execute`'s result. The
-   * reply is therefore always ephemeral, whatever flags `execute` returns.
-   */
-  deferEphemeral?: boolean;
-  /**
-   * For a `deferEphemeral` command: text the deferred reply shows while
-   * `execute` works, in place of Discord's "thinking" indicator, until the
-   * result replaces it. Sent best-effort: a failure to show it is logged as
-   * a warning and never stops the command.
-   */
-  deferredMessage?: string;
+  // `deferEphemeral`, `deferredMessage` and `retriggerDeferredMessage` come
+  // from `CommandDeferralOptions`.
   /**
    * For a `deferEphemeral` command whose `execute` can outlast the 15
    * minutes Discord honours an interaction's token for: when the final edit

@@ -315,3 +315,7 @@ export const IMPORT_TP_DISABLED_MESSAGE =
   'TP scraping is disabled in this deployment, so nothing can be imported from TP right now.';
 export const IMPORT_TP_UNDERWAY_MESSAGE =
   'Import underway. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, or as a new message in this channel if Discord no longer lets this one be updated. Such a new message is visible to everyone in the channel.';
+// Shown instead when /importtp is retriggered from /debuginteractions, whose
+// reply has no channel-message fallback.
+export const IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE =
+  'Import underway. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, unless Discord no longer lets this reply be updated by then; the import itself still finishes.';

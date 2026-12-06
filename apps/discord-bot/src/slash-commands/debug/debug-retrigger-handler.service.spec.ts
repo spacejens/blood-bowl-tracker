@@ -253,6 +253,33 @@ describe('DebugRetriggerHandlerService', () => {
     );
   });
 
+  it("shows the command's retrigger text while deferred, when it has one", async () => {
+    events.findById.mockResolvedValue(
+      eventRow({ kind: 'command', name: 'importtp' }),
+    );
+    const execute = vi.fn().mockResolvedValue('the answer');
+    registry.findByName.mockReturnValue({
+      name: 'importtp',
+      description: 'd',
+      deferEphemeral: true,
+      deferredMessage: 'Working on it; it may arrive in the channel.',
+      retriggerDeferredMessage: 'Working on it.',
+      execute,
+    });
+    const interaction = click('11');
+
+    await service.handle(interaction);
+
+    expect(commandDeferral.defer).toHaveBeenCalledWith(
+      interaction,
+      expect.objectContaining({
+        name: 'importtp',
+        deferEphemeral: true,
+        deferredMessage: 'Working on it.',
+      }),
+    );
+  });
+
   it('does not defer the real button interaction when denying a deferEphemeral restricted command', async () => {
     const { service, events, registry, memberRoleAccess, commandDeferral } =
       await makeService('role-1');
