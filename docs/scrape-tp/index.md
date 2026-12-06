@@ -51,7 +51,7 @@ const tournament = await session.fetch(
 - `session.fetch(url, options?)` makes one request and returns its body
   parsed as JSON, typed `unknown` for the caller to narrow. Options:
   `referer` (the TP frontend page URL the request belongs to — pass it on
-  every request), `method` (default `GET`) and `body`.
+  every request: pacing tells page loads apart by it), `method` (default `GET`) and `body`.
 - `TpBlockedError` (exported) is what `fetch` throws while TP is blocking
   requests; its `retryAt` says when a request is next sent to TP.
 
@@ -69,11 +69,15 @@ const tournament = await session.fetch(
   only lives for one visit.
 - **Pacing.** Every request, from any session, passes through one
   process-wide gate (`TpGateService`, a singleton in `ScrapeTpModule`). It
-  runs requests one at a time in the order they arrive, each after a random
-  0.5–2 seconds have passed since the previous request completed, whichever
-  session made it. Time already spent in between counts. Only the first
-  request the process makes is not delayed. Imports running side by side —
-  a feed import and an `/importtp`, say — so never burst TP in parallel.
+  runs requests one at a time in the order they arrive. Pacing follows page
+  loads, told apart by `referer`: a request with the same referer as the
+  request before it (another API call of the same page load) runs at once,
+  while one with a different referer, or none, starts a new page load and
+  waits until a random 5–12 seconds have passed since the previous request
+  completed, whichever session made it. Time already spent in between
+  counts. Only the first request the process makes is not delayed. Imports
+  running side by side — a feed import and an `/importtp`, say — so never
+  burst TP in parallel.
 - **Proof of work.** See [Proof-of-work challenge](#proof-of-work-challenge):
   a 403 carrying a challenge is solved and the request repeated, inside the
   same turn at the gate, before anything counts as a block.

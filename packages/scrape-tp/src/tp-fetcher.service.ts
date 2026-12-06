@@ -23,8 +23,8 @@ export type TpFetchOptions = {
 
 /**
  * One logical visit to TP — e.g. one whole tournament download. Its requests
- * share a cookie jar that no other session sees. Pacing and the block back-off
- * are not per session: every request of every session passes through the
+ * share a cookie jar that no other session sees. Pacing (by page load, told
+ * apart by `referer`) and the block back-off are not per session: every request of every session passes through the
  * process's one `TpGateService`. Callers make one request at a time on a
  * session: the cookie jar is only meaningful in sequence, so concurrent calls
  * on the same session (e.g. via `Promise.all`) are not supported.
@@ -112,7 +112,7 @@ export class TpFetcherService {
         }
         return this.handleResponse(url, response);
       }
-    });
+    }, options.referer);
   }
 
   private async send({

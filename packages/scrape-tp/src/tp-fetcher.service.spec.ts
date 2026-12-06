@@ -167,6 +167,14 @@ describe('TpFetcherService', () => {
       expect(gate.run).toHaveBeenCalledTimes(2);
     });
 
+    it("hands the request's referer to the gate, which paces by page load", async () => {
+      await service.createSession().fetch(URL_A, { referer: REFERER });
+      await service.createSession().fetch(URL_B);
+
+      expect(gate.run.mock.calls[0][1]).toBe(REFERER);
+      expect(gate.run.mock.calls[1][1]).toBeUndefined();
+    });
+
     it('sends nothing to TP when the gate refuses the request', async () => {
       gate.run.mockRejectedValue(BLOCKED);
 

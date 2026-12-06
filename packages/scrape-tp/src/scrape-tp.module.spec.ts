@@ -41,15 +41,32 @@ describe('ScrapeTpModule', () => {
   });
 
   it("paces a new session's first request against another session's last", async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(1); // 2 s
-    await fetcher.createSession().fetch('https://tp.example/api/a');
+    vi.spyOn(Math, 'random').mockReturnValue(1); // 12 s
+    await fetcher.createSession().fetch('https://tp.example/api/a', {
+      referer: 'https://tp.example/page/a',
+    });
 
-    const other = fetcher.createSession().fetch('https://tp.example/api/b');
-    await vi.advanceTimersByTimeAsync(1999);
+    const other = fetcher.createSession().fetch('https://tp.example/api/b', {
+      referer: 'https://tp.example/page/b',
+    });
+    await vi.advanceTimersByTimeAsync(11_999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     await other;
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the API calls of one page load back to back', async () => {
+    const referer = 'https://tp.example/page/a';
+    const session = fetcher.createSession();
+    await session.fetch('https://tp.example/api/a', { referer });
+
+    const second = session.fetch('https://tp.example/api/a/rounds', {
+      referer,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await second;
   });
 
   it('fails every session at once, without contacting TP, after one session is blocked', async () => {

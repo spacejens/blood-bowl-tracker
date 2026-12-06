@@ -116,8 +116,8 @@ Each tournament's download uses one `scrape-tp` session, and the whole
 official-team download (every configured rules set) shares one session too —
 switching rules sets the way a user would switch tabs on the same page — so
 cookies carry across a download the way they would across one visit in a
-browser. Pacing (a random 0.5–2 second gap before every request) is shared by
-every session in the process. The 2026-09-23 investigation needed neither —
+browser. Pacing (a page load's API calls back to back, and a random 5–12 second
+gap before each new page load) is shared by every session in the process. The 2026-09-23 investigation needed neither —
 38 requests ran back-to-back with none rejected — but live imports were later
 refused with 403 `Access denied.`, so pacing also keeps independent imports
 from bursting TP together, and a 403 pauses all TP traffic for a growing
@@ -167,7 +167,7 @@ the browser and repeats the request, and so does `scrape-tp`: see
 [scrape-tp's proof-of-work section](../scrape-tp/index.md#proof-of-work-challenge).
 TP's operators have been asked and gave no objection to clients doing this.
 The load should stay at the level of a person browsing: about one page load
-every couple of seconds. That is what the gate's pacing is for.
+every 5–12 seconds. That is what the gate's pacing is for.
 
 ### Visiting each page once
 
