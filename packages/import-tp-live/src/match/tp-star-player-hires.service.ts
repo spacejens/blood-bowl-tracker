@@ -60,6 +60,14 @@ interface SystemIds {
   nameSystemId: number;
 }
 
+/** Options for {@link TpStarPlayerHiresService.playerExternalIds}. */
+interface PlayerExternalIdsOptions {
+  /** The roster ids the hire is keyed by, the primary hire key first. */
+  rosterIds: string[];
+  lineUpMasterId: number;
+  tpSystemId: number;
+}
+
 /** Options for {@link TpStarPlayerHiresService.importHire}. */
 interface ImportHireOptions {
   hire: StarPlayerHire;
@@ -75,7 +83,7 @@ interface ImportHireOptions {
  * match's own events are the only place the hire shows up. Each hire upserts
  * the star's position (keyed exactly like the official team list import keys
  * a star: its bare name as a TP id plus its Name id, so both land on one row)
- * and a player in the hiring team's era, keyed by the TP id
+ * and a player in the hiring team's era, keyed by the TP id(s)
  * packages/parse-tp's TpStarHireKeyService builds for the hire, so
  * re-importing a hire updates one row. A freshly hired star has no stat line
  * of its own, so the position's catalog baseline for the match's era is used;
@@ -168,10 +176,12 @@ export class TpStarPlayerHiresService {
   }
 
   /**
-   * The roster id a hire is keyed by: the hiring team's old numeric id when
-   * TP has since given it a UUID, so the hire keeps the external id it was
-   * first stored under; otherwise the event's own roster id. A team whose id
-   * is already numeric always keys by that id.
+   * The roster id a hire is primarily keyed by: the hiring team's old
+   * numeric id when TP has since given it a UUID and the match names that
+   * id, so the hire keeps the external id it was first stored under;
+   * otherwise the event's own roster id. A team whose id is already numeric
+   * always keys by that id. A hire keyed by an old id is also keyed by the
+   * UUID (see `playerExternalIds`).
    */
   private hireKeyRosterId(rosterId: string, match: TpMatch): string {
     if (this.ids.isLegacyNumeric(rosterId)) {
@@ -289,15 +299,11 @@ export class TpStarPlayerHiresService {
           positionId,
           ...baseline,
           rulesSetId,
-          externalIds: [
-            {
-              externalSystemId: tpSystemId,
-              externalId: this.starHireKey.externalId({
-                rosterId,
-                lineUpMasterId,
-              }),
-            },
-          ],
+          externalIds: this.playerExternalIds({
+            rosterIds: keyedByOwnId ? [rosterId] : [rosterId, eventRosterId],
+            lineUpMasterId,
+            tpSystemId,
+          }),
         }),
       item,
       errors,
@@ -307,6 +313,23 @@ export class TpStarPlayerHiresService {
     return player === undefined
       ? undefined
       : { playerId: player.player.id, created: player.created };
+  }
+
+  /**
+   * The hired player's TP ids, one per roster id given. A UUID team's hire
+   * is keyed by both its old numeric id and its UUID, so a later match whose
+   * snapshot no longer names the old id still finds the same player row by
+   * the UUID key.
+   */
+  private playerExternalIds({
+    rosterIds,
+    lineUpMasterId,
+    tpSystemId,
+  }: PlayerExternalIdsOptions): ExternalId[] {
+    return rosterIds.map((rosterId) => ({
+      externalSystemId: tpSystemId,
+      externalId: this.starHireKey.externalId({ rosterId, lineUpMasterId }),
+    }));
   }
 
   /** A star's bare name as its TP id, plus its Name id. */

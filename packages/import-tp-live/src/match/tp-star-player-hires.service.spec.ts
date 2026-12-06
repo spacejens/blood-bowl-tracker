@@ -238,7 +238,7 @@ describe('TpStarPlayerHiresService', () => {
     );
   });
 
-  it("keys a UUID team's hire by the team's old numeric id", async () => {
+  it("keys a UUID team's hire by the team's old numeric id and its UUID", async () => {
     const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
     const star: TpInducedStarPlayer = { ...GRIFF, lineUpMasterId: 1088 };
 
@@ -256,6 +256,10 @@ describe('TpStarPlayerHiresService', () => {
         teamEraId: HOME_TEAM_ERA_ID,
         externalIds: [
           { externalSystemId: TP_SYSTEM_ID, externalId: 'star-220540-1088' },
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: `star-${uuid}-1088`,
+          },
         ],
       }),
     );
