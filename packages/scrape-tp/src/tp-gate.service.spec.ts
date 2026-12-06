@@ -48,8 +48,9 @@ describe('TpGateService', () => {
     });
 
     it('records the referer of a request that threw, so the next one with it runs at once', async () => {
-      await gate.run(blockingRequest, PAGE_A).catch(() => undefined);
-      await vi.advanceTimersByTimeAsync(5 * MINUTE);
+      await expect(
+        gate.run(() => Promise.reject(new Error('boom')), PAGE_A),
+      ).rejects.toThrow('boom');
 
       const next = gate.run(request, PAGE_A);
       await vi.advanceTimersByTimeAsync(0);
