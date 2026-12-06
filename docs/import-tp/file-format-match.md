@@ -128,8 +128,8 @@ ones, normalised to the roster's hyphenated UUID. A code-11 event's
 `extraData.starPlayers[].rosterId` stays the hiring team's old numeric id
 even in newer files and is not read: the hire belongs to the event's own
 `rosterId`, and is keyed by that team's `homeTeamLegacyTpId` /
-`awayTeamLegacyTpId` when it has one, so a hire keeps the external id it was
-first stored under. A `None` `injuryType` is a real,
+`awayTeamLegacyTpId` when it has one (and also by its UUID), so a hire keeps
+the external id it was first stored under. A `None` `injuryType` is a real,
 imported event (a genuine "Badly Hurt" result — see below).
 
 `packages/import-tp-live`'s match event builders turn each decoded event
