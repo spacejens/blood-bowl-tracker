@@ -18,8 +18,9 @@ It also owns the TP keys and rules both import paths must agree on:
   id. TP gives these as positive integers in older data and as UUIDs in newer
   data, mixed within one download, so every parser accepts either, per id,
   and outputs a string: a number as its decimal string, a UUID lower-cased.
-  Only the match event decoders hyphenate, because match events give a
-  roster id as 32 bare hex digits; a raw id of any other shape is rejected.
+  Only the match event decoders accept and hyphenate a roster id given as
+  32 bare hex digits, the way match events spell a UUID; every other id
+  field rejects that form, as it rejects any other shape.
   It also reads a team's old numeric id from its `imageFile` prefix. See
   [import-tp's entity identifiers](../import-tp/file-format-general.md#entity-identifiers).
 

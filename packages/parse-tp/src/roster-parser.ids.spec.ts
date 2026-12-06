@@ -68,4 +68,8 @@ describe('RosterParserService ids', () => {
   it('has no legacy id for a UUID roster without a numbered image', () => {
     expect(service.parse(rosterBody(UUID)).legacyId).toBeUndefined();
   });
+
+  it('rejects a roster id given as 32 bare hex digits', () => {
+    expect(() => service.parse(rosterBody(UUID.replaceAll('-', '')))).toThrow();
+  });
 });

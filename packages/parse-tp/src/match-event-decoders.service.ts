@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Decoder, TpMatchEvent } from './match-event.types';
 import { SecretObjectiveService } from './secret-objective.service';
 import { TpIdShapeService } from './tp-id-shape.service';
-import { TpRawIdSchema } from './tp-raw-id.schema';
+import { TpEventRosterIdSchema } from './tp-raw-id.schema';
 import { WeatherTypeService } from './weather-type.service';
 
 const injuryTypeSchema = z.enum([
@@ -30,22 +30,22 @@ const touchdownRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   starPoints: z.number().optional(),
 });
 const mvpAwardRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   starPoints: z.number().optional(),
 });
 const injuryRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: TpRawIdSchema,
-  turnRosterId: TpRawIdSchema.nullish(),
+  rosterId: TpEventRosterIdSchema,
+  turnRosterId: TpEventRosterIdSchema.nullish(),
   turnNumber: z.number().nullish(),
   injuryType: injuryTypeSchema,
   starPoints: z.number().optional(),
@@ -54,7 +54,7 @@ const casualtyCausedRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   turnNumber: z.number().nullish(),
   starPoints: z.number().optional(),
 });
@@ -69,9 +69,9 @@ const foulRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   turnNumber: z.number().nullish(),
-  turnRosterId: TpRawIdSchema.nullish(),
+  turnRosterId: TpEventRosterIdSchema.nullish(),
   starPoints: z.number().optional(),
 });
 const weatherRaw = z.object({
@@ -90,7 +90,7 @@ const weatherRaw = z.object({
 const inducementsRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({
     totalCost: z.number(),
     starPlayers: z.array(starPlayerRaw),
@@ -127,7 +127,7 @@ const fanFactorRaw = z.object({
 const journeymanSigningRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({ journeymenCount: z.number() }),
 });
 /**
@@ -138,7 +138,7 @@ const journeymanSigningRaw = z.object({
 const expensiveMistakeRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({ totalCost: z.number() }),
 });
 const dedicatedFansRaw = z.object({
@@ -152,7 +152,7 @@ const dedicatedFansRaw = z.object({
 const secretObjectiveRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: TpRawIdSchema,
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({ secretObjective: z.number() }),
 });
 const prayersToNuffleRaw = z.object({

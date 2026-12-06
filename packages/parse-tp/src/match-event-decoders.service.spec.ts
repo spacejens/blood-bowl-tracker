@@ -227,6 +227,17 @@ describe('MatchEventDecodersService', () => {
     ).toMatchObject({ rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414' });
   });
 
+  it('hyphenates an inducements roll (code 11) roster id given as 32 upper-case hex digits, to the spelling a match side gives the same team', () => {
+    expect(
+      decode(11, {
+        id: 1,
+        instant: 'x',
+        rosterId: 'BDC37D92E8674968B3AACED1FF984414',
+        extraData: { totalCost: 0, starPlayers: [] },
+      }),
+    ).toMatchObject({ rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414' });
+  });
+
   it('hyphenates an injury (code 8) roster and acting-team ids given as 32 hex digits', () => {
     expect(
       decode(8, {

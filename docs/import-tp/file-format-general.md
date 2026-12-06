@@ -56,7 +56,10 @@ rule-set codes are — and are not — used. See
   award, inscription) stay numeric in both formats.
 - Match events give a UUID roster id (`rosterId`, `turnRosterId`) as 32 bare
   hex digits without hyphens; the parser normalises it to the hyphenated
-  form, so it equals the roster's own id.
+  form, so it equals the roster's own id. Only event roster ids may take
+  that form: any other roster or match id given as 32 bare hex digits is
+  rejected, since a team id kept in that spelling would never match its
+  events' hyphenated ids.
 - A roster's `imageFile` starts with the team's old numeric roster id, in
   both formats: `167599-wtyewp1m.2ep.png` (older),
   `220540_x3_2ytqr45g0a33.avif` (newer). It is read as the team's legacy id

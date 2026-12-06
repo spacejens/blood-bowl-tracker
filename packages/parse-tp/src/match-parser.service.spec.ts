@@ -714,6 +714,18 @@ describe('MatchParserService', () => {
     ).toThrow(/inscriptionLocal/);
   });
 
+  it('throws naming the field when a side roster id is a UUID as 32 bare hex digits', () => {
+    expect(() =>
+      service.parse(
+        matchBody({
+          inscriptionLocal: {
+            roster: { id: HOME_UUID.replaceAll('-', ''), lineUps: [] },
+          },
+        }),
+      ),
+    ).toThrow(/inscriptionLocal/);
+  });
+
   it('throws when the resolved date is not a valid date string', () => {
     expect(() =>
       service.parse(matchBody({ createdInstant: 'not-a-date' })),
