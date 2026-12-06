@@ -126,7 +126,9 @@ process. The 2026-09-23 investigation needed neither — 38 requests ran
 back-to-back with none rejected — but live imports were later refused with
 403 `Access denied.`, so pacing also keeps independent imports from bursting
 TP together, a 403 pauses all TP traffic for a growing back-off, and a 429
-pauses it for as long as TP asks (see
+pauses it for as long as TP's `Retry-After` asks, capped at 30 minutes, or,
+when TP gives no usable `Retry-After`, for 1, 2, 5 and then 10 minutes as
+429s keep coming (see
 [scrape-tp](../scrape-tp/index.md#what-a-request-does)).
 
 Plain HTTP cannot click through pages or observe what a page requests, so
