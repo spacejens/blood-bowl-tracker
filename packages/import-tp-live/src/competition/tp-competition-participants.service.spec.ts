@@ -91,6 +91,25 @@ describe('TpCompetitionParticipantsService', () => {
     expect(errors).toEqual([]);
   });
 
+  it('links a team era once when two roster ids resolve to the same team', async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    teams.resolveBatch.mockResolvedValue([
+      { found: true, id: 501 },
+      { found: true, id: 501 },
+    ]);
+    teams.findTeamEraId.mockResolvedValue(31);
+
+    await expect(link(['220540', uuid])).resolves.toEqual(
+      new Map([
+        ['220540', 31],
+        [uuid, 31],
+      ]),
+    );
+    expect(competitions.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ teamEraIds: [31] }),
+    );
+  });
+
   it('asks about each roster once, even when it is listed twice', async () => {
     teams.resolveBatch.mockResolvedValue([{ found: true, id: 501 }]);
     teams.findTeamEraId.mockResolvedValue(31);
