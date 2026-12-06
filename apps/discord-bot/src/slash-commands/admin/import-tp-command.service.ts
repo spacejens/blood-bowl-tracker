@@ -12,6 +12,7 @@ import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
@@ -27,12 +28,18 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  *
  * Restricted to the deployment's `admin` role, and deferred: an import
  * fetches from TP with deliberate pacing between requests, so it routinely
- * outlasts Discord's 3-second acknowledgement window. The reply is always
- * ephemeral. `era` overrides era auto-resolution, which is also the way to
- * force through a competition whose teams' eras cannot be reconciled. When
- * TP is blocking requests the import stops at once — during a back-off
- * before contacting TP at all — and the reply says so and when TP is next
- * contacted.
+ * outlasts Discord's 3-second acknowledgement window, and can outlast the
+ * 15 minutes Discord lets an interaction's reply be edited. The command
+ * therefore acknowledges at once, then replies privately that the import is
+ * underway, and delivers the result by editing that reply, or, once Discord
+ * no longer allows that, as a new message in the channel mentioning the
+ * admin. `era` overrides era auto-resolution, which is also the way to
+ * force through a competition whose teams' eras cannot be reconciled.
+ *
+ * When TP is blocking requests with a 403 the import stops at once, before
+ * contacting TP at all during the back-off, and the reply says so and when
+ * TP is next contacted. A 429 instead pauses the import, which waits and
+ * retries; only once it gives up does the reply say TP is blocking.
  *
  * The command stays registered when `TP_SCRAPING_ENABLED` is false, but then
  * replies privately that TP scraping is disabled, before classifying the URL
@@ -75,6 +82,7 @@ export class ImportTpCommandService implements OnModuleInit {
         'Admin: Import a TP competition, match, team or official teams page',
       restrictedRole: 'admin',
       deferEphemeral: true,
+      postToChannelWhenReplyExpires: true,
       options: [
         {
           name: 'url',
@@ -114,6 +122,7 @@ export class ImportTpCommandService implements OnModuleInit {
         flags: MessageFlags.Ephemeral,
       };
     }
+    await this.replyUnderway(interaction);
     let outcome: TpImportOutcome;
     try {
       outcome = await this.dispatch.dispatch({ page, era });
@@ -129,5 +138,26 @@ export class ImportTpCommandService implements OnModuleInit {
       return this.reply.buildUnexpectedFailure(error);
     }
     return this.reply.build(outcome);
+  }
+
+  /**
+   * Edits the deferred reply to say the import is underway. Best-effort: a
+   * failure is logged and the import carries on, since the result is still
+   * delivered when it finishes. A `/debuginteractions` retrigger passes an
+   * interaction exposing only `options`, so there this always fails and
+   * only the result is shown.
+   */
+  private async replyUnderway(
+    interaction: ChatInputCommandInteraction,
+  ): Promise<void> {
+    try {
+      await interaction.editReply(IMPORT_TP_UNDERWAY_MESSAGE);
+    } catch (error) {
+      this.errorLog.logWarn(
+        this.logger,
+        'Failed to send the /importtp underway reply',
+        error,
+      );
+    }
   }
 }

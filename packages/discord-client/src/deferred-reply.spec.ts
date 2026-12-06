@@ -22,6 +22,7 @@ import {
   DiscordClientService,
   MemberRoleAccessService,
 } from './index';
+import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 
 const OCCURRED_AT = new Date('2026-09-25T12:00:00.000Z');
 
@@ -47,6 +48,7 @@ describe('DiscordClientService deferred commands', () => {
         { provide: DEBUG_COMMAND_ROLE_ID, useValue: undefined },
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: adminRoleId },
         HandledInteractionBuilderService,
+        InteractionReplyShapeService,
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],
     }).compile();

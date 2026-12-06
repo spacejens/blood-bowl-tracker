@@ -8,6 +8,7 @@ import {
   DiscordClientService,
 } from './discord-client.service';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
+import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
 
 export interface DiscordClientModuleOptions {
@@ -50,6 +51,7 @@ export class DiscordClientModule {
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: options.adminRoleId },
         MemberRoleAccessService,
         HandledInteractionBuilderService,
+        InteractionReplyShapeService,
         ErrorLogService,
         DiscordClientService,
       ],
@@ -83,6 +85,7 @@ export class DiscordClientModule {
         },
         MemberRoleAccessService,
         HandledInteractionBuilderService,
+        InteractionReplyShapeService,
         ErrorLogService,
         DiscordClientService,
       ],

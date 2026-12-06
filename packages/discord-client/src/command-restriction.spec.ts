@@ -22,6 +22,7 @@ import {
   DiscordClientService,
   MemberRoleAccessService,
 } from './index';
+import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 
 const ROLE_ID = 'role-1';
 const ADMIN_ROLE_ID = 'admin-role-1';
@@ -53,6 +54,7 @@ describe('DiscordClientService restricted commands', () => {
         { provide: DEBUG_COMMAND_ROLE_ID, useValue: roles.debug },
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: roles.admin },
         HandledInteractionBuilderService,
+        InteractionReplyShapeService,
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],
     }).compile();

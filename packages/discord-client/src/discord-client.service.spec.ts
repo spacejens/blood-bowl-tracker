@@ -32,6 +32,7 @@ import {
   DiscordClientService,
   MemberRoleAccessService,
 } from './index';
+import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 
 describe('DiscordClientService', () => {
   let service: DiscordClientService;
@@ -80,6 +81,7 @@ describe('DiscordClientService', () => {
         MemberRoleAccessService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         HandledInteractionBuilderService,
+        InteractionReplyShapeService,
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();

@@ -18,6 +18,7 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
@@ -43,7 +44,7 @@ const FAILURE_REPLY: InteractionReplyOptions = {
 function interaction(options: {
   url?: string;
   era?: string;
-}): ChatInputCommandInteraction {
+}): DeepMockProxy<ChatInputCommandInteraction> {
   const values = new Map<string, string | undefined>([
     ['url', options.url],
     ['era', options.era],
@@ -52,6 +53,7 @@ function interaction(options: {
   mocked.options.getString.mockImplementation(
     (name: string) => values.get(name) ?? null,
   );
+  mocked.editReply.mockResolvedValue(mock());
   return mocked;
 }
 
@@ -133,6 +135,7 @@ describe('ImportTpCommandService', () => {
     );
     expect(command.restrictedRole).toBe('admin');
     expect(command.deferEphemeral).toBe(true);
+    expect(command.postToChannelWhenReplyExpires).toBe(true);
     expect(command.options).toEqual([
       expect.objectContaining({
         name: 'url',
@@ -160,6 +163,33 @@ describe('ImportTpCommandService', () => {
     expect(reply.build).toHaveBeenCalledWith(OUTCOME);
   });
 
+  it('tells the admin the import is underway before importing', async () => {
+    const invocation = interaction({ url: ROSTER_URL });
+
+    await service.execute(invocation);
+
+    expect(invocation.editReply).toHaveBeenCalledWith(
+      IMPORT_TP_UNDERWAY_MESSAGE,
+    );
+    expect(invocation.editReply.mock.invocationCallOrder[0]).toBeLessThan(
+      dispatch.dispatch.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('still imports, logging a warning, when the underway reply cannot be sent', async () => {
+    const invocation = interaction({ url: ROSTER_URL });
+    const error = new Error('Unknown interaction');
+    invocation.editReply.mockRejectedValue(error);
+
+    await expect(service.execute(invocation)).resolves.toBe(REPLY);
+    expect(dispatch.dispatch).toHaveBeenCalled();
+    expect(errorLog.logWarn).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to send the /importtp underway reply',
+      error,
+    );
+  });
+
   it('passes a given era through, trimmed', async () => {
     await service.execute(
       interaction({ url: ROSTER_URL, era: ' Fourth era ' }),
@@ -182,25 +212,25 @@ describe('ImportTpCommandService', () => {
 
   it('replies with an ephemeral error, importing nothing, for a URL that is no importable TP page', async () => {
     classifier.classify.mockReturnValue({ kind: 'unknown' });
+    const invocation = interaction({ url: 'https://example.com/' });
 
-    await expect(
-      service.execute(interaction({ url: 'https://example.com/' })),
-    ).resolves.toEqual({
+    await expect(service.execute(invocation)).resolves.toEqual({
       content: IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
     expect(dispatch.dispatch).not.toHaveBeenCalled();
+    expect(invocation.editReply).not.toHaveBeenCalled();
   });
 
   it('replies that TP scraping is disabled, classifying and importing nothing, when it is switched off', async () => {
     config.getTpScrapingEnabled.mockReturnValue(false);
+    const invocation = interaction({ url: ROSTER_URL });
 
-    await expect(
-      service.execute(interaction({ url: ROSTER_URL })),
-    ).resolves.toEqual({
+    await expect(service.execute(invocation)).resolves.toEqual({
       content: IMPORT_TP_DISABLED_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
+    expect(invocation.editReply).not.toHaveBeenCalled();
     expect(classifier.classify).not.toHaveBeenCalled();
     expect(dispatch.dispatch).not.toHaveBeenCalled();
     expect(reply.build).not.toHaveBeenCalled();
