@@ -331,7 +331,12 @@ requests (a 403, see [scrape-tp](../scrape-tp/index.md#what-a-request-does)),
 request would fail the same way, so no further team, match or rules set is
 attempted and nothing about the block is reported per stage. The error is
 re-exported from this package for callers to catch; its `retryAt` says when
-TP is next contacted. When the block interrupts a competition's backfill in
+TP is next contacted.
+`TpRateLimitedError`, the `TpBlockedError` that `scrape-tp` throws once TP
+has answered one request 429 Too Many Requests six times in a row (see
+[scrape-tp](../scrape-tp/index.md#what-a-request-does)), is a block in every
+respect here: it is thrown out at once the same way, gets
+`backfillInterrupted` the same way, and is re-exported too. When the block interrupts a competition's backfill in
 a live match or competition import (see
 [match-import.md](match-import.md) and
 [competition-import.md](competition-import.md)), its `backfillInterrupted`

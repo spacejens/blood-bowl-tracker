@@ -21,11 +21,12 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((error: unknown) => {
-  // A block ends the run like any other error; a stack trace would only
-  // bury the one thing worth knowing: when TP may be tried again.
+  // A block or a given-up 429 (a TpBlockedError too) ends the run like any
+  // other error; a stack trace would only bury the one thing worth knowing:
+  // when TP may be tried again.
   if (error instanceof TpBlockedError) {
     console.error(
-      `download-tp stopped: TP is blocking requests (HTTP 403 Access denied). Files already written are kept; TP may next be tried after ${error.retryAt.toISOString()}.`,
+      `download-tp stopped: TP is refusing requests (HTTP ${error.httpStatus}). Files already written are kept; TP may next be tried after ${error.retryAt.toISOString()}.`,
     );
   } else {
     console.error(error);
