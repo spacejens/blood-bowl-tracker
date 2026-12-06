@@ -144,6 +144,23 @@ describe('TpTeamUpsertService', () => {
     expect(tpIdsSent()).toEqual([UUID, '220540']);
   });
 
+  it('keys a UUID team by its UUID alone when no old id is known', async () => {
+    await expect(upsert({ id: UUID, legacyId: undefined })).resolves.toEqual([
+      { id: 30, eraId: 39 },
+      { id: 31, eraId: ERA_ID },
+    ]);
+
+    expect(teams.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          { externalSystemId: TP_SYSTEM_ID, externalId: UUID },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+        ],
+      }),
+    );
+    expect(errors).toEqual([]);
+  });
+
   it('keys a numeric-id team by its own id alone even when a legacyTpId is given', async () => {
     await service.upsertTeam({
       roster: tpRoster({ id: '163386', legacyId: '163999' }),
