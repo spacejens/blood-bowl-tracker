@@ -265,6 +265,81 @@ describe('TpStarPlayerHiresService', () => {
     );
   });
 
+  it("keys an away UUID team's hire by its old numeric id and its UUID", async () => {
+    const uuid = 'f0000000-0000-4000-8000-000000000000';
+
+    await service.importHires({
+      match: tpMatch({
+        awayTeamTpId: uuid,
+        awayTeamLegacyTpId: '220524',
+        matchEvents: [inducements(uuid, [GRIFF])],
+      }),
+      context: matchContext(),
+    });
+
+    expect(players.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamEraId: AWAY_TEAM_ERA_ID,
+        externalIds: [
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: `star-220524-${GRIFF.lineUpMasterId}`,
+          },
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: `star-${uuid}-${GRIFF.lineUpMasterId}`,
+          },
+        ],
+      }),
+    );
+  });
+
+  it("keys a UUID team's hire by its UUID alone when the match names no old id", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+
+    await service.importHires({
+      match: tpMatch({
+        homeTeamTpId: uuid,
+        matchEvents: [inducements(uuid, [GRIFF])],
+      }),
+      context: matchContext(),
+    });
+
+    expect(players.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamEraId: HOME_TEAM_ERA_ID,
+        externalIds: [
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: `star-${uuid}-${GRIFF.lineUpMasterId}`,
+          },
+        ],
+      }),
+    );
+  });
+
+  it('records an unresolved team era for a UUID roster on neither side', async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const other = 'aaaaaaaa-0000-4000-8000-000000000000';
+
+    const result = await service.importHires({
+      match: tpMatch({
+        homeTeamTpId: uuid,
+        homeTeamLegacyTpId: '220540',
+        matchEvents: [inducements(other, [GRIFF])],
+      }),
+      context: matchContext(),
+    });
+
+    expect(result.result.errors).toEqual([
+      {
+        item: hireItem(other, GRIFF),
+        message: `Skipped hired star player "Griff Oberwald" (roster ${other}): could not resolve the hiring team era`,
+      },
+    ]);
+    expect(players.upsert).not.toHaveBeenCalled();
+  });
+
   it("names both the UUID and the hire key in a UUID team's hire error", async () => {
     const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
     positionRulesSets.findCharacteristicsContext.mockResolvedValue(undefined);
