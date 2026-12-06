@@ -99,8 +99,10 @@ const tournament = await session.fetch(
 - **Rate limiting.** TP answers a client that sends too much with 429 Too
   Many Requests. A 429 pauses every request from every session: nothing is
   sent to TP until the pause ends, and nothing throws meanwhile. The pause
-  lasts as long as the response's `Retry-After` says (seconds or an HTTP
-  date), at most 30 minutes; without a usable `Retry-After` it is 1 minute
+  lasts as long as the response's `Retry-After` says, at most 30 minutes.
+  Only two forms are read: a whole number of seconds, or an HTTP date in
+  the IMF-fixdate form, such as `Wed, 21 Oct 2026 07:28:00 GMT`; anything
+  else counts as no usable `Retry-After`. Without one it is 1 minute
   after a first 429 in a row, then 2, 5 and 10 minutes for each further
   one. After the pause the same request is sent again in its own turn,
   without the page-load gap. A request TP answers 429 six times in a row is

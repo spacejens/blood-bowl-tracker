@@ -70,6 +70,30 @@ describe('TpRetryAfterService', () => {
     expect(service.pauseMs('', NOW)).toBeUndefined();
   });
 
+  it.each([
+    ['negative seconds that would parse as a far-off year', '-3600'],
+    ['fractional seconds that would parse as a far-off year', '9999.5'],
+    ['a date not in the IMF-fixdate form', '12/31/2999'],
+    [
+      'an IMF-fixdate with a zone other than GMT',
+      'Tue, 29 Sep 2026 14:00:00 UTC',
+    ],
+    ['an obsolete RFC 850 date', 'Tuesday, 29-Sep-26 14:00:00 GMT'],
+    ['an IMF-fixdate with trailing text', 'Tue, 29 Sep 2026 14:00:00 GMT x'],
+  ])('gives no pause for %s', (_label, header) => {
+    expect(service.pauseMs(header, NOW)).toBeUndefined();
+  });
+
+  it('gives no pause for a blank header', () => {
+    expect(service.pauseMs(' \t ', NOW)).toBeUndefined();
+  });
+
+  it('reads a valid IMF-fixdate, minutes ahead', () => {
+    expect(service.pauseMs('Tue, 29 Sep 2026 12:10:00 GMT', NOW)).toBe(
+      10 * MINUTE,
+    );
+  });
+
   it('gives no pause for a whitespace-only header', () => {
     expect(service.pauseMs('   ', NOW)).toBeUndefined();
   });
