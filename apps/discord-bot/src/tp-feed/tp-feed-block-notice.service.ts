@@ -24,8 +24,8 @@ export class TpFeedBlockNoticeService {
     private readonly errorLog: ErrorLogService,
   ) {}
 
-  async announceBlocked(retryAt: Date): Promise<void> {
-    const content = this.formatter.formatBlocked(retryAt);
+  async announceBlocked(retryAt: Date, httpStatus: number): Promise<void> {
+    const content = this.formatter.formatBlocked(retryAt, httpStatus);
     this.logger.warn(content);
     await this.post(content);
   }

@@ -24,11 +24,12 @@ export class TpFeedFormatterService {
   /**
    * The notice that TP started refusing the bot's requests: TP imports wait
    * until `retryAt` (Discord's timestamp markup, rounded up to the second)
-   * and are then retried.
+   * and are then retried. `httpStatus` is the status TP answered: 403, or
+   * 429 when it kept rate-limiting.
    */
-  formatBlocked(retryAt: Date): string {
+  formatBlocked(retryAt: Date, httpStatus: number): string {
     const at = Math.ceil(retryAt.getTime() / 1000);
-    return `TP is blocking requests (HTTP 403) — TP imports are paused until ${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)}), then retried`;
+    return `TP is blocking requests (HTTP ${httpStatus}) — TP imports are paused until ${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)}), then retried`;
   }
 
   /** The notice that TP accepted a request again after a block. */

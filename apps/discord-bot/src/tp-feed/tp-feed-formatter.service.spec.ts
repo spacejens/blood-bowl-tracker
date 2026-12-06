@@ -346,14 +346,24 @@ describe('TpFeedFormatterService', () => {
   });
 
   it('formats the notice that TP started blocking requests', () => {
-    expect(service.formatBlocked(new Date('2026-09-29T12:05:00.000Z'))).toBe(
+    expect(
+      service.formatBlocked(new Date('2026-09-29T12:05:00.000Z'), 403),
+    ).toBe(
       'TP is blocking requests (HTTP 403) — TP imports are paused until <t:1790683500:f> (<t:1790683500:R>), then retried',
+    );
+  });
+
+  it('names HTTP 429 in the block notice when TP kept rate-limiting', () => {
+    expect(
+      service.formatBlocked(new Date('2026-09-29T12:05:00.000Z'), 429),
+    ).toBe(
+      'TP is blocking requests (HTTP 429) — TP imports are paused until <t:1790683500:f> (<t:1790683500:R>), then retried',
     );
   });
 
   it('rounds a blocked-until time with milliseconds up to the next second', () => {
     expect(
-      service.formatBlocked(new Date('2026-09-29T12:05:00.001Z')),
+      service.formatBlocked(new Date('2026-09-29T12:05:00.001Z'), 403),
     ).toContain('<t:1790683501:f>');
   });
 

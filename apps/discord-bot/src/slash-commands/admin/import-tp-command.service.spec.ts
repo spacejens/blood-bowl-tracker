@@ -1,4 +1,7 @@
-import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
+import {
+  TpBlockedError,
+  TpRateLimitedError,
+} from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
@@ -215,9 +218,25 @@ describe('ImportTpCommandService', () => {
     await expect(
       service.execute(interaction({ url: ROSTER_URL })),
     ).resolves.toBe(blockedReply);
-    expect(reply.blocked).toHaveBeenCalledWith(retryAt);
+    expect(reply.blocked).toHaveBeenCalledWith(retryAt, 403);
     expect(reply.build).not.toHaveBeenCalled();
     expect(reply.buildUnexpectedFailure).not.toHaveBeenCalled();
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('answers with the block reply, naming HTTP 429, when TP kept rate-limiting', async () => {
+    const retryAt = new Date('2026-09-29T12:05:00.000Z');
+    const blockedReply: InteractionReplyOptions = {
+      content: 'blocked',
+      flags: MessageFlags.Ephemeral,
+    };
+    dispatch.dispatch.mockRejectedValue(new TpRateLimitedError(retryAt));
+    reply.blocked.mockReturnValue(blockedReply);
+
+    await expect(
+      service.execute(interaction({ url: ROSTER_URL })),
+    ).resolves.toBe(blockedReply);
+    expect(reply.blocked).toHaveBeenCalledWith(retryAt, 429);
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 

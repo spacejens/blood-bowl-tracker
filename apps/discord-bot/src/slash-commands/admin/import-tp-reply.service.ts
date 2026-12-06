@@ -77,12 +77,13 @@ export class ImportTpReplyService {
    * after some of its data was already written, and TP is not contacted
    * again before `retryAt`. Discord's own timestamp markup shows the time in
    * each viewer's zone; it is rounded up to the second so "after that" is
-   * never early.
+   * never early. `httpStatus` is the status TP answered: 403 for a block,
+   * 429 when it kept rate-limiting.
    */
-  blocked(retryAt: Date): InteractionReplyOptions {
+  blocked(retryAt: Date, httpStatus: number): InteractionReplyOptions {
     const at = Math.ceil(retryAt.getTime() / 1000);
     return {
-      content: `TP is blocking requests (HTTP 403), so the import stopped and may have imported partial data. The bot sends TP nothing more until ${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)}); try again after that.`,
+      content: `TP is blocking requests (HTTP ${httpStatus}), so the import stopped and may have imported partial data. The bot sends TP nothing more until ${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)}); try again after that.`,
       flags: MessageFlags.Ephemeral,
     };
   }

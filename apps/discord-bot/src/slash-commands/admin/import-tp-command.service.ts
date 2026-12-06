@@ -119,7 +119,7 @@ export class ImportTpCommandService implements OnModuleInit {
       outcome = await this.dispatch.dispatch({ page, era });
     } catch (error) {
       if (error instanceof TpBlockedError) {
-        return this.reply.blocked(error.retryAt);
+        return this.reply.blocked(error.retryAt, error.httpStatus);
       }
       this.errorLog.logError(
         this.logger,

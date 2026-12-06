@@ -606,16 +606,26 @@ describe('ImportTpReplyService', () => {
 
   describe('blocked', () => {
     it('says TP is blocking requests and when TP is next contacted, privately', () => {
-      expect(service.blocked(new Date('2026-09-29T12:05:00.000Z'))).toEqual({
+      expect(
+        service.blocked(new Date('2026-09-29T12:05:00.000Z'), 403),
+      ).toEqual({
         content:
           'TP is blocking requests (HTTP 403), so the import stopped and may have imported partial data. The bot sends TP nothing more until <t:1790683500:f> (<t:1790683500:R>); try again after that.',
         flags: MessageFlags.Ephemeral,
       });
     });
 
+    it('names HTTP 429 when TP kept rate-limiting the request', () => {
+      expect(
+        service.blocked(new Date('2026-09-29T12:05:00.000Z'), 429).content,
+      ).toBe(
+        'TP is blocking requests (HTTP 429), so the import stopped and may have imported partial data. The bot sends TP nothing more until <t:1790683500:f> (<t:1790683500:R>); try again after that.',
+      );
+    });
+
     it('rounds a retry time with milliseconds up to the next second', () => {
       expect(
-        service.blocked(new Date('2026-09-29T12:05:00.001Z')).content,
+        service.blocked(new Date('2026-09-29T12:05:00.001Z'), 403).content,
       ).toContain('<t:1790683501:f>');
     });
   });
