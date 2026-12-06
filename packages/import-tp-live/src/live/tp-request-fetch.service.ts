@@ -40,9 +40,9 @@ export interface TpFetchedContent {
  * session (or a fresh one), with the request's referer. A TP block
  * (`TpBlockedError`) is rethrown, so the whole import stops rather than
  * carrying on against a TP that refuses every request; any other failure
- * (network error, TP refusing or rate-limiting the request) is recorded as
- * one ImportError and yields undefined. Also hands the fetch services TP's
- * base URLs to build their requests with.
+ * (network error, TP refusing the request) is recorded as one ImportError
+ * and yields undefined. Also hands the fetch services TP's base URLs to
+ * build their requests with.
  */
 @Injectable()
 export class TpRequestFetchService {

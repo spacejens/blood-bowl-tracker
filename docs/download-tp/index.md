@@ -74,14 +74,14 @@ so a missing or incomplete value there is only caught once the official-teams
 download has already run. With both lists empty, neither URL is read and a
 missing one goes unnoticed.
 
-The download stops at the first request TP refuses with 403 "Access
-denied" that the proof-of-work retry does not get past, or that TP still
-answers with 429 Too Many Requests after `scrape-tp` has paused and retried
-it five times — printing when TP may next be tried and exiting with
-status 1. A 429 on its own does not stop the download: every request waits
-out the pause and the run carries on (see
-[scrape-tp](../scrape-tp/index.md#what-a-request-does)). There is no further
-retry: run it again after that time. Files written before the stop are kept.
+The download stops at the first request TP refuses with 403 "Access denied"
+that the proof-of-work retry does not get past, or that TP still answers with
+429 Too Many Requests after `scrape-tp` has paused and retried it five times —
+printing when TP may next be tried and exiting with status 1. A 429 on its own
+does not stop the download: every request waits out the pause and the run
+carries on (see [scrape-tp](../scrape-tp/index.md#what-a-request-does)). There
+is no further retry: run it again after that time. Files written before the
+stop are kept.
 
 ## Plain-HTTP fetching
 
@@ -147,6 +147,11 @@ Plain HTTP cannot click through pages or observe what a page requests, so
 | `roster/<id>`                   | `rosters/<id>` for every roster in those responses                                                                               |
 | `<slug>/awards`                 | `awards/<slug>/awards`                                                                                                           |
 | `teams`                         | `rosters/masters?ruleSet=<id>` per configured rules set                                                                          |
+
+API requests sharing a frontend page as referer are sent back to back, as
+one page load, including ones a browser would only make on separate clicks:
+the scores page's rounds, the official teams' rules sets, the players page's
+categories and the honours page's toggles.
 
 The mapping was captured once from a real browser session. If TP's frontend
 changes which endpoints a page calls, update [`packages/tp-paths`](../tp-paths/index.md) to match:
