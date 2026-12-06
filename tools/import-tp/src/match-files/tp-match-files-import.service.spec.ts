@@ -89,6 +89,7 @@ const OPTIONS = {
   matchesByCompetitionTpId: new Map([
     [18442, [parsed('1'), parsed('2', { phaseOrder: 2, winner: undefined })]],
   ]),
+  legacyIdsByUuid: new Map<string, string>(),
 };
 
 describe('TpMatchFilesImportService', () => {
@@ -209,6 +210,46 @@ describe('TpMatchFilesImportService', () => {
     expect(client.tpMatches.import).toHaveBeenCalledWith(
       expect.objectContaining({ match: matchFile(uuid).content }),
     );
+  });
+
+  it("sends a bracket naming each team by its team key, so a mixed-format playoff's winners trace", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const unaliased = 'f0000000-0000-4000-8000-000000000000';
+    const finalId = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
+    const semifinal = parsed('566088', {
+      phaseOrder: 2,
+      homeTeamTpId: '220540',
+      awayTeamTpId: '220524',
+    });
+    const final = parsed(finalId, {
+      phaseOrder: 3,
+      homeTeamTpId: uuid,
+      awayTeamTpId: unaliased,
+    });
+    sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(finalId)]));
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      matchesByCompetitionTpId: new Map([[18442, [semifinal, final]]]),
+      legacyIdsByUuid: new Map([[uuid, '220540']]),
+    });
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+
+    const sent = client.tpMatches.import.mock.calls[0][0];
+    expect(
+      sent.bracket.map(({ homeTeamTpId, awayTeamTpId }) => [
+        homeTeamTpId,
+        awayTeamTpId,
+      ]),
+    ).toEqual([
+      ['220540', '220524'],
+      ['220540', unaliased],
+    ]);
+    // The match file itself goes as-is, so its own ids stay its sides' ids.
+    expect(sent.match).toEqual(matchFile(finalId).content);
   });
 
   it('collects the hired star players of every match file, each id once, and the inserted ones', async () => {

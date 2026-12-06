@@ -87,7 +87,10 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   the other bronze regardless of the drawn semifinal's own score. If both
   semifinal matches were ever drawn in the same season, there'd be no
   confirmed winner to anchor that inference on — the classifier throws rather
-  than guessing (never observed locally).
+  than guessing (never observed locally). The bulk import's bracket names
+  each team by its team key (its numeric id, else its UUID's old id from the
+  run-wide alias map, else the UUID), so a semifinal naming a team by its
+  numeric id still traces into a final naming it by its UUID.
 - A `cup` competition match with `phaseOrder !== 1` has no confirmed mapping
   (no local cup has more than one phase) and throws.
 

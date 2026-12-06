@@ -250,6 +250,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
       competitionsByTpId: competitionSources.competitionsByTpId,
       competitionIdsByTpId,
       matchesByCompetitionTpId: competitionSources.matchesByCompetitionTpId,
+      legacyIdsByUuid,
     });
 
   // Runs after the match-files step: the adjustment is the gap between
