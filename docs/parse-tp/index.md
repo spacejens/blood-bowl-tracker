@@ -17,9 +17,10 @@ It also owns the TP keys and rules both import paths must agree on:
 - **`TpIdShapeService`** — the one string spelling of a TP roster or match
   id. TP gives these as positive integers in older data and as UUIDs in newer
   data, mixed within one download, so every parser accepts either, per id,
-  and outputs a string: a number as its decimal string, a UUID lower-cased
-  and hyphenated (match events give it as 32 bare hex digits). It also reads
-  a team's old numeric id from its `imageFile` prefix. See
+  and outputs a string: a number as its decimal string, a UUID lower-cased.
+  Only the match event decoders hyphenate, because match events give a
+  roster id as 32 bare hex digits; a raw id of any other shape is rejected.
+  It also reads a team's old numeric id from its `imageFile` prefix. See
   [import-tp's entity identifiers](../import-tp/file-format-general.md#entity-identifiers).
 
 ## Typed with the contract's TP wire shapes
