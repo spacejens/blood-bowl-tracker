@@ -75,9 +75,13 @@ download has already run. With both lists empty, neither URL is read and a
 missing one goes unnoticed.
 
 The download stops at the first request TP refuses with 403 "Access
-denied" that the proof-of-work retry does not get past — printing when TP may next be tried
-and exiting with status 1. There is no retry: run it again after that time.
-Files written before the block are kept.
+denied" that the proof-of-work retry does not get past, or that TP still
+answers with 429 Too Many Requests after `scrape-tp` has paused and retried
+it five times — printing when TP may next be tried and exiting with
+status 1. A 429 on its own does not stop the download: every request waits
+out the pause and the run carries on (see
+[scrape-tp](../scrape-tp/index.md#what-a-request-does)). There is no further
+retry: run it again after that time. Files written before the stop are kept.
 
 ## Plain-HTTP fetching
 
@@ -116,12 +120,14 @@ Each tournament's download uses one `scrape-tp` session, and the whole
 official-team download (every configured rules set) shares one session too —
 switching rules sets the way a user would switch tabs on the same page — so
 cookies carry across a download the way they would across one visit in a
-browser. Pacing (a page load's API calls back to back, and a random 5–12 second
-gap before each new page load) is shared by every session in the process. The 2026-09-23 investigation needed neither —
-38 requests ran back-to-back with none rejected — but live imports were later
-refused with 403 `Access denied.`, so pacing also keeps independent imports
-from bursting TP together, and a 403 pauses all TP traffic for a growing
-back-off (see [scrape-tp](../scrape-tp/index.md#what-a-request-does)).
+browser. Pacing (a page load's API calls back to back, and a random 5–12
+second gap before each new page load) is shared by every session in the
+process. The 2026-09-23 investigation needed neither — 38 requests ran
+back-to-back with none rejected — but live imports were later refused with
+403 `Access denied.`, so pacing also keeps independent imports from bursting
+TP together, a 403 pauses all TP traffic for a growing back-off, and a 429
+pauses it for as long as TP asks (see
+[scrape-tp](../scrape-tp/index.md#what-a-request-does)).
 
 Plain HTTP cannot click through pages or observe what a page requests, so
 `download-tp` requests each page's endpoints directly. Paths are relative to

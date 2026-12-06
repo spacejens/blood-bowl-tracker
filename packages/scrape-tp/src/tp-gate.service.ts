@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import { TpBlockedError } from './tp-blocked.error';
+import { TpRateLimitSignal } from './tp-rate-limit-signal';
+import { TpRateLimitedError } from './tp-rate-limited.error';
+import { TpRetryAfterService } from './tp-retry-after.service';
 
 /** Bounds of the random gap before a request that starts a new page load. */
 const MIN_PAGE_GAP_MS = 5_000;
@@ -11,6 +14,21 @@ const MAX_PAGE_GAP_MS = 12_000;
  * every further one repeats the last value.
  */
 const BACKOFF_MS: readonly number[] = [5 * 60_000, 15 * 60_000, 60 * 60_000];
+
+/**
+ * How long every request waits after the first, second, third and fourth
+ * 429 in a row when the response has no usable `Retry-After`; every further
+ * one repeats the last value.
+ */
+const RATE_LIMIT_PAUSE_MS: readonly number[] = [
+  1 * 60_000,
+  2 * 60_000,
+  5 * 60_000,
+  10 * 60_000,
+];
+
+/** A request TP answers 429 this many times in a row is given up. */
+const MAX_RATE_LIMITS_PER_REQUEST = 6;
 
 /**
  * The one gate every request to TP in the process passes through, whichever
@@ -28,21 +46,36 @@ const BACKOFF_MS: readonly number[] = [5 * 60_000, 15 * 60_000, 60 * 60_000];
  *   at once with {@link TpBlockedError} (its `answeredByTp` false), without
  *   being run, until the back-off ends. The back-off grows with each block
  *   in a row and {@link succeeded} resets it.
+ * - **Rate limit.** When a request is answered 429 (its turn throws
+ *   {@link rateLimited}'s signal), every request waits: nothing is sent
+ *   until the pause ends, for as long as `Retry-After` says (at most 30
+ *   min) or else 1, 2, 5, then 10 min for each further 429 in a row. Then
+ *   the same request runs again, still in its turn, with no page gap. On
+ *   the sixth 429 in a row for one request it is given up with
+ *   {@link TpRateLimitedError}; requests behind it still wait out that
+ *   pause. {@link succeeded} resets the count. A 429 never counts as a block.
  */
 @Injectable()
 export class TpGateService {
+  private readonly logger = new Logger(TpGateService.name);
   private tail: Promise<unknown> = Promise.resolve();
   private lastRequestAt: number | undefined;
   private lastReferer: string | undefined;
   private blockedUntil: number | undefined;
   private blocksInARow = 0;
+  private pausedUntil: number | undefined;
+  private rateLimitsInARow = 0;
+
+  constructor(private readonly retryAfter: TpRetryAfterService) {}
 
   /**
    * Runs `request` in its turn, once it is paced, and settles with its
    * outcome. `referer` is the frontend page the request belongs to: what
    * pacing tells page loads apart by. Rejects with {@link TpBlockedError},
-   * without running it, while a back-off is in force. One request failing
-   * never stops the queue.
+   * without running it, while a back-off is in force. Waits, without
+   * rejecting, while a 429 pause is in force; rejects with
+   * {@link TpRateLimitedError} when TP answered this request 429 six times in
+   * a row. One request failing never stops the queue.
    */
   run<T>(request: () => Promise<T>, referer?: string): Promise<T> {
     const turn = this.tail.then(() => this.take(request, referer));
@@ -62,27 +95,84 @@ export class TpGateService {
     return new TpBlockedError(new Date(this.blockedUntil));
   }
 
-  /** Records a successful response: the next block backs off from the start. */
+  /**
+   * The signal a request's turn throws when TP answered 429, carrying the
+   * response's `Retry-After` header. The gate catches it, pauses every
+   * request and runs the request again.
+   */
+  rateLimited(retryAfter: string | null): TpRateLimitSignal {
+    return new TpRateLimitSignal(retryAfter);
+  }
+
+  /**
+   * Records a successful response: the next block backs off, and the next
+   * 429 pauses, from the start.
+   */
   succeeded(): void {
     this.blocksInARow = 0;
+    this.rateLimitsInARow = 0;
   }
 
   private async take<T>(
     request: () => Promise<T>,
     referer: string | undefined,
   ): Promise<T> {
+    await this.waitOutPause();
     if (this.blockedUntil !== undefined && Date.now() < this.blockedUntil) {
       throw new TpBlockedError(new Date(this.blockedUntil), {
         answeredByTp: false,
       });
     }
     await this.waitForPacing(referer);
+    for (let rateLimits = 1; ; rateLimits++) {
+      try {
+        return await this.attempt(request, referer);
+      } catch (error) {
+        if (!(error instanceof TpRateLimitSignal)) {
+          throw error;
+        }
+        const pausedUntil = this.pause(error.retryAfter);
+        if (rateLimits >= MAX_RATE_LIMITS_PER_REQUEST) {
+          throw new TpRateLimitedError(new Date(pausedUntil));
+        }
+        await this.waitOutPause();
+      }
+    }
+  }
+
+  private async attempt<T>(
+    request: () => Promise<T>,
+    referer: string | undefined,
+  ): Promise<T> {
     try {
       return await request();
     } finally {
       this.lastRequestAt = Date.now();
       this.lastReferer = referer;
     }
+  }
+
+  /** Starts the pause for a 429 and returns when it ends. */
+  private pause(retryAfter: string | null): number {
+    const now = Date.now();
+    const pauseMs =
+      this.retryAfter.pauseMs(retryAfter, now) ??
+      RATE_LIMIT_PAUSE_MS[
+        Math.min(this.rateLimitsInARow, RATE_LIMIT_PAUSE_MS.length - 1)
+      ];
+    this.rateLimitsInARow += 1;
+    this.pausedUntil = now + pauseMs;
+    this.logger.warn(
+      `TP answered HTTP 429 Too Many Requests; pausing every request to TP for ${Math.ceil(pauseMs / 1000)} s, until ${new Date(this.pausedUntil).toISOString()}`,
+    );
+    return this.pausedUntil;
+  }
+
+  private async waitOutPause(): Promise<void> {
+    if (this.pausedUntil === undefined) {
+      return;
+    }
+    await this.sleep(this.pausedUntil - Date.now());
   }
 
   private async waitForPacing(referer: string | undefined): Promise<void> {
@@ -94,9 +184,13 @@ export class TpGateService {
     }
     const gap =
       MIN_PAGE_GAP_MS + Math.random() * (MAX_PAGE_GAP_MS - MIN_PAGE_GAP_MS);
-    const remaining = this.lastRequestAt + gap - Date.now();
-    if (remaining > 0) {
-      await new Promise<void>((resolve) => setTimeout(resolve, remaining));
+    await this.sleep(this.lastRequestAt + gap - Date.now());
+  }
+
+  /** Resolves after `ms`, or at once when `ms` is not positive. */
+  private async sleep(ms: number): Promise<void> {
+    if (ms > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, ms));
     }
   }
 }

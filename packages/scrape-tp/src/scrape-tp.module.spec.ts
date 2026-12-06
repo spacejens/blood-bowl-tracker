@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,11 +7,15 @@ import { ScrapeTpModule } from './scrape-tp.module';
 import { TpBlockedError } from './tp-blocked.error';
 import { TpFetcherService } from './tp-fetcher.service';
 
-function response(status: number, body: string): Response {
+function response(
+  status: number,
+  body: string,
+  headers: Record<string, string> = {},
+): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
-    headers: new Headers(),
+    headers: new Headers(headers),
     text: () => Promise.resolve(body),
   } as unknown as Response;
 }
@@ -27,6 +32,7 @@ describe('ScrapeTpModule', () => {
   beforeEach(async () => {
     fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response(200, '{}'));
     vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
       imports: [ScrapeTpModule],
     }).compile();
@@ -79,5 +85,19 @@ describe('ScrapeTpModule', () => {
       fetcher.createSession().fetch('https://tp.example/api/b'),
     ).rejects.toBeInstanceOf(TpBlockedError);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits out a 429 for as long as Retry-After says, then gets the same request through', async () => {
+    fetchMock
+      .mockResolvedValueOnce(response(429, '', { 'retry-after': '60' }))
+      .mockResolvedValueOnce(response(200, '{"id":1}'));
+
+    const result = fetcher.createSession().fetch('https://tp.example/api/a');
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(result).resolves.toEqual({ id: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
