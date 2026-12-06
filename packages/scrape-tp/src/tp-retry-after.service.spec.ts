@@ -1,0 +1,60 @@
+import { Test } from '@nestjs/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { TpRetryAfterService } from './tp-retry-after.service';
+
+const NOW = Date.parse('2026-09-29T12:00:00.000Z');
+const MINUTE = 60_000;
+
+describe('TpRetryAfterService', () => {
+  let service: TpRetryAfterService;
+
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [TpRetryAfterService],
+    }).compile();
+    service = moduleRef.get(TpRetryAfterService);
+  });
+
+  it('reads delta-seconds', () => {
+    expect(service.pauseMs('120', NOW)).toBe(120_000);
+  });
+
+  it('ignores surrounding whitespace', () => {
+    expect(service.pauseMs(' 90 ', NOW)).toBe(90_000);
+  });
+
+  it('reads an HTTP date as the time left until it', () => {
+    expect(service.pauseMs('Tue, 29 Sep 2026 12:03:00 GMT', NOW)).toBe(
+      3 * MINUTE,
+    );
+  });
+
+  it('caps delta-seconds at 30 minutes', () => {
+    expect(service.pauseMs('7200', NOW)).toBe(30 * MINUTE);
+  });
+
+  it('caps an HTTP date at 30 minutes', () => {
+    expect(service.pauseMs('Tue, 29 Sep 2026 14:00:00 GMT', NOW)).toBe(
+      30 * MINUTE,
+    );
+  });
+
+  it('gives no pause when the header is absent', () => {
+    expect(service.pauseMs(null, NOW)).toBeUndefined();
+  });
+
+  it('gives no pause for a value that is neither seconds nor a date', () => {
+    expect(service.pauseMs('soon', NOW)).toBeUndefined();
+  });
+
+  it('gives no pause for zero seconds', () => {
+    expect(service.pauseMs('0', NOW)).toBeUndefined();
+  });
+
+  it('gives no pause for a date that is not in the future', () => {
+    expect(
+      service.pauseMs('Tue, 29 Sep 2026 12:00:00 GMT', NOW),
+    ).toBeUndefined();
+  });
+});
