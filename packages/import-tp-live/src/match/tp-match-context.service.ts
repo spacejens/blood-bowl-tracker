@@ -13,6 +13,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 /** What every write of one match import needs, resolved once up front. */
@@ -46,14 +47,15 @@ export class TpMatchContextService {
     private readonly teams: TeamsService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
    * Upserts TP's external system, then resolves the match's competition by
    * its TP id (for its database id, type and era) and each participating
-   * team by its TP roster id to its team era in that era; a team not found
-   * by its roster id is looked up again by its old numeric id, when the
-   * match names one, since a team stored before TP gave it a UUID is known
+   * team by its TP roster id to its team era in that era; a team TP names
+   * by UUID that is not found by it is looked up again by its old numeric
+   * id, when the match names one, since a team stored before TP gave it a UUID is known
    * by that id until its roster is imported again. A match file
    * carries no competition of its own, so the caller names it. The
    * competition and both teams must already be imported; anything that
@@ -130,8 +132,9 @@ export class TpMatchContextService {
   }
 
   /**
-   * Both sides' teams by TP roster id, in one batch; a side not found that
-   * has an old numeric id is retried by it, in a second batch.
+   * Both sides' teams by TP roster id, in one batch; a UUID side not found
+   * that has an old numeric id is retried by it, in a second batch. A
+   * numeric side is never retried: its own id is already its old id.
    */
   private async resolveTeams(
     match: TpMatch,
@@ -144,8 +147,8 @@ export class TpMatchContextService {
     const refs = await this.teams.resolveBatch(
       sides.map(({ id }) => ({ externalSystemId: tpSystemId, externalId: id })),
     );
-    const retries = sides.map(({ legacyId }, index) =>
-      refs[index].found ? undefined : legacyId,
+    const retries = sides.map(({ id, legacyId }, index) =>
+      refs[index].found || this.ids.isLegacyNumeric(id) ? undefined : legacyId,
     );
     const legacyIds = retries.filter((id) => id !== undefined);
     if (legacyIds.length === 0) {

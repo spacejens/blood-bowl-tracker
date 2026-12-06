@@ -9,6 +9,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -68,6 +69,7 @@ describe('TpMatchContextService', () => {
         TpMatchContextService,
         ImportResultService,
         UpsertRecorderService,
+        TpIdShapeService,
         { provide: ExternalSystemsService, useValue: externalSystems },
         { provide: CompetitionsService, useValue: competitions },
         { provide: TeamsService, useValue: teams },
@@ -262,6 +264,29 @@ describe('TpMatchContextService', () => {
       expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 501, ERA_ID);
       expect(teams.findTeamEraId).toHaveBeenNthCalledWith(2, 502, ERA_ID);
       expect(errors).toEqual([]);
+    });
+  });
+
+  it('never looks a numeric-id team up again by another numeric id', async () => {
+    teams.resolveBatch.mockResolvedValueOnce([
+      { found: false },
+      { found: true, id: 502 },
+    ]);
+    teams.findTeamEraId.mockReset();
+    teams.findTeamEraId.mockResolvedValue(AWAY_TEAM_ERA_ID);
+
+    await expect(
+      service.resolve({
+        match: tpMatch({ homeTeamLegacyTpId: '220540' }),
+        competitionTpId: COMPETITION_TP_ID,
+        externalSystemName: 'TP',
+        errors,
+      }),
+    ).resolves.toBeUndefined();
+    expect(teams.resolveBatch).toHaveBeenCalledTimes(1);
+    expect(errors[0].item).toEqual({
+      match: MATCH_TP_ID,
+      rosters: [HOME_ROSTER_ID],
     });
   });
 });
