@@ -5,26 +5,7 @@ See [file-format.md](./file-format.md) for the other pages.
 An object keyed by TP category id (a string, e.g. `"22494"`), each value an
 array — one entry per award given. The parser carries `id`, `awardType`
 (numeric — see the code table below), the optional `name` (present only on
-some award types, see below), `inscription.roster.id`, the old numeric id
-from `inscription.roster.imageFile`, and `inscription.id` when present.
-
-Older award entries carry no `inscription.id`, and their `roster.id` is the
-team's numeric id. Newer entries carry `inscription.id`, but their
-`roster.id` is still the team's old numeric id, while the inscriptions,
-rosters and matches of the same competition name the team by its UUID. So
-each award's team is linked in three steps (`packages/parse-tp`'s
-`TpAwardTeamLinkService`, then the competition import):
-
-1. Through the inscriptions file: the inscription with the award's
-   `inscription.id` names the team's current roster id, which becomes the
-   award's `rosterId`; the replaced numeric id is kept as `fallbackRosterId`.
-2. The award's `rosterId`, then its `fallbackRosterId` (also set from the
-   `imageFile` prefix when that differs from `roster.id`), is looked up
-   among the competition's linked participants.
-3. Failing both, each id is resolved to a team through its TP external ids
-   (a team keyed by its UUID and its old numeric id, see
-   [entity identifiers](./file-format-general.md#entity-identifiers)), and
-   accepted only when that team is a linked participant.
+some award types, see below) and `inscription.roster.id`.
 
 The coach/player identity fields — `inscription.player`, `inscription.players`
 and `inscription.coachRank` — are deliberately not parsed: they are a less
@@ -114,6 +95,6 @@ It resolves the catalog trophy by `${disambiguator}-${groupName}`, with the
 group coming from the competition's own `competitionGroupId`, either curated
 in tools/import-manual's batch 001, applied before the source importers, or auto-matched from
 the competition's name. It takes the winning
-team's team era from the award's linked team (above) among the competition's
-linked registered teams, and writes a `trophy_awards` row with `playerId: null`. An
+team's team era from `inscription.roster.id` among the competition's linked
+registered teams, and writes a `trophy_awards` row with `playerId: null`. An
 unresolvable row is recorded as an error and skipped, never invented.

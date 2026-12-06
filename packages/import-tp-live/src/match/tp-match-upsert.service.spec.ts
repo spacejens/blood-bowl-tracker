@@ -29,7 +29,6 @@ import {
   tpMatch,
 } from './tp-match.test-helpers';
 import { TpMatchCategoryService } from './tp-match-category.service';
-import { TpMatchIdentityService } from './tp-match-identity.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
 
 const MATCH_EXTERNAL_IDS = [
@@ -41,15 +40,12 @@ describe('TpMatchUpsertService', () => {
   let classifier: MockProxy<TpMatchCategoryService>;
   let matches: MockProxy<MatchesService>;
   let competitions: MockProxy<CompetitionsService>;
-  let identity: MockProxy<TpMatchIdentityService>;
   let errors: ImportError[];
 
   beforeEach(async () => {
     classifier = mock<TpMatchCategoryService>();
     matches = mock<MatchesService>();
     competitions = mock<CompetitionsService>();
-    identity = mock<TpMatchIdentityService>();
-    identity.externalIds.mockResolvedValue(MATCH_EXTERNAL_IDS);
     errors = [];
     matches.upsert.mockResolvedValue({
       match: mock<MatchWithTeamEras>({ id: MATCH_DB_ID }),
@@ -67,7 +63,6 @@ describe('TpMatchUpsertService', () => {
         { provide: TpMatchCategoryService, useValue: classifier },
         { provide: MatchesService, useValue: matches },
         { provide: CompetitionsService, useValue: competitions },
-        { provide: TpMatchIdentityService, useValue: identity },
       ],
     }).compile();
     service = moduleRef.get(TpMatchUpsertService);
@@ -101,24 +96,6 @@ describe('TpMatchUpsertService', () => {
         teamEraIds: [],
       });
       expect(errors).toEqual([]);
-    });
-
-    it('upserts the match under the ids its identity resolves', async () => {
-      classifier.classify.mockReturnValue('normal');
-      const externalIds = [
-        { externalSystemId: TP_SYSTEM_ID, externalId: '566088' },
-        { externalSystemId: TP_SYSTEM_ID, externalId: MATCH_TP_ID },
-      ];
-      identity.externalIds.mockResolvedValue(externalIds);
-
-      await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
-      expect(matches.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ externalIds }),
-      );
-      expect(identity.externalIds).toHaveBeenCalledWith({
-        match: tpMatch(),
-        context: matchContext(),
-      });
     });
 
     it('records one error and upserts nothing when the match is not part of the given bracket', async () => {
@@ -168,20 +145,6 @@ describe('TpMatchUpsertService', () => {
           message: `Failed to upsert match ${MATCH_TP_ID}: category mismatch`,
         },
       ]);
-    });
-
-    it('records one error and upserts nothing when resolving its ids fails', async () => {
-      classifier.classify.mockReturnValue('normal');
-      identity.externalIds.mockRejectedValue(new Error('connection lost'));
-
-      await expect(upsertMatch()).resolves.toBeUndefined();
-      expect(errors).toEqual([
-        {
-          item: { match: MATCH_TP_ID },
-          message: `Failed to upsert match ${MATCH_TP_ID}: connection lost`,
-        },
-      ]);
-      expect(matches.upsert).not.toHaveBeenCalled();
     });
   });
 

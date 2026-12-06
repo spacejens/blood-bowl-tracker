@@ -4,7 +4,6 @@ import type {
   TpCompetitionAward,
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
-import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import { Test } from '@nestjs/testing';
@@ -53,10 +52,6 @@ const LINKED = new Map([
   ['163386', 31],
   ['179769', 32],
 ]);
-const INSCRIPTION_TEAMS: TpInscriptionTeam[] = [
-  { inscriptionId: 1, rosterId: '163386' },
-  { inscriptionId: 2, rosterId: '179769' },
-];
 const fetchFailure: ImportError = { item: 1, message: 'status 429' };
 
 describe('TpCompetitionParticipantsBackfillService', () => {
@@ -75,7 +70,10 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     teamImport = mock<TpLiveTeamImportService>();
     participants = mock<TpCompetitionParticipantsService>();
     trophyAwards = mock<TpCompetitionTrophyAwardsService>();
-    inscriptionsFetch.fetchParticipants.mockResolvedValue(INSCRIPTION_TEAMS);
+    inscriptionsFetch.fetchParticipantRosterIds.mockResolvedValue([
+      '163386',
+      '179769',
+    ]);
     teamImport.importTeam.mockResolvedValue(teamImported);
     participants.linkParticipants.mockResolvedValue(LINKED);
     awardsFetch.fetchAwards.mockResolvedValue([AWARD]);
@@ -110,14 +108,13 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     it('fetches the inscriptions, then imports each registered team in order, through the given session', async () => {
       await expect(importRegisteredTeams('Fourth era')).resolves.toEqual({
         rosterIds: ['163386', '179769'],
-        inscriptionTeams: INSCRIPTION_TEAMS,
         teams: [
           { rosterId: '163386', ...teamImported },
           { rosterId: '179769', ...teamImported },
         ],
         errors: [],
       });
-      expect(inscriptionsFetch.fetchParticipants).toHaveBeenCalledWith({
+      expect(inscriptionsFetch.fetchParticipantRosterIds).toHaveBeenCalledWith({
         tournamentSlug: 's30',
         categoryIds: [22308],
         errors: [],
@@ -185,14 +182,15 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     });
 
     it('reports an inscriptions fetch failure and imports no team', async () => {
-      inscriptionsFetch.fetchParticipants.mockImplementation(({ errors }) => {
-        errors.push(fetchFailure);
-        return Promise.resolve(undefined);
-      });
+      inscriptionsFetch.fetchParticipantRosterIds.mockImplementation(
+        ({ errors }) => {
+          errors.push(fetchFailure);
+          return Promise.resolve(undefined);
+        },
+      );
 
       await expect(importRegisteredTeams('Fourth era')).resolves.toEqual({
         rosterIds: undefined,
-        inscriptionTeams: undefined,
         teams: [],
         errors: [fetchFailure],
       });
@@ -233,7 +231,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         tournamentSlug: 's30',
         errors: [],
         session,
-        inscriptionTeams: INSCRIPTION_TEAMS,
       });
       expect(trophyAwards.importAwards).toHaveBeenCalledWith({
         competition: upsertedCompetition({ created: true }),
@@ -263,10 +260,12 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     });
 
     it('links no team and records no award when the inscriptions fetch fails', async () => {
-      inscriptionsFetch.fetchParticipants.mockImplementation(({ errors }) => {
-        errors.push(fetchFailure);
-        return Promise.resolve(undefined);
-      });
+      inscriptionsFetch.fetchParticipantRosterIds.mockImplementation(
+        ({ errors }) => {
+          errors.push(fetchFailure);
+          return Promise.resolve(undefined);
+        },
+      );
 
       await expect(backfill()).resolves.toEqual({
         teams: [],

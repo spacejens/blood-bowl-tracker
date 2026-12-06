@@ -2,10 +2,7 @@ import {
   RosterParserService,
   type TpRoster,
 } from '@blood-bowl-tracker/parse-tp';
-import {
-  TpFileNameService,
-  TpIdOrderService,
-} from '@blood-bowl-tracker/read-tp-files';
+import { TpFileNameService } from '@blood-bowl-tracker/read-tp-files';
 import { Injectable } from '@nestjs/common';
 
 /** One (era directory, roster id) group of roster copies. */
@@ -17,16 +14,11 @@ export interface TpRosterCopyLocation {
 
 /** One downloaded copy of a roster, as the TP import chooses between them. */
 export interface TpRosterCopy extends TpRosterCopyLocation {
-  /**
-   * The team's old numeric id, read from its image file, when its own id is
-   * a UUID and the image names one; groups it with copies read under that id.
-   */
-  readonly legacyId?: string;
   /** The file's path relative to the TP data directory. */
   readonly source: string;
   /** When its newest listed match finished (epoch ms); null when none did. */
   readonly finishedAt: number | null;
-  /** The TP player (line-up) ids it lists, in TP id order. */
+  /** The TP player (line-up) ids it lists, in numeric order. */
   readonly playerIds: readonly string[];
 }
 
@@ -47,7 +39,6 @@ export class TpRosterCopyReaderService {
   constructor(
     private readonly parser: RosterParserService,
     private readonly names: TpFileNameService,
-    private readonly idOrder: TpIdOrderService,
   ) {}
 
   read(input: { source: string; content: unknown }): ReadRosterCopyResult {
@@ -66,13 +57,12 @@ export class TpRosterCopyReaderService {
       kind: 'copy',
       copy: {
         era: location.era,
-        rosterId: roster.id,
-        ...(roster.legacyId === undefined ? {} : { legacyId: roster.legacyId }),
+        rosterId: String(roster.id),
         source: input.source,
         finishedAt: roster.lastMatchFinishedAt ?? null,
         playerIds: roster.players
           .map((player) => String(player.id))
-          .sort((a, b) => this.idOrder.compare(a, b)),
+          .sort((a, b) => Number(a) - Number(b)),
       },
     };
   }

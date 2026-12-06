@@ -316,17 +316,4 @@ describe('TpRosterSnapshotsStoreService', () => {
 
     await expect(service.listSources()).rejects.toThrow(/ENOTDIR/);
   });
-
-  it('lists a roster file named by a UUID', async () => {
-    const name = 'rosters_bdc37d92-e867-4968-b3aa-ced1ff984414.json';
-    layout({ 'fourth-era': { s30: [name] } });
-
-    await expect(service.listSources()).resolves.toEqual([
-      {
-        kind: 'roster',
-        source: `fourth-era/s30/${name}`,
-        path: join(dataDir, `fourth-era/s30/${name}`),
-      },
-    ]);
-  });
 });

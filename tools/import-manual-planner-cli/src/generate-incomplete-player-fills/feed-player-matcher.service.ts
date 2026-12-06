@@ -45,12 +45,8 @@ interface Lookups {
   playersByKey: Map<string, TeamPlayerRow[]>;
 }
 
-/**
- * `https://tourplay.net/en/blood-bowl/roster/24801` -> `24801`; a newer
- * link's UUID is taken as written (lower-case, as TP writes it).
- */
-const ROSTER_ID =
-  /\/roster\/([1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/u;
+/** `https://tourplay.net/en/blood-bowl/roster/24801` -> `24801`. */
+const ROSTER_ID = /\/roster\/(\d+)\/?$/u;
 const MESSAGE_ID = /^\d+$/u;
 
 /**

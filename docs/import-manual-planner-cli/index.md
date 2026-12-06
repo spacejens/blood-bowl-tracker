@@ -217,7 +217,7 @@ node tools/import-manual-planner-cli/dist/main.js read-tp-roster-snapshots
   run. `players` maps a TP player id to each distinct state with its source
   files. `conflicts` lists the players shown in more than one state.
   `unreadable` lists the files of another shape, with the reason. Neither
-  stops the run. `rosterCopies` lists, per era directory and team, the
+  stops the run. `rosterCopies` lists, per era directory and roster id, the
   copies the TP import sends and which players they list (see [Roster
   copies the import sends](../import-manual/roster-snapshot-evidence.md#roster-copies-the-import-sends)).
   A file saved before `rosterCopies` existed is refused; run the collector

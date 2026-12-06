@@ -3,7 +3,6 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
-import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
 import { InscriptionsParserService } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpFetcherService } from '@blood-bowl-tracker/scrape-tp';
@@ -12,7 +11,7 @@ import { Injectable } from '@nestjs/common';
 
 import { TpRequestFetchService } from './tp-request-fetch.service';
 
-/** Options for {@link TpInscriptionsFetchService.fetchParticipants}. */
+/** Options for {@link TpInscriptionsFetchService.fetchParticipantRosterIds}. */
 export interface FetchParticipantsOptions {
   /** The tournament, as named in TP's frontend URLs. */
   tournamentSlug: string;
@@ -37,25 +36,22 @@ export class TpInscriptionsFetchService {
 
   /**
    * Fetch every category's registered participants, the way TP's own
-   * players page does, and return every registered team's inscription id and
-   * TP roster id, deduped by roster id in first-seen order: a team registered
-   * in two categories keeps only its first inscription, so an award linked
-   * through its second one falls back to resolving the team by external id.
-   * Any request that fails or does not parse records one ImportError and
-   * yields undefined: a partial list would silently leave registered teams
-   * unlinked. A TP block (`TpBlockedError`) is
+   * players page does, and return the TP roster id of every registered team,
+   * deduped in first-seen order. Any request that fails or does not parse
+   * records one ImportError and yields undefined: a partial list would
+   * silently leave registered teams unlinked. A TP block (`TpBlockedError`) is
    * rethrown instead, so the whole import stops rather than carrying on
    * against a TP that refuses every request.
    */
-  async fetchParticipants({
+  async fetchParticipantRosterIds({
     tournamentSlug,
     categoryIds,
     errors,
     session,
-  }: FetchParticipantsOptions): Promise<TpInscriptionTeam[] | undefined> {
+  }: FetchParticipantsOptions): Promise<string[] | undefined> {
     const visit = session ?? this.fetcher.createSession();
     const baseUrls = this.requestFetch.baseUrls();
-    const teams = new Map<string, TpInscriptionTeam>();
+    const rosterIds = new Set<string>();
     for (const categoryId of categoryIds) {
       const request = this.tournamentPaths.inscriptionsRequest(
         baseUrls,
@@ -75,12 +71,10 @@ export class TpInscriptionsFetchService {
         return undefined;
       }
       try {
-        for (const team of this.inscriptionsParser.parseInscriptionTeams(
+        for (const rosterId of this.inscriptionsParser.parseRosterIds(
           fetched.content,
         )) {
-          if (!teams.has(team.rosterId)) {
-            teams.set(team.rosterId, team);
-          }
+          rosterIds.add(rosterId);
         }
       } catch (error) {
         errors.push(
@@ -92,6 +86,6 @@ export class TpInscriptionsFetchService {
         return undefined;
       }
     }
-    return [...teams.values()];
+    return [...rosterIds];
   }
 }

@@ -202,7 +202,6 @@ export class TpLiveCompetitionImportService {
               tournamentSlug,
               errors: trophyErrors,
               session: visit,
-              inscriptionTeams: registered.inscriptionTeams,
             });
 
       const core = await this.competitionImport.importCompetition({

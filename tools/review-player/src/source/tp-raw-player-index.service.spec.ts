@@ -1,7 +1,6 @@
 import {
   TpFileNameService,
   TpFilesReaderService,
-  TpIdOrderService,
 } from '@blood-bowl-tracker/read-tp-files';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -11,10 +10,8 @@ import { mock } from 'vitest-mock-extended';
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
 import type { TpEraFixture } from './tp-files-fixtures.test-helpers';
 import { stubTpFiles } from './tp-files-fixtures.test-helpers';
-import { TpMatchRecencyService } from './tp-match-recency.service';
 import { TpRawPlayerIndexService } from './tp-raw-player-index.service';
 
-const UUID_MATCH = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
 const COMPETITION = { era: 'fourth-era', competition: 'season-30' };
 
 /**
@@ -24,7 +21,7 @@ const COMPETITION = { era: 'fourth-era', competition: 'season-30' };
  */
 let files: TpEraFixture[];
 
-function writeMatch(matchId: number | string, body: unknown): void {
+function writeMatch(matchId: number, body: unknown): void {
   files.push({ ...COMPETITION, name: `match_${matchId}.json`, body });
 }
 
@@ -99,9 +96,6 @@ describe('TpRawPlayerIndexService', () => {
       providers: [
         TpRawPlayerIndexService,
         TpFileNameService,
-        // A pure chain, so passed real rather than mocked.
-        TpMatchRecencyService,
-        TpIdOrderService,
         { provide: TpFilesReaderService, useValue: tpFiles },
         { provide: ReviewPlayerConfigService, useValue: config },
       ],
@@ -150,34 +144,6 @@ describe('TpRawPlayerIndexService', () => {
     expect((await service.aggregateFor('2477481'))?.totalStarPlayerPoints).toBe(
       12,
     );
-  });
-
-  it('takes the reported total from a UUID match over any numeric match', async () => {
-    writeMatch(566088, matchFile({ lineUpTotal: 3, events: [] }));
-    writeMatch(UUID_MATCH, matchFile({ lineUpTotal: 9, events: [] }));
-
-    expect((await service.aggregateFor('2477481'))?.totalStarPlayerPoints).toBe(
-      9,
-    );
-  });
-
-  it('keeps the reported total of the UUID match when it is scanned before a numeric match', async () => {
-    writeMatch(UUID_MATCH, matchFile({ lineUpTotal: 9, events: [] }));
-    writeMatch(566088, matchFile({ lineUpTotal: 3, events: [] }));
-
-    expect((await service.aggregateFor('2477481'))?.totalStarPlayerPoints).toBe(
-      9,
-    );
-  });
-
-  it('carries the match status of a player seen only in UUID matches', async () => {
-    writeMatch(UUID_MATCH, matchWithStatus({ state: 16, isActive: false }));
-
-    expect((await service.aggregateFor('2477481'))?.matchStatus).toEqual({
-      file: `match_${UUID_MATCH}.json`,
-      state: 16,
-      isActive: false,
-    });
   });
 
   it('returns null for a line-up id that appears in no match file', async () => {

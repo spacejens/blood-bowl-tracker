@@ -55,36 +55,14 @@ describe('AwardsParserService', () => {
     ]);
   });
 
-  it('reads a new-format award: inscription id, old numeric roster id', () => {
-    const content = {
-      '26674': [
-        {
-          id: 26540,
-          awardType: 1,
-          inscription: {
-            id: 240132,
-            roster: { id: 220540, imageFile: '220540_x3_2ytqr45g0a33.avif' },
-          },
-        },
-      ],
-    };
-
-    expect(service.parse(content)).toEqual([
-      { id: 26540, awardType: 1, rosterId: '220540', inscriptionId: 240132 },
-    ]);
-  });
-
-  it('falls back to the image-file id when the roster id is a UUID', () => {
+  it('reads a UUID roster id as its string form', () => {
     const content = {
       '1': [
         {
           id: 1,
           awardType: 1,
           inscription: {
-            roster: {
-              id: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
-              imageFile: '220540_x3_2ytqr45g0a33.avif',
-            },
+            roster: { id: 'bdc37d92-e867-4968-b3aa-ced1ff984414' },
           },
         },
       ],
@@ -95,7 +73,6 @@ describe('AwardsParserService', () => {
         id: 1,
         awardType: 1,
         rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
-        fallbackRosterId: '220540',
       },
     ]);
   });

@@ -50,9 +50,7 @@ generator skips such a player as `snapshot-disagrees`.
 
 A roster file is downloaded under every competition its team played in,
 each copy as TP showed it on its own download day. The TP import sends one
-copy per era and team, a team read under its numeric id and under its UUID
-counting as one (see
-[Roster copies](../import-tp/file-format-rosters.md#roster-copies)): the one whose newest
+copy per era and roster id: the one whose newest
 `lastMatches[].scores[].finishInstant` is latest, a copy with none counting
 as older than any with one (`tools/import-tp`'s
 `TpRosterFilesImportService`). A player that copy does not list is known
@@ -61,12 +59,7 @@ built from scratch has him incomplete even when production has him
 complete.
 
 `read-tp-roster-snapshots` records this under `rosterCopies`: for each era
-directory and team, named by its team key in `rosterId` (its numeric id,
-else its old numeric id, else its UUID; a UUID's old id is taken from all
-its readable roster copies together, the lowest when they disagree; the
-import also takes it from match files, which this does not read, so a UUID
-whose old id only a match names forms a group of its own here), the copies
-the import sends (`chosen`), the
+directory and roster id, the copies the import sends (`chosen`), the
 players they list (`listed`), and every other player any of its copies
 lists (`listedElsewhere`). On a tie the import's choice follows the order
 the directories are read in, so every tied copy is in `chosen`, `listed`
@@ -77,10 +70,7 @@ A copy is read with `packages/parse-tp`'s `RosterParserService`, the parser
 the import reads it with. The import drops a copy that parser rejects, so
 such a copy counts as one that cannot be read. When a copy cannot be read,
 the choice is unknown: `chosen` and `listed` are empty and every player the
-readable copies list is in `listedElsewhere`. An unreadable copy is
-located by its file name alone, so a UUID-named one joins its team's group
-only when a readable copy of the same UUID names the old numeric id; with
-none, it forms a group of its own. A drift-guard spec runs the
+readable copies list is in `listedElsewhere`. A drift-guard spec runs the
 copy reader on files parse-tp accepts and rejects, and requires the same
 finish instant and players, or an unreadable copy.
 

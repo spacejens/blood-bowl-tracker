@@ -43,11 +43,7 @@ export {
 } from './match-events/match-events.service';
 export { MatchOutcomesService } from './matches/match-outcomes.service';
 export { MatchesModule } from './matches/matches.module';
-export type {
-  FindMatchesByFixtureOptions,
-  MatchFixtureCandidate,
-  MatchWithTeamEras,
-} from './matches/matches.service';
+export type { MatchWithTeamEras } from './matches/matches.service';
 export {
   MatchCategoryMismatchError,
   MatchesService,

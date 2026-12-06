@@ -20,7 +20,6 @@ import { TpMatchEventsCorrelationService } from './events/tp-match-events-correl
 import { TpMatchEventsUpsertService } from './events/tp-match-events-upsert.service';
 import { TpMatchCategoryService } from './tp-match-category.service';
 import { TpMatchContextService } from './tp-match-context.service';
-import { TpMatchIdentityService } from './tp-match-identity.service';
 import { TpMatchImportService } from './tp-match-import.service';
 import { TpMatchOutcomeService } from './tp-match-outcome.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
@@ -49,7 +48,6 @@ import { TpStarPlayerHiresService } from './tp-star-player-hires.service';
     TpMatchImportService,
     TpMatchContextService,
     TpMatchUpsertService,
-    TpMatchIdentityService,
     TpMatchCategoryService,
     TpMatchEventsUpsertService,
     TpMatchEventsBuilderService,

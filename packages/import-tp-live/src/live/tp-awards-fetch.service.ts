@@ -6,11 +6,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
-import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
-import {
-  AwardsParserService,
-  TpAwardTeamLinkService,
-} from '@blood-bowl-tracker/parse-tp';
+import { AwardsParserService } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpTournamentPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
@@ -25,8 +21,6 @@ export interface FetchAwardsOptions {
   errors: ImportError[];
   /** The session to fetch through; a fresh one is started when omitted. */
   session?: TpFetchSession;
-  /** The competition's inscriptions, to name each award's team by; none when unknown. */
-  inscriptionTeams?: readonly TpInscriptionTeam[];
 }
 
 @Injectable()
@@ -37,15 +31,13 @@ export class TpAwardsFetchService {
     private readonly awardsParser: AwardsParserService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
-    private readonly awardLink: TpAwardTeamLinkService,
   ) {}
 
   /**
-   * Fetch the tournament's awards, the way TP's own awards page does, parse
-   * them, and name each award's team by the inscription it carries. An
-   * unfinished competition's awards parse to an empty list, which is not an
-   * error. A request that fails or does not parse records one ImportError
-   * and yields undefined. A TP block (`TpBlockedError`) is
+   * Fetch the tournament's awards, the way TP's own awards page does, and
+   * parse them. An unfinished competition's awards parse to an empty list,
+   * which is not an error. A request that fails or does not parse records
+   * one ImportError and yields undefined. A TP block (`TpBlockedError`) is
    * rethrown instead, so the whole import stops rather than carrying on
    * against a TP that refuses every request.
    */
@@ -53,7 +45,6 @@ export class TpAwardsFetchService {
     tournamentSlug,
     errors,
     session,
-    inscriptionTeams,
   }: FetchAwardsOptions): Promise<TpCompetitionAward[] | undefined> {
     const request = this.tournamentPaths.awardsRequest(
       this.requestFetch.baseUrls(),
@@ -72,10 +63,7 @@ export class TpAwardsFetchService {
       return undefined;
     }
     try {
-      return this.awardLink.link({
-        awards: this.awardsParser.parse(fetched.content),
-        inscriptionTeams: inscriptionTeams ?? [],
-      });
+      return this.awardsParser.parse(fetched.content);
     } catch (error) {
       errors.push(
         this.importResults.error({

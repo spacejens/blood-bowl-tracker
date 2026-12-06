@@ -2,10 +2,7 @@ import {
   ParseTpModule,
   RosterParserService,
 } from '@blood-bowl-tracker/parse-tp';
-import {
-  TpFileNameService,
-  TpIdOrderService,
-} from '@blood-bowl-tracker/read-tp-files';
+import { TpFileNameService } from '@blood-bowl-tracker/read-tp-files';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -20,18 +17,18 @@ import { TpRosterCopyReaderService } from './tp-roster-copy-reader.service';
 function rosterBody(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
-  const lineUp = (id: number, number: number, rosterId = '123') => ({
+  const lineUp = (id: number, number: number) => ({
     id,
     name: `Player ${id}`,
     number,
     lineUpMasterId: 952,
-    rosterId,
+    rosterId: 123,
     position: 'Dwarf Lineman',
     isBigGuy: false,
     totalStarPlayerPoints: 23,
   });
   return {
-    id: '123',
+    id: 123,
     teamName: 'The Dwarf Team',
     teamRace: 'Dwarf_BB2025',
     player: { applicationUserId: 'guid-coach-1', userNameToShow: 'Coach One' },
@@ -98,11 +95,7 @@ describe('TpRosterCopyReaderService against packages/parse-tp', () => {
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [ParseTpModule],
-      providers: [
-        TpRosterCopyReaderService,
-        TpFileNameService,
-        TpIdOrderService,
-      ],
+      providers: [TpRosterCopyReaderService, TpFileNameService],
     }).compile();
     reader = moduleRef.get(TpRosterCopyReaderService);
     parser = moduleRef.get(RosterParserService);
@@ -152,25 +145,4 @@ describe('TpRosterCopyReaderService against packages/parse-tp', () => {
       });
     },
   );
-
-  it('reads a roster whose id and line-ups name a UUID', () => {
-    const id = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
-    const content = rosterBody({
-      id,
-      lineUps: [
-        {
-          ...(rosterBody().lineUps as Record<string, unknown>[])[0],
-          rosterId: id,
-        },
-      ],
-    });
-
-    const result = reader.read({
-      source: `fourth-era/c/rosters_${id}.json`,
-      content,
-    });
-
-    expect(result.kind).toBe('copy');
-    expect(result.kind === 'copy' && result.copy.rosterId).toBe(id);
-  });
 });
