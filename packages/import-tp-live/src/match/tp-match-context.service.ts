@@ -28,6 +28,13 @@ export interface TpMatchContext {
   eraId: number;
   homeTeamEraId: number;
   awayTeamEraId: number;
+  /**
+   * The old numeric TP ids the home team's row stores, when TP names the
+   * team by UUID; empty for a team TP names by numeric id.
+   */
+  homeTeamLegacyTpIds: string[];
+  /** Like `homeTeamLegacyTpIds`, for the away team. */
+  awayTeamLegacyTpIds: string[];
 }
 
 /** Options for {@link TpMatchContextService.resolve}. */
@@ -56,7 +63,8 @@ export class TpMatchContextService {
    * team by its TP roster id to its team era in that era; a team TP names
    * by UUID that is not found by it is looked up again by its old numeric
    * id, when the match names one, since a team stored before TP gave it a UUID is known
-   * by that id until its roster is imported again. A match file
+   * by that id until its roster is imported again. A team TP names by UUID
+   * also carries the old numeric ids its row stores. A match file
    * carries no competition of its own, so the caller names it. The
    * competition and both teams must already be imported; anything that
    * cannot be resolved records one error and resolves nothing.
@@ -119,6 +127,8 @@ export class TpMatchContextService {
       );
       return undefined;
     }
+    const [homeTeamLegacyTpIds, awayTeamLegacyTpIds] =
+      await this.storedLegacyTpIds(match, [home, away], tpSystemId);
 
     return {
       tpSystemId,
@@ -128,7 +138,39 @@ export class TpMatchContextService {
       eraId: competition.eraId,
       homeTeamEraId,
       awayTeamEraId,
+      homeTeamLegacyTpIds,
+      awayTeamLegacyTpIds,
     };
+  }
+
+  /**
+   * Each side's stored old numeric TP ids, read in one query for the sides
+   * TP names by UUID; a side TP names by numeric id gets none, and nothing
+   * is read when neither side is named by UUID.
+   */
+  private async storedLegacyTpIds(
+    match: TpMatch,
+    refs: ResolveResult[],
+    tpSystemId: number,
+  ): Promise<string[][]> {
+    const sideTpIds = [match.homeTeamTpId, match.awayTeamTpId];
+    const teamIds = refs.map((ref, index) =>
+      ref.found && !this.ids.isLegacyNumeric(sideTpIds[index])
+        ? ref.id
+        : undefined,
+    );
+    const uuidTeamIds = teamIds.filter((id) => id !== undefined);
+    if (uuidTeamIds.length === 0) {
+      return teamIds.map(() => []);
+    }
+    const stored = await this.teams.findExternalIds(uuidTeamIds, tpSystemId);
+    return teamIds.map((teamId) =>
+      teamId === undefined
+        ? []
+        : (stored.get(teamId) ?? []).filter((id) =>
+            this.ids.isLegacyNumeric(id),
+          ),
+    );
   }
 
   /**

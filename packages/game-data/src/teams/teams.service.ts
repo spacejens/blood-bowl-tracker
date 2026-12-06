@@ -9,6 +9,7 @@ import {
   and,
   DB,
   eq,
+  inArray,
   teamEras,
   teamExternalIds,
   teams,
@@ -97,6 +98,38 @@ export class TeamsService {
       .from(teamEras)
       .where(and(eq(teamEras.teamId, teamId), eq(teamEras.eraId, eraId)));
     return rows[0]?.id;
+  }
+
+  /**
+   * Every external id each of `teamIds` stores under `externalSystemId`, by
+   * team id, in one query; a team storing none is absent from the map. How a
+   * match import learns every id a team it already resolved is known by.
+   */
+  async findExternalIds(
+    teamIds: readonly number[],
+    externalSystemId: number,
+  ): Promise<Map<number, string[]>> {
+    const byTeamId = new Map<number, string[]>();
+    if (teamIds.length === 0) {
+      return byTeamId;
+    }
+    const rows = await this.db
+      .select({
+        teamId: teamExternalIds.teamId,
+        externalId: teamExternalIds.externalId,
+      })
+      .from(teamExternalIds)
+      .where(
+        and(
+          eq(teamExternalIds.externalSystemId, externalSystemId),
+          inArray(teamExternalIds.teamId, [...teamIds]),
+        ),
+      )
+      .orderBy(teamExternalIds.teamId, teamExternalIds.externalId);
+    for (const { teamId, externalId } of rows) {
+      byTeamId.set(teamId, [...(byTeamId.get(teamId) ?? []), externalId]);
+    }
+    return byTeamId;
   }
 
   private async syncEras(teamId: number, eraIds: number[]): Promise<TeamEra[]> {

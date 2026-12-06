@@ -64,6 +64,7 @@ describe('TpMatchContextService', () => {
     teams.findTeamEraId
       .mockResolvedValueOnce(HOME_TEAM_ERA_ID)
       .mockResolvedValueOnce(AWAY_TEAM_ERA_ID);
+    teams.findExternalIds.mockResolvedValue(new Map());
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpMatchContextService,
@@ -104,6 +105,12 @@ describe('TpMatchContextService', () => {
     expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 501, ERA_ID);
     expect(teams.findTeamEraId).toHaveBeenNthCalledWith(2, 502, ERA_ID);
     expect(errors).toEqual([]);
+  });
+
+  it("never reads a numeric-id team's stored ids", async () => {
+    await resolve();
+
+    expect(teams.findExternalIds).not.toHaveBeenCalled();
   });
 
   it('records one error and resolves nothing when the TP system cannot be set up', async () => {
@@ -211,6 +218,24 @@ describe('TpMatchContextService', () => {
       expect(teams.resolveBatch).toHaveBeenCalledTimes(1);
     });
 
+    it('carries the old numeric ids its team row stores, even when the match names none', async () => {
+      teams.findExternalIds.mockResolvedValue(
+        new Map([[501, ['220540', UUID, '220541']]]),
+      );
+
+      await expect(resolveUuidHome()).resolves.toEqual(
+        matchContext({ homeTeamLegacyTpIds: ['220540', '220541'] }),
+      );
+      expect(teams.findExternalIds).toHaveBeenCalledTimes(1);
+      expect(teams.findExternalIds).toHaveBeenCalledWith([501], TP_SYSTEM_ID);
+    });
+
+    it('carries no old id when its team row stores none', async () => {
+      teams.findExternalIds.mockResolvedValue(new Map([[501, [UUID]]]));
+
+      await expect(resolveUuidHome()).resolves.toEqual(matchContext());
+    });
+
     it('is not looked up again without an old numeric id', async () => {
       teams.resolveBatch.mockResolvedValueOnce([
         { found: false },
@@ -243,6 +268,12 @@ describe('TpMatchContextService', () => {
           { found: true, id: 501 },
           { found: true, id: 502 },
         ]);
+      teams.findExternalIds.mockResolvedValue(
+        new Map([
+          [501, ['220540']],
+          [502, ['220524']],
+        ]),
+      );
 
       await expect(
         service.resolve({
@@ -256,7 +287,16 @@ describe('TpMatchContextService', () => {
           externalSystemName: 'TP',
           errors,
         }),
-      ).resolves.toEqual(matchContext());
+      ).resolves.toEqual(
+        matchContext({
+          homeTeamLegacyTpIds: ['220540'],
+          awayTeamLegacyTpIds: ['220524'],
+        }),
+      );
+      expect(teams.findExternalIds).toHaveBeenCalledWith(
+        [501, 502],
+        TP_SYSTEM_ID,
+      );
       expect(teams.resolveBatch).toHaveBeenNthCalledWith(2, [
         { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
         { externalSystemId: TP_SYSTEM_ID, externalId: '220524' },

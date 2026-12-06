@@ -185,12 +185,13 @@ and TP `lineUpMasterId`, however many times it is listed):
 - **The hired player** is upserted into the hiring team's era, keyed by TP
   id `star-<rosterId>-<lineUpMasterId>`, built by `packages/parse-tp`'s
   `TpStarHireKeyService`, so re-importing a hire updates one row. For a
-  team TP has since given a UUID, `rosterId` is the team's old numeric id
-  only when the match names one (read from the match roster's image file
-  name); the hire then keeps the key it was first stored under and is also
-  keyed by the UUID, so a later match that no longer names the old id finds
-  the same row. A UUID team whose match names no old id is keyed by the
-  UUID alone.
+  team TP has since given a UUID, the hire is keyed by each old numeric id
+  the team is known by: the one the match names (read from the match
+  roster's image file name), then any its team row already stores under TP
+  (read once per match while resolving its context). The hire then keeps
+  the key it was first stored under and is also keyed by the UUID, so a
+  later match that no longer names the old id finds the same row. A UUID
+  team known by no old id is keyed by the UUID alone.
 
 It is a step of the shared core below, so `tpMatches.import`, the live match
 import and its matches backfill all import hires the same way. It runs once

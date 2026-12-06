@@ -294,7 +294,72 @@ describe('TpStarPlayerHiresService', () => {
     );
   });
 
-  it("keys a UUID team's hire by its UUID alone when the match names no old id", async () => {
+  it("keys a UUID team's hire by the old numeric id its team row stores when the match names none", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const star: TpInducedStarPlayer = { ...GRIFF, lineUpMasterId: 1088 };
+
+    await service.importHires({
+      match: tpMatch({
+        homeTeamTpId: uuid,
+        matchEvents: [inducements(uuid, [star])],
+      }),
+      context: matchContext({ homeTeamLegacyTpIds: ['220540'] }),
+    });
+
+    expect(players.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamEraId: HOME_TEAM_ERA_ID,
+        externalIds: [
+          { externalSystemId: TP_SYSTEM_ID, externalId: 'star-220540-1088' },
+          { externalSystemId: TP_SYSTEM_ID, externalId: `star-${uuid}-1088` },
+        ],
+      }),
+    );
+  });
+
+  it("keys an away UUID team's hire by its stored old id once when the match names it too", async () => {
+    const uuid = 'f0000000-0000-4000-8000-000000000000';
+
+    await service.importHires({
+      match: tpMatch({
+        awayTeamTpId: uuid,
+        awayTeamLegacyTpId: '220524',
+        matchEvents: [inducements(uuid, [GRIFF])],
+      }),
+      context: matchContext({ awayTeamLegacyTpIds: ['220524', '220525'] }),
+    });
+
+    expect(players.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamEraId: AWAY_TEAM_ERA_ID,
+        externalIds: [
+          { externalSystemId: TP_SYSTEM_ID, externalId: 'star-220524-4001' },
+          { externalSystemId: TP_SYSTEM_ID, externalId: 'star-220525-4001' },
+          { externalSystemId: TP_SYSTEM_ID, externalId: `star-${uuid}-4001` },
+        ],
+      }),
+    );
+  });
+
+  it("keys a numeric-id team's hire by its own id alone, whatever old ids the context carries", async () => {
+    await service.importHires({
+      match: tpMatch({ matchEvents: [inducements(HOME_ROSTER_ID, [GRIFF])] }),
+      context: matchContext({ homeTeamLegacyTpIds: ['220540'] }),
+    });
+
+    expect(players.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: `star-${HOME_ROSTER_ID}-${GRIFF.lineUpMasterId}`,
+          },
+        ],
+      }),
+    );
+  });
+
+  it("keys a UUID team's hire by its UUID alone when neither the match nor its team row names an old id", async () => {
     const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
 
     await service.importHires({

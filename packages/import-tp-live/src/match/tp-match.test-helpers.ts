@@ -60,6 +60,8 @@ export function matchContext(
     eraId: ERA_ID,
     homeTeamEraId: HOME_TEAM_ERA_ID,
     awayTeamEraId: AWAY_TEAM_ERA_ID,
+    homeTeamLegacyTpIds: [],
+    awayTeamLegacyTpIds: [],
     ...overrides,
   };
 }
