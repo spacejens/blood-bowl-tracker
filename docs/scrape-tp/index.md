@@ -51,7 +51,8 @@ const tournament = await session.fetch(
 - `session.fetch(url, options?)` makes one request and returns its body
   parsed as JSON, typed `unknown` for the caller to narrow. Options:
   `referer` (the TP frontend page URL the request belongs to — pass it on
-  every request: pacing tells page loads apart by it), `method` (default `GET`) and `body`.
+  every request: pacing tells page loads apart by it), `method` (default
+  `GET`) and `body`.
 - `TpBlockedError` (exported) is what `fetch` throws while TP is blocking
   requests; its `retryAt` says when a request is next sent to TP.
 - `TpRateLimitedError` (exported) is a `TpBlockedError` that `fetch` throws
@@ -90,11 +91,11 @@ const tournament = await session.fetch(
   `Access denied.`. Any 403 that is not solved away counts as a block — the
   body is not inspected. Such a 403 throws `TpBlockedError` and starts a
   back-off: until its `retryAt`, every request from any session fails at
-  once with a `TpBlockedError`, without contacting TP. The error's `answeredByTp` tells the two apart:
-  true for the 403 TP sent, false for a request refused during the
-  back-off. The back-off is 5 minutes after a first 403, 15 minutes after
-  a second in a row, and 1 hour after each further one; any 2xx response
-  resets it.
+  once with a `TpBlockedError`, without contacting TP. The error's
+  `answeredByTp` tells the two apart: true for the 403 TP sent, false for
+  a request refused during the back-off. The back-off is 5 minutes after a
+  first 403, 15 minutes after a second in a row, and 1 hour after each
+  further one; any 2xx response resets it.
 - **Rate limiting.** TP answers a client that sends too much with 429 Too
   Many Requests. A 429 pauses every request from every session: nothing is
   sent to TP until the pause ends, and nothing throws meanwhile. The pause

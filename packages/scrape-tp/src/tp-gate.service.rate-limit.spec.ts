@@ -188,6 +188,29 @@ describe('TpGateService rate limiting (HTTP 429)', () => {
     expect(block.retryAt).toEqual(new Date(T0 + MINUTE + 5 * MINUTE));
   });
 
+  it('throws the 403 back-off for a 403 on the retry after a 429, and leaves no 429 pause behind', async () => {
+    const fn = vi
+      .fn<() => Promise<string>>()
+      .mockImplementationOnce(rateLimited())
+      .mockImplementationOnce(() => Promise.reject(gate.block()));
+    const turn = gate.run(fn, PAGE);
+    const outcome = expect(turn).rejects.toMatchObject({
+      retryAt: new Date(T0 + MINUTE + 5 * MINUTE),
+      answeredByTp: true,
+    });
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    await outcome;
+    await expect(turn).rejects.toBeInstanceOf(TpBlockedError);
+    await expect(turn).rejects.not.toBeInstanceOf(TpRateLimitedError);
+    expect(fn).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    await expect(gate.run(request, PAGE)).resolves.toBe('ok');
+    expect(gate.block().retryAt).toEqual(
+      new Date(T0 + 6 * MINUTE + 15 * MINUTE),
+    );
+  });
+
   it('logs each pause with its length', async () => {
     retryAfter.pauseMs.mockReturnValue(2 * MINUTE);
     const turn = gate.run(limitedThenOk(1), PAGE);

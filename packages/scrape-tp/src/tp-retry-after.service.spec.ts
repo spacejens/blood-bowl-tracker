@@ -57,4 +57,20 @@ describe('TpRetryAfterService', () => {
       service.pauseMs('Tue, 29 Sep 2026 12:00:00 GMT', NOW),
     ).toBeUndefined();
   });
+
+  it('gives no pause for fractional seconds: not a date either', () => {
+    expect(service.pauseMs('1.5', NOW)).toBeUndefined();
+  });
+
+  it('gives no pause for negative seconds', () => {
+    expect(service.pauseMs('-1', NOW)).toBeUndefined();
+  });
+
+  it('gives no pause for an empty header', () => {
+    expect(service.pauseMs('', NOW)).toBeUndefined();
+  });
+
+  it('gives no pause for a whitespace-only header', () => {
+    expect(service.pauseMs('   ', NOW)).toBeUndefined();
+  });
 });

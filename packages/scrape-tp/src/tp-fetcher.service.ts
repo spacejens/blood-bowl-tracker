@@ -82,8 +82,8 @@ const MAX_POW_RETRIES = 2;
 /**
  * Makes requests to TP's API that TP accepts from a non-browser client,
  * each through the process-wide `TpGateService` (queueing, pacing, block
- * back-off, 429 pauses). All request logic lives here; a session is only the per-visit
- * cookie state this service's methods run against.
+ * back-off, 429 pauses). All request logic lives here; a session is only
+ * the per-visit cookie state this service's methods run against.
  */
 @Injectable()
 export class TpFetcherService {

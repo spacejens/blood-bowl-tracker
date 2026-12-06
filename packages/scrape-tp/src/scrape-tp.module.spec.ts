@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScrapeTpModule } from './scrape-tp.module';
 import { TpBlockedError } from './tp-blocked.error';
 import { TpFetcherService } from './tp-fetcher.service';
+import { TpRateLimitedError } from './tp-rate-limited.error';
 
 function response(
   status: number,
@@ -99,5 +100,25 @@ describe('ScrapeTpModule', () => {
 
     await expect(result).resolves.toEqual({ id: 1 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up a request answered 429 six times in a row, sending nothing during the pauses', async () => {
+    const start = Date.now();
+    fetchMock.mockResolvedValue(response(429, ''));
+
+    const result = fetcher.createSession().fetch('https://tp.example/api/a');
+    const outcome = expect(result).rejects.toBeInstanceOf(TpRateLimitedError);
+    const pauses = [1, 2, 5, 10, 10];
+    for (const [i, minutes] of pauses.entries()) {
+      await vi.advanceTimersByTimeAsync(minutes * 60_000 - 1);
+      expect(fetchMock).toHaveBeenCalledTimes(i + 1);
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    await outcome;
+
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    await expect(result).rejects.toMatchObject({
+      retryAt: new Date(start + 38 * 60_000),
+    });
   });
 });
