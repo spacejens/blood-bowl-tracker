@@ -524,7 +524,7 @@ describe('MatchParserService', () => {
                 name: 'Bangnewick',
                 number: 1,
                 lineUpMasterId: 325,
-                rosterId: 'BDC37D92E8674968B3AACED1FF984414',
+                rosterId: 'BDC37D92-E867-4968-B3AA-CED1FF984414',
                 position: 'Blitzer',
                 totalStarPlayerPoints: 15,
               },

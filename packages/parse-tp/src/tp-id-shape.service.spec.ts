@@ -26,14 +26,38 @@ describe('TpIdShapeService', () => {
       );
     });
 
-    it('hyphenates a UUID given as 32 hex digits, as match events give it', () => {
-      expect(ids.normalize('bdc37d92e8674968b3aaced1ff984414')).toBe(
-        'bdc37d92-e867-4968-b3aa-ced1ff984414',
-      );
-    });
-
     it('keeps a numeric string as written', () => {
       expect(ids.normalize('566088')).toBe('566088');
+    });
+
+    it('keeps a 32-digit numeric string as written', () => {
+      const digits = '12345678901234567890123456789012';
+      expect(ids.normalize(digits)).toBe(digits);
+      expect(ids.isLegacyNumeric(ids.normalize(digits))).toBe(true);
+    });
+  });
+
+  describe('normalizeEventRosterId', () => {
+    it('writes a numeric id as its decimal string', () => {
+      expect(ids.normalizeEventRosterId(163386)).toBe('163386');
+    });
+
+    it('hyphenates a UUID given as 32 hex digits, lower-cased', () => {
+      expect(
+        ids.normalizeEventRosterId('BDC37D92E8674968B3AACED1FF984414'),
+      ).toBe('bdc37d92-e867-4968-b3aa-ced1ff984414');
+    });
+
+    it('hyphenates 32 bare hex digits even when all of them are digits', () => {
+      expect(
+        ids.normalizeEventRosterId('12345678901234567890123456789012'),
+      ).toBe('12345678-9012-3456-7890-123456789012');
+    });
+
+    it('keeps a hyphenated UUID, lower-cased', () => {
+      expect(ids.normalizeEventRosterId(TEAM_UUID.toUpperCase())).toBe(
+        TEAM_UUID,
+      );
     });
   });
 

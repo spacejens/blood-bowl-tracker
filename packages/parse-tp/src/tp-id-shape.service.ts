@@ -25,16 +25,23 @@ export interface TpTeamIds {
 @Injectable()
 export class TpIdShapeService {
   /**
-   * A number becomes its decimal string; a string is lower-cased, and 32
-   * bare hex digits (how match events give a UUID) are hyphenated 8-4-4-4-12.
+   * A number becomes its decimal string; a string is lower-cased, so a
+   * numeric string keeps its spelling, however long.
    */
   normalize(raw: number | string): string {
-    if (typeof raw === 'number') {
-      return String(raw);
-    }
-    const lower = raw.toLowerCase();
-    const parts = HYPHENLESS_UUID.exec(lower);
-    return parts ? parts.slice(1).join('-') : lower;
+    return typeof raw === 'number' ? String(raw) : raw.toLowerCase();
+  }
+
+  /**
+   * A match event's roster id (`rosterId`, `turnRosterId`): as `normalize`,
+   * and 32 bare hex digits, how match events give a UUID, are hyphenated
+   * 8-4-4-4-12. Events give an old numeric id as a number, never a string,
+   * so a string of 32 digits is a UUID here.
+   */
+  normalizeEventRosterId(raw: number | string): string {
+    const id = this.normalize(raw);
+    const parts = HYPHENLESS_UUID.exec(id);
+    return parts ? parts.slice(1).join('-') : id;
   }
 
   /** Whether an id is an old-format positive integer id. */
