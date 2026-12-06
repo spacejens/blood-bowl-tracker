@@ -16,7 +16,8 @@ gates the maintainer commands.
 
 Where the deployment sets `TP_SCRAPING_ENABLED` to `false`, the command is
 still listed, but every run gets a private reply that TP scraping is
-disabled, and nothing is fetched from TP or imported.
+disabled, and nothing is fetched from TP or imported. The underway text
+(see "The reply") is shown first and replaced at once by that reply.
 
 ## Arguments
 
@@ -27,7 +28,8 @@ disabled, and nothing is fetched from TP or imported.
   (`<base><tournament>/scores`), a match page
   (`<base><tournament>/match/<id>`), a team roster page
   (`<base>roster/<id>`) or the official teams page (`<base>teams`). Anything
-  else gets a private error saying so, and nothing is imported.
+  else gets a private error saying so, and nothing is imported; that error
+  replaces the underway text at once.
 - `era` — optional. The era to import under, by name. Omitted, it is
   resolved automatically: a team from its race's one ongoing era, a match
   from its home team, and a competition from the one era its registered

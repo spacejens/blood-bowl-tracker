@@ -162,7 +162,7 @@ describe('DiscordClientService deferred commands', () => {
       await flush();
 
       expect(interaction.editReply).toHaveBeenCalledWith({
-        content: undefined,
+        content: null,
         embeds,
         components: undefined,
       });

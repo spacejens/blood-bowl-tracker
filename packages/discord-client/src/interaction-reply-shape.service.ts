@@ -32,7 +32,9 @@ export class InteractionReplyShapeService {
   /**
    * A reply reshaped for `editReply`: a deferred reply's visibility was
    * fixed when it was deferred and `editReply` does not take reply-only
-   * flags, so only the message body is kept.
+   * flags, so only the message body is kept. A missing `content` is sent as
+   * `null` so it clears text the reply showed before (such as a deferred
+   * reply's underway text) instead of leaving it in place.
    */
   toEditReply(
     content: string | InteractionReplyOptions,
@@ -41,7 +43,7 @@ export class InteractionReplyShapeService {
       return content;
     }
     return {
-      content: content.content,
+      content: content.content ?? null,
       embeds: content.embeds,
       components: content.components,
     };

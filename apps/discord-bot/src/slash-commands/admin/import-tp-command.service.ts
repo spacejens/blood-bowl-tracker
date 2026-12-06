@@ -33,8 +33,9 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * therefore acknowledges at once and replies privately that the import is
  * underway (the command's `deferredMessage`), and the result replaces that
  * reply, or, once Discord no longer allows that, is posted as a new message
- * in the channel mentioning the admin, visible to everyone there. `era` overrides era auto-resolution, which is also the way to
- * force through a competition whose teams' eras cannot be reconciled.
+ * in the channel mentioning the admin, visible to everyone there. `era`
+ * overrides era auto-resolution, which is also the way to force through a
+ * competition whose teams' eras cannot be reconciled.
  *
  * When TP is blocking requests with a 403 the import stops at once, before
  * contacting TP at all during the back-off, and the reply says so and when

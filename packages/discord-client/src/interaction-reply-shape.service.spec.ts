@@ -51,6 +51,16 @@ describe('InteractionReplyShapeService', () => {
         }),
       ).toEqual({ content: 'text', embeds, components });
     });
+
+    it('clears earlier text when the reply has none', () => {
+      const embeds = [{ title: 'Done' }];
+
+      expect(service.toEditReply({ embeds, flags: 64 })).toEqual({
+        content: null,
+        embeds,
+        components: undefined,
+      });
+    });
   });
 
   describe('toChannelMessage', () => {
