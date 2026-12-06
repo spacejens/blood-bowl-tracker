@@ -4,6 +4,7 @@ import type {
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
 import type { TpRoster, TpRosterPlayer } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import { Test } from '@nestjs/testing';
@@ -60,6 +61,8 @@ describe('TpLiveTeamImportService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpLiveTeamImportService,
+        // Pure and dependency-free (CLAUDE.md carve-out).
+        TpIdShapeService,
         { provide: TpRosterFetchService, useValue: rosterFetch },
         { provide: TpEraResolutionService, useValue: eraResolution },
         { provide: TpRosterImportService, useValue: rosterImport },
@@ -137,6 +140,40 @@ describe('TpLiveTeamImportService', () => {
       externalSystemName: EXTERNAL_SYSTEM_NAME,
       rawContent: CONTENT,
       confirmNewAdvancements: true,
+    });
+  });
+
+  describe('a roster fetched by one id that TP names by another', () => {
+    const UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const fetchAs = async (rosterId: string, ownId: string) => {
+      stubHappyPath();
+      rosterFetch.fetchRoster.mockResolvedValue({
+        roster: { ...ROSTER, id: ownId },
+        content: CONTENT,
+      });
+      await service.importTeam({
+        rosterId,
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+      });
+      return rosterImport.importRoster.mock.calls[0][0];
+    };
+
+    it("passes the numeric id it was fetched by as the UUID team's old id", async () => {
+      await expect(fetchAs('220540', UUID)).resolves.toEqual(
+        expect.objectContaining({ legacyTpId: '220540' }),
+      );
+    });
+
+    it('passes no old id for a roster fetched by its own UUID', async () => {
+      await expect(fetchAs(UUID, UUID)).resolves.not.toHaveProperty(
+        'legacyTpId',
+      );
+    });
+
+    it('passes no old id for a roster fetched by its own numeric id', async () => {
+      await expect(fetchAs('163386', '163386')).resolves.not.toHaveProperty(
+        'legacyTpId',
+      );
     });
   });
 

@@ -5,6 +5,7 @@ import type {
   TpMatchEmbeddedPlayer,
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import { Injectable } from '@nestjs/common';
@@ -76,6 +77,7 @@ export class TpLiveTeamImportService {
     private readonly rosterImport: TpRosterImportService,
     private readonly importResults: ImportResultService,
     private readonly sppFacts: TpPlayerSppFactsService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
@@ -92,7 +94,10 @@ export class TpLiveTeamImportService {
    * SPP facts; this import does not settle their SPP adjustments (a live
    * match or competition import does, once their match events are written).
    * With the run's `notes`, a roster already fetched in the run is not
-   * fetched again; the era resolution and roster import still run.
+   * fetched again; the era resolution and roster import still run. A
+   * roster fetched by a numeric id whose own id is a UUID (a match that
+   * still names a team by its old id) is imported with that numeric id as
+   * its old id, so it lands on the team stored under it.
    */
   async importTeam({
     rosterId,
@@ -114,6 +119,11 @@ export class TpLiveTeamImportService {
         return this.notImported(errors);
       }
       const { roster, content } = fetched;
+      const legacyTpId =
+        this.ids.isLegacyNumeric(rosterId) &&
+        !this.ids.isLegacyNumeric(roster.id)
+          ? rosterId
+          : undefined;
       const resolvedEra = await this.eraResolution.resolveEra({
         roster,
         era,
@@ -132,6 +142,7 @@ export class TpLiveTeamImportService {
           matchEmbeddedPlayers,
           rawContent: content,
           confirmNewAdvancements: true,
+          ...(legacyTpId === undefined ? {} : { legacyTpId }),
         });
       return {
         team,

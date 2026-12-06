@@ -49,9 +49,10 @@ export interface ImportRosterOptions {
    */
   confirmNewAdvancements?: boolean;
   /**
-   * The team's old numeric id from the bulk import's run-wide alias map
-   * (`tpRosters.import`'s `legacyTpId`); the live import leaves it out, so
-   * the roster's own image file names the old id.
+   * The team's old numeric id: from the bulk import's run-wide alias map
+   * (`tpRosters.import`'s `legacyTpId`), or the numeric id the live import
+   * fetched a UUID roster by. Left out, the roster's own image file names
+   * the old id.
    */
   legacyTpId?: string;
 }
