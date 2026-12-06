@@ -557,7 +557,7 @@ describe('ImportTpReplyService', () => {
   });
 
   describe('unexpected failure', () => {
-    it('replies ephemerally with a failed status and the error message', () => {
+    it('replies ephemerally with the error message, and generically in the channel', () => {
       expect(
         service.buildUnexpectedFailure(new Error('database down')),
       ).toEqual({
@@ -573,7 +573,29 @@ describe('ImportTpReplyService', () => {
           },
         ],
         flags: MessageFlags.Ephemeral,
+        channelReply: {
+          embeds: [
+            {
+              title: 'TP import failed',
+              description: [
+                '**Failed**',
+                '',
+                "The import failed unexpectedly. The details are in the bot's server log.",
+              ].join('\n'),
+            },
+          ],
+        },
       });
+    });
+
+    it('keeps the error message out of the version posted to the channel', () => {
+      const reply = service.buildUnexpectedFailure(
+        new Error('password authentication failed'),
+      );
+
+      expect(JSON.stringify(reply.channelReply)).not.toContain(
+        'password authentication failed',
+      );
     });
 
     it('shows a non-Error as a string', () => {

@@ -111,7 +111,10 @@ one at a time, so an import can take longer than the 15 minutes Discord
 lets the bot update its reply. The import still finishes and its data still
 lands; its result is then posted as a new message in the channel the
 command was run in, mentioning the admin so they are notified. Unlike the
-private reply, that message is visible to everyone in the channel. Should
+private reply, that message is visible to everyone in the channel. An import
+that broke outright is posted there only as **TP import failed** with the
+**Failed** status and a line saying the details are in the bot's server log,
+without the error's message, which stays private. Should
 even that post fail, the result is lost (only the failure to post it is
 logged); the imported data in the database still shows what happened.
 

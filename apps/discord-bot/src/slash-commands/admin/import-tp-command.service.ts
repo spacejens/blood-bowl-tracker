@@ -53,6 +53,8 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * An import that throws — rather than collecting its problems as errors —
  * is logged and answered with `ImportTpReplyService`'s unexpected-failure
  * embed showing the error, instead of Discord's generic failure reply.
+ * Should that embed have to be posted publicly to the channel, it is posted
+ * without the error's message (see `buildUnexpectedFailure`).
  * Because the command then returns normally, usage tracking records such a
  * run as a success.
  */

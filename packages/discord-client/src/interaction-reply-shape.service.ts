@@ -15,6 +15,21 @@ const EXPIRED_REPLY_ERROR_CODES: ReadonlySet<number | string> = new Set([
 ]);
 
 /**
+ * A command's reply, optionally carrying `channelReply`: the version to post
+ * instead when the reply goes to the channel because the interaction expired
+ * (see `SlashCommandDefinition.postToChannelWhenReplyExpires`). It lets a
+ * reply keep detail fit only for its private recipient, such as a raw error
+ * message, out of a message everyone in the channel sees. Only the channel
+ * post reads it; an ordinary reply or edit ignores it.
+ */
+export interface CommandReplyOptions extends InteractionReplyOptions {
+  channelReply?: string | InteractionReplyOptions;
+}
+
+/** What a slash command's `execute` returns. */
+export type CommandReply = string | CommandReplyOptions;
+
+/**
  * Builds the dispatcher's own replies, reshapes a command's or component
  * handler's reply for the way it is actually delivered, and recognises when Discord no longer lets an
  * interaction's reply be edited. Pure and dependency-free.
@@ -34,11 +49,10 @@ export class InteractionReplyShapeService {
    * fixed when it was deferred and `editReply` does not take reply-only
    * flags, so only the message body is kept. A missing `content` is sent as
    * `null` so it clears text the reply showed before (such as a deferred
-   * reply's underway text) instead of leaving it in place.
+   * reply's underway text) instead of leaving it in place. A reply's
+   * `channelReply` is not part of the body, so it is dropped too.
    */
-  toEditReply(
-    content: string | InteractionReplyOptions,
-  ): string | InteractionEditReplyOptions {
+  toEditReply(content: CommandReply): string | InteractionEditReplyOptions {
     if (typeof content === 'string') {
       return content;
     }
@@ -55,12 +69,15 @@ export class InteractionReplyShapeService {
    * is kept (an ephemeral flag is not valid on a channel message), and the
    * text is prefixed with a mention of the invoking user, the only mention
    * allowed, so they are notified of a reply they are no longer looking at.
+   * A reply carrying a `channelReply` is posted as that version instead.
    */
   toChannelMessage(
-    content: string | InteractionReplyOptions,
+    content: CommandReply,
     userId: string,
   ): InteractionReplyOptions {
-    const body = typeof content === 'string' ? { content } : content;
+    const posted =
+      typeof content === 'string' ? content : (content.channelReply ?? content);
+    const body = typeof posted === 'string' ? { content: posted } : posted;
     const mention = `<@${userId}>`;
     return {
       content: body.content ? `${mention} ${body.content}` : mention,

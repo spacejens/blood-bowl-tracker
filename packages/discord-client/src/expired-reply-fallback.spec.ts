@@ -162,6 +162,30 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
     },
   );
 
+  it("posts the reply's channel version, not the private reply, when it has one", async () => {
+    const editReply = vi
+      .fn()
+      .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN));
+    await run({
+      optedIn: true,
+      execute: vi.fn().mockResolvedValue({
+        content: 'database password rejected',
+        flags: 64,
+        channelReply: 'It failed; see the server log.',
+      }),
+      editReply,
+    });
+
+    expect(editReply).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'database password rejected' }),
+    );
+    expect(discord.channel.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: '<@u1> It failed; see the server log.',
+      }),
+    );
+  });
+
   it('logs who the redirected reply is for and where it goes, without its content', async () => {
     const logSpy = vi
       .spyOn(Logger.prototype, 'log')

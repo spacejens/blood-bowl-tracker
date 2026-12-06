@@ -52,6 +52,16 @@ describe('InteractionReplyShapeService', () => {
       ).toEqual({ content: 'text', embeds, components });
     });
 
+    it("ignores the reply's channel version", () => {
+      expect(
+        service.toEditReply({ content: 'detail', channelReply: 'generic' }),
+      ).toEqual({
+        content: 'detail',
+        embeds: undefined,
+        components: undefined,
+      });
+    });
+
     it('clears earlier text when the reply has none', () => {
       const embeds = [{ title: 'Done' }];
 
@@ -89,6 +99,35 @@ describe('InteractionReplyShapeService', () => {
         allowedMentions: { users: ['u1'] },
       });
       expect(message).not.toHaveProperty('flags');
+    });
+
+    it("posts the reply's channel version in its place when it has one", () => {
+      const embeds = [{ title: 'Failed' }];
+
+      expect(
+        service.toChannelMessage(
+          {
+            embeds: [{ title: 'Failed: secret detail' }],
+            flags: 64,
+            channelReply: { embeds },
+          },
+          'u1',
+        ),
+      ).toEqual({
+        content: '<@u1>',
+        embeds,
+        components: undefined,
+        allowedMentions: { users: ['u1'] },
+      });
+    });
+
+    it('posts a plain-text channel version with the mention ahead of it', () => {
+      expect(
+        service.toChannelMessage(
+          { content: 'secret detail', channelReply: 'It failed.' },
+          'u1',
+        ),
+      ).toEqual(expect.objectContaining({ content: '<@u1> It failed.' }));
     });
 
     it('uses the mention alone as the text of a reply without any', () => {

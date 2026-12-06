@@ -1,3 +1,4 @@
+import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
 import { MessageFlags, time, TimestampStyles } from 'discord.js';
@@ -17,6 +18,13 @@ const STATUS_LINES: Record<TpImportStatus, string> = {
   completedWithErrors: '**Completed with errors**',
   failed: '**Failed**',
 };
+
+/**
+ * Stands in for the error message when an unexpected failure's reply is
+ * posted publicly to the channel.
+ */
+const UNEXPECTED_FAILURE_CHANNEL_LINE =
+  "The import failed unexpectedly. The details are in the bot's server log.";
 
 /** Heads the list of every error the import reported. */
 const ERRORS_HEADER = '**Errors**';
@@ -52,15 +60,27 @@ export class ImportTpReplyService {
    * The reply for an import that threw instead of returning an outcome —
    * something the import did not collect as an error, such as the database
    * being unreachable. The command is admin-only and the reply ephemeral,
-   * so showing the raw message is acceptable.
+   * so showing the raw message is acceptable there. Its `channelReply`, the
+   * version posted publicly to the channel once Discord no longer lets the
+   * reply be edited, says only that the import failed, keeping the raw
+   * message (which the command logs on the server) out of public view.
    */
-  buildUnexpectedFailure(error: unknown): InteractionReplyOptions {
+  buildUnexpectedFailure(error: unknown): CommandReplyOptions {
     const message =
       error instanceof Error ? error.message || error.name : String(error);
-    return this.reply(
+    const { flags: _flags, ...channelReply } = this.reply(
       'TP import failed',
-      this.withErrors(STATUS_LINES.failed, [`- Unexpected error: ${message}`]),
+      `${STATUS_LINES.failed}\n\n${UNEXPECTED_FAILURE_CHANNEL_LINE}`,
     );
+    return {
+      ...this.reply(
+        'TP import failed',
+        this.withErrors(STATUS_LINES.failed, [
+          `- Unexpected error: ${message}`,
+        ]),
+      ),
+      channelReply,
+    };
   }
 
   private reply(title: string, description: string): InteractionReplyOptions {

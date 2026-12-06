@@ -38,7 +38,10 @@ import type {
 } from './handled-interaction';
 import type { HandledInteractionOptions } from './handled-interaction-builder.service';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
-import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import {
+  type CommandReply,
+  InteractionReplyShapeService,
+} from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
 
 export const DISCORD_BOT_TOKEN = Symbol('DISCORD_BOT_TOKEN');
@@ -118,12 +121,12 @@ export interface SlashCommandDefinition {
    * it replaces. Applies to the generic failure reply too. The mention is
    * prefixed to the reply's text, so a plain-text reply close to Discord's
    * 2000-character limit may no longer fit; that post then fails and the
-   * reply is lost, with only the failure logged.
+   * reply is lost, with only the failure logged. A reply carrying a
+   * `channelReply` (see `CommandReplyOptions`) is posted as that version
+   * instead, so detail meant only for the invoking user stays private.
    */
   postToChannelWhenReplyExpires?: boolean;
-  execute: (
-    interaction: ChatInputCommandInteraction,
-  ) => Promise<string | InteractionReplyOptions>;
+  execute: (interaction: ChatInputCommandInteraction) => Promise<CommandReply>;
   autocomplete?: (
     interaction: AutocompleteInteraction,
   ) => Promise<ApplicationCommandOptionChoiceData[]>;
@@ -664,7 +667,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    */
   private async sendReply(
     interaction: RepliableInteraction,
-    content: string | InteractionReplyOptions,
+    content: CommandReply,
     definition?: SlashCommandDefinition,
   ): Promise<void> {
     if (!interaction.deferred && !interaction.replied) {
@@ -691,7 +694,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    */
   private async postReplyToChannel(
     interaction: RepliableInteraction,
-    content: string | InteractionReplyOptions,
+    content: CommandReply,
     commandName: string,
   ): Promise<void> {
     this.logger.log(

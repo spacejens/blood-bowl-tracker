@@ -15,4 +15,8 @@ export type {
   HandledInteraction,
   InteractionHandledListener,
 } from './handled-interaction';
+export type {
+  CommandReply,
+  CommandReplyOptions,
+} from './interaction-reply-shape.service';
 export { MemberRoleAccessService } from './member-role-access.service';
