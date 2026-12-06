@@ -37,6 +37,20 @@ describe('ImportTpRosterSchema', () => {
     ).toBe(false);
   });
 
+  it('keeps the aliasTpIds and leaves them absent by default', () => {
+    const aliasTpIds = ['220540', '0f8e4a52-6d3b-4c1e-9a7f-2b5c8d9e1f30'];
+    expect(
+      ImportTpRosterSchema.parse({ ...base, aliasTpIds }).aliasTpIds,
+    ).toEqual(aliasTpIds);
+    expect(ImportTpRosterSchema.parse(base).aliasTpIds).toBeUndefined();
+  });
+
+  it('rejects an empty alias TP id', () => {
+    expect(
+      ImportTpRosterSchema.safeParse({ ...base, aliasTpIds: [''] }).success,
+    ).toBe(false);
+  });
+
   it('keeps the defer flag and reports each player total', () => {
     expect(
       ImportTpRosterSchema.parse({

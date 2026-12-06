@@ -237,6 +237,23 @@ describe('TpRosterImportService', () => {
     );
   });
 
+  it("passes the raw roster's aliasTpIds on to the team upsert", async () => {
+    parser.parse.mockReturnValue(tpRoster());
+
+    await service.importRawRoster({
+      content: { raw: true },
+      era: 'Fourth era',
+      externalSystemName: 'TP',
+      aliasTpIds: ['bdc37d92-e867-4968-b3aa-ced1ff984414'],
+    });
+
+    expect(teamUpsert.upsertTeam).toHaveBeenCalledWith(
+      expect.objectContaining({
+        aliasTpIds: ['bdc37d92-e867-4968-b3aa-ced1ff984414'],
+      }),
+    );
+  });
+
   it('reports unparseable raw content as one team error and imports nothing', async () => {
     parser.parse.mockImplementation(() => {
       throw new Error('missing id');

@@ -185,6 +185,30 @@ describe('TpTeamUpsertService', () => {
     );
   });
 
+  it("adds a numeric-id team's alias TP ids, once each", async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: '163386', legacyId: '163999' }),
+      context: rosterContext(),
+      errors,
+      aliasTpIds: [UUID, '163386', UUID],
+    });
+
+    expect(tpIdsSent()).toEqual(['163386', UUID]);
+  });
+
+  it("adds a UUID team's alias TP ids after its old id, skipping ids already sent", async () => {
+    const OTHER_UUID = 'f0000000-0000-4000-8000-000000000000';
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID }),
+      context: rosterContext(),
+      errors,
+      legacyTpId: '220540',
+      aliasTpIds: ['220540', OTHER_UUID],
+    });
+
+    expect(tpIdsSent()).toEqual([UUID, '220540', OTHER_UUID]);
+  });
+
   it('resolves the race by team race code', async () => {
     await upsert();
 

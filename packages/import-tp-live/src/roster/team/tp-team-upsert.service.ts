@@ -34,6 +34,11 @@ export interface UpsertTeamOptions {
    * instead of the one the roster's image file names; see {@link upsertTeam}.
    */
   legacyTpId?: string;
+  /**
+   * Other TP ids the caller knows this same team by, each added as a TP
+   * external id whatever the shape of the roster's own id.
+   */
+  aliasTpIds?: string[];
 }
 
 @Injectable()
@@ -71,6 +76,7 @@ export class TpTeamUpsertService {
    * already-imported team is found and gains the UUID rather than being
    * duplicated. A team whose own id is numeric is
    * keyed by that id alone, even when its image file names another number.
+   * Every `aliasTpIds` entry not already among those ids is added too.
    * Returns every team era the team now has — the era sync only ever adds,
    * so an era an earlier import linked stays linked — or undefined when
    * nothing was upserted.
@@ -80,6 +86,7 @@ export class TpTeamUpsertService {
     context,
     errors,
     legacyTpId,
+    aliasTpIds = [],
   }: UpsertTeamOptions): Promise<TeamEra[] | undefined> {
     const coachData: UpsertCoach = {
       ...(roster.coachName === '' ? {} : { name: roster.coachName }),
@@ -132,19 +139,23 @@ export class TpTeamUpsertService {
     }
 
     const legacyId = legacyTpId ?? roster.legacyId;
+    const ownTpIds = [
+      roster.id,
+      ...(legacyId === undefined || this.ids.isLegacyNumeric(roster.id)
+        ? []
+        : [legacyId]),
+    ];
+    const tpIds = [...new Set([...ownTpIds, ...aliasTpIds])];
     const data: UpsertTeam = {
       name: roster.teamName,
       raceId: race.id,
       coachId: coachUpsert.coach.id,
       eras: [context.era.id],
       externalIds: [
-        {
+        ...tpIds.map((externalId) => ({
           externalSystemId: context.tpSystemId,
-          externalId: roster.id,
-        },
-        ...(legacyId === undefined || this.ids.isLegacyNumeric(roster.id)
-          ? []
-          : [{ externalSystemId: context.tpSystemId, externalId: legacyId }]),
+          externalId,
+        })),
         {
           externalSystemId: context.nameSystemId,
           externalId: this.nameExternalId.forTeam(roster.teamName),

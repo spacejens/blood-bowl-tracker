@@ -219,6 +219,42 @@ describe('TpRosterFilesImportService', () => {
     expect(client.tpRosters.import).toHaveBeenCalledWith(
       expect.objectContaining({ roster: { raw: uuid }, legacyTpId: '220540' }),
     );
+    // The bucket's numeric id is already sent as the old id.
+    expect(client.tpRosters.import.mock.calls[0][0]).not.toHaveProperty(
+      'aliasTpIds',
+    );
+  });
+
+  it("sends the bucket's UUIDs as alias ids when a numeric copy wins it", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const otherUuid = 'f0000000-0000-4000-8000-000000000000';
+    const numeric = entry('220540', 'Fourth era', 'old-format');
+    numeric.roster = { ...numeric.roster, lastMatchFinishedAt: 300 };
+    const plain = entry(uuid, 'Fourth era', 'new-format');
+    const other = entry(otherUuid, 'Fourth era', 'other-format');
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+    client.tpRosters.import.mockResolvedValue(outcome());
+
+    await service.importRosterFiles({
+      rosters: [plain, numeric, other, entry(uuid, 'Fourth era', 'again')],
+      matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map([
+        [uuid, '220540'],
+        [otherUuid, '220540'],
+      ]),
+    });
+
+    expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+    const sent = client.tpRosters.import.mock.calls[0][0];
+    expect(sent).toEqual(
+      expect.objectContaining({
+        roster: { raw: '220540' },
+        aliasTpIds: [uuid, otherUuid],
+      }),
+    );
+    expect(sent).not.toHaveProperty('legacyTpId');
   });
 
   it('sends no legacyTpId for a roster the alias map has no old id for', async () => {
@@ -237,6 +273,9 @@ describe('TpRosterFilesImportService', () => {
     await options.upsert();
     expect(client.tpRosters.import.mock.calls[0][0]).not.toHaveProperty(
       'legacyTpId',
+    );
+    expect(client.tpRosters.import.mock.calls[0][0]).not.toHaveProperty(
+      'aliasTpIds',
     );
   });
 

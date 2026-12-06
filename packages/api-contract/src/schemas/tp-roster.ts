@@ -69,6 +69,13 @@ export const ImportTpRosterSchema = z.object({
    * id is used. Ignored for a roster whose own id is numeric.
    */
   legacyTpId: TpIdSchema.regex(/^[1-9]\d*$/).optional(),
+  /**
+   * Other TP roster ids the caller knows this same team by (the bulk
+   * import's other copies of the team, read under its numeric id or a UUID,
+   * that this copy was chosen over). Each is added as a TP external id of
+   * the team, so every id resolves to it, whatever the roster's own id.
+   */
+  aliasTpIds: z.array(TpIdSchema).optional(),
 });
 
 /** One player the import upserted, by TP `lineUps[].id`. */

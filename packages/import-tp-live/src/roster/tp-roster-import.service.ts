@@ -55,6 +55,8 @@ export interface ImportRosterOptions {
    * the old id.
    */
   legacyTpId?: string;
+  /** Other TP ids the team is known by (`tpRosters.import`'s `aliasTpIds`). */
+  aliasTpIds?: string[];
 }
 
 /** Options for {@link TpRosterImportService.importRawRoster}. */
@@ -149,6 +151,7 @@ export class TpRosterImportService {
     deferSppTotal,
     confirmNewAdvancements,
     legacyTpId,
+    aliasTpIds,
   }: ImportRosterOptions): Promise<TpRosterImportOutcome> {
     const teamErrors: ImportError[] = [];
     const context = await this.rosterContext.resolve({
@@ -165,6 +168,7 @@ export class TpRosterImportService {
       context,
       errors: teamErrors,
       legacyTpId,
+      aliasTpIds,
     });
     if (teamEras === undefined) {
       return this.notImported(teamErrors);
