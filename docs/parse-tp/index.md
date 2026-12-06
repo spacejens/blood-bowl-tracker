@@ -20,7 +20,10 @@ It also owns the TP keys and rules both import paths must agree on:
   and outputs a string: a number as its decimal string, a UUID lower-cased.
   Only the match event decoders accept and hyphenate a roster id given as
   32 bare hex digits, the way match events spell a UUID; every other id
-  field rejects that form, as it rejects any other shape.
+  field rejects bare hex that contains a letter, as it rejects any other
+  shape. A string of 32 decimal digits is a numeric id in those fields and
+  keeps its spelling, while an event decoder reads the same string as a
+  bare UUID and hyphenates it.
   It also reads a team's old numeric id from its `imageFile` prefix. See
   [import-tp's entity identifiers](../import-tp/file-format-general.md#entity-identifiers).
 
