@@ -1,6 +1,12 @@
-# `inscriptions_<slug>_inscriptions.json` (coaches and roster ids parsed)
+# `inscriptions_<slug>_inscriptions.json` and `inscriptions_<slug>_category_<n>_inscriptions?<query>.json` (coaches and roster ids parsed)
 
 See [file-format.md](./file-format.md) for the other pages.
+
+The file comes in two names. Older downloads hold one
+`inscriptions_<slug>_inscriptions.json` per competition; newer ones one paged
+file per category, `inscriptions_<slug>_category_<n>_inscriptions?page=<p>&pageSize=<s>.json`
+(the query string kept verbatim in the file name). Both have the same shape
+and are read the same way.
 
 `packages/parse-tp`'s `InscriptionsParserService.parseCoaches()` extracts every
 registered coach. The file is an object keyed by category id (a string, e.g.
@@ -17,9 +23,10 @@ per coach:
   coaches). When present, used as a NAF external id (stringified).
 
 `InscriptionsParserService.parseRosterIds()` reads the same file for each
-entry's `roster.id` only: the TP roster id of every registered team, across
-every category, duplicates kept. A competition import links these teams to
-the competition (see
+entry's `roster.id` only: the TP roster id of every registered team (a number
+in older files and a UUID in newer ones, carried as a string), across every
+category, duplicates kept. A competition import links these teams to the
+competition (see
 [import-tp-live's competition import](../import-tp-live/competition-import.md)).
 
 The rest of each entry is unhandled — `state`, `inscriptionDate`, `categoryId`,

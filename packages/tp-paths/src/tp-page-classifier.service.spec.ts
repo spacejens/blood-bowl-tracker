@@ -32,7 +32,32 @@ describe('TpPageClassifierService', () => {
     it('classifies a roster page', () => {
       expect(classifier.classify(`${BASE}roster/163386`, BASE)).toEqual({
         kind: 'roster',
-        rosterId: 163386,
+        rosterId: '163386',
+      });
+    });
+
+    it('classifies a UUID roster page', () => {
+      expect(
+        classifier.classify(
+          `${BASE}roster/bdc37d92-e867-4968-b3aa-ced1ff984414`,
+          BASE,
+        ),
+      ).toEqual({
+        kind: 'roster',
+        rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      });
+    });
+
+    it('classifies a UUID match page', () => {
+      expect(
+        classifier.classify(
+          `${BASE}ogretoberfest-14/match/400a295c-6de6-4f14-bea8-422dfd85cf4e`,
+          BASE,
+        ),
+      ).toEqual({
+        kind: 'match',
+        tournamentSlug: 'ogretoberfest-14',
+        matchId: '400a295c-6de6-4f14-bea8-422dfd85cf4e',
       });
     });
 
@@ -46,7 +71,7 @@ describe('TpPageClassifierService', () => {
       expect(classifier.classify(`${BASE}s30/match/576264`, BASE)).toEqual({
         kind: 'match',
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
       });
     });
 
@@ -85,21 +110,21 @@ describe('TpPageClassifierService', () => {
     it('ignores a trailing slash', () => {
       expect(classifier.classify(`${BASE}roster/163386/`, BASE)).toEqual({
         kind: 'roster',
-        rosterId: 163386,
+        rosterId: '163386',
       });
     });
 
     it('ignores several trailing slashes', () => {
       expect(classifier.classify(`${BASE}roster/163386//`, BASE)).toEqual({
         kind: 'roster',
-        rosterId: 163386,
+        rosterId: '163386',
       });
     });
 
     it('ignores a query string and a fragment', () => {
       expect(
         classifier.classify(`${BASE}s30/match/576264?utm_source=x#top`, BASE),
-      ).toEqual({ kind: 'match', tournamentSlug: 's30', matchId: 576264 });
+      ).toEqual({ kind: 'match', tournamentSlug: 's30', matchId: '576264' });
     });
 
     it('accepts a base URL given without its trailing slash', () => {
@@ -135,6 +160,7 @@ describe('TpPageClassifierService', () => {
         'https://tourplay.net/en/blood-bowl',
       ],
       ['a roster page with a non-numeric id', `${BASE}roster/abc`],
+      ['a roster page with an id that is no id', `${BASE}roster/not-an-id`],
       ['a roster page with no id', `${BASE}roster`],
       ['the teams page with an extra segment', `${BASE}teams/25`],
       ['a match page with a non-numeric id', `${BASE}s30/match/abc`],

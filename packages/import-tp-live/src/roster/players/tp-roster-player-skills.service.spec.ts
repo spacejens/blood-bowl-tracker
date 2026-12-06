@@ -171,7 +171,7 @@ describe('TpRosterPlayerSkillsService', () => {
     expect(skillIds.resolve).toHaveBeenCalledWith({
       masterIds: new Set([41, 60, 70, 80]),
       content: CONTENT,
-      rosterId: 163386,
+      rosterId: '163386',
       context: rosterContext(),
       errors,
     });

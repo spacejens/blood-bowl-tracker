@@ -5,14 +5,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { CasualtyPairing } from './tp-match-events-correlation.service';
 import { TpMatchEventsCorrelationService } from './tp-match-events-correlation.service';
 
-const HOME_ROSTER_ID = 164868;
-const AWAY_ROSTER_ID = 167242;
+const HOME_ROSTER_ID = '164868';
+const AWAY_ROSTER_ID = '167242';
 
 function casualty(options: {
   tpEventId: number;
   instant: string;
   lineUpId: number;
-  rosterId: number;
+  rosterId: string;
   turnNumber?: number;
 }): Extract<TpMatchEvent, { type: 'casualty_caused' }> {
   return { type: 'casualty_caused', ...options };
@@ -22,8 +22,8 @@ function injury(options: {
   tpEventId: number;
   instant: string;
   lineUpId: number;
-  rosterId: number;
-  turnRosterId?: number;
+  rosterId: string;
+  turnRosterId?: string;
   turnNumber?: number;
 }): Extract<TpMatchEvent, { type: 'injury' }> {
   return { type: 'injury', injuryType: 'MissNextGame', ...options };
@@ -548,7 +548,7 @@ function foul(options: {
   tpEventId: number;
   instant: string;
   lineUpId: number;
-  rosterId: number;
+  rosterId: string;
   turnNumber?: number;
 }): Extract<TpMatchEvent, { type: 'foul' }> {
   return { type: 'foul', ...options };

@@ -27,7 +27,7 @@ type ImportableTpPage = Exclude<TpPageClassification, { kind: 'unknown' }>;
  */
 export type TpImportTarget =
   | ImportableTpPage
-  | { kind: 'matchTeams'; tournamentSlug: string; matchId: number };
+  | { kind: 'matchTeams'; tournamentSlug: string; matchId: string };
 
 /** What importing one TP page did, with the ids that identify the page. */
 export type TpImportOutcome =
@@ -39,16 +39,16 @@ export type TpImportOutcome =
   | {
       kind: 'match';
       tournamentSlug: string;
-      matchId: number;
+      matchId: string;
       result: TpLiveMatchImportResult;
     }
   | {
       kind: 'matchTeams';
       tournamentSlug: string;
-      matchId: number;
+      matchId: string;
       result: TpLiveMatchTeamsImportResult;
     }
-  | { kind: 'roster'; rosterId: number; result: TpLiveTeamImportResult }
+  | { kind: 'roster'; rosterId: string; result: TpLiveTeamImportResult }
   | { kind: 'officialTeams'; result: TpLiveOfficialTeamsImportResult };
 
 /** Options for {@link TpImportDispatchService.dispatch}. */

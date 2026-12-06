@@ -17,8 +17,8 @@ export type TpPageClassification =
    * completed match, even of a competition already imported.
    */
   | { kind: 'competitionScores'; tournamentSlug: string }
-  | { kind: 'match'; tournamentSlug: string; matchId: number }
-  | { kind: 'roster'; rosterId: number }
+  | { kind: 'match'; tournamentSlug: string; matchId: string }
+  | { kind: 'roster'; rosterId: string }
   | { kind: 'officialTeams' }
   | { kind: 'unknown' };
 
@@ -98,8 +98,9 @@ export class TpPageClassifierService {
    * Whether a path that no more specific matcher accepted still carries the
    * marker of a more specific kind — a leading `roster`/`teams` segment, or
    * a `match` second segment — and so is a malformed page of that kind
-   * (e.g. a non-numeric id), not a competition page. The markers are read
-   * off each kind's own forward path builder so they are not restated here.
+   * (e.g. an id that is neither a positive integer nor a UUID), not a
+   * competition page. The markers are read off each kind's own forward path
+   * builder so they are not restated here.
    */
   private isOwnedByMoreSpecificKind(path: string): boolean {
     const [first, second] = path.split('/');

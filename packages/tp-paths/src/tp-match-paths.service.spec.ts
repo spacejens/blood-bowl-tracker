@@ -19,24 +19,43 @@ describe('TpMatchPathsService', () => {
   });
 
   describe('matchFrontendPath', () => {
+    it('extracts a UUID match id from a match page path', () => {
+      expect(
+        paths.matchFrontendPath(
+          'ogretoberfest-14/match/400a295c-6de6-4f14-bea8-422dfd85cf4e',
+        ),
+      ).toEqual({
+        tournamentSlug: 'ogretoberfest-14',
+        matchId: '400a295c-6de6-4f14-bea8-422dfd85cf4e',
+      });
+    });
+
+    it('accepts a large integer id as written', () => {
+      expect(paths.matchFrontendPath('s30/match/99999999999999999999')).toEqual(
+        { tournamentSlug: 's30', matchId: '99999999999999999999' },
+      );
+    });
+
     it("extracts the tournament slug and match id from a match's page path", () => {
       expect(paths.matchFrontendPath('s30/match/576264')).toEqual({
         tournamentSlug: 's30',
-        matchId: 576264,
+        matchId: '576264',
       });
     });
 
     it('round-trips its own frontendPath', () => {
       expect(
         paths.matchFrontendPath(paths.frontendPath('nordic-cup', 7)),
-      ).toEqual({ tournamentSlug: 'nordic-cup', matchId: 7 });
+      ).toEqual({ tournamentSlug: 'nordic-cup', matchId: '7' });
     });
 
     it.each([
       ['a non-numeric id', 's30/match/abc'],
       ['a zero id', 's30/match/0'],
       ['a leading-zero id', 's30/match/0576264'],
-      ['an id beyond the safe integer range', 's30/match/99999999999999999999'],
+      ['an upper-case UUID', 's30/match/400A295C-6DE6-4F14-BEA8-422DFD85CF4E'],
+      ['a UUID without hyphens', 's30/match/400a295c6de64f14bea8422dfd85cf4e'],
+      ['a truncated UUID', 's30/match/400a295c-6de6-4f14-bea8'],
       ['a missing id', 's30/match'],
       ['an empty id', 's30/match/'],
       ['a missing slug', 'match/576264'],

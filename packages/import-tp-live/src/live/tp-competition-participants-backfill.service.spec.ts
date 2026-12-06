@@ -43,10 +43,14 @@ const teamNotImported: TpLiveTeamImportResult = {
   teamEra: undefined,
   sppPlayers: [],
 };
-const AWARD: TpCompetitionAward = { id: 24112, awardType: 1, rosterId: 179769 };
+const AWARD: TpCompetitionAward = {
+  id: 24112,
+  awardType: 1,
+  rosterId: '179769',
+};
 const LINKED = new Map([
-  [163386, 31],
-  [179769, 32],
+  ['163386', 31],
+  ['179769', 32],
 ]);
 const fetchFailure: ImportError = { item: 1, message: 'status 429' };
 
@@ -67,7 +71,8 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     participants = mock<TpCompetitionParticipantsService>();
     trophyAwards = mock<TpCompetitionTrophyAwardsService>();
     inscriptionsFetch.fetchParticipantRosterIds.mockResolvedValue([
-      163386, 179769,
+      '163386',
+      '179769',
     ]);
     teamImport.importTeam.mockResolvedValue(teamImported);
     participants.linkParticipants.mockResolvedValue(LINKED);
@@ -102,10 +107,10 @@ describe('TpCompetitionParticipantsBackfillService', () => {
 
     it('fetches the inscriptions, then imports each registered team in order, through the given session', async () => {
       await expect(importRegisteredTeams('Fourth era')).resolves.toEqual({
-        rosterIds: [163386, 179769],
+        rosterIds: ['163386', '179769'],
         teams: [
-          { rosterId: 163386, ...teamImported },
-          { rosterId: 179769, ...teamImported },
+          { rosterId: '163386', ...teamImported },
+          { rosterId: '179769', ...teamImported },
         ],
         errors: [],
       });
@@ -116,13 +121,13 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         session,
       });
       expect(teamImport.importTeam).toHaveBeenNthCalledWith(1, {
-        rosterId: 163386,
+        rosterId: '163386',
         era: 'Fourth era',
         externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
       });
       expect(teamImport.importTeam).toHaveBeenNthCalledWith(2, {
-        rosterId: 179769,
+        rosterId: '179769',
         era: 'Fourth era',
         externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
@@ -163,8 +168,8 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       const result = await importRegisteredTeams('Fourth era');
 
       expect(result.teams).toEqual([
-        { rosterId: 163386, ...teamNotImported },
-        { rosterId: 179769, ...teamImported },
+        { rosterId: '163386', ...teamNotImported },
+        { rosterId: '179769', ...teamImported },
       ]);
     });
 
@@ -207,8 +212,8 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     it('imports the registered teams, links them to the competition, then records its awards', async () => {
       await expect(backfill()).resolves.toEqual({
         teams: [
-          { rosterId: 163386, ...teamImported },
-          { rosterId: 179769, ...teamImported },
+          { rosterId: '163386', ...teamImported },
+          { rosterId: '179769', ...teamImported },
         ],
         participation: { success: true, imported: 2, errors: [] },
         trophyAwards: one,
@@ -219,7 +224,7 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       );
       expect(participants.linkParticipants).toHaveBeenCalledWith({
         competition: upsertedCompetition({ created: true }),
-        participantRosterIds: [163386, 179769],
+        participantRosterIds: ['163386', '179769'],
         errors: [],
       });
       expect(awardsFetch.fetchAwards).toHaveBeenCalledWith({
@@ -337,8 +342,8 @@ describe('TpCompetitionParticipantsBackfillService', () => {
 
       await expect(backfill()).resolves.toEqual({
         teams: [
-          { rosterId: 163386, ...teamImported },
-          { rosterId: 179769, ...teamImported },
+          { rosterId: '163386', ...teamImported },
+          { rosterId: '179769', ...teamImported },
         ],
         participation: {
           success: false,

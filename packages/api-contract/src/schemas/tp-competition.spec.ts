@@ -10,10 +10,15 @@ const input = {
   tournament: { id: 18442, name: 'Säsong 30' },
   playedDates: ['2026-01-10T00:00:00.000Z'],
   era: 'Fourth era',
-  participantRosterIds: [163386, 179769],
+  participantRosterIds: ['163386', 'bdc37d92-e867-4968-b3aa-ced1ff984414'],
   awards: [
-    { id: 24112, awardType: 1, rosterId: 179769 },
-    { id: 24113, awardType: 100, name: 'Best Stunty', rosterId: 163386 },
+    { id: 24112, awardType: 1, rosterId: '179769' },
+    {
+      id: 24113,
+      awardType: 100,
+      name: 'Best Stunty',
+      rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    },
   ],
   externalSystemName: 'TP',
 };
@@ -24,7 +29,19 @@ describe('ImportTpCompetitionSchema', () => {
 
     expect(parsed.playedDates).toEqual([new Date('2026-01-10T00:00:00.000Z')]);
     expect(parsed.awards).toEqual(input.awards);
-    expect(parsed.participantRosterIds).toEqual([163386, 179769]);
+    expect(parsed.participantRosterIds).toEqual([
+      '163386',
+      'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    ]);
+  });
+
+  it('rejects a numeric participant roster id', () => {
+    expect(
+      ImportTpCompetitionSchema.safeParse({
+        ...input,
+        participantRosterIds: [163386],
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects an empty era or external system name', () => {

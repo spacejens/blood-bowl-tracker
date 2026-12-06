@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { PhaseFixturesParserService } from './phase-fixtures-parser.service';
+import { TpIdShapeService } from './tp-id-shape.service';
 
 /** One fixture as TP's phase response lists it (extra fields included). */
 function fixture(overrides: Record<string, unknown> = {}) {
@@ -29,7 +30,8 @@ describe('PhaseFixturesParserService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [PhaseFixturesParserService],
+      // The id shaper is pure and dependency-free, so it is passed real.
+      providers: [PhaseFixturesParserService, TpIdShapeService],
     }).compile();
     service = moduleRef.get(PhaseFixturesParserService);
   });
@@ -49,10 +51,10 @@ describe('PhaseFixturesParserService', () => {
       roundNumbers: [1, 2],
       fixtures: [
         {
-          id: 662796,
+          id: '662796',
           round: 2,
-          homeTeamTpId: 163386,
-          awayTeamTpId: 179769,
+          homeTeamTpId: '163386',
+          awayTeamTpId: '179769',
           playedDate: new Date('2026-06-13T14:23:37+00:00'),
           winner: 'away',
         },
@@ -91,7 +93,26 @@ describe('PhaseFixturesParserService', () => {
         fixture({ matchId: 2 }),
       ],
     });
-    expect(fixtures.map((f) => f.id)).toEqual([2]);
+    expect(fixtures.map((f) => f.id)).toEqual(['2']);
+  });
+
+  it('reads a new-format fixture with UUID match and roster ids', () => {
+    const { fixtures } = service.parse({
+      matches: [
+        fixture({
+          matchId: '4a274aac-2222-4fe5-bac7-7d8671502bd0',
+          rosterLocal: { id: 'b6566e1d-967d-43fe-8271-2ba288f0dba2' },
+          rosterVisitor: { id: 'bdc37d92-e867-4968-b3aa-ced1ff984414' },
+        }),
+      ],
+    });
+    expect(fixtures[0].id).toBe('4a274aac-2222-4fe5-bac7-7d8671502bd0');
+    expect(fixtures[0].homeTeamTpId).toBe(
+      'b6566e1d-967d-43fe-8271-2ba288f0dba2',
+    );
+    expect(fixtures[0].awayTeamTpId).toBe(
+      'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    );
   });
 
   it('treats absent rounds, matches and current round as empty', () => {
@@ -104,7 +125,7 @@ describe('PhaseFixturesParserService', () => {
 
   it('throws naming the field on a shape mismatch', () => {
     expect(() =>
-      service.parse({ matches: [fixture({ matchId: 'x' })] }),
+      service.parse({ matches: [fixture({ matchId: true })] }),
     ).toThrow(/matches\.0\.matchId/);
   });
 

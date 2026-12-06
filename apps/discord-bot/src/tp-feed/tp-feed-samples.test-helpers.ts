@@ -48,6 +48,25 @@ export function matchStartMessage(): Message {
   });
 }
 
+export function uuidMatchStartMessage(): Message {
+  return sampleMessage({
+    title: ':football:  1 min - Start of match',
+    fields: [
+      {
+        name: '**EVERVAIN EGRETS**\n`1400` High Elf\n:flag_se: Patrick M',
+        value: '`      0      `',
+        inline: true,
+      },
+      {
+        name: '**ROCKET FROM THE TOMBS**\n`1575` Tomb Kings\n:flag_se: Andreas Gunnarsson',
+        value: '`      0      `',
+        inline: true,
+      },
+    ],
+    url: 'https://tourplay.net/en/blood-bowl/ogretoberfest-14/match/400a295c-6de6-4f14-bea8-422dfd85cf4e',
+  });
+}
+
 export function matchEndDrawMessage(): Message {
   return sampleMessage({
     title: ':checkered_flag:  End of the match',

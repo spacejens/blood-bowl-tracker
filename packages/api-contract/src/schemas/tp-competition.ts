@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ImportResultSchema } from './import-result';
+import { TpIdSchema } from './tp-id';
 
 /** A TP tournament's identity: all a competition import reads of it. */
 export const TpCompetitionTournamentSchema = z.object({
@@ -35,7 +36,7 @@ export const TpCompetitionAwardSchema = z.object({
    * within one file.
    */
   name: z.string().optional(),
-  rosterId: z.number().int(),
+  rosterId: TpIdSchema,
 });
 
 /** Input of `tpCompetitions.import`. */
@@ -47,7 +48,7 @@ export const ImportTpCompetitionSchema = z.object({
   /** The era to import a new competition under, by name (its TP external id). */
   era: z.string().min(1),
   /** TP roster ids of every team registered to the competition. */
-  participantRosterIds: z.array(z.number().int()),
+  participantRosterIds: z.array(TpIdSchema),
   /** The competition's awards; empty for one with none yet. */
   awards: z.array(TpCompetitionAwardSchema),
   /** The name TP's external system is registered under. */

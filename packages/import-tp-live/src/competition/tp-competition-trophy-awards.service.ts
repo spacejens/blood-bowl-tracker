@@ -21,7 +21,7 @@ export interface ImportTpTrophyAwardsOptions {
   /** The competition's parsed awards; empty for one with none yet. */
   awards: TpCompetitionAward[];
   /** Each linked participant's team era id, by TP roster id. */
-  teamEraIdsByRosterId: ReadonlyMap<number, number>;
+  teamEraIdsByRosterId: ReadonlyMap<string, number>;
   errors: ImportError[];
 }
 
@@ -29,7 +29,7 @@ export interface ImportTpTrophyAwardsOptions {
 interface AwardContext {
   competition: UpsertedTpCompetition;
   groupName: string;
-  teamEraIdsByRosterId: ReadonlyMap<number, number>;
+  teamEraIdsByRosterId: ReadonlyMap<string, number>;
   /** Each trophy key already looked up, failures included (undefined). */
   trophyIdsByKey: Map<string, number | undefined>;
   /** Per already-unresolvable key, how many further rows were dropped. */

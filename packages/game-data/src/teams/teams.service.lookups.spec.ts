@@ -47,4 +47,39 @@ describe('TeamsService lookups', () => {
       ]);
     });
   });
+
+  describe('findExternalIds', () => {
+    it("groups each team's external ids under the system by team id", async () => {
+      await build([
+        { teamId: 7, externalId: '220540' },
+        { teamId: 8, externalId: '220524' },
+        { teamId: 7, externalId: 'bdc37d92-e867-4968-b3aa-ced1ff984414' },
+      ]);
+
+      await expect(service.findExternalIds([7, 8, 9], 1)).resolves.toEqual(
+        new Map([
+          [7, ['220540', 'bdc37d92-e867-4968-b3aa-ced1ff984414']],
+          [8, ['220524']],
+        ]),
+      );
+    });
+
+    it('filters by the external system and the given teams in one query', async () => {
+      const { chains } = await build([]);
+
+      await service.findExternalIds([7, 8], 1);
+
+      expect(chains).toHaveLength(1);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        1, 7, 8,
+      ]);
+    });
+
+    it('queries nothing for no teams', async () => {
+      const { chains } = await build();
+
+      await expect(service.findExternalIds([], 1)).resolves.toEqual(new Map());
+      expect(chains).toHaveLength(0);
+    });
+  });
 });

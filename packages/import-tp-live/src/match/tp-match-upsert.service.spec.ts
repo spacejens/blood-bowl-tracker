@@ -32,7 +32,7 @@ import { TpMatchCategoryService } from './tp-match-category.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
 
 const MATCH_EXTERNAL_IDS = [
-  { externalSystemId: TP_SYSTEM_ID, externalId: String(MATCH_TP_ID) },
+  { externalSystemId: TP_SYSTEM_ID, externalId: MATCH_TP_ID },
 ];
 
 describe('TpMatchUpsertService', () => {
@@ -69,7 +69,7 @@ describe('TpMatchUpsertService', () => {
   });
 
   describe('upsertMatch', () => {
-    const bracket = [bracketMatch(), bracketMatch({ id: 1, round: 1 })];
+    const bracket = [bracketMatch(), bracketMatch({ id: '1', round: 1 })];
     const upsertMatch = () =>
       service.upsertMatch({
         match: tpMatch(),
@@ -99,7 +99,7 @@ describe('TpMatchUpsertService', () => {
     });
 
     it('records one error and upserts nothing when the match is not part of the given bracket', async () => {
-      const foreignBracket = [bracketMatch({ id: 999, round: 1 })];
+      const foreignBracket = [bracketMatch({ id: '999', round: 1 })];
 
       await expect(
         service.upsertMatch({

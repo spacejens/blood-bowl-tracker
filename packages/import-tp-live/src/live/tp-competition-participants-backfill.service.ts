@@ -18,7 +18,7 @@ import { TpLiveTeamImportService } from './tp-live-team-import.service';
 
 /** One registered team's live import within a competition import. */
 export interface TpLiveCompetitionTeamResult extends TpLiveTeamImportResult {
-  rosterId: number;
+  rosterId: string;
 }
 
 /** Options for {@link TpCompetitionParticipantsBackfillService.importRegisteredTeams}. */
@@ -46,7 +46,7 @@ export interface ImportRegisteredTeamsOptions {
 /** What {@link TpCompetitionParticipantsBackfillService.importRegisteredTeams} did. */
 export interface TpRegisteredTeamsImport {
   /** Every registered team's TP roster id; undefined when the inscriptions fetch failed. */
-  rosterIds: number[] | undefined;
+  rosterIds: string[] | undefined;
   /** One live team import per registered team, in inscription order. */
   teams: TpLiveCompetitionTeamResult[];
   /** The inscriptions fetch's failures. */

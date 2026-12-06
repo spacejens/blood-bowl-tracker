@@ -19,6 +19,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 import type { TpRosterContext } from '../tp-roster-context.service';
@@ -28,6 +29,16 @@ export interface UpsertTeamOptions {
   roster: TpRoster;
   context: TpRosterContext;
   errors: ImportError[];
+  /**
+   * The team's old numeric id from the caller's run-wide alias map, used
+   * instead of the one the roster's image file names; see {@link upsertTeam}.
+   */
+  legacyTpId?: string;
+  /**
+   * Other TP ids the caller knows this same team by, each added as a TP
+   * external id whatever the shape of the roster's own id.
+   */
+  aliasTpIds?: string[];
 }
 
 @Injectable()
@@ -39,6 +50,7 @@ export class TpTeamUpsertService {
     private readonly nameExternalId: NameExternalIdService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
@@ -59,6 +71,12 @@ export class TpTeamUpsertService {
    * the team is skipped — intentional: the coach is a valid entity in its
    * own right, and a later import of the same roster converges once the
    * race is resolvable.
+   * A team TP has since given a UUID is also keyed by its old numeric id
+   * (`legacyTpId` when given, else the one its image file names), so an
+   * already-imported team is found and gains the UUID rather than being
+   * duplicated. A team whose own id is numeric is
+   * keyed by that id alone, even when its image file names another number.
+   * Every `aliasTpIds` entry not already among those ids is added too.
    * Returns every team era the team now has — the era sync only ever adds,
    * so an era an earlier import linked stays linked — or undefined when
    * nothing was upserted.
@@ -67,6 +85,8 @@ export class TpTeamUpsertService {
     roster,
     context,
     errors,
+    legacyTpId,
+    aliasTpIds = [],
   }: UpsertTeamOptions): Promise<TeamEra[] | undefined> {
     const coachData: UpsertCoach = {
       ...(roster.coachName === '' ? {} : { name: roster.coachName }),
@@ -118,16 +138,24 @@ export class TpTeamUpsertService {
       return undefined;
     }
 
+    const legacyId = legacyTpId ?? roster.legacyId;
+    const ownTpIds = [
+      roster.id,
+      ...(legacyId === undefined || this.ids.isLegacyNumeric(roster.id)
+        ? []
+        : [legacyId]),
+    ];
+    const tpIds = [...new Set([...ownTpIds, ...aliasTpIds])];
     const data: UpsertTeam = {
       name: roster.teamName,
       raceId: race.id,
       coachId: coachUpsert.coach.id,
       eras: [context.era.id],
       externalIds: [
-        {
+        ...tpIds.map((externalId) => ({
           externalSystemId: context.tpSystemId,
-          externalId: String(roster.id),
-        },
+          externalId,
+        })),
         {
           externalSystemId: context.nameSystemId,
           externalId: this.nameExternalId.forTeam(roster.teamName),

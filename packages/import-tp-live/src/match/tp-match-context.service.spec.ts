@@ -9,6 +9,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -63,11 +64,13 @@ describe('TpMatchContextService', () => {
     teams.findTeamEraId
       .mockResolvedValueOnce(HOME_TEAM_ERA_ID)
       .mockResolvedValueOnce(AWAY_TEAM_ERA_ID);
+    teams.findExternalIds.mockResolvedValue(new Map());
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpMatchContextService,
         ImportResultService,
         UpsertRecorderService,
+        TpIdShapeService,
         { provide: ExternalSystemsService, useValue: externalSystems },
         { provide: CompetitionsService, useValue: competitions },
         { provide: TeamsService, useValue: teams },
@@ -96,12 +99,18 @@ describe('TpMatchContextService', () => {
     });
     expect(competitions.findById).toHaveBeenCalledWith(COMPETITION_ID);
     expect(teams.resolveBatch).toHaveBeenCalledWith([
-      { externalSystemId: TP_SYSTEM_ID, externalId: String(HOME_ROSTER_ID) },
-      { externalSystemId: TP_SYSTEM_ID, externalId: String(AWAY_ROSTER_ID) },
+      { externalSystemId: TP_SYSTEM_ID, externalId: HOME_ROSTER_ID },
+      { externalSystemId: TP_SYSTEM_ID, externalId: AWAY_ROSTER_ID },
     ]);
     expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 501, ERA_ID);
     expect(teams.findTeamEraId).toHaveBeenNthCalledWith(2, 502, ERA_ID);
     expect(errors).toEqual([]);
+  });
+
+  it("never reads a numeric-id team's stored ids", async () => {
+    await resolve();
+
+    expect(teams.findExternalIds).not.toHaveBeenCalled();
   });
 
   it('records one error and resolves nothing when the TP system cannot be set up', async () => {
@@ -175,6 +184,149 @@ describe('TpMatchContextService', () => {
     expect(errors[0].item).toEqual({
       match: MATCH_TP_ID,
       rosters: [AWAY_ROSTER_ID],
+    });
+  });
+
+  describe('a team TP names by UUID', () => {
+    const UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const resolveUuidHome = (legacyId?: string) =>
+      service.resolve({
+        match: tpMatch({
+          homeTeamTpId: UUID,
+          ...(legacyId === undefined ? {} : { homeTeamLegacyTpId: legacyId }),
+        }),
+        competitionTpId: COMPETITION_TP_ID,
+        externalSystemName: 'TP',
+        errors,
+      });
+
+    it('is looked up again by its old numeric id when its UUID is unknown', async () => {
+      teams.resolveBatch
+        .mockResolvedValueOnce([{ found: false }, { found: true, id: 502 }])
+        .mockResolvedValueOnce([{ found: true, id: 501 }]);
+
+      await expect(resolveUuidHome('220540')).resolves.toEqual(matchContext());
+      expect(teams.resolveBatch).toHaveBeenNthCalledWith(2, [
+        { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
+      ]);
+      expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 501, ERA_ID);
+      expect(errors).toEqual([]);
+    });
+
+    it('is not looked up again when its UUID is found', async () => {
+      await expect(resolveUuidHome('220540')).resolves.toEqual(matchContext());
+      expect(teams.resolveBatch).toHaveBeenCalledTimes(1);
+    });
+
+    it('carries the old numeric ids its team row stores, even when the match names none', async () => {
+      teams.findExternalIds.mockResolvedValue(
+        new Map([[501, ['220540', UUID, '220541']]]),
+      );
+
+      await expect(resolveUuidHome()).resolves.toEqual(
+        matchContext({ homeTeamLegacyTpIds: ['220540', '220541'] }),
+      );
+      expect(teams.findExternalIds).toHaveBeenCalledTimes(1);
+      expect(teams.findExternalIds).toHaveBeenCalledWith([501], TP_SYSTEM_ID);
+    });
+
+    it('carries no old id when its team row stores none', async () => {
+      teams.findExternalIds.mockResolvedValue(new Map([[501, [UUID]]]));
+
+      await expect(resolveUuidHome()).resolves.toEqual(matchContext());
+    });
+
+    it('is not looked up again without an old numeric id', async () => {
+      teams.resolveBatch.mockResolvedValueOnce([
+        { found: false },
+        { found: true, id: 502 },
+      ]);
+      teams.findTeamEraId.mockReset();
+      teams.findTeamEraId.mockResolvedValue(AWAY_TEAM_ERA_ID);
+
+      await expect(resolveUuidHome()).resolves.toBeUndefined();
+      expect(teams.resolveBatch).toHaveBeenCalledTimes(1);
+      expect(errors[0].item).toEqual({ match: MATCH_TP_ID, rosters: [UUID] });
+    });
+
+    it('is reported by its UUID when its old numeric id is unknown too', async () => {
+      teams.resolveBatch
+        .mockResolvedValueOnce([{ found: false }, { found: true, id: 502 }])
+        .mockResolvedValueOnce([{ found: false }]);
+      teams.findTeamEraId.mockReset();
+      teams.findTeamEraId.mockResolvedValue(AWAY_TEAM_ERA_ID);
+
+      await expect(resolveUuidHome('220540')).resolves.toBeUndefined();
+      expect(errors[0].item).toEqual({ match: MATCH_TP_ID, rosters: [UUID] });
+    });
+
+    it('keeps each side its own team when both are looked up again', async () => {
+      const AWAY_UUID = 'f0000000-0000-4000-8000-000000000000';
+      teams.resolveBatch
+        .mockResolvedValueOnce([{ found: false }, { found: false }])
+        .mockResolvedValueOnce([
+          { found: true, id: 501 },
+          { found: true, id: 502 },
+        ]);
+      teams.findExternalIds.mockResolvedValue(
+        new Map([
+          [501, ['220540']],
+          [502, ['220524']],
+        ]),
+      );
+
+      await expect(
+        service.resolve({
+          match: tpMatch({
+            homeTeamTpId: UUID,
+            homeTeamLegacyTpId: '220540',
+            awayTeamTpId: AWAY_UUID,
+            awayTeamLegacyTpId: '220524',
+          }),
+          competitionTpId: COMPETITION_TP_ID,
+          externalSystemName: 'TP',
+          errors,
+        }),
+      ).resolves.toEqual(
+        matchContext({
+          homeTeamLegacyTpIds: ['220540'],
+          awayTeamLegacyTpIds: ['220524'],
+        }),
+      );
+      expect(teams.findExternalIds).toHaveBeenCalledWith(
+        [501, 502],
+        TP_SYSTEM_ID,
+      );
+      expect(teams.resolveBatch).toHaveBeenNthCalledWith(2, [
+        { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
+        { externalSystemId: TP_SYSTEM_ID, externalId: '220524' },
+      ]);
+      expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 501, ERA_ID);
+      expect(teams.findTeamEraId).toHaveBeenNthCalledWith(2, 502, ERA_ID);
+      expect(errors).toEqual([]);
+    });
+  });
+
+  it('never looks a numeric-id team up again by another numeric id', async () => {
+    teams.resolveBatch.mockResolvedValueOnce([
+      { found: false },
+      { found: true, id: 502 },
+    ]);
+    teams.findTeamEraId.mockReset();
+    teams.findTeamEraId.mockResolvedValue(AWAY_TEAM_ERA_ID);
+
+    await expect(
+      service.resolve({
+        match: tpMatch({ homeTeamLegacyTpId: '220540' }),
+        competitionTpId: COMPETITION_TP_ID,
+        externalSystemName: 'TP',
+        errors,
+      }),
+    ).resolves.toBeUndefined();
+    expect(teams.resolveBatch).toHaveBeenCalledTimes(1);
+    expect(errors[0].item).toEqual({
+      match: MATCH_TP_ID,
+      rosters: [HOME_ROSTER_ID],
     });
   });
 });

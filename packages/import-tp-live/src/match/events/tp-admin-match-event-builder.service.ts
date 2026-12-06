@@ -66,7 +66,7 @@ export class TpAdminMatchEventBuilderService {
       homeTeamEraId,
       awayTeamEraId,
     } = options;
-    const actingTeamEraId = (rosterId: number) =>
+    const actingTeamEraId = (rosterId: string) =>
       this.eventFields.resolveTeamEraId({
         teamErasByRosterId,
         rosterId,

@@ -8,8 +8,8 @@ import { TpMatchEventKindBuildersService } from './tp-match-event-kind-builders.
 import type { BuildEventDataOptions } from './tp-match-events-builder.types';
 
 interface ResolveTeamEraOptions {
-  teamErasByRosterId: Map<number, TeamEra[]>;
-  rosterId: number;
+  teamErasByRosterId: Map<string, TeamEra[]>;
+  rosterId: string;
   eraId: number;
 }
 

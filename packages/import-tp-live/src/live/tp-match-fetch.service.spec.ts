@@ -51,7 +51,7 @@ describe('TpMatchFetchService', () => {
     parser.parse.mockReturnValue(tpMatch());
 
     const match = await service.fetchMatch({
-      matchId: 662796,
+      matchId: '662796',
       tournamentSlug: 's30',
       errors,
     });
@@ -64,7 +64,7 @@ describe('TpMatchFetchService', () => {
         referer: 'https://tp.example/blood-bowl/s30/match/662796',
       },
       what: 'TP match 662796',
-      item: { matchId: 662796 },
+      item: { matchId: '662796' },
       errors,
       session: undefined,
     });
@@ -78,7 +78,7 @@ describe('TpMatchFetchService', () => {
     parser.parse.mockReturnValue(tpMatch());
 
     await service.fetchMatch({
-      matchId: 662796,
+      matchId: '662796',
       tournamentSlug: 's30',
       errors,
       session: given,
@@ -91,7 +91,7 @@ describe('TpMatchFetchService', () => {
     requestFetch.fetch.mockResolvedValue(undefined);
 
     await expect(
-      service.fetchMatch({ matchId: 662796, tournamentSlug: 's30', errors }),
+      service.fetchMatch({ matchId: '662796', tournamentSlug: 's30', errors }),
     ).resolves.toBeUndefined();
     expect(parser.parse).not.toHaveBeenCalled();
   });
@@ -103,11 +103,11 @@ describe('TpMatchFetchService', () => {
     });
 
     await expect(
-      service.fetchMatch({ matchId: 662796, tournamentSlug: 's30', errors }),
+      service.fetchMatch({ matchId: '662796', tournamentSlug: 's30', errors }),
     ).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
-        item: { matchId: 662796 },
+        item: { matchId: '662796' },
         message: 'Could not parse TP match 662796: matchId: Required',
       },
     ]);
@@ -120,7 +120,7 @@ describe('TpMatchFetchService', () => {
       throw 'bad shape';
     });
 
-    await service.fetchMatch({ matchId: 1, tournamentSlug: 's30', errors });
+    await service.fetchMatch({ matchId: '1', tournamentSlug: 's30', errors });
 
     expect(errors[0].message).toBe('Could not parse TP match 1: bad shape');
   });
@@ -130,7 +130,7 @@ describe('TpMatchFetchService', () => {
     requestFetch.fetch.mockRejectedValue(blocked);
 
     await expect(
-      service.fetchMatch({ matchId: 662796, tournamentSlug: 's30', errors }),
+      service.fetchMatch({ matchId: '662796', tournamentSlug: 's30', errors }),
     ).rejects.toBe(blocked);
     expect(parser.parse).not.toHaveBeenCalled();
   });
@@ -144,10 +144,10 @@ describe('TpMatchFetchService', () => {
 
     it('returns a match already noted in this run without a request', async () => {
       const noted = tpMatch();
-      notes.matches.set(662796, noted);
+      notes.matches.set('662796', noted);
 
       const match = await service.fetchMatch({
-        matchId: 662796,
+        matchId: '662796',
         tournamentSlug: 's30',
         errors,
         notes,
@@ -161,21 +161,26 @@ describe('TpMatchFetchService', () => {
     it('notes a fetched match, so the next fetch in the run makes no request', async () => {
       requestFetch.fetch.mockResolvedValue({ content: { raw: true } });
       parser.parse.mockReturnValue(tpMatch());
-      const options = { matchId: 662796, tournamentSlug: 's30', errors, notes };
+      const options = {
+        matchId: '662796',
+        tournamentSlug: 's30',
+        errors,
+        notes,
+      };
 
       const first = await service.fetchMatch(options);
       const second = await service.fetchMatch(options);
 
       expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
-      expect(notes.matches.get(662796)).toBe(first);
+      expect(notes.matches.get('662796')).toBe(first);
     });
 
     it('notes nothing when the fetch fails', async () => {
       requestFetch.fetch.mockResolvedValue(undefined);
 
       await service.fetchMatch({
-        matchId: 662796,
+        matchId: '662796',
         tournamentSlug: 's30',
         errors,
         notes,
@@ -191,7 +196,7 @@ describe('TpMatchFetchService', () => {
       });
 
       await service.fetchMatch({
-        matchId: 662796,
+        matchId: '662796',
         tournamentSlug: 's30',
         errors,
         notes,
@@ -207,7 +212,7 @@ describe('TpMatchFetchService', () => {
 
       await expect(
         service.fetchMatch({
-          matchId: 662796,
+          matchId: '662796',
           tournamentSlug: 's30',
           errors,
           notes,

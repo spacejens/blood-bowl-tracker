@@ -15,7 +15,7 @@ import type { UpsertedTpCompetition } from './tp-competition-upsert.service';
 export interface LinkTpParticipantsOptions {
   competition: UpsertedTpCompetition;
   /** TP roster ids of every team registered to the competition. */
-  participantRosterIds: number[];
+  participantRosterIds: string[];
   errors: ImportError[];
 }
 
@@ -35,7 +35,8 @@ export class TpCompetitionParticipantsService {
    * participation step uses, so re-importing is harmless and a team a match
    * already linked stays linked. A roster whose team is not imported, or has
    * no team era in the competition's era, records one error and is skipped.
-   * The rest are still linked. Resolves each linked roster id to its team
+   * The rest are still linked, each team era once even when several roster
+   * ids resolve to it. Resolves each linked roster id to its team
    * era id, or undefined when the link write itself failed (one error
    * recorded).
    */
@@ -43,8 +44,8 @@ export class TpCompetitionParticipantsService {
     competition,
     participantRosterIds,
     errors,
-  }: LinkTpParticipantsOptions): Promise<Map<number, number> | undefined> {
-    const teamEraIdsByRosterId = new Map<number, number>();
+  }: LinkTpParticipantsOptions): Promise<Map<string, number> | undefined> {
+    const teamEraIdsByRosterId = new Map<string, number>();
     const rosterIds = [...new Set(participantRosterIds)];
     if (rosterIds.length === 0) {
       return teamEraIdsByRosterId;
@@ -52,7 +53,7 @@ export class TpCompetitionParticipantsService {
     const refs = await this.teams.resolveBatch(
       rosterIds.map((rosterId) => ({
         externalSystemId: competition.tpSystemId,
-        externalId: String(rosterId),
+        externalId: rosterId,
       })),
     );
     for (const [index, rosterId] of rosterIds.entries()) {
@@ -78,7 +79,9 @@ export class TpCompetitionParticipantsService {
       return teamEraIdsByRosterId;
     }
 
-    const teamEraIds = [...teamEraIdsByRosterId.values()];
+    // A team registered under both its numeric id and its UUID resolves to
+    // one team era from each, which must be linked only once.
+    const teamEraIds = [...new Set(teamEraIdsByRosterId.values())];
     const linked = await this.recorder.record({
       run: () =>
         this.competitions.upsert({

@@ -103,8 +103,8 @@ export class TpBracketFetchService {
     if (tournament === undefined) {
       return undefined;
     }
-    const matches = new Map<number, TpBracketMatch>();
-    const playedDates = new Map<number, Date>();
+    const matches = new Map<string, TpBracketMatch>();
+    const playedDates = new Map<string, Date>();
     for (const phase of tournament.phases) {
       const pages = await this.fetchPhase({
         session: visit,

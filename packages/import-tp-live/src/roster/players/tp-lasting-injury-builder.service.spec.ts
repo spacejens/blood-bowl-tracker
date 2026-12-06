@@ -35,7 +35,7 @@ function player(overrides: Partial<TpRosterPlayer> = {}): TpRosterPlayer {
     name: 'Shezbeth Queen of Lies',
     number: 5,
     lineUpMasterId: 971,
-    rosterId: 179572,
+    rosterId: '179572',
     fallbackPositionName: 'Halfling Catcher',
     isBigGuy: false,
     totalStarPlayerPoints: 21,

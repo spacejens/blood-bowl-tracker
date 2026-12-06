@@ -11,6 +11,7 @@ import {
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { TpSourceReader } from '../source/tp-source-reader';
@@ -23,6 +24,11 @@ export interface ImportMatchFilesOptions {
   competitionIdsByTpId: ReadonlyMap<number, number>;
   /** Every parsed match, by its competition's TP id. */
   matchesByCompetitionTpId: ReadonlyMap<number, TpMatch[]>;
+  /**
+   * Each UUID's old numeric id (TpIdShapeService's `legacyIdsByUuid`), built
+   * once in main.ts, so the bracket names a team by one key across formats.
+   */
+  legacyIdsByUuid: ReadonlyMap<string, string>;
 }
 
 /** What importing every match file did, one result per stage. */
@@ -42,7 +48,7 @@ export interface MatchFilesImportOutcome {
 interface CompetitionOfFiles {
   tpId: number;
   bracket: TpBracketMatch[];
-  matchIds: Set<number>;
+  matchIds: Set<string>;
 }
 
 interface Tally {
@@ -59,13 +65,18 @@ export class TpMatchFilesImportService {
     private readonly sourceReader: TpSourceReader,
     private readonly importRunner: ImportRunnerService,
     private readonly importResults: ImportResultService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
    * Imports every match file through `tpMatches.import`: its raw content,
    * its competition's TP id, and that competition's whole bracket (every
    * parsed match's phase position, teams and winner), which classifying a
-   * playoff match needs. The server upserts the match, imports the star
+   * playoff match needs. The bracket names each team by its team key
+   * (TpIdShapeService's `teamKey`), so a playoff whose semifinal names a
+   * team by its numeric id and whose final names it by its UUID still traces
+   * the semifinal winners into the final; the match file itself is sent
+   * as-is. The server upserts the match, imports the star
    * players its teams hired, links its teams, imports its events and
    * resolves its outcome. The hired star players' ids are collected for the
    * SPP and lasting-injury steps. Files are streamed again rather than kept
@@ -151,6 +162,7 @@ export class TpMatchFilesImportService {
     competitionsByTpId,
     competitionIdsByTpId,
     matchesByCompetitionTpId,
+    legacyIdsByUuid,
   }: ImportMatchFilesOptions): Map<string, CompetitionOfFiles> {
     const byDirectory = new Map<string, CompetitionOfFiles>();
     for (const [tpId, entry] of competitionsByTpId) {
@@ -164,8 +176,8 @@ export class TpMatchFilesImportService {
           id: match.id,
           phaseOrder: match.phaseOrder,
           round: match.round,
-          homeTeamTpId: match.homeTeamTpId,
-          awayTeamTpId: match.awayTeamTpId,
+          homeTeamTpId: this.ids.teamKey(match.homeTeamTpId, legacyIdsByUuid),
+          awayTeamTpId: this.ids.teamKey(match.awayTeamTpId, legacyIdsByUuid),
           winner: match.winner,
         })),
         matchIds: new Set(matches.map((match) => match.id)),
@@ -174,13 +186,21 @@ export class TpMatchFilesImportService {
     return byDirectory;
   }
 
-  /** A raw match file's TP match id, when it has one. */
-  private matchIdOf(content: unknown): number | undefined {
-    return typeof content === 'object' &&
-      content !== null &&
-      'matchId' in content &&
-      typeof content.matchId === 'number'
-      ? content.matchId
+  /**
+   * A raw match file's TP match id, normalised as the parser does; undefined
+   * when absent.
+   */
+  private matchIdOf(content: unknown): string | undefined {
+    if (
+      typeof content !== 'object' ||
+      content === null ||
+      !('matchId' in content)
+    ) {
+      return undefined;
+    }
+    const raw = content.matchId;
+    return typeof raw === 'number' || (typeof raw === 'string' && raw !== '')
+      ? this.ids.normalize(raw)
       : undefined;
   }
 }

@@ -177,7 +177,7 @@ from the catalog fails for that row.
   skipped with a recorded error. Returns `competitionsByTpId` and
   `matchesByCompetitionTpId`.
 - **TpCoachesImportService** — upserts every coach registered to a competition,
-  read from each competition's `inscriptions_<slug>_inscriptions.json` file via
+  read from each competition's inscriptions file(s) (either name form) via
   `InscriptionsParserService` from `packages/parse-tp`. Coaches are deduped
   globally by TP's stable `player.id` and keyed under three external systems:
   TP (canonical, by `player.id`), Name (by the coach's name), and NAF (by the
@@ -206,8 +206,9 @@ from the catalog fails for that row.
 
 ### Rosters
 
+- **TpTeamKeysService** — collects each UUID's old numeric id for the run's team keys.
 - **TpRosterFilesImportService** — calls `tpRosters.import` once per distinct
-  (era, roster id), since a roster file appears under every competition its
+  (era, team key), since a roster file appears under every competition its
   team played in; the freshest [copy](./file-format-rosters.md#roster-copies)
   is sent. Each call sends the file's raw content, its era (from the directory
   it was found in), the configured external system name, and the roster's
