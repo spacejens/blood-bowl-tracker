@@ -13,7 +13,8 @@ export class ReplyWindowService {
    * clamps the sleep that would leave its last lookup more than
    * `FINAL_LOOKUP_MARGIN_MS` before the deadline, so one more lookup runs
    * just before the window closes and a reply posted in the final interval
-   * is not missed.
+   * is not missed. Once that last lookup has run, the sleep ends at the
+   * deadline itself, so the wait never overshoots its timeout.
    */
   sleepMs(
     options: WaitForPrReviewOptions,
@@ -21,10 +22,11 @@ export class ReplyWindowService {
     intervalMs: number,
   ): number {
     const remainingMs = deadline - Date.now();
-    return options.threadRepliesOnly === true &&
-      remainingMs > FINAL_LOOKUP_MARGIN_MS &&
-      remainingMs <= intervalMs
+    if (options.threadRepliesOnly !== true || remainingMs > intervalMs) {
+      return intervalMs;
+    }
+    return remainingMs > FINAL_LOOKUP_MARGIN_MS
       ? remainingMs - FINAL_LOOKUP_MARGIN_MS
-      : intervalMs;
+      : remainingMs;
   }
 }

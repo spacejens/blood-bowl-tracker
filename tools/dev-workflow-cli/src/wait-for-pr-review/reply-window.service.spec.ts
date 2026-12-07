@@ -40,8 +40,9 @@ describe('ReplyWindowService', () => {
     expect(sleep(true, 10_000, 30_000)).toBe(5000);
   });
 
-  it('does not clamp when the last lookup is already within the margin', () => {
-    expect(sleep(true, 5000, 30_000)).toBe(30_000);
+  it('sleeps only until the deadline once the last lookup is within the margin', () => {
+    expect(sleep(true, 5000, 30_000)).toBe(5000);
+    expect(sleep(true, 1000, 30_000)).toBe(1000);
   });
 
   it('never clamps a wait that also polls reviews', () => {
