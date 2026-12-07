@@ -43,7 +43,10 @@ when an earlier one fails:
    inscription id where it has one
    (`TpInscriptionsFetchService.fetchParticipants`). A team registered in two
    categories keeps both inscriptions for the award links in step 5, but is
-   imported and linked once.
+   imported and linked once. A registration with an inscription id in one
+   category and none in another is listed twice; this is harmless, since the
+   roster backfill removes duplicate roster ids and the award linker ignores
+   entries without an inscription id.
 3. **Import each registered team live**, under the given era (or, with none
    given, each resolving its own), through the same session, with the
    ordinary live team import (see

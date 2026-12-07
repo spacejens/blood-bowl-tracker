@@ -67,7 +67,10 @@ From whichever source the player was sampled through:
   `scheduledDate`, else its `createdInstant`. A match with no such time
   counts as older than every dated one, and equal times fall back to TP id
   order (every UUID counts as newer than every numeric id). Of two copies of
-  one match the file scanned later wins.
+  one match the file scanned later wins. The match status and the line-up
+  entry are each chosen by this rule over their own set of matches (the status
+  only among matches whose entry carries `state` or `isActive`), so for one
+  player they can come from different matches.
 - **Keywords (TP template codes and manual curation)** — a player carries no
   keywords of their own; they come from the position. Only TP publishes
   keyword codes, so this part reads TP for every player, BBL-sampled ones

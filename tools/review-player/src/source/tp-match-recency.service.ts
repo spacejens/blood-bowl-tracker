@@ -43,6 +43,14 @@ export interface TpLatestSnapshot<T> {
  * numeric id; see TpIdOrderService). Each order is a total order, so no
  * three matches can cycle.
  *
+ * Callers choose per value, not per player: each value is offered its own set
+ * of snapshots (the line-up values from every match the player appears in,
+ * the match status only from matches whose entry carries `state` or
+ * `isActive`), and the rule above is applied to that set alone. A set holding
+ * a UUID match is ordered by play time and one holding only numeric ids by
+ * id, so the line-up and the status of one player can come from different
+ * matches.
+ *
  * Reads the raw JSON itself rather than reusing packages/parse-tp, whose
  * reading of these files is the code under review. Pure, with no I/O.
  */

@@ -269,9 +269,10 @@ export class TpRawPlayerIndexService {
   }
 
   /**
-   * Take each player's name, position, reported total and match status from
-   * their latest match, chosen over all their matches at once; see
-   * TpMatchRecencyService.
+   * Take each player's name, position and reported total from their latest
+   * match, and their match status from their latest match carrying a status.
+   * Each is chosen separately, over its own set of matches, by the rule in
+   * TpMatchRecencyService, so the two can come from different matches.
    */
   private applyLatestMatches(players: Map<number, Accumulator>): void {
     for (const player of players.values()) {
