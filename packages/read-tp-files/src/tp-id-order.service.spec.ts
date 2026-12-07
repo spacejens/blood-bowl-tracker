@@ -43,6 +43,21 @@ describe('TpIdOrderService', () => {
     expect(order.compare('b', 'a')).toBeGreaterThan(0);
   });
 
+  it('orders numeric ids beyond float precision by their exact value', () => {
+    // Both parse to the same double, 9007199254740992, and the leading zero
+    // would put the larger one first by text.
+    expect(
+      order.compare('09007199254740993', '9007199254740992'),
+    ).toBeGreaterThan(0);
+    expect(order.compare('9007199254740992', '09007199254740993')).toBeLessThan(
+      0,
+    );
+    // Exactly equal as integers, so the tie is broken by text.
+    expect(order.compare('09007199254740993', '9007199254740993')).toBeLessThan(
+      0,
+    );
+  });
+
   it('breaks a numeric tie between differently written ids by text', () => {
     expect(order.compare('0042', '42')).toBeLessThan(0);
     expect(order.compare('42', '0042')).toBeGreaterThan(0);
