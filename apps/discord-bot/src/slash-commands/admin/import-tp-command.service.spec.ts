@@ -24,6 +24,7 @@ import {
 } from '../../error-messages';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
+import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpCommandService } from './import-tp-command.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
@@ -63,6 +64,7 @@ describe('ImportTpCommandService', () => {
   let classifier: MockProxy<TpPageClassifierService>;
   let dispatch: MockProxy<TpImportDispatchService>;
   let reply: MockProxy<ImportTpReplyService>;
+  let failure: MockProxy<TpImportFailureService>;
   let registry: DeepMockProxy<SlashCommandRegistryService>;
   let errorLog: MockProxy<ErrorLogService>;
 
@@ -76,6 +78,14 @@ describe('ImportTpCommandService', () => {
     dispatch.dispatch.mockResolvedValue(OUTCOME);
     reply = mock<ImportTpReplyService>();
     reply.build.mockReturnValue(REPLY);
+    failure = mock<TpImportFailureService>();
+    failure.assess.mockReturnValue({
+      subject: 'team 163386',
+      status: 'completed',
+      notes: [],
+      rows: [],
+      errors: [],
+    });
     registry = mockDeep<SlashCommandRegistryService>();
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
@@ -85,6 +95,7 @@ describe('ImportTpCommandService', () => {
         { provide: TpPageClassifierService, useValue: classifier },
         { provide: TpImportDispatchService, useValue: dispatch },
         { provide: ImportTpReplyService, useValue: reply },
+        { provide: TpImportFailureService, useValue: failure },
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: ErrorLogService, useValue: errorLog },
       ],
@@ -270,6 +281,41 @@ describe('ImportTpCommandService', () => {
       `/importtp of ${ROSTER_URL} failed unexpectedly`,
       error,
     );
+  });
+
+  it('logs the errors the import collected, once, without logging an error', async () => {
+    const warn = vi
+      .spyOn(service['logger'], 'warn')
+      .mockImplementation(() => undefined);
+    failure.assess.mockReturnValue({
+      subject: 'team 163386',
+      status: 'completedWithErrors',
+      notes: [],
+      rows: [],
+      errors: [
+        { label: 'Players', message: 'duplicate key' },
+        { label: 'Team', message: 'bad era' },
+      ],
+    });
+
+    await service.execute(interaction({ url: ROSTER_URL }));
+
+    expect(failure.assess).toHaveBeenCalledWith(OUTCOME);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      `/importtp of ${ROSTER_URL} collected 2 error(s):\n- Players: duplicate key\n- Team: bad era`,
+    );
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('logs nothing when the import collected no errors', async () => {
+    const warn = vi
+      .spyOn(service['logger'], 'warn')
+      .mockImplementation(() => undefined);
+
+    await service.execute(interaction({ url: ROSTER_URL }));
+
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('passes a non-Error rejection to the reply and to the error log', async () => {

@@ -48,12 +48,31 @@ export class ImportTpReplyService {
     private readonly errorListFit: ErrorListFitService,
   ) {}
 
-  build(outcome: TpImportOutcome): InteractionReplyOptions {
+  /**
+   * The reply for an import outcome. When the import collected errors, its
+   * `channelReply`, the version posted publicly to the channel once Discord
+   * no longer lets the reply be edited, keeps the status and the stage rows
+   * but replaces the errors with their count: the messages can hold raw
+   * internal exception text, which the command logs on the server instead.
+   */
+  build(outcome: TpImportOutcome): CommandReplyOptions {
     const assessment = this.failure.assess(outcome);
-    return this.reply(
-      `TP import: ${assessment.subject}`,
-      this.describe(assessment),
+    const title = `TP import: ${assessment.subject}`;
+    const reply = this.reply(title, this.describe(assessment));
+    if (assessment.errors.length === 0) {
+      return reply;
+    }
+    const { flags: _flags, ...channelReply } = this.reply(
+      title,
+      this.describe({ ...assessment, errors: [] }) +
+        this.channelErrorNote(assessment.errors.length),
     );
+    return { ...reply, channelReply };
+  }
+
+  private channelErrorNote(count: number): string {
+    const noun = count === 1 ? 'error' : 'errors';
+    return `\n\n${ERRORS_HEADER}\n${count} ${noun} reported. The details are in the bot's server log.`;
   }
 
   /**

@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { ErrorListFitService } from '../../tp-import/error-list-fit.service';
+import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
 
@@ -553,6 +554,71 @@ describe('ImportTpReplyService', () => {
       expect(description.startsWith('**Completed**\nEra: xxx')).toBe(true);
       expect(description.endsWith('…')).toBe(true);
       expect(description.endsWith('- SPP adjustments: 0 imported')).toBe(false);
+    });
+  });
+
+  describe('collected errors in the channel version', () => {
+    const erroring = (message: string, count = 1): TpImportOutcome => ({
+      kind: 'roster',
+      rosterId: 1,
+      result: {
+        ...team(2),
+        players: {
+          success: false,
+          imported: 0,
+          errors: Array.from({ length: count }, (_, item) => ({
+            item,
+            message,
+          })),
+        },
+      },
+    });
+
+    it('keeps the status and rows but shows only the error count', () => {
+      const reply = service.build(erroring('password authentication failed'));
+
+      expect(embed(reply.channelReply).description).toBe(
+        [
+          '**Completed with errors**',
+          'Era: Fourth era',
+          '',
+          '- Team: 1 imported',
+          '- Players: 0 imported',
+          '',
+          '**Errors**',
+          "1 error reported. The details are in the bot's server log.",
+        ].join('\n'),
+      );
+      expect(reply.channelReply).not.toHaveProperty('flags');
+    });
+
+    it('keeps the error text out of the channel version but not the private one', () => {
+      const reply = service.build(erroring('password authentication failed'));
+
+      expect(JSON.stringify(reply.channelReply)).not.toContain(
+        'password authentication failed',
+      );
+      expect(embed(reply).description).toContain(
+        'password authentication failed',
+      );
+    });
+
+    it('pluralises the count', () => {
+      const reply = service.build(erroring('boom', 3));
+
+      expect(embed(reply.channelReply).description).toContain(
+        "3 errors reported. The details are in the bot's server log.",
+      );
+    });
+
+    it('sets no channel version when there are no errors', () => {
+      const reply = service.build({
+        kind: 'roster',
+        rosterId: 1,
+        result: team(2),
+      });
+
+      expect(reply.channelReply).toBeUndefined();
     });
   });
 

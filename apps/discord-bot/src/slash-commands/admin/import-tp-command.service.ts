@@ -18,6 +18,7 @@ import {
 } from '../../error-messages';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
+import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
 
@@ -49,6 +50,9 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * replies privately that TP scraping is disabled, before classifying the URL
  * or contacting TP.
  *
+ * Errors the import collects rather than throws are logged on the server
+ * too, and a public channel fallback shows only their count.
+ *
  * Classification lives in packages/tp-paths, the import dispatch in
  * `TpImportDispatchService` and the reply in `ImportTpReplyService`; this
  * service only reads the options and wires the three together.
@@ -70,6 +74,7 @@ export class ImportTpCommandService implements OnModuleInit {
     private readonly classifier: TpPageClassifierService,
     private readonly dispatch: TpImportDispatchService,
     private readonly reply: ImportTpReplyService,
+    private readonly failure: TpImportFailureService,
     private readonly registry: SlashCommandRegistryService,
     private readonly errorLog: ErrorLogService,
   ) {}
@@ -144,6 +149,23 @@ export class ImportTpCommandService implements OnModuleInit {
       );
       return this.reply.buildUnexpectedFailure(error);
     }
+    this.logCollectedErrors(url, outcome);
     return this.reply.build(outcome);
+  }
+
+  /**
+   * Logs the errors the import collected rather than threw, once per import.
+   * Their messages can hold raw internal exception text, so the public
+   * channel fallback shows only their count and this log holds the detail.
+   */
+  private logCollectedErrors(url: string, outcome: TpImportOutcome): void {
+    const { errors } = this.failure.assess(outcome);
+    if (errors.length === 0) {
+      return;
+    }
+    const lines = errors.map((error) => `- ${error.label}: ${error.message}`);
+    this.logger.warn(
+      `/importtp of ${url} collected ${errors.length} error(s):\n${lines.join('\n')}`,
+    );
   }
 }
