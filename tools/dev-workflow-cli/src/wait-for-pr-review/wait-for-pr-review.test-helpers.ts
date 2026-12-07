@@ -6,6 +6,7 @@ import { mock, MockProxy } from 'vitest-mock-extended';
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import { WaitForPrReviewFiltersService } from './wait-for-pr-review-filters.service';
 
@@ -295,6 +296,7 @@ export interface WaitForPrReviewHarness {
   readonly processRunner: MockProxy<ProcessRunnerService>;
   readonly reviewComments: MockProxy<PullRequestReviewCommentsService>;
   readonly retriggerMerge: MockProxy<ReviewRetriggerMergeService>;
+  readonly threadReplies: MockProxy<ThreadReplyService>;
 }
 
 /**
@@ -314,6 +316,7 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
   const processRunner = mock<ProcessRunnerService>();
   const reviewComments = mock<PullRequestReviewCommentsService>();
   const retriggerMerge = mock<ReviewRetriggerMergeService>();
+  const threadReplies = mock<ThreadReplyService>();
   const moduleRef = await Test.createTestingModule({
     providers: [
       WaitForPrReviewService,
@@ -322,6 +325,7 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
       { provide: ProcessRunnerService, useValue: processRunner },
       { provide: PullRequestReviewCommentsService, useValue: reviewComments },
       { provide: ReviewRetriggerMergeService, useValue: retriggerMerge },
+      { provide: ThreadReplyService, useValue: threadReplies },
     ],
   }).compile();
   return {
@@ -329,6 +333,7 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
     processRunner,
     reviewComments,
     retriggerMerge,
+    threadReplies,
   };
 }
 

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import { ThreadReplyService } from './thread-reply.service';
 import {
   COMMENT_UPDATE_FAILED_PHRASES,
   NO_ACTIONABLE_COMMENTS_PHRASES,
@@ -175,6 +176,10 @@ const TRIGGER_REVIEW_BODY = '@coderabbitai review';
  * by CodeRabbit's own login and wording so the poll can act on it — returning,
  * or in the star-gate case triggering a review — instead of running out the
  * whole timeout with nothing to report.
+ *
+ * Replies inside existing review threads are the other non-review signal:
+ * any reply that is its unresolved thread's last comment and not Claude's
+ * (see `ThreadReplyService`) ends the wait, ranked below every outcome above.
  */
 @Injectable()
 export class WaitForPrReviewService {
@@ -184,6 +189,7 @@ export class WaitForPrReviewService {
     private readonly reviewComments: PullRequestReviewCommentsService,
     private readonly retriggerMerge: ReviewRetriggerMergeService,
     private readonly rateLimitWaitTime: RateLimitWaitTimeService,
+    private readonly threadReplies: ThreadReplyService,
   ) {}
 
   async run(options: WaitForPrReviewOptions): Promise<WaitForPrReviewResult> {
@@ -223,7 +229,12 @@ export class WaitForPrReviewService {
         discardedReviewIds.length === 0
           ? options
           : { ...options, excludeReviewIds: discardedReviewIds.slice() };
-      const outcome = await this.poll(pollOptions, deadline, intervalMs);
+      // A reply-only wait skips every review/comment check, and with them
+      // any trigger: only the thread-reply check below runs.
+      const outcome =
+        options.threadRepliesOnly === true
+          ? undefined
+          : await this.poll(pollOptions, deadline, intervalMs);
       if (outcome?.review !== undefined) {
         return { found: true, review: outcome.review };
       }
@@ -296,6 +307,10 @@ export class WaitForPrReviewService {
           return this.commentUpdateFailedResult(
             outcome.commentUpdateFailedComment,
           );
+        }
+        const threadReply = await this.threadReplyResult(options, deadline);
+        if (threadReply !== undefined) {
+          return threadReply;
         }
       }
       if (Date.now() >= deadline) {
@@ -865,6 +880,36 @@ export class WaitForPrReviewService {
   private budgetMs(deadline: number, intervalMs: number): number {
     const remainingMs = deadline - Date.now();
     return remainingMs > 0 ? remainingMs : intervalMs;
+  }
+
+  /**
+   * A reply inside an existing review thread, looked for only once nothing
+   * else in this poll ended the wait, so a review (and a rate-limit or
+   * comment-update-failure comment) always outranks it.
+   *
+   * Skipped while a trigger is scheduled: a reply returning early would end
+   * the wait before its trigger fires, and the caller's next wait carries no
+   * trigger, so the review it was meant to request would never be asked
+   * for. Skipped too once the poll itself ran past the deadline, so no
+   * result can arrive after the caller's own timeout.
+   */
+  private async threadReplyResult(
+    options: WaitForPrReviewOptions,
+    deadline: number,
+  ): Promise<WaitForPrReviewResult | undefined> {
+    if (
+      options.triggerAfterEpochSeconds !== undefined ||
+      Date.now() >= deadline
+    ) {
+      return undefined;
+    }
+    const comment = await this.threadReplies.pendingReply(
+      options,
+      deadline - Date.now(),
+    );
+    return comment === undefined
+      ? undefined
+      : { found: false, threadReply: true, threadReplyComment: comment };
   }
 
   private rateLimitedResult(comment: CodeRabbitComment): WaitForPrReviewResult {
