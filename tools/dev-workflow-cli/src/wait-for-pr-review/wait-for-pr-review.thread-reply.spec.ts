@@ -5,6 +5,7 @@ import { MockProxy } from 'vitest-mock-extended';
 import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import {
+  COMMENT_UPDATE_FAILED,
   createHarness,
   EMPTY,
   FOUND,
@@ -95,6 +96,16 @@ describe('WaitForPrReviewService thread replies', () => {
     const result = await runWait(service, OPTIONS);
 
     expect(result).toMatchObject({ found: false, rateLimited: true });
+    expect(threadReplies.pendingReply).not.toHaveBeenCalled();
+  });
+
+  it('lets a comment-update-failure comment outrank a thread reply', async () => {
+    mockGh(processRunner, COMMENT_UPDATE_FAILED);
+    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+
+    const result = await runWait(service, OPTIONS);
+
+    expect(result).toMatchObject({ found: false, commentUpdateFailed: true });
     expect(threadReplies.pendingReply).not.toHaveBeenCalled();
   });
 
