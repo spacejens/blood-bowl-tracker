@@ -55,6 +55,9 @@ export const BATCH_015 = 'batches/015-rules-set-lasting-injuries';
 /** Batch 016: the data of incomplete TP players whose partial TP feed or roster snapshots the other complete, generated from production. */
 export const BATCH_016 = 'batches/016-tp-feed-snapshot-fills';
 
+/** Batch 017: the BB2025 Squig skills TP names only by numeric id, with their tourplay.net ids and categories. */
+export const BATCH_017 = 'batches/017-bb2025-squig-skills';
+
 /** Every batch directory, as `batches/<name>`, in name order. */
 export function listBatches(): string[] {
   return readdirSync(join(DATA_ROOT, 'batches'), { withFileTypes: true })
