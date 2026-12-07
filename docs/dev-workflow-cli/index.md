@@ -40,7 +40,7 @@ Run from the repo root. On success, every subcommand prints JSON on stdout; fail
 ### `wait-for-pr-review` usage
 
 ```bash
-node tools/dev-workflow-cli/dist/main.js wait-for-pr-review <pr-number> <developer-login> <since-epoch-seconds> [--timeout-ms=1200000] [--interval-ms=30000] [--exclude-review-id=<id>] [--exclude-comment-id=<id>] [--exclude-comment-update-failure-id=<id>] [--trigger-after=<epoch-seconds>] [--trigger-merge-main]
+node tools/dev-workflow-cli/dist/main.js wait-for-pr-review <pr-number> <developer-login> <since-epoch-seconds> [--timeout-ms=1200000] [--interval-ms=30000] [--exclude-review-id=<id>] [--exclude-comment-id=<id>] [--exclude-comment-update-failure-id=<id>] [--exclude-thread-reply-id=<id>] [--thread-replies-only] [--trigger-after=<epoch-seconds>] [--trigger-merge-main]
 ```
 
 - `<pr-number>` — the PR to poll.
@@ -50,6 +50,8 @@ node tools/dev-workflow-cli/dist/main.js wait-for-pr-review <pr-number> <develop
 - `--exclude-review-id` — excludes one review by its `id`, regardless of its `submittedAt`. Needed alongside the inclusive threshold above: pass the previously-found review's own `id` here (e.g. across implement's Phase 6 iterations) so that same review isn't matched again forever just because the threshold is inclusive.
 - `--exclude-comment-id` — the same exclusion, but for a CodeRabbit rate-limit comment's `id` instead of a review's, for the same reason.
 - `--exclude-comment-update-failure-id` — the same exclusion, but for a CodeRabbit comment-update-failure comment's `id` instead of a review's or rate-limit comment's, for the same reason.
+- `--exclude-thread-reply-id` — the same exclusion, but for a thread reply's `id` (the `threadReplyComment.id` an earlier wait returned), for the same reason.
+- `--thread-replies-only` — looks for thread replies only (see "Thread replies" below): no review, rate-limit, comment-update-failure, rolling-comment or star-gate check, and so never a trigger. Rejected together with `--trigger-after`. `implement` runs it with `--timeout-ms=180000` as the settle check before its review loop exits clean.
 - `--trigger-after` — once the clock crosses this epoch, the first poll at or after it posts a `@coderabbitai review` comment on the PR, then polling continues to the deadline as normal. Used to nudge CodeRabbit into reviewing again once its rate limit is expected to have cleared.
 - `--trigger-merge-main` — only valid together with `--trigger-after` (rejected on its own). It changes what happens at the trigger instant: instead of posting the comment, the command runs `git fetch origin` (so both `main` and the branch's own remote ref are current) and `git merge origin/main --no-edit` in its working directory (so it must be run from the worktree of the PR's branch: the PR number does not select a branch, and run anywhere else it would merge into and push whatever branch is checked out there) and, when the merge created a new commit, runs `git push`. The push is what asks CodeRabbit for a review, so no comment is posted, the branch stays current with `main`, and the PR conversation gets no extra noise.
   - **Nothing new to merge** (already up to date): falls back to the `@coderabbitai review` comment, unless the branch holds a local commit its upstream lacks (a merge whose push failed on an earlier attempt). That commit is pushed instead, and the push is the trigger.
@@ -64,7 +66,16 @@ node tools/dev-workflow-cli/dist/main.js wait-for-pr-review <pr-number> <develop
 
 A poll also triggers on its own, with no `--trigger-after` needed, the first time it finds a CodeRabbit comment saying the repository does not receive automatic reviews (a low-star-count gate CodeRabbit applies repo-wide). That comment never surfaces as its own JSON outcome — it just posts the same `@coderabbitai review` trigger once and keeps polling for the review that follows. That trigger always posts the comment, even with `--trigger-merge-main`: the star gate is not a rate-limit wait, so the flag applies only to the `--trigger-after` retrigger. The flag therefore assumes the repository gets automatic reviews on push: a later wait starts after the star-gate comment, cannot see it, and does not know to comment, so callers working in a star-gated repository should omit `--trigger-merge-main`.
 
-Prints one of five JSON outcomes:
+**Thread replies.** A poll also looks for a pending reply inside an existing inline review thread. CodeRabbit posts one when it answers Claude's reply, for example to say a finding is still not addressed. GitHub does not model it as a review, so no review check sees it. One `gh api graphql --paginate --slurp` call reads every review thread on the PR, 100 per page, each with its comment count and its last comment (`comments(last: 1)`, so a long thread cannot be truncated). A thread qualifies when all of these hold:
+
+- it is unresolved;
+- it has more than one comment (a thread opener arrives with its own review, which the review checks find);
+- its last comment does not start with `**Comment by Claude**` and does not belong to a `PENDING` review;
+- that comment was created at or after `<since-epoch-seconds>` and is not `--exclude-thread-reply-id`.
+
+The earliest qualifying reply is reported. The check is skipped while `--trigger-after` is set, so a reply cannot end a wait before its scheduled retrigger fires. A failed or unparseable lookup reads as nothing found, and the next poll retries.
+
+Prints one of six JSON outcomes:
 
 - `{"found": true, "review": {...}}` — a qualifying review was found. This shape is also used when CodeRabbit finishes a pass with nothing actionable and reports that only by editing its rolling walkthrough comment in place, rather than submitting a formal review — the service synthesizes a review-shaped result from that comment so callers need no separate case for it. The "no actionable comments" verdict is accepted from either the status block at the top of that comment or its `recent_review` section, and the `recent_review` section must name the PR's current head commit.
   - That synthesized review carries `id`, `submittedAt`, `author` and `commit.oid`.
@@ -81,6 +92,7 @@ Prints one of five JSON outcomes:
     ```
 
 - `{"found": false, "commentUpdateFailed": true, "commentUpdateFailedComment": {...}}` — a CodeRabbit "couldn't update its existing comment" failure notice was found instead of a review, so the wait returned early rather than running out its remaining time. Unlike the rate-limit outcome above, there is no `availableAtEpochSeconds` equivalent here — CodeRabbit's text for this failure states no wait duration, so the caller falls back to an immediate retry (see implement's Phase 6 step b3).
+- `{"found": false, "threadReply": true, "threadReplyComment": {"id": ..., "body": ..., "submittedAt": ..., "url": ..., "path": ...}}` — a pending thread reply was found (see "Thread replies" above) and nothing outranked it. `submittedAt` is the reply's `createdAt`, `url` its permalink and `path` the file its thread is attached to.
 - `{"found": false, "mergeConflict": true, "retrigger": {"method": "none", "mergeFailure": "<one line>"}}` — only with `--trigger-merge-main`: the retrigger's merge of `origin/main` conflicted. The command attempted to abort the merge, but the abort is best effort and may have failed, so the caller checks whether a merge is still in progress before resolving the conflict. No review comment was posted, and the wait returned at once, ahead of any rate-limit or comment-update-failure notice seen in the same poll. Nothing has asked for a review: the caller resolves the conflict and pushes (see implement's Phase 6 step 5 (b2)).
 
 **Retrigger report.** When `--trigger-merge-main` was passed and the `--trigger-after` trigger fired, whichever outcome above is printed also carries a `retrigger` field saying how the review was requested:
@@ -104,6 +116,7 @@ The field is omitted when the flag was not passed, when the trigger instant was 
   - When the rolling comment matches nothing, those four keep their own ordering among themselves, in that order.
 - **A retrigger still fires once due.** A caller-requested retrigger (`--trigger-after`) — or the wait's own star-gate-triggered retrigger — fires even when a stale rate-limit or comment-update-failure comment is found at the same time; it is not skipped just because that poll's early return is about to happen.
 - **A rate-limit block found inside the rolling comment is exclusively owned by the rolling-comment check** — the standalone rate-limit comment match never reports it — so a `rateLimitComment.id` for that case is always the composite `<id>@<fingerprint>` form, never a raw comment id.
+- **A thread reply ranks last.** It is looked for only once nothing above ended the wait in that poll, and not in the poll that just posted a trigger.
 
 **False-positive safeguards.**
 

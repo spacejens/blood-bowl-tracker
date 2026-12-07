@@ -154,6 +154,8 @@ CodeRabbit only reviews bot-authored PRs, such as Renovate's, when an organizati
 
 CodeRabbit's review is **informational** — it is deliberately not wired in as a required status check. `gatekeeper` remains the only check branch protection requires; see "Requiring the gatekeeper check" above.
 
+CodeRabbit also answers Claude's replies inside existing review threads, often minutes later, as a plain thread comment rather than a new review. Such a reply is unhandled work: `handle-pr-reviews` triages a reply saying a finding is not (yet) addressed, or asking a follow-up question, like a fresh finding. `implement`'s review loop wakes on it too, because its `wait-for-pr-review` wait also returns on a pending thread reply. Before the loop exits clean, and so before its `deploy-local` offer, it runs a 3-minute settle check (`wait-for-pr-review --thread-replies-only`), so a reply that lands just after the last handling pass is still handled.
+
 ### Serializing review activity across parallel sessions
 
 CodeRabbit enforces a per-developer review rate limit shared across every PR in the repository. Several `implement` sessions running at once in different worktrees — the normal shape of unattended overnight work — would each open a PR and drive their own review loop, all competing for the same handful of reviews per hour, so every session crawls instead of one finishing quickly and the rest following.
