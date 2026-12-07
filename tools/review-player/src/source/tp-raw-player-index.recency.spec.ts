@@ -140,6 +140,44 @@ describe('TpRawPlayerIndexService match recency', () => {
     },
   );
 
+  it.each([
+    ['100, 200, UUID', ['100', '200', UUID_LATE]],
+    ['200, UUID, 100', ['200', UUID_LATE, '100']],
+    ['UUID, 100, 200', [UUID_LATE, '100', '200']],
+    ['200, 100, UUID', ['200', '100', UUID_LATE]],
+  ])(
+    'orders two numeric matches and a UUID one by play time, whatever the scan order (%s)',
+    async (_label, ids) => {
+      // Pair by pair, 200 beats 100 by id, 100 beats the UUID by time and
+      // the UUID beats 200 by time; over the whole set, 100 was played last.
+      const startOf: Record<string, string> = {
+        '100': '2026-05-20T18:00:00Z',
+        '200': '2026-05-01T18:00:00Z',
+        [UUID_LATE]: '2026-05-10T18:00:00Z',
+      };
+      const totalOf: Record<string, number> = {
+        '100': 9,
+        '200': 4,
+        [UUID_LATE]: 6,
+      };
+      files.push(
+        ...ids.map((id) =>
+          match({
+            id,
+            total: totalOf[id],
+            state: 1,
+            startInstant: startOf[id],
+          }),
+        ),
+      );
+
+      const aggregate = await service.aggregateFor(String(LINE_UP_ID));
+
+      expect(aggregate?.totalStarPlayerPoints).toBe(9);
+      expect(aggregate?.matchStatus?.file).toBe('match_100.json');
+    },
+  );
+
   it('falls back to TP id order between UUID matches without a play time', async () => {
     files.push(
       match({ id: UUID_EARLY, total: 4, state: 1 }),

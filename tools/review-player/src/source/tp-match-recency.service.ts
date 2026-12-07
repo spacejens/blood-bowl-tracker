@@ -11,14 +11,37 @@ export interface TpMatchStamp {
   playedAt: number | null;
 }
 
+/** One match's snapshot of a player: the match, and what it says. */
+export interface TpMatchSnapshot<T> {
+  stamp: TpMatchStamp;
+  value: T;
+}
+
 /**
- * Which of two raw TP match files is the more recent. Two numeric match ids
- * are ordered by TP id order alone, since numeric ids grow over time. A UUID
- * match id says nothing about time, so when either id is a UUID the matches
- * are ordered by when they were played, read from the file itself; only when
- * either has no usable time, or both have the same one, does TP id order
- * decide there too (every UUID counts as newer than every numeric id; see
- * TpIdOrderService).
+ * The latest of the snapshots offered so far, kept under both orders the
+ * final choice may need, so the choice does not depend on the order the
+ * snapshots were offered in.
+ */
+export interface TpLatestSnapshot<T> {
+  /** The latest by TP id order alone. */
+  byId: TpMatchSnapshot<T>;
+  /** The latest by play time, undated counting as oldest, then TP id order. */
+  byPlayTime: TpMatchSnapshot<T>;
+  /** Whether any snapshot offered came from a match with a UUID id. */
+  hasUuidMatch: boolean;
+}
+
+/**
+ * Which of a player's raw TP match files is the most recent, over the whole
+ * set of them, so the answer does not depend on scan order. When every match
+ * id is numeric, the set is ordered by TP id order alone, since numeric ids
+ * grow over time. A UUID match id says nothing about time, so when the set
+ * holds any UUID match, the whole set, numeric matches included, is ordered
+ * by when each was played, read from the file itself: an undated match
+ * counts as older than every dated one, and equal times (undated ones
+ * included) fall back to TP id order (every UUID counts as newer than every
+ * numeric id; see TpIdOrderService). Each order is a total order, so no
+ * three matches can cycle.
  *
  * Reads the raw JSON itself rather than reusing packages/parse-tp, whose
  * reading of these files is the code under review. Pure, with no I/O.
@@ -50,27 +73,51 @@ export class TpMatchRecencyService {
   }
 
   /**
-   * Whether `candidate` is at least as recent as `latest`; always true
-   * before any (`latest` null). Equal recency counts, so of two equally
-   * recent files the one scanned later wins. Each pair is ordered by one
-   * rule, so a scan mixing dated numeric and UUID matches can still, rarely,
-   * end on a different file depending on scan order.
+   * The latest snapshots once `snapshot` is offered too; `latest` is null
+   * before the first. Of two snapshots equally recent under an order (two
+   * copies of one match), the one offered later wins.
    */
-  isAtLeast(candidate: TpMatchStamp, latest: TpMatchStamp | null): boolean {
+  offer<T>(
+    latest: TpLatestSnapshot<T> | null,
+    snapshot: TpMatchSnapshot<T>,
+  ): TpLatestSnapshot<T> {
+    const hasUuidMatch = !NUMERIC.test(snapshot.stamp.matchId);
     if (latest === null) {
-      return true;
+      return { byId: snapshot, byPlayTime: snapshot, hasUuidMatch };
     }
-    const bothNumeric =
-      NUMERIC.test(candidate.matchId) && NUMERIC.test(latest.matchId);
-    if (
-      !bothNumeric &&
-      candidate.playedAt !== null &&
-      latest.playedAt !== null &&
-      candidate.playedAt !== latest.playedAt
-    ) {
-      return candidate.playedAt > latest.playedAt;
+    return {
+      byId:
+        this.idOrder.compare(
+          snapshot.stamp.matchId,
+          latest.byId.stamp.matchId,
+        ) >= 0
+          ? snapshot
+          : latest.byId,
+      byPlayTime:
+        this.comparePlayTime(snapshot.stamp, latest.byPlayTime.stamp) >= 0
+          ? snapshot
+          : latest.byPlayTime,
+      hasUuidMatch: latest.hasUuidMatch || hasUuidMatch,
+    };
+  }
+
+  /** The most recent snapshot's value, by the rule for the set offered. */
+  latestValue<T>(latest: TpLatestSnapshot<T>): T {
+    return (latest.hasUuidMatch ? latest.byPlayTime : latest.byId).value;
+  }
+
+  /** Play-time order, undated first, then TP id order. */
+  private comparePlayTime(a: TpMatchStamp, b: TpMatchStamp): number {
+    if (a.playedAt !== b.playedAt) {
+      if (a.playedAt === null) {
+        return -1;
+      }
+      if (b.playedAt === null) {
+        return 1;
+      }
+      return a.playedAt - b.playedAt;
     }
-    return this.idOrder.compare(candidate.matchId, latest.matchId) >= 0;
+    return this.idOrder.compare(a.matchId, b.matchId);
   }
 
   private property(value: unknown, key: string): unknown {
