@@ -61,7 +61,8 @@ From whichever source the player was sampled through:
   the file it came from. The "most recent" and "latest" match file is chosen
   by one rule, applied separately to the set of matches each value is taken
   from: the line-up entry's values from every match the player appears in, the
-  status only from the matches whose entry carries `state` or `isActive`. When
+  status only from the matches whose entry carries a numeric `state` or a
+  boolean `isActive`. When
   every match id in that set is numeric, the one with the highest id wins,
   since numeric ids grow over time. A UUID match id says nothing about time,
   so when any match in that set has a UUID id, the file played last wins,
