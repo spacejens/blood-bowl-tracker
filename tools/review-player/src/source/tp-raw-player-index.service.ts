@@ -5,6 +5,11 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
+import type {
+  TpLatestSnapshot,
+  TpMatchStamp,
+} from './tp-match-recency.service';
+import { TpMatchRecencyService } from './tp-match-recency.service';
 
 /** The two rosters a TP `match_<id>.json` embeds its line-ups under. */
 const INSCRIPTION_KEYS = ['inscriptionLocal', 'inscriptionVisitor'] as const;
@@ -53,7 +58,10 @@ export interface TpRawPlayerAggregate {
   lineUpId: number;
   name: string;
   position: string;
-  /** `lineUps[].totalStarPlayerPoints` from the highest match id seen. */
+  /**
+   * `lineUps[].totalStarPlayerPoints` from the latest match seen (see
+   * TpMatchRecencyService).
+   */
   totalStarPlayerPoints: number | null;
   /** Sum of `matchEvents[].starPoints` attributed to this line-up id. */
   starPointsFromEvents: number;
@@ -130,19 +138,31 @@ export interface TpRawPlayerAggregate {
    */
   rosterStatus: TpRawStatusEntry | null;
   /**
-   * `state` / `isActive` from the highest-id match file whose embedded
-   * line-up entry for this player carries either field. Match snapshots
+   * `state` / `isActive` from the latest match file (see
+   * TpMatchRecencyService) whose embedded line-up entry for this player
+   * carries either field. Match snapshots
    * describe the player as of the download, not as of the match. Null when
    * no match file's entry carries either field.
    */
   matchStatus: TpRawStatusEntry | null;
 }
 
-/** Mutable accumulator, plus the match id the reported total came from. */
+/** What a match's line-up entry says about the player's name and total. */
+interface LineUpSnapshot {
+  name: string;
+  position: string;
+  totalStarPlayerPoints: number | null;
+}
+
+/**
+ * Mutable accumulator, plus the latest match snapshots its latest values are
+ * taken from once the scan is done.
+ */
 interface Accumulator extends TpRawPlayerAggregate {
-  latestMatchId: number;
-  /** The match id `matchStatus` came from; 0 while none has. */
-  latestStatusMatchId: number;
+  /** The latest name, position and reported total. */
+  latestLineUp: TpLatestSnapshot<LineUpSnapshot> | null;
+  /** The latest match status; null while no match entry has carried one. */
+  latestStatus: TpLatestSnapshot<TpRawStatusEntry> | null;
 }
 
 /**
@@ -170,9 +190,8 @@ interface RawCharacteristics {
   status: TpRawStatusEntry | null;
 }
 
-/** Which match file a line-up entry was read from. */
-interface MatchSource {
-  matchId: number;
+/** Which match file a line-up entry was read from, and when it was played. */
+interface MatchSource extends TpMatchStamp {
   fileName: string;
 }
 
@@ -208,6 +227,7 @@ export class TpRawPlayerIndexService {
     private readonly config: ReviewPlayerConfigService,
     private readonly tpFiles: TpFilesReaderService,
     private readonly names: TpFileNameService,
+    private readonly recency: TpMatchRecencyService,
   ) {}
 
   async aggregateFor(externalId: string): Promise<TpRawPlayerAggregate | null> {
@@ -243,8 +263,25 @@ export class TpRawPlayerIndexService {
         }
       }
     }
+    this.applyLatestMatches(players);
     this.applyCharacteristics(players, characteristics);
     return players;
+  }
+
+  /**
+   * Take each player's name, position, reported total and match status from
+   * their latest match, chosen over all their matches at once; see
+   * TpMatchRecencyService.
+   */
+  private applyLatestMatches(players: Map<number, Accumulator>): void {
+    for (const player of players.values()) {
+      if (player.latestLineUp !== null) {
+        Object.assign(player, this.recency.latestValue(player.latestLineUp));
+      }
+      if (player.latestStatus !== null) {
+        player.matchStatus = this.recency.latestValue(player.latestStatus);
+      }
+    }
   }
 
   /** One directory entry: a match file, a roster file, or neither. */
@@ -269,7 +306,8 @@ export class TpRawPlayerIndexService {
     }
     if (kind.kind === 'match') {
       this.absorb(players, body, {
-        matchId: Number(kind.matchId),
+        matchId: kind.matchId,
+        playedAt: this.recency.playedAt(body),
         fileName: file.name,
       });
     } else {
@@ -335,7 +373,8 @@ export class TpRawPlayerIndexService {
     entry: unknown,
     source: MatchSource,
   ): void {
-    const { matchId, fileName } = source;
+    const { matchId, playedAt, fileName } = source;
+    const stamp: TpMatchStamp = { matchId, playedAt };
     const id = this.property(entry, 'id');
     const name = this.property(entry, 'name');
     if (typeof id !== 'number' || typeof name !== 'string') {
@@ -352,7 +391,7 @@ export class TpRawPlayerIndexService {
       starPointsFromEvents: 0,
       eventCounts: new Map(),
       matchCount: 0,
-      latestMatchId: 0,
+      latestLineUp: null,
       move: null,
       strength: null,
       agility: null,
@@ -370,21 +409,25 @@ export class TpRawPlayerIndexService {
       templateIsBigGuy: null,
       rosterStatus: null,
       matchStatus: null,
-      latestStatusMatchId: 0,
+      latestStatus: null,
     };
     player.matchCount += 1;
-    // TP's match ids increase over time, so the highest one a player appears
-    // in carries their latest reported total, name and position.
-    if (matchId >= player.latestMatchId) {
-      player.latestMatchId = matchId;
-      player.name = name;
-      player.position = typeof position === 'string' ? position : 'unknown';
-      player.totalStarPlayerPoints = typeof total === 'number' ? total : null;
-    }
+    // Which match is the latest is decided once the scan is done, over all
+    // of them; see applyLatestMatches.
+    player.latestLineUp = this.recency.offer(player.latestLineUp, {
+      stamp,
+      value: {
+        name,
+        position: typeof position === 'string' ? position : 'unknown',
+        totalStarPlayerPoints: typeof total === 'number' ? total : null,
+      },
+    });
     const status = this.statusOf(entry, fileName);
-    if (status !== null && matchId >= player.latestStatusMatchId) {
-      player.latestStatusMatchId = matchId;
-      player.matchStatus = status;
+    if (status !== null) {
+      player.latestStatus = this.recency.offer(player.latestStatus, {
+        stamp,
+        value: status,
+      });
     }
     players.set(id, player);
   }

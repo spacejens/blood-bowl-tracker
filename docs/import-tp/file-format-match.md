@@ -24,8 +24,10 @@ content to it; a live match import calls the same shared core — see
 [import-tp-live's match import](../import-tp-live/match-import.md)), carrying
 only a TP external id (the `matchId` as a string); match names are not unique,
 so they are never used as an external id. A UUID match file carries no trace
-of the match's old numeric id, so a match stored under that id is not found
-again under its UUID. The parser also reads
+of the match's old numeric id; a match stored under that old id is found by
+its fixture instead (see
+[import-tp-live's match import](../import-tp-live/match-import.md)). The
+parser also reads
 `inscriptionLocal.roster.id` / `inscriptionVisitor.roster.id` (the home/away
 team roster ids); the server resolves these to team eras and links them to the
 match (`match_teams`), and the competition import (`tpCompetitions.import`)

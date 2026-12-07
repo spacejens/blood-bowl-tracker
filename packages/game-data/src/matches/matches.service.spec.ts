@@ -8,6 +8,7 @@ import {
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
+import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -30,13 +31,14 @@ describe('MatchesService', () => {
   async function build(...rowsPerQuery: unknown[][]): Promise<{
     db: Db;
     chains: QueryChain[];
+    transaction: Mock;
   }> {
-    const { db, chains } = mockDb(...rowsPerQuery);
+    const { db, chains, transaction } = mockDb(...rowsPerQuery);
     const moduleRef = await Test.createTestingModule({
       providers: [MatchesService, { provide: DB, useValue: db }],
     }).compile();
     service = moduleRef.get(MatchesService);
-    return { db, chains };
+    return { db, chains, transaction };
   }
 
   const baseData = {
@@ -119,6 +121,59 @@ describe('MatchesService', () => {
       expect(chains).toHaveLength(2);
       expect(db.insert).not.toHaveBeenCalled();
       expect(db.update).not.toHaveBeenCalled();
+    });
+
+    describe('with exclusiveExternalSystemId', () => {
+      const twoIds = {
+        ...baseData,
+        externalIds: [
+          { externalSystemId: 1, externalId: '89' },
+          { externalSystemId: 1, externalId: 'a-uuid' },
+        ],
+      };
+
+      it('writes the match when it carries only the sent ids under the system', async () => {
+        // query 0: category check; query 1: '89' is stored on match 1;
+        // query 2: the update; query 3: 'a-uuid' is inserted; query 4: the
+        // guard reads the match's ids under system 1, inside the transaction.
+        const { chains, transaction } = await build(
+          [{ type: 'season' }],
+          [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+          [fakeMatch],
+          [],
+          [{ externalId: '89' }, { externalId: 'a-uuid' }],
+        );
+
+        await expect(
+          service.upsert(twoIds, { exclusiveExternalSystemId: 1 }),
+        ).resolves.toMatchObject({ created: false });
+        expect(chains[4].from).toHaveBeenCalledWith(matchExternalIds);
+        expect(transaction).toHaveBeenCalledTimes(1);
+      });
+
+      it('fails with MatchUpsertConflictError when the match also carries an id it was not sent', async () => {
+        const { db } = await build(
+          [{ type: 'season' }],
+          [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+          [fakeMatch],
+          [],
+          [
+            { externalId: '89' },
+            { externalId: 'other-uuid' },
+            { externalId: 'a-uuid' },
+          ],
+        );
+
+        await expect(
+          service.upsert(twoIds, { exclusiveExternalSystemId: 1 }),
+        ).rejects.toThrow(
+          new MatchUpsertConflictError(
+            'Match 1 also carries external id(s) other-uuid under external system 1, which this upsert did not send',
+          ),
+        );
+        // The team links are synced only after the guarded write.
+        expect(db.select).toHaveBeenCalledTimes(3);
+      });
     });
 
     it('inserts only the external-id pairs that are new', async () => {
@@ -344,6 +399,123 @@ describe('MatchesService', () => {
       });
 
       expect(chains).toHaveLength(3);
+    });
+  });
+
+  describe('findByFixture', () => {
+    const options = {
+      competitionId: 20,
+      name: 'Round 3',
+      teamEraIds: [31, 32],
+      externalSystemId: 1,
+    };
+    const playedAt7 = new Date('2026-01-10T18:00:00.000Z');
+    const playedAt8 = new Date('2026-02-07T18:00:00.000Z');
+
+    it('returns each match linked to every team era, with its played date, external ids and all its team eras', async () => {
+      const { chains, db } = await build(
+        [
+          { id: 7, playedAt: playedAt7 },
+          { id: 8, playedAt: playedAt8 },
+        ],
+        [
+          { matchId: 7, teamEraId: 31 },
+          { matchId: 7, teamEraId: 32 },
+          { matchId: 8, teamEraId: 31 },
+          { matchId: 8, teamEraId: 32 },
+          { matchId: 8, teamEraId: 33 },
+        ],
+        [
+          { matchId: 7, externalId: '566088' },
+          { matchId: 7, externalId: 'other' },
+          { matchId: 8, externalId: '566089' },
+        ],
+      );
+
+      await expect(service.findByFixture(options)).resolves.toEqual([
+        {
+          matchId: 7,
+          playedAt: playedAt7,
+          externalIds: ['566088', 'other'],
+          teamEraIds: [31, 32],
+        },
+        {
+          matchId: 8,
+          playedAt: playedAt8,
+          externalIds: ['566089'],
+          teamEraIds: [31, 32, 33],
+        },
+      ]);
+      // The canned rows above carry playedAt whatever is selected, so the
+      // selection itself is what shows the column is read.
+      expect(db.select).toHaveBeenNthCalledWith(1, {
+        id: matches.id,
+        playedAt: matches.playedAt,
+      });
+      expect(chains[0].from).toHaveBeenCalledWith(matches);
+      expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchTeams);
+      expect(chains[0].groupBy).toHaveBeenCalled();
+      expect(chains[0].having).toHaveBeenCalled();
+      expect(chains[1].from).toHaveBeenCalledWith(matchTeams);
+      expect(chains[2].from).toHaveBeenCalledWith(matchExternalIds);
+    });
+
+    it('returns a match with no external ids under the system as an empty list', async () => {
+      await build(
+        [{ id: 7, playedAt: playedAt7 }],
+        [
+          { matchId: 7, teamEraId: 31 },
+          { matchId: 7, teamEraId: 32 },
+        ],
+        [],
+      );
+
+      await expect(service.findByFixture(options)).resolves.toEqual([
+        {
+          matchId: 7,
+          playedAt: playedAt7,
+          externalIds: [],
+          teamEraIds: [31, 32],
+        },
+      ]);
+    });
+
+    it('issues no team or external-id query when no match fits', async () => {
+      const { db } = await build([]);
+
+      await expect(service.findByFixture(options)).resolves.toEqual([]);
+      expect(db.select).toHaveBeenCalledTimes(1);
+    });
+
+    it('queries nothing for no team eras', async () => {
+      const { db } = await build();
+
+      await expect(
+        service.findByFixture({ ...options, teamEraIds: [] }),
+      ).resolves.toEqual([]);
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('resolve', () => {
+    const uuid = { externalSystemId: 1, externalId: 'a-uuid' };
+
+    it('answers the id of the match carrying the external id', async () => {
+      const { chains } = await build([
+        { ownerId: 7, externalSystemId: 1, externalId: 'a-uuid' },
+      ]);
+
+      await expect(service.resolve(uuid)).resolves.toEqual({
+        found: true,
+        id: 7,
+      });
+      expect(chains[0].from).toHaveBeenCalledWith(matchExternalIds);
+    });
+
+    it('reports not found for an external id no match carries', async () => {
+      await build([]);
+
+      await expect(service.resolve(uuid)).resolves.toEqual({ found: false });
     });
   });
 });

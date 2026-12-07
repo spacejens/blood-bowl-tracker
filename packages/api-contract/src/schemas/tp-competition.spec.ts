@@ -18,6 +18,7 @@ const input = {
       awardType: 100,
       name: 'Best Stunty',
       rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      fallbackRosterId: '220540',
     },
   ],
   externalSystemName: 'TP',
@@ -51,6 +52,17 @@ describe('ImportTpCompetitionSchema', () => {
     expect(
       ImportTpCompetitionSchema.safeParse({ ...input, externalSystemName: '' })
         .success,
+    ).toBe(false);
+  });
+
+  it('rejects a numeric award fallback roster id', () => {
+    expect(
+      ImportTpCompetitionSchema.safeParse({
+        ...input,
+        awards: [
+          { id: 1, awardType: 1, rosterId: '163386', fallbackRosterId: 220540 },
+        ],
+      }).success,
     ).toBe(false);
   });
 

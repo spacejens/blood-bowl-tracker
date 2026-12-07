@@ -4,6 +4,7 @@ import type {
   TpCompetitionAward,
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import {
   TpBlockedError,
@@ -94,6 +95,11 @@ const MATCHES_BACKFILL: ImportResult = {
   errors: [{ item: { matchId: '3' }, message: 'status 403' }],
 };
 
+const INSCRIPTION_TEAMS: TpInscriptionTeam[] = [
+  { inscriptionId: 1, rosterId: '163386' },
+  { inscriptionId: 2, rosterId: '179769' },
+];
+
 /** Both registered teams, imported with the given results. */
 function registered(
   first: TpLiveTeamImportResult,
@@ -101,6 +107,7 @@ function registered(
 ): TpRegisteredTeamsImport {
   return {
     rosterIds: ['163386', '179769'],
+    inscriptionTeams: INSCRIPTION_TEAMS,
     teams: [
       { rosterId: '163386', ...first },
       { rosterId: '179769', ...second },
@@ -220,6 +227,7 @@ describe('TpLiveCompetitionImportService', () => {
       tournamentSlug: 's30',
       errors: [],
       session,
+      inscriptionTeams: INSCRIPTION_TEAMS,
     });
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournament: { id: 18442, name: 'Säsong 30' },
@@ -294,6 +302,7 @@ describe('TpLiveCompetitionImportService', () => {
   it('still imports the competition when the inscriptions fetch fails, with no teams and unknown awards', async () => {
     participantsBackfill.importRegisteredTeams.mockResolvedValue({
       rosterIds: undefined,
+      inscriptionTeams: undefined,
       teams: [],
       errors: [fetchFailure],
     });
@@ -757,6 +766,7 @@ describe('TpLiveCompetitionImportService', () => {
     it('fails the competition stage when the competition has no registered teams', async () => {
       participantsBackfill.importRegisteredTeams.mockResolvedValue({
         rosterIds: [],
+        inscriptionTeams: [],
         teams: [],
         errors: [],
       });
@@ -770,6 +780,7 @@ describe('TpLiveCompetitionImportService', () => {
     it('keeps an inscriptions fetch failure in participation when it leaves no era to resolve', async () => {
       participantsBackfill.importRegisteredTeams.mockResolvedValue({
         rosterIds: undefined,
+        inscriptionTeams: undefined,
         teams: [],
         errors: [fetchFailure],
       });

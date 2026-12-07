@@ -22,6 +22,18 @@ export interface TpSourceFile {
   content: unknown;
 }
 
+/** A file {@link TpSourceReader.filesOfType} could not read or JSON-parse. */
+export interface TpUnreadableSourceFile {
+  era: string;
+  competition: string;
+  type: TpFileKind['kind'];
+  filename: string;
+  error: unknown;
+}
+
+/** Called with each file that could not be read, before the walk goes on. */
+export type TpUnreadableFileHandler = (file: TpUnreadableSourceFile) => void;
+
 @Injectable()
 export class TpSourceReader {
   constructor(
@@ -57,15 +69,21 @@ export class TpSourceReader {
    * that needs a subset of file types -- the awards import needs only
    * `awards`, the skill-master-name scan needs `rosters` and `match` -- does
    * not pay to read and JSON-parse every file in the mirror a second time.
+   *
+   * Given `onUnreadable`, a file that cannot be read or JSON-parsed is handed
+   * to it and the walk goes on with the next file; without it, that file
+   * ends the walk with its error. A missing era directory always does.
    */
   filesOfType(
     type: TpFileKind['kind'] | readonly TpFileKind['kind'][],
+    onUnreadable?: TpUnreadableFileHandler,
   ): AsyncIterable<TpSourceFile> {
-    return this.walk(typeof type === 'string' ? [type] : type);
+    return this.walk(typeof type === 'string' ? [type] : type, onUnreadable);
   }
 
   private async *walk(
     types?: readonly TpFileKind['kind'][],
+    onUnreadable?: TpUnreadableFileHandler,
   ): AsyncIterable<TpSourceFile> {
     const dataDir = this.sourceConfig.getDataDir();
     for (const era of this.eraConfig.getEras()) {
@@ -91,11 +109,20 @@ export class TpSourceReader {
           if (types !== undefined && !types.includes(type)) {
             continue;
           }
-          const file = await this.tpFiles.readJson(parent, [
-            eraName,
-            competition,
-            filename,
-          ]);
+          let file: Awaited<ReturnType<TpFilesReaderService['readJson']>>;
+          try {
+            file = await this.tpFiles.readJson(parent, [
+              eraName,
+              competition,
+              filename,
+            ]);
+          } catch (error) {
+            if (onUnreadable === undefined) {
+              throw error;
+            }
+            onUnreadable({ era: era.name, competition, type, filename, error });
+            continue;
+          }
           if (file !== null) {
             yield {
               era: era.name,
