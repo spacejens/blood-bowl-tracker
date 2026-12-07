@@ -1,3 +1,4 @@
+import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
 import { MessageFlags, time, TimestampStyles } from 'discord.js';
@@ -17,6 +18,13 @@ const STATUS_LINES: Record<TpImportStatus, string> = {
   completedWithErrors: '**Completed with errors**',
   failed: '**Failed**',
 };
+
+/**
+ * Stands in for the error message when an unexpected failure's reply is
+ * posted publicly to the channel.
+ */
+const UNEXPECTED_FAILURE_CHANNEL_LINE =
+  "The import failed unexpectedly. The details are in the bot's server log.";
 
 /** Heads the list of every error the import reported. */
 const ERRORS_HEADER = '**Errors**';
@@ -40,27 +48,58 @@ export class ImportTpReplyService {
     private readonly errorListFit: ErrorListFitService,
   ) {}
 
-  build(outcome: TpImportOutcome): InteractionReplyOptions {
+  /**
+   * The reply for an import outcome. When the import collected errors, its
+   * `channelReply`, the version posted publicly to the channel once Discord
+   * no longer lets the reply be edited, keeps the status and the stage rows
+   * but replaces the errors with their count: the messages can hold raw
+   * internal exception text, which the command logs on the server instead.
+   */
+  build(outcome: TpImportOutcome): CommandReplyOptions {
     const assessment = this.failure.assess(outcome);
-    return this.reply(
-      `TP import: ${assessment.subject}`,
-      this.describe(assessment),
+    const title = `TP import: ${assessment.subject}`;
+    const reply = this.reply(title, this.describe(assessment));
+    if (assessment.errors.length === 0) {
+      return reply;
+    }
+    const { flags: _flags, ...channelReply } = this.reply(
+      title,
+      this.describe({ ...assessment, errors: [] }) +
+        this.channelErrorNote(assessment.errors.length),
     );
+    return { ...reply, channelReply };
+  }
+
+  private channelErrorNote(count: number): string {
+    const noun = count === 1 ? 'error' : 'errors';
+    return `\n\n${ERRORS_HEADER}\n${count} ${noun} reported. The details are in the bot's server log.`;
   }
 
   /**
    * The reply for an import that threw instead of returning an outcome —
    * something the import did not collect as an error, such as the database
    * being unreachable. The command is admin-only and the reply ephemeral,
-   * so showing the raw message is acceptable.
+   * so showing the raw message is acceptable there. Its `channelReply`, the
+   * version posted publicly to the channel once Discord no longer lets the
+   * reply be edited, says only that the import failed, keeping the raw
+   * message (which the command logs on the server) out of public view.
    */
-  buildUnexpectedFailure(error: unknown): InteractionReplyOptions {
+  buildUnexpectedFailure(error: unknown): CommandReplyOptions {
     const message =
       error instanceof Error ? error.message || error.name : String(error);
-    return this.reply(
+    const { flags: _flags, ...channelReply } = this.reply(
       'TP import failed',
-      this.withErrors(STATUS_LINES.failed, [`- Unexpected error: ${message}`]),
+      `${STATUS_LINES.failed}\n\n${UNEXPECTED_FAILURE_CHANNEL_LINE}`,
     );
+    return {
+      ...this.reply(
+        'TP import failed',
+        this.withErrors(STATUS_LINES.failed, [
+          `- Unexpected error: ${message}`,
+        ]),
+      ),
+      channelReply,
+    };
   }
 
   private reply(title: string, description: string): InteractionReplyOptions {
@@ -77,12 +116,13 @@ export class ImportTpReplyService {
    * after some of its data was already written, and TP is not contacted
    * again before `retryAt`. Discord's own timestamp markup shows the time in
    * each viewer's zone; it is rounded up to the second so "after that" is
-   * never early.
+   * never early. `httpStatus` is the status TP answered: 403 for a block,
+   * 429 when it kept rate-limiting.
    */
-  blocked(retryAt: Date): InteractionReplyOptions {
+  blocked(retryAt: Date, httpStatus: number): InteractionReplyOptions {
     const at = Math.ceil(retryAt.getTime() / 1000);
     return {
-      content: `TP is blocking requests (HTTP 403), so the import stopped and may have imported partial data. The bot sends TP nothing more until ${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)}); try again after that.`,
+      content: `TP is blocking requests (HTTP ${httpStatus}), so the import stopped and may have imported partial data. The bot sends TP nothing more until ${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)}); try again after that.`,
       flags: MessageFlags.Ephemeral,
     };
   }

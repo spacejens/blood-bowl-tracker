@@ -1,4 +1,7 @@
-import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
+import {
+  TpBlockedError,
+  TpRateLimitedError,
+} from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
@@ -616,6 +619,20 @@ describe('TpFeedImportService', () => {
   });
 
   describe('TP blocks', () => {
+    it('waits out a given-up TP rate limit like a block, announcing it as HTTP 429', async () => {
+      dispatch.dispatch
+        .mockRejectedValueOnce(new TpRateLimitedError(RETRY_AT))
+        .mockResolvedValueOnce(OUTCOME);
+
+      await expect(service.enqueue(HIRED)).resolves.toEqual({ failed: false });
+      expect(dispatch.dispatch).toHaveBeenCalledTimes(2);
+      expect(sleep.sleep.mock.calls).toEqual([
+        [TP_FEED_IMPORT_DELAY_MS],
+        [5 * MINUTE + TP_FEED_BLOCK_MARGIN_MS],
+      ]);
+      expect(blockNotice.announceBlocked).toHaveBeenCalledWith(RETRY_AT, 429);
+    });
+
     it('waits out a block and retries, reporting the retried import', async () => {
       dispatch.dispatch
         .mockRejectedValueOnce(blocked())
@@ -691,7 +708,7 @@ describe('TpFeedImportService', () => {
       await service.enqueue(SKILL);
 
       expect(blockNotice.announceBlocked).toHaveBeenCalledTimes(1);
-      expect(blockNotice.announceBlocked).toHaveBeenCalledWith(RETRY_AT);
+      expect(blockNotice.announceBlocked).toHaveBeenCalledWith(RETRY_AT, 403);
       expect(blockNotice.announceResumed).toHaveBeenCalledTimes(1);
     });
 

@@ -1,4 +1,7 @@
-import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
+import {
+  TpBlockedError,
+  TpRateLimitedError,
+} from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
@@ -15,10 +18,13 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
+  IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
+import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpCommandService } from './import-tp-command.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
@@ -43,7 +49,7 @@ const FAILURE_REPLY: InteractionReplyOptions = {
 function interaction(options: {
   url?: string;
   era?: string;
-}): ChatInputCommandInteraction {
+}): DeepMockProxy<ChatInputCommandInteraction> {
   const values = new Map<string, string | undefined>([
     ['url', options.url],
     ['era', options.era],
@@ -61,6 +67,7 @@ describe('ImportTpCommandService', () => {
   let classifier: MockProxy<TpPageClassifierService>;
   let dispatch: MockProxy<TpImportDispatchService>;
   let reply: MockProxy<ImportTpReplyService>;
+  let failure: MockProxy<TpImportFailureService>;
   let registry: DeepMockProxy<SlashCommandRegistryService>;
   let errorLog: MockProxy<ErrorLogService>;
 
@@ -74,6 +81,14 @@ describe('ImportTpCommandService', () => {
     dispatch.dispatch.mockResolvedValue(OUTCOME);
     reply = mock<ImportTpReplyService>();
     reply.build.mockReturnValue(REPLY);
+    failure = mock<TpImportFailureService>();
+    failure.assess.mockReturnValue({
+      subject: 'team 163386',
+      status: 'completed',
+      notes: [],
+      rows: [],
+      errors: [],
+    });
     registry = mockDeep<SlashCommandRegistryService>();
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
@@ -83,6 +98,7 @@ describe('ImportTpCommandService', () => {
         { provide: TpPageClassifierService, useValue: classifier },
         { provide: TpImportDispatchService, useValue: dispatch },
         { provide: ImportTpReplyService, useValue: reply },
+        { provide: TpImportFailureService, useValue: failure },
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: ErrorLogService, useValue: errorLog },
       ],
@@ -133,6 +149,12 @@ describe('ImportTpCommandService', () => {
     );
     expect(command.restrictedRole).toBe('admin');
     expect(command.deferEphemeral).toBe(true);
+    expect(command.postToChannelWhenReplyExpires).toBe(true);
+    expect(command.deferredMessage).toBe(IMPORT_TP_UNDERWAY_MESSAGE);
+    expect(command.retriggerDeferredMessage).toBe(
+      IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
+    );
+    expect(command.retriggerDeferredMessage).not.toContain('new message');
     expect(command.options).toEqual([
       expect.objectContaining({
         name: 'url',
@@ -160,6 +182,13 @@ describe('ImportTpCommandService', () => {
     expect(reply.build).toHaveBeenCalledWith(OUTCOME);
   });
 
+  it('leaves the underway reply to the dispatcher, never editing the reply itself', async () => {
+    const invocation = interaction({ url: ROSTER_URL });
+
+    await expect(service.execute(invocation)).resolves.toBe(REPLY);
+    expect(invocation.editReply).not.toHaveBeenCalled();
+  });
+
   it('passes a given era through, trimmed', async () => {
     await service.execute(
       interaction({ url: ROSTER_URL, era: ' Fourth era ' }),
@@ -182,25 +211,25 @@ describe('ImportTpCommandService', () => {
 
   it('replies with an ephemeral error, importing nothing, for a URL that is no importable TP page', async () => {
     classifier.classify.mockReturnValue({ kind: 'unknown' });
+    const invocation = interaction({ url: 'https://example.com/' });
 
-    await expect(
-      service.execute(interaction({ url: 'https://example.com/' })),
-    ).resolves.toEqual({
+    await expect(service.execute(invocation)).resolves.toEqual({
       content: IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
     expect(dispatch.dispatch).not.toHaveBeenCalled();
+    expect(invocation.editReply).not.toHaveBeenCalled();
   });
 
   it('replies that TP scraping is disabled, classifying and importing nothing, when it is switched off', async () => {
     config.getTpScrapingEnabled.mockReturnValue(false);
+    const invocation = interaction({ url: ROSTER_URL });
 
-    await expect(
-      service.execute(interaction({ url: ROSTER_URL })),
-    ).resolves.toEqual({
+    await expect(service.execute(invocation)).resolves.toEqual({
       content: IMPORT_TP_DISABLED_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
+    expect(invocation.editReply).not.toHaveBeenCalled();
     expect(classifier.classify).not.toHaveBeenCalled();
     expect(dispatch.dispatch).not.toHaveBeenCalled();
     expect(reply.build).not.toHaveBeenCalled();
@@ -218,9 +247,25 @@ describe('ImportTpCommandService', () => {
     await expect(
       service.execute(interaction({ url: ROSTER_URL })),
     ).resolves.toBe(blockedReply);
-    expect(reply.blocked).toHaveBeenCalledWith(retryAt);
+    expect(reply.blocked).toHaveBeenCalledWith(retryAt, 403);
     expect(reply.build).not.toHaveBeenCalled();
     expect(reply.buildUnexpectedFailure).not.toHaveBeenCalled();
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('answers with the block reply, naming HTTP 429, when TP kept rate-limiting', async () => {
+    const retryAt = new Date('2026-09-29T12:05:00.000Z');
+    const blockedReply: InteractionReplyOptions = {
+      content: 'blocked',
+      flags: MessageFlags.Ephemeral,
+    };
+    dispatch.dispatch.mockRejectedValue(new TpRateLimitedError(retryAt));
+    reply.blocked.mockReturnValue(blockedReply);
+
+    await expect(
+      service.execute(interaction({ url: ROSTER_URL })),
+    ).resolves.toBe(blockedReply);
+    expect(reply.blocked).toHaveBeenCalledWith(retryAt, 429);
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
@@ -239,6 +284,41 @@ describe('ImportTpCommandService', () => {
       `/importtp of ${ROSTER_URL} failed unexpectedly`,
       error,
     );
+  });
+
+  it('logs the errors the import collected, once, without logging an error', async () => {
+    const warn = vi
+      .spyOn(service['logger'], 'warn')
+      .mockImplementation(() => undefined);
+    failure.assess.mockReturnValue({
+      subject: 'team 163386',
+      status: 'completedWithErrors',
+      notes: [],
+      rows: [],
+      errors: [
+        { label: 'Players', message: 'duplicate key' },
+        { label: 'Team', message: 'bad era' },
+      ],
+    });
+
+    await service.execute(interaction({ url: ROSTER_URL }));
+
+    expect(failure.assess).toHaveBeenCalledWith(OUTCOME);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      `/importtp of ${ROSTER_URL} collected 2 error(s):\n- Players: duplicate key\n- Team: bad era`,
+    );
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('logs nothing when the import collected no errors', async () => {
+    const warn = vi
+      .spyOn(service['logger'], 'warn')
+      .mockImplementation(() => undefined);
+
+    await service.execute(interaction({ url: ROSTER_URL }));
+
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('passes a non-Error rejection to the reply and to the error log', async () => {

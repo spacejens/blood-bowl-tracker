@@ -16,7 +16,8 @@ gates the maintainer commands.
 
 Where the deployment sets `TP_SCRAPING_ENABLED` to `false`, the command is
 still listed, but every run gets a private reply that TP scraping is
-disabled, and nothing is fetched from TP or imported.
+disabled, and nothing is fetched from TP or imported. The underway text
+(see "The reply") is shown first and replaced at once by that reply.
 
 ## Arguments
 
@@ -27,8 +28,9 @@ disabled, and nothing is fetched from TP or imported.
   (`<base><tournament>/scores`), a match page
   (`<base><tournament>/match/<id>`), a team roster page
   (`<base>roster/<id>`; each `<id>` is either a numeric id or a UUID) or the
-  official teams page (`<base>teams`). Anything
-  else gets a private error saying so, and nothing is imported.
+  official teams page (`<base>teams`). Anything else gets a private error
+  saying so, and nothing is imported; that error replaces the underway text
+  at once.
 - `era` — optional. The era to import under, by name. Omitted, it is
   resolved automatically: a team from its race's one ongoing era, a match
   from its home team, and a competition from the one era its registered
@@ -51,9 +53,11 @@ competition.
 
 ## The reply
 
-The command acknowledges at once and replies privately (ephemerally) when
-the import finishes, since fetching from TP can take a while. The reply is
-one embed titled after the page imported, starting with a status:
+The command acknowledges at once and replies privately (ephemerally) that
+the import is underway, since fetching from TP can take a long while. When
+the import finishes, the result replaces that reply (or arrives as a new
+channel message, see below). The result is one embed titled after the page
+imported, starting with a status:
 
 - **Completed** — every stage succeeded.
 - **Completed with errors** — the import happened, but some stage reported
@@ -103,26 +107,41 @@ It uses the same import code as `tools/import-tp`'s bulk import, registered
 under the same `tourplay.net` external system. See [import-tp-live](../../import-tp-live/index.md)
 for what each import needs to already be in the database.
 
-A backfill fetches every completed match one at a time, paced the same way
-every other TP fetch is. On a competition with a very large number of
-completed matches, this can take long enough that Discord's interaction
-token expires before the reply is sent — the import still finishes and its
-data still lands, but the admin sees no reply for it. Checking whether the
-import worked then means looking at the data or the server logs directly,
-not the command's reply.
+Every fetch from TP is paced, and a backfill fetches every completed match
+one at a time, so an import can take longer than the 15 minutes Discord
+lets the bot update its reply. The import still finishes and its data still
+lands; its result is then posted as a new message in the channel the
+command was run in, mentioning the admin so they are notified. Unlike the
+private reply, that message is visible to everyone in the channel, so it
+leaves out error detail, which can hold raw internal exception text. An
+import that broke outright is posted there only as **TP import failed** with
+the **Failed** status and a line saying the details are in the bot's server
+log. An import that collected errors keeps its status and stage rows, but
+its **Errors** section shows only how many errors were reported and that the
+details are in the server log, which holds each error's label and message.
+The error detail stays private and in the log. Should
+even that post fail, the result is lost (only the failure to post it is
+logged); the imported data in the database still shows what happened.
 
-When TP is blocking the bot's requests (it answers 403 "Access denied"),
-the import stops at the first refused request and the reply is a single
-line instead: TP is blocking requests, the import stopped and may have
-imported partial data (writes made before the refused request stay), and the
-time before which the bot sends TP nothing more. During that back-off (see
-[scrape-tp](../../scrape-tp/index.md#what-a-request-does)) the command
-answers at once without contacting TP. Run it again after the time shown.
+When TP is blocking the bot's requests, the import stops at the first
+refused request and the result is a single line instead: TP is blocking
+requests (naming the HTTP status TP answered), the import stopped and may
+have imported partial data (writes made before the refused request stay),
+and the time before which the bot sends TP nothing more. A block can be a
+403 "Access denied" or a 429 "Too Many Requests". During a 403's back-off
+(see [scrape-tp](../../scrape-tp/index.md#what-a-request-does)) the command
+answers at once without contacting TP. A 429 instead pauses the import,
+which waits and retries, so the command waits too; only once it gives up,
+after up to five pauses (28 minutes when TP sends no `Retry-After`), does it
+answer, by then possibly as a channel message.
+Run it again after the time shown.
 
 ## Retriggering
 
 `/importtp` appears in [`/debuginteractions`](debug-interactions.md)' listing
 like any command. Retriggering it runs the import again (checking the
-clicking member against the admin role), but that path does not defer its
-reply, so a slow import's reply can fail to arrive there even though the
-import itself runs.
+clicking member against the admin role) and replies privately that the
+import is underway, like the command itself. That path never falls back to
+a channel message, so its underway text promises none: the result of an
+import that outlasts Discord's 15 minutes never arrives, even though the
+import itself runs and its data lands.

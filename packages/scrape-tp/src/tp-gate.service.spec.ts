@@ -1,12 +1,14 @@
-import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TpBlockedError } from './tp-blocked.error';
-import { TpGateService } from './tp-gate.service';
+import type { TpGateService } from './tp-gate.service';
+import { compileGate } from './tp-gate.test-helpers';
 
 const MINUTE = 60_000;
 const T0 = Date.parse('2026-09-29T12:00:00.000Z');
+const PAGE_A = 'https://tp.example/blood-bowl/a/news';
+const PAGE_B = 'https://tp.example/blood-bowl/b/news';
 
 describe('TpGateService', () => {
   let gate: TpGateService;
@@ -16,10 +18,7 @@ describe('TpGateService', () => {
   const blockingRequest = (): Promise<never> => Promise.reject(gate.block());
 
   beforeEach(async () => {
-    const moduleRef = await Test.createTestingModule({
-      providers: [TpGateService],
-    }).compile();
-    gate = moduleRef.get(TpGateService);
+    ({ gate } = await compileGate());
     request = vi.fn<() => Promise<string>>().mockResolvedValue('ok');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     vi.setSystemTime(T0);
@@ -32,44 +31,91 @@ describe('TpGateService', () => {
 
   describe('pacing', () => {
     it('runs the first request of the process at once and returns its result', async () => {
-      const turn = gate.run(request);
+      const turn = gate.run(request, PAGE_A);
       await vi.advanceTimersByTimeAsync(0);
 
       expect(request).toHaveBeenCalledTimes(1);
       await expect(turn).resolves.toBe('ok');
     });
 
-    it('waits 0.5 s after the previous request at the shortest', async () => {
+    it('runs a request with the same referer as the previous one at once: the same page load', async () => {
+      await gate.run(request, PAGE_A);
+
+      const second = gate.run(request, PAGE_A);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(2);
+      await second;
+    });
+
+    it('records the referer of a request that threw, so the next one with it runs at once', async () => {
+      await expect(
+        gate.run(() => Promise.reject(new Error('boom')), PAGE_A),
+      ).rejects.toThrow('boom');
+
+      const next = gate.run(request, PAGE_A);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(1);
+      await next;
+    });
+
+    it('waits 5 s before a new page load at the shortest', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      await gate.run(request, PAGE_A);
+
+      const second = gate.run(request, PAGE_B);
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(request).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await second;
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits 12 s before a new page load at the longest', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(1);
+      await gate.run(request, PAGE_A);
+
+      const second = gate.run(request, PAGE_B);
+      await vi.advanceTimersByTimeAsync(11_999);
+      expect(request).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await second;
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('treats a request without a referer as a new page load, even after another without one', async () => {
       vi.spyOn(Math, 'random').mockReturnValue(0);
       await gate.run(request);
 
       const second = gate.run(request);
-      await vi.advanceTimersByTimeAsync(499);
+      await vi.advanceTimersByTimeAsync(4999);
       expect(request).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1);
       await second;
       expect(request).toHaveBeenCalledTimes(2);
     });
 
-    it('waits 2 s after the previous request at the longest', async () => {
-      vi.spyOn(Math, 'random').mockReturnValue(1);
-      await gate.run(request);
-
-      const second = gate.run(request);
-      await vi.advanceTimersByTimeAsync(1999);
-      expect(request).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(1);
+    it('compares the referer with the previous request only, not with earlier ones', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      await gate.run(request, PAGE_A);
+      const second = gate.run(request, PAGE_B);
+      await vi.advanceTimersByTimeAsync(5000);
       await second;
+
+      const third = gate.run(request, PAGE_A);
+      await vi.advanceTimersByTimeAsync(4999);
       expect(request).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1);
+      await third;
+      expect(request).toHaveBeenCalledTimes(3);
     });
 
     it('counts time already spent since the previous request toward the wait', async () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0.5); // 1250 ms
-      await gate.run(request);
-      await vi.advanceTimersByTimeAsync(1000);
+      vi.spyOn(Math, 'random').mockReturnValue(0.5); // 8.5 s
+      await gate.run(request, PAGE_A);
+      await vi.advanceTimersByTimeAsync(8000);
 
-      const second = gate.run(request);
-      await vi.advanceTimersByTimeAsync(249);
+      const second = gate.run(request, PAGE_B);
+      await vi.advanceTimersByTimeAsync(499);
       expect(request).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1);
       await second;
@@ -78,36 +124,36 @@ describe('TpGateService', () => {
 
     it('does not wait at all once enough time has already passed', async () => {
       vi.spyOn(Math, 'random').mockReturnValue(1);
-      await gate.run(request);
-      await vi.advanceTimersByTimeAsync(3000);
+      await gate.run(request, PAGE_A);
+      await vi.advanceTimersByTimeAsync(12_000);
 
-      const second = gate.run(request);
+      const second = gate.run(request, PAGE_B);
       await vi.advanceTimersByTimeAsync(0);
       expect(request).toHaveBeenCalledTimes(2);
       await second;
     });
 
     it('paces from when the previous request finished, not from when it started', async () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0); // 0.5 s
+      vi.spyOn(Math, 'random').mockReturnValue(0); // 5 s
       const slow = () =>
         new Promise<string>((resolve) =>
           setTimeout(() => resolve('slow'), 2500),
         );
 
-      const first = gate.run(slow);
+      const first = gate.run(slow, PAGE_A);
       await vi.advanceTimersByTimeAsync(2500);
       await first;
 
-      const second = gate.run(request);
-      await vi.advanceTimersByTimeAsync(0);
+      const second = gate.run(request, PAGE_B);
+      await vi.advanceTimersByTimeAsync(4999);
       expect(request).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(1);
       await second;
       expect(request).toHaveBeenCalledTimes(1);
     });
 
     it('queues concurrent requests in order, each paced against the one before', async () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0); // 0.5 s
+      vi.spyOn(Math, 'random').mockReturnValue(0); // 5 s
       const order: string[] = [];
       const step = (name: string) => () => {
         order.push(name);
@@ -115,17 +161,40 @@ describe('TpGateService', () => {
       };
 
       const turns = Promise.all([
-        gate.run(step('one')),
-        gate.run(step('two')),
-        gate.run(step('three')),
+        gate.run(step('one'), PAGE_A),
+        gate.run(step('two'), PAGE_A),
+        gate.run(step('three'), PAGE_B),
       ]);
       await vi.advanceTimersByTimeAsync(0);
-      expect(order).toEqual(['one']);
-      await vi.advanceTimersByTimeAsync(500);
       expect(order).toEqual(['one', 'two']);
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(order).toEqual(['one', 'two']);
+      await vi.advanceTimersByTimeAsync(1);
       expect(order).toEqual(['one', 'two', 'three']);
       await expect(turns).resolves.toEqual(['one', 'two', 'three']);
+    });
+
+    it('holds a same-page request until the one before it finishes, then runs it without a page gap', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(1); // a 12 s page gap
+      let finishFirst: (value: string) => void = () => undefined;
+      const first = vi.fn(
+        () =>
+          new Promise<string>((resolve) => {
+            finishFirst = resolve;
+          }),
+      );
+
+      const firstTurn = gate.run(first, PAGE_A);
+      const secondTurn = gate.run(request, PAGE_A);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(request).not.toHaveBeenCalled();
+
+      finishFirst('first');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(1);
+      await expect(firstTurn).resolves.toBe('first');
+      await expect(secondTurn).resolves.toBe('ok');
     });
 
     it('keeps the queue going after a request fails', async () => {
@@ -133,7 +202,7 @@ describe('TpGateService', () => {
       const failed = expect(failing).rejects.toThrow('boom');
       const next = gate.run(request);
 
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(12_000);
       await failed;
       await expect(next).resolves.toBe('ok');
     });
@@ -205,10 +274,10 @@ describe('TpGateService', () => {
         gate.succeeded();
         return Promise.resolve('ok');
       });
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(12_000);
 
       await expect(gate.run(blockingRequest)).rejects.toMatchObject({
-        retryAt: new Date(T0 + 10 * MINUTE + 2000),
+        retryAt: new Date(T0 + 10 * MINUTE + 12_000),
       });
     });
   });

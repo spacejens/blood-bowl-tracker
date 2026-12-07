@@ -36,4 +36,8 @@ describe('TpBlockedError', () => {
       new TpBlockedError(retryAt, { answeredByTp: false }).answeredByTp,
     ).toBe(false);
   });
+
+  it('says TP answered with HTTP 403', () => {
+    expect(new TpBlockedError(retryAt).httpStatus).toBe(403);
+  });
 });

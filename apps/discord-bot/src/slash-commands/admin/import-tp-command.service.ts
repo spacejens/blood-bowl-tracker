@@ -1,21 +1,24 @@
-import type { SlashCommandDefinition } from '@blood-bowl-tracker/discord-client';
+import type {
+  CommandReply,
+  SlashCommandDefinition,
+} from '@blood-bowl-tracker/discord-client';
 import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import type {
-  ChatInputCommandInteraction,
-  InteractionReplyOptions,
-} from 'discord.js';
+import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
+  IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
+import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
 
@@ -27,16 +30,28 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  *
  * Restricted to the deployment's `admin` role, and deferred: an import
  * fetches from TP with deliberate pacing between requests, so it routinely
- * outlasts Discord's 3-second acknowledgement window. The reply is always
- * ephemeral. `era` overrides era auto-resolution, which is also the way to
- * force through a competition whose teams' eras cannot be reconciled. When
- * TP is blocking requests the import stops at once — during a back-off
- * before contacting TP at all — and the reply says so and when TP is next
- * contacted.
+ * outlasts Discord's 3-second acknowledgement window, and can outlast the
+ * 15 minutes Discord lets an interaction's reply be edited. The dispatcher
+ * therefore acknowledges at once and replies privately that the import is
+ * underway (the command's `deferredMessage`), and the result replaces that
+ * reply, or, once Discord no longer allows that, is posted as a new message
+ * in the channel mentioning the admin, visible to everyone there. A
+ * `/debuginteractions` retrigger has no such fallback, so it shows the
+ * `retriggerDeferredMessage` instead, which does not promise one. `era`
+ * overrides era auto-resolution, which is also the way to force through a
+ * competition whose teams' eras cannot be reconciled.
+ *
+ * When TP is blocking requests with a 403 the import stops at once, before
+ * contacting TP at all during the back-off, and the reply says so and when
+ * TP is next contacted. A 429 instead pauses the import, which waits and
+ * retries; only once it gives up does the reply say TP is blocking.
  *
  * The command stays registered when `TP_SCRAPING_ENABLED` is false, but then
  * replies privately that TP scraping is disabled, before classifying the URL
  * or contacting TP.
+ *
+ * Errors the import collects rather than throws are logged on the server
+ * too, and a public channel fallback shows only their count.
  *
  * Classification lives in packages/tp-paths, the import dispatch in
  * `TpImportDispatchService` and the reply in `ImportTpReplyService`; this
@@ -45,6 +60,8 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * An import that throws — rather than collecting its problems as errors —
  * is logged and answered with `ImportTpReplyService`'s unexpected-failure
  * embed showing the error, instead of Discord's generic failure reply.
+ * Should that embed have to be posted publicly to the channel, it is posted
+ * without the error's message (see `buildUnexpectedFailure`).
  * Because the command then returns normally, usage tracking records such a
  * run as a success.
  */
@@ -57,6 +74,7 @@ export class ImportTpCommandService implements OnModuleInit {
     private readonly classifier: TpPageClassifierService,
     private readonly dispatch: TpImportDispatchService,
     private readonly reply: ImportTpReplyService,
+    private readonly failure: TpImportFailureService,
     private readonly registry: SlashCommandRegistryService,
     private readonly errorLog: ErrorLogService,
   ) {}
@@ -75,6 +93,9 @@ export class ImportTpCommandService implements OnModuleInit {
         'Admin: Import a TP competition, match, team or official teams page',
       restrictedRole: 'admin',
       deferEphemeral: true,
+      deferredMessage: IMPORT_TP_UNDERWAY_MESSAGE,
+      retriggerDeferredMessage: IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
+      postToChannelWhenReplyExpires: true,
       options: [
         {
           name: 'url',
@@ -95,7 +116,7 @@ export class ImportTpCommandService implements OnModuleInit {
 
   async execute(
     interaction: ChatInputCommandInteraction,
-  ): Promise<string | InteractionReplyOptions> {
+  ): Promise<CommandReply> {
     if (!this.config.getTpScrapingEnabled()) {
       return {
         content: IMPORT_TP_DISABLED_MESSAGE,
@@ -119,7 +140,7 @@ export class ImportTpCommandService implements OnModuleInit {
       outcome = await this.dispatch.dispatch({ page, era });
     } catch (error) {
       if (error instanceof TpBlockedError) {
-        return this.reply.blocked(error.retryAt);
+        return this.reply.blocked(error.retryAt, error.httpStatus);
       }
       this.errorLog.logError(
         this.logger,
@@ -128,6 +149,23 @@ export class ImportTpCommandService implements OnModuleInit {
       );
       return this.reply.buildUnexpectedFailure(error);
     }
+    this.logCollectedErrors(url, outcome);
     return this.reply.build(outcome);
+  }
+
+  /**
+   * Logs the errors the import collected rather than threw, once per import.
+   * Their messages can hold raw internal exception text, so the public
+   * channel fallback shows only their count and this log holds the detail.
+   */
+  private logCollectedErrors(url: string, outcome: TpImportOutcome): void {
+    const { errors } = this.failure.assess(outcome);
+    if (errors.length === 0) {
+      return;
+    }
+    const lines = errors.map((error) => `- ${error.label}: ${error.message}`);
+    this.logger.warn(
+      `/importtp of ${url} collected ${errors.length} error(s):\n${lines.join('\n')}`,
+    );
   }
 }

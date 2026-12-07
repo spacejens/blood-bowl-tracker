@@ -135,6 +135,18 @@ to three times, and the imports queued behind it wait too. Only a retry TP
 itself refuses counts toward the three; one the bot turned away without
 contacting TP, because the back-off had been extended meanwhile, does not.
 
+TP can also answer 429 Too Many Requests. `scrape-tp` handles that on its
+own, pausing all TP traffic and repeating the request (see
+[scrape-tp](../scrape-tp/index.md#what-a-request-does)); the import just
+takes longer. Only when TP still answers one request 429 after five such
+retries does the import stop, with a `TpRateLimitedError` the feed treats
+exactly like a block: it waits until its `retryAt`, retries, counts the
+retry toward the three, and its debug-channel notice says HTTP 429 instead
+of 403. Sustained 429s can stall the queue far longer than a 403 block: an
+import can wait out several long pauses on each attempt before giving up,
+and the imports behind it wait too. `/importtp` likewise replies as for a
+block, naming HTTP 429.
+
 A retry redoes a competition's backfill only when the block interrupted
 one. For a match import, that means the import had just created the
 competition and TP blocked it while backfilling the competition's teams and

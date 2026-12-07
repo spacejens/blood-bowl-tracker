@@ -15,7 +15,6 @@ import type {
   ButtonInteraction,
   ChatInputCommandInteraction,
   Interaction,
-  InteractionEditReplyOptions,
   InteractionReplyOptions,
   Message,
   MessageCreateOptions,
@@ -28,17 +27,22 @@ import {
   Client,
   GatewayIntentBits,
   InteractionContextType,
-  MessageFlags,
   REST,
   Routes,
 } from 'discord.js';
 
+import type { CommandDeferralOptions } from './command-deferral.service';
+import { CommandDeferralService } from './command-deferral.service';
 import type {
   HandledInteractionParameter,
   InteractionHandledListener,
 } from './handled-interaction';
 import type { HandledInteractionOptions } from './handled-interaction-builder.service';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
+import {
+  type CommandReply,
+  InteractionReplyShapeService,
+} from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
 
 export const DISCORD_BOT_TOKEN = Symbol('DISCORD_BOT_TOKEN');
@@ -65,9 +69,6 @@ export type RestrictedRole = 'debug' | 'admin';
 
 const READY_TIMEOUT_MS = 30_000;
 
-/** Sent in place of a restricted command's reply when the role is missing. */
-const ACCESS_DENIED_MESSAGE = "You don't have permission to use this command.";
-
 /** Reported as the `errorMessage` of a refused restricted-command attempt. */
 const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
 
@@ -82,8 +83,7 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * command that reads `.user`, `.member`, `.guild` or `.channel` would throw
  * when retriggered.
  */
-export interface SlashCommandDefinition {
-  name: string;
+export interface SlashCommandDefinition extends CommandDeferralOptions {
   description: string;
   options?: ApplicationCommandOptionData[];
   /**
@@ -96,17 +96,24 @@ export interface SlashCommandDefinition {
    * rule, so the naming convention and the access rule stay independent.
    */
   restrictedRole?: RestrictedRole;
+  // `deferEphemeral`, `deferredMessage` and `retriggerDeferredMessage` come
+  // from `CommandDeferralOptions`.
   /**
-   * For a command whose `execute` can outlast Discord's 3-second window for
-   * acknowledging an interaction (e.g. one that fetches from another site):
-   * the dispatcher acknowledges with an ephemeral deferred reply before
-   * calling `execute`, then edits that reply with `execute`'s result. The
-   * reply is therefore always ephemeral, whatever flags `execute` returns.
+   * For a `deferEphemeral` command whose `execute` can outlast the 15
+   * minutes Discord honours an interaction's token for: when the final edit
+   * of the deferred reply fails because the token has expired, the reply is
+   * posted as a normal message in the interaction's channel instead,
+   * mentioning the invoking user so they are notified. That message is
+   * public, visible to everyone in the channel, unlike the ephemeral reply
+   * it replaces. Applies to the generic failure reply too. The mention is
+   * prefixed to the reply's text, so a plain-text reply close to Discord's
+   * 2000-character limit may no longer fit; that post then fails and the
+   * reply is lost, with only the failure logged. A reply carrying a
+   * `channelReply` (see `CommandReplyOptions`) is posted as that version
+   * instead, so detail meant only for the invoking user stays private.
    */
-  deferEphemeral?: boolean;
-  execute: (
-    interaction: ChatInputCommandInteraction,
-  ) => Promise<string | InteractionReplyOptions>;
+  postToChannelWhenReplyExpires?: boolean;
+  execute: (interaction: ChatInputCommandInteraction) => Promise<CommandReply>;
   autocomplete?: (
     interaction: AutocompleteInteraction,
   ) => Promise<ApplicationCommandOptionChoiceData[]>;
@@ -176,6 +183,8 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     private readonly adminRoleId: string | undefined,
     private readonly memberRoleAccess: MemberRoleAccessService,
     private readonly handledInteractionBuilder: HandledInteractionBuilderService,
+    private readonly replyShape: InteractionReplyShapeService,
+    private readonly commandDeferral: CommandDeferralService,
     private readonly errorLog: ErrorLogService,
   ) {
     // GuildMessages delivers messageCreate at all; MessageContent is the
@@ -481,7 +490,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (this.isDenied(definition, interaction)) {
-      await interaction.reply(this.accessDeniedReply());
+      await interaction.reply(this.replyShape.accessDenied());
       this.notifyInteractionHandled({
         interaction,
         kind: 'command',
@@ -494,14 +503,12 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     try {
-      if (definition.deferEphemeral) {
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      }
+      await this.commandDeferral.defer(interaction, definition);
       const content = await definition.execute(interaction);
       this.logger.log(
         `Handled /${interaction.commandName} from ${interaction.user.tag} (${interaction.user.id}) in ${this.describeChannel(interaction)} (${interaction.channelId})`,
       );
-      await this.sendReply(interaction, content);
+      await this.sendReply(interaction, content, definition);
       this.notifyInteractionHandled({
         interaction,
         kind: 'command',
@@ -516,7 +523,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         `Failed to handle /${interaction.commandName} command`,
         error,
       );
-      await this.sendReply(interaction, 'I am badly hurt').catch(
+      await this.sendReply(interaction, 'I am badly hurt', definition).catch(
         (replyError: unknown) =>
           this.errorLog.logError(
             this.logger,
@@ -631,14 +638,6 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     return !this.memberRoleAccess.hasRole(interaction.member, roleId);
   }
 
-  /** The ephemeral refusal sent instead of a restricted command's reply. */
-  private accessDeniedReply(): InteractionReplyOptions {
-    return {
-      content: ACCESS_DENIED_MESSAGE,
-      flags: MessageFlags.Ephemeral,
-    };
-  }
-
   /**
    * Sends a reply chosen by the interaction's actual acknowledgment state: a
    * plain reply if never deferred or replied to, otherwise an edit of the
@@ -648,34 +647,60 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * command dispatcher and `replyWithHandler`: a button/select-menu handler
    * may itself defer the real interaction before returning (see
    * `DebugRetriggerHandlerService`), so this same check applies there too.
+   *
+   * `definition` is given only for a slash command; when it opts into
+   * `postToChannelWhenReplyExpires` and the edit fails because the
+   * interaction's token expired, the reply goes to the channel instead.
    */
   private async sendReply(
     interaction: RepliableInteraction,
-    content: string | InteractionReplyOptions,
+    content: CommandReply,
+    definition?: SlashCommandDefinition,
   ): Promise<void> {
     if (!interaction.deferred && !interaction.replied) {
-      await interaction.reply(content);
+      await interaction.reply(this.replyShape.toReply(content));
       return;
     }
-    await interaction.editReply(this.toEditReply(content));
+    try {
+      await interaction.editReply(this.replyShape.toEditReply(content));
+    } catch (error) {
+      if (
+        !definition?.postToChannelWhenReplyExpires ||
+        !this.replyShape.isReplyExpired(error)
+      ) {
+        throw error;
+      }
+      await this.postReplyToChannel(interaction, content, definition.name);
+    }
   }
 
   /**
-   * A reply reshaped for `editReply`: a deferred reply's visibility was
-   * fixed when it was deferred and `editReply` does not take reply-only
-   * flags, so only the message body is kept.
+   * Posts a reply whose interaction expired to the interaction's channel.
+   * Best-effort: a failure is logged rather than thrown, since the user can
+   * no longer be answered any other way.
    */
-  private toEditReply(
-    content: string | InteractionReplyOptions,
-  ): string | InteractionEditReplyOptions {
-    if (typeof content === 'string') {
-      return content;
+  private async postReplyToChannel(
+    interaction: RepliableInteraction,
+    content: CommandReply,
+    commandName: string,
+  ): Promise<void> {
+    this.logger.log(
+      `Posting the /${commandName} reply for ${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId} instead, as the interaction expired`,
+    );
+    try {
+      // A command interaction always has a channel; were it ever missing,
+      // the fetch of an empty id fails and is logged like any other failure.
+      await this.sendMessage(
+        interaction.channelId ?? '',
+        this.replyShape.toChannelMessage(content, interaction.user.id),
+      );
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to post the /${commandName} reply to its channel`,
+        error,
+      );
     }
-    return {
-      content: content.content,
-      embeds: content.embeds,
-      components: content.components,
-    };
   }
 
   /** The message of a caught error, for `HandledInteraction.errorMessage`. */

@@ -48,9 +48,9 @@ describe('TpFeedBlockNoticeService', () => {
   });
 
   it('posts the block notice to the debug channel without mentions or previews, and logs it as a warning', async () => {
-    await service.announceBlocked(RETRY_AT);
+    await service.announceBlocked(RETRY_AT, 403);
 
-    expect(formatter.formatBlocked).toHaveBeenCalledWith(RETRY_AT);
+    expect(formatter.formatBlocked).toHaveBeenCalledWith(RETRY_AT, 403);
     expect(discordClient.sendMessage).toHaveBeenCalledWith(DEBUG_CHANNEL, {
       content: 'blocked notice',
       allowedMentions: { parse: [] },
@@ -70,10 +70,16 @@ describe('TpFeedBlockNoticeService', () => {
     expect(Logger.prototype.log).toHaveBeenCalledWith('resumed notice');
   });
 
+  it('hands the status TP answered to the formatter', async () => {
+    await service.announceBlocked(RETRY_AT, 429);
+
+    expect(formatter.formatBlocked).toHaveBeenCalledWith(RETRY_AT, 429);
+  });
+
   it('only logs when no debug channel is configured', async () => {
     config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
 
-    await service.announceBlocked(RETRY_AT);
+    await service.announceBlocked(RETRY_AT, 403);
 
     expect(discordClient.sendMessage).not.toHaveBeenCalled();
     expect(Logger.prototype.warn).toHaveBeenCalledWith('blocked notice');

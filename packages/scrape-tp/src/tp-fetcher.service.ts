@@ -23,22 +23,25 @@ export type TpFetchOptions = {
 
 /**
  * One logical visit to TP — e.g. one whole tournament download. Its requests
- * share a cookie jar that no other session sees. Pacing and the block back-off
- * are not per session: every request of every session passes through the
- * process's one `TpGateService`. Callers make one request at a time on a
- * session: the cookie jar is only meaningful in sequence, so concurrent calls
- * on the same session (e.g. via `Promise.all`) are not supported.
+ * share a cookie jar that no other session sees. Pacing (by page load, told
+ * apart by `referer`), the block back-off and 429 pauses are not per session:
+ * every request of every session passes through the process's one
+ * `TpGateService`. Callers make one request at a time on a session: the
+ * cookie jar is only meaningful in sequence, so concurrent calls on the same
+ * session (e.g. via `Promise.all`) are not supported.
  */
 export type TpFetchSession = {
   /**
    * Requests `url` and returns its body parsed as JSON. Throws
    * `TpBlockedError` when TP answers 403 and the answer carries no
    * proof-of-work challenge, or the challenge is still refused after solving
-   * it twice, and — without contacting TP — for
-   * every request until that block's back-off ends. Throws a plain `Error`
-   * when the response is any other non-2xx status, the body is not valid
-   * JSON, or the request does not complete within {@link REQUEST_TIMEOUT_MS};
-   * never retries.
+   * it twice, and — without contacting TP — for every request until that
+   * block's back-off ends. When TP answers 429, waits out the gate's pause
+   * and repeats the request; throws `TpRateLimitedError` (a `TpBlockedError`)
+   * when TP answered it 429 six times in a row. Throws a plain `Error` when
+   * the response is any other non-2xx status, the body is not valid JSON, or
+   * the request does not complete within {@link REQUEST_TIMEOUT_MS}; never
+   * retries otherwise.
    */
   fetch(url: string, options?: TpFetchOptions): Promise<unknown>;
 };
@@ -79,8 +82,8 @@ const MAX_POW_RETRIES = 2;
 /**
  * Makes requests to TP's API that TP accepts from a non-browser client,
  * each through the process-wide `TpGateService` (queueing, pacing, block
- * back-off). All request logic lives here; a session is only the per-visit
- * cookie state this service's methods run against.
+ * back-off, 429 pauses). All request logic lives here; a session is only
+ * the per-visit cookie state this service's methods run against.
  */
 @Injectable()
 export class TpFetcherService {
@@ -112,7 +115,7 @@ export class TpFetcherService {
         }
         return this.handleResponse(url, response);
       }
-    });
+    }, options.referer);
   }
 
   private async send({
@@ -172,6 +175,11 @@ export class TpFetcherService {
   ): Promise<unknown> {
     if (response.status === 403) {
       throw this.gate.block();
+    }
+    if (response.status === 429) {
+      // Best effort, as for a challenge: the body is discarded either way.
+      await response.body?.cancel().catch(() => undefined);
+      throw this.gate.rateLimited(response.headers.get('retry-after'));
     }
     if (!response.ok) {
       throw new Error(

@@ -58,7 +58,8 @@ export const TP_FEED_BLOCK_MARGIN_MS = 1000;
  * reported once, by the announcement that queued the job. No other kind is
  * merged.
  *
- * When TP blocks requests (`TpBlockedError`), the job waits until the
+ * When TP blocks requests (`TpBlockedError`, including `TpRateLimitedError`:
+ * TP's 429 after scrape-tp's own pauses), the job waits until the
  * block's back-off ends and retries, up to {@link TP_FEED_BLOCK_RETRIES}
  * times, holding up the queue behind it, so later jobs do not each hit TP
  * and fail. Only retries TP itself refused count; one the gate refused
@@ -256,7 +257,7 @@ export class TpFeedImportService {
         if (!(error instanceof TpBlockedError)) {
           throw error;
         }
-        await this.markBlocked(error.retryAt);
+        await this.markBlocked(error);
         forceMatchBackfill ||= error.backfillInterrupted === true;
         if (attempt > 0 && error.answeredByTp) {
           retries += 1;
@@ -274,12 +275,12 @@ export class TpFeedImportService {
   }
 
   /** Announces a block only when it starts, not for every job it hits. */
-  private async markBlocked(retryAt: Date): Promise<void> {
+  private async markBlocked(block: TpBlockedError): Promise<void> {
     if (this.blocked) {
       return;
     }
     this.blocked = true;
-    await this.blockNotice.announceBlocked(retryAt);
+    await this.blockNotice.announceBlocked(block.retryAt, block.httpStatus);
   }
 
   /** Announces the first import that got through after a block. */

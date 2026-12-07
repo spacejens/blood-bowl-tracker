@@ -41,8 +41,8 @@ export class TpRosterFetchService {
   /**
    * Fetch one roster from TP's live API, the way TP's own roster page does,
    * and parse it, returning the parsed roster together with the raw
-   * response. A failed request (network error, TP refusing or rate-limiting
-   * it) or a response that does not parse as a roster is recorded as one
+   * response. A failed request (network error, TP refusing it) or a
+   * response that does not parse as a roster is recorded as one
    * ImportError naming the roster id, and yields undefined. A TP block
    * (`TpBlockedError`) is rethrown instead, so the whole import stops rather
    * than carrying on against a TP that refuses every request. A roster

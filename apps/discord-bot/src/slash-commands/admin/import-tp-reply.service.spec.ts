@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { ErrorListFitService } from '../../tp-import/error-list-fit.service';
+import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
 
@@ -556,8 +557,73 @@ describe('ImportTpReplyService', () => {
     });
   });
 
+  describe('collected errors in the channel version', () => {
+    const erroring = (message: string, count = 1): TpImportOutcome => ({
+      kind: 'roster',
+      rosterId: '1',
+      result: {
+        ...team(2),
+        players: {
+          success: false,
+          imported: 0,
+          errors: Array.from({ length: count }, (_, item) => ({
+            item,
+            message,
+          })),
+        },
+      },
+    });
+
+    it('keeps the status and rows but shows only the error count', () => {
+      const reply = service.build(erroring('password authentication failed'));
+
+      expect(embed(reply.channelReply).description).toBe(
+        [
+          '**Completed with errors**',
+          'Era: Fourth era',
+          '',
+          '- Team: 1 imported',
+          '- Players: 0 imported',
+          '',
+          '**Errors**',
+          "1 error reported. The details are in the bot's server log.",
+        ].join('\n'),
+      );
+      expect(reply.channelReply).not.toHaveProperty('flags');
+    });
+
+    it('keeps the error text out of the channel version but not the private one', () => {
+      const reply = service.build(erroring('password authentication failed'));
+
+      expect(JSON.stringify(reply.channelReply)).not.toContain(
+        'password authentication failed',
+      );
+      expect(embed(reply).description).toContain(
+        'password authentication failed',
+      );
+    });
+
+    it('pluralises the count', () => {
+      const reply = service.build(erroring('boom', 3));
+
+      expect(embed(reply.channelReply).description).toContain(
+        "3 errors reported. The details are in the bot's server log.",
+      );
+    });
+
+    it('sets no channel version when there are no errors', () => {
+      const reply = service.build({
+        kind: 'roster',
+        rosterId: '1',
+        result: team(2),
+      });
+
+      expect(reply.channelReply).toBeUndefined();
+    });
+  });
+
   describe('unexpected failure', () => {
-    it('replies ephemerally with a failed status and the error message', () => {
+    it('replies ephemerally with the error message, and generically in the channel', () => {
       expect(
         service.buildUnexpectedFailure(new Error('database down')),
       ).toEqual({
@@ -573,7 +639,29 @@ describe('ImportTpReplyService', () => {
           },
         ],
         flags: MessageFlags.Ephemeral,
+        channelReply: {
+          embeds: [
+            {
+              title: 'TP import failed',
+              description: [
+                '**Failed**',
+                '',
+                "The import failed unexpectedly. The details are in the bot's server log.",
+              ].join('\n'),
+            },
+          ],
+        },
       });
+    });
+
+    it('keeps the error message out of the version posted to the channel', () => {
+      const reply = service.buildUnexpectedFailure(
+        new Error('password authentication failed'),
+      );
+
+      expect(JSON.stringify(reply.channelReply)).not.toContain(
+        'password authentication failed',
+      );
     });
 
     it('shows a non-Error as a string', () => {
@@ -606,16 +694,26 @@ describe('ImportTpReplyService', () => {
 
   describe('blocked', () => {
     it('says TP is blocking requests and when TP is next contacted, privately', () => {
-      expect(service.blocked(new Date('2026-09-29T12:05:00.000Z'))).toEqual({
+      expect(
+        service.blocked(new Date('2026-09-29T12:05:00.000Z'), 403),
+      ).toEqual({
         content:
           'TP is blocking requests (HTTP 403), so the import stopped and may have imported partial data. The bot sends TP nothing more until <t:1790683500:f> (<t:1790683500:R>); try again after that.',
         flags: MessageFlags.Ephemeral,
       });
     });
 
+    it('names HTTP 429 when TP kept rate-limiting the request', () => {
+      expect(
+        service.blocked(new Date('2026-09-29T12:05:00.000Z'), 429).content,
+      ).toBe(
+        'TP is blocking requests (HTTP 429), so the import stopped and may have imported partial data. The bot sends TP nothing more until <t:1790683500:f> (<t:1790683500:R>); try again after that.',
+      );
+    });
+
     it('rounds a retry time with milliseconds up to the next second', () => {
       expect(
-        service.blocked(new Date('2026-09-29T12:05:00.001Z')).content,
+        service.blocked(new Date('2026-09-29T12:05:00.001Z'), 403).content,
       ).toContain('<t:1790683501:f>');
     });
   });

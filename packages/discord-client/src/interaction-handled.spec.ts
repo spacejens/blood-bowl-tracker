@@ -10,6 +10,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
   installDiscordJsMocks,
@@ -22,6 +23,7 @@ import {
   DiscordClientService,
   MemberRoleAccessService,
 } from './index';
+import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 
 const OCCURRED_AT = new Date('2026-09-09T12:00:00.000Z');
 
@@ -128,6 +130,11 @@ describe('DiscordClientService interaction-handled listeners', () => {
         DiscordClientService,
         MemberRoleAccessService,
         HandledInteractionBuilderService,
+        InteractionReplyShapeService,
+        {
+          provide: CommandDeferralService,
+          useValue: mock<CommandDeferralService>(),
+        },
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: ErrorLogService, useValue: errorLog },
       ],

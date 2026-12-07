@@ -9,6 +9,7 @@ import { TpFetcherService } from './tp-fetcher.service';
 import { TpGateService } from './tp-gate.service';
 import type { TpPowChallenge } from './tp-pow-challenge.service';
 import { TpPowChallengeService } from './tp-pow-challenge.service';
+import { TpRateLimitSignal } from './tp-rate-limit-signal';
 
 const URL_A = 'https://tp.example/api/tournament/a';
 const URL_B = 'https://tp.example/api/tournament/b';
@@ -20,6 +21,7 @@ type FakeResponseInit = {
   body?: string;
   setCookies?: string[];
   challenge?: string;
+  retryAfter?: string;
 };
 
 /**
@@ -41,6 +43,9 @@ function fakeResponse(init: FakeResponseInit = {}): Response {
       ...(init.challenge === undefined
         ? []
         : [['x-tp-pow-challenge', init.challenge] as [string, string]]),
+      ...(init.retryAfter === undefined
+        ? []
+        : [['retry-after', init.retryAfter] as [string, string]]),
     ]),
     text: () => Promise.resolve(body),
   } as unknown as Response;
@@ -52,6 +57,7 @@ describe('TpFetcherService', () => {
   let gate: MockProxy<TpGateService>;
   let pow: MockProxy<TpPowChallengeService>;
   const BLOCKED = new TpBlockedError(new Date('2026-09-29T12:05:00.000Z'));
+  const RATE_LIMITED = new TpRateLimitSignal('120');
 
   function sentHeaders(callIndex: number): Record<string, string> {
     return fetchMock.mock.calls[callIndex][1]?.headers as Record<
@@ -67,6 +73,7 @@ describe('TpFetcherService', () => {
     gate = mock<TpGateService>();
     gate.run.mockImplementation((request) => request());
     gate.block.mockReturnValue(BLOCKED);
+    gate.rateLimited.mockReturnValue(RATE_LIMITED);
     pow = mock<TpPowChallengeService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -133,7 +140,7 @@ describe('TpFetcherService', () => {
       });
     });
 
-    it('throws naming the URL and status on a non-2xx response other than 403, without retrying or blocking', async () => {
+    it('throws naming the URL and status on a non-2xx response other than 403 or 429, without retrying or blocking', async () => {
       fetchMock.mockResolvedValue(fakeResponse({ status: 500, body: 'oops' }));
 
       await expect(service.createSession().fetch(URL_A)).rejects.toThrow(
@@ -141,7 +148,68 @@ describe('TpFetcherService', () => {
       );
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(gate.block).not.toHaveBeenCalled();
+      expect(gate.rateLimited).not.toHaveBeenCalled();
       expect(gate.succeeded).not.toHaveBeenCalled();
+    });
+
+    it("hands a 429's Retry-After to the gate and throws the gate's signal, without recording a block", async () => {
+      fetchMock.mockResolvedValue(
+        fakeResponse({ status: 429, retryAfter: '120' }),
+      );
+
+      await expect(service.createSession().fetch(URL_A)).rejects.toBe(
+        RATE_LIMITED,
+      );
+      expect(gate.rateLimited).toHaveBeenCalledWith('120');
+      expect(gate.block).not.toHaveBeenCalled();
+      expect(gate.succeeded).not.toHaveBeenCalled();
+    });
+
+    it('hands the gate no Retry-After when a 429 has none', async () => {
+      fetchMock.mockResolvedValue(fakeResponse({ status: 429 }));
+
+      await expect(service.createSession().fetch(URL_A)).rejects.toBe(
+        RATE_LIMITED,
+      );
+      expect(gate.rateLimited).toHaveBeenCalledWith(null);
+    });
+
+    it('waits for the 429 body cancellation before handing it to the gate', async () => {
+      let finishCancel: () => void = () => undefined;
+      const cancel = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishCancel = resolve;
+          }),
+      );
+      fetchMock.mockResolvedValue(
+        Object.assign(fakeResponse({ status: 429, retryAfter: '120' }), {
+          body: { cancel },
+        }),
+      );
+
+      const result = service.createSession().fetch(URL_A);
+      const rejected = expect(result).rejects.toBe(RATE_LIMITED);
+      await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+      await Promise.resolve();
+      expect(gate.rateLimited).not.toHaveBeenCalled();
+
+      finishCancel();
+
+      await rejected;
+      expect(gate.rateLimited).toHaveBeenCalledWith('120');
+    });
+
+    it('cancels a 429 body before handing it to the gate, ignoring a failed cancel', async () => {
+      const cancel = vi.fn().mockRejectedValue(new Error('already locked'));
+      fetchMock.mockResolvedValue(
+        Object.assign(fakeResponse({ status: 429 }), { body: { cancel } }),
+      );
+
+      await expect(service.createSession().fetch(URL_A)).rejects.toBe(
+        RATE_LIMITED,
+      );
+      expect(cancel).toHaveBeenCalledTimes(1);
     });
 
     it('records a 403 as a TP block and throws the block error', async () => {
@@ -165,6 +233,14 @@ describe('TpFetcherService', () => {
       await service.createSession().fetch(URL_B);
 
       expect(gate.run).toHaveBeenCalledTimes(2);
+    });
+
+    it("hands the request's referer to the gate, which paces by page load", async () => {
+      await service.createSession().fetch(URL_A, { referer: REFERER });
+      await service.createSession().fetch(URL_B);
+
+      expect(gate.run.mock.calls[0][1]).toBe(REFERER);
+      expect(gate.run.mock.calls[1][1]).toBeUndefined();
     });
 
     it('sends nothing to TP when the gate refuses the request', async () => {

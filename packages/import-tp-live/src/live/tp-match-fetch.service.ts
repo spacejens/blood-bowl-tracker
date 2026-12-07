@@ -38,10 +38,10 @@ export class TpMatchFetchService {
 
   /**
    * Fetch one match from TP's live API, the way TP's own match page does,
-   * and parse it. A failed request (network error, TP refusing or
-   * rate-limiting it) or a response that does not parse as a match is
-   * recorded as one ImportError naming the match id, and yields undefined. A TP
-   * block (`TpBlockedError`) is rethrown instead, so the whole import stops
+   * and parse it. A failed request (network error, TP refusing it) or a
+   * response that does not parse as a match is recorded as one ImportError
+   * naming the match id, and yields undefined. A TP block
+   * (`TpBlockedError`) is rethrown instead, so the whole import stops
    * rather than carrying on against a TP that refuses every request. A match
    * already in the run's `notes` is returned from them, with no request.
    */

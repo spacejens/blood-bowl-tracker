@@ -1,3 +1,5 @@
+export type { CommandDeferralOptions } from './command-deferral.service';
+export { CommandDeferralService } from './command-deferral.service';
 export { DiscordClientModule } from './discord-client.module';
 export type {
   MessageHandler,
@@ -13,4 +15,8 @@ export type {
   HandledInteraction,
   InteractionHandledListener,
 } from './handled-interaction';
+export type {
+  CommandReply,
+  CommandReplyOptions,
+} from './interaction-reply-shape.service';
 export { MemberRoleAccessService } from './member-role-access.service';

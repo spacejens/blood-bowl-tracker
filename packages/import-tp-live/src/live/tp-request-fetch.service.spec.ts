@@ -7,6 +7,7 @@ import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import {
   TpBlockedError,
   TpFetcherService,
+  TpRateLimitedError,
 } from '@blood-bowl-tracker/scrape-tp';
 import type { TpRequest } from '@blood-bowl-tracker/tp-paths';
 import { Test } from '@nestjs/testing';
@@ -112,6 +113,16 @@ describe('TpRequestFetchService', () => {
     session.fetch.mockRejectedValue(blocked);
 
     await expect(fetchRoster()).rejects.toBe(blocked);
+    expect(errors).toEqual([]);
+  });
+
+  it('rethrows a given-up TP rate limit like a block', async () => {
+    const rateLimited = new TpRateLimitedError(
+      new Date('2026-09-29T12:10:00Z'),
+    );
+    session.fetch.mockRejectedValue(rateLimited);
+
+    await expect(fetchRoster()).rejects.toBe(rateLimited);
     expect(errors).toEqual([]);
   });
 });

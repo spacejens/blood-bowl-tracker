@@ -60,6 +60,17 @@ export interface DiscordJsMocks {
   rest: MockRest;
 }
 
+/**
+ * Stands in for discord.js's `DiscordAPIError` in the mocked module, so a
+ * spec can make an interaction call reject with a Discord API error of a
+ * given JSON error code and have the service's `instanceof` check match it.
+ */
+export class MockDiscordAPIError extends Error {
+  constructor(readonly code: number) {
+    super(`Discord API error ${code}`);
+  }
+}
+
 /** The current test's set; assigned by `installDiscordJsMocks()` and cleared by
  * `resetDiscordJsMocks()`. */
 let installed: DiscordJsMocks | undefined;
@@ -121,5 +132,11 @@ export function discordJsModuleMock(): Record<string, unknown> {
     InteractionContextType: { Guild: 0, BotDM: 1, PrivateChannel: 2 },
     ApplicationIntegrationType: { GuildInstall: 0, UserInstall: 1 },
     MessageFlags: { Ephemeral: 64 },
+    DiscordAPIError: MockDiscordAPIError,
+    RESTJSONErrorCodes: {
+      UnknownMessage: 10008,
+      UnknownWebhook: 10015,
+      InvalidWebhookToken: 50027,
+    },
   };
 }

@@ -1,6 +1,7 @@
 import type { InteractionEventRow } from '@blood-bowl-tracker/discord-bot-usage';
 import { InteractionEventsQueryService } from '@blood-bowl-tracker/discord-bot-usage';
 import {
+  CommandDeferralService,
   DiscordClientService,
   MemberRoleAccessService,
 } from '@blood-bowl-tracker/discord-client';
@@ -40,8 +41,6 @@ function eventRow(
 
 /**
  * A click on the retrigger button for `eventId`, by a given member (if any).
- * `deferReply` is a jest mock rather than omitted, so a test can assert
- * whether the real button interaction was deferred.
  */
 function click(
   eventId: string,
@@ -50,7 +49,6 @@ function click(
   return {
     customId: `${DEBUG_RETRIGGER_CUSTOM_ID_PREFIX}${eventId}`,
     member: member ?? null,
-    deferReply: vi.fn().mockResolvedValue(undefined),
   } as unknown as ButtonInteraction;
 }
 
@@ -67,12 +65,14 @@ async function makeService(requiredRoleId: string | undefined): Promise<{
   registry: DeepMockProxy<SlashCommandRegistryService>;
   discordClient: DeepMockProxy<DiscordClientService>;
   memberRoleAccess: MockProxy<MemberRoleAccessService>;
+  commandDeferral: MockProxy<CommandDeferralService>;
 }> {
   const events = mockDeep<InteractionEventsQueryService>();
   const registry = mockDeep<SlashCommandRegistryService>();
   const discordClient = mockDeep<DiscordClientService>();
   discordClient.requiredRoleId.mockReturnValue(requiredRoleId);
   const memberRoleAccess = mock<MemberRoleAccessService>();
+  const commandDeferral = mock<CommandDeferralService>();
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -81,6 +81,7 @@ async function makeService(requiredRoleId: string | undefined): Promise<{
       { provide: SlashCommandRegistryService, useValue: registry },
       { provide: DiscordClientService, useValue: discordClient },
       { provide: MemberRoleAccessService, useValue: memberRoleAccess },
+      { provide: CommandDeferralService, useValue: commandDeferral },
     ],
   }).compile();
 
@@ -90,6 +91,7 @@ async function makeService(requiredRoleId: string | undefined): Promise<{
     registry,
     discordClient,
     memberRoleAccess,
+    commandDeferral,
   };
 }
 
@@ -98,12 +100,14 @@ describe('DebugRetriggerHandlerService', () => {
   let events: DeepMockProxy<InteractionEventsQueryService>;
   let registry: DeepMockProxy<SlashCommandRegistryService>;
   let discordClient: DeepMockProxy<DiscordClientService>;
+  let commandDeferral: MockProxy<CommandDeferralService>;
 
   beforeEach(async () => {
     events = mockDeep<InteractionEventsQueryService>();
     registry = mockDeep<SlashCommandRegistryService>();
     discordClient = mockDeep<DiscordClientService>();
     discordClient.requiredRoleId.mockReturnValue(undefined);
+    commandDeferral = mock<CommandDeferralService>();
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -115,6 +119,7 @@ describe('DebugRetriggerHandlerService', () => {
           provide: MemberRoleAccessService,
           useValue: mock<MemberRoleAccessService>(),
         },
+        { provide: CommandDeferralService, useValue: commandDeferral },
       ],
     }).compile();
     service = moduleRef.get(DebugRetriggerHandlerService);
@@ -225,7 +230,30 @@ describe('DebugRetriggerHandlerService', () => {
     expect(synthetic.options.getUser('missing')).toBeNull();
   });
 
-  it('defers the real button interaction ephemerally before running a deferEphemeral command, then still runs execute', async () => {
+  it('defers the real button interaction the way the command asks, before running execute', async () => {
+    events.findById.mockResolvedValue(
+      eventRow({ kind: 'command', name: 'importtp' }),
+    );
+    const execute = vi.fn().mockResolvedValue('the answer');
+    const definition = {
+      name: 'importtp',
+      description: 'd',
+      deferEphemeral: true,
+      deferredMessage: 'Working on it.',
+      execute,
+    };
+    registry.findByName.mockReturnValue(definition);
+    const interaction = click('11');
+
+    expect(await service.handle(interaction)).toBe('the answer');
+
+    expect(commandDeferral.defer).toHaveBeenCalledWith(interaction, definition);
+    expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
+      execute.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("shows the command's retrigger text while deferred, when it has one", async () => {
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'importtp' }),
     );
@@ -234,39 +262,26 @@ describe('DebugRetriggerHandlerService', () => {
       name: 'importtp',
       description: 'd',
       deferEphemeral: true,
+      deferredMessage: 'Working on it; it may arrive in the channel.',
+      retriggerDeferredMessage: 'Working on it.',
       execute,
-    });
-    const interaction = click('11');
-
-    expect(await service.handle(interaction)).toBe('the answer');
-
-    expect(interaction.deferReply).toHaveBeenCalledWith({
-      flags: MessageFlags.Ephemeral,
-    });
-    const deferReply = interaction.deferReply as ReturnType<typeof vi.fn>;
-    expect(deferReply.mock.invocationCallOrder[0]).toBeLessThan(
-      execute.mock.invocationCallOrder[0],
-    );
-  });
-
-  it('does not defer the real button interaction when retriggering a command that is not deferEphemeral', async () => {
-    events.findById.mockResolvedValue(
-      eventRow({ kind: 'command', name: 'insights' }),
-    );
-    registry.findByName.mockReturnValue({
-      name: 'insights',
-      description: 'd',
-      execute: vi.fn().mockResolvedValue('ok'),
     });
     const interaction = click('11');
 
     await service.handle(interaction);
 
-    expect(interaction.deferReply).not.toHaveBeenCalled();
+    expect(commandDeferral.defer).toHaveBeenCalledWith(
+      interaction,
+      expect.objectContaining({
+        name: 'importtp',
+        deferEphemeral: true,
+        deferredMessage: 'Working on it.',
+      }),
+    );
   });
 
   it('does not defer the real button interaction when denying a deferEphemeral restricted command', async () => {
-    const { service, events, registry, memberRoleAccess } =
+    const { service, events, registry, memberRoleAccess, commandDeferral } =
       await makeService('role-1');
     memberRoleAccess.hasRole.mockReturnValue(false);
     events.findById.mockResolvedValue(
@@ -286,7 +301,7 @@ describe('DebugRetriggerHandlerService', () => {
       content: DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
-    expect(interaction.deferReply).not.toHaveBeenCalled();
+    expect(commandDeferral.defer).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
   });
 
