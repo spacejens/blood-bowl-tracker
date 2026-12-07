@@ -17,10 +17,12 @@ each award's team is linked in three steps (`packages/parse-tp`'s
 
 1. Through the inscriptions file: the inscription with the award's
    `inscription.id` names the team's current roster id, which becomes the
-   award's `rosterId`; the replaced numeric id is kept as `fallbackRosterId`.
-2. The award's `rosterId`, then its `fallbackRosterId` (also set from the
-   `imageFile` prefix when that differs from `roster.id`), is looked up
-   among the competition's linked participants.
+   award's `rosterId`. The parser has already set `fallbackRosterId` to the
+   `imageFile` prefix when that differs from `roster.id`; such a fallback is
+   kept, and only an award without one gets the replaced `roster.id` as its
+   `fallbackRosterId`.
+2. The award's `rosterId`, then its `fallbackRosterId`, is looked up among
+   the competition's linked participants.
 3. Failing both, each id is resolved to a team through its TP external ids
    (a team keyed by its UUID and its old numeric id, see
    [entity identifiers](./file-format-general.md#entity-identifiers)), and
