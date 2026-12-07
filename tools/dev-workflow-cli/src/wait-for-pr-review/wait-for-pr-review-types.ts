@@ -32,6 +32,21 @@ export interface WaitForPrReviewOptions {
    * after one kind must not suppress detection of the other.
    */
   readonly excludeCommentUpdateFailureId?: string;
+  /**
+   * A thread reply already surfaced to the caller (`threadReplyComment.id`),
+   * excluded so a reply that is still its thread's last comment (for example
+   * because posting the answer to it failed) is not reported again. The
+   * same-second tie-break `excludeCommentId` provides for comments.
+   */
+  readonly excludeThreadReplyId?: string;
+  /**
+   * Look for thread replies only: no review, rate-limit,
+   * comment-update-failure, rolling-comment or star-gate check, and so never
+   * a trigger. `implement` uses it as the short settle check before its
+   * review loop exits. The args parser rejects it together with
+   * `triggerAfterEpochSeconds`.
+   */
+  readonly threadRepliesOnly?: boolean;
   readonly timeoutMs?: number;
   readonly intervalMs?: number;
   /**
@@ -78,6 +93,24 @@ export interface CodeRabbitComment {
   readonly submittedAt: string;
 }
 
+/**
+ * A reply inside an existing, unresolved inline review thread, such as
+ * CodeRabbit answering Claude's reply to say a finding is still not
+ * addressed. GitHub does not model it as a review, so a review wait would
+ * never see it.
+ */
+export interface ThreadReplyComment {
+  /** The comment's GraphQL node id; round-tripped as `--exclude-thread-reply-id`. */
+  readonly id: string;
+  readonly body: string;
+  /** The comment's `createdAt`, named like a review's `submittedAt`. */
+  readonly submittedAt: string;
+  /** The comment's permalink. */
+  readonly url: string;
+  /** The file the thread is attached to. */
+  readonly path: string;
+}
+
 export interface WaitForPrReviewResult {
   readonly found: boolean;
   /** The first qualifying review; present only when `found` is true. */
@@ -99,6 +132,10 @@ export interface WaitForPrReviewResult {
   readonly commentUpdateFailed?: boolean;
   /** Present only when `commentUpdateFailed` is true. */
   readonly commentUpdateFailedComment?: CodeRabbitComment;
+  /** True only when a pending reply inside an existing review thread was found instead of a review. */
+  readonly threadReply?: boolean;
+  /** Present only when `threadReply` is true. */
+  readonly threadReplyComment?: ThreadReplyComment;
   /**
    * True only when the `triggerMergeMain` retrigger's merge of `main`
    * conflicted. The merge was aborted, no review comment was posted, and the
