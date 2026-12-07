@@ -31,6 +31,7 @@ describe('TpMatchIdentityService', () => {
 
   beforeEach(async () => {
     matches = mock<MatchesService>();
+    matches.resolve.mockResolvedValue({ found: false });
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpMatchIdentityService,
@@ -51,6 +52,7 @@ describe('TpMatchIdentityService', () => {
     ).resolves.toEqual([
       { externalSystemId: TP_SYSTEM_ID, externalId: MATCH_TP_ID },
     ]);
+    expect(matches.resolve).not.toHaveBeenCalled();
     expect(matches.findByFixture).not.toHaveBeenCalled();
   });
 
@@ -99,12 +101,13 @@ describe('TpMatchIdentityService', () => {
     ).resolves.toEqual([predecessor, own]);
   });
 
-  it('reuses a match already stored under this UUID', async () => {
+  it('reuses a match already stored under this UUID by that UUID alone, without a fixture lookup', async () => {
+    matches.resolve.mockResolvedValue({ found: true, id: 7 });
     matches.findByFixture.mockResolvedValue([
       {
-        matchId: 7,
+        matchId: 8,
         playedAt: PLAYED,
-        externalIds: ['566088', UUID],
+        externalIds: ['566088'],
         teamEraIds: TEAM_ERA_IDS,
       },
     ]);
@@ -114,7 +117,9 @@ describe('TpMatchIdentityService', () => {
         match: tpMatch({ id: UUID }),
         context: matchContext(),
       }),
-    ).resolves.toEqual([predecessor, own]);
+    ).resolves.toEqual([own]);
+    expect(matches.resolve).toHaveBeenCalledWith(own);
+    expect(matches.findByFixture).not.toHaveBeenCalled();
   });
 
   it('keys the match by its UUID alone when the fixture has no stored match', async () => {

@@ -1,4 +1,8 @@
-import type { UpsertMatch } from '@blood-bowl-tracker/api-contract';
+import type {
+  ExternalId,
+  ResolveResult,
+  UpsertMatch,
+} from '@blood-bowl-tracker/api-contract';
 import type { Db, Match } from '@blood-bowl-tracker/db';
 import {
   and,
@@ -18,6 +22,7 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { GameDataError } from '../shared/game-data-error';
+import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
 
@@ -105,6 +110,23 @@ export class MatchesService {
 
     const teamEraIds = await this.syncTeams(match.id, data.teamEraIds);
     return { match: { ...match, teamEraIds }, created };
+  }
+
+  /**
+   * The match that already carries this external id, or `{ found: false }`.
+   * Lets an importer tell a match it has stored before from a new one before
+   * looking for it any other way.
+   */
+  async resolve(externalId: ExternalId): Promise<ResolveResult> {
+    const [result] = await resolveByExternalIds({
+      db: this.db,
+      externalIdTable: matchExternalIds,
+      ownerIdColumn: matchExternalIds.matchId,
+      externalSystemIdColumn: matchExternalIds.externalSystemId,
+      externalIdColumn: matchExternalIds.externalId,
+      externalIds: [externalId],
+    });
+    return result;
   }
 
   /**

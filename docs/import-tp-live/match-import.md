@@ -218,7 +218,10 @@ teams, classifies it, and upserts it:
 - **The match row**: upserted under the TP system, keyed by its TP match id
   (matches carry no Name external id — match names are not unique). A match
   TP names by UUID may already be stored under its old numeric id, which its
-  file no longer gives. So before the upsert, `TpMatchIdentityService` looks
+  file no longer gives. So before the upsert, `TpMatchIdentityService` first
+  checks whether the UUID is stored already; if it is, the match is keyed by
+  the UUID alone, so a retry repairs that row and never merges another into
+  it. Only for a UUID not stored yet does it look
   up the stored matches of the same fixture: competition, name (which embeds
   the round), exactly these two team eras, in either order, and a played time
   within 24 hours of this match's. The day of slack absorbs TP's dates
@@ -227,7 +230,7 @@ teams, classifies it, and upserts it:
   the same round name, stays a separate match. A side without a usable date
   cannot confirm the played time, so that stored match is not reused. A
   match among them with at least one
-  TP id, all of them numeric or this same UUID, is reused, and gains the
+  TP id, all of them numeric, is reused, and gains the
   UUID, only when it is the only one. With none, or more than one, the match
   is keyed by its UUID alone, so a fixture whose date really differs is
   stored again rather than merged. The lookup runs one way only: a UUID

@@ -24,15 +24,18 @@ export const PLAYED_AT_TOLERANCE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The TP external ids a match is upserted under. An old-format match is
- * keyed by its numeric id alone. A UUID match may have been stored before
- * TP switched formats, under its old numeric id, which its file no longer
- * names; so the one stored match of the same fixture (competition, name —
- * which embeds the round — exactly these two team eras, in either order,
- * and played within {@link PLAYED_AT_TOLERANCE_MS} of this match) whose TP
- * ids are all numeric, or this UUID, is reused: its ids are sent alongside
- * the UUID, so the upsert finds it and adds the UUID. A stored match with no
- * TP id at all is never reused, since every match TP imports carries one.
- * No such match, or more than one, and the match is keyed by its UUID alone.
+ * keyed by its numeric id alone, and so is a UUID match already stored under
+ * that UUID: the row it names is the match, whatever other row its fixture
+ * matches, so a retry repairs that row and never merges a second one into it.
+ * Only a UUID not stored yet is looked for by fixture: it may have been
+ * stored before TP switched formats, under its old numeric id, which its file
+ * no longer names. The one stored match of the same fixture (competition,
+ * name — which embeds the round — exactly these two team eras, in either
+ * order, and played within {@link PLAYED_AT_TOLERANCE_MS} of this match)
+ * whose TP ids are all numeric is reused: its ids are sent alongside the
+ * UUID, so the upsert finds it and adds the UUID. A stored match with no TP
+ * id at all is never reused, since every match TP imports carries one. No
+ * such match, or more than one, and the match is keyed by its UUID alone.
  */
 @Injectable()
 export class TpMatchIdentityService {
@@ -47,6 +50,9 @@ export class TpMatchIdentityService {
   }: TpMatchIdentityOptions): Promise<UpsertMatch['externalIds']> {
     const own = { externalSystemId: context.tpSystemId, externalId: match.id };
     if (this.ids.isLegacyNumeric(match.id)) {
+      return [own];
+    }
+    if ((await this.matches.resolve(own)).found) {
       return [own];
     }
     const teamEraIds = [context.homeTeamEraId, context.awayTeamEraId];

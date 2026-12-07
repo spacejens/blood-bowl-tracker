@@ -441,4 +441,26 @@ describe('MatchesService', () => {
       expect(db.select).not.toHaveBeenCalled();
     });
   });
+
+  describe('resolve', () => {
+    const uuid = { externalSystemId: 1, externalId: 'a-uuid' };
+
+    it('answers the id of the match carrying the external id', async () => {
+      const { chains } = await build([
+        { ownerId: 7, externalSystemId: 1, externalId: 'a-uuid' },
+      ]);
+
+      await expect(service.resolve(uuid)).resolves.toEqual({
+        found: true,
+        id: 7,
+      });
+      expect(chains[0].from).toHaveBeenCalledWith(matchExternalIds);
+    });
+
+    it('reports not found for an external id no match carries', async () => {
+      await build([]);
+
+      await expect(service.resolve(uuid)).resolves.toEqual({ found: false });
+    });
+  });
 });
