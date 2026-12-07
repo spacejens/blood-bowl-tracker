@@ -206,13 +206,13 @@ describe('TpGateService rate limiting (HTTP 429)', () => {
 
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
     await expect(gate.run(request, PAGE)).resolves.toBe('ok');
-    expect(gate.block().retryAt).toEqual(
-      new Date(T0 + 6 * MINUTE + 15 * MINUTE),
-    );
+    const laterBlock = gate.block();
+    expect(laterBlock.retryAt).toEqual(new Date(T0 + 6 * MINUTE + 15 * MINUTE));
   });
 
   it('does not reset the 403 back-off progression: a 403 after an intervening 429 backs off 15 minutes', async () => {
-    expect(gate.block().retryAt).toEqual(new Date(T0 + 5 * MINUTE));
+    const firstBlock = gate.block();
+    expect(firstBlock.retryAt).toEqual(new Date(T0 + 5 * MINUTE));
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
 
     const fn = vi

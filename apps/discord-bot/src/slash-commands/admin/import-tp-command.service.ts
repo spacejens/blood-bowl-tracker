@@ -1,12 +1,12 @@
-import type { SlashCommandDefinition } from '@blood-bowl-tracker/discord-client';
+import type {
+  CommandReply,
+  SlashCommandDefinition,
+} from '@blood-bowl-tracker/discord-client';
 import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import type {
-  ChatInputCommandInteraction,
-  InteractionReplyOptions,
-} from 'discord.js';
+import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
@@ -116,7 +116,7 @@ export class ImportTpCommandService implements OnModuleInit {
 
   async execute(
     interaction: ChatInputCommandInteraction,
-  ): Promise<string | InteractionReplyOptions> {
+  ): Promise<CommandReply> {
     if (!this.config.getTpScrapingEnabled()) {
       return {
         content: IMPORT_TP_DISABLED_MESSAGE,

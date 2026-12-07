@@ -45,6 +45,19 @@ export class InteractionReplyShapeService {
   }
 
   /**
+   * A reply reshaped for `interaction.reply`: the reply itself, minus its
+   * `channelReply`, which is not a Discord field and is read only by the
+   * channel post.
+   */
+  toReply(content: CommandReply): string | InteractionReplyOptions {
+    if (typeof content === 'string') {
+      return content;
+    }
+    const { channelReply: _channelReply, ...reply } = content;
+    return reply;
+  }
+
+  /**
    * A reply reshaped for `editReply`: a deferred reply's visibility was
    * fixed when it was deferred and `editReply` does not take reply-only
    * flags, so only the message body is kept. A missing `content` is sent as

@@ -33,6 +33,22 @@ describe('InteractionReplyShapeService', () => {
     });
   });
 
+  describe('toReply', () => {
+    it('passes plain text through unchanged', () => {
+      expect(service.toReply('the answer')).toBe('the answer');
+    });
+
+    it('drops the channel reply and keeps the rest', () => {
+      expect(
+        service.toReply({
+          content: 'private',
+          flags: MessageFlags.Ephemeral,
+          channelReply: 'public',
+        }),
+      ).toEqual({ content: 'private', flags: MessageFlags.Ephemeral });
+    });
+  });
+
   describe('toEditReply', () => {
     it('passes plain text through unchanged', () => {
       expect(service.toEditReply('the answer')).toBe('the answer');

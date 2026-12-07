@@ -658,7 +658,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     definition?: SlashCommandDefinition,
   ): Promise<void> {
     if (!interaction.deferred && !interaction.replied) {
-      await interaction.reply(content);
+      await interaction.reply(this.replyShape.toReply(content));
       return;
     }
     try {

@@ -84,10 +84,6 @@ describe('TpRetryAfterService', () => {
     expect(service.pauseMs(header, NOW)).toBeUndefined();
   });
 
-  it('gives no pause for a blank header', () => {
-    expect(service.pauseMs(' \t ', NOW)).toBeUndefined();
-  });
-
   it('reads a valid IMF-fixdate, minutes ahead', () => {
     expect(service.pauseMs('Tue, 29 Sep 2026 12:10:00 GMT', NOW)).toBe(
       10 * MINUTE,
@@ -96,5 +92,6 @@ describe('TpRetryAfterService', () => {
 
   it('gives no pause for a whitespace-only header', () => {
     expect(service.pauseMs('   ', NOW)).toBeUndefined();
+    expect(service.pauseMs(' \t ', NOW)).toBeUndefined();
   });
 });
