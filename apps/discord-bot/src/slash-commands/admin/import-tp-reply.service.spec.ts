@@ -560,7 +560,7 @@ describe('ImportTpReplyService', () => {
   describe('collected errors in the channel version', () => {
     const erroring = (message: string, count = 1): TpImportOutcome => ({
       kind: 'roster',
-      rosterId: 1,
+      rosterId: '1',
       result: {
         ...team(2),
         players: {
@@ -614,7 +614,7 @@ describe('ImportTpReplyService', () => {
     it('sets no channel version when there are no errors', () => {
       const reply = service.build({
         kind: 'roster',
-        rosterId: 1,
+        rosterId: '1',
         result: team(2),
       });
 
