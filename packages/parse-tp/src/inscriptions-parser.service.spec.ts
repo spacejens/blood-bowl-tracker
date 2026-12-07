@@ -165,12 +165,21 @@ describe('InscriptionsParserService', () => {
     ]);
   });
 
-  it('rejects an inscription with no id', () => {
+  it('reads an inscription with no id as its team alone', () => {
+    const content = {
+      '1': [{ player: { id: 'g', userNameToShow: 'A' }, roster: { id: 1 } }],
+    };
+
+    expect(service.parseInscriptionTeams(content)).toEqual([{ rosterId: '1' }]);
+    expect(service.parseRosterIds(content)).toEqual(['1']);
+  });
+
+  it('rejects an inscription id that is not an integer', () => {
     expect(() =>
       service.parseInscriptionTeams({
-        '1': [{ player: { id: 'g', userNameToShow: 'A' }, roster: { id: 1 } }],
+        '1': [{ id: 'x', roster: { id: 1 } }],
       }),
-    ).toThrow(/Invalid TP inscriptions JSON:.*id/);
+    ).toThrow(/Invalid TP inscriptions JSON: 1\.0\.id/);
   });
 
   describe('parseRosterIds', () => {

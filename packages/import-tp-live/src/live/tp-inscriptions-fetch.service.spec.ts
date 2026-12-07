@@ -91,7 +91,7 @@ describe('TpInscriptionsFetchService', () => {
     service = moduleRef.get(TpInscriptionsFetchService);
   });
 
-  it("requests every category's inscriptions with the players page as referer through one visit, deduping teams by roster id", async () => {
+  it("requests every category's inscriptions with the players page as referer through one visit, listing a registration repeated across categories once", async () => {
     await expect(
       service.fetchParticipants({
         tournamentSlug: 's30',
@@ -131,7 +131,7 @@ describe('TpInscriptionsFetchService', () => {
     expect(errors).toEqual([]);
   });
 
-  it('keeps the first-seen inscription of a team registered in two categories', async () => {
+  it('keeps every inscription of a team registered in two categories, so an award through either links it', async () => {
     parser.parseInscriptionTeams
       .mockReturnValueOnce([{ inscriptionId: 7, rosterId: '179769' }])
       .mockReturnValueOnce([
@@ -147,8 +147,24 @@ describe('TpInscriptionsFetchService', () => {
       }),
     ).resolves.toEqual([
       { inscriptionId: 7, rosterId: '179769' },
+      { inscriptionId: 8, rosterId: '179769' },
       { inscriptionId: 9, rosterId: '180001' },
     ]);
+  });
+
+  it('keeps a registration with no inscription id, listing it once per team', async () => {
+    parser.parseInscriptionTeams
+      .mockReturnValueOnce([{ rosterId: '179769' }])
+      .mockReturnValueOnce([{ rosterId: '179769' }, { rosterId: '180001' }]);
+
+    await expect(
+      service.fetchParticipants({
+        tournamentSlug: 's30',
+        categoryIds: [22308, 22309],
+        errors,
+      }),
+    ).resolves.toEqual([{ rosterId: '179769' }, { rosterId: '180001' }]);
+    expect(errors).toEqual([]);
   });
 
   it('fetches through a given session', async () => {

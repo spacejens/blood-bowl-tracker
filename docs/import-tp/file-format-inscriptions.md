@@ -23,7 +23,8 @@ per coach:
   coaches). When present, used as a NAF external id (stringified).
 
 `InscriptionsParserService.parseInscriptionTeams()` reads the same file for
-each entry's own `id` (the inscription id, numeric in both formats) and its
+each entry's own `id` (the inscription id, numeric in both formats; an entry
+without one still gives its team) and its
 `roster.id` (the team's TP roster id, a number in older files and a UUID in
 newer ones, carried as a string), across every category, duplicates kept.
 `parseRosterIds()` returns just those roster ids. A competition import links

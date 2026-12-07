@@ -243,6 +243,26 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       });
     });
 
+    it('imports and links a team registered in two categories once, while its awards see both inscriptions', async () => {
+      const twice: TpInscriptionTeam[] = [
+        { inscriptionId: 1, rosterId: '163386' },
+        { inscriptionId: 2, rosterId: '179769' },
+        { inscriptionId: 3, rosterId: '163386' },
+      ];
+      inscriptionsFetch.fetchParticipants.mockResolvedValue(twice);
+
+      await backfill();
+
+      expect(teamImport.importTeam).toHaveBeenCalledTimes(2);
+      expect(participants.linkParticipants).toHaveBeenCalledWith(
+        expect.objectContaining({ participantRosterIds: ['163386', '179769'] }),
+      );
+      // An award through the later inscription 3 still finds its team.
+      expect(awardsFetch.fetchAwards).toHaveBeenCalledWith(
+        expect.objectContaining({ inscriptionTeams: twice }),
+      );
+    });
+
     it("passes the run's notes to every team import", async () => {
       const notes = new TpFetchNotes();
 

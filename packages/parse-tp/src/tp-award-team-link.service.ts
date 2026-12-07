@@ -25,9 +25,12 @@ export class TpAwardTeamLinkService {
     awards,
     inscriptionTeams,
   }: LinkAwardTeamsOptions): TpCompetitionAward[] {
-    const teamByInscription = new Map(
-      inscriptionTeams.map((team) => [team.inscriptionId, team.rosterId]),
-    );
+    const teamByInscription = new Map<number, string>();
+    for (const { inscriptionId, rosterId } of inscriptionTeams) {
+      if (inscriptionId !== undefined) {
+        teamByInscription.set(inscriptionId, rosterId);
+      }
+    }
     return awards.map(({ inscriptionId, ...award }) => {
       const linked =
         inscriptionId === undefined

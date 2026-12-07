@@ -44,6 +44,23 @@ describe('TpAwardTeamLinkService', () => {
     ).toEqual([{ id: 1, awardType: 1, rosterId: '220540' }]);
   });
 
+  it('links an award through any inscription of its team, ignoring a registration with no inscription id', () => {
+    expect(
+      link.link({
+        awards: [
+          { id: 1, awardType: 1, rosterId: '220540', inscriptionId: 241000 },
+        ],
+        inscriptionTeams: [
+          { rosterId: 'other' },
+          { inscriptionId: 240132, rosterId: UUID },
+          { inscriptionId: 241000, rosterId: UUID },
+        ],
+      }),
+    ).toEqual([
+      { id: 1, awardType: 1, rosterId: UUID, fallbackRosterId: '220540' },
+    ]);
+  });
+
   it('keeps an old-format award, which has no inscription id', () => {
     const award = {
       id: 2,

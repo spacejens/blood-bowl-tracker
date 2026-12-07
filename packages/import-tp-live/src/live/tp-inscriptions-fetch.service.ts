@@ -37,11 +37,12 @@ export class TpInscriptionsFetchService {
 
   /**
    * Fetch every category's registered participants, the way TP's own
-   * players page does, and return every registered team's inscription id and
-   * TP roster id, deduped by roster id in first-seen order: a team registered
-   * in two categories keeps only its first inscription, so an award linked
-   * through its second one falls back to resolving the team by external id.
-   * Any request that fails or does not parse records one ImportError and
+   * players page does, and return every registration's TP roster id with its
+   * inscription id where it has one, in first-seen order. A team registered
+   * in two categories is listed once per inscription, so an award through
+   * either one links it; a registration repeated with the same inscription
+   * id, or with none, is listed once. Deduping the teams themselves is the
+   * caller's job. Any request that fails or does not parse records one ImportError and
    * yields undefined: a partial list would silently leave registered teams
    * unlinked. A TP block (`TpBlockedError`) is
    * rethrown instead, so the whole import stops rather than carrying on
@@ -55,6 +56,7 @@ export class TpInscriptionsFetchService {
   }: FetchParticipantsOptions): Promise<TpInscriptionTeam[] | undefined> {
     const visit = session ?? this.fetcher.createSession();
     const baseUrls = this.requestFetch.baseUrls();
+    // Keyed by inscription and roster id: every distinct association is kept.
     const teams = new Map<string, TpInscriptionTeam>();
     for (const categoryId of categoryIds) {
       const request = this.tournamentPaths.inscriptionsRequest(
@@ -78,8 +80,9 @@ export class TpInscriptionsFetchService {
         for (const team of this.inscriptionsParser.parseInscriptionTeams(
           fetched.content,
         )) {
-          if (!teams.has(team.rosterId)) {
-            teams.set(team.rosterId, team);
+          const key = `${team.inscriptionId}\t${team.rosterId}`;
+          if (!teams.has(key)) {
+            teams.set(key, team);
           }
         }
       } catch (error) {

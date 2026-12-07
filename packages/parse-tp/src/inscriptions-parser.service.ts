@@ -33,18 +33,26 @@ const InscriptionsSchema = z.record(
   z.array(InscriptionEntrySchema),
 );
 
-/** One registration's inscription id and its team's TP roster id. */
+/**
+ * One registration's team's TP roster id, with the registration's own
+ * inscription id when the entry carries one.
+ */
 export interface TpInscriptionTeam {
-  inscriptionId: number;
+  inscriptionId?: number;
   rosterId: string;
 }
 
-// The same file, read for each registration's own id and its team: every
-// entry carries a nested `roster` copy whose `id` is the team's TP roster id.
+// The same file, read for each registration's team and, where present, its
+// own id: every entry carries a nested `roster` copy whose `id` is the team's
+// TP roster id. Only the roster id is required, so a registration without an
+// id of its own still names its team.
 const InscriptionTeamsSchema = z.record(
   z.string(),
   z.array(
-    z.object({ id: z.number().int(), roster: z.object({ id: TpRawIdSchema }) }),
+    z.object({
+      id: z.number().int().optional(),
+      roster: z.object({ id: TpRawIdSchema }),
+    }),
   ),
 );
 
@@ -90,10 +98,11 @@ export class InscriptionsParserService {
   }
 
   /**
-   * Every registration's inscription id with its team's TP roster id
-   * (normalised), across every category, in file order. An award names its
-   * team by inscription id; this is how it is looked up. Throws an Error
-   * whose message names the failing field on any shape mismatch.
+   * Every registration's team's TP roster id (normalised), with its
+   * inscription id when the entry has one, across every category, in file
+   * order. An award names its team by inscription id; this is how it is
+   * looked up. Throws an Error whose message names the failing field on any
+   * shape mismatch.
    */
   parseInscriptionTeams(content: unknown): TpInscriptionTeam[] {
     const result = InscriptionTeamsSchema.safeParse(content);
@@ -101,10 +110,12 @@ export class InscriptionsParserService {
       throw this.invalid(result.error);
     }
     return Object.values(result.data).flatMap((entries) =>
-      entries.map((entry) => ({
-        inscriptionId: entry.id,
-        rosterId: this.ids.normalize(entry.roster.id),
-      })),
+      entries.map((entry) => {
+        const rosterId = this.ids.normalize(entry.roster.id);
+        return entry.id === undefined
+          ? { rosterId }
+          : { inscriptionId: entry.id, rosterId };
+      }),
     );
   }
 

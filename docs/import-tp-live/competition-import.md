@@ -39,8 +39,11 @@ when an earlier one fails:
    a live match import does. This gives the competition's name and TP id,
    its category ids, and every dated match's date.
 2. **Fetch the inscriptions** of each category, the way TP's players page
-   does, giving every registration's inscription id and its team's TP roster
-   id (`TpInscriptionsFetchService.fetchParticipants`), deduped by roster id.
+   does, giving every registration's team's TP roster id, with its
+   inscription id where it has one
+   (`TpInscriptionsFetchService.fetchParticipants`). A team registered in two
+   categories keeps both inscriptions for the award links in step 5, but is
+   imported and linked once.
 3. **Import each registered team live**, under the given era (or, with none
    given, each resolving its own), through the same session, with the
    ordinary live team import (see
