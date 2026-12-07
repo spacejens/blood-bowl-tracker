@@ -299,6 +299,7 @@ export interface WaitForPrReviewHarness {
   readonly reviewComments: MockProxy<PullRequestReviewCommentsService>;
   readonly retriggerMerge: MockProxy<ReviewRetriggerMergeService>;
   readonly threadReplies: MockProxy<ThreadReplyService>;
+  readonly replyWindow: MockProxy<ReplyWindowService>;
 }
 
 /**
@@ -320,13 +321,17 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
   const retriggerMerge = mock<ReviewRetriggerMergeService>();
   const threadReplies = mock<ThreadReplyService>();
   threadReplies.pendingReply.mockResolvedValue({ status: 'none' });
+  const replyWindow = mock<ReplyWindowService>();
+  replyWindow.sleepMs.mockImplementation(
+    (_options, _deadline, intervalMs) => intervalMs,
+  );
   const moduleRef = await Test.createTestingModule({
     providers: [
       WaitForPrReviewService,
       WaitForPrReviewFiltersService,
       RateLimitWaitTimeService,
       WaitForPrReviewResultsService,
-      ReplyWindowService,
+      { provide: ReplyWindowService, useValue: replyWindow },
       { provide: ProcessRunnerService, useValue: processRunner },
       { provide: PullRequestReviewCommentsService, useValue: reviewComments },
       { provide: ReviewRetriggerMergeService, useValue: retriggerMerge },
@@ -339,6 +344,7 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
     reviewComments,
     retriggerMerge,
     threadReplies,
+    replyWindow,
   };
 }
 

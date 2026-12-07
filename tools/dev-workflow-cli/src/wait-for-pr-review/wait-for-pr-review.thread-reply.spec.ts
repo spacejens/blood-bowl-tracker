@@ -2,6 +2,7 @@ import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockProxy } from 'vitest-mock-extended';
 
+import { ReplyWindowService } from './reply-window.service';
 import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import {
@@ -39,10 +40,12 @@ describe('WaitForPrReviewService thread replies', () => {
   let service: WaitForPrReviewService;
   let processRunner: MockProxy<ProcessRunnerService>;
   let threadReplies: MockProxy<ThreadReplyService>;
+  let replyWindow: MockProxy<ReplyWindowService>;
 
   beforeEach(async () => {
     vi.useFakeTimers();
-    ({ service, processRunner, threadReplies } = await createHarness());
+    ({ service, processRunner, threadReplies, replyWindow } =
+      await createHarness());
   });
 
   afterEach(() => {
@@ -200,6 +203,13 @@ describe('WaitForPrReviewService thread replies', () => {
     it('returns a reply that only appears for the final lookup, never looking after the deadline', async () => {
       const start = Date.now();
       const lookupTimes: number[] = [];
+      replyWindow.sleepMs
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(25_000);
       threadReplies.pendingReply.mockImplementation(() => {
         lookupTimes.push(Date.now() - start);
         return Promise.resolve(lookupTimes.length === 7 ? FOUND_REPLY : NONE);
@@ -220,6 +230,13 @@ describe('WaitForPrReviewService thread replies', () => {
     it('starts no lookup at or after the deadline when none finds a reply', async () => {
       const start = Date.now();
       const lookupTimes: number[] = [];
+      replyWindow.sleepMs
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(30_000)
+        .mockReturnValueOnce(25_000);
       threadReplies.pendingReply.mockImplementation(() => {
         lookupTimes.push(Date.now() - start);
         return Promise.resolve(NONE);
