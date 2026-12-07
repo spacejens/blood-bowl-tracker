@@ -68,6 +68,10 @@ export class TpMatchIdentityService {
         this.hasOnlyTeams(candidate, teamEraIds) &&
         this.playedClose(candidate.playedAt, match.playedDate) &&
         candidate.externalIds.length > 0 &&
+        // A candidate already carrying this very UUID is allowed on purpose:
+        // another import may have stored the UUID between the resolve check
+        // above and this search. It is then the same match, reused instead of
+        // duplicated, so this is not dead code.
         candidate.externalIds.every(
           (id) => id === match.id || this.ids.isLegacyNumeric(id),
         ),

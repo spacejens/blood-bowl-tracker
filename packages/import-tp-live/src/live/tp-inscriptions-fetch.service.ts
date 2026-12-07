@@ -41,7 +41,10 @@ export class TpInscriptionsFetchService {
    * inscription id where it has one, in first-seen order. A team registered
    * in two categories is listed once per inscription, so an award through
    * either one links it; a registration repeated with the same inscription
-   * id, or with none, is listed once. Deduping the teams themselves is the
+   * id, or with none, is listed once. A registration that has an inscription id
+   * in one category and none in another is listed twice, once per key; that is
+   * harmless, since the roster backfill removes duplicate roster ids and the
+   * award linker ignores entries without an inscription id. Deduping the teams themselves is the
    * caller's job. Any request that fails or does not parse records one ImportError and
    * yields undefined: a partial list would silently leave registered teams
    * unlinked. A TP block (`TpBlockedError`) is

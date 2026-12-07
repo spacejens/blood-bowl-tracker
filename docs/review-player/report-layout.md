@@ -59,15 +59,22 @@ From whichever source the player was sampled through:
   flag of the player's `lineUps[]` entry, verbatim with no bit decoded, from
   the roster file and from the latest match snapshot carrying them, each with
   the file it came from. The "most recent" and "latest" match file is chosen
-  over all of the player's match files at once. When every match id is
-  numeric, it is the one with the highest id, since numeric ids grow over
-  time. A UUID match id says nothing about time, so when any of the
-  player's matches has a UUID id, the file played last wins, numeric ones
-  included, by the match's own `scoreResume.startInstant`, else its
-  `scheduledDate`, else its `createdInstant`. A match with no such time
+  by one rule, applied separately to the set of matches each value is taken
+  from: the line-up entry's values from every match the player appears in, the
+  status only from the matches whose entry carries a numeric `state` or a
+  boolean `isActive`. When
+  every match id in that set is numeric, the one with the highest id wins,
+  since numeric ids grow over time. A UUID match id says nothing about time,
+  so when any match in that set has a UUID id, the file played last wins,
+  numeric ones included, by the match's own `scoreResume.startInstant`, else
+  its `scheduledDate`, else its `createdInstant`. A match with no such time
   counts as older than every dated one, and equal times fall back to TP id
-  order (every UUID counts as newer than every numeric id). Of two copies of
-  one match the file scanned later wins.
+  order (every UUID counts as newer than every numeric id). Scan order decides
+  only between two copies of one match that tie under the order in use: copies
+  share an id, so in a numeric-only set the file scanned later wins, and in a
+  set holding a UUID match it does so only when their play times are equal.
+  Because each value uses its own set, for one player the status and the
+  line-up can come from different matches.
 - **Keywords (TP template codes and manual curation)** — a player carries no
   keywords of their own; they come from the position. Only TP publishes
   keyword codes, so this part reads TP for every player, BBL-sampled ones

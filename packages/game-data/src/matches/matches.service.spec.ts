@@ -152,7 +152,7 @@ describe('MatchesService', () => {
       });
 
       it('fails with MatchUpsertConflictError when the match also carries an id it was not sent', async () => {
-        const { db } = await build(
+        const { db, chains } = await build(
           [{ type: 'season' }],
           [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
           [fakeMatch],
@@ -165,14 +165,21 @@ describe('MatchesService', () => {
         );
 
         await expect(
-          service.upsert(twoIds, { exclusiveExternalSystemId: 1 }),
+          service.upsert(
+            { ...twoIds, teamEraIds: [100, 101] },
+            { exclusiveExternalSystemId: 1 },
+          ),
         ).rejects.toThrow(
           new MatchUpsertConflictError(
             'Match 1 also carries external id(s) other-uuid under external system 1, which this upsert did not send',
           ),
         );
-        // The team links are synced only after the guarded write.
-        expect(db.select).toHaveBeenCalledTimes(3);
+        // The team links are synced only after the guarded write, so the
+        // rejected upsert neither reads nor writes them.
+        expect(db.insert).not.toHaveBeenCalledWith(matchTeams);
+        for (const chain of chains) {
+          expect(chain.from).not.toHaveBeenCalledWith(matchTeams);
+        }
       });
     });
 
