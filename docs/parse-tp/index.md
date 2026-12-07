@@ -26,6 +26,10 @@ It also owns the TP keys and rules both import paths must agree on:
   bare UUID and hyphenates it.
   It also reads a team's old numeric id from its `imageFile` prefix. See
   [import-tp's entity identifiers](../import-tp/file-format-general.md#entity-identifiers).
+- **`TpAwardTeamLinkService`** — names each award's team by its current
+  roster id, through the inscription the award carries, keeping the award's
+  own (old numeric) id as its fallback. See
+  [import-tp's awards file](../import-tp/file-format-awards.md).
 
 ## Typed with the contract's TP wire shapes
 

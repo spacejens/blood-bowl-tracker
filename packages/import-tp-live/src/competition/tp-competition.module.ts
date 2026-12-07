@@ -10,6 +10,7 @@ import {
 import { ImportSharedModule } from '@blood-bowl-tracker/import-shared';
 import { Module } from '@nestjs/common';
 
+import { TpAwardTeamEraService } from './tp-award-team-era.service';
 import { TpCompetitionClassifierService } from './tp-competition-classifier.service';
 import { TpCompetitionGroupMatcherService } from './tp-competition-group-matcher.service';
 import { TpCompetitionGroupPrecedentService } from './tp-competition-group-precedent.service';
@@ -48,6 +49,7 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
     TpCompetitionClassifierService,
     TpCompetitionGroupMatcherService,
     TpCompetitionGroupPrecedentService,
+    TpAwardTeamEraService,
   ],
   exports: [
     TpCompetitionImportService,

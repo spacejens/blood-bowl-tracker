@@ -1,9 +1,16 @@
-import type { UpsertMatch } from '@blood-bowl-tracker/api-contract';
-import type { Db, Match } from '@blood-bowl-tracker/db';
+import type {
+  ExternalId,
+  ResolveResult,
+  UpsertMatch,
+} from '@blood-bowl-tracker/api-contract';
+import type { Db, DbOrTx, Match } from '@blood-bowl-tracker/db';
 import {
+  and,
   competitions,
+  countDistinct,
   DB,
   eq,
+  inArray,
   matches,
   matchExternalIds,
   matchTeams,
@@ -15,6 +22,7 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { GameDataError } from '../shared/game-data-error';
+import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
 
@@ -42,7 +50,42 @@ const ALLOWED_COMPETITION_TYPES: Record<
   season_qualifier: ['season'],
 };
 
+/** Options for {@link MatchesService.upsert}. */
+export interface MatchUpsertOptions {
+  /**
+   * An external system under which the match must carry only the ids this
+   * upsert sends. Checked inside the upsert's transaction, after its writes:
+   * a match that also carries another id under it (one a concurrent import
+   * gave it meanwhile) fails the upsert with a MatchUpsertConflictError, and
+   * every write of it rolls back.
+   */
+  exclusiveExternalSystemId?: number;
+}
+
 export interface MatchWithTeamEras extends Match {
+  teamEraIds: number[];
+}
+
+export interface FindMatchesByFixtureOptions {
+  competitionId: number;
+  /** The match's name, e.g. "Round 3": it embeds the round. */
+  name: string;
+  /** Every team era the match must be linked to. */
+  teamEraIds: number[];
+  /** The external system whose ids are returned. */
+  externalSystemId: number;
+}
+
+export interface MatchFixtureCandidate {
+  matchId: number;
+  /** When the stored match was played. */
+  playedAt: Date;
+  /** The match's external ids under `externalSystemId`. */
+  externalIds: string[];
+  /**
+   * Every team era the match is linked to, the requested ones included: a
+   * match may have more teams than were asked for.
+   */
   teamEraIds: number[];
 }
 
@@ -52,6 +95,7 @@ export class MatchesService {
 
   async upsert(
     data: UpsertMatch,
+    { exclusiveExternalSystemId }: MatchUpsertOptions = {},
   ): Promise<{ match: MatchWithTeamEras; created: boolean }> {
     await this.assertCategoryFitsCompetition(data);
     const { row: match, created } = await upsertByExternalIds<
@@ -75,10 +119,103 @@ export class MatchesService {
       ConflictErrorClass: MatchUpsertConflictError,
       entityLabelPlural: 'matches',
       buildExternalIdRow: (matchId, externalId) => ({ matchId, ...externalId }),
+      afterUpsert:
+        exclusiveExternalSystemId === undefined
+          ? undefined
+          : (tx, row) =>
+              this.assertOnlySentExternalIds(tx, {
+                matchId: row.id,
+                externalSystemId: exclusiveExternalSystemId,
+                sent: data.externalIds,
+              }),
     });
 
     const teamEraIds = await this.syncTeams(match.id, data.teamEraIds);
     return { match: { ...match, teamEraIds }, created };
+  }
+
+  /**
+   * The match that already carries this external id, or `{ found: false }`.
+   * Lets an importer tell a match it has stored before from a new one before
+   * looking for it any other way.
+   */
+  async resolve(externalId: ExternalId): Promise<ResolveResult> {
+    const [result] = await resolveByExternalIds({
+      db: this.db,
+      externalIdTable: matchExternalIds,
+      ownerIdColumn: matchExternalIds.matchId,
+      externalSystemIdColumn: matchExternalIds.externalSystemId,
+      externalIdColumn: matchExternalIds.externalId,
+      externalIds: [externalId],
+    });
+    return result;
+  }
+
+  /**
+   * The matches of a competition with this name that are linked to every
+   * given team era, each with when it was played, its external ids under one
+   * system and all the team eras it is linked to. Lets an
+   * importer find a match it stored under another of the source's ids
+   * (TP's old numeric match id) before storing it again under a new one.
+   */
+  async findByFixture({
+    competitionId,
+    name,
+    teamEraIds,
+    externalSystemId,
+  }: FindMatchesByFixtureOptions): Promise<MatchFixtureCandidate[]> {
+    const distinctTeamEraIds = [...new Set(teamEraIds)];
+    if (distinctTeamEraIds.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select({ id: matches.id, playedAt: matches.playedAt })
+      .from(matches)
+      .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
+      .where(
+        and(
+          eq(matches.competitionId, competitionId),
+          eq(matches.name, name),
+          inArray(matchTeams.teamEraId, distinctTeamEraIds),
+        ),
+      )
+      .groupBy(matches.id)
+      .having(
+        eq(countDistinct(matchTeams.teamEraId), distinctTeamEraIds.length),
+      );
+    if (rows.length === 0) {
+      return [];
+    }
+    const matchIds = rows.map((row) => row.id);
+    const teamRows = await this.db
+      .select({
+        matchId: matchTeams.matchId,
+        teamEraId: matchTeams.teamEraId,
+      })
+      .from(matchTeams)
+      .where(inArray(matchTeams.matchId, matchIds));
+    const externalRows = await this.db
+      .select({
+        matchId: matchExternalIds.matchId,
+        externalId: matchExternalIds.externalId,
+      })
+      .from(matchExternalIds)
+      .where(
+        and(
+          inArray(matchExternalIds.matchId, matchIds),
+          eq(matchExternalIds.externalSystemId, externalSystemId),
+        ),
+      );
+    return rows.map(({ id: matchId, playedAt }) => ({
+      matchId,
+      playedAt,
+      externalIds: externalRows
+        .filter((row) => row.matchId === matchId)
+        .map((row) => row.externalId),
+      teamEraIds: teamRows
+        .filter((row) => row.matchId === matchId)
+        .map((row) => row.teamEraId),
+    }));
   }
 
   /**
@@ -106,6 +243,48 @@ export class MatchesService {
       throw new MatchCategoryMismatchError(
         `Match category "${category}" is not valid for a competition of type ` +
           `"${competition.type}" (competition ${competitionId}).`,
+      );
+    }
+  }
+
+  /**
+   * Throws when the match carries an id under the system that was not sent.
+   * Runs after the upsert has updated the match row, which holds that row's
+   * lock until the transaction ends: a concurrent upsert of the same row
+   * waits for it, so this read sees an id the other one committed.
+   */
+  private async assertOnlySentExternalIds(
+    tx: DbOrTx,
+    {
+      matchId,
+      externalSystemId,
+      sent,
+    }: {
+      matchId: number;
+      externalSystemId: number;
+      sent: UpsertMatch['externalIds'];
+    },
+  ): Promise<void> {
+    const sentIds = new Set(
+      sent
+        .filter((id) => id.externalSystemId === externalSystemId)
+        .map((id) => id.externalId),
+    );
+    const stored = await tx
+      .select({ externalId: matchExternalIds.externalId })
+      .from(matchExternalIds)
+      .where(
+        and(
+          eq(matchExternalIds.matchId, matchId),
+          eq(matchExternalIds.externalSystemId, externalSystemId),
+        ),
+      );
+    const unsent = stored
+      .map((row) => row.externalId)
+      .filter((externalId) => !sentIds.has(externalId));
+    if (unsent.length > 0) {
+      throw new MatchUpsertConflictError(
+        `Match ${matchId} also carries external id(s) ${unsent.join(', ')} under external system ${externalSystemId}, which this upsert did not send`,
       );
     }
   }

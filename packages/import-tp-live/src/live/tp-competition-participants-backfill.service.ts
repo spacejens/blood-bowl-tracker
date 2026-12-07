@@ -3,6 +3,7 @@ import type {
   ImportResult,
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import { Injectable } from '@nestjs/common';
@@ -45,8 +46,10 @@ export interface ImportRegisteredTeamsOptions {
 
 /** What {@link TpCompetitionParticipantsBackfillService.importRegisteredTeams} did. */
 export interface TpRegisteredTeamsImport {
-  /** Every registered team's TP roster id; undefined when the inscriptions fetch failed. */
+  /** Every registered team's TP roster id, once each; undefined when the inscriptions fetch failed. */
   rosterIds: string[] | undefined;
+  /** Every registration's inscription and team, a team with two inscriptions twice; undefined when the inscriptions fetch failed. */
+  inscriptionTeams: TpInscriptionTeam[] | undefined;
   /** One live team import per registered team, in inscription order. */
   teams: TpLiveCompetitionTeamResult[];
   /** The inscriptions fetch's failures. */
@@ -112,12 +115,18 @@ export class TpCompetitionParticipantsBackfillService {
     notes,
   }: ImportRegisteredTeamsOptions): Promise<TpRegisteredTeamsImport> {
     const errors: ImportError[] = [];
-    const rosterIds = await this.inscriptionsFetch.fetchParticipantRosterIds({
+    const inscriptionTeams = await this.inscriptionsFetch.fetchParticipants({
       tournamentSlug,
       categoryIds,
       errors,
       session,
     });
+    // A team registered in two categories has two inscriptions but is
+    // imported and linked once.
+    const rosterIds =
+      inscriptionTeams === undefined
+        ? undefined
+        : [...new Set(inscriptionTeams.map((team) => team.rosterId))];
     const teams: TpLiveCompetitionTeamResult[] = [];
     for (const rosterId of rosterIds ?? []) {
       const team = await this.teamImport.importTeam({
@@ -129,7 +138,7 @@ export class TpCompetitionParticipantsBackfillService {
       });
       teams.push({ rosterId, ...team });
     }
-    return { rosterIds, teams, errors };
+    return { rosterIds, inscriptionTeams, teams, errors };
   }
 
   /**
@@ -187,6 +196,7 @@ export class TpCompetitionParticipantsBackfillService {
         tournamentSlug,
         errors: trophyErrors,
         session,
+        inscriptionTeams: registered.inscriptionTeams,
       });
       const awarded =
         awards === undefined

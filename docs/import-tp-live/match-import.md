@@ -216,7 +216,28 @@ teams, classifies it, and upserts it:
   for the full algorithm, including how a final is told from a bronze match
   by which teams won the preceding semifinals.
 - **The match row**: upserted under the TP system, keyed by its TP match id
-  (matches carry no Name external id — match names are not unique).
+  (matches carry no Name external id — match names are not unique). A match
+  TP names by UUID may already be stored under its old numeric id, which its
+  file no longer gives. So before the upsert, `TpMatchIdentityService` first
+  checks whether the UUID is stored already; if it is, the match is keyed by
+  the UUID alone, so a retry repairs that row and never merges another into
+  it. Only for a UUID not stored yet does it look
+  up the stored matches of the same fixture: competition, name (which embeds
+  the round), exactly these two team eras, in either order, and a played time
+  within 24 hours of this match's. The day of slack absorbs TP's dates
+  changing precision (a date alone against a full timestamp, or another time
+  zone), while the same pairing replayed weeks later in another phase, under
+  the same round name, stays a separate match. A side without a usable date
+  cannot confirm the played time, so that stored match is not reused. A
+  match among them with at least one
+  TP id, all of them numeric, is reused, and gains the
+  UUID, only when it is the only one. That upsert checks, inside its
+  transaction, that the reused match carries no TP id it was not sent, so
+  two concurrent imports cannot give one stored match two UUIDs. With none, or more than one, the match
+  is keyed by its UUID alone, so a fixture whose date really differs is
+  stored again rather than merged. The lookup runs one way only: a UUID
+  match finds a stored numeric match, but a numeric-id match never looks for
+  a stored UUID one: it is keyed by its numeric id.
 - **Participation**: both teams' eras are linked to the match (`match_teams`)
   and to the competition (`competition_teams`); both syncs only ever add, so
   re-importing a match is harmless.

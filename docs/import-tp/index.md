@@ -338,9 +338,9 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
 
 ### Competitions and matches
 
-- **TpAwardsReaderService** — walks every competition directory's `awards_*.json`
-  file via `AwardsParserService` from `packages/parse-tp`, returning the parsed
-  awards keyed by `${era}::${competition}` (the same directory key
+- **TpAwardsReaderService** — parses every competition directory's `awards_*.json`
+  file, each award's team linked through the directory's inscriptions files
+  (`packages/parse-tp`), returning them keyed by `${era}::${competition}` (the same directory key
   `TpCompetitionSourcesService` groups its competitions by). A directory with no
   awards file is simply absent from the map (normal for an unfinished
   competition); a malformed file records an error and costs only that

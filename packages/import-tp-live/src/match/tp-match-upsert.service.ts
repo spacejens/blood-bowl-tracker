@@ -17,6 +17,7 @@ import { Injectable } from '@nestjs/common';
 
 import { TpMatchCategoryService } from './tp-match-category.service';
 import type { TpMatchContext } from './tp-match-context.service';
+import { TpMatchIdentityService } from './tp-match-identity.service';
 
 /** Options for {@link TpMatchUpsertService.upsertMatch}. */
 export interface UpsertTpMatchOptions {
@@ -42,14 +43,20 @@ export class TpMatchUpsertService {
     private readonly competitions: CompetitionsService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly identity: TpMatchIdentityService,
   ) {}
 
   /**
    * Classifies the match's category from its place in its competition's
    * bracket, then upserts its row under the TP system, keyed by its TP match
-   * id. Matches carry no Name external id: their names are not unique. A
-   * match that cannot be classified, or whose upsert fails, records one
-   * error and is not written. Resolves to the match's database id.
+   * id. A UUID match stored earlier under TP's old numeric id is found
+   * through TpMatchIdentityService and gains the UUID; that upsert fails,
+   * and writes nothing, if the stored match has meanwhile gained a TP id it
+   * was not sent. Matches carry no Name
+   * external id: their names are not unique. A match that cannot be
+   * classified, or whose upsert fails, records one error and is not
+   * written; so does one whose ids cannot be resolved. Resolves to the
+   * match's database id.
    */
   async upsertMatch({
     match,
@@ -83,15 +90,28 @@ export class TpMatchUpsertService {
       return undefined;
     }
     const upserted = await this.recorder.record({
-      run: () =>
-        this.matches.upsert({
-          competitionId: context.competitionId,
-          playedAt: match.playedDate,
-          name: match.name,
-          category,
-          externalIds: this.matchExternalIds(match, context),
-          teamEraIds: [],
-        }),
+      run: async () => {
+        const externalIds = await this.identity.externalIds({
+          match,
+          context,
+        });
+        return this.matches.upsert(
+          {
+            competitionId: context.competitionId,
+            playedAt: match.playedDate,
+            name: match.name,
+            category,
+            externalIds,
+            teamEraIds: [],
+          },
+          // More than one id means a stored predecessor is reused: it must
+          // not end up with a TP id it was not sent, such as a second UUID a
+          // concurrent import of another match gave it.
+          externalIds.length > 1
+            ? { exclusiveExternalSystemId: context.tpSystemId }
+            : {},
+        );
+      },
       item: { match: match.id },
       errors,
       buildErrorMessage: (error) =>

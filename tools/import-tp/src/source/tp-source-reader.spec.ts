@@ -247,6 +247,45 @@ describe('TpSourceReader', () => {
     );
   });
 
+  it('hands an unreadable file to onUnreadable and goes on with the next one', async () => {
+    const { reader, tpFiles } = await makeReader();
+    tpFiles.hasEraDirectory.mockResolvedValue(true);
+    tpFiles.listCompetitions.mockResolvedValue(['chaos-cup-8']);
+    tpFiles.listFiles.mockResolvedValue([
+      'awards_a_awards.json',
+      'awards_b_awards.json',
+    ]);
+    const failure = new Error('Failed to parse TP file awards_a: bad');
+    tpFiles.readJson
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce({ path: 'b', content: { ok: true } });
+    const unreadable: unknown[] = [];
+
+    const files = await collect(
+      reader.filesOfType('awards', (file) => unreadable.push(file)),
+    );
+
+    expect(files.map((f) => f.filename)).toEqual(['awards_b_awards.json']);
+    expect(unreadable).toEqual([
+      {
+        era: 'Fourth era',
+        competition: 'chaos-cup-8',
+        type: 'awards',
+        filename: 'awards_a_awards.json',
+        error: failure,
+      },
+    ]);
+  });
+
+  it('still rejects for a missing era directory when given onUnreadable', async () => {
+    const { reader, tpFiles } = await makeReader();
+    tpFiles.hasEraDirectory.mockResolvedValue(false);
+
+    await expect(
+      collect(reader.filesOfType('awards', () => undefined)),
+    ).rejects.toThrow('Era data directory not found');
+  });
+
   it('types a tournament variant file as tournament but not a base file', async () => {
     const { reader, tpFiles } = await makeReader();
     stubLayout(tpFiles, {

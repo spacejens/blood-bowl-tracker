@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { TpAwardTeamEraService } from './tp-award-team-era.service';
 import {
   COMPETITION_GROUP_ID,
   COMPETITION_ID,
@@ -43,12 +44,14 @@ describe('TpCompetitionTrophyAwardsService', () => {
   let competitionGroups: MockProxy<CompetitionGroupsService>;
   let trophies: MockProxy<TrophiesService>;
   let trophyAwards: MockProxy<TrophyAwardsService>;
+  let awardTeamEra: MockProxy<TpAwardTeamEraService>;
   let errors: ImportError[];
 
   beforeEach(async () => {
     competitionGroups = mock<CompetitionGroupsService>();
     trophies = mock<TrophiesService>();
     trophyAwards = mock<TrophyAwardsService>();
+    awardTeamEra = mock<TpAwardTeamEraService>();
     errors = [];
     competitionGroups.listAllForApi.mockResolvedValue([
       {
@@ -77,6 +80,7 @@ describe('TpCompetitionTrophyAwardsService', () => {
         { provide: CompetitionGroupsService, useValue: competitionGroups },
         { provide: TrophiesService, useValue: trophies },
         { provide: TrophyAwardsService, useValue: trophyAwards },
+        { provide: TpAwardTeamEraService, useValue: awardTeamEra },
       ],
     }).compile();
     service = moduleRef.get(TpCompetitionTrophyAwardsService);
@@ -94,6 +98,9 @@ describe('TpCompetitionTrophyAwardsService', () => {
     trophies.resolve
       .mockResolvedValueOnce({ found: true, id: 901 })
       .mockResolvedValueOnce({ found: true, id: 905 });
+    awardTeamEra.teamEraIdFor
+      .mockResolvedValueOnce(32)
+      .mockResolvedValueOnce(31);
 
     await expect(importAwards([GOLD, STUNTY])).resolves.toBe(2);
     expect(trophies.resolve).toHaveBeenNthCalledWith(1, {
@@ -119,7 +126,21 @@ describe('TpCompetitionTrophyAwardsService', () => {
     expect(errors).toEqual([]);
   });
 
+  it('asks for the team era of each award among the linked participants', async () => {
+    awardTeamEra.teamEraIdFor.mockResolvedValue(32);
+
+    await importAwards([GOLD]);
+
+    expect(awardTeamEra.teamEraIdFor).toHaveBeenCalledWith({
+      award: GOLD,
+      competition: upsertedCompetition(),
+      teamEraIdsByRosterId: TEAM_ERAS,
+    });
+  });
+
   it('falls back to the numeric award type when the name is empty', async () => {
+    awardTeamEra.teamEraIdFor.mockResolvedValue(32);
+
     await importAwards([{ ...GOLD, name: '' }]);
 
     expect(trophies.resolve).toHaveBeenCalledWith({
@@ -144,9 +165,14 @@ describe('TpCompetitionTrophyAwardsService', () => {
       },
     ]);
     expect(trophyAwards.upsert).not.toHaveBeenCalled();
+    expect(awardTeamEra.teamEraIdFor).not.toHaveBeenCalled();
   });
 
   it('skips an award whose roster is not a linked participant, recording the rest', async () => {
+    awardTeamEra.teamEraIdFor
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(31);
+
     await expect(
       importAwards([{ ...GOLD, rosterId: '555' }, STUNTY]),
     ).resolves.toBe(1);
@@ -158,8 +184,54 @@ describe('TpCompetitionTrophyAwardsService', () => {
     ]);
   });
 
+  it('records one error for a failed team era lookup and goes on with later awards', async () => {
+    awardTeamEra.teamEraIdFor
+      .mockResolvedValueOnce(32)
+      .mockRejectedValueOnce(new Error('connection reset'))
+      .mockResolvedValueOnce(31);
+
+    await expect(
+      importAwards([GOLD, { ...GOLD, id: 3, rosterId: '555' }, STUNTY]),
+    ).resolves.toBe(2);
+    expect(trophyAwards.upsert).toHaveBeenCalledTimes(2);
+    expect(trophyAwards.upsert).toHaveBeenLastCalledWith({
+      trophyId: 900,
+      competitionId: COMPETITION_ID,
+      teamEraId: 31,
+      playerId: null,
+    });
+    expect(errors).toEqual([
+      {
+        item: {
+          competition: COMPETITION_TP_ID,
+          trophy: '1-Major Season',
+          roster: '555',
+        },
+        message: `Failed to find the team of the "1-Major Season" award in competition ${COMPETITION_TP_ID}: connection reset`,
+      },
+    ]);
+  });
+
+  it('names the fallback id too when an award with one is skipped', async () => {
+    awardTeamEra.teamEraIdFor.mockResolvedValueOnce(undefined);
+
+    await expect(
+      importAwards([
+        {
+          ...GOLD,
+          rosterId: '220540',
+          fallbackRosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+        },
+      ]),
+    ).resolves.toBe(0);
+    expect(errors[0].message).toBe(
+      `Skipping the "1-Major Season" award in competition ${COMPETITION_TP_ID}: roster 220540 (or bdc37d92-e867-4968-b3aa-ced1ff984414) is not a linked participant of the competition.`,
+    );
+  });
+
   it('reports an unresolvable trophy key once, summarizing its further rows', async () => {
     trophies.resolve.mockResolvedValue({ found: false });
+    awardTeamEra.teamEraIdFor.mockResolvedValue(32);
 
     await expect(
       importAwards([GOLD, { ...GOLD, id: 3 }, { ...GOLD, id: 4 }]),
@@ -179,6 +251,10 @@ describe('TpCompetitionTrophyAwardsService', () => {
   });
 
   it('resolves a shared key once, recording each tied winner', async () => {
+    awardTeamEra.teamEraIdFor
+      .mockResolvedValueOnce(32)
+      .mockResolvedValueOnce(31);
+
     await expect(
       importAwards([GOLD, { ...GOLD, id: 3, rosterId: '163386' }]),
     ).resolves.toBe(2);
@@ -202,6 +278,7 @@ describe('TpCompetitionTrophyAwardsService', () => {
         createdAt: new Date('2026-01-01'),
       },
     ]);
+    awardTeamEra.teamEraIdFor.mockResolvedValue(32);
 
     await importAwards([GOLD]);
 
@@ -213,6 +290,7 @@ describe('TpCompetitionTrophyAwardsService', () => {
 
   it('records one error for an award upsert failure and does not count it', async () => {
     trophyAwards.upsert.mockRejectedValue(new Error('scope mismatch'));
+    awardTeamEra.teamEraIdFor.mockResolvedValue(32);
 
     await expect(importAwards([GOLD])).resolves.toBe(0);
     expect(errors).toEqual([
