@@ -82,6 +82,7 @@ Prints one of six JSON outcomes:
   - `commit.oid` is the head commit its `recent_review` section was validated against: the PR's `headRefOid` as read in the same poll, which the section had to contain.
   - It mirrors the `commit.oid` a formal review carries, so a caller can compare either kind with the PR's current head the same way.
 - `{"found": false, "timedOut": true}` — the timeout elapsed with nothing found.
+- `{"found": false, "timedOut": true, "threadReplyCheckFailed": true}` — the timeout elapsed and the last thread-reply lookup failed, so the threads were not actually inspected. A caller must not treat this as a clean result; `implement`'s settle check repeats once and otherwise reports that replies could not be verified.
 - `{"found": false, "rateLimited": true, "rateLimitComment": {...}, "availableAtEpochSeconds": <number>}` — a CodeRabbit rate-limit warning comment was found instead of a review, so the wait returned early rather than running out its remaining time.
   - `availableAtEpochSeconds` is a best-effort epoch parsed from the comment's own stated wait time, plus a fixed 60-second buffer.
   - The buffer is there because CodeRabbit's own window can slip past the time it announced, so retrying exactly on time risks a wasted poll and a state-check race at the boundary.

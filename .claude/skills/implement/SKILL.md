@@ -463,7 +463,7 @@ When a step's logic doesn't reduce to one plain command, put it behind **one** c
       - `{"found": false, "commentUpdateFailed": true, "commentUpdateFailedComment": {...}}` — CodeRabbit failed to persist an update to its rolling walkthrough comment and posted a failure notice as a separate top-level comment instead, submitting no review, so the wait returned early rather than running out its remaining time. Unlike the rate-limit case there is no wait time to parse. Go to (b3).
       - `{"found": false, "threadReply": true, "threadReplyComment": {...}}` — someone other than Claude, typically CodeRabbit answering one of Claude's replies, posted a reply inside an existing, unresolved review thread, and no new review came with it. Go straight to (c). This counts as an iteration.
         - It does **not** advance the review watermark or `--exclude-review-id`: the next (a) wait reuses the ones this wait used.
-        - Record `threadReplyComment.id` for `--exclude-thread-reply-id`, so a reply that is still its thread's last comment (for example because posting Claude's answer failed) is not reported again.
+        - Record `threadReplyComment.id` for `--exclude-thread-reply-id` only once `handle-pr-reviews` has answered or resolved that reply, so a reply that is still its thread's last comment is not reported again. If that run did not answer it (for example because posting Claude's answer failed), do not record the id: the reply stays unhandled, so run (c) again, and if it is still unanswered after that second run, leave the loop as a non-clean exit that names the unanswered reply to the developer.
         - In (d), the head comparison uses the last review handled before this reply. If no review has been handled yet, skip the head comparison: no review covers any head, so the exit is not clean until a review of the current head has been handled.
         - The wait looks for thread replies only when no `--trigger-after` is passed, so the (b2) and (b3) retries never return this outcome. (b2) handles outstanding feedback, replies included, before its own wait.
       - `{"found": false, "timedOut": true}` — the 20 minutes elapsed with nothing. Go to (b).
@@ -595,7 +595,8 @@ When a step's logic doesn't reduce to one plain command, put it behind **one** c
       ```
       `<watermark-epoch>` is the review watermark the next (a) wait would use. Include `--exclude-thread-reply-id` only when a thread reply has been recorded. Run the command in the background the same way as (a)'s wait, and heartbeat again when it returns.
       - `{"found": false, "threadReply": true, ...}` — the exit is not clean. Record the reply's `id` as (a) describes and run (c) again. This counts as an iteration; if the 10-iteration cap is already reached, leave the loop as for the cap instead. Then apply this exit check (d) again, settle check included.
-      - `{"found": false, "timedOut": true}` — no reply arrived; the exit stands.
+      - `{"found": false, "timedOut": true, "threadReplyCheckFailed": true}` — the check could not inspect the threads, so it proves nothing. Run the settle check once more; if it fails the same way, print a one-line warning that thread replies could not be verified, and leave the loop without calling it clean.
+      - `{"found": false, "timedOut": true}` — no reply arrived. Before the exit stands, repeat the current-head and unpushed-commit checks above: if the head changed during the wait, or anything is unpushed, it is not a clean exit and the next iteration starts at (a).
 
       This check also keeps step 6's `deploy-local` offer from being made while such a reply is waiting. The ambiguous-item bullet needs no settle check, because that exit is already not clean.
 
