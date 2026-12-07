@@ -137,4 +137,23 @@ describe('TpAwardTeamEraService', () => {
     expect(teams.findTeamEraId).toHaveBeenCalledTimes(1);
     expect(teams.findTeamEraId).toHaveBeenCalledWith(500, 40);
   });
+
+  it('resolves the fallback id when the roster id names a team with no era in the competition', async () => {
+    teams.resolve
+      .mockResolvedValueOnce({ found: true, id: 400 })
+      .mockResolvedValueOnce({ found: true, id: 500 });
+    teams.findTeamEraId
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(31);
+
+    await expect(
+      service.teamEraIdFor({
+        award: award({ rosterId: '220540', fallbackRosterId: '220541' }),
+        competition,
+        teamEraIdsByRosterId: new Map([[UUID, 31]]),
+      }),
+    ).resolves.toBe(31);
+    expect(teams.findTeamEraId).toHaveBeenNthCalledWith(1, 400, 40);
+    expect(teams.findTeamEraId).toHaveBeenNthCalledWith(2, 500, 40);
+  });
 });
