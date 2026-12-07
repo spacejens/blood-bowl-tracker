@@ -25,7 +25,7 @@ Seven notification kinds are recognised and interpreted:
 - Start of match
 - End of match (draw and win, with the score), e.g. `Match ended: A won 2-1 vs B` or `Match ended: A drew 1-1 vs B` (home team first for a draw)
 - New skill/characteristic gained by a player
-- Player hired
+- Player hired (including `Hired Journeyman`, a player created during a match by a special rule and then kept, handled identically; the special rules themselves are not modelled)
 - Player fired
 - Player temporarily retired
 - Competition trophy announcement (`:trophy:  Award <trophy>!`)
