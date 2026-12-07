@@ -3,7 +3,7 @@ import type {
   ResolveResult,
   UpsertMatch,
 } from '@blood-bowl-tracker/api-contract';
-import type { Db, Match } from '@blood-bowl-tracker/db';
+import type { Db, DbOrTx, Match } from '@blood-bowl-tracker/db';
 import {
   and,
   competitions,
@@ -50,6 +50,18 @@ const ALLOWED_COMPETITION_TYPES: Record<
   season_qualifier: ['season'],
 };
 
+/** Options for {@link MatchesService.upsert}. */
+export interface MatchUpsertOptions {
+  /**
+   * An external system under which the match must carry only the ids this
+   * upsert sends. Checked inside the upsert's transaction, after its writes:
+   * a match that also carries another id under it (one a concurrent import
+   * gave it meanwhile) fails the upsert with a MatchUpsertConflictError, and
+   * every write of it rolls back.
+   */
+  exclusiveExternalSystemId?: number;
+}
+
 export interface MatchWithTeamEras extends Match {
   teamEraIds: number[];
 }
@@ -83,6 +95,7 @@ export class MatchesService {
 
   async upsert(
     data: UpsertMatch,
+    { exclusiveExternalSystemId }: MatchUpsertOptions = {},
   ): Promise<{ match: MatchWithTeamEras; created: boolean }> {
     await this.assertCategoryFitsCompetition(data);
     const { row: match, created } = await upsertByExternalIds<
@@ -106,6 +119,15 @@ export class MatchesService {
       ConflictErrorClass: MatchUpsertConflictError,
       entityLabelPlural: 'matches',
       buildExternalIdRow: (matchId, externalId) => ({ matchId, ...externalId }),
+      afterUpsert:
+        exclusiveExternalSystemId === undefined
+          ? undefined
+          : (tx, row) =>
+              this.assertOnlySentExternalIds(tx, {
+                matchId: row.id,
+                externalSystemId: exclusiveExternalSystemId,
+                sent: data.externalIds,
+              }),
     });
 
     const teamEraIds = await this.syncTeams(match.id, data.teamEraIds);
@@ -221,6 +243,48 @@ export class MatchesService {
       throw new MatchCategoryMismatchError(
         `Match category "${category}" is not valid for a competition of type ` +
           `"${competition.type}" (competition ${competitionId}).`,
+      );
+    }
+  }
+
+  /**
+   * Throws when the match carries an id under the system that was not sent.
+   * Runs after the upsert has updated the match row, which holds that row's
+   * lock until the transaction ends: a concurrent upsert of the same row
+   * waits for it, so this read sees an id the other one committed.
+   */
+  private async assertOnlySentExternalIds(
+    tx: DbOrTx,
+    {
+      matchId,
+      externalSystemId,
+      sent,
+    }: {
+      matchId: number;
+      externalSystemId: number;
+      sent: UpsertMatch['externalIds'];
+    },
+  ): Promise<void> {
+    const sentIds = new Set(
+      sent
+        .filter((id) => id.externalSystemId === externalSystemId)
+        .map((id) => id.externalId),
+    );
+    const stored = await tx
+      .select({ externalId: matchExternalIds.externalId })
+      .from(matchExternalIds)
+      .where(
+        and(
+          eq(matchExternalIds.matchId, matchId),
+          eq(matchExternalIds.externalSystemId, externalSystemId),
+        ),
+      );
+    const unsent = stored
+      .map((row) => row.externalId)
+      .filter((externalId) => !sentIds.has(externalId));
+    if (unsent.length > 0) {
+      throw new MatchUpsertConflictError(
+        `Match ${matchId} also carries external id(s) ${unsent.join(', ')} under external system ${externalSystemId}, which this upsert did not send`,
       );
     }
   }

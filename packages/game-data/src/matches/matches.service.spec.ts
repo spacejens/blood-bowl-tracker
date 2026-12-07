@@ -8,6 +8,7 @@ import {
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
+import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -30,13 +31,14 @@ describe('MatchesService', () => {
   async function build(...rowsPerQuery: unknown[][]): Promise<{
     db: Db;
     chains: QueryChain[];
+    transaction: Mock;
   }> {
-    const { db, chains } = mockDb(...rowsPerQuery);
+    const { db, chains, transaction } = mockDb(...rowsPerQuery);
     const moduleRef = await Test.createTestingModule({
       providers: [MatchesService, { provide: DB, useValue: db }],
     }).compile();
     service = moduleRef.get(MatchesService);
-    return { db, chains };
+    return { db, chains, transaction };
   }
 
   const baseData = {
@@ -119,6 +121,59 @@ describe('MatchesService', () => {
       expect(chains).toHaveLength(2);
       expect(db.insert).not.toHaveBeenCalled();
       expect(db.update).not.toHaveBeenCalled();
+    });
+
+    describe('with exclusiveExternalSystemId', () => {
+      const twoIds = {
+        ...baseData,
+        externalIds: [
+          { externalSystemId: 1, externalId: '89' },
+          { externalSystemId: 1, externalId: 'a-uuid' },
+        ],
+      };
+
+      it('writes the match when it carries only the sent ids under the system', async () => {
+        // query 0: category check; query 1: '89' is stored on match 1;
+        // query 2: the update; query 3: 'a-uuid' is inserted; query 4: the
+        // guard reads the match's ids under system 1, inside the transaction.
+        const { chains, transaction } = await build(
+          [{ type: 'season' }],
+          [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+          [fakeMatch],
+          [],
+          [{ externalId: '89' }, { externalId: 'a-uuid' }],
+        );
+
+        await expect(
+          service.upsert(twoIds, { exclusiveExternalSystemId: 1 }),
+        ).resolves.toMatchObject({ created: false });
+        expect(chains[4].from).toHaveBeenCalledWith(matchExternalIds);
+        expect(transaction).toHaveBeenCalledTimes(1);
+      });
+
+      it('fails with MatchUpsertConflictError when the match also carries an id it was not sent', async () => {
+        const { db } = await build(
+          [{ type: 'season' }],
+          [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+          [fakeMatch],
+          [],
+          [
+            { externalId: '89' },
+            { externalId: 'other-uuid' },
+            { externalId: 'a-uuid' },
+          ],
+        );
+
+        await expect(
+          service.upsert(twoIds, { exclusiveExternalSystemId: 1 }),
+        ).rejects.toThrow(
+          new MatchUpsertConflictError(
+            'Match 1 also carries external id(s) other-uuid under external system 1, which this upsert did not send',
+          ),
+        );
+        // The team links are synced only after the guarded write.
+        expect(db.select).toHaveBeenCalledTimes(3);
+      });
     });
 
     it('inserts only the external-id pairs that are new', async () => {

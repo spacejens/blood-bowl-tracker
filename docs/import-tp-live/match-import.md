@@ -231,7 +231,9 @@ teams, classifies it, and upserts it:
   cannot confirm the played time, so that stored match is not reused. A
   match among them with at least one
   TP id, all of them numeric, is reused, and gains the
-  UUID, only when it is the only one. With none, or more than one, the match
+  UUID, only when it is the only one. That upsert checks, inside its
+  transaction, that the reused match carries no TP id it was not sent, so
+  two concurrent imports cannot give one stored match two UUIDs. With none, or more than one, the match
   is keyed by its UUID alone, so a fixture whose date really differs is
   stored again rather than merged. The lookup runs one way only: a UUID
   match finds a stored numeric match, but a numeric-id match never looks for

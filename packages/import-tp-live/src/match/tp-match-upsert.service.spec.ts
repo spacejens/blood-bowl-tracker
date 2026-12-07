@@ -92,14 +92,17 @@ describe('TpMatchUpsertService', () => {
         competitionType: 'season',
         competitionMatches: bracket,
       });
-      expect(matches.upsert).toHaveBeenCalledWith({
-        competitionId: COMPETITION_ID,
-        playedAt: tpMatch().playedDate,
-        name: 'Matchday 2',
-        category: 'normal',
-        externalIds: MATCH_EXTERNAL_IDS,
-        teamEraIds: [],
-      });
+      expect(matches.upsert).toHaveBeenCalledWith(
+        {
+          competitionId: COMPETITION_ID,
+          playedAt: tpMatch().playedDate,
+          name: 'Matchday 2',
+          category: 'normal',
+          externalIds: MATCH_EXTERNAL_IDS,
+          teamEraIds: [],
+        },
+        {},
+      );
       expect(errors).toEqual([]);
     });
 
@@ -112,8 +115,11 @@ describe('TpMatchUpsertService', () => {
       identity.externalIds.mockResolvedValue(externalIds);
 
       await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+      // A match reusing a stored predecessor must not end up with ids it was
+      // not sent: a concurrent import may have given it another UUID.
       expect(matches.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ externalIds }),
+        { exclusiveExternalSystemId: TP_SYSTEM_ID },
       );
       expect(identity.externalIds).toHaveBeenCalledWith({
         match: tpMatch(),
