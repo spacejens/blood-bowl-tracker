@@ -23,8 +23,8 @@ import type {
 export const TP_SYSTEM_ID = 1;
 export const MATCH_DB_ID = 7;
 export const ERA_ID = 500;
-export const HOME_ROSTER_ID = 164868;
-export const AWAY_ROSTER_ID = 167242;
+export const HOME_ROSTER_ID = '164868';
+export const AWAY_ROSTER_ID = '167242';
 export const HOME_TEAM_ERA_ID = 501;
 export const AWAY_TEAM_ERA_ID = 502;
 export const ACTOR_LINE_UP_ID = 2442075;
@@ -32,7 +32,7 @@ export const VICTIM_LINE_UP_ID = 2459782;
 export const ACTOR_PLAYER_ID = 8001;
 export const VICTIM_PLAYER_ID = 8002;
 /** A roster id deliberately absent from `teamErasByRosterId`. */
-export const UNKNOWN_ROSTER_ID = 999999;
+export const UNKNOWN_ROSTER_ID = '999999';
 /** A lineUpId deliberately absent from `playerIdsByLineUpId`. */
 export const UNKNOWN_LINE_UP_ID = 888888;
 

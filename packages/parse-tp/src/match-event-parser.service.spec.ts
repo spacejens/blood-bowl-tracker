@@ -28,14 +28,14 @@ describe('MatchEventParserService', () => {
     tpEventId: 1,
     instant: 'canned-instant-a',
     lineUpId: 2,
-    rosterId: 3,
+    rosterId: '3',
   };
   const cannedMvp: TpMatchEvent = {
     type: 'mvp_award',
     tpEventId: 10,
     instant: 'canned-instant-b',
     lineUpId: 20,
-    rosterId: 30,
+    rosterId: '30',
   };
 
   beforeEach(async () => {

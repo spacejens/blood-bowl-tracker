@@ -27,8 +27,8 @@ import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
 
 /** Options for {@link TpLiveMatchImportService.importMatch}. */
 export interface ImportLiveMatchOptions {
-  /** TP's match id: the number in the match page URL. */
-  matchId: number;
+  /** TP's match id, as the match page URL shows it: a number in older data, a UUID in newer. */
+  matchId: string;
   /** The match's tournament, as named in TP's frontend URLs. */
   tournamentSlug: string;
   /**

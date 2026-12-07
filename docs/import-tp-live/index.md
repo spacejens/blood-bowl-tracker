@@ -80,12 +80,13 @@ procedures use it:
 
 ```ts
 const { team, players } = await tpLiveTeamImportService.importTeam({
-  rosterId: 163386,
+  rosterId: '163386',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
 ```
 
-- `rosterId`: TP's roster id, the number in the team's roster page URL.
+- `rosterId`: TP's roster id, as the team's roster page URL shows it: a
+  number in older data, a UUID in newer.
 - `era`: optional. The era to import the team under, by name. If left out,
   it is resolved automatically.
 - `externalSystemName`: required. The name TP's external system is
@@ -293,7 +294,15 @@ and, in a match or competition import, overwrites it in-process with the
 settled total once the match events are in. A live team import on its own
 leaves TP's raw total in place, so re-importing a bulk-imported player's team
 that way rewrites `spp_total` (raw, then settled again by the next match,
-competition or bulk import), adding history rows each way.
+competition or bulk import), adding history rows each way. Optionally
+`legacyTpId`, a UUID team's old numeric id: the team is keyed by it instead
+of the old id the roster's image file names. The bulk importer sends its
+run-wide old id. The live import passes the numeric id it fetched a UUID
+roster by (a match that still names the team by its old id), else none, so
+the image file's is used. Optionally `aliasTpIds`, other TP ids the team is
+known by, each added as a TP external id of the team; the bulk importer sends
+the ids of the copies of the team it did not send and every UUID its alias
+map ties to the team's old id.
 Output: the `team` and `players` results, plus the team's team eras, each
 imported player's `lineUpId` → player id (and whether it was inserted) and the
 career SPP total TP reports for it. The bulk importer's later steps resolve

@@ -222,6 +222,38 @@ describe('TpRosterImportService', () => {
     expect(teamUpsert.upsertTeam).toHaveBeenCalled();
   });
 
+  it("passes the raw roster's legacyTpId on to the team upsert", async () => {
+    parser.parse.mockReturnValue(tpRoster());
+
+    await service.importRawRoster({
+      content: { raw: true },
+      era: 'Fourth era',
+      externalSystemName: 'TP',
+      legacyTpId: '220540',
+    });
+
+    expect(teamUpsert.upsertTeam).toHaveBeenCalledWith(
+      expect.objectContaining({ legacyTpId: '220540' }),
+    );
+  });
+
+  it("passes the raw roster's aliasTpIds on to the team upsert", async () => {
+    parser.parse.mockReturnValue(tpRoster());
+
+    await service.importRawRoster({
+      content: { raw: true },
+      era: 'Fourth era',
+      externalSystemName: 'TP',
+      aliasTpIds: ['bdc37d92-e867-4968-b3aa-ced1ff984414'],
+    });
+
+    expect(teamUpsert.upsertTeam).toHaveBeenCalledWith(
+      expect.objectContaining({
+        aliasTpIds: ['bdc37d92-e867-4968-b3aa-ced1ff984414'],
+      }),
+    );
+  });
+
   it('reports unparseable raw content as one team error and imports nothing', async () => {
     parser.parse.mockImplementation(() => {
       throw new Error('missing id');
@@ -257,7 +289,7 @@ describe('TpRosterImportService', () => {
       imported: 0,
       errors: [
         {
-          item: { rosterId: 163386, era: 'Fourth era' },
+          item: { rosterId: '163386', era: 'Fourth era' },
           message:
             'Skipped the players of roster 163386: could not resolve its team era for era "Fourth era"',
         },

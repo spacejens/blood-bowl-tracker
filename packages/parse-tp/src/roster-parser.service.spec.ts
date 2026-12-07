@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { RosterParserService } from './roster-parser.service';
+import { TpIdShapeService } from './tp-id-shape.service';
 import { TpSkillRefMapperService } from './tp-skill-ref-mapper.service';
 
 function rosterBody(overrides: Record<string, unknown> = {}) {
@@ -87,16 +88,20 @@ describe('RosterParserService', () => {
   let service: RosterParserService;
 
   beforeEach(async () => {
-    // The mapper is pure and dependency-free, so it is passed real.
+    // The mapper and id shaper are pure and dependency-free, so are passed real.
     const moduleRef = await Test.createTestingModule({
-      providers: [RosterParserService, TpSkillRefMapperService],
+      providers: [
+        RosterParserService,
+        TpSkillRefMapperService,
+        TpIdShapeService,
+      ],
     }).compile();
     service = moduleRef.get(RosterParserService);
   });
 
   it('extracts the roster identity, race, coach and positions', () => {
     expect(service.parse(rosterBody())).toEqual({
-      id: 123,
+      id: '123',
       teamName: 'The Dwarf Team',
       teamRaceCode: 'Dwarf_BB2025',
       raceName: 'Dwarf',
@@ -156,7 +161,7 @@ describe('RosterParserService', () => {
           name: 'The Agitated Deviation',
           number: 1,
           lineUpMasterId: 952,
-          rosterId: 123,
+          rosterId: '123',
           fallbackPositionName: 'Dwarf Lineman',
           isBigGuy: false,
           totalStarPlayerPoints: 23,
@@ -299,22 +304,6 @@ describe('RosterParserService', () => {
     expect(() => service.parse(null)).toThrow(/Invalid TP roster JSON/);
   });
 
-  it('parses each lineUps entry into a player instance', () => {
-    const roster = service.parse(rosterBody());
-    expect(roster.players).toEqual([
-      {
-        id: 2412443,
-        name: 'The Agitated Deviation',
-        number: 1,
-        lineUpMasterId: 952,
-        rosterId: 123,
-        fallbackPositionName: 'Dwarf Lineman',
-        isBigGuy: false,
-        totalStarPlayerPoints: 23,
-      },
-    ]);
-  });
-
   it('parses isBigGuy true and a fallback position name for a mercenary-style entry', () => {
     const roster = service.parse(
       rosterBody({
@@ -338,7 +327,7 @@ describe('RosterParserService', () => {
         name: 'Giant',
         number: 20,
         lineUpMasterId: 440,
-        rosterId: 123,
+        rosterId: '123',
         fallbackPositionName: 'Giant Mercenary',
         isBigGuy: true,
         totalStarPlayerPoints: 0,

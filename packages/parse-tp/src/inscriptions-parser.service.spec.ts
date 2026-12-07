@@ -2,13 +2,15 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { InscriptionsParserService } from './inscriptions-parser.service';
+import { TpIdShapeService } from './tp-id-shape.service';
 
 describe('InscriptionsParserService', () => {
   let service: InscriptionsParserService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [InscriptionsParserService],
+      // The id shaper is pure and dependency-free, so it is passed real.
+      providers: [InscriptionsParserService, TpIdShapeService],
     }).compile();
     service = moduleRef.get(InscriptionsParserService);
   });
@@ -132,6 +134,25 @@ describe('InscriptionsParserService', () => {
     expect(() => service.parseCoaches('not json')).toThrow();
   });
 
+  it("reads each registration's roster id in either id format", () => {
+    const content = {
+      '22494': [
+        { player: { id: 'g2', userNameToShow: 'B' }, roster: { id: 164848 } },
+      ],
+      '26674': [
+        {
+          player: { id: 'g1', userNameToShow: 'A' },
+          roster: { id: 'bdc37d92-e867-4968-b3aa-ced1ff984414' },
+        },
+      ],
+    };
+
+    expect(service.parseRosterIds(content)).toEqual([
+      '164848',
+      'bdc37d92-e867-4968-b3aa-ced1ff984414',
+    ]);
+  });
+
   describe('parseRosterIds', () => {
     it("lists every registration's roster id across categories, keeping duplicates", () => {
       expect(
@@ -142,7 +163,7 @@ describe('InscriptionsParserService', () => {
           ],
           '22309': [{ roster: { id: 163386 } }],
         }),
-      ).toEqual([163386, 179769, 163386]);
+      ).toEqual(['163386', '179769', '163386']);
     });
 
     it('returns an empty list for a body with no registrations', () => {

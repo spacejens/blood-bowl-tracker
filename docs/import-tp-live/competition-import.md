@@ -176,7 +176,7 @@ Input:
   tournament: TpCompetitionTournament, // { id, name }
   playedDates: Date[],            // ISO strings on the wire
   era: string,
-  participantRosterIds: number[], // every registered team's TP roster id
+  participantRosterIds: string[], // every registered team's TP roster id
   awards: TpCompetitionAward[],   // { id, awardType, name?, rosterId }; empty when none yet
   externalSystemName: string,
 }

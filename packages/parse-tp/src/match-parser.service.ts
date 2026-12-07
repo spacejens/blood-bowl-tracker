@@ -10,6 +10,8 @@ import {
   type TpMatchEvent,
 } from './match-event-parser.service';
 import { LineUpSchema } from './roster-parser.service';
+import { TpIdShapeService } from './tp-id-shape.service';
+import { TpRawIdSchema } from './tp-raw-id.schema';
 
 /**
  * `LineUpSchema` with `rosterId` optional: unlike the standalone
@@ -46,7 +48,9 @@ const MatchLineUpSchema = LineUpSchema.partial({ rosterId: true });
  * category classification reads. `phaseOrder` is `group.phase.order`, the
  * phase's 1-based position within the tournament; `round` is the match's
  * top-level `round`, its 1-based position within the phase; the team ids
- * are `inscriptionLocal.roster.id` / `inscriptionVisitor.roster.id`.
+ * are `inscriptionLocal.roster.id` / `inscriptionVisitor.roster.id`. Every
+ * match and roster id is a string: a numeric id's decimal string or a
+ * UUID, whichever format the file uses (see `TpIdShapeService`).
  * `winner` maps `scoreResume.winner` (`Local`/`Visitor`/`Draw` to
  * `home`/`away`/`draw`) and is absent when no result is recorded yet.
  */
@@ -85,10 +89,18 @@ export interface TpMatch extends TpBracketMatch {
    * instead, and only carries `phaseType` for possible future use.
    */
   phaseType: number;
+  /**
+   * The home team's old numeric roster id, from its roster's `imageFile`
+   * prefix, when that differs from `homeTeamTpId`. A star hire is keyed by
+   * it so a hire keeps its external id across TP's switch to UUIDs.
+   */
+  homeTeamLegacyTpId?: string;
+  /** As `homeTeamLegacyTpId`, for the away team. */
+  awayTeamLegacyTpId?: string;
 }
 
 const TpMatchSchema = z.object({
-  matchId: z.number(),
+  matchId: TpRawIdSchema,
   round: z.number(),
   group: z.object({
     phase: z.object({
@@ -107,13 +119,15 @@ const TpMatchSchema = z.object({
     .nullish(),
   inscriptionLocal: z.object({
     roster: z.object({
-      id: z.number(),
+      id: TpRawIdSchema,
+      imageFile: z.string().nullish(),
       lineUps: z.array(MatchLineUpSchema),
     }),
   }),
   inscriptionVisitor: z.object({
     roster: z.object({
-      id: z.number(),
+      id: TpRawIdSchema,
+      imageFile: z.string().nullish(),
       lineUps: z.array(MatchLineUpSchema),
     }),
   }),
@@ -122,7 +136,10 @@ const TpMatchSchema = z.object({
 
 @Injectable()
 export class MatchParserService {
-  constructor(private readonly matchEventParser: MatchEventParserService) {}
+  constructor(
+    private readonly matchEventParser: MatchEventParserService,
+    private readonly ids: TpIdShapeService,
+  ) {}
 
   /**
    * Validate and extract
@@ -132,9 +149,13 @@ export class MatchParserService {
    * `createdInstant`. `name` is `group.phase.roundName` title-cased plus a
    * space and `round`.
    * `homeTeamTpId`/`awayTeamTpId` are `inscriptionLocal.roster.id` /
-   * `inscriptionVisitor.roster.id`. `matchEvents` is the raw `matchEvents[]`
-   * array decoded via `MatchEventParserService.parse`. `homeRosterPlayers`/
-   * `awayRosterPlayers` map `inscriptionLocal.roster.lineUps[]` /
+   * `inscriptionVisitor.roster.id`. Each id, numeric or UUID, is normalised
+   * through `TpIdShapeService`. `homeTeamLegacyTpId`/`awayTeamLegacyTpId`
+   * are each side's old numeric id read from its roster's `imageFile`, left
+   * out when absent or equal to the team's id. `matchEvents` is the raw
+   * `matchEvents[]` array decoded via `MatchEventParserService.parse`.
+   * `homeRosterPlayers`/`awayRosterPlayers` map
+   * `inscriptionLocal.roster.lineUps[]` /
    * `inscriptionVisitor.roster.lineUps[]` field-for-field the same way
    * `RosterParserService.parse()` maps its own `lineUps[]` to `players`,
    * except a missing `rosterId` (real match-embedded entries omit it)
@@ -170,6 +191,14 @@ export class MatchParserService {
       inscriptionVisitor,
       matchEvents: rawMatchEvents,
     } = result.data;
+    const homeTeamTpId = this.ids.normalize(inscriptionLocal.roster.id);
+    const awayTeamTpId = this.ids.normalize(inscriptionVisitor.roster.id);
+    const homeLegacy = this.ids.legacyIdFromImageFile(
+      inscriptionLocal.roster.imageFile,
+    );
+    const awayLegacy = this.ids.legacyIdFromImageFile(
+      inscriptionVisitor.roster.imageFile,
+    );
     const dateSource =
       scoreResume?.startInstant ?? scheduledDate ?? createdInstant;
     const date = new Date(dateSource);
@@ -193,13 +222,16 @@ export class MatchParserService {
             : undefined;
     const toRosterPlayer = (
       entry: z.infer<typeof MatchLineUpSchema>,
-      fallbackRosterId: number,
+      fallbackRosterId: string,
     ): TpMatchEmbeddedPlayer => ({
       id: entry.id,
       name: entry.name,
       number: entry.number,
       lineUpMasterId: entry.lineUpMasterId,
-      rosterId: entry.rosterId ?? fallbackRosterId,
+      rosterId:
+        entry.rosterId === undefined
+          ? fallbackRosterId
+          : this.ids.normalize(entry.rosterId),
       fallbackPositionName: entry.position,
       isBigGuy: entry.isBigGuy ?? false,
       totalStarPlayerPoints: entry.totalStarPlayerPoints,
@@ -209,17 +241,23 @@ export class MatchParserService {
       skillMasterIds: entry.skills.map((skill) => skill.skillMasterId),
     });
     return {
-      id: matchId,
+      id: this.ids.normalize(matchId),
       playedDate: date,
       name,
-      homeTeamTpId: inscriptionLocal.roster.id,
-      awayTeamTpId: inscriptionVisitor.roster.id,
+      homeTeamTpId,
+      awayTeamTpId,
+      ...(homeLegacy === undefined || homeLegacy === homeTeamTpId
+        ? {}
+        : { homeTeamLegacyTpId: homeLegacy }),
+      ...(awayLegacy === undefined || awayLegacy === awayTeamTpId
+        ? {}
+        : { awayTeamLegacyTpId: awayLegacy }),
       matchEvents,
       homeRosterPlayers: inscriptionLocal.roster.lineUps.map((entry) =>
-        toRosterPlayer(entry, inscriptionLocal.roster.id),
+        toRosterPlayer(entry, homeTeamTpId),
       ),
       awayRosterPlayers: inscriptionVisitor.roster.lineUps.map((entry) =>
-        toRosterPlayer(entry, inscriptionVisitor.roster.id),
+        toRosterPlayer(entry, awayTeamTpId),
       ),
       phaseType: group.phase.type,
       phaseOrder: group.phase.order,

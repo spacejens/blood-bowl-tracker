@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
+import { TP_ENTITY_ID } from './tp-entity-id';
 import type { TpBaseUrls, TpRequest } from './tp-request';
 
-/** A roster page path: `roster/<positive integer id>`, nothing else. */
-const ROSTER_FRONTEND_PATH = /^roster\/([1-9]\d*)$/;
+/** A roster page path: `roster/<TP roster id>`, nothing else. */
+const ROSTER_FRONTEND_PATH = new RegExp(`^roster\\/(${TP_ENTITY_ID})$`, 'u');
 
 /**
  * TP's request for one team roster, exactly as TP's own frontend sends it
@@ -35,13 +36,10 @@ export class TpRosterPathsService {
 
   /**
    * The reverse of `frontendPath`: the roster id a roster page path shows, or
-   * undefined when the path is not a roster page (including a non-numeric,
-   * non-positive or out-of-range id). Never throws.
+   * undefined when the path is not a roster page (including an id that is
+   * neither a positive integer nor a lower-case UUID). Never throws.
    */
-  matchFrontendPath(path: string): number | undefined {
-    const match = ROSTER_FRONTEND_PATH.exec(path);
-    if (!match) return undefined;
-    const rosterId = Number(match[1]);
-    return Number.isSafeInteger(rosterId) ? rosterId : undefined;
+  matchFrontendPath(path: string): string | undefined {
+    return ROSTER_FRONTEND_PATH.exec(path)?.[1];
   }
 }

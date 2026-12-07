@@ -56,7 +56,7 @@ describe('TpRequestFetchService', () => {
     return service.fetch({
       request: REQUEST,
       what: 'TP roster 163386',
-      item: { rosterId: 163386 },
+      item: { rosterId: '163386' },
       errors,
       session: given,
     });
@@ -94,7 +94,7 @@ describe('TpRequestFetchService', () => {
     await expect(fetchRoster()).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
-        item: { rosterId: 163386 },
+        item: { rosterId: '163386' },
         message: 'Could not fetch TP roster 163386: status 403',
       },
     ]);

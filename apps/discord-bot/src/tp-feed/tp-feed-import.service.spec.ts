@@ -44,9 +44,12 @@ const ROSTER_LINK = `${BASE}roster/167242`;
 const MATCH_PAGE: TpPageClassification = {
   kind: 'match',
   tournamentSlug: 'tloeg-blood-bowl-league-sasong-31',
-  matchId: 670570,
+  matchId: '670570',
 };
-const ROSTER_PAGE: TpPageClassification = { kind: 'roster', rosterId: 167242 };
+const ROSTER_PAGE: TpPageClassification = {
+  kind: 'roster',
+  rosterId: '167242',
+};
 const TEAM = { name: 'A', race: 'Orc', coach: 'C' };
 const MATCH_START: TpFeedEvent = {
   kind: 'match-start',
@@ -103,7 +106,7 @@ const PAGES: Record<string, TpPageClassification> = {
   [TROPHY_LINK]: COMPETITION_PAGE,
   [OTHER_TROPHY_LINK]: OTHER_COMPETITION_PAGE,
 };
-const OUTCOME = { kind: 'roster', rosterId: 167242 } as TpImportOutcome;
+const OUTCOME = { kind: 'roster', rosterId: '167242' } as TpImportOutcome;
 const assessment = (
   status: TpImportAssessment['status'],
 ): TpImportAssessment => ({
@@ -197,7 +200,29 @@ describe('TpFeedImportService', () => {
         page: {
           kind: 'matchTeams',
           tournamentSlug: 'tloeg-blood-bowl-league-sasong-31',
-          matchId: 670570,
+          matchId: '670570',
+        },
+      });
+    });
+
+    it('imports only the teams of a match-start notification with a UUID match id', async () => {
+      const matchId = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
+      classifier.classify.mockReturnValue({
+        kind: 'match',
+        tournamentSlug: 'ogretoberfest-14',
+        matchId,
+      });
+
+      await service.enqueue({
+        ...MATCH_START,
+        link: `${BASE}ogretoberfest-14/match/${matchId}`,
+      });
+
+      expect(dispatch.dispatch).toHaveBeenCalledWith({
+        page: {
+          kind: 'matchTeams',
+          tournamentSlug: 'ogretoberfest-14',
+          matchId,
         },
       });
     });

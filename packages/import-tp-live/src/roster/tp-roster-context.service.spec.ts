@@ -120,7 +120,7 @@ describe('TpRosterContextService', () => {
     await expect(resolve()).resolves.toBeUndefined();
     expect(errors).toEqual([
       {
-        item: { era: 'Fourth era', roster: 163386 },
+        item: { era: 'Fourth era', roster: '163386' },
         message:
           'Unknown era "Fourth era" for roster 163386: not found among imported eras.',
       },

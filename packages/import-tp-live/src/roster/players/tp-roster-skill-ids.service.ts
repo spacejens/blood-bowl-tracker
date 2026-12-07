@@ -28,7 +28,7 @@ export interface ResolveRosterSkillIdsOptions {
   /** The roster's raw TP JSON, scanned for the skill masters it embeds. */
   content: unknown;
   /** TP's roster id, named in the error for an id resolved neither way. */
-  rosterId: number;
+  rosterId: string;
   context: TpRosterContext;
   errors: ImportError[];
 }

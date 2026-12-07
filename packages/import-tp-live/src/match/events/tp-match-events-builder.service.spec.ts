@@ -70,7 +70,7 @@ describe('TpMatchEventsBuilderService', () => {
       expect(
         service.resolveTeamEraId({
           teamErasByRosterId: new Map(),
-          rosterId: 999999,
+          rosterId: '999999',
           eraId: ERA_ID,
         }),
       ).toBeUndefined();

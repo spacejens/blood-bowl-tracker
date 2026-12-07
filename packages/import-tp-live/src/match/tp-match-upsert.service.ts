@@ -150,8 +150,6 @@ export class TpMatchUpsertService {
     match: TpMatch,
     context: TpMatchContext,
   ): UpsertMatch['externalIds'] {
-    return [
-      { externalSystemId: context.tpSystemId, externalId: String(match.id) },
-    ];
+    return [{ externalSystemId: context.tpSystemId, externalId: match.id }];
   }
 }

@@ -8,13 +8,14 @@ callers are `TpLiveMatchImportService.importMatch(...)`, below, and the
 
 ```ts
 const result = await tpLiveMatchImportService.importMatch({
-  matchId: 662796,
+  matchId: '662796',
   tournamentSlug: 'tloegbbl-sasong-30',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
 ```
 
-- `matchId`: TP's match id, the number in the match page URL.
+- `matchId`: TP's match id, as the match page URL shows it: a number in
+  older data, a UUID in newer.
 - `tournamentSlug`: the match's tournament, as named in TP's frontend URLs.
 - `era`: optional. The era to import the home team under, by name. The away
   team and the competition follow whichever era the home team was imported
@@ -143,7 +144,7 @@ backfills.
 
 ```ts
 const result = await tpLiveMatchTeamsImportService.importMatchTeams({
-  matchId: 670570,
+  matchId: '670570',
   tournamentSlug: 'tloeg-blood-bowl-league-sasong-31',
   externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
@@ -183,7 +184,14 @@ and TP `lineUpMasterId`, however many times it is listed):
   characteristics there is skipped with an error.
 - **The hired player** is upserted into the hiring team's era, keyed by TP
   id `star-<rosterId>-<lineUpMasterId>`, built by `packages/parse-tp`'s
-  `TpStarHireKeyService`, so re-importing a hire updates one row.
+  `TpStarHireKeyService`, so re-importing a hire updates one row. For a
+  team TP has since given a UUID, the hire is keyed by each old numeric id
+  the team is known by: the one the match names (read from the match
+  roster's image file name), then any its team row already stores under TP
+  (read once per match while resolving its context). The hire then keeps
+  the key it was first stored under and is also keyed by the UUID, so a
+  later match that no longer names the old id finds the same row. A UUID
+  team known by no old id is keyed by the UUID alone.
 
 It is a step of the shared core below, so `tpMatches.import`, the live match
 import and its matches backfill all import hires the same way. It runs once
@@ -197,7 +205,10 @@ teams, classifies it, and upserts it:
 
 - **Context**: the competition by its TP id (must already be imported), and
   each team by its TP roster id, resolved to its team era in the
-  competition's era.
+  competition's era. A team TP names by UUID that is not found under it is
+  looked up again by its old numeric id (`homeTeamLegacyTpId` /
+  `awayTeamLegacyTpId`), since a team stored before the switch is known by
+  that id until its roster is imported again.
 - **Star player hires**: see [Star player hires](#star-player-hires).
 - **Classification**: by the match's ascending `(phaseOrder, round)` position
   among its competition's bracket — see

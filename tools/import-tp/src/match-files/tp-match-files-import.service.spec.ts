@@ -10,6 +10,7 @@ import {
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -20,13 +21,13 @@ import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import { TpMatchFilesImportService } from './tp-match-files-import.service';
 
-function parsed(id: number, overrides: Partial<TpMatch> = {}): TpMatch {
+function parsed(id: string, overrides: Partial<TpMatch> = {}): TpMatch {
   return {
     id,
     playedDate: new Date('2026-06-13'),
     name: 'Matchday 1',
-    homeTeamTpId: id * 10,
-    awayTeamTpId: id * 10 + 1,
+    homeTeamTpId: `${id}-home`,
+    awayTeamTpId: `${id}-away`,
     matchEvents: [],
     homeRosterPlayers: [],
     awayRosterPlayers: [],
@@ -38,7 +39,10 @@ function parsed(id: number, overrides: Partial<TpMatch> = {}): TpMatch {
   };
 }
 
-function matchFile(id: number, competition = 'sasong-30'): TpSourceFile {
+function matchFile(
+  id: string | number,
+  competition = 'sasong-30',
+): TpSourceFile {
   return {
     era: 'Fourth era',
     competition,
@@ -83,8 +87,9 @@ const OPTIONS = {
   ]),
   competitionIdsByTpId: new Map([[18442, 12]]),
   matchesByCompetitionTpId: new Map([
-    [18442, [parsed(1), parsed(2, { phaseOrder: 2, winner: undefined })]],
+    [18442, [parsed('1'), parsed('2', { phaseOrder: 2, winner: undefined })]],
   ]),
+  legacyIdsByUuid: new Map<string, string>(),
 };
 
 describe('TpMatchFilesImportService', () => {
@@ -102,6 +107,8 @@ describe('TpMatchFilesImportService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpMatchFilesImportService,
+        // Pure and dependency-free: normalises a raw match id as the parser does.
+        TpIdShapeService,
         { provide: API_CLIENT, useValue: client },
         { provide: TpSourceReader, useValue: sourceReader },
         { provide: ImportRunnerService, useValue: importRunner },
@@ -119,7 +126,7 @@ describe('TpMatchFilesImportService', () => {
 
     expect(sourceReader.filesOfType).toHaveBeenCalledWith('match');
     const [options] = importRunner.recordUpsertResult.mock.calls[0];
-    expect(options.item).toEqual({ match: 1, competition: 18442 });
+    expect(options.item).toEqual({ match: '1', competition: 18442 });
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import match 1: boom',
     );
@@ -132,19 +139,19 @@ describe('TpMatchFilesImportService', () => {
       match: { matchId: 1, raw: true },
       bracket: [
         {
-          id: 1,
+          id: '1',
           phaseOrder: 1,
           round: 1,
-          homeTeamTpId: 10,
-          awayTeamTpId: 11,
+          homeTeamTpId: '1-home',
+          awayTeamTpId: '1-away',
           winner: 'home',
         },
         {
-          id: 2,
+          id: '2',
           phaseOrder: 2,
           round: 1,
-          homeTeamTpId: 20,
-          awayTeamTpId: 21,
+          homeTeamTpId: '2-home',
+          awayTeamTpId: '2-away',
           winner: undefined,
         },
       ],
@@ -176,6 +183,73 @@ describe('TpMatchFilesImportService', () => {
         ],
       },
     ]);
+  });
+
+  it('imports numeric and UUID match files of one directory alike', async () => {
+    const uuid = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
+    sourceReader.filesOfType.mockReturnValue(
+      filesFrom([matchFile(566088), matchFile(uuid)]),
+    );
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      matchesByCompetitionTpId: new Map([
+        [18442, [parsed('566088'), parsed(uuid)]],
+      ]),
+    });
+    for (const [options] of importRunner.recordUpsertResult.mock.calls) {
+      await options.upsert();
+    }
+
+    expect(client.tpMatches.import).toHaveBeenCalledTimes(2);
+    expect(client.tpMatches.import).toHaveBeenCalledWith(
+      expect.objectContaining({ match: matchFile(566088).content }),
+    );
+    expect(client.tpMatches.import).toHaveBeenCalledWith(
+      expect.objectContaining({ match: matchFile(uuid).content }),
+    );
+  });
+
+  it("sends a bracket naming each team by its team key, so a mixed-format playoff's winners trace", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const unaliased = 'f0000000-0000-4000-8000-000000000000';
+    const finalId = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
+    const semifinal = parsed('566088', {
+      phaseOrder: 2,
+      homeTeamTpId: '220540',
+      awayTeamTpId: '220524',
+    });
+    const final = parsed(finalId, {
+      phaseOrder: 3,
+      homeTeamTpId: uuid,
+      awayTeamTpId: unaliased,
+    });
+    sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(finalId)]));
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      matchesByCompetitionTpId: new Map([[18442, [semifinal, final]]]),
+      legacyIdsByUuid: new Map([[uuid, '220540']]),
+    });
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+
+    const sent = client.tpMatches.import.mock.calls[0][0];
+    expect(
+      sent.bracket.map(({ homeTeamTpId, awayTeamTpId }) => [
+        homeTeamTpId,
+        awayTeamTpId,
+      ]),
+    ).toEqual([
+      ['220540', '220524'],
+      ['220540', unaliased],
+    ]);
+    // The match file itself goes as-is, so its own ids stay its sides' ids.
+    expect(sent.match).toEqual(matchFile(finalId).content);
   });
 
   it('collects the hired star players of every match file, each id once, and the inserted ones', async () => {

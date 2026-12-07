@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import type { Decoder, TpMatchEvent } from './match-event.types';
 import { SecretObjectiveService } from './secret-objective.service';
+import { TpIdShapeService } from './tp-id-shape.service';
+import { TpEventRosterIdSchema } from './tp-raw-id.schema';
 import { WeatherTypeService } from './weather-type.service';
 
 const injuryTypeSchema = z.enum([
@@ -28,22 +30,22 @@ const touchdownRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   starPoints: z.number().optional(),
 });
 const mvpAwardRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   starPoints: z.number().optional(),
 });
 const injuryRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: z.number(),
-  turnRosterId: z.number().nullish(),
+  rosterId: TpEventRosterIdSchema,
+  turnRosterId: TpEventRosterIdSchema.nullish(),
   turnNumber: z.number().nullish(),
   injuryType: injuryTypeSchema,
   starPoints: z.number().optional(),
@@ -52,7 +54,7 @@ const casualtyCausedRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   turnNumber: z.number().nullish(),
   starPoints: z.number().optional(),
 });
@@ -67,9 +69,9 @@ const foulRaw = z.object({
   id: z.number(),
   instant: z.string(),
   lineUpId: z.number(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   turnNumber: z.number().nullish(),
-  turnRosterId: z.number().nullish(),
+  turnRosterId: TpEventRosterIdSchema.nullish(),
   starPoints: z.number().optional(),
 });
 const weatherRaw = z.object({
@@ -88,7 +90,7 @@ const weatherRaw = z.object({
 const inducementsRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({
     totalCost: z.number(),
     starPlayers: z.array(starPlayerRaw),
@@ -125,7 +127,7 @@ const fanFactorRaw = z.object({
 const journeymanSigningRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({ journeymenCount: z.number() }),
 });
 /**
@@ -136,7 +138,7 @@ const journeymanSigningRaw = z.object({
 const expensiveMistakeRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({ totalCost: z.number() }),
 });
 const dedicatedFansRaw = z.object({
@@ -150,7 +152,7 @@ const dedicatedFansRaw = z.object({
 const secretObjectiveRaw = z.object({
   id: z.number(),
   instant: z.string(),
-  rosterId: z.number(),
+  rosterId: TpEventRosterIdSchema,
   extraData: z.object({ secretObjective: z.number() }),
 });
 const prayersToNuffleRaw = z.object({
@@ -172,6 +174,7 @@ export class MatchEventDecodersService {
   constructor(
     private readonly secretObjective: SecretObjectiveService,
     private readonly weatherType: WeatherTypeService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   private decode<T>(
@@ -201,7 +204,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -212,7 +215,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -223,7 +226,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -234,7 +237,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.turnNumber != null ? { turnNumber: v.turnNumber } : {}),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
@@ -246,7 +249,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -257,8 +260,10 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
-          ...(v.turnRosterId != null ? { turnRosterId: v.turnRosterId } : {}),
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
+          ...(v.turnRosterId != null
+            ? { turnRosterId: this.ids.normalizeEventRosterId(v.turnRosterId) }
+            : {}),
           ...(v.turnNumber != null ? { turnNumber: v.turnNumber } : {}),
           injuryType: v.injuryType,
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
@@ -282,7 +287,7 @@ export class MatchEventDecodersService {
           type: 'inducements_roll',
           tpEventId: v.id,
           instant: v.instant,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           totalCost: v.extraData.totalCost,
           starPlayers: v.extraData.starPlayers.map((sp) => ({
             name: sp.name,
@@ -322,7 +327,7 @@ export class MatchEventDecodersService {
           type: 'expensive_mistake',
           tpEventId: v.id,
           instant: v.instant,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           expensiveMistake: v.extraData.totalCost,
         })),
       ],
@@ -332,7 +337,7 @@ export class MatchEventDecodersService {
           type: 'journeyman_signing',
           tpEventId: v.id,
           instant: v.instant,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           journeymenCount: v.extraData.journeymenCount,
         })),
       ],
@@ -362,7 +367,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -384,9 +389,11 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.turnNumber != null ? { turnNumber: v.turnNumber } : {}),
-          ...(v.turnRosterId != null ? { turnRosterId: v.turnRosterId } : {}),
+          ...(v.turnRosterId != null
+            ? { turnRosterId: this.ids.normalizeEventRosterId(v.turnRosterId) }
+            : {}),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -397,7 +404,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -407,7 +414,7 @@ export class MatchEventDecodersService {
           type: 'secret_objective',
           tpEventId: v.id,
           instant: v.instant,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           secretObjective: this.secretObjective.decode(
             v.extraData.secretObjective,
           ),
@@ -420,7 +427,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -431,7 +438,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],
@@ -442,7 +449,7 @@ export class MatchEventDecodersService {
           tpEventId: v.id,
           instant: v.instant,
           lineUpId: v.lineUpId,
-          rosterId: v.rosterId,
+          rosterId: this.ids.normalizeEventRosterId(v.rosterId),
           ...(v.starPoints != null ? { starPoints: v.starPoints } : {}),
         })),
       ],

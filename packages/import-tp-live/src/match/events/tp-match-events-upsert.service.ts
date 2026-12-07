@@ -50,7 +50,7 @@ export class TpMatchEventsUpsertService {
     errors,
   }: UpsertTpMatchEventsOptions): Promise<number> {
     const playerIdsByLineUpId = await this.resolvePlayerIds(match, context);
-    const teamErasByRosterId = new Map<number, TeamEra[]>([
+    const teamErasByRosterId = new Map<string, TeamEra[]>([
       [
         match.homeTeamTpId,
         [{ id: context.homeTeamEraId, eraId: context.eraId }],

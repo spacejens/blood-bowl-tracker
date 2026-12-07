@@ -1,4 +1,7 @@
-import type { ImportError } from '@blood-bowl-tracker/api-contract';
+import type {
+  ImportError,
+  ResolveResult,
+} from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import {
   CompetitionsService,
@@ -10,6 +13,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 /** What every write of one match import needs, resolved once up front. */
@@ -24,6 +28,13 @@ export interface TpMatchContext {
   eraId: number;
   homeTeamEraId: number;
   awayTeamEraId: number;
+  /**
+   * The old numeric TP ids the home team's row stores, when TP names the
+   * team by UUID; empty for a team TP names by numeric id.
+   */
+  homeTeamLegacyTpIds: string[];
+  /** Like `homeTeamLegacyTpIds`, for the away team. */
+  awayTeamLegacyTpIds: string[];
 }
 
 /** Options for {@link TpMatchContextService.resolve}. */
@@ -43,12 +54,17 @@ export class TpMatchContextService {
     private readonly teams: TeamsService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
    * Upserts TP's external system, then resolves the match's competition by
    * its TP id (for its database id, type and era) and each participating
-   * team by its TP roster id to its team era in that era. A match file
+   * team by its TP roster id to its team era in that era; a team TP names
+   * by UUID that is not found by it is looked up again by its old numeric
+   * id, when the match names one, since a team stored before TP gave it a UUID is known
+   * by that id until its roster is imported again. A team TP names by UUID
+   * also carries the old numeric ids its row stores. A match file
    * carries no competition of its own, so the caller names it. The
    * competition and both teams must already be imported; anything that
    * cannot be resolved records one error and resolves nothing.
@@ -91,10 +107,7 @@ export class TpMatchContextService {
       return undefined;
     }
 
-    const [home, away] = await this.teams.resolveBatch([
-      { externalSystemId: tpSystemId, externalId: String(match.homeTeamTpId) },
-      { externalSystemId: tpSystemId, externalId: String(match.awayTeamTpId) },
-    ]);
+    const [home, away] = await this.resolveTeams(match, tpSystemId);
     const homeTeamEraId = home.found
       ? await this.teams.findTeamEraId(home.id, competition.eraId)
       : undefined;
@@ -114,6 +127,8 @@ export class TpMatchContextService {
       );
       return undefined;
     }
+    const [homeTeamLegacyTpIds, awayTeamLegacyTpIds] =
+      await this.storedLegacyTpIds(match, [home, away], tpSystemId);
 
     return {
       tpSystemId,
@@ -123,6 +138,73 @@ export class TpMatchContextService {
       eraId: competition.eraId,
       homeTeamEraId,
       awayTeamEraId,
+      homeTeamLegacyTpIds,
+      awayTeamLegacyTpIds,
     };
+  }
+
+  /**
+   * Each side's stored old numeric TP ids, read in one query for the sides
+   * TP names by UUID; a side TP names by numeric id gets none, and nothing
+   * is read when neither side is named by UUID.
+   */
+  private async storedLegacyTpIds(
+    match: TpMatch,
+    refs: ResolveResult[],
+    tpSystemId: number,
+  ): Promise<string[][]> {
+    const sideTpIds = [match.homeTeamTpId, match.awayTeamTpId];
+    const teamIds = refs.map((ref, index) =>
+      ref.found && !this.ids.isLegacyNumeric(sideTpIds[index])
+        ? ref.id
+        : undefined,
+    );
+    const uuidTeamIds = teamIds.filter((id) => id !== undefined);
+    if (uuidTeamIds.length === 0) {
+      return teamIds.map(() => []);
+    }
+    const stored = await this.teams.findExternalIds(uuidTeamIds, tpSystemId);
+    return teamIds.map((teamId) =>
+      teamId === undefined
+        ? []
+        : (stored.get(teamId) ?? []).filter((id) =>
+            this.ids.isLegacyNumeric(id),
+          ),
+    );
+  }
+
+  /**
+   * Both sides' teams by TP roster id, in one batch; a UUID side not found
+   * that has an old numeric id is retried by it, in a second batch. A
+   * numeric side is never retried: its own id is already its old id.
+   */
+  private async resolveTeams(
+    match: TpMatch,
+    tpSystemId: number,
+  ): Promise<ResolveResult[]> {
+    const sides = [
+      { id: match.homeTeamTpId, legacyId: match.homeTeamLegacyTpId },
+      { id: match.awayTeamTpId, legacyId: match.awayTeamLegacyTpId },
+    ];
+    const refs = await this.teams.resolveBatch(
+      sides.map(({ id }) => ({ externalSystemId: tpSystemId, externalId: id })),
+    );
+    const retries = sides.map(({ id, legacyId }, index) =>
+      refs[index].found || this.ids.isLegacyNumeric(id) ? undefined : legacyId,
+    );
+    const legacyIds = retries.filter((id) => id !== undefined);
+    if (legacyIds.length === 0) {
+      return refs;
+    }
+    const legacyRefs = await this.teams.resolveBatch(
+      legacyIds.map((externalId) => ({
+        externalSystemId: tpSystemId,
+        externalId,
+      })),
+    );
+    let next = 0;
+    return refs.map((ref, index) =>
+      retries[index] === undefined ? ref : legacyRefs[next++],
+    );
   }
 }

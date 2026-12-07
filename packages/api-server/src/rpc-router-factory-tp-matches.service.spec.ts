@@ -26,11 +26,11 @@ describe('RpcRouterFactoryService tpMatches router', () => {
     const raw = { matchId: 662796 };
     const bracket = [
       {
-        id: 662796,
+        id: '662796',
         phaseOrder: 1,
         round: 2,
-        homeTeamTpId: 163386,
-        awayTeamTpId: 179769,
+        homeTeamTpId: '163386',
+        awayTeamTpId: '179769',
         winner: 'away' as const,
       },
     ];

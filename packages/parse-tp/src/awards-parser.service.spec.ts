@@ -2,13 +2,14 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AwardsParserService } from './awards-parser.service';
+import { TpIdShapeService } from './tp-id-shape.service';
 
 describe('AwardsParserService', () => {
   let service: AwardsParserService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [AwardsParserService],
+      providers: [AwardsParserService, TpIdShapeService],
     }).compile();
     service = moduleRef.get(AwardsParserService);
   });
@@ -38,9 +39,9 @@ describe('AwardsParserService', () => {
     };
 
     expect(service.parse(content)).toEqual([
-      { id: 8409, awardType: 1, rosterId: 24070 },
-      { id: 8410, awardType: 2, rosterId: 24801 },
-      { id: 9000, awardType: 200, name: 'Wooden Spoon', rosterId: 31 },
+      { id: 8409, awardType: 1, rosterId: '24070' },
+      { id: 8410, awardType: 2, rosterId: '24801' },
+      { id: 9000, awardType: 200, name: 'Wooden Spoon', rosterId: '31' },
     ]);
   });
 
@@ -50,7 +51,29 @@ describe('AwardsParserService', () => {
     };
 
     expect(service.parse(content)).toEqual([
-      { id: 1, awardType: 999, rosterId: 2 },
+      { id: 1, awardType: 999, rosterId: '2' },
+    ]);
+  });
+
+  it('reads a UUID roster id as its string form', () => {
+    const content = {
+      '1': [
+        {
+          id: 1,
+          awardType: 1,
+          inscription: {
+            roster: { id: 'bdc37d92-e867-4968-b3aa-ced1ff984414' },
+          },
+        },
+      ],
+    };
+
+    expect(service.parse(content)).toEqual([
+      {
+        id: 1,
+        awardType: 1,
+        rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      },
     ]);
   });
 

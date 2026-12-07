@@ -13,6 +13,7 @@ import {
   RosterCopyPrecedenceService,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { RosterEntry } from '../source/roster-collection.service';
@@ -20,8 +21,18 @@ import type { RosterEntry } from '../source/roster-collection.service';
 /** Options for {@link TpRosterFilesImportService.importRosterFiles}. */
 export interface ImportRosterFilesOptions {
   rosters: RosterEntry[];
-  /** Players seen only in match snapshots, by roster id (from main.ts). */
-  matchEmbeddedPlayersByRosterId: Map<number, TpMatchEmbeddedPlayer[]>;
+  /**
+   * Players seen only in match snapshots, by team key (TpIdShapeService's
+   * `teamKey`, from main.ts): a team's numeric id, else its old numeric id,
+   * else its UUID, so a team's snapshots from either format are found.
+   */
+  matchEmbeddedPlayersByRosterId: Map<string, TpMatchEmbeddedPlayer[]>;
+  /**
+   * Each UUID's old numeric id (TpIdShapeService's `legacyIdsByUuid`), built
+   * once in main.ts from every roster copy and match side, so every copy of a
+   * team and its match snapshots get the same team key.
+   */
+  legacyIdsByUuid: ReadonlyMap<string, string>;
 }
 
 /** What importing every roster file did, plus what later steps resolve by. */
@@ -44,6 +55,13 @@ export interface RosterFilesImportOutcome {
   unspentSppSnapshotsByPlayerId: Map<number, UnspentSppSnapshot>;
 }
 
+/** The one copy sent for an (era, team key) bucket. */
+interface DistinctRosterCopy {
+  entry: RosterEntry;
+  /** Every distinct TP id the bucket's copies were read under. */
+  bucketTpIds: string[];
+}
+
 @Injectable()
 export class TpRosterFilesImportService {
   constructor(
@@ -51,20 +69,27 @@ export class TpRosterFilesImportService {
     private readonly importRunner: ImportRunnerService,
     private readonly importResults: ImportResultService,
     private readonly precedence: RosterCopyPrecedenceService,
+    private readonly ids: TpIdShapeService,
   ) {}
 
   /**
    * Imports every roster file through `tpRosters.import`: its raw content,
    * the era its directory belongs to, and the roster's match-snapshot-only
-   * players. The server parses the roster and upserts the team and its
+   * players, plus a UUID roster's old numeric id from the run-wide alias
+   * map and every other id the team is known by: those its dropped copies
+   * were read under and every UUID the alias map ties to it. The
+   * server parses the roster and upserts the team and its
    * players. A roster file appears under every competition its team played
-   * in, so each (era, roster) pair is sent once, from the freshest copy. A team
+   * in, so each (era, team) pair is sent once, from the freshest copy; a team
+   * is told by its team key, so a copy read under its numeric id and one read
+   * under its UUID count as the same team. A team
    * seen under several eras is imported once per era; the server's era sync
    * only ever adds, so its team eras accumulate across those calls.
    */
   async importRosterFiles({
     rosters,
     matchEmbeddedPlayersByRosterId,
+    legacyIdsByUuid,
   }: ImportRosterFilesOptions): Promise<RosterFilesImportOutcome> {
     const teamErrors: ImportError[] = [];
     const seenTeamErrors = new Set<string>();
@@ -77,8 +102,21 @@ export class TpRosterFilesImportService {
     const reportedSppTotalsByPlayerId = new Map<number, number>();
     const unspentSppSnapshotsByPlayerId = new Map<number, UnspentSppSnapshot>();
 
-    for (const entry of this.distinctByEraAndRoster(rosters)) {
+    const uuidsByLegacyId = this.uuidsByLegacyId(legacyIdsByUuid);
+    for (const { entry, bucketTpIds } of this.distinctByEraAndRoster(
+      rosters,
+      legacyIdsByUuid,
+    )) {
       const rosterId = entry.roster.id;
+      const legacyTpId = legacyIdsByUuid.get(rosterId);
+      const teamKey = this.ids.teamKey(rosterId, legacyIdsByUuid);
+      // Every other id the team is known by: those its dropped copies were
+      // read under, and every UUID the alias map ties to its key, even one
+      // seen only on a match side, so each still resolves to the team the
+      // chosen copy imports.
+      const aliasTpIds = [
+        ...new Set([...bucketTpIds, ...(uuidsByLegacyId.get(teamKey) ?? [])]),
+      ].filter((id) => id !== rosterId && id !== legacyTpId);
       const outcome: TpRosterImportResult | undefined =
         await this.importRunner.recordUpsertResult({
           upsert: () =>
@@ -89,8 +127,12 @@ export class TpRosterFilesImportService {
               // spp_total is written by the reported-adjustments step, its
               // only writer in this run.
               deferSppTotal: true,
+              // The run-wide old id, so the team keeps it as an external id
+              // even when the copy sent names none, or names another.
+              ...(legacyTpId === undefined ? {} : { legacyTpId }),
+              ...(aliasTpIds.length === 0 ? {} : { aliasTpIds }),
               matchEmbeddedPlayers:
-                matchEmbeddedPlayersByRosterId.get(rosterId) ?? [],
+                matchEmbeddedPlayersByRosterId.get(teamKey) ?? [],
             }),
           item: { rosterId, era: entry.era },
           errors: teamErrors,
@@ -181,11 +223,30 @@ export class TpRosterFilesImportService {
     }
   }
 
-  /** One copy per (era, roster): import-shared's roster-copy precedence, first seen on a tie. */
-  private distinctByEraAndRoster(rosters: RosterEntry[]): RosterEntry[] {
+  /** Every UUID the alias map gives an old numeric id, by that id. */
+  private uuidsByLegacyId(
+    legacyIdsByUuid: ReadonlyMap<string, string>,
+  ): Map<string, string[]> {
+    const byLegacyId = new Map<string, string[]>();
+    for (const [uuid, legacyId] of legacyIdsByUuid) {
+      byLegacyId.set(legacyId, [...(byLegacyId.get(legacyId) ?? []), uuid]);
+    }
+    return byLegacyId;
+  }
+
+  /**
+   * One copy per (era, team key): import-shared's roster-copy precedence,
+   * first seen on a tie. Each comes with every distinct TP id its bucket's
+   * copies were read under, in first-seen order.
+   */
+  private distinctByEraAndRoster(
+    rosters: RosterEntry[],
+    legacyIdsByUuid: ReadonlyMap<string, string>,
+  ): DistinctRosterCopy[] {
     const byKey = new Map<string, RosterEntry[]>();
     for (const entry of rosters) {
-      const key = `${entry.era}\t${entry.roster.id}`;
+      const teamKey = this.ids.teamKey(entry.roster.id, legacyIdsByUuid);
+      const key = `${entry.era}\t${teamKey}`;
       const bucket = byKey.get(key);
       if (bucket === undefined) {
         byKey.set(key, [entry]);
@@ -193,12 +254,15 @@ export class TpRosterFilesImportService {
         bucket.push(entry);
       }
     }
-    return [...byKey.values()].flatMap((copies) =>
-      this.precedence.newest({
-        copies,
-        finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
-        ties: 'first',
-      }),
-    );
+    return [...byKey.values()].flatMap((copies) => {
+      const bucketTpIds = [...new Set(copies.map(({ roster }) => roster.id))];
+      return this.precedence
+        .newest({
+          copies,
+          finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
+          ties: 'first',
+        })
+        .map((entry) => ({ entry, bucketTpIds }));
+    });
   }
 }

@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
+import { TP_ENTITY_ID } from './tp-entity-id';
 import type { TpBaseUrls, TpRequest } from './tp-request';
 
-/** A match page path: `<slug>/match/<positive integer id>`, nothing else. */
-const MATCH_FRONTEND_PATH = /^([^/]+)\/match\/([1-9]\d*)$/;
+/** A match page path: `<slug>/match/<TP match id>`, nothing else. */
+const MATCH_FRONTEND_PATH = new RegExp(
+  `^([^/]+)\\/match\\/(${TP_ENTITY_ID})$`,
+  'u',
+);
 
 /**
  * TP's request for one match, exactly as TP's own frontend sends it from a
@@ -40,15 +44,13 @@ export class TpMatchPathsService {
   /**
    * The reverse of `frontendPath`: the tournament slug and match id a match
    * page path shows, or undefined when the path is not a match page
-   * (including a non-numeric, non-positive or out-of-range id). Never throws.
+   * (including an id that is neither a positive integer nor a lower-case
+   * UUID). Never throws.
    */
   matchFrontendPath(
     path: string,
-  ): { tournamentSlug: string; matchId: number } | undefined {
+  ): { tournamentSlug: string; matchId: string } | undefined {
     const match = MATCH_FRONTEND_PATH.exec(path);
-    if (!match) return undefined;
-    const matchId = Number(match[2]);
-    if (!Number.isSafeInteger(matchId)) return undefined;
-    return { tournamentSlug: match[1], matchId };
+    return match ? { tournamentSlug: match[1], matchId: match[2] } : undefined;
   }
 }

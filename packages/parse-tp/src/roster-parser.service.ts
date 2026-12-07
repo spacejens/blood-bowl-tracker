@@ -7,6 +7,8 @@ import type {
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
+import { TpIdShapeService } from './tp-id-shape.service';
+import { TpRawIdSchema } from './tp-raw-id.schema';
 import { TpSkillRefMapperService } from './tp-skill-ref-mapper.service';
 
 /**
@@ -172,7 +174,13 @@ export interface TpPlayerSkills {
  * (named star players permanently on the roster) is parsed into `starPositions`.
  */
 export interface TpRoster {
-  id: number;
+  /** TP's roster id: a numeric id's decimal string, or a UUID. */
+  id: string;
+  /**
+   * The team's old numeric roster id, from its `imageFile` prefix, when
+   * that differs from `id` (a team TP has since given a UUID).
+   */
+  legacyId?: string;
   teamName: string;
   teamRaceCode: string;
   raceName: string;
@@ -243,7 +251,7 @@ export const LineUpSchema = z.object({
   name: z.string(),
   number: z.number(),
   lineUpMasterId: z.number(),
-  rosterId: z.number(),
+  rosterId: TpRawIdSchema,
   position: z.string(),
   isBigGuy: z.boolean().optional(),
   totalStarPlayerPoints: z.number().int(),
@@ -305,7 +313,8 @@ export const LineUpSchema = z.object({
 });
 
 const RosterSchema = z.object({
-  id: z.number(),
+  id: TpRawIdSchema,
+  imageFile: z.string().nullish(),
   teamName: z.string(),
   teamRace: z.string(),
   player: z.object({
@@ -334,7 +343,10 @@ const RosterSchema = z.object({
 
 @Injectable()
 export class RosterParserService {
-  constructor(private readonly mapper: TpSkillRefMapperService) {}
+  constructor(
+    private readonly mapper: TpSkillRefMapperService,
+    private readonly ids: TpIdShapeService,
+  ) {}
 
   /**
    * Validate and flatten a parsed TP `rosters_<id>.json` body into a `TpRoster`.
@@ -354,8 +366,11 @@ export class RosterParserService {
       );
     }
     const data = result.data;
+    const id = this.ids.normalize(data.id);
+    const legacyId = this.ids.legacyIdFromImageFile(data.imageFile);
     return {
-      id: data.id,
+      id,
+      ...(legacyId === undefined || legacyId === id ? {} : { legacyId }),
       teamName: data.teamName,
       teamRaceCode: data.teamRace,
       raceName: data.rosterMaster.name,
@@ -376,7 +391,7 @@ export class RosterParserService {
         name: entry.name,
         number: entry.number,
         lineUpMasterId: entry.lineUpMasterId,
-        rosterId: entry.rosterId,
+        rosterId: this.ids.normalize(entry.rosterId),
         fallbackPositionName: entry.position,
         isBigGuy: entry.isBigGuy ?? false,
         totalStarPlayerPoints: entry.totalStarPlayerPoints,

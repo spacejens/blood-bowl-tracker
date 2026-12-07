@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
+import { TpIdShapeService } from './tp-id-shape.service';
+import { TpRawIdSchema } from './tp-raw-id.schema';
+
 /**
  * One match as a TP phase fixture list shows it: only what classifying a
  * match's bracket stage and dating its competition need. `playedDate` is
@@ -8,10 +11,12 @@ import { z } from 'zod';
  * carries no `createdInstant`, so an unscheduled, unplayed fixture has none.
  */
 export interface TpFixture {
-  id: number;
+  /** TP's match id: a numeric id's decimal string, or a UUID. */
+  id: string;
   round: number;
-  homeTeamTpId: number;
-  awayTeamTpId: number;
+  /** Each team's TP roster id, in the same string form as `id`. */
+  homeTeamTpId: string;
+  awayTeamTpId: string;
   playedDate: Date | undefined;
   winner: 'home' | 'away' | 'draw' | undefined;
 }
@@ -25,7 +30,7 @@ export interface TpPhaseFixtures {
   fixtures: TpFixture[];
 }
 
-const RosterRefSchema = z.object({ id: z.number() }).nullish();
+const RosterRefSchema = z.object({ id: TpRawIdSchema }).nullish();
 
 const TpPhaseFixturesSchema = z.object({
   currentRound: z.number().nullish(),
@@ -33,7 +38,7 @@ const TpPhaseFixturesSchema = z.object({
   matches: z
     .array(
       z.object({
-        matchId: z.number(),
+        matchId: TpRawIdSchema,
         round: z.number(),
         scheduledDate: z.string().nullish(),
         scoreResume: z
@@ -51,6 +56,8 @@ const TpPhaseFixturesSchema = z.object({
 
 @Injectable()
 export class PhaseFixturesParserService {
+  constructor(private readonly ids: TpIdShapeService) {}
+
   /**
    * Validate and extract a phase fixture list. A fixture missing either
    * roster (a bye) is not a match and is dropped. `winner` maps
@@ -77,10 +84,10 @@ export class PhaseFixturesParserService {
         continue;
       }
       fixtures.push({
-        id: entry.matchId,
+        id: this.ids.normalize(entry.matchId),
         round: entry.round,
-        homeTeamTpId: entry.rosterLocal.id,
-        awayTeamTpId: entry.rosterVisitor.id,
+        homeTeamTpId: this.ids.normalize(entry.rosterLocal.id),
+        awayTeamTpId: this.ids.normalize(entry.rosterVisitor.id),
         playedDate: this.dateOf(
           entry.scoreResume?.startInstant ?? entry.scheduledDate ?? undefined,
         ),

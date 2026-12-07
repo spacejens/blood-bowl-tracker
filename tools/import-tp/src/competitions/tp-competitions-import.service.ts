@@ -134,11 +134,11 @@ export class TpCompetitionsImportService {
    */
   private rosterIdsByDirectory(
     rosters: readonly RosterEntry[],
-  ): Map<string, number[]> {
-    const byDirectory = new Map<string, Set<number>>();
+  ): Map<string, string[]> {
+    const byDirectory = new Map<string, Set<string>>();
     for (const entry of rosters) {
       const directory = `${entry.era}::${entry.competition}`;
-      const ids = byDirectory.get(directory) ?? new Set<number>();
+      const ids = byDirectory.get(directory) ?? new Set<string>();
       ids.add(entry.roster.id);
       byDirectory.set(directory, ids);
     }
