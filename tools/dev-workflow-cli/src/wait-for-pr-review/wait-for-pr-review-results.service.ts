@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
 import {
   CodeRabbitComment,
+  ReplyCheckState,
   WaitForPrReviewResult,
 } from './wait-for-pr-review-types';
 
@@ -41,8 +42,9 @@ export class WaitForPrReviewResultsService {
    * the caller does not mistake "never inspected" for "no reply pending".
    * The flag stays off when the check never ran (a scheduled trigger).
    */
-  timedOut(threadReplyLookupFailed: boolean): WaitForPrReviewResult {
-    return threadReplyLookupFailed
+  /** Flags the timeout when the thread-reply check was active but never verified. */
+  timedOut(replyCheck: ReplyCheckState): WaitForPrReviewResult {
+    return replyCheck.active && !replyCheck.verified
       ? { found: false, timedOut: true, threadReplyCheckFailed: true }
       : { found: false, timedOut: true };
   }

@@ -5,6 +5,7 @@ import { mock, MockProxy } from 'vitest-mock-extended';
 
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
+import { ReplyWindowService } from './reply-window.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
 import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
@@ -325,6 +326,7 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
       WaitForPrReviewFiltersService,
       RateLimitWaitTimeService,
       WaitForPrReviewResultsService,
+      ReplyWindowService,
       { provide: ProcessRunnerService, useValue: processRunner },
       { provide: PullRequestReviewCommentsService, useValue: reviewComments },
       { provide: ReviewRetriggerMergeService, useValue: retriggerMerge },

@@ -172,7 +172,11 @@ describe('WaitForPrReviewService thread replies', () => {
 
     const result = await runWait(service, { ...OPTIONS, timeoutMs: 60_000 });
 
-    expect(result).toEqual({ found: false, timedOut: true });
+    expect(result).toEqual({
+      found: false,
+      timedOut: true,
+      threadReplyCheckFailed: true,
+    });
     expect(threadReplies.pendingReply).not.toHaveBeenCalled();
   });
 
@@ -191,6 +195,45 @@ describe('WaitForPrReviewService thread replies', () => {
         threadReplyComment: THREAD_REPLY,
       });
       expect(processRunner.run).not.toHaveBeenCalled();
+    });
+
+    it('returns a reply that only appears for the final lookup, never looking after the deadline', async () => {
+      const start = Date.now();
+      const lookupTimes: number[] = [];
+      threadReplies.pendingReply.mockImplementation(() => {
+        lookupTimes.push(Date.now() - start);
+        return Promise.resolve(lookupTimes.length === 7 ? FOUND_REPLY : NONE);
+      });
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        threadRepliesOnly: true,
+        intervalMs: 30_000,
+        timeoutMs: 180_000,
+      });
+
+      expect(result).toMatchObject({ threadReply: true });
+      expect(lookupTimes).toHaveLength(7);
+      expect(lookupTimes[6]).toBe(175_000);
+    });
+
+    it('starts no lookup at or after the deadline when none finds a reply', async () => {
+      const start = Date.now();
+      const lookupTimes: number[] = [];
+      threadReplies.pendingReply.mockImplementation(() => {
+        lookupTimes.push(Date.now() - start);
+        return Promise.resolve(NONE);
+      });
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        threadRepliesOnly: true,
+        intervalMs: 30_000,
+        timeoutMs: 180_000,
+      });
+
+      expect(result).toEqual({ found: false, timedOut: true });
+      expect(Math.max(...lookupTimes)).toBe(175_000);
     });
 
     it('times out after polling for replies only', async () => {
@@ -241,6 +284,22 @@ describe('WaitForPrReviewService thread replies', () => {
       });
 
       expect(result).toEqual({ found: false, timedOut: true });
+    });
+
+    it('flags a timeout when no lookup ever ran', async () => {
+      processRunner.run.mockImplementation(() => {
+        vi.setSystemTime(Date.now() + 120_000);
+        return Promise.resolve(EMPTY);
+      });
+
+      const result = await runWait(service, { ...OPTIONS, timeoutMs: 60_000 });
+
+      expect(result).toEqual({
+        found: false,
+        timedOut: true,
+        threadReplyCheckFailed: true,
+      });
+      expect(threadReplies.pendingReply).not.toHaveBeenCalled();
     });
 
     it('does not flag the timeout when a trigger disabled the check', async () => {

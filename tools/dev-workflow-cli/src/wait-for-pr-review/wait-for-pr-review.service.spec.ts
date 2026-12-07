@@ -246,7 +246,11 @@ describe('WaitForPrReviewService', () => {
       intervalMs: 30_000,
     });
 
-    expect(result).toEqual({ found: false, timedOut: true });
+    expect(result).toEqual({
+      found: false,
+      timedOut: true,
+      threadReplyCheckFailed: true,
+    });
     expect(processRunner.run).toHaveBeenCalledTimes(1);
   });
 

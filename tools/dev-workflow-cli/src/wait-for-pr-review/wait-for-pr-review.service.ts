@@ -5,6 +5,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
+import { ReplyWindowService } from './reply-window.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
 import { ThreadReplyService } from './thread-reply.service';
 import {
@@ -36,6 +37,7 @@ import {
 } from './wait-for-pr-review-schemas';
 import {
   CodeRabbitComment,
+  ReplyCheckState,
   WaitForPrReviewOptions,
   WaitForPrReviewResult,
 } from './wait-for-pr-review-types';
@@ -189,6 +191,7 @@ export class WaitForPrReviewService {
     private readonly reviewComments: PullRequestReviewCommentsService,
     private readonly retriggerMerge: ReviewRetriggerMergeService,
     private readonly results: WaitForPrReviewResultsService,
+    private readonly replyWindow: ReplyWindowService,
     private readonly threadReplies: ThreadReplyService,
   ) {}
 
@@ -224,8 +227,16 @@ export class WaitForPrReviewService {
      * later discard overwrote the exclusion that was suppressing it.
      */
     const discardedReviewIds: string[] = [];
-    /** Whether the latest thread-reply lookup failed; a success clears it. */
-    const replyCheck = { lastLookupFailed: false };
+    /**
+     * The reply check stays unverified until a lookup succeeds, so a wait
+     * whose lookups never ran (the first poll used up the timeout) or all
+     * failed is reported as unchecked rather than silently as clean. Not
+     * active while a trigger is scheduled: the lookup is skipped by design.
+     */
+    const replyCheck: ReplyCheckState = {
+      active: options.triggerAfterEpochSeconds === undefined,
+      verified: false,
+    };
     for (;;) {
       const pollOptions =
         discardedReviewIds.length === 0
@@ -320,7 +331,7 @@ export class WaitForPrReviewService {
         }
       }
       if (Date.now() >= deadline) {
-        return this.results.timedOut(replyCheck.lastLookupFailed);
+        return this.results.timedOut(replyCheck);
       }
       // Replaces this iteration's normal sleep rather than adding to it —
       // exactly one sleep still happens per iteration. Both deadline checks
@@ -330,14 +341,18 @@ export class WaitForPrReviewService {
       // caller today budgets at least a 20-minute window after a trigger, so
       // this cannot happen in practice — see implement Phase 6 steps
       // b2/b3's `--timeout-ms` computation.
-      await this.sleep(justTriggered ? TRIGGER_SETTLE_MS : intervalMs);
+      await this.sleep(
+        justTriggered
+          ? TRIGGER_SETTLE_MS
+          : this.replyWindow.sleepMs(options, deadline, intervalMs),
+      );
       // `sleep` can resume at or after the deadline (real-timer drift, a
       // slow event loop) even though the check above passed just before it
       // started — re-check here so a late wake-up cannot trigger one more
       // `gh` call, and possibly return a review that arrived after the
       // caller's own timeout had already elapsed.
       if (Date.now() >= deadline) {
-        return this.results.timedOut(replyCheck.lastLookupFailed);
+        return this.results.timedOut(replyCheck);
       }
     }
   }
@@ -902,7 +917,7 @@ export class WaitForPrReviewService {
   private async threadReplyResult(
     options: WaitForPrReviewOptions,
     deadline: number,
-    replyCheck: { lastLookupFailed: boolean },
+    replyCheck: ReplyCheckState,
   ): Promise<WaitForPrReviewResult | undefined> {
     if (
       options.triggerAfterEpochSeconds !== undefined ||
@@ -914,7 +929,7 @@ export class WaitForPrReviewService {
       options,
       deadline - Date.now(),
     );
-    replyCheck.lastLookupFailed = lookup.status === 'failed';
+    replyCheck.verified = lookup.status !== 'failed';
     return lookup.status === 'reply'
       ? { found: false, threadReply: true, threadReplyComment: lookup.reply }
       : undefined;

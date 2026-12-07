@@ -157,3 +157,12 @@ export interface WaitForPrReviewResult {
    */
   readonly retrigger?: RetriggerReport;
 }
+
+/** Whether the thread-reply check applies and has succeeded since it last failed. */
+export interface ReplyCheckState {
+  active: boolean;
+  verified: boolean;
+}
+
+/** How long before the deadline a replies-only wait runs its last lookup. */
+export const FINAL_LOOKUP_MARGIN_MS = 5000;

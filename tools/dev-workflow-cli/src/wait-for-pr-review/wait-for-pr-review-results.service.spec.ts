@@ -57,11 +57,18 @@ describe('WaitForPrReviewResultsService', () => {
   });
 
   it('flags a timeout only when the thread-reply lookup failed', () => {
-    expect(service.timedOut(true)).toEqual({
+    expect(service.timedOut({ active: true, verified: false })).toEqual({
       found: false,
       timedOut: true,
       threadReplyCheckFailed: true,
     });
-    expect(service.timedOut(false)).toEqual({ found: false, timedOut: true });
+    expect(service.timedOut({ active: true, verified: true })).toEqual({
+      found: false,
+      timedOut: true,
+    });
+    expect(service.timedOut({ active: false, verified: false })).toEqual({
+      found: false,
+      timedOut: true,
+    });
   });
 });
