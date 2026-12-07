@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { WaitForPrReviewOptions } from './wait-for-pr-review.service';
+import { WaitForPrReviewOptions } from './wait-for-pr-review-types';
 
 const WAIT_FOR_PR_REVIEW_USAGE =
   'Usage: node dist/main.js wait-for-pr-review <pr-number> ' +
