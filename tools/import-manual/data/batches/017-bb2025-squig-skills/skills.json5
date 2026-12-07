@@ -1,0 +1,35 @@
+// Batch 017: the BB2025 Squig skills TP knows only by numeric id.
+//
+// TP publishes these two BB2025 traits only as a skillMasterId (310 and
+// 311) that no downloaded TP file embeds a name for. Each skill is
+// registered here under its display name and its tourplay.net id, so
+// tools/import-tp resolves the id through the ordinary external-id
+// mechanism, and each carries a BB2025 trait category row, which the TP
+// skills import reads back before recording a starting skill. Which
+// position starts with which skill is not curated: the TP importer reads
+// starting skills from TP's roster data.
+//
+// ENTRY SHAPE: as in 001-initial-seed/skills.json5. `skills` registers each
+// skill under a `Name` id equal to its name plus its `tourplay.net`
+// skillMasterId; `skillRulesSets` gives its category under BB2025.
+//
+// It references only rules sets batch 001 declares, and applies after
+// batch 016, in a plain `apply`. On a scratch import that is after the
+// source importers, so the TP importer's first run reports the two skills
+// as missing and its second run fills them in.
+//
+// curated-data-batch-017.spec.ts pins the entries.
+{
+  externalSystems: [
+    { name: 'tourplay.net', category: 'imported_data_source' },
+    { name: 'Name', category: 'bookkeeping' },
+  ],
+  skills: [
+    { name: 'Squig Restraint', externalIds: [{ system: 'Name', id: 'Squig Restraint' }, { system: 'tourplay.net', id: '310' }] },
+    { name: 'Squig Rage', externalIds: [{ system: 'Name', id: 'Squig Rage' }, { system: 'tourplay.net', id: '311' }] },
+  ],
+  skillRulesSets: [
+    { skill: { system: 'Name', id: 'Squig Restraint' }, rulesSet: { system: 'Name', id: 'BB2025' }, category: 'trait' },
+    { skill: { system: 'Name', id: 'Squig Rage' }, rulesSet: { system: 'Name', id: 'BB2025' }, category: 'trait' },
+  ],
+}
