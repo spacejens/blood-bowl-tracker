@@ -7,6 +7,7 @@ import { TpFeedParserService } from './tp-feed-parser.service';
 import {
   competitionTrophyMessage,
   firedMessage,
+  hiredJourneymanMessage,
   hiredMessage,
   matchEndDrawMessage,
   matchEndWinMessage,
@@ -195,6 +196,20 @@ describe('TpFeedParserService', () => {
         playerNumber: '3',
         playerName: 'Ragnfred Brownlock',
         position: 'Halfling Hefty',
+        teamName: "Satan's Little Helpers",
+        link: 'https://tourplay.net/en/blood-bowl/roster/167242',
+      },
+    });
+  });
+
+  it('parses a hired journeyman notification as a hire', () => {
+    expect(service.parse(hiredJourneymanMessage())).toEqual({
+      status: 'event',
+      event: {
+        kind: 'hired',
+        playerNumber: '12',
+        playerName: 'Gunther Stahl',
+        position: 'Lineman',
         teamName: "Satan's Little Helpers",
         link: 'https://tourplay.net/en/blood-bowl/roster/167242',
       },

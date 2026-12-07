@@ -153,6 +153,24 @@ export function hiredMessage(): Message {
   });
 }
 
+/** The same shape as Hired, for a player created during a match and then kept. */
+export function hiredJourneymanMessage(): Message {
+  return sampleMessage({
+    author: {
+      name: 'Hired Journeyman',
+      url: 'https://tourplay.net/en/blood-bowl/roster/167242',
+    },
+    fields: [
+      {
+        name: '`#12` Gunther Stahl *(Lineman)*',
+        value: '',
+        inline: false,
+      },
+    ],
+    footer: { text: "Satan's Little Helpers" },
+  });
+}
+
 export function firedMessage(): Message {
   return sampleMessage({
     author: {

@@ -73,7 +73,9 @@ export class TpFeedParserService {
     if (authorName === TP_FEED_ADVANCEMENT_AUTHOR) {
       return this.parseNewSkillOrCharacteristic(embed, message.id);
     }
-    if (authorName === 'Hired') {
+    // "Hired Journeyman" is a player created during a match by a special rule
+    // and then kept; for our purposes it is an ordinary hire.
+    if (authorName === 'Hired' || authorName === 'Hired Journeyman') {
       return this.parsePlayerRosterChange(embed, message.id, 'hired');
     }
     if (authorName === 'Fired') {
