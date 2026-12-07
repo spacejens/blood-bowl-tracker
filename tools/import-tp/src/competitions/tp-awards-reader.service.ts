@@ -41,7 +41,9 @@ export class TpAwardsReaderService {
    * writes one for a finished competition, so that is normal, not an error. A
    * malformed awards file records an error and costs that one competition its
    * awards, nothing more; a malformed inscriptions file records an error and
-   * costs that directory its linking, not its awards. A throw from the
+   * costs that directory its linking, not its awards. Either kind of file
+   * that is not valid JSON records the same error, and the scan goes on with
+   * the remaining files. A throw from the
    * directory walk itself (e.g. a missing era directory) is recorded and
    * whatever was collected so far is returned -- the same shape
    * TpCompetitionSourcesService.collectGroups uses.
@@ -52,10 +54,11 @@ export class TpAwardsReaderService {
     const awardsByDirectory = new Map<string, TpParsedAward[]>();
     const teamsByDirectory = new Map<string, TpInscriptionTeam[]>();
     try {
-      for await (const file of this.sourceReader.filesOfType([
-        AWARDS_FILE_TYPE,
-        INSCRIPTIONS_FILE_TYPE,
-      ])) {
+      for await (const file of this.sourceReader.filesOfType(
+        [AWARDS_FILE_TYPE, INSCRIPTIONS_FILE_TYPE],
+        (unreadable) =>
+          errors.push(this.unparsable(unreadable, unreadable.error)),
+      )) {
         const key = `${file.era}::${file.competition}`;
         try {
           // Accumulate rather than overwrite: a directory holding two files
@@ -96,7 +99,10 @@ export class TpAwardsReaderService {
     );
   }
 
-  private unparsable(file: TpSourceFile, error: unknown): ImportError {
+  private unparsable(
+    file: Pick<TpSourceFile, 'era' | 'competition' | 'type' | 'filename'>,
+    error: unknown,
+  ): ImportError {
     return this.importResults.error({
       item: {
         era: file.era,

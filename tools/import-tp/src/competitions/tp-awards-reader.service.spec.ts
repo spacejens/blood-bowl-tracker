@@ -109,10 +109,10 @@ describe('TpAwardsReaderService', () => {
 
     await service.getAwardsByDirectory([]);
 
-    expect(sourceReader.filesOfType).toHaveBeenCalledWith([
-      'awards',
-      'inscriptions',
-    ]);
+    expect(sourceReader.filesOfType).toHaveBeenCalledWith(
+      ['awards', 'inscriptions'],
+      expect.any(Function),
+    );
   });
 
   it('leaves a competition with no awards file out of the map', async () => {
@@ -239,6 +239,53 @@ describe('TpAwardsReaderService', () => {
     );
   });
 
+  it('records an error naming an unreadable file and keeps the later directories', async () => {
+    const parser = mock<AwardsParserService>();
+    parser.parse.mockReturnValue([award]);
+    const awardLink = mock<TpAwardTeamLinkService>();
+    awardLink.link.mockReturnValue([award]);
+    const { service, sourceReader } = await makeService({
+      files: [],
+      parser,
+      awardLink,
+    });
+    sourceReader.filesOfType.mockImplementation(
+      async function* (_types, onUnreadable) {
+        await Promise.resolve();
+        onUnreadable?.({
+          era: 'Third era',
+          competition: 'broken',
+          type: 'inscriptions',
+          filename: 'inscriptions_broken_inscriptions.json',
+          error: new Error('Unexpected end of JSON input'),
+        });
+        yield {
+          era: 'Third era',
+          competition: 'good',
+          type: 'awards',
+          filename: 'awards_good_awards.json',
+          content: {},
+        };
+      },
+    );
+    const errors: ImportError[] = [];
+
+    const result = await service.getAwardsByDirectory(errors);
+
+    expect(result).toEqual(new Map([['Third era::good', [award]]]));
+    expect(errors).toEqual([
+      {
+        item: {
+          era: 'Third era',
+          competition: 'broken',
+          filename: 'inscriptions_broken_inscriptions.json',
+        },
+        message:
+          'Could not parse inscriptions file "inscriptions_broken_inscriptions.json" in "Third era/broken": Unexpected end of JSON input',
+      },
+    ]);
+  });
+
   it('records an error when the directory scan itself throws', async () => {
     const sourceReader = mock<TpSourceReader>();
     sourceReader.filesOfType.mockImplementation(async function* () {
@@ -309,10 +356,10 @@ describe('TpAwardsReaderService', () => {
 
     const result = await service.getAwardsByDirectory([]);
 
-    expect(sourceReader.filesOfType).toHaveBeenCalledWith([
-      'awards',
-      'inscriptions',
-    ]);
+    expect(sourceReader.filesOfType).toHaveBeenCalledWith(
+      ['awards', 'inscriptions'],
+      expect.any(Function),
+    );
     expect(awardLink.link).toHaveBeenCalledWith({
       awards: parsed,
       inscriptionTeams: teams,
