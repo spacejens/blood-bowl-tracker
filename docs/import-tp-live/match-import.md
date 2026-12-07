@@ -230,7 +230,8 @@ teams, classifies it, and upserts it:
   the same round name, stays a separate match. A side without a usable date
   cannot confirm the played time, so that stored match is not reused. A
   match among them with at least one
-  TP id, all of them numeric, is reused, and gains the
+  TP id, all of them numeric (or the match's own UUID, which a concurrent
+  import may have stored since the existence check), is reused, and gains the
   UUID, only when it is the only one. That upsert checks, inside its
   transaction, that the reused match carries no TP id it was not sent, so
   two concurrent imports cannot give one stored match two UUIDs. With none, or more than one, the match
