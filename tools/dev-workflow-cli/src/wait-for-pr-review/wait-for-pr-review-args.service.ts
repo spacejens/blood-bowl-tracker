@@ -7,6 +7,7 @@ const WAIT_FOR_PR_REVIEW_USAGE =
   '<developer-login> <since-epoch-seconds> ' +
   '[--timeout-ms=1200000] [--interval-ms=30000] [--exclude-review-id=<id>] ' +
   '[--exclude-comment-id=<id>] [--exclude-comment-update-failure-id=<id>] ' +
+  '[--exclude-thread-reply-id=<id>] [--thread-replies-only] ' +
   '[--trigger-after=<epoch-seconds>] [--trigger-merge-main]';
 
 /** Below this, `--interval-ms` would hammer `gh` in a tight loop. */
@@ -17,6 +18,9 @@ const MIN_TRIGGER_AFTER_EPOCH_SECONDS = 1;
 
 /** A bare boolean flag; it takes no `=<value>`. */
 const TRIGGER_MERGE_MAIN_FLAG = '--trigger-merge-main';
+
+/** A bare boolean flag; it takes no `=<value>`. */
+const THREAD_REPLIES_ONLY_FLAG = '--thread-replies-only';
 
 /**
  * Turns `wait-for-pr-review`'s argv into its options object. Kept separate from
@@ -59,6 +63,16 @@ export class WaitForPrReviewArgsService {
         `${WAIT_FOR_PR_REVIEW_USAGE} (--trigger-merge-main requires --trigger-after)`,
       );
     }
+    const excludeThreadReplyId = this.readFlag(
+      flags,
+      'exclude-thread-reply-id',
+    );
+    const threadRepliesOnly = flags.includes(THREAD_REPLIES_ONLY_FLAG);
+    if (threadRepliesOnly && triggerAfterEpochSeconds !== undefined) {
+      throw new Error(
+        `${WAIT_FOR_PR_REVIEW_USAGE} (--thread-replies-only cannot be combined with --trigger-after)`,
+      );
+    }
     return {
       prNumber,
       developerLogin,
@@ -70,6 +84,8 @@ export class WaitForPrReviewArgsService {
       ...(excludeCommentUpdateFailureId === undefined
         ? {}
         : { excludeCommentUpdateFailureId }),
+      ...(excludeThreadReplyId === undefined ? {} : { excludeThreadReplyId }),
+      ...(threadRepliesOnly ? { threadRepliesOnly } : {}),
       ...(triggerAfterEpochSeconds === undefined
         ? {}
         : { triggerAfterEpochSeconds }),
