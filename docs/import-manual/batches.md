@@ -27,6 +27,7 @@ tools/import-manual/data/batches/
   014-tp-roster-snapshot-fills/
   015-rules-set-lasting-injuries/
   016-tp-feed-snapshot-fills/
+  017-bb2025-squig-skills/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -265,6 +266,18 @@ spelling-variant Name id that resolves by its canonical name (see
 generated the same way as batch 014, with both `--feed-channel` and
 `--snapshots`, and applies after the source importers and after batch
 015, in a plain `apply`.
+
+### 017-bb2025-squig-skills
+
+Registers the BB2025 traits Squig Restraint and Squig Rage, each with its
+`tourplay.net` id (310 and 311), the numeric skillMasterId under which TP
+publishes it without a name, and curates both as BB2025 traits. Without
+them the TP imports report each id as an error and leave it out of the
+positions' starting skills; which positions start with them comes from TP's
+own roster data. It references only rules sets batch 001 declares, but
+applies after batch 016, in a plain `apply`, so on a scratch import the
+TP importer's first run reports the two skills as missing and its second
+run fills them in.
 
 ## Changing curated data
 
