@@ -87,14 +87,22 @@ Work through each phase in order.
 **Inline review threads** — query the PR's review threads via GraphQL:
 ```bash
 gh api graphql -f query='
-  query($owner: String!, $repo: String!, $pr: Int!) {
+  query($owner: String!, $repo: String!, $pr: Int!, $after: String) {
     repository(owner: $owner, name: $repo) {
       pullRequest(number: $pr) {
-        reviewThreads(first: 100) {
+        reviewThreads(first: 100, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
           nodes {
             id
             isResolved
             comments(first: 100) {
+              pageInfo {
+                hasNextPage
+                endCursor
+              }
               nodes {
                 databaseId
                 url
@@ -109,9 +117,42 @@ gh api graphql -f query='
         }
       }
     }
-  }' -f owner="$OWNER" -f repo="$REPO" -F pr="$PR"
+  }' -f owner="$OWNER" -f repo="$REPO" -F pr="$PR" -F after=null
 ```
+Page through both connections. Silently stopping at 100 would test the wrong "last comment" and miss a reply.
+
+1. Pass `-F after=null` on the first request (see the review-body scan below for why).
+2. While `reviewThreads.pageInfo.hasNextPage` is `true`, repeat the query with the trailing flag changed to `-f after="<reviewThreads.pageInfo.endCursor value>"`, and append the new page's threads.
+3. For every thread whose `comments.pageInfo.hasNextPage` is `true`, fetch the rest of its comments, starting from that thread's `comments.pageInfo.endCursor`, and append them in order:
+```bash
+gh api graphql -f query='
+  query($thread: ID!, $after: String) {
+    node(id: $thread) {
+      ... on PullRequestReviewThread {
+        comments(first: 100, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            databaseId
+            url
+            path
+            line
+            body
+            author { login }
+            pullRequestReview { state }
+          }
+        }
+      }
+    }
+  }' -f thread="<thread id>" -f after="<comments.pageInfo.endCursor value>"
+```
+Repeat with each new `endCursor` until `hasNextPage` is `false`. "Last comment" below always means the last one once every page is collected.
+
 A thread is **unhandled** if `isResolved` is `false`, its last comment's `body` does not start with `**Comment by Claude**`, **and** that last comment does not belong to a review whose `pullRequestReview.state` is `PENDING`. A pending comment belongs to a review the author has started but not yet submitted; such comments are ignored entirely — treated as if they don't exist for discovery — **even when authored by the current user**. This gives the developer a chance to finish editing before the review is submitted, and avoids posting replies against an unsubmitted review (Claude posts through the developer's own authenticated `gh` account, so author login can't distinguish these). Only inline review comments have a pending state; the top-level PR comments below post immediately and have no pending state, so their discovery rule is unchanged.
+
+**A reply in an existing thread is unhandled work like any finding.** CodeRabbit often answers Claude's reply minutes later in the same thread. It may say the finding is not (yet) addressed, dispute a rejection, or ask a follow-up question. That reply becomes the thread's last comment, so the rule above makes the thread unhandled again. Triage it in Phase 2 like a fresh finding: fix it, or reply with a reasoned rejection or answer. Never read such a reply as closure just because the thread already carries a Claude reply. `implement`'s review loop relies on this: its `wait-for-pr-review` wait returns on such a reply and calls this skill to handle it.
 
 **Top-level PR comments** — list the PR's conversation comments (PRs share the issue-comments endpoint):
 ```bash
