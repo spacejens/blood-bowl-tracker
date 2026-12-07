@@ -96,7 +96,10 @@ describe('ThreadReplyService', () => {
   it('reports an unresolved thread whose last comment is a reply from someone else', async () => {
     processRunner.run.mockResolvedValue(slurped(page(thread())));
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual(REPLY);
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'reply',
+      reply: REPLY,
+    });
   });
 
   it("reads every page of review threads with each thread's last comment", async () => {
@@ -129,7 +132,9 @@ describe('ThreadReplyService', () => {
       slurped(page(thread({ isResolved: true }))),
     );
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'none',
+    });
   });
 
   it('ignores a thread whose only comment is its opener', async () => {
@@ -139,7 +144,9 @@ describe('ThreadReplyService', () => {
       ),
     );
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'none',
+    });
   });
 
   it("ignores a thread whose last comment is Claude's", async () => {
@@ -148,28 +155,37 @@ describe('ThreadReplyService', () => {
     });
     processRunner.run.mockResolvedValue(slurped(page(thread({ last }))));
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'none',
+    });
   });
 
   it('ignores a last comment that belongs to a pending review', async () => {
     const last = lastComment({ pullRequestReview: { state: 'PENDING' } });
     processRunner.run.mockResolvedValue(slurped(page(thread({ last }))));
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'none',
+    });
   });
 
   it('reports a last comment that belongs to no review', async () => {
     const last = lastComment({ pullRequestReview: null });
     processRunner.run.mockResolvedValue(slurped(page(thread({ last }))));
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual(REPLY);
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'reply',
+      reply: REPLY,
+    });
   });
 
   it('ignores a reply created before the watermark', async () => {
     const last = lastComment({ createdAt: '2026-08-11T09:59:59Z' });
     processRunner.run.mockResolvedValue(slurped(page(thread({ last }))));
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'none',
+    });
   });
 
   it("reports a reply created in the watermark's own second", async () => {
@@ -177,7 +193,8 @@ describe('ThreadReplyService', () => {
     processRunner.run.mockResolvedValue(slurped(page(thread({ last }))));
 
     await expect(service.pendingReply(QUERY, 5_000)).resolves.toMatchObject({
-      id: 'PRRC_reply1',
+      status: 'reply',
+      reply: { id: 'PRRC_reply1' },
     });
   });
 
@@ -185,7 +202,9 @@ describe('ThreadReplyService', () => {
     const last = lastComment({ createdAt: 'not a date' });
     processRunner.run.mockResolvedValue(slurped(page(thread({ last }))));
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'none',
+    });
   });
 
   it('ignores a thread that returned no comment node', async () => {
@@ -193,7 +212,9 @@ describe('ThreadReplyService', () => {
       slurped(page(thread({ comments: { totalCount: 2, nodes: [] } }))),
     );
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'none',
+    });
   });
 
   it('skips the excluded reply but still reports another one', async () => {
@@ -213,7 +234,10 @@ describe('ThreadReplyService', () => {
         { ...QUERY, excludeThreadReplyId: 'PRRC_reply1' },
         5_000,
       ),
-    ).resolves.toMatchObject({ id: 'PRRC_reply2' });
+    ).resolves.toMatchObject({
+      status: 'reply',
+      reply: { id: 'PRRC_reply2' },
+    });
   });
 
   it('finds a reply on a later page', async () => {
@@ -221,7 +245,10 @@ describe('ThreadReplyService', () => {
       slurped(page(thread({ isResolved: true })), page(thread())),
     );
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual(REPLY);
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'reply',
+      reply: REPLY,
+    });
   });
 
   it('reports the earliest pending reply first', async () => {
@@ -240,7 +267,8 @@ describe('ThreadReplyService', () => {
     processRunner.run.mockResolvedValue(slurped(page(later), page(earlier)));
 
     await expect(service.pendingReply(QUERY, 5_000)).resolves.toMatchObject({
-      id: 'PRRC_earlier',
+      status: 'reply',
+      reply: { id: 'PRRC_earlier' },
     });
   });
 
@@ -252,15 +280,19 @@ describe('ThreadReplyService', () => {
       'an unexpected shape',
       { exitCode: 0, stdout: '[{"data":null}]', stderr: '' },
     ],
-  ])('reports nothing for %s', async (_label, result) => {
+  ])('reports a failed lookup for %s', async (_label, result) => {
     processRunner.run.mockResolvedValue(result);
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'failed',
+    });
   });
 
-  it('reports nothing when gh cannot be spawned', async () => {
+  it('reports a failed lookup when gh cannot be spawned', async () => {
     processRunner.run.mockRejectedValue(new Error('spawn gh ENOENT'));
 
-    await expect(service.pendingReply(QUERY, 5_000)).resolves.toBeUndefined();
+    await expect(service.pendingReply(QUERY, 5_000)).resolves.toEqual({
+      status: 'failed',
+    });
   });
 });

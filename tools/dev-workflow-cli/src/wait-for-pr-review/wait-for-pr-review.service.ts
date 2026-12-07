@@ -5,7 +5,6 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
-import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
 import { ThreadReplyService } from './thread-reply.service';
 import {
@@ -16,6 +15,7 @@ import {
   WaitForPrReviewFilterOptions,
   WaitForPrReviewFiltersService,
 } from './wait-for-pr-review-filters.service';
+import { WaitForPrReviewResultsService } from './wait-for-pr-review-results.service';
 import {
   MERGE_SKIPPED_PAST_DEADLINE,
   RetriggerReport,
@@ -188,7 +188,7 @@ export class WaitForPrReviewService {
     private readonly filters: WaitForPrReviewFiltersService,
     private readonly reviewComments: PullRequestReviewCommentsService,
     private readonly retriggerMerge: ReviewRetriggerMergeService,
-    private readonly rateLimitWaitTime: RateLimitWaitTimeService,
+    private readonly results: WaitForPrReviewResultsService,
     private readonly threadReplies: ThreadReplyService,
   ) {}
 
@@ -224,6 +224,8 @@ export class WaitForPrReviewService {
      * later discard overwrote the exclusion that was suppressing it.
      */
     const discardedReviewIds: string[] = [];
+    /** Whether the latest thread-reply lookup failed; a success clears it. */
+    const replyCheck = { lastLookupFailed: false };
     for (;;) {
       const pollOptions =
         discardedReviewIds.length === 0
@@ -301,20 +303,24 @@ export class WaitForPrReviewService {
       }
       if (!justTriggered) {
         if (outcome?.rateLimitComment !== undefined) {
-          return this.rateLimitedResult(outcome.rateLimitComment);
+          return this.results.rateLimited(outcome.rateLimitComment);
         }
         if (outcome?.commentUpdateFailedComment !== undefined) {
-          return this.commentUpdateFailedResult(
+          return this.results.commentUpdateFailed(
             outcome.commentUpdateFailedComment,
           );
         }
-        const threadReply = await this.threadReplyResult(options, deadline);
+        const threadReply = await this.threadReplyResult(
+          options,
+          deadline,
+          replyCheck,
+        );
         if (threadReply !== undefined) {
           return threadReply;
         }
       }
       if (Date.now() >= deadline) {
-        return { found: false, timedOut: true };
+        return this.results.timedOut(replyCheck.lastLookupFailed);
       }
       // Replaces this iteration's normal sleep rather than adding to it —
       // exactly one sleep still happens per iteration. Both deadline checks
@@ -331,7 +337,7 @@ export class WaitForPrReviewService {
       // `gh` call, and possibly return a review that arrived after the
       // caller's own timeout had already elapsed.
       if (Date.now() >= deadline) {
-        return { found: false, timedOut: true };
+        return this.results.timedOut(replyCheck.lastLookupFailed);
       }
     }
   }
@@ -896,6 +902,7 @@ export class WaitForPrReviewService {
   private async threadReplyResult(
     options: WaitForPrReviewOptions,
     deadline: number,
+    replyCheck: { lastLookupFailed: boolean },
   ): Promise<WaitForPrReviewResult | undefined> {
     if (
       options.triggerAfterEpochSeconds !== undefined ||
@@ -903,40 +910,14 @@ export class WaitForPrReviewService {
     ) {
       return undefined;
     }
-    const comment = await this.threadReplies.pendingReply(
+    const lookup = await this.threadReplies.pendingReply(
       options,
       deadline - Date.now(),
     );
-    return comment === undefined
-      ? undefined
-      : { found: false, threadReply: true, threadReplyComment: comment };
-  }
-
-  private rateLimitedResult(comment: CodeRabbitComment): WaitForPrReviewResult {
-    const availableAtEpochSeconds = this.rateLimitWaitTime.availableAt(comment);
-    return {
-      found: false,
-      rateLimited: true,
-      rateLimitComment: comment,
-      ...(availableAtEpochSeconds === undefined
-        ? {}
-        : { availableAtEpochSeconds }),
-    };
-  }
-
-  /**
-   * No `availableAtEpochSeconds` equivalent: unlike the rate-limit comment,
-   * CodeRabbit's text for this failure states no wait duration, so the caller
-   * falls back to an immediate retry.
-   */
-  private commentUpdateFailedResult(
-    comment: CodeRabbitComment,
-  ): WaitForPrReviewResult {
-    return {
-      found: false,
-      commentUpdateFailed: true,
-      commentUpdateFailedComment: comment,
-    };
+    replyCheck.lastLookupFailed = lookup.status === 'failed';
+    return lookup.status === 'reply'
+      ? { found: false, threadReply: true, threadReplyComment: lookup.reply }
+      : undefined;
   }
 
   private sleep(milliseconds: number): Promise<void> {

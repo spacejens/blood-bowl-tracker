@@ -24,6 +24,7 @@ import { ThreadReplyService } from './wait-for-pr-review/thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review/wait-for-pr-review.service';
 import { WaitForPrReviewArgsService } from './wait-for-pr-review/wait-for-pr-review-args.service';
 import { WaitForPrReviewFiltersService } from './wait-for-pr-review/wait-for-pr-review-filters.service';
+import { WaitForPrReviewResultsService } from './wait-for-pr-review/wait-for-pr-review-results.service';
 
 @Module({
   imports: [CliSharedModule],
@@ -47,6 +48,7 @@ import { WaitForPrReviewFiltersService } from './wait-for-pr-review/wait-for-pr-
     WaitForPrReviewService,
     WaitForPrReviewFiltersService,
     RateLimitWaitTimeService,
+    WaitForPrReviewResultsService,
     PullRequestReviewCommentsService,
     ReviewRetriggerMergeService,
     ThreadReplyService,

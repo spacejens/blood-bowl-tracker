@@ -9,6 +9,7 @@ import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
 import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import { WaitForPrReviewFiltersService } from './wait-for-pr-review-filters.service';
+import { WaitForPrReviewResultsService } from './wait-for-pr-review-results.service';
 
 export const REVIEW = {
   id: 'PRR_review1',
@@ -317,11 +318,13 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
   const reviewComments = mock<PullRequestReviewCommentsService>();
   const retriggerMerge = mock<ReviewRetriggerMergeService>();
   const threadReplies = mock<ThreadReplyService>();
+  threadReplies.pendingReply.mockResolvedValue({ status: 'none' });
   const moduleRef = await Test.createTestingModule({
     providers: [
       WaitForPrReviewService,
       WaitForPrReviewFiltersService,
       RateLimitWaitTimeService,
+      WaitForPrReviewResultsService,
       { provide: ProcessRunnerService, useValue: processRunner },
       { provide: PullRequestReviewCommentsService, useValue: reviewComments },
       { provide: ReviewRetriggerMergeService, useValue: retriggerMerge },

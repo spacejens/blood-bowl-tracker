@@ -1,0 +1,49 @@
+import { Injectable } from '@nestjs/common';
+
+import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
+import {
+  CodeRabbitComment,
+  WaitForPrReviewResult,
+} from './wait-for-pr-review-types';
+
+/** Shapes the non-review results `WaitForPrReviewService` can end a wait with. */
+@Injectable()
+export class WaitForPrReviewResultsService {
+  constructor(private readonly rateLimitWaitTime: RateLimitWaitTimeService) {}
+
+  rateLimited(comment: CodeRabbitComment): WaitForPrReviewResult {
+    const availableAtEpochSeconds = this.rateLimitWaitTime.availableAt(comment);
+    return {
+      found: false,
+      rateLimited: true,
+      rateLimitComment: comment,
+      ...(availableAtEpochSeconds === undefined
+        ? {}
+        : { availableAtEpochSeconds }),
+    };
+  }
+
+  /**
+   * No `availableAtEpochSeconds` equivalent: unlike the rate-limit comment,
+   * CodeRabbit's text for this failure states no wait duration, so the caller
+   * falls back to an immediate retry.
+   */
+  commentUpdateFailed(comment: CodeRabbitComment): WaitForPrReviewResult {
+    return {
+      found: false,
+      commentUpdateFailed: true,
+      commentUpdateFailedComment: comment,
+    };
+  }
+
+  /**
+   * The timeout result, flagged when the last thread-reply lookup failed so
+   * the caller does not mistake "never inspected" for "no reply pending".
+   * The flag stays off when the check never ran (a scheduled trigger).
+   */
+  timedOut(threadReplyLookupFailed: boolean): WaitForPrReviewResult {
+    return threadReplyLookupFailed
+      ? { found: false, timedOut: true, threadReplyCheckFailed: true }
+      : { found: false, timedOut: true };
+  }
+}

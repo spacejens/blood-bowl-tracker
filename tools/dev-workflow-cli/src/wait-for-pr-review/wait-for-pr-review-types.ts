@@ -117,6 +117,13 @@ export interface WaitForPrReviewResult {
   readonly review?: unknown;
   /** Present (and true) only when the wait ended on its timeout. */
   readonly timedOut?: boolean;
+  /**
+   * Present (and true) only on a timeout where the thread-reply check was
+   * active and its most recent lookup failed (or no lookup ever succeeded),
+   * so thread replies were never reliably inspected: the timeout is not
+   * proof that no reply is pending.
+   */
+  readonly threadReplyCheckFailed?: boolean;
   /** True only when a qualifying CodeRabbit rate-limit comment was found instead of a review. */
   readonly rateLimited?: boolean;
   /** Present only when `rateLimited` is true. */

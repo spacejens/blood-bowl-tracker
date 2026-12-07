@@ -26,6 +26,10 @@ const THREAD_REPLY = {
   path: 'src/a.ts',
 };
 
+const FOUND_REPLY = { status: 'reply', reply: THREAD_REPLY } as const;
+const NONE = { status: 'none' } as const;
+const FAILED = { status: 'failed' } as const;
+
 /**
  * A reply inside an existing review thread (CodeRabbit answering Claude's
  * reply) is not a review, so the wait looks for it separately, once per
@@ -47,7 +51,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('returns a pending thread reply when the poll finds no review', async () => {
     mockGh(processRunner, EMPTY);
-    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+    threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
     const result = await runWait(service, OPTIONS);
 
@@ -67,7 +71,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('passes the excluded thread reply id to the lookup', async () => {
     mockGh(processRunner, EMPTY);
-    threadReplies.pendingReply.mockResolvedValue(undefined);
+    threadReplies.pendingReply.mockResolvedValue(NONE);
 
     await runWait(service, {
       ...OPTIONS,
@@ -81,7 +85,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('lets a formal review outrank a thread reply', async () => {
     mockGh(processRunner, FOUND);
-    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+    threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
     const result = await runWait(service, OPTIONS);
 
@@ -91,7 +95,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('lets a rate-limit comment outrank a thread reply', async () => {
     mockGh(processRunner, RATE_LIMITED);
-    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+    threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
     const result = await runWait(service, OPTIONS);
 
@@ -101,7 +105,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('lets a comment-update-failure comment outrank a thread reply', async () => {
     mockGh(processRunner, COMMENT_UPDATE_FAILED);
-    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+    threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
     const result = await runWait(service, OPTIONS);
 
@@ -112,8 +116,8 @@ describe('WaitForPrReviewService thread replies', () => {
   it('keeps polling until a thread reply appears', async () => {
     mockGh(processRunner, EMPTY);
     threadReplies.pendingReply
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(THREAD_REPLY);
+      .mockResolvedValueOnce(NONE)
+      .mockResolvedValueOnce(FOUND_REPLY);
 
     const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
 
@@ -123,7 +127,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('times out when no thread reply ever appears', async () => {
     mockGh(processRunner, EMPTY);
-    threadReplies.pendingReply.mockResolvedValue(undefined);
+    threadReplies.pendingReply.mockResolvedValue(NONE);
 
     const result = await runWait(service, { ...OPTIONS, timeoutMs: 60_000 });
 
@@ -132,7 +136,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('does not look for thread replies while a trigger is scheduled', async () => {
     mockGh(processRunner, EMPTY);
-    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+    threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
     const result = await runWait(service, {
       ...OPTIONS,
@@ -146,7 +150,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   it('reports a thread reply only after the poll that posted a trigger', async () => {
     mockGh(processRunner, STAR_GATED);
-    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+    threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
     const result = await runWait(service, OPTIONS);
 
@@ -164,7 +168,7 @@ describe('WaitForPrReviewService thread replies', () => {
       vi.setSystemTime(Date.now() + 120_000);
       return Promise.resolve(args[0] === 'api' ? rollingResult({}) : EMPTY);
     });
-    threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+    threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
     const result = await runWait(service, { ...OPTIONS, timeoutMs: 60_000 });
 
@@ -174,7 +178,7 @@ describe('WaitForPrReviewService thread replies', () => {
 
   describe('with threadRepliesOnly', () => {
     it('makes no gh call of its own and returns the thread reply', async () => {
-      threadReplies.pendingReply.mockResolvedValue(THREAD_REPLY);
+      threadReplies.pendingReply.mockResolvedValue(FOUND_REPLY);
 
       const result = await runWait(service, {
         ...OPTIONS,
@@ -190,7 +194,7 @@ describe('WaitForPrReviewService thread replies', () => {
     });
 
     it('times out after polling for replies only', async () => {
-      threadReplies.pendingReply.mockResolvedValue(undefined);
+      threadReplies.pendingReply.mockResolvedValue(NONE);
 
       const result = await runWait(service, {
         ...OPTIONS,
@@ -200,6 +204,72 @@ describe('WaitForPrReviewService thread replies', () => {
 
       expect(result).toEqual({ found: false, timedOut: true });
       expect(processRunner.run).not.toHaveBeenCalled();
+      expect(threadReplies.pendingReply.mock.calls.length).toBeGreaterThan(1);
+    });
+  });
+
+  describe('when the thread-reply lookup fails', () => {
+    it('flags the timeout when the last lookup failed', async () => {
+      mockGh(processRunner, EMPTY);
+      threadReplies.pendingReply
+        .mockResolvedValueOnce(NONE)
+        .mockResolvedValue(FAILED);
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        intervalMs: 30_000,
+        timeoutMs: 120_000,
+      });
+
+      expect(result).toEqual({
+        found: false,
+        timedOut: true,
+        threadReplyCheckFailed: true,
+      });
+    });
+
+    it('does not flag the timeout when a later lookup succeeded', async () => {
+      mockGh(processRunner, EMPTY);
+      threadReplies.pendingReply
+        .mockResolvedValueOnce(FAILED)
+        .mockResolvedValue(NONE);
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        intervalMs: 30_000,
+        timeoutMs: 120_000,
+      });
+
+      expect(result).toEqual({ found: false, timedOut: true });
+    });
+
+    it('does not flag the timeout when a trigger disabled the check', async () => {
+      mockGh(processRunner, EMPTY);
+      threadReplies.pendingReply.mockResolvedValue(FAILED);
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        timeoutMs: 60_000,
+        triggerAfterEpochSeconds: Math.floor(Date.now() / 1000) + 3600,
+      });
+
+      expect(result).toEqual({ found: false, timedOut: true });
+    });
+
+    it('flags a replies-only timeout where every lookup failed', async () => {
+      threadReplies.pendingReply.mockResolvedValue(FAILED);
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        threadRepliesOnly: true,
+        timeoutMs: 180_000,
+      });
+
+      expect(result).toEqual({
+        found: false,
+        timedOut: true,
+        threadReplyCheckFailed: true,
+      });
       expect(threadReplies.pendingReply.mock.calls.length).toBeGreaterThan(1);
     });
   });

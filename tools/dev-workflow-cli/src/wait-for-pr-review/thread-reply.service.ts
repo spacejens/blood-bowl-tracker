@@ -30,6 +30,16 @@ const REVIEW_THREADS_QUERY =
   'comments(last: 1) { totalCount nodes { id body createdAt url ' +
   'pullRequestReview { state } } } } } } } }';
 
+/**
+ * The outcome of one reply lookup. `failed` (spawn failure, non-zero exit,
+ * unparseable or unexpected output) is told apart from `none` so the caller
+ * can report that replies were never inspected.
+ */
+export type PendingReplyResult =
+  | { readonly status: 'reply'; readonly reply: ThreadReplyComment }
+  | { readonly status: 'none' }
+  | { readonly status: 'failed' };
+
 /** The tag every comment Claude posts starts with (see `handle-pr-reviews`). */
 const CLAUDE_COMMENT_TAG = '**Comment by Claude**';
 
@@ -56,24 +66,26 @@ export class ThreadReplyService {
   constructor(private readonly processRunner: ProcessRunnerService) {}
 
   /**
-   * The earliest qualifying reply by `createdAt`, or `undefined` when there
-   * is none or the lookup failed in any way (spawn failure, non-zero exit,
-   * unparseable or unexpected output). A failure is a reason to retry on
-   * the next poll, never to abort the wait.
+   * The earliest qualifying reply by `createdAt` (`reply`), `none` when
+   * there is no such reply, or `failed` when the lookup failed in any way
+   * (spawn failure, non-zero exit, unparseable or unexpected output). A
+   * failure is a reason to retry on the next poll, never to abort the wait.
    */
   async pendingReply(
     query: ThreadReplyQuery,
     timeoutMs: number,
-  ): Promise<ThreadReplyComment | undefined> {
+  ): Promise<PendingReplyResult> {
     const threads = await this.fetchThreads(query.prNumber, timeoutMs);
     if (threads === undefined) {
-      return undefined;
+      return { status: 'failed' };
     }
     const replies = threads
       .map((thread) => this.pendingReplyOf(thread, query))
       .filter((reply): reply is ThreadReplyComment => reply !== undefined)
       .sort((a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
-    return replies[0];
+    return replies.length === 0
+      ? { status: 'none' }
+      : { status: 'reply', reply: replies[0] };
   }
 
   private async fetchThreads(
