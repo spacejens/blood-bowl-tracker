@@ -60,7 +60,8 @@ export class TpCompetitionTrophyAwardsService {
    * the competition's own curated group. An award's team is found among the
    * linked participants by its roster id, its fallback id, or the team either
    * id resolves to; one with no such participant is skipped with an error
-   * naming both ids. An unresolvable key is reported once, and its further
+   * naming both ids, and a failed team lookup records an error for its award
+   * only. An unresolvable key is reported once, and its further
    * rows are summarized in one error at the end. Resolves the number of award
    * rows written.
    */
@@ -119,11 +120,29 @@ export class TpCompetitionTrophyAwardsService {
     const { competition, errors } = context;
     // `||`, not `??`: an empty name must fall back to the numeric code too.
     const key = `${award.name || award.awardType}-${context.groupName}`;
-    const teamEraId = await this.awardTeamEra.teamEraIdFor({
-      award,
-      competition,
-      teamEraIdsByRosterId: context.teamEraIdsByRosterId,
+    // Wrapped in an object so a failed lookup (recorded, then undefined) is
+    // told apart from a lookup that found no participant.
+    const lookup = await this.recorder.record({
+      run: async () => ({
+        teamEraId: await this.awardTeamEra.teamEraIdFor({
+          award,
+          competition,
+          teamEraIdsByRosterId: context.teamEraIdsByRosterId,
+        }),
+      }),
+      item: {
+        competition: competition.competitionTpId,
+        trophy: key,
+        roster: award.rosterId,
+      },
+      errors,
+      buildErrorMessage: (error) =>
+        `Failed to find the team of the "${key}" award in competition ${competition.competitionTpId}: ${this.recorder.messageOf(error)}`,
     });
+    if (lookup === undefined) {
+      return false;
+    }
+    const { teamEraId } = lookup;
     if (teamEraId === undefined) {
       errors.push(
         this.importResults.error({

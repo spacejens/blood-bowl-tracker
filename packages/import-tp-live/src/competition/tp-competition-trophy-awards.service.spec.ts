@@ -184,6 +184,34 @@ describe('TpCompetitionTrophyAwardsService', () => {
     ]);
   });
 
+  it('records one error for a failed team era lookup and goes on with later awards', async () => {
+    awardTeamEra.teamEraIdFor
+      .mockResolvedValueOnce(32)
+      .mockRejectedValueOnce(new Error('connection reset'))
+      .mockResolvedValueOnce(31);
+
+    await expect(
+      importAwards([GOLD, { ...GOLD, id: 3, rosterId: '555' }, STUNTY]),
+    ).resolves.toBe(2);
+    expect(trophyAwards.upsert).toHaveBeenCalledTimes(2);
+    expect(trophyAwards.upsert).toHaveBeenLastCalledWith({
+      trophyId: 900,
+      competitionId: COMPETITION_ID,
+      teamEraId: 31,
+      playerId: null,
+    });
+    expect(errors).toEqual([
+      {
+        item: {
+          competition: COMPETITION_TP_ID,
+          trophy: '1-Major Season',
+          roster: '555',
+        },
+        message: `Failed to find the team of the "1-Major Season" award in competition ${COMPETITION_TP_ID}: connection reset`,
+      },
+    ]);
+  });
+
   it('names the fallback id too when an award with one is skipped', async () => {
     awardTeamEra.teamEraIdFor.mockResolvedValueOnce(undefined);
 

@@ -214,6 +214,7 @@ as `TpBlockedError` and which stops it at once, mid-backfill included (see
 | Awards request/parse failure; live only                                                                                             | `trophyAwards`; the competition imports with none     |
 | Competition group not in the curated catalog                                                                                        | `trophyAwards`                                        |
 | Award for a team that is not a linked participant                                                                                   | `trophyAwards`                                        |
+| Looking up an award's team fails                                                                                                    | `trophyAwards`; the other awards are still recorded   |
 | Unresolvable trophy key                                                                                                             | `trophyAwards`, once per key; further rows summarized |
 | Trophy award upsert failure                                                                                                         | `trophyAwards`                                        |
 | A backfilled match's fetch, team import or write fails; live only                                                                   | `matchesBackfill`; the other matches still import     |
