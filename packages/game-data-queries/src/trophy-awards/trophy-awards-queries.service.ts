@@ -370,6 +370,8 @@ export class TrophyAwardsQueriesService {
    * the filter can reach `teams.coachId` and each row can name the winning
    * team. Same ordering as `listByTeam`, for the same reason: it keeps every
    * honor of one era adjacent, which the deepdive's era sections rely on.
+   * `competitions.id` and `trophies.id` are final tiebreakers (as in
+   * `listByPlayer`) so rows sharing a start date have a deterministic order.
    * Callers that need an exact remainder pair this with `countByCoach`.
    */
   listByCoach(coachId: number, limit: number): Promise<CoachHonor[]> {
@@ -410,6 +412,8 @@ export class TrophyAwardsQueriesService {
           desc(eras.startDate),
           desc(eras.id),
           desc(competitions.startDate),
+          desc(competitions.id),
+          desc(trophies.id),
         )
         .limit(limit)
     );

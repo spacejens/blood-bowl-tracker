@@ -658,10 +658,19 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['positions.id', 'players.position_id']);
     });
 
-    it('orders by era start date, then era id as a tiebreaker, then competition start date, all descending', async () => {
+    it('orders by era start date, era id, competition start date, competition id, then trophy id, all descending', async () => {
       const { chains } = await build([]);
 
       await service.listByCoach(7, 20);
+
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 3))).toEqual(
+        ['competitions.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 3))).toContain(' desc');
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 4))).toEqual(
+        ['trophies.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 4))).toContain(' desc');
 
       expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
         ['eras.start_date'],
@@ -682,16 +691,23 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByCoach(7, 20);
 
-      expect(selectedKeys(db.select)).toEqual(
-        expect.arrayContaining([
-          'teamId',
-          'teamName',
-          'eraName',
-          'eraStartDate',
-          'eraEndDate',
-          'playerPositionName',
-        ]),
-      );
+      expect(selectedKeys(db.select)).toEqual([
+        'trophyId',
+        'trophyName',
+        'competitionName',
+        'competitionStartDate',
+        'eraId',
+        'eraName',
+        'eraStartDate',
+        'eraEndDate',
+        'teamId',
+        'teamName',
+        'playerId',
+        'playerName',
+        'playerPositionId',
+        'playerPositionName',
+        'playerIsStarPlayer',
+      ]);
     });
 
     it('returns an empty list when the coach has won nothing', async () => {

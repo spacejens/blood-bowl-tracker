@@ -107,6 +107,8 @@ describe('CoachRecentTeamsSectionService', () => {
 
   it('returns the team-context timeout message when the race lookup times out', async () => {
     coaches.getRecentTeams.mockResolvedValue(recentTeams);
+    // run() call order: query, suffixes. The passthrough lets the query
+    // through; the stubbed call is the suffix lookup.
     databaseTimeout.run.mockImplementationOnce(async (work) => work);
     stubDatabaseTimeoutOnce(databaseTimeout);
 

@@ -236,22 +236,49 @@ describe('CoachDeepdiveService sections', () => {
     const description = await descriptionOf(service.resolve(1));
 
     expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(
+      description.startsWith(
+        'Eras: BB2020\nCareer: 2021-09-01 – 2024-05-01\n\nSeason 4 trophies:\n',
+      ),
+    ).toBe(true);
     expect(description.endsWith('…')).toBe(true);
   });
 
-  it('leaves a description at the limit untouched', async () => {
+  /**
+   * Resolves the coach embed description with one trophy row of `rowLength`
+   * characters; every other part of the description is fixed.
+   */
+  async function descriptionWithTrophyRow(rowLength: number): Promise<string> {
     const { service } = await makeService({
       coaches: playedCoach(),
       leaderboard: rankedLeaderboard(),
       trophiesSection: trophiesSectionMock({
-        lines: ['Season 4 trophies:', 'x'.repeat(3900)],
+        lines: ['Season 4 trophies:', 'x'.repeat(rowLength)],
         entries: [],
       }),
     });
+    return descriptionOf(service.resolve(1));
+  }
 
-    const description = await descriptionOf(service.resolve(1));
+  it('leaves a description of exactly the limit untouched', async () => {
+    const fixedLength = (await descriptionWithTrophyRow(0)).length;
+    const padding = MAX_DESCRIPTION_LENGTH - fixedLength;
 
-    expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+    const description = await descriptionWithTrophyRow(padding);
+
+    expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(false);
+    expect(description).toContain('x'.repeat(padding));
+  });
+
+  it('truncates a description one character over the limit', async () => {
+    const fixedLength = (await descriptionWithTrophyRow(0)).length;
+    const padding = MAX_DESCRIPTION_LENGTH - fixedLength + 1;
+
+    const description = await descriptionWithTrophyRow(padding);
+
+    expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
+    expect(description.endsWith('…')).toBe(true);
+    expect(description).not.toContain('1. Reikland Reavers — 12');
   });
 });

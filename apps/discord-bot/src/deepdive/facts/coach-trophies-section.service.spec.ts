@@ -351,6 +351,8 @@ describe('CoachTrophiesSectionService', () => {
 
   it('returns the team-context timeout message when the team lookup times out', async () => {
     const databaseTimeout = mockDatabaseTimeout();
+    // run() call order: count, list, team context, player context. The two
+    // passthroughs let count and list through; the stubbed call is team context.
     databaseTimeout.run
       .mockImplementationOnce(async (work) => work)
       .mockImplementationOnce(async (work) => work);
@@ -369,6 +371,9 @@ describe('CoachTrophiesSectionService', () => {
 
   it('returns the team-context timeout message when the player lookup times out', async () => {
     const databaseTimeout = mockDatabaseTimeout();
+    // run() call order: count, list, team context, player context. The three
+    // passthroughs let count, list and team context through; the stubbed call
+    // is player context.
     databaseTimeout.run
       .mockImplementationOnce(async (work) => work)
       .mockImplementationOnce(async (work) => work)

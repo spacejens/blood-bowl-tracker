@@ -32,6 +32,9 @@ when both fall on the same day; dates are UTC calendar days).
 A coach who exists but has recorded no matches shows a short "hasn't played
 yet" message instead of the career span and every list below.
 
+The whole description is cut at Discord's embed description limit as a safety
+net, since team, player and competition names have no length ceiling.
+
 ### Trophies
 
 Then, only when the coach's teams have recorded trophies (the whole section is
@@ -56,9 +59,6 @@ Then a blank line and a ranked list of their top five teams by matches played.
 Ties at the fifth-place cutoff are all shown, up to ten teams — the same
 convention `/insights` toplists use; at most ten teams are fetched for a
 deepdive, so the toplists' truncation note never actually appears here.
-
-The whole description is cut at Discord's embed description limit as a safety
-net, since team, player and competition names have no length ceiling.
 
 ### Buttons
 

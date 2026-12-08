@@ -42,10 +42,10 @@ const TOP_TEAMS_TOP_ENTRIES = 5;
  * Composes the coach header (eras), career span, trophies, recent teams and
  * top-teams list into a single embed. The trophy and recent-teams blocks come
  * from their own section services, which handle their own timeouts and return
- * the message to reply with when one fires. Shared by `/deepdive coach:<id>` and the coach deepdive
- * buttons. Each DB call is wrapped in `databaseTimeout.run` with a `null`
- * sentinel so a timeout is distinguishable from a genuine "not found" / "no
- * matches" (`undefined`).
+ * the message to reply with when one fires. Shared by `/deepdive coach:<id>`
+ * and the coach deepdive buttons. Each DB call is wrapped in
+ * `databaseTimeout.run` with a `null` sentinel so a timeout is
+ * distinguishable from a genuine "not found" / "no matches" (`undefined`).
  */
 @Injectable()
 export class CoachDeepdiveService {
