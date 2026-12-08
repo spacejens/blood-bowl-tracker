@@ -101,6 +101,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -164,6 +165,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 2000,
       createdAt: new Date(),
       created: true,
     });
@@ -222,6 +224,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 2000,
       createdAt: new Date(),
       created: true,
     });
@@ -299,6 +302,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -365,6 +369,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -415,6 +420,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -492,6 +498,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: 176,
       awardRuleMeasure: 'spp_sum',
       grantsSkill: false,
+      sortOrder: 2000,
       createdAt: new Date(),
       created: true,
     });
@@ -588,6 +595,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });

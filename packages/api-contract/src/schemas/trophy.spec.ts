@@ -44,6 +44,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
     expect(parsed.recipientKind).toBe('team');
@@ -65,6 +66,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
     expect(parsed.description).toBeNull();
@@ -85,6 +87,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: true,
+      sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     };
     expect(TrophySchema.parse(row).grantsSkill).toBe(true);
@@ -111,6 +114,48 @@ describe('trophy schemas', () => {
         grantsSkill: null,
         externalIds: [{ externalSystemId: 1, externalId: 'Gudarnas Förkämpe' }],
       }).success,
+    ).toBe(false);
+  });
+
+  it('requires an integer sortOrder on a trophy row', () => {
+    const row = {
+      id: 7,
+      name: 'Major Gold',
+      recipientKind: 'team',
+      description: null,
+      competitionGroupId: 1,
+      leagueId: null,
+      awardRuleKind: 'direct_source',
+      awardProcedure: 'From the standings.',
+      awardRuleRole: null,
+      awardRuleTieCutoff: null,
+      awardRuleThreshold: null,
+      awardRuleMeasure: null,
+      grantsSkill: false,
+      sortOrder: 10,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    expect(TrophySchema.parse(row).sortOrder).toBe(10);
+    expect(
+      TrophySchema.safeParse({ ...row, sortOrder: undefined }).success,
+    ).toBe(false);
+  });
+
+  it('accepts sortOrder on upsert and leaves it undefined when omitted', () => {
+    const externalIds = [{ externalSystemId: 1, externalId: 'Major 1st' }];
+    expect(
+      UpsertTrophySchema.parse({ sortOrder: 10, externalIds }).sortOrder,
+    ).toBe(10);
+    expect(UpsertTrophySchema.parse({ externalIds }).sortOrder).toBeUndefined();
+  });
+
+  it('rejects a null or fractional sortOrder on upsert', () => {
+    const externalIds = [{ externalSystemId: 1, externalId: 'Major 1st' }];
+    expect(
+      UpsertTrophySchema.safeParse({ sortOrder: null, externalIds }).success,
+    ).toBe(false);
+    expect(
+      UpsertTrophySchema.safeParse({ sortOrder: 1.5, externalIds }).success,
     ).toBe(false);
   });
 
@@ -187,6 +232,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
     expect(parsed.competitionGroupId).toBeNull();

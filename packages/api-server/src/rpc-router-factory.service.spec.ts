@@ -1051,6 +1051,7 @@ describe('RpcRouterFactoryService', () => {
         awardRuleThreshold: null,
         awardRuleMeasure: null,
         grantsSkill: false,
+        sortOrder: 1000,
         createdAt: new Date('2026-01-01'),
         created: true,
       });
