@@ -5,8 +5,9 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
-import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
+import { ReplyWindowService } from './reply-window.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import { ThreadReplyService } from './thread-reply.service';
 import {
   COMMENT_UPDATE_FAILED_PHRASES,
   NO_ACTIONABLE_COMMENTS_PHRASES,
@@ -15,6 +16,7 @@ import {
   WaitForPrReviewFilterOptions,
   WaitForPrReviewFiltersService,
 } from './wait-for-pr-review-filters.service';
+import { WaitForPrReviewResultsService } from './wait-for-pr-review-results.service';
 import {
   MERGE_SKIPPED_PAST_DEADLINE,
   RetriggerReport,
@@ -33,114 +35,12 @@ import {
   SectionCandidate,
   sectionCandidateSchema,
 } from './wait-for-pr-review-schemas';
-
-/** One wait's inputs; the optional fields fall back to the defaults below. */
-export interface WaitForPrReviewOptions {
-  readonly prNumber: string;
-  /** The PR author's own login — their own reviews never qualify. */
-  readonly developerLogin: string;
-  /**
-   * Reviews submitted at or after this instant qualify. Inclusive (`>=`),
-   * not strict: `sinceEpochSeconds` has only second precision, so a strict
-   * `>` would silently exclude a distinct review submitted in the same
-   * second as the watermark it was derived from. `excludeReviewId` is what
-   * actually prevents re-matching the review the watermark came from —
-   * this bound alone cannot tell same-second reviews apart.
-   */
-  readonly sinceEpochSeconds: number;
-  /** The review this wait's own watermark was derived from, if any — excluded even when it falls at or after `sinceEpochSeconds`. */
-  readonly excludeReviewId?: string;
-  /** A rate-limit comment already surfaced to the caller — excluded so a re-run does not re-match it forever. */
-  readonly excludeCommentId?: string;
-  /**
-   * A comment-update-failure comment already surfaced to the caller —
-   * excluded so a re-run does not re-match it forever. Deliberately a
-   * separate id from `excludeCommentId`: the two comment kinds are
-   * independent GitHub comments with independent ids, and a caller retrying
-   * after one kind must not suppress detection of the other.
-   */
-  readonly excludeCommentUpdateFailureId?: string;
-  readonly timeoutMs?: number;
-  readonly intervalMs?: number;
-  /**
-   * When set, one review is requested on the first poll at or after this
-   * instant — a `@coderabbitai review` comment, or a pushed merge of `main`
-   * with `triggerMergeMain` — and polling then continues to the deadline. The
-   * caller is responsible for passing a `timeoutMs` large enough to cover both
-   * the wait until this instant and a normal review window after it — this
-   * service only acts once the clock crosses the epoch, it never extends its
-   * own deadline for it.
-   */
-  readonly triggerAfterEpochSeconds?: number;
-  /**
-   * Makes the `triggerAfterEpochSeconds` trigger merge `origin/main` into the
-   * current branch and push, instead of posting the review comment — the push
-   * asks for the review by itself. Falls back to the comment when the merge
-   * brings in nothing new or a git step fails, except a merge that conflicts:
-   * that posts no comment and ends the wait at once with `mergeConflict`,
-   * since only resolving the conflict brings the branch up to date. Has no effect on the
-   * star-gate trigger, and none without `triggerAfterEpochSeconds`.
-   */
-  readonly triggerMergeMain?: boolean;
-}
-
-/**
- * A CodeRabbit comment standing in for a review — a rate-limit warning
- * (posted as its own new comment, or edited into the rolling walkthrough
- * comment), or its "couldn't update its existing comment" failure notice.
- * The shape is comment-kind-agnostic, so every kind reuses it.
- */
-export interface CodeRabbitComment {
-  readonly id: string;
-  /**
-   * The whole comment body for a new top-level comment, or the extracted
-   * bounded section for a rate-limit edit to the rolling comment.
-   */
-  readonly body: string;
-  /**
-   * The comment's `createdAt` for a new top-level comment, or the rolling
-   * comment's `updated_at` for a rate-limit edit — renamed for symmetry with
-   * a review's `submittedAt` either way, and what `RateLimitWaitTimeService.availableAt` anchors
-   * its computed wait to.
-   */
-  readonly submittedAt: string;
-}
-
-export interface WaitForPrReviewResult {
-  readonly found: boolean;
-  /** The first qualifying review; present only when `found` is true. */
-  readonly review?: unknown;
-  /** Present (and true) only when the wait ended on its timeout. */
-  readonly timedOut?: boolean;
-  /** True only when a qualifying CodeRabbit rate-limit comment was found instead of a review. */
-  readonly rateLimited?: boolean;
-  /** Present only when `rateLimited` is true. */
-  readonly rateLimitComment?: CodeRabbitComment;
-  /**
-   * Best-effort epoch parsed from the comment body when it states a relative
-   * duration ("available again in 45 minutes", "retry in 2 hours"). Absent
-   * when no duration could be parsed — the caller is expected to fall back to
-   * a default wait.
-   */
-  readonly availableAtEpochSeconds?: number;
-  /** True only when a qualifying CodeRabbit "couldn't update its existing comment" failure was found instead of a review. */
-  readonly commentUpdateFailed?: boolean;
-  /** Present only when `commentUpdateFailed` is true. */
-  readonly commentUpdateFailedComment?: CodeRabbitComment;
-  /**
-   * True only when the `triggerMergeMain` retrigger's merge of `main`
-   * conflicted. The merge was aborted, no review comment was posted, and the
-   * wait ended at once instead of polling on, so the caller can resolve the
-   * conflict and push. `retrigger` then reports `none` with the merge's
-   * `mergeFailure`.
-   */
-  readonly mergeConflict?: boolean;
-  /**
-   * Present only when `triggerMergeMain` was set and the caller-requested
-   * trigger fired — on any of the outcomes above.
-   */
-  readonly retrigger?: RetriggerReport;
-}
+import {
+  CodeRabbitComment,
+  ReplyCheckState,
+  WaitForPrReviewOptions,
+  WaitForPrReviewResult,
+} from './wait-for-pr-review-types';
 
 /** What one poll saw; all comment/review fields absent means "nothing qualifying yet". */
 interface PollOutcome {
@@ -278,6 +178,10 @@ const TRIGGER_REVIEW_BODY = '@coderabbitai review';
  * by CodeRabbit's own login and wording so the poll can act on it — returning,
  * or in the star-gate case triggering a review — instead of running out the
  * whole timeout with nothing to report.
+ *
+ * Replies inside existing review threads are the other non-review signal:
+ * any reply that is its unresolved thread's last comment and not Claude's
+ * (see `ThreadReplyService`) ends the wait, ranked below every outcome above.
  */
 @Injectable()
 export class WaitForPrReviewService {
@@ -286,7 +190,9 @@ export class WaitForPrReviewService {
     private readonly filters: WaitForPrReviewFiltersService,
     private readonly reviewComments: PullRequestReviewCommentsService,
     private readonly retriggerMerge: ReviewRetriggerMergeService,
-    private readonly rateLimitWaitTime: RateLimitWaitTimeService,
+    private readonly results: WaitForPrReviewResultsService,
+    private readonly replyWindow: ReplyWindowService,
+    private readonly threadReplies: ThreadReplyService,
   ) {}
 
   async run(options: WaitForPrReviewOptions): Promise<WaitForPrReviewResult> {
@@ -321,12 +227,27 @@ export class WaitForPrReviewService {
      * later discard overwrote the exclusion that was suppressing it.
      */
     const discardedReviewIds: string[] = [];
+    /**
+     * The reply check stays unverified until a lookup succeeds, so a wait
+     * whose lookups never ran (the first poll used up the timeout) or all
+     * failed is reported as unchecked rather than silently as clean. Not
+     * active while a trigger is scheduled: the lookup is skipped by design.
+     */
+    const replyCheck: ReplyCheckState = {
+      active: options.triggerAfterEpochSeconds === undefined,
+      verified: false,
+    };
     for (;;) {
       const pollOptions =
         discardedReviewIds.length === 0
           ? options
           : { ...options, excludeReviewIds: discardedReviewIds.slice() };
-      const outcome = await this.poll(pollOptions, deadline, intervalMs);
+      // A reply-only wait skips every review/comment check, and with them
+      // any trigger: only the thread-reply check below runs.
+      const outcome =
+        options.threadRepliesOnly === true
+          ? undefined
+          : await this.poll(pollOptions, deadline, intervalMs);
       if (outcome?.review !== undefined) {
         return { found: true, review: outcome.review };
       }
@@ -393,16 +314,24 @@ export class WaitForPrReviewService {
       }
       if (!justTriggered) {
         if (outcome?.rateLimitComment !== undefined) {
-          return this.rateLimitedResult(outcome.rateLimitComment);
+          return this.results.rateLimited(outcome.rateLimitComment);
         }
         if (outcome?.commentUpdateFailedComment !== undefined) {
-          return this.commentUpdateFailedResult(
+          return this.results.commentUpdateFailed(
             outcome.commentUpdateFailedComment,
           );
         }
+        const threadReply = await this.threadReplyResult(
+          options,
+          deadline,
+          replyCheck,
+        );
+        if (threadReply !== undefined) {
+          return threadReply;
+        }
       }
       if (Date.now() >= deadline) {
-        return { found: false, timedOut: true };
+        return this.results.timedOut(replyCheck);
       }
       // Replaces this iteration's normal sleep rather than adding to it —
       // exactly one sleep still happens per iteration. Both deadline checks
@@ -412,14 +341,18 @@ export class WaitForPrReviewService {
       // caller today budgets at least a 20-minute window after a trigger, so
       // this cannot happen in practice — see implement Phase 6 steps
       // b2/b3's `--timeout-ms` computation.
-      await this.sleep(justTriggered ? TRIGGER_SETTLE_MS : intervalMs);
+      await this.sleep(
+        justTriggered
+          ? TRIGGER_SETTLE_MS
+          : this.replyWindow.sleepMs(options, deadline, intervalMs),
+      );
       // `sleep` can resume at or after the deadline (real-timer drift, a
       // slow event loop) even though the check above passed just before it
       // started — re-check here so a late wake-up cannot trigger one more
       // `gh` call, and possibly return a review that arrived after the
       // caller's own timeout had already elapsed.
       if (Date.now() >= deadline) {
-        return { found: false, timedOut: true };
+        return this.results.timedOut(replyCheck);
       }
     }
   }
@@ -970,31 +903,36 @@ export class WaitForPrReviewService {
     return remainingMs > 0 ? remainingMs : intervalMs;
   }
 
-  private rateLimitedResult(comment: CodeRabbitComment): WaitForPrReviewResult {
-    const availableAtEpochSeconds = this.rateLimitWaitTime.availableAt(comment);
-    return {
-      found: false,
-      rateLimited: true,
-      rateLimitComment: comment,
-      ...(availableAtEpochSeconds === undefined
-        ? {}
-        : { availableAtEpochSeconds }),
-    };
-  }
-
   /**
-   * No `availableAtEpochSeconds` equivalent: unlike the rate-limit comment,
-   * CodeRabbit's text for this failure states no wait duration, so the caller
-   * falls back to an immediate retry.
+   * A reply inside an existing review thread, looked for only once nothing
+   * else in this poll ended the wait, so a review (and a rate-limit or
+   * comment-update-failure comment) always outranks it.
+   *
+   * Skipped while a trigger is scheduled: a reply returning early would end
+   * the wait before its trigger fires, and the caller's next wait carries no
+   * trigger, so the review it was meant to request would never be asked
+   * for. Skipped too once the poll itself ran past the deadline, so no
+   * result can arrive after the caller's own timeout.
    */
-  private commentUpdateFailedResult(
-    comment: CodeRabbitComment,
-  ): WaitForPrReviewResult {
-    return {
-      found: false,
-      commentUpdateFailed: true,
-      commentUpdateFailedComment: comment,
-    };
+  private async threadReplyResult(
+    options: WaitForPrReviewOptions,
+    deadline: number,
+    replyCheck: ReplyCheckState,
+  ): Promise<WaitForPrReviewResult | undefined> {
+    if (
+      options.triggerAfterEpochSeconds !== undefined ||
+      Date.now() >= deadline
+    ) {
+      return undefined;
+    }
+    const lookup = await this.threadReplies.pendingReply(
+      options,
+      deadline - Date.now(),
+    );
+    replyCheck.verified = lookup.status !== 'failed';
+    return lookup.status === 'reply'
+      ? { found: false, threadReply: true, threadReplyComment: lookup.reply }
+      : undefined;
   }
 
   private sleep(milliseconds: number): Promise<void> {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// Every schema here is consumed through `WaitForPrReviewService.validate`,
-// which uses `safeParse` and turns any failure into `undefined`. That is
+// Every schema here is consumed through `safeParse` (in
+// `WaitForPrReviewService.validate` or `ThreadReplyService`), which turns any failure into `undefined`. That is
 // deliberate and load-bearing: unlike `check-dependency-dashboard` and
 // `post-review-questions`, which throw on a bad shape, a malformed `gh`/jq
 // response here must read as "no match" so the poll loop retries on the next
@@ -98,3 +98,44 @@ export interface CompletionReview {
   readonly author: { readonly login: string };
   readonly commit: { readonly oid: string };
 }
+
+/**
+ * One review thread as `ThreadReplyService`'s GraphQL query asks for it:
+ * `comments(last: 1)` carries the thread's true last comment plus the
+ * thread's total comment count, so no per-thread paging is needed to find
+ * it. `pullRequestReview` is nullish because GitHub can return `null` for it.
+ */
+export const reviewThreadNodeSchema = z.object({
+  isResolved: z.boolean(),
+  path: z.string(),
+  comments: z.object({
+    totalCount: z.number(),
+    nodes: z.array(
+      z.object({
+        id: z.string(),
+        body: z.string(),
+        createdAt: z.string(),
+        url: z.string(),
+        pullRequestReview: z.object({ state: z.string() }).nullish(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * Every page of that query, as `gh api graphql --paginate --slurp` wraps
+ * them: one outer array holding each page's whole response.
+ */
+export const reviewThreadPagesSchema = z.array(
+  z.object({
+    data: z.object({
+      repository: z.object({
+        pullRequest: z.object({
+          reviewThreads: z.object({ nodes: z.array(reviewThreadNodeSchema) }),
+        }),
+      }),
+    }),
+  }),
+);
+
+export type ReviewThreadNode = z.infer<typeof reviewThreadNodeSchema>;

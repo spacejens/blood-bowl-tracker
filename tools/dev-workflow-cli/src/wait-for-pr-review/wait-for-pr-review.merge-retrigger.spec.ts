@@ -3,10 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockProxy } from 'vitest-mock-extended';
 
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
-import {
-  WaitForPrReviewOptions,
-  WaitForPrReviewService,
-} from './wait-for-pr-review.service';
+import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import {
   createHarness,
   EMPTY,
@@ -18,6 +15,7 @@ import {
   rollingResult,
   STAR_GATED,
 } from './wait-for-pr-review.test-helpers';
+import { WaitForPrReviewOptions } from './wait-for-pr-review-types';
 
 /**
  * `--trigger-merge-main` turns the caller-requested trigger into a merge of

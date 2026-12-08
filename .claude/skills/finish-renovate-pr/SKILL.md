@@ -305,7 +305,9 @@ The main departure from `implement`'s Phase 6. **There is no `main`-sync merge s
 
    c. **REQUIRED SUB-SKILL:** Use `handle-pr-reviews`, targeting this PR by number and always passing `--skip-deploy-local` (`/handle-pr-reviews <PR> --skip-deploy-local`) — the flag keeps its `deploy-local` hand-off from stalling this unattended loop; step 6 below makes that offer once instead.
 
-   d. Apply `implement`'s exit check unchanged: leave the loop early on "No unhandled review comments or failing CI checks found", on a stop for an ambiguous item, or on a Phase 7 summary reporting that no fix commits were pushed. A "still in progress" report is **not** an exit condition — start the next iteration.
+   Handle a `{"found": false, "threadReply": true, ...}` result exactly as `implement`'s (a) describes: go straight to (c), keep the previous watermark and `--exclude-review-id`, and pass the recorded reply's `id` as `--exclude-thread-reply-id` on later waits that carry no `--trigger-after`. The first iteration's wait with `--trigger-after` never returns it.
+
+   d. Apply `implement`'s exit check unchanged, settle check included: leave the loop early on "No unhandled review comments or failing CI checks found", on a stop for an ambiguous item, or on a Phase 7 summary reporting that no fix commits were pushed. A "still in progress" report is **not** an exit condition — start the next iteration.
 
    **After the loop** — however it ended (clean, handled without code changes, an ambiguous item, no fix commits, the iteration cap, or timed out and skipped) — release the review lock before continuing, so the next queued session can start immediately rather than waiting out the staleness threshold:
    ```bash

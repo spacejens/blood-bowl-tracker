@@ -66,6 +66,8 @@ describe('WaitForPrReviewArgsService', () => {
     expect(result).not.toHaveProperty('excludeCommentUpdateFailureId');
     expect(result).not.toHaveProperty('triggerAfterEpochSeconds');
     expect(result).not.toHaveProperty('triggerMergeMain');
+    expect(result).not.toHaveProperty('excludeThreadReplyId');
+    expect(result).not.toHaveProperty('threadRepliesOnly');
   });
 
   it('keeps the two comment-id flags distinct', () => {
@@ -101,6 +103,41 @@ describe('WaitForPrReviewArgsService', () => {
     ).toThrow(/--trigger-merge-main requires --trigger-after/);
   });
 
+  it('reads --exclude-thread-reply-id and --thread-replies-only', () => {
+    const result = service.parse(
+      argv(
+        ...POSITIONAL,
+        '--exclude-thread-reply-id=PRRC_reply1',
+        '--thread-replies-only',
+        '--timeout-ms=180000',
+      ),
+    );
+
+    expect(result).toEqual({
+      prNumber: '392',
+      developerLogin: 'spacejens',
+      sinceEpochSeconds: 1_760_000_000,
+      timeoutMs: 180_000,
+      intervalMs: undefined,
+      excludeThreadReplyId: 'PRRC_reply1',
+      threadRepliesOnly: true,
+    });
+  });
+
+  it('rejects --thread-replies-only together with --trigger-after', () => {
+    // A reply-only wait never runs the review checks a trigger exists for,
+    // and the full wait skips thread replies while a trigger is scheduled.
+    expect(() =>
+      service.parse(
+        argv(
+          ...POSITIONAL,
+          '--thread-replies-only',
+          '--trigger-after=1760003600',
+        ),
+      ),
+    ).toThrow(/--thread-replies-only cannot be combined with --trigger-after/);
+  });
+
   it.each([
     ['--trigger-after=soon'],
     ['--trigger-after='],
@@ -119,6 +156,7 @@ describe('WaitForPrReviewArgsService', () => {
           '<developer-login> <since-epoch-seconds> ' +
           '[--timeout-ms=1200000] [--interval-ms=30000] [--exclude-review-id=<id>] ' +
           '[--exclude-comment-id=<id>] [--exclude-comment-update-failure-id=<id>] ' +
+          '[--exclude-thread-reply-id=<id>] [--thread-replies-only] ' +
           '[--trigger-after=<epoch-seconds>] [--trigger-merge-main]',
       ),
     );

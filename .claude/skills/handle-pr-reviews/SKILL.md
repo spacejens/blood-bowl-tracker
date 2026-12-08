@@ -87,14 +87,22 @@ Work through each phase in order.
 **Inline review threads** — query the PR's review threads via GraphQL:
 ```bash
 gh api graphql -f query='
-  query($owner: String!, $repo: String!, $pr: Int!) {
+  query($owner: String!, $repo: String!, $pr: Int!, $after: String) {
     repository(owner: $owner, name: $repo) {
       pullRequest(number: $pr) {
-        reviewThreads(first: 100) {
+        reviewThreads(first: 100, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
           nodes {
             id
             isResolved
             comments(first: 100) {
+              pageInfo {
+                hasNextPage
+                endCursor
+              }
               nodes {
                 databaseId
                 url
@@ -109,9 +117,42 @@ gh api graphql -f query='
         }
       }
     }
-  }' -f owner="$OWNER" -f repo="$REPO" -F pr="$PR"
+  }' -f owner="$OWNER" -f repo="$REPO" -F pr="$PR" -F after=null
 ```
+Page through both connections. Silently stopping at 100 would test the wrong "last comment" and miss a reply.
+
+1. Pass `-F after=null` on the first request (see the review-body scan below for why).
+2. While `reviewThreads.pageInfo.hasNextPage` is `true`, repeat the query with the trailing flag changed to `-f after="<reviewThreads.pageInfo.endCursor value>"`, and append the new page's threads.
+3. For every thread whose `comments.pageInfo.hasNextPage` is `true`, fetch the rest of its comments, starting from that thread's `comments.pageInfo.endCursor`, and append them in order:
+```bash
+gh api graphql -f query='
+  query($thread: ID!, $after: String) {
+    node(id: $thread) {
+      ... on PullRequestReviewThread {
+        comments(first: 100, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            databaseId
+            url
+            path
+            line
+            body
+            author { login }
+            pullRequestReview { state }
+          }
+        }
+      }
+    }
+  }' -f thread="<thread id>" -f after="<comments.pageInfo.endCursor value>"
+```
+Repeat with each new `endCursor` until `hasNextPage` is `false`. "Last comment" below always means the last one once every page is collected.
+
 A thread is **unhandled** if `isResolved` is `false`, its last comment's `body` does not start with `**Comment by Claude**`, **and** that last comment does not belong to a review whose `pullRequestReview.state` is `PENDING`. A pending comment belongs to a review the author has started but not yet submitted; such comments are ignored entirely — treated as if they don't exist for discovery — **even when authored by the current user**. This gives the developer a chance to finish editing before the review is submitted, and avoids posting replies against an unsubmitted review (Claude posts through the developer's own authenticated `gh` account, so author login can't distinguish these). Only inline review comments have a pending state; the top-level PR comments below post immediately and have no pending state, so their discovery rule is unchanged.
+
+**A reply in an existing thread is unhandled work like any finding.** CodeRabbit often answers Claude's reply minutes later in the same thread. It may say the finding is not (yet) addressed, dispute a rejection, or ask a follow-up question. That reply becomes the thread's last comment, so the rule above makes the thread unhandled again. Triage it in Phase 2 like a fresh finding: fix it, or reply with a reasoned rejection or answer. Never read such a reply as closure just because the thread already carries a Claude reply. `implement`'s review loop relies on this: its `wait-for-pr-review` wait returns on such a reply and calls this skill to handle it.
 
 **Top-level PR comments** — list the PR's conversation comments (PRs share the issue-comments endpoint):
 ```bash
@@ -200,8 +241,9 @@ Process items in the order discovered. For each item:
    - **(a) Needs a code change** — **REQUIRED SUB-SKILL:** Use `superpowers:test-driven-development`: write the failing test, implement the fix, run `pnpm verify` from the repo root, then commit. **One commit per addressed item** — never bundle unrelated items into one commit just because they're being handled in the same run. A single commit may address more than one item only when they share the same fix (e.g. the same rationale applied to two near-identical locations, like a parallel edit in two modes of the same skill). The commit message references the item(s) addressed. A **failing CI check** is always classification (a): fetch its failing log (`gh api "repos/$OWNER/$REPO/actions/jobs/<check_run_id>/logs"`), diagnose the failure with `superpowers:systematic-debugging`, fix it under `superpowers:test-driven-development`, and make one commit per failing check (consistent with the one-commit-per-item rule above). There is no comment thread to answer or suggestion to reject for a CI item. An item (comment or CI failure) whose fix is an edit to a skill under `.claude/skills/` is still classification (a), with no failing test to write for a text edit: this controller session makes the edit, never a dispatched subagent, and asks the developer with `AskUserQuestion` first only if the edit changes what the workflow does (adds, removes or loosens a gate, a pause or an autonomy rule), has more than one reasonable way to be corrected, or is refused by the harness (see "Keeping skills current" in `docs/development-workflow.md`). If Phase 0 step 5 recorded `LOCK_MODE = nested`, release the review lock (`node tools/dev-workflow-cli/dist/main.js release-review-lock $HEAD_REF`, retrying once if it doesn't confirm `{"released": true}` before proceeding anyway) immediately before asking, and re-acquire it (`node tools/dev-workflow-cli/dist/main.js acquire-review-lock $HEAD_REF`, via `Bash` with `run_in_background: true`) once the developer has answered, waiting for its `{"acquired": true}` completion notification before the next skill-edit question or the push, exactly as Phase 4's "Provenance unclear" question does; in `LOCK_MODE = standalone` no lock is held yet.
    - **(b) Is a question** — draft an answer. No code change.
    - **(c) Is a suggestion to reject** — **REQUIRED SUB-SKILL:** Use `superpowers:receiving-code-review` to evaluate it (verify against the actual codebase, check YAGNI, no performative agreement) before drafting the rejection reasoning.
+   - **(d) Is a pure acknowledgement** — only an inline-thread reply qualifies: the thread's last comment merely confirms or thanks (for example "Thanks, confirmed", "Looks good now") and raises no remaining finding, question or objection. Post no reply — an answer would only invite another acknowledgement and keep the thread unhandled forever — and resolve the thread in Phase 5 instead. When in doubt whether the reply holds anything still open, it is not (d): classify it as (a), (b) or (c).
    - **Ambiguous** — if the right classification or fix approach genuinely isn't clear (a skill edit whose only open question is which of several reasonable corrections to make is not ambiguous in this sense: ask about it as (a) describes and finish it in this run), **stop triaging further items now**: report which item is ambiguous and why, and wait for the developer's direction on it before triaging it or any item not yet reached. Do not skip or guess. Proceed to Phase 3 with whatever items were already triaged before this one — their fixes, rejections, and answers still get verified, pushed, and replied to in the phases below; only the ambiguous item and anything after it in discovery order are left for a future run. If Phase 0 step 5 recorded `LOCK_MODE = nested`, release the review lock (`node tools/dev-workflow-cli/dist/main.js release-review-lock $HEAD_REF`), retrying once if it doesn't confirm `{"released": true}` before proceeding anyway (see `implement`'s step (b) for the full reasoning), after Phase 5's replies for the already-triaged items, immediately before this skill's final report on the ambiguous item and stopping — the outer `implement` session is the one holding it, and an indefinite wait for developer direction here must not hold it hostage. Do not re-acquire it afterward: this stop ends this skill's own run, and `implement`'s own exit-check logic treats it as a loop-exit condition, so cleanup/continuation from here is `implement`'s job, not this skill's. In `LOCK_MODE = standalone`, no lock is held yet at this point, so there is nothing to release.
-3. Record the outcome (fixed / rejected / answered) and draft the reply text used in Phase 5.
+3. Record the outcome (fixed / rejected / answered / resolved without reply for (d)) and draft the reply text used in Phase 5.
 
 ---
 
@@ -309,6 +351,10 @@ For every item processed in Phase 2 with an outcome (fixed, rejected, or answere
 
   <reply text>"
   ```
+- **Pure acknowledgement (Phase 2 (d)):** post no reply. First re-read the thread's last comment (for example `gh api graphql` on the thread's node `id` with `comments(last: 1)`), because CodeRabbit may have answered again while the fixes were pushed. Resolve the thread, using the node `id` recorded during discovery, only when that comment is still the acknowledgement Phase 2 classified; if a newer comment exists, leave the thread open for the next run's triage. A reply can still land between that re-read and the mutation, so re-read the last comment once more right after resolving: if it is no longer the acknowledgement, reopen the thread (`mutation($thread: ID!) { unresolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }`) so the next run triages it. A reply posted after that second read is the only remaining window. Resolved threads are excluded by discovery and by `wait-for-pr-review`, which is what ends the exchange:
+  ```bash
+  gh api graphql -f query='mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }' -f thread="<thread id>"
+  ```
 - **Top-level comment:** post a new top-level comment with a backlink to the original:
   ```bash
   gh api "repos/$OWNER/$REPO/issues/$PR/comments" -f body="**Comment by Claude** (re: <original comment's html_url>)
@@ -352,7 +398,7 @@ These two skip conditions are independent: either one on its own is reason enoug
 
 ### Phase 7: Summary
 
-Report to the developer: counts of items fixed / rejected / answered / left unhandled (the ambiguous item, plus anything after it in discovery order that triage never reached), whether anything was pushed, and the PR URL. Findings extracted from review bodies are counted in these same tallies alongside inline-thread, top-level-comment and CI items — there is no separate per-surface count.
+Report to the developer: counts of items fixed / rejected / answered / resolved without a reply / left unhandled (the ambiguous item, plus anything after it in discovery order that triage never reached), whether anything was pushed, and the PR URL. Findings extracted from review bodies are counted in these same tallies alongside inline-thread, top-level-comment and CI items — there is no separate per-surface count.
 
 If Phase 6 was skipped because `--skip-deploy-local` was passed, say so and why — e.g. "Local deploy: skipped (`--skip-deploy-local`) — running under `implement`'s automated review loop." A Phase 6 skipped because no commits were made needs no such line; that is already implied by reporting that nothing was pushed.
 

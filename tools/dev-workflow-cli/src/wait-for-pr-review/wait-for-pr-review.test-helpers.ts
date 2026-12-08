@@ -5,9 +5,12 @@ import { mock, MockProxy } from 'vitest-mock-extended';
 
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
+import { ReplyWindowService } from './reply-window.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import { WaitForPrReviewFiltersService } from './wait-for-pr-review-filters.service';
+import { WaitForPrReviewResultsService } from './wait-for-pr-review-results.service';
 
 export const REVIEW = {
   id: 'PRR_review1',
@@ -295,6 +298,8 @@ export interface WaitForPrReviewHarness {
   readonly processRunner: MockProxy<ProcessRunnerService>;
   readonly reviewComments: MockProxy<PullRequestReviewCommentsService>;
   readonly retriggerMerge: MockProxy<ReviewRetriggerMergeService>;
+  readonly threadReplies: MockProxy<ThreadReplyService>;
+  readonly replyWindow: MockProxy<ReplyWindowService>;
 }
 
 /**
@@ -314,14 +319,21 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
   const processRunner = mock<ProcessRunnerService>();
   const reviewComments = mock<PullRequestReviewCommentsService>();
   const retriggerMerge = mock<ReviewRetriggerMergeService>();
+  const threadReplies = mock<ThreadReplyService>();
+  threadReplies.pendingReply.mockResolvedValue({ status: 'none' });
+  const replyWindow = mock<ReplyWindowService>();
+  replyWindow.sleepMs.mockReturnValue(30_000);
   const moduleRef = await Test.createTestingModule({
     providers: [
       WaitForPrReviewService,
       WaitForPrReviewFiltersService,
       RateLimitWaitTimeService,
+      WaitForPrReviewResultsService,
+      { provide: ReplyWindowService, useValue: replyWindow },
       { provide: ProcessRunnerService, useValue: processRunner },
       { provide: PullRequestReviewCommentsService, useValue: reviewComments },
       { provide: ReviewRetriggerMergeService, useValue: retriggerMerge },
+      { provide: ThreadReplyService, useValue: threadReplies },
     ],
   }).compile();
   return {
@@ -329,6 +341,8 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
     processRunner,
     reviewComments,
     retriggerMerge,
+    threadReplies,
+    replyWindow,
   };
 }
 

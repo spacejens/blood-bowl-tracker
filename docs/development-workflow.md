@@ -18,7 +18,7 @@ After writing tests for non-trivial logic, an implementer may run a narrowed mut
 
 ## handle-pr-reviews
 
-Processes reviewer feedback on an already-open PR (`/handle-pr-reviews`, or `/handle-pr-reviews <N>` for a specific PR). Finds unhandled inline and top-level comments, fixes or rejects each with verification, pushes the results, and replies to every comment. Run this after a PR — from `implement` or otherwise — receives review feedback, including Claude's own self-review comments.
+Processes reviewer feedback on an already-open PR (`/handle-pr-reviews`, or `/handle-pr-reviews <N>` for a specific PR). Finds unhandled inline and top-level comments, fixes or rejects each with verification, pushes the results, and replies to every comment, except a pure acknowledgement in an existing thread, which it resolves without a reply. Run this after a PR — from `implement` or otherwise — receives review feedback, including Claude's own self-review comments.
 
 ## code-hygiene
 
@@ -153,6 +153,8 @@ Its behavior is configured by `.coderabbit.yaml` at the repo root: auto-review i
 CodeRabbit only reviews bot-authored PRs, such as Renovate's, when an organization administrator has assigned a review seat to the bot. Without one it posts a "Review skipped" notice and also refuses manual `@coderabbitai review` requests. `finish-renovate-pr` detects that notice (`check-coderabbit-activity` reports `noReviewSeat`), skips its review loop, tells the developer, and treats Claude's self-review as the review of record.
 
 CodeRabbit's review is **informational** — it is deliberately not wired in as a required status check. `gatekeeper` remains the only check branch protection requires; see "Requiring the gatekeeper check" above.
+
+CodeRabbit also answers Claude's replies inside existing review threads, often minutes later, as a plain thread comment rather than a new review. Such a reply is unhandled work: `handle-pr-reviews` triages a reply saying a finding is not (yet) addressed, or asking a follow-up question, like a fresh finding. `implement`'s review loop wakes on it too, because its `wait-for-pr-review` wait also returns on a pending thread reply. Before the loop exits clean, it runs a 3-minute settle check (`wait-for-pr-review --thread-replies-only`), so a reply that lands just after the last handling pass is usually still handled. It is a bounded polling window, not a guarantee: a reply posted at its very end can be missed. The check guards clean exits only: a loop that stops on an ambiguous triage item skips it, and still reaches the `deploy-local` offer. A check that could not read the threads never counts as clean. A pure acknowledgement is resolved without a reply, so the exchange ends.
 
 ### Serializing review activity across parallel sessions
 

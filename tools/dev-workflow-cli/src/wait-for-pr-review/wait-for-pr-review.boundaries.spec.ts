@@ -73,7 +73,11 @@ describe('WaitForPrReviewService boundaries', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(settled).toBe(true);
-    await expect(pending).resolves.toEqual({ found: false, timedOut: true });
+    await expect(pending).resolves.toEqual({
+      found: false,
+      timedOut: true,
+      threadReplyCheckFailed: true,
+    });
   });
 
   it('ignores a review printed by a failed reviews call', async () => {
