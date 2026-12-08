@@ -119,6 +119,14 @@ const trophiesTable = historyTrackedTable({
     // possible free skill. Not null with a default of false, so a trophy
     // nobody has curated for this grants none.
     grantsSkill: boolean('grants_skill').notNull().default(false),
+    // Where the trophy sits in every non-chronological trophy list (the
+    // trophy catalog, a competition's awards, a group's or league's
+    // trophies), ascending, with the name breaking ties; chronological award
+    // lists use it as a tie-break after their dates. Curated by
+    // tools/import-manual. No column default: a new trophy's starting value
+    // depends on its recipient kind (TrophiesService supplies it), which a
+    // column default cannot read.
+    sortOrder: integer('sort_order').notNull(),
   },
   extraConfig: (t) => ({
     // A plain single-table check, unlike the cross-table comparisons

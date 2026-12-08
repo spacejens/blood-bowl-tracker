@@ -355,6 +355,16 @@ describe('schema', () => {
     expect(trophies.grantsSkill.default).toBe(false);
   });
 
+  it('exports trophies.sort_order as a not-null integer with no default', () => {
+    // Curated display order of the trophy catalog. No column default: the
+    // seed value depends on recipient_kind, which a column default cannot
+    // read, so TrophiesService supplies it when it creates a trophy.
+    expect(trophies.sortOrder).toBeDefined();
+    expect(trophies.sortOrder.getSQLType()).toBe('integer');
+    expect(trophies.sortOrder.notNull).toBe(true);
+    expect(trophies.sortOrder.hasDefault).toBe(false);
+  });
+
   it('constrains trophies to exactly one of competition group and league', () => {
     const config = getTableConfig(trophies);
     const names = config.checks.map((c) => c.name);

@@ -103,6 +103,7 @@ async function seedTrophyFixtures(db: Db): Promise<TrophyFixtures> {
     .values({
       name: 'Most Valuable Player',
       recipientKind: 'player',
+      sortOrder: 2000,
       competitionGroupId: group.id,
       leagueId: null,
       awardRuleKind: 'manual',
@@ -114,6 +115,7 @@ async function seedTrophyFixtures(db: Db): Promise<TrophyFixtures> {
     .values({
       name: '1st Place',
       recipientKind: 'team',
+      sortOrder: 1000,
       competitionGroupId: group.id,
       leagueId: null,
       awardRuleKind: 'manual',

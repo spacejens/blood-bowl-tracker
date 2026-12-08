@@ -40,6 +40,7 @@ describe('trophies_award_rule check constraint (real Postgres)', () => {
       db.insert(trophies).values({
         name: 'Invalid Trophy',
         recipientKind: 'team',
+        sortOrder: 1000,
         leagueId,
         awardRuleKind: 'max_count',
         // A computed award rule kind carries no award procedure, so it is
@@ -58,6 +59,7 @@ describe('trophies_award_rule check constraint (real Postgres)', () => {
       db.insert(trophies).values({
         name: 'Valid Trophy',
         recipientKind: 'player',
+        sortOrder: 2000,
         leagueId,
         awardRuleKind: 'max_count',
         awardProcedure: null,
