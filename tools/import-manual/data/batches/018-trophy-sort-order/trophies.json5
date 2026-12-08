@@ -1,0 +1,885 @@
+// Batch 018: where each curated trophy sits in trophy lists.
+//
+// Every trophy batches 001 and 012 curate is restated with a sortOrder:
+// lists that are not chronological order trophies by it, ascending, with the
+// name breaking ties, and chronological award lists use it as a tie-break
+// after their dates. Placements come before side awards (gold, silver,
+// bronze, then best stunty and wooden spoon), the Major Season first, then
+// Dungeon Bowl, the Minor Season and the other team cups, then the
+// lifetime and named player trophies, the Major then Minor "during the
+// season" player trophies, and Trogen Tjänst last. Values are spaced by 10
+// so a new trophy can be slotted in between.
+//
+// Each entry otherwise repeats its trophy exactly as the earlier batches
+// leave it (batch 012's Gudarnas Förkämpe, with grantsSkill: true, and
+// batch 001's for the rest): the processor writes an omitted award-rule
+// column as null, so the whole rule is restated, and the external ids are
+// kept so each upsert finds the same row. curated-data-batch-018.spec.ts
+// checks the entries against batches 001 and 012. The file was generated
+// from them, not written by hand.
+//
+// It references only competition groups and the league batch 001 declares,
+// and applies after batch 017, in a plain `apply`.
+{
+  externalSystems: [
+    {
+      name: 'tloeg.bbleague.se',
+      category: 'imported_data_source',
+    },
+    {
+      name: 'tourplay.net',
+      category: 'imported_data_source',
+    },
+    {
+      name: 'Name',
+      category: 'bookkeeping',
+    },
+  ],
+  trophies: [
+    {
+      name: 'Major Gold',
+      recipientKind: 'team',
+      sortOrder: 10,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Major season winner.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the season's own final standings, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Major 1st',
+        },
+        {
+          system: 'tourplay.net',
+          id: '1-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Major Silver',
+      recipientKind: 'team',
+      sortOrder: 20,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Major season runner-up.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the season's own final standings, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Major 2nd',
+        },
+        {
+          system: 'tourplay.net',
+          id: '2-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Major Bronze',
+      recipientKind: 'team',
+      sortOrder: 30,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Major season third place.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the season's own final standings, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Major 3rd',
+        },
+        {
+          system: 'tourplay.net',
+          id: '3-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Major Wooden Spoon',
+      recipientKind: 'team',
+      sortOrder: 50,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: "Major season's worst placement.",
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the season's own final standings, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Major Wooden Spoon',
+        },
+        {
+          system: 'tourplay.net',
+          id: 'Wooden Spoon-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Major Best Stunty',
+      recipientKind: 'team',
+      sortOrder: 40,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: "Major season's best-placed Stunty team. Not awarded if that team also gets the Wooden Spoon.",
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the season's own final standings, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Major Best Stunty',
+        },
+        {
+          system: 'tourplay.net',
+          id: 'Best Stunty-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Gold',
+      recipientKind: 'team',
+      sortOrder: 90,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Minor season winner.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the season's own final standings, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Minor 1st',
+        },
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Korpen',
+        },
+      ],
+    },
+    {
+      name: 'Cabal Vision Cup',
+      recipientKind: 'team',
+      sortOrder: 100,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Winner of the Cabal Vision Cup knockout cup.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own knockout results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Cabal Vision Cup',
+        },
+      ],
+    },
+    {
+      name: 'Chaos Cup',
+      recipientKind: 'team',
+      sortOrder: 120,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Chaos Cup',
+      },
+      description: 'Winner of the Chaos Cup, decided after four matches.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own knockout results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Chaos Cup',
+        },
+        {
+          system: 'tourplay.net',
+          id: '1-Chaos Cup',
+        },
+      ],
+    },
+    {
+      name: 'Stunty Leeg',
+      recipientKind: 'team',
+      sortOrder: 140,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Stunty Leeg',
+      },
+      description: 'Stunty Leeg winner, decided in a four-player deathmatch. Stunty Leeg division teams only.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Stunty Leeg Winners',
+        },
+      ],
+    },
+    {
+      name: 'Fright Night',
+      recipientKind: 'team',
+      sortOrder: 150,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Fright Night',
+      },
+      description: 'Halloween-themed cup. Zara the Slayer and Count Luthor can be hired at half price by good/evil teams respectively.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Fright Night',
+        },
+      ],
+    },
+    {
+      name: 'Snöbollskrieg',
+      recipientKind: 'team',
+      sortOrder: 160,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Snöbollskrieg',
+      },
+      description: "Elf-themed cup, played on Naggarond's snow-covered fields.",
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Snöbollskrieg',
+        },
+      ],
+    },
+    {
+      name: 'Moot Mania',
+      recipientKind: 'team',
+      sortOrder: 170,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Moot Mania',
+      },
+      description: 'Cup for teams composed only of Stunty and Big Guy players.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Moot Mania',
+        },
+      ],
+    },
+    {
+      name: 'Champion of tLoEG',
+      recipientKind: 'team',
+      sortOrder: 130,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Champion of tLoEG',
+      },
+      description: 'Awarded to the winning teams of Champions of tLoEG.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Champion of tLoEG',
+        },
+      ],
+    },
+    {
+      name: 'NAA',
+      recipientKind: 'team',
+      sortOrder: 180,
+      competitionGroup: {
+        system: 'Name',
+        id: 'NAA',
+      },
+      description: "Naggaroth Athletic Awards -- Malekith's ambition to establish the Naggaroth Amorical Football League.",
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'NAA',
+        },
+      ],
+    },
+    {
+      name: 'Blitzmania!',
+      recipientKind: 'team',
+      sortOrder: 190,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Blitzmania!',
+      },
+      description: 'Awarded to the winner of a Blitzmania! event.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Blitzmania!',
+        },
+      ],
+    },
+    {
+      name: 'Ogretoberfest',
+      recipientKind: 'team',
+      sortOrder: 110,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Ogretoberfest',
+      },
+      description: 'TP-side team award for winning an Ogretoberfest cup instance.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tourplay.net',
+          id: '1-Ogretoberfest',
+        },
+      ],
+    },
+    {
+      name: 'Dungeon Bowl Gold',
+      recipientKind: 'team',
+      sortOrder: 60,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Dungeon Bowl',
+      },
+      description: 'Dungeon Bowl winner.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tourplay.net',
+          id: '1-Dungeon Bowl',
+        },
+      ],
+    },
+    {
+      name: 'Dungeon Bowl Silver',
+      recipientKind: 'team',
+      sortOrder: 70,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Dungeon Bowl',
+      },
+      description: 'Dungeon Bowl runner-up.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tourplay.net',
+          id: '2-Dungeon Bowl',
+        },
+      ],
+    },
+    {
+      name: 'Dungeon Bowl Bronze',
+      recipientKind: 'team',
+      sortOrder: 80,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Dungeon Bowl',
+      },
+      description: 'Dungeon Bowl third place.',
+      awardRuleKind: 'direct_source',
+      awardProcedure: "Taken from the competition's own final results, as recorded by the source.",
+      externalIds: [
+        {
+          system: 'tourplay.net',
+          id: '3-Dungeon Bowl',
+        },
+      ],
+    },
+    {
+      name: 'Season MVP',
+      recipientKind: 'player',
+      sortOrder: 400,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Voted by all coaches.',
+      awardRuleKind: 'manual',
+      awardProcedure: 'Voted on by all coaches after the season; no underlying statistic determines it.',
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Season MVP-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Top Scorer',
+      recipientKind: 'player',
+      sortOrder: 410,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Most touchdowns during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'touchdown',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Scorer-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Most Violent Player',
+      recipientKind: 'player',
+      sortOrder: 420,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Most casualties during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'casualty',
+        },
+        {
+          actionType: 'badly_hurt',
+        },
+        {
+          actionType: 'serious_injury',
+        },
+        {
+          actionType: 'death',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Most Violent Player-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Deadliest Player',
+      recipientKind: 'player',
+      sortOrder: 430,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Most kills during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'death',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Deadliest Player-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Top Fouler',
+      recipientKind: 'player',
+      sortOrder: 440,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Most fouls during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'foul',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Fouler-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Top Thrower',
+      recipientKind: 'player',
+      sortOrder: 450,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Most completions during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'completion',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Thrower-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Top Intercepter',
+      recipientKind: 'player',
+      sortOrder: 460,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Most interceptions during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'interception',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Intercepter-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Most SPP',
+      recipientKind: 'player',
+      sortOrder: 470,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Major Season',
+      },
+      description: 'Most Star Player Points during the season.',
+      awardRuleKind: 'max_spp_sum',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Most SPP-Major Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Top Scorer',
+      recipientKind: 'player',
+      sortOrder: 500,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Most touchdowns during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'touchdown',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Scorer-Minor Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Most Violent Player',
+      recipientKind: 'player',
+      sortOrder: 510,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Most casualties during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'casualty',
+        },
+        {
+          actionType: 'badly_hurt',
+        },
+        {
+          actionType: 'serious_injury',
+        },
+        {
+          actionType: 'death',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Most Violent Player-Minor Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Deadliest Player',
+      recipientKind: 'player',
+      sortOrder: 520,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Most kills during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'death',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Deadliest Player-Minor Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Top Fouler',
+      recipientKind: 'player',
+      sortOrder: 530,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Most fouls during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'foul',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Fouler-Minor Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Top Thrower',
+      recipientKind: 'player',
+      sortOrder: 540,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Most completions during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'completion',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Thrower-Minor Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Top Intercepter',
+      recipientKind: 'player',
+      sortOrder: 550,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Most interceptions during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        {
+          actionType: 'interception',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Top Intercepter-Minor Season',
+        },
+      ],
+    },
+    {
+      name: 'Minor Most SPP',
+      recipientKind: 'player',
+      sortOrder: 560,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Minor Season',
+      },
+      description: 'Most Star Player Points during the season.',
+      awardRuleKind: 'max_spp_sum',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Most SPP-Minor Season',
+        },
+      ],
+    },
+    {
+      name: 'Bierhallenführer',
+      recipientKind: 'player',
+      sortOrder: 310,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Ogretoberfest',
+      },
+      description: 'The Ogre who gets the most Star Player Points during Ogretoberfest, excluding MVPs.',
+      awardRuleKind: 'max_spp_sum',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleExcludedMatchEventTypes: [
+        {
+          actionType: 'mvp_award',
+        },
+      ],
+      awardRuleEligiblePositions: [
+        'Ogre: Ogre Blocker',
+        'Ogre: Ogre Runt Punter',
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Bierhallenführer',
+        },
+      ],
+    },
+    {
+      name: 'Gudarnas Förkämpe',
+      recipientKind: 'player',
+      sortOrder: 320,
+      competitionGroup: {
+        system: 'Name',
+        id: 'Chaos Cup',
+      },
+      description: 'The player who stands in the gods\' favor, awarded a "free" mutation immediately after the Chaos Cup.',
+      awardRuleKind: 'manual',
+      awardProcedure: 'The Chaos Cup winner nominates three of their players and rolls a D3 to choose one; no underlying statistic determines it.',
+      grantsSkill: true,
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Gudarnas Förkämpe',
+        },
+      ],
+    },
+    {
+      name: 'Legendary Player',
+      recipientKind: 'player',
+      sortOrder: 300,
+      league: {
+        system: 'tloeg.bbleague.se',
+        id: 'tLoEG',
+      },
+      description: 'Player who reached 176 Star Player Points during a season or event.',
+      awardRuleKind: 'career_threshold',
+      awardRuleRole: 'acting',
+      awardRuleThreshold: 176,
+      awardRuleMeasure: 'spp_sum',
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Legendary Player',
+        },
+      ],
+    },
+    {
+      name: 'Trogen Tjänst',
+      recipientKind: 'player',
+      sortOrder: 9999,
+      league: {
+        system: 'tloeg.bbleague.se',
+        id: 'tLoEG',
+      },
+      description: '"Loyal Service" -- a medal honoring the unsung heroes on the field, awarded after the season to players who fought through three or more injuries.',
+      awardRuleKind: 'career_threshold',
+      awardRuleRole: 'consequence',
+      awardRuleThreshold: 3,
+      awardRuleMeasure: 'event_count',
+      awardRuleMatchEventTypes: [
+        {
+          consequenceType: 'serious_injury',
+        },
+        {
+          consequenceType: 'niggling_injury',
+        },
+        {
+          consequenceType: 'death',
+        },
+        {
+          consequenceType: 'stat_reduction_ma',
+        },
+        {
+          consequenceType: 'stat_reduction_st',
+        },
+        {
+          consequenceType: 'stat_reduction_ag',
+        },
+        {
+          consequenceType: 'stat_reduction_av',
+        },
+        {
+          consequenceType: 'stat_reduction_pa',
+        },
+      ],
+      externalIds: [
+        {
+          system: 'tloeg.bbleague.se',
+          id: 'Trogen Tjänst',
+        },
+      ],
+    },
+  ],
+}
