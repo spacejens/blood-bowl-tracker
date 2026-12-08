@@ -56,8 +56,7 @@ competition.
 The command acknowledges at once and replies privately (ephemerally) that
 the import is underway, since fetching from TP can take a long while. When
 the import finishes, the result replaces that reply (or arrives as a new
-channel message, see below). The result is one embed titled after the page
-imported, starting with a status:
+channel message, see below).
 
 While a competition import runs (or a match import that backfills the
 competition it just created), the underway reply is replaced by progress
@@ -72,6 +71,9 @@ Matches: 3/22
 A finished stage gets a ✓ and stays. Updates come at most about every two
 seconds. A single match, team or official team list import shows only the
 underway text.
+
+The result is one embed titled after the page imported, starting with a
+status:
 
 - **Completed** — every stage succeeded.
 - **Completed with errors** — the import happened, but some stage reported
@@ -125,8 +127,11 @@ Every fetch from TP is paced, and a backfill fetches every completed match
 one at a time, so an import can take longer than the 15 minutes Discord
 lets the bot update its reply. The import still finishes and its data still
 lands; its result is then posted as a new message in the channel the
-command was run in, mentioning the admin so they are notified. If the import is still showing progress when that happens, the progress moves to one such channel message, kept updated, and the result then replaces that message rather than arriving as another one. Unlike the
-private reply, that message is visible to everyone in the channel, so it
+command was run in, mentioning the admin so they are notified. If the
+import is still showing progress when that happens, the progress moves to
+one such channel message, kept updated, and the result then replaces that
+message rather than arriving as another one. Unlike the private reply, that
+message is visible to everyone in the channel, so it
 leaves out error detail, which can hold raw internal exception text. An
 import that broke outright is posted there only as **TP import failed** with
 the **Failed** status and a line saying the details are in the bot's server
@@ -158,4 +163,5 @@ clicking member against the admin role) and replies privately that the
 import is underway, like the command itself. That path never falls back to
 a channel message, so its underway text promises none: the result of an
 import that outlasts Discord's 15 minutes never arrives, even though the
-import itself runs and its data lands. A retriggered import shows no progress lines: the underway text stays until the result.
+import itself runs and its data lands. A retriggered import shows no
+progress lines: the underway text stays until the result.
