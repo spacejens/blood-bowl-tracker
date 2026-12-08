@@ -148,6 +148,52 @@ describe('TrophiesService', () => {
     expect(firstCallArg(chains[1].values)).not.toHaveProperty('grantsSkill');
   });
 
+  it('writes a stated sortOrder on the update path', async () => {
+    const { chains } = await build(
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],
+      [fakeTrophy],
+    );
+
+    await service.upsert({ ...baseData, sortOrder: 120 });
+
+    expect(firstCallArg(chains[1].set)).toMatchObject({ sortOrder: 120 });
+  });
+
+  it('leaves sortOrder out of the update when the payload omits it', async () => {
+    const { chains } = await build(
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],
+      [fakeTrophy],
+    );
+
+    await service.upsert(baseData);
+
+    expect(firstCallArg(chains[1].set)).not.toHaveProperty('sortOrder');
+  });
+
+  it('inserts a new team trophy without a sortOrder at the team starting value', async () => {
+    const { chains } = await build([], [fakeTrophy]);
+
+    await service.upsert(baseData);
+
+    expect(firstCallArg(chains[1].values)).toMatchObject({ sortOrder: 1000 });
+  });
+
+  it('inserts a new player trophy without a sortOrder at the player starting value', async () => {
+    const { chains } = await build([], [fakeTrophy]);
+
+    await service.upsert({ ...baseData, recipientKind: 'player' });
+
+    expect(firstCallArg(chains[1].values)).toMatchObject({ sortOrder: 2000 });
+  });
+
+  it('inserts a stated sortOrder over the starting value', async () => {
+    const { chains } = await build([], [fakeTrophy]);
+
+    await service.upsert({ ...baseData, sortOrder: 10 });
+
+    expect(firstCallArg(chains[1].values)).toMatchObject({ sortOrder: 10 });
+  });
+
   it('hands the rule curation to the sync service on the upsert transaction', async () => {
     const { db } = await build([], [fakeTrophy]);
 

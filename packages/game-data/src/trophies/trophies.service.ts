@@ -5,6 +5,7 @@ import type {
 } from '@blood-bowl-tracker/api-contract';
 import type { Db, Trophy } from '@blood-bowl-tracker/db';
 import { DB, eq, trophies, trophyExternalIds } from '@blood-bowl-tracker/db';
+import type { TrophyRecipientKind } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
@@ -13,6 +14,15 @@ import { UpsertConflictError } from '../shared/upsert-conflict-error';
 import { TrophyRuleCurationSyncService } from './trophy-rule-curation-sync.service';
 
 export class TrophyUpsertConflictError extends UpsertConflictError {}
+
+/**
+ * Where a new trophy whose upsert states no `sortOrder` starts: team trophies
+ * before player trophies, with room for curated values on either side. The
+ * add_trophies_sort_order migration seeds existing rows with the same values.
+ */
+export const DEFAULT_TROPHY_SORT_ORDER: Readonly<
+  Record<TrophyRecipientKind, number>
+> = { team: 1000, player: 2000 };
 
 @Injectable()
 export class TrophiesService {
@@ -102,6 +112,18 @@ export class TrophiesService {
         awardRuleThreshold: data.awardRuleThreshold,
         awardRuleMeasure: data.awardRuleMeasure,
         grantsSkill: data.grantsSkill,
+        sortOrder: data.sortOrder,
+      },
+      // Only a created trophy gets its recipient kind's starting position;
+      // an update that states none leaves the stored one alone. A stated
+      // sortOrder in `values` wins on insert too. An upsert that names no
+      // recipient kind cannot create a trophy anyway (recipient_kind is NOT
+      // NULL), so it has no starting value to supply.
+      createOnlyValues: {
+        sortOrder:
+          data.recipientKind === undefined
+            ? undefined
+            : DEFAULT_TROPHY_SORT_ORDER[data.recipientKind],
       },
       externalIdTable: trophyExternalIds,
       ownerIdColumn: trophyExternalIds.trophyId,
