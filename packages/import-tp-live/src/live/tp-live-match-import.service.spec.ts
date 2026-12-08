@@ -9,7 +9,7 @@ import {
   TpFetcherService,
 } from '@blood-bowl-tracker/scrape-tp';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -27,6 +27,7 @@ import type { TpParticipantsBackfillResult } from './tp-competition-participants
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpImportProgress } from './tp-import-progress';
 import { TpLiveMatchImportService } from './tp-live-match-import.service';
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
@@ -247,6 +248,25 @@ describe('TpLiveMatchImportService', () => {
       bracket: BRACKET,
       externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
+  });
+
+  it('passes its progress listener to both backfills of the competition', async () => {
+    const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+    await service.importMatch({
+      matchId: MATCH_TP_ID,
+      tournamentSlug: 's30',
+      externalSystemName: EXTERNAL_SYSTEM_NAME,
+      forceMatchBackfill: true,
+      onProgress,
+    });
+
+    expect(participantsBackfill.backfill).toHaveBeenCalledWith(
+      expect.objectContaining({ onProgress }),
+    );
+    expect(matchesBackfill.backfill).toHaveBeenCalledWith(
+      expect.objectContaining({ onProgress }),
+    );
   });
 
   it('passes an explicit era and a given session through', async () => {

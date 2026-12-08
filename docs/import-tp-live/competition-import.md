@@ -26,6 +26,7 @@ const result = await tpLiveCompetitionImportService.importCompetition({
 - `externalSystemName`: required. The name TP's external system is registered under, passed to every team import and the competition import. Callers pass `TP_EXTERNAL_SYSTEM_NAME` from `packages/domain-enums`, the name the bulk import registers TP data under.
 - `session`: optional. A `packages/scrape-tp` session to fetch through, so every request of the import is paced as one visit. A fresh session is started when omitted.
 - `forceMatchBackfill`: optional, default false. Backfill every completed match of the competition even when it was already imported (see stage 7 below).
+- `onProgress`: optional. Told how far the import has got, as `{ stage, done, total }`: stage `teams` while the registered teams are imported, then stage `matches` while the completed matches are backfilled (only when that backfill runs). Each stage reports once with `done: 0` when it starts and again after each team or match, failed ones included. `/importtp` uses it to show progress; the TP feed and `tools/import-tp` pass none.
   - `/importtp` sets it for a competition's scores page.
   - The TP feed's trophy announcement uses it too.
   - The feed's retry of an import whose match backfill a TP block interrupted uses it too: that block's `TpBlockedError` has `backfillInterrupted` set, which a block met before step 7 does not.
