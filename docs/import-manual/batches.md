@@ -28,6 +28,7 @@ tools/import-manual/data/batches/
   015-rules-set-lasting-injuries/
   016-tp-feed-snapshot-fills/
   017-bb2025-squig-skills/
+  018-bb2025-very-long-legs-tp-id/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -278,6 +279,16 @@ own roster data. It references only rules sets batch 001 declares, but
 applies after batch 016, in a plain `apply`, so on a scratch import the
 TP importer's first run reports the two skills as missing and its second
 run fills them in.
+
+### 018-bb2025-very-long-legs-tp-id
+
+Adds `tourplay.net` id 243 to the existing Very Long Legs skill. TP lists
+that skillMasterId on the BB2025 Slann Catcher without a name, so without the
+id the TP import reports it as an error and leaves it out of the position's
+starting skills. The entry restates the skill's `Name` id, which matches the
+existing row, and changes nothing else about it. It applies after batch 017,
+in a plain `apply`, so on a scratch import the TP importer's first run reports
+the id as missing and its second run fills it in.
 
 ## Changing curated data
 

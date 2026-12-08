@@ -1,0 +1,29 @@
+// Batch 018: the BB2025 Slann Catcher's Very Long Legs, which TP knows
+// only by numeric id.
+//
+// TP lists skillMasterId 243 on the BB2025 Slann Catcher without a name
+// that any downloaded TP file embeds. It is Very Long Legs, which batch 001
+// already curates (a mutation under every rules set, BB2025 included). This
+// batch adds 243 as a second tourplay.net id on that skill, so tools/import-tp
+// resolves it through the ordinary external-id mechanism and records it as a
+// starting skill of the position. Which position starts with it is not
+// curated: the TP importer reads starting skills from TP's roster data.
+//
+// ENTRY SHAPE: as in 001-initial-seed/skills.json5. The entry restates the
+// skill's `Name` id, which is how the existing row is matched, next to the
+// new tourplay.net id; nothing else about the skill changes.
+//
+// It applies after batch 017, in a plain `apply`. On a scratch import that is
+// after the source importers, so the TP importer's first run reports the id as
+// missing and its second run fills it in.
+//
+// curated-data-batch-018.spec.ts pins the entry.
+{
+  externalSystems: [
+    { name: 'tourplay.net', category: 'imported_data_source' },
+    { name: 'Name', category: 'bookkeeping' },
+  ],
+  skills: [
+    { name: 'Very Long Legs', externalIds: [{ system: 'Name', id: 'Very Long Legs' }, { system: 'tourplay.net', id: '243' }] },
+  ],
+}
