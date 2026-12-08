@@ -134,17 +134,16 @@ command was run in, mentioning the admin so they are notified. If the
 import is still showing progress when that happens, the progress moves to
 one such channel message, kept updated, mentioning the admin. The result
 then arrives as a new message mentioning the admin, and the progress message
-is removed. Unlike the private reply, that
-message is visible to everyone in the channel, so it
-leaves out error detail, which can hold raw internal exception text. An
-import that broke outright is posted there only as **TP import failed** with
-the **Failed** status and a line saying the details are in the bot's server
-log. An import that collected errors keeps its status and stage rows, but
-its **Errors** section shows only how many errors were reported and that the
-details are in the server log, which holds each error's label and message.
-The error detail stays private and in the log. Should
-even that post fail, the result is lost (only the failure to post it is
-logged); the imported data in the database still shows what happened.
+is removed. Unlike the private reply, that message is visible to everyone in
+the channel, so it leaves out error detail, which can hold raw internal
+exception text. An import that broke outright is posted there only as **TP
+import failed** with the **Failed** status and a line saying the details are
+in the bot's server log. An import that collected errors keeps its status and
+stage rows, but its **Errors** section shows only how many errors were
+reported and that the details are in the server log, which holds each
+error's label and message. The error detail stays private and in the log.
+Should even that post fail, the result is lost (only the failure to post it
+is logged); the imported data in the database still shows what happened.
 
 When TP is blocking the bot's requests, the import stops at the first
 refused request and the result is a single line instead: TP is blocking

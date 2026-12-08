@@ -36,10 +36,11 @@ interface ProgressState {
  * the invoking user, remembered per interaction and edited from then on. The
  * dispatcher's final channel post (`postToChannel`) deletes that message and
  * posts the result as a new message mentioning the user, which notifies them
- * (an edit would not), so no stale progress message stays behind. Progress is best-effort: a
- * failure is logged as a warning, never thrown, and stops further updates
- * for that interaction. Updates and the final post of one interaction run
- * strictly one after another, and updates after the final post are ignored.
+ * (an edit would not), so no stale progress message stays behind. Progress is
+ * best-effort: a failure is logged as a warning, never thrown, and stops
+ * further updates for that interaction. Updates and the final post of one
+ * interaction run strictly one after another, and updates after the final
+ * post are ignored.
  */
 @Injectable()
 export class ReplyProgressService {
