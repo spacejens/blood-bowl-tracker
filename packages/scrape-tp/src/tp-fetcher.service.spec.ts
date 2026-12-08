@@ -15,6 +15,9 @@ const URL_A = 'https://tp.example/api/tournament/a';
 const URL_B = 'https://tp.example/api/tournament/b';
 const URL_C = 'https://tp.example/api/tournament/c';
 const REFERER = 'https://tp.example/blood-bowl/a/news';
+// Matches any Chrome version, so refreshing the fetcher's user-agent needs no spec edit.
+const MACOS_CHROME_USER_AGENT =
+  /^Mozilla\/5\.0 \(Macintosh; Intel Mac OS X [\d_]+\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/\d+\.0\.0\.0 Safari\/537\.36$/;
 
 type FakeResponseInit = {
   status?: number;
@@ -117,8 +120,7 @@ describe('TpFetcherService', () => {
         'sec-fetch-mode': 'cors',
         'sec-fetch-site': 'same-origin',
         'x-requested-with': 'XMLHttpRequest',
-        'user-agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+        'user-agent': expect.stringMatching(MACOS_CHROME_USER_AGENT) as string,
         referer: REFERER,
       });
     });
