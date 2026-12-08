@@ -65,8 +65,8 @@ const tournament = await session.fetch(
 
 - **Headers.** Every request carries the same browser-like header set:
   `accept`, `accept-language`, `content-type`, `priority`, `sec-fetch-dest`,
-  `sec-fetch-mode`, `sec-fetch-site`, `x-requested-with` and a Chrome 158
-  macOS `user-agent`, plus the caller's `referer`. The values are in
+  `sec-fetch-mode`, `sec-fetch-site`, `x-requested-with` and a Chrome macOS
+  `user-agent`, plus the caller's `referer`. The values are in
   `packages/scrape-tp/src/tp-fetcher.service.ts`.
 - **Cookies.** Each `Set-Cookie` a response sends is stored in the session
   by name — a later value replaces an earlier one — and sent back as a
