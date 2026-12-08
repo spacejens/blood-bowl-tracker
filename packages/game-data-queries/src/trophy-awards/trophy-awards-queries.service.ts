@@ -129,6 +129,13 @@ export type TeamHonor = {
 };
 
 /**
+ * One honor won under one coach, as the coach deepdive renders it: a
+ * `TeamHonor` plus the team that won it. A coach can own several teams, so
+ * unlike `TeamHonor` each row has to say which of them it belongs to.
+ */
+export type CoachHonor = TeamHonor & { teamId: number; teamName: string };
+
+/**
  * One honor a player has personally won, as the player deepdive renders it:
  * which trophy, in which competition. The player, their team and their era
  * are not carried: every row is already scoped to the one player that was
@@ -353,6 +360,81 @@ export class TrophyAwardsQueriesService {
       .from(trophyAwards)
       .innerJoin(teamEras, eq(teamEras.id, trophyAwards.teamEraId))
       .where(eq(teamEras.teamId, teamId));
+    return row.count;
+  }
+
+  /**
+   * Every honor won by any team the coach owns — the teams' own trophies and
+   * their players' trophies — most recent era first, capped at exactly
+   * `limit` rows. Same join shape as `listByTeam`, with `teams` joined on so
+   * the filter can reach `teams.coachId` and each row can name the winning
+   * team. Same ordering as `listByTeam`, for the same reason: it keeps every
+   * honor of one era adjacent, which the deepdive's era sections rely on.
+   * `competitions.id`, `trophies.id` and finally the award row's own id are
+   * tiebreakers, so the order is fully deterministic: awards of one trophy in
+   * one competition can differ only by team or player (a coach with two teams
+   * in one competition, or tied winners), and only the award id separates
+   * them, which matters where the caller's `limit` cuts the list.
+   * Callers that need an exact remainder pair this with `countByCoach`.
+   */
+  listByCoach(coachId: number, limit: number): Promise<CoachHonor[]> {
+    return (
+      this.db
+        .select({
+          trophyId: trophies.id,
+          trophyName: trophies.name,
+          competitionName: competitions.name,
+          competitionStartDate: competitions.startDate,
+          eraId: eras.id,
+          eraName: eras.name,
+          eraStartDate: eras.startDate,
+          eraEndDate: eras.endDate,
+          teamId: teams.id,
+          teamName: teams.name,
+          playerId: players.id,
+          playerName: players.name,
+          playerPositionId: positions.id,
+          playerPositionName: positions.name,
+          playerIsStarPlayer: positions.isStarPlayer,
+        })
+        .from(trophyAwards)
+        .innerJoin(teamEras, eq(teamEras.id, trophyAwards.teamEraId))
+        .innerJoin(teams, eq(teams.id, teamEras.teamId))
+        .innerJoin(trophies, eq(trophies.id, trophyAwards.trophyId))
+        .innerJoin(
+          competitions,
+          eq(competitions.id, trophyAwards.competitionId),
+        )
+        .innerJoin(eras, eq(eras.id, competitions.eraId))
+        .leftJoin(players, eq(players.id, trophyAwards.playerId))
+        // Left, not inner: `players` is itself left-joined, so an inner join
+        // here would drop every team-won trophy from the list.
+        .leftJoin(positions, eq(positions.id, players.positionId))
+        .where(eq(teams.coachId, coachId))
+        .orderBy(
+          desc(eras.startDate),
+          desc(eras.id),
+          desc(competitions.startDate),
+          desc(competitions.id),
+          desc(trophies.id),
+          desc(trophyAwards.id),
+        )
+        .limit(limit)
+    );
+  }
+
+  /**
+   * How many honors the coach's teams hold in total. Kept separate from
+   * `listByCoach` so the deepdive can render an exact "…and N more not
+   * shown." remainder without fetching every row.
+   */
+  async countByCoach(coachId: number): Promise<number> {
+    const [row] = await this.db
+      .select({ count: count() })
+      .from(trophyAwards)
+      .innerJoin(teamEras, eq(teamEras.id, trophyAwards.teamEraId))
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(eq(teams.coachId, coachId));
     return row.count;
   }
 

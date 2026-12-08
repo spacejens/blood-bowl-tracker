@@ -7,6 +7,8 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { CoachDeepdiveService } from '../deepdive/facts/coach-deepdive.service';
+import { CoachRecentTeamsSectionService } from '../deepdive/facts/coach-recent-teams-section.service';
+import { CoachTrophiesSectionService } from '../deepdive/facts/coach-trophies-section.service';
 import { CompetitionDeepdiveService } from '../deepdive/facts/competition-deepdive.service';
 import { CompetitionGroupDeepdiveService } from '../deepdive/facts/competition-group-deepdive.service';
 import { CompetitionTypeLabelService } from '../deepdive/facts/competition-type-label.service';
@@ -79,6 +81,8 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     DeepdiveCommandService,
     DeepdiveTargetResolverService,
     CoachDeepdiveService,
+    CoachRecentTeamsSectionService,
+    CoachTrophiesSectionService,
     TeamDeepdiveService,
     RaceDeepdiveService,
     PositionCharacteristicsLineFormatterService,

@@ -65,8 +65,9 @@ for each, including its drill-down buttons, is in
   rules sets, and a chronological list of its competitions. See
   [the full format](deepdive-embeds.md#era).
 - **An era that matches nothing** — the bot replies with a not-found message.
-- **`coach:<coach>`** — an embed for that coach: their career span and their top
-  five teams by matches played. See
+- **`coach:<coach>`** — an embed for that coach: their career span, the
+  trophies their teams have won, their most recently played teams and their
+  top five teams by matches played. See
   [the full format](deepdive-embeds.md#coach).
 - **A coach that matches nothing** — the bot replies with a not-found message.
 - **`team:<team>`** — an embed for that team: its race, coach, era list and
