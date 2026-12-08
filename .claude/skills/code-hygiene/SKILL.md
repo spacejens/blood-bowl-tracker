@@ -207,7 +207,7 @@ The TP scraper presents itself to the TP site as a desktop Chrome, and the versi
    ```
    `curl -f` fails on an HTTP error status and `jq -e` fails on a missing version, so an error response or an empty list cannot slip through as `null`. Take the version's major `<N>`, which must be a plain number. If the lookup fails or `<N>` is not a number, stop and ask the developer.
 3. Set every definition to `Chrome/<N>.0.0.0`, leaving the rest of the string (the macOS platform part and `Safari/537.36`) unchanged, and keeping all definitions on the same major.
-4. If every definition already uses `<N>`, this task makes no commit. Otherwise run `pnpm verify` and make one commit, e.g. "Update TP scraper user-agent to Chrome <N>". `pnpm verify` cannot check the new string against the live TP site; if TP later answers with a 403, treat it as any other TP block.
+4. If every definition already uses `<N>` and no doc named a Chrome version in step 1, this task makes no commit. Otherwise (a code change, a doc correction, or both) run `pnpm verify` and make one commit, e.g. "Update TP scraper user-agent to Chrome <N>". `pnpm verify` cannot check the new string against the live TP site; if TP later answers with a 403, treat it as any other TP block.
 
 ### Task 8: Lint
 
