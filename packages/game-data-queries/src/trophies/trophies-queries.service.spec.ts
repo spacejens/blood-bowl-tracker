@@ -21,6 +21,19 @@ import { LikePatternService } from '../shared/like-pattern.service';
 import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { TrophiesQueriesService } from './trophies-queries.service';
 
+function expectCatalogOrder(chain: QueryChain): void {
+  expect(chain.orderBy).toHaveBeenCalledTimes(1);
+  const keys = [0, 1, 2].map((index) => firstCallArg(chain.orderBy, 0, index));
+  expect(keys.map((key) => extractJoinColumns(key))).toEqual([
+    ['trophies.sort_order'],
+    ['trophies.name'],
+    ['trophies.id'],
+  ]);
+  for (const key of keys) {
+    expect(sqlText(key)).toContain(' asc');
+  }
+}
+
 describe('TrophiesQueriesService', () => {
   let service: TrophiesQueriesService;
   let likePattern: MockProxy<LikePatternService>;
@@ -107,6 +120,7 @@ describe('TrophiesQueriesService', () => {
         {
           id: 3,
           name: 'Legendary Player',
+          sortOrder: 300,
           competitionGroupId: null,
           competitionGroupName: null,
           leagueName: 'tLoEG',
@@ -117,6 +131,7 @@ describe('TrophiesQueriesService', () => {
         {
           id: 3,
           name: 'Legendary Player',
+          sortOrder: 300,
           competitionGroupId: null,
           competitionGroupName: null,
           leagueName: 'tLoEG',
@@ -218,10 +233,10 @@ describe('TrophiesQueriesService', () => {
   });
 
   describe('listByCompetitionGroup', () => {
-    it('returns the id and name of every trophy the group awards, ordered by name', async () => {
+    it('returns the id, name and sort order of every trophy the group awards, by sort order then name then id', async () => {
       const rows = [
-        { id: 3, name: '1st place' },
-        { id: 4, name: 'Most casualties' },
+        { id: 3, name: 'Major Gold', sortOrder: 10 },
+        { id: 4, name: 'Major Silver', sortOrder: 20 },
       ];
       const { db, chains } = await build(rows);
 
@@ -229,9 +244,10 @@ describe('TrophiesQueriesService', () => {
       expect(Object.keys(firstCallArg(db.select) as object)).toEqual([
         'id',
         'name',
+        'sortOrder',
       ]);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(4);
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expectCatalogOrder(chains[0]);
     });
 
     it('returns an empty array when the group awards no trophies', async () => {
@@ -246,6 +262,7 @@ describe('TrophiesQueriesService', () => {
       {
         id: 1,
         name: 'Chaos Cup',
+        sortOrder: 120,
         competitionGroupId: 3,
         competitionGroupName: 'Chaos Cup',
         leagueId: null,
@@ -254,6 +271,7 @@ describe('TrophiesQueriesService', () => {
       {
         id: 2,
         name: '1st',
+        sortOrder: 10,
         competitionGroupId: 4,
         competitionGroupName: 'Major Season',
         leagueId: null,
@@ -269,6 +287,13 @@ describe('TrophiesQueriesService', () => {
         extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
       ).toEqual(['competition_groups.id', 'trophies.competition_group_id']);
       expect(chains[0].innerJoin).not.toHaveBeenCalled();
+    });
+
+    it('selects each trophy sort order and leaves ordering to the caller', async () => {
+      const { db, chains } = await build(rows);
+      await service.listAllWithLeague({});
+      expect(selectedKeys(db.select)).toContain('sortOrder');
+      expect(chains[0].orderBy).not.toHaveBeenCalled();
     });
 
     it("filters by either the competition group's league id or the trophy's own when the scope carries a leagueId", async () => {
@@ -320,6 +345,7 @@ describe('TrophiesQueriesService', () => {
         {
           id: 3,
           name: 'Legendary Player',
+          sortOrder: 300,
           competitionGroupId: null,
           competitionGroupName: null,
           leagueId: 7,
@@ -331,6 +357,7 @@ describe('TrophiesQueriesService', () => {
         {
           id: 3,
           name: 'Legendary Player',
+          sortOrder: 300,
           competitionGroupId: null,
           competitionGroupName: null,
           leagueId: 7,
@@ -454,20 +481,21 @@ describe('TrophiesQueriesService', () => {
   });
 
   describe('listByLeague', () => {
-    it('lists trophies scoped directly to one league, ordered by name', async () => {
-      const { chains } = await build([
-        { id: 3, name: 'Legendary Player' },
-        { id: 4, name: 'Trogen Tjänst' },
-      ]);
+    it('lists trophies scoped directly to one league, by sort order then name then id', async () => {
+      const rows = [
+        { id: 3, name: 'Legendary Player', sortOrder: 300 },
+        { id: 4, name: 'Trogen Tjänst', sortOrder: 9999 },
+      ];
+      const { db, chains } = await build(rows);
 
-      const rows = await service.listByLeague(7);
-
-      expect(rows).toEqual([
-        { id: 3, name: 'Legendary Player' },
-        { id: 4, name: 'Trogen Tjänst' },
+      await expect(service.listByLeague(7)).resolves.toEqual(rows);
+      expect(Object.keys(firstCallArg(db.select) as object)).toEqual([
+        'id',
+        'name',
+        'sortOrder',
       ]);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
-      expect(chains[0].orderBy).toHaveBeenCalled();
+      expectCatalogOrder(chains[0]);
     });
   });
 
