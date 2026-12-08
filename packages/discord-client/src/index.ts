@@ -19,3 +19,4 @@ export type {
   CommandReplyOptions,
 } from './interaction-reply-shape.service';
 export { MemberRoleAccessService } from './member-role-access.service';
+export { ReplyProgressService } from './reply-progress.service';
