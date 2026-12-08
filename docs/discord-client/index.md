@@ -26,9 +26,11 @@ reply. Once the token expires, progress moves to one channel message
 mentioning the user, which later updates edit; the final reply then edits
 that same message rather than posting a second one. If that message cannot be
 edited into the final reply, the reply is posted as a new channel message
-instead. Updates and the final reply of one interaction run strictly in
-order, and updates after the final reply are ignored. Progress is
-best-effort: the first failure is logged as a warning and stops further
+instead. While progress lives in the channel message, its updates and the
+final reply run strictly in order and updates after the final reply are
+ignored. As long as the deferred reply is still editable, the final reply is a
+plain edit that does not wait for updates still in flight, so the command
+awaits its last update before returning. Progress is best-effort: the first failure is logged as a warning and stops further
 updates, and it is never thrown. On the `/debuginteractions` retrigger's
 stand-in interaction, which cannot be edited, updates simply fail quietly.
 
