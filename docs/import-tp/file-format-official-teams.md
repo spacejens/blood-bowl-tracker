@@ -60,16 +60,20 @@ inducements; BB2020 — 39 / 192 / 67 / 49; DB2021 — 8 / 96 / 0 / 10.
 - `teamRace` — `"BlackOrc_BB2025"`, the race code the rest of the TP import
   keys races by.
 - `teamRosterType` — `0` official, `1` legacy, `3` Secret Bowl (unofficial),
-  `4` experimental. BB2025 has 30 / 1 / 93 / 1 of them, BB2020 29 / 9 / 0 / 1,
+  `4` experimental. BB2025 has 31 / 1 / 93 / 1 of them, BB2020 29 / 9 / 1 / 0,
   DB2021 8 / 0 / 0 / 0.
 
-  **The import takes types `0` and `1`, and drops `3` and `4`** — 31 rosters
-  (163 positions) of BB2025, 38 (188) of BB2020, 8 (96) of DB2021. "Legacy"
+  **The import takes types `0` and `1`, and drops `3` and `4`** — 93
+  rosters (401 positions) of BB2025, 1 (4) of BB2020, none of DB2021 — with
+  one exception: BB2025 Slann (`Slann_BB2025`, the only type `4` roster in any
+  rules set) is imported although TP flags it experimental, and, like a legacy
+  roster, it counts as not official. The exception is by race code, so any
+  other experimental roster TP adds stays out until it is added by hand. "Legacy"
   is not "unofficial": it is an older, superseded generation of an official
   roster that leagues really played, and the recorded league data fields those
   rosters' positions (BB2020's `Slann` and `Vampire` legacy rosters are used
   by real teams, and their position ids appear on real players). Types `3` and
-  `4` are genuinely non-canonical and stay out.
+  `4` are otherwise genuinely non-canonical and stay out.
 
   Because official and legacy rosters of one logical race share a display
   name (BB2020 `Norse_BB2020` + `Norse`, `Amazon_BB2020` + `Amazon`,
@@ -138,6 +142,7 @@ plus the Secret Bowl `Bretonnian_2020`. This matches what
   Stars carry no categories: BB2020 stars have `0/0`, and BB2025 stars omit
   both fields. The import records the categories in
   `position_rules_set_skill_categories`.
+
 - `iconClass`, `iconVariation` — `"Goblin-Bruiser-Linemen"`, `6`. Presentation
   only.
 - `isBigGuy` — `true`. Optional; absent means false.

@@ -17,6 +17,12 @@ import { StarPlayerNameMatcherService } from '../shared/star-player-name-matcher
 const CANONICAL_ROSTER_TYPES = new Set([0, 1]);
 
 /**
+ * Team race codes counted as canonical although TP flags their roster
+ * experimental (4): BB2025 Slann, which the importer takes too.
+ */
+const CANONICAL_EXPERIMENTAL_TEAM_RACES = new Set(['Slann_BB2025']);
+
+/**
  * TP's `positionTypes` bitmask, bit value -> the curated positional keyword
  * whose code that bit value IS: 1 Lineman, 2 Runner, 4 Blitzer, 8 Thrower,
  * 16 Catcher, 32 Blocker, 64 Special. This is where a star's "Special"
@@ -203,8 +209,12 @@ export class TpRawStarPlayerIndexService {
     stars: Map<string, TpRawStarPlayer>,
     source: FileSource,
   ): void {
-    const canonical = source.rosters.filter((roster) =>
-      CANONICAL_ROSTER_TYPES.has(this.mask(roster, 'teamRosterType')),
+    const canonical = source.rosters.filter(
+      (roster) =>
+        CANONICAL_ROSTER_TYPES.has(this.mask(roster, 'teamRosterType')) ||
+        CANONICAL_EXPERIMENTAL_TEAM_RACES.has(
+          String(this.property(roster, 'teamRace')),
+        ),
     );
     for (const raw of source.stars) {
       const name = this.property(raw, 'position');

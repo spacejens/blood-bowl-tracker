@@ -336,6 +336,17 @@ describe('TpRawOfficialTeamsIndexService', () => {
     expect(await service.raceFor('Dwarf_BB2025')).not.toBeNull();
   });
 
+  it('includes the experimental Slann_BB2025 roster', async () => {
+    write('BB2025', {
+      rosterMasters: [roster({ teamRace: 'Slann_BB2025', teamRosterType: 4 })],
+    });
+
+    const race = await service.raceFor('Slann_BB2025');
+
+    expect(race?.rulesSets).toEqual(['BB2025']);
+    expect(race?.positions[0]?.isOfficial).toBe(false);
+  });
+
   it('omits a star no bitmask makes available to the race', async () => {
     write('BB2025', {
       rosterMasters: [roster({ leagues: 2, teamSpecialRules: 4 })],
