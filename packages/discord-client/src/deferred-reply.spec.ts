@@ -25,6 +25,7 @@ import {
   MemberRoleAccessService,
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 const OCCURRED_AT = new Date('2026-09-25T12:00:00.000Z');
 
@@ -53,6 +54,10 @@ describe('DiscordClientService deferred commands', () => {
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
         { provide: CommandDeferralService, useValue: commandDeferral },
+        {
+          provide: ReplyProgressService,
+          useValue: mock<ReplyProgressService>(),
+        },
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],
     }).compile();

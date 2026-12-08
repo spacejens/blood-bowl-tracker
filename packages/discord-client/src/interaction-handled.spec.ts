@@ -24,6 +24,7 @@ import {
   MemberRoleAccessService,
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 const OCCURRED_AT = new Date('2026-09-09T12:00:00.000Z');
 
@@ -134,6 +135,10 @@ describe('DiscordClientService interaction-handled listeners', () => {
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
+        },
+        {
+          provide: ReplyProgressService,
+          useValue: mock<ReplyProgressService>(),
         },
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: ErrorLogService, useValue: errorLog },

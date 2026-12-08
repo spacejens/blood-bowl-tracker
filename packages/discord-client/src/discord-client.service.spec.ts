@@ -34,6 +34,7 @@ import {
   MemberRoleAccessService,
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 describe('DiscordClientService', () => {
   let service: DiscordClientService;
@@ -86,6 +87,10 @@ describe('DiscordClientService', () => {
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
+        },
+        {
+          provide: ReplyProgressService,
+          useValue: mock<ReplyProgressService>(),
         },
         { provide: ErrorLogService, useValue: errorLog },
       ],

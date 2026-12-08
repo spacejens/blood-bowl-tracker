@@ -1,5 +1,4 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
-import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -26,14 +25,16 @@ import {
   MemberRoleAccessService,
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 const INVALID_WEBHOOK_TOKEN = 50027;
 const UNKNOWN_WEBHOOK = 10015;
 
 /**
  * A deferred command opting into `postToChannelWhenReplyExpires`: when
- * Discord no longer accepts an edit of the deferred reply, the reply is posted
- * to the interaction's channel instead. The pure, dependency-free
+ * Discord no longer accepts an edit of the deferred reply, the dispatcher
+ * hands the reply to `ReplyProgressService.postToChannel` (mocked here; its
+ * own spec covers the channel message). The pure, dependency-free
  * `InteractionReplyShapeService`, `HandledInteractionBuilderService` and
  * `MemberRoleAccessService` are passed real.
  */
@@ -41,6 +42,7 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
   let service: DiscordClientService;
   let discord: DiscordJsMocks;
   let errorLog: MockProxy<ErrorLogService>;
+  let replyProgress: MockProxy<ReplyProgressService>;
 
   const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -52,13 +54,9 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
     return call[1] as (interaction: unknown) => void;
   }
 
-  /**
-   * A slash-command interaction already deferred: deferring is the mocked
-   * `CommandDeferralService`'s job, so this is its state once that took effect.
-   */
+  /** A slash-command interaction already deferred by the mocked deferral. */
   function commandInteraction(
     editReply: ReturnType<typeof vi.fn>,
-    channelId: string | null,
   ): Record<string, unknown> {
     return {
       isAutocomplete: () => false,
@@ -71,7 +69,7 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
       guildId: 'g1',
       guild: { name: 'The Pitch' },
       member: { roles: [] },
-      channelId,
+      channelId: 'c1',
       channel: { name: 'general' },
       options: { data: [] },
       deferred: true,
@@ -81,38 +79,40 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
     };
   }
 
-  async function run(options: {
-    optedIn: boolean;
-    execute: SlashCommandDefinition['execute'];
-    editReply: ReturnType<typeof vi.fn>;
-    channelId?: string | null;
-  }): Promise<void> {
+  async function register(
+    optedIn: boolean,
+    execute: SlashCommandDefinition['execute'],
+  ): Promise<void> {
     await service.registerCommands([
       {
         name: 'slowstuff',
         description: 'Slow',
         deferEphemeral: true,
-        ...(options.optedIn ? { postToChannelWhenReplyExpires: true } : {}),
-        execute: options.execute,
+        ...(optedIn ? { postToChannelWhenReplyExpires: true } : {}),
+        execute,
       },
     ]);
-    interactionHandler()(
-      commandInteraction(
-        options.editReply,
-        options.channelId === undefined ? 'c1' : options.channelId,
-      ),
-    );
+  }
+
+  async function run(options: {
+    optedIn: boolean;
+    execute: SlashCommandDefinition['execute'];
+    editReply: ReturnType<typeof vi.fn>;
+  }): Promise<Record<string, unknown>> {
+    await register(options.optedIn, options.execute);
+    const interaction = commandInteraction(options.editReply);
+    interactionHandler()(interaction);
     await flush();
+    return interaction;
   }
 
   beforeEach(async () => {
     discord = installDiscordJsMocks();
     discord.client.destroy.mockResolvedValue(undefined);
     discord.client.application.commands.set.mockResolvedValue(undefined);
-    discord.client.channels.fetch.mockResolvedValue(discord.channel);
-    discord.channel.isSendable.mockReturnValue(true);
-    discord.channel.send.mockResolvedValue(undefined);
     errorLog = mock<ErrorLogService>();
+    replyProgress = mock<ReplyProgressService>();
+    replyProgress.postToChannel.mockResolvedValue(undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         DiscordClientService,
@@ -122,6 +122,7 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
         },
+        { provide: ReplyProgressService, useValue: replyProgress },
         HandledInteractionBuilderService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: DEBUG_COMMAND_ROLE_ID, useValue: undefined },
@@ -138,31 +139,43 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
     vi.restoreAllMocks();
   });
 
+  it('lets an opted-in command move its progress to the channel', async () => {
+    await register(true, vi.fn());
+
+    expect(replyProgress.allowChannelFallback).toHaveBeenCalledWith(
+      'slowstuff',
+    );
+  });
+
+  it('keeps the progress of a command that did not opt in in its reply', async () => {
+    await register(false, vi.fn());
+
+    expect(replyProgress.allowChannelFallback).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['an invalid webhook token', INVALID_WEBHOOK_TOKEN],
     ['an unknown webhook', UNKNOWN_WEBHOOK],
   ])(
-    'posts the reply to the channel, mentioning the user, when the edit fails with %s',
+    'hands the reply to the channel post when the edit fails with %s',
     async (_label, code) => {
-      const embeds = [{ title: 'Imported' }];
-      await run({
+      const reply = { embeds: [{ title: 'Imported' }], flags: 64 };
+      const interaction = await run({
         optedIn: true,
-        execute: vi.fn().mockResolvedValue({ embeds, flags: 64 }),
+        execute: vi.fn().mockResolvedValue(reply),
         editReply: vi.fn().mockRejectedValue(new MockDiscordAPIError(code)),
       });
 
-      expect(discord.client.channels.fetch).toHaveBeenCalledWith('c1');
-      expect(discord.channel.send).toHaveBeenCalledWith({
-        content: '<@u1>',
-        embeds,
-        components: undefined,
-        allowedMentions: { users: ['u1'] },
-      });
+      expect(replyProgress.postToChannel).toHaveBeenCalledWith(
+        interaction,
+        reply,
+        'slowstuff',
+      );
       expect(errorLog.logError).not.toHaveBeenCalled();
     },
   );
 
-  it("posts the reply's channel version, not the private reply, when it has one", async () => {
+  it('still tries the private reply first, without its channel version', async () => {
     const editReply = vi
       .fn()
       .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN));
@@ -179,56 +192,16 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
     expect(editReply).toHaveBeenCalledWith(
       expect.objectContaining({ content: 'database password rejected' }),
     );
-    expect(discord.channel.send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        content: '<@u1> It failed; see the server log.',
-      }),
-    );
   });
 
-  it('logs who the redirected reply is for and where it goes, without its content', async () => {
-    const logSpy = vi
-      .spyOn(Logger.prototype, 'log')
-      .mockImplementation(() => undefined);
-
-    await run({
-      optedIn: true,
-      execute: vi.fn().mockResolvedValue('the secret answer'),
-      editReply: vi
-        .fn()
-        .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN)),
-    });
-
-    expect(logSpy).toHaveBeenCalledWith(
-      'Posting the /slowstuff reply for spacejens#0001 (u1) to channel c1 instead, as the interaction expired',
-    );
-    expect(logSpy).not.toHaveBeenCalledWith(
-      expect.stringContaining('the secret answer'),
-    );
-  });
-
-  it('prefixes a plain-text reply with the mention', async () => {
-    await run({
-      optedIn: true,
-      execute: vi.fn().mockResolvedValue('the answer'),
-      editReply: vi
-        .fn()
-        .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN)),
-    });
-
-    expect(discord.channel.send).toHaveBeenCalledWith(
-      expect.objectContaining({ content: '<@u1> the answer' }),
-    );
-  });
-
-  it('posts nothing to the channel when the edit fails for another reason', async () => {
+  it('does not hand off when the edit fails for another reason', async () => {
     await run({
       optedIn: true,
       execute: vi.fn().mockResolvedValue('the answer'),
       editReply: vi.fn().mockRejectedValue(new MockDiscordAPIError(10008)),
     });
 
-    expect(discord.channel.send).not.toHaveBeenCalled();
+    expect(replyProgress.postToChannel).not.toHaveBeenCalled();
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
       'Failed to handle /slowstuff command',
@@ -236,7 +209,7 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
     );
   });
 
-  it('posts nothing to the channel for a command that did not opt in', async () => {
+  it('does not hand off for a command that did not opt in', async () => {
     await run({
       optedIn: false,
       execute: vi.fn().mockResolvedValue('the answer'),
@@ -245,51 +218,11 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
         .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN)),
     });
 
-    expect(discord.channel.send).not.toHaveBeenCalled();
+    expect(replyProgress.postToChannel).not.toHaveBeenCalled();
   });
 
-  it('logs, without throwing, when the channel post fails too', async () => {
-    const sendError = new Error('Missing Access');
-    discord.channel.send.mockRejectedValue(sendError);
-
-    await run({
-      optedIn: true,
-      execute: vi.fn().mockResolvedValue('the answer'),
-      editReply: vi
-        .fn()
-        .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN)),
-    });
-
-    expect(errorLog.logError).toHaveBeenCalledWith(
-      expect.anything(),
-      'Failed to post the /slowstuff reply to its channel',
-      sendError,
-    );
-    expect(errorLog.logError).toHaveBeenCalledTimes(1);
-  });
-
-  it('logs, without throwing, when the interaction has no channel to post to', async () => {
-    discord.client.channels.fetch.mockResolvedValue(null);
-
-    await run({
-      optedIn: true,
-      execute: vi.fn().mockResolvedValue('the answer'),
-      editReply: vi
-        .fn()
-        .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN)),
-      channelId: null,
-    });
-
-    expect(discord.channel.send).not.toHaveBeenCalled();
-    expect(errorLog.logError).toHaveBeenCalledWith(
-      expect.anything(),
-      'Failed to post the /slowstuff reply to its channel',
-      new Error('Discord channel not found: '),
-    );
-  });
-
-  it('posts the failure reply to the channel when the command throws after the interaction expired', async () => {
-    await run({
+  it('hands off the failure reply when the command throws after the interaction expired', async () => {
+    const interaction = await run({
       optedIn: true,
       execute: vi.fn().mockRejectedValue(new Error('boom')),
       editReply: vi
@@ -297,8 +230,10 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
         .mockRejectedValue(new MockDiscordAPIError(INVALID_WEBHOOK_TOKEN)),
     });
 
-    expect(discord.channel.send).toHaveBeenCalledWith(
-      expect.objectContaining({ content: '<@u1> I am badly hurt' }),
+    expect(replyProgress.postToChannel).toHaveBeenCalledWith(
+      interaction,
+      'I am badly hurt',
+      'slowstuff',
     );
   });
 });

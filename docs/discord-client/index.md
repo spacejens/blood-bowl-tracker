@@ -12,6 +12,26 @@ as plain data, after the interaction has already been replied to. It does not
 record anything itself: `apps/discord-bot` decides what to do with each event,
 and today records it through [discord-bot-usage](../discord-bot-usage/index.md).
 
+## Reply progress and the expired-reply fallback
+
+A command whose `execute` can outlast the 15 minutes Discord honours an
+interaction's token for can opt into `postToChannelWhenReplyExpires`: when
+the final edit of its deferred reply fails because the token expired, the
+reply is posted to the interaction's channel instead, mentioning the invoking
+user.
+
+While such a command works, it can show progress through
+`ReplyProgressService.update(interaction, content)`, which edits the deferred
+reply. Once the token expires, progress moves to one channel message
+mentioning the user, which later updates edit; the final reply then edits
+that same message rather than posting a second one. If that message cannot be
+edited into the final reply, the reply is posted as a new channel message
+instead. Updates and the final reply of one interaction run strictly in
+order, and updates after the final reply are ignored. Progress is
+best-effort: the first failure is logged as a warning and stops further
+updates, and it is never thrown. On the `/debuginteractions` retrigger's
+stand-in interaction, which cannot be edited, updates simply fail quietly.
+
 ## Rules
 
 - **No database or business-logic dependency.** Its workspace dependencies
