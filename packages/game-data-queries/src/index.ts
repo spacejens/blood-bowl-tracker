@@ -89,6 +89,7 @@ export { TrophiesQueriesService } from './trophies/trophies-queries.service';
 export { TrophyAwardRuleDescriptionService } from './trophies/trophy-award-rule-description.service';
 export { TrophyAwardsQueriesModule } from './trophy-awards/trophy-awards-queries.module';
 export type {
+  CoachHonor,
   CompetitionTrophyAward,
   PlayerHonor,
   TeamHonor,
