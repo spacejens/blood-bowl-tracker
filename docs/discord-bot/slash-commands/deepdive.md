@@ -143,7 +143,9 @@ same way the existing lists and toplists do.
 Drill-down links render as buttons while a view lists at most 25 items —
 Discord's per-message button ceiling. A longer list switches entirely to
 dropdown menus instead (one menu per linked entity type, 25 entries per menu,
-at most five menus per message), which raises the ceiling to 125 links.
+at most five menus per message), which raises the ceiling to 125 links. Each
+menu's placeholder names the kind of entry it holds, such as "Choose a
+player", with "(part 1 of 2)" added when one type needs several menus.
 Choosing an entry opens the same deepdive its button would have. If even that
 is not enough, the remaining items are still listed in the embed text and the
 description ends with a note counting the ones left without a link — the cap
