@@ -44,7 +44,6 @@ export {
 export { MatchOutcomesService } from './matches/match-outcomes.service';
 export { MatchesModule } from './matches/matches.module';
 export type {
-  FindMatchesByFixtureOptions,
   MatchFixtureCandidate,
   MatchWithTeamEras,
 } from './matches/matches.service';
