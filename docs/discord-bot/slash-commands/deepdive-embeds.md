@@ -45,7 +45,7 @@ heading per era.
 - Each era heading is followed by that era's awards newest-first, one line per award naming the competition and trophy, then the recipient: the winning team with its race, or the winning player with their position, team and race.
 - The coach and era are left off the rows because the embed's own subject and the section heading already name them.
 - A blank line separates each era section from the next.
-- The list is capped at fewer rows than the team deepdive's, since each row is longer, and when it is truncated the embed says exactly how many awards are not shown, computed from the true award count.
+- The list is capped at fewer rows than the team deepdive's, since each row is longer, and when it is truncated the embed says exactly how many awards are not shown, computed from the true award count. That note is part of the description, so if the description limit above cuts the end of the description, the note can be cut with it.
 
 ### Recent teams
 
