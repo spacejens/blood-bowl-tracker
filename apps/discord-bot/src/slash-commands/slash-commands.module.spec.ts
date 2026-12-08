@@ -7,6 +7,7 @@ import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { CoachDeepdiveService } from '../deepdive/facts/coach-deepdive.service';
 import { PlayerDeepdiveService } from '../deepdive/facts/player-deepdive.service';
 import { TrophyDeepdiveService } from '../deepdive/facts/trophy-deepdive.service';
 import { DiscordBotConfigModule } from '../discord-bot-config.module';
@@ -71,6 +72,9 @@ describe('SlashCommandsModule', () => {
     );
     expect(moduleRef.get(PlayerDeepdiveService)).toBeInstanceOf(
       PlayerDeepdiveService,
+    );
+    expect(moduleRef.get(CoachDeepdiveService)).toBeInstanceOf(
+      CoachDeepdiveService,
     );
     expect(moduleRef.get(TrophyDeepdiveService)).toBeInstanceOf(
       TrophyDeepdiveService,

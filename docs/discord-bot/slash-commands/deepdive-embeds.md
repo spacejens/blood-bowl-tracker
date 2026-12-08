@@ -25,17 +25,46 @@ competition's deepdive.
 
 ## `coach`
 
-The coach
-name as the title, then their career span (the first and last dates across
-every match they have played, or a single date when both fall on the same
-day; dates are UTC calendar days), a blank line, then a ranked list of their
-top five teams by matches played. Ties at the fifth-place cutoff
-are all shown, up to ten teams — the same convention `/insights` toplists
-use; at most ten teams are fetched for a deepdive, so the toplists'
-truncation note never actually appears here. A coach who
-exists but has recorded no matches shows a short "hasn't played yet" message
-instead of a career span and team list. Every listed team is rendered as a
-drill-down button to that team's deepdive, ahead of the era header buttons.
+The coach name as the title, then their era list and their career span (the
+first and last dates across every match they have played, or a single date
+when both fall on the same day; dates are UTC calendar days).
+
+A coach who exists but has recorded no matches shows a short "hasn't played
+yet" message instead of the career span and every list below.
+
+### Trophies
+
+Then, only when the coach's teams have recorded trophies (the whole section is
+omitted otherwise rather than showing a placeholder line), a blank line and one
+heading per era.
+
+- Eras are listed newest first, each heading naming the era and its date range, with an ongoing era marked as still running.
+- Each era heading is followed by that era's awards newest-first, one line per award naming the competition and trophy, then the recipient: the winning team with its race, or the winning player with their position, team and race.
+- The coach and era are left off the rows because the embed's own subject and the section heading already name them.
+- A blank line separates each era section from the next.
+- The list is capped at fewer rows than the team deepdive's, since each row is longer, and when it is truncated the embed says exactly how many awards are not shown, computed from the true award count.
+
+### Recent teams
+
+Then a blank line and the coach's five most recently played teams, newest
+first, each with its race and the date of its latest match (a UTC calendar
+day). Teams last played on the same day keep a stable order.
+
+### Top teams
+
+Then a blank line and a ranked list of their top five teams by matches played.
+Ties at the fifth-place cutoff are all shown, up to ten teams — the same
+convention `/insights` toplists use; at most ten teams are fetched for a
+deepdive, so the toplists' truncation note never actually appears here.
+
+The whole description is cut at Discord's embed description limit as a safety
+net, since team, player and competition names have no length ceiling.
+
+### Buttons
+
+- Each trophy is rendered as a drill-down button to the trophy, plus a button to the player for a player award.
+- Then each recent team that is not also a top team, then each top team, as drill-down buttons to that team's deepdive.
+- The era header buttons come last, so the most specific content keeps button priority.
 
 ## `team`
 
