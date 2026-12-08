@@ -1,11 +1,11 @@
 ---
 name: code-hygiene
-description: Use for an on-demand code hygiene pass in the blood-bowl-tracker project — updates the pinned Node version (.nvmrc, Dockerfile base images, and @types/node in lock-step), removes unused dependencies and dead code, fixes dependencies that should be devDependencies, runs a security audit, fixes workspace version mismatches, removes obsolete or risky pnpm overrides and release-age exclusions, checks for circular dependencies, and fixes lint/formatting, opening a single PR with the results. Ordinary dependency and Docker image updates are handled by Renovate, not this skill.
+description: Use for an on-demand code hygiene pass in the blood-bowl-tracker project — updates the pinned Node version (.nvmrc, Dockerfile base images, and @types/node in lock-step), removes unused dependencies and dead code, fixes dependencies that should be devDependencies, runs a security audit, fixes workspace version mismatches, removes obsolete or risky pnpm overrides and release-age exclusions, checks for circular dependencies, refreshes the TP scraper's browser identification, and fixes lint/formatting, opening a single PR with the results. Ordinary dependency and Docker image updates are handled by Renovate, not this skill.
 ---
 
 # code-hygiene
 
-Runs a fixed set of code hygiene checks — Node version updates, unused dependency/dead code removal, dependency placement (dependencies vs. devDependencies), a security audit, workspace version consistency, stale or risky `pnpm-workspace.yaml` overrides and release-age exclusions, circular dependency detection, lint, and format — and opens a single pull request with the results. Unlike `implement`, there is no specification or planning step: the checks and their order are fixed every run.
+Runs a fixed set of code hygiene checks — Node version updates, unused dependency/dead code removal, dependency placement (dependencies vs. devDependencies), a security audit, workspace version consistency, stale or risky `pnpm-workspace.yaml` overrides and release-age exclusions, circular dependency detection, TP scraper browser identification, lint, and format — and opens a single pull request with the results. Unlike `implement`, there is no specification or planning step: the checks and their order are fixed every run.
 
 Ordinary npm dependency updates and Docker image tag bumps are **not** part of this skill — Renovate proposes those as its own PRs, configured by `renovate.json5` at the repo root. The one exception is the Node version, which this skill still owns (Task 1) because it has to move `.nvmrc`, every Dockerfile `FROM node:...` line, and every workspace's `@types/node` in lock-step; `renovate.json5` disables Renovate for `node` and `@types/node` so the two systems never conflict.
 
@@ -192,7 +192,24 @@ pnpm run hygiene:cycles
 
 Report-only — madge cannot fix a cycle automatically. If it reports any circular dependency, stop and ask the developer how to proceed. Unlike Tasks 2–5, this task never has a "fix" step — any finding here always pauses the run.
 
-### Task 7: Lint
+### Task 7: TP browser identification
+
+The TP scraper presents itself to the TP site as a desktop Chrome, and the version in that user-agent ages. This task moves it to a current stable Chrome major so the identity stays plausible. The code is the only source of truth for the string: docs never repeat the version and must keep pointing at the code file.
+
+1. Find every user-agent definition in TP-facing code (a new one may have appeared since the last run, for example in `tools/download-tp`):
+   ```bash
+   grep -rniE "user-agent|useragent" packages tools apps --include=*.ts --exclude-dir=node_modules --exclude-dir=dist --exclude=*.spec.ts
+   ```
+   Currently this is `BROWSER_HEADERS` in `packages/scrape-tp/src/tp-fetcher.service.ts`. Also note any doc under `docs/` that names a Chrome version for it. This step only reads; nothing is edited until the lookup in step 2 has succeeded, so a failed lookup leaves nothing uncommitted.
+2. Determine the target: the current stable desktop Chrome major.
+   ```bash
+   curl -sf "https://versionhistory.googleapis.com/v1/chrome/platforms/mac/channels/stable/versions?pageSize=1" | jq -er '.versions[0].version'
+   ```
+   `curl -f` fails on an HTTP error status and `jq -e` fails on a missing version, so an error response or an empty list cannot slip through as `null`. Take the version's major `<N>`, which must be a plain number. If the lookup fails or `<N>` is not a number, stop and ask the developer.
+3. Set every definition to `Chrome/<N>.0.0.0`, leaving the rest of the string (the macOS platform part and `Safari/537.36`) unchanged, and keeping all definitions on the same major. Replace any Chrome version a doc names with a pointer to the code file.
+4. If every definition already uses `<N>` and no doc named a Chrome version in step 1, this task makes no commit. Otherwise (a code change, a doc correction, or both) run `pnpm verify` and make one commit, e.g. "Update TP scraper user-agent to Chrome <N>". `pnpm verify` cannot check the new string against the live TP site; if TP later answers with a 403, treat it as any other TP block.
+
+### Task 8: Lint
 
 ```bash
 pnpm lint:fix
@@ -200,7 +217,7 @@ pnpm lint:fix
 
 Run `pnpm verify`. Per this project's existing convention (`CLAUDE.md`), hand-edit only failures `pnpm lint:fix` can't auto-resolve — this is routine mechanical work, not a judgment call, so it is not a stop condition.
 
-### Task 8: Format
+### Task 9: Format
 
 ```bash
 pnpm format:fix
@@ -218,7 +235,8 @@ Any finding a task can't safely auto-fix pauses the run immediately for develope
 - Task 4: any version mismatch syncpack couldn't auto-fix.
 - Task 5: an override that is still needed but problematic (see Task 5), or a removal whose audit result can't be interpreted with confidence.
 - Task 6: any circular dependency at all (this check never auto-fixes).
+- Task 7: the stable Chrome version lookup failing.
 
-Tasks 7 and 8 have no stop condition — remaining lint/format issues after `--fix` are routine hand-edits per this project's existing convention, not judgment calls.
+Tasks 8 and 9 have no stop condition — remaining lint/format issues after `--fix` are routine hand-edits per this project's existing convention, not judgment calls.
 
 When paused, report what was found, what's already committed so far in the run, and wait for developer direction (fix manually, skip this item and continue, or abort the run) before resuming.
