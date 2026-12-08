@@ -59,6 +59,12 @@ describe('ReplyProgressService', () => {
     service = moduleRef.get(ReplyProgressService);
   });
 
+  beforeEach(() => {
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(Logger.prototype, method).mockImplementation(() => undefined);
+    }
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -225,9 +231,7 @@ describe('ReplyProgressService', () => {
     });
 
     it('logs who the redirected reply is for and where it goes, without its content', async () => {
-      const logSpy = vi
-        .spyOn(Logger.prototype, 'log')
-        .mockImplementation(() => undefined);
+      const logSpy = vi.spyOn(Logger.prototype, 'log');
       const { interaction } = stub();
 
       await service.postToChannel(
@@ -260,15 +264,42 @@ describe('ReplyProgressService', () => {
       );
     });
 
-    it('logs, without throwing, when editing the progress message fails', async () => {
+    it('warns and posts the reply as a new message when editing the progress message fails', async () => {
       service.allowChannelFallback('slowstuff');
-      const { interaction, editReply, edit } = stub();
+      const { interaction, editReply, edit, send } = stub();
       editReply.mockRejectedValue(EXPIRED);
       await service.update(interaction, 'Teams: 1/2');
       const error = new Error('Unknown Message');
       edit.mockRejectedValue(error);
 
       await service.postToChannel(interaction, 'the answer', 'slowstuff');
+
+      expect(errorLog.logWarn).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('/slowstuff'),
+        error,
+      );
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
+        'the answer',
+        'u1',
+      );
+      expect(send).toHaveBeenLastCalledWith(CHANNEL_MESSAGE);
+      expect(errorLog.logError).not.toHaveBeenCalled();
+    });
+
+    it('logs, without throwing, when the new message after a failed edit cannot be posted either', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, edit, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      await service.update(interaction, 'Teams: 1/2');
+      edit.mockRejectedValue(new Error('Unknown Message'));
+      const error = new Error('Missing Access');
+      send.mockRejectedValue(error);
+
+      await expect(
+        service.postToChannel(interaction, 'the answer', 'slowstuff'),
+      ).resolves.toBeUndefined();
 
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.anything(),
@@ -303,6 +334,56 @@ describe('ReplyProgressService', () => {
         'Failed to post the /slowstuff reply to its channel',
         new Error('Discord channel is not sendable: c1'),
       );
+    });
+  });
+
+  describe('ordering', () => {
+    it('posts only one channel message for overlapping updates once the token expired', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send, edit } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+
+      await Promise.all([
+        service.update(interaction, 'Teams: 1/2'),
+        service.update(interaction, 'Teams: 2/2 ✓'),
+      ]);
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(edit).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the final post wait for an in-flight update and edit its message', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send, edit } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+
+      await Promise.all([
+        service.update(interaction, 'Teams: 1/2'),
+        service.postToChannel(interaction, 'the result', 'slowstuff'),
+      ]);
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(edit).toHaveBeenCalledTimes(1);
+      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
+        'the result',
+        'u1',
+      );
+    });
+
+    it('ignores updates arriving after the final post', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send, edit } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      await service.update(interaction, 'Teams: 1/2');
+      await service.postToChannel(interaction, 'the result', 'slowstuff');
+      editReply.mockClear();
+      edit.mockClear();
+
+      await service.update(interaction, 'Matches: 0/3');
+
+      expect(edit).not.toHaveBeenCalled();
+      expect(editReply).not.toHaveBeenCalled();
+      expect(send).toHaveBeenCalledTimes(1);
     });
   });
 });

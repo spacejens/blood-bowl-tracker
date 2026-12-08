@@ -18,6 +18,10 @@ interface ProgressState {
   stopped: boolean;
   /** The channel message progress moved to once the interaction expired. */
   channelMessage?: Message;
+  /** Set once the final reply was handed to `postToChannel`: later updates are ignored. */
+  finalized: boolean;
+  /** Runs this interaction's updates and final post strictly one after another. */
+  chain: Promise<void>;
 }
 
 /**
@@ -33,7 +37,8 @@ interface ProgressState {
  * dispatcher's final channel post (`postToChannel`) edits that same message,
  * so no stale progress message stays behind. Progress is best-effort: a
  * failure is logged as a warning, never thrown, and stops further updates
- * for that interaction.
+ * for that interaction. Updates and the final post of one interaction run
+ * strictly one after another, and updates after the final post are ignored.
  */
 @Injectable()
 export class ReplyProgressService {
@@ -57,6 +62,53 @@ export class ReplyProgressService {
     content: string,
   ): Promise<void> {
     const state = this.stateOf(interaction);
+    if (state.finalized) {
+      return;
+    }
+    await this.enqueue(state, () =>
+      this.applyUpdate({ interaction, content, state }),
+    );
+  }
+
+  /**
+   * Posts a reply whose interaction expired to the interaction's channel,
+   * or, when its progress already moved there, edits that message into the
+   * reply; if that message cannot be edited, posts the reply as a new
+   * message. Waits for in-flight updates, and later updates are ignored.
+   * Best-effort: a failure is logged rather than thrown, since the user can
+   * no longer be answered any other way.
+   */
+  async postToChannel(
+    interaction: RepliableInteraction,
+    content: CommandReply,
+    commandName: string,
+  ): Promise<void> {
+    const state = this.stateOf(interaction);
+    state.finalized = true;
+    await this.enqueue(state, () =>
+      this.applyFinal({ interaction, content, commandName, state }),
+    );
+  }
+
+  /** Appends `task` to the interaction's chain; `task` must not reject. */
+  private enqueue(
+    state: ProgressState,
+    task: () => Promise<void>,
+  ): Promise<void> {
+    const run = state.chain.then(task);
+    state.chain = run;
+    return run;
+  }
+
+  private async applyUpdate({
+    interaction,
+    content,
+    state,
+  }: {
+    interaction: ChatInputCommandInteraction;
+    content: string;
+    state: ProgressState;
+  }): Promise<void> {
     if (state.stopped) {
       return;
     }
@@ -81,30 +133,41 @@ export class ReplyProgressService {
     }
   }
 
-  /**
-   * Posts a reply whose interaction expired to the interaction's channel,
-   * or, when its progress already moved there, edits that message into the
-   * reply. Best-effort: a failure is logged rather than thrown, since the
-   * user can no longer be answered any other way.
-   */
-  async postToChannel(
-    interaction: RepliableInteraction,
-    content: CommandReply,
-    commandName: string,
-  ): Promise<void> {
-    this.logger.log(
-      `Posting the /${commandName} reply for ${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId} instead, as the interaction expired`,
-    );
+  private async applyFinal({
+    interaction,
+    content,
+    commandName,
+    state,
+  }: {
+    interaction: RepliableInteraction;
+    content: CommandReply;
+    commandName: string;
+    state: ProgressState;
+  }): Promise<void> {
+    const who = `${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId}`;
     try {
       const message = this.replyShape.toChannelMessage(
         content,
         interaction.user.id,
       );
-      const progress = this.states.get(interaction)?.channelMessage;
-      if (progress !== undefined) {
-        await progress.edit(message as MessageEditOptions);
-        return;
+      if (state.channelMessage !== undefined) {
+        this.logger.log(
+          `Editing the /${commandName} progress message for ${who} into the reply, as the interaction expired`,
+        );
+        try {
+          await state.channelMessage.edit(message as MessageEditOptions);
+          return;
+        } catch (editError) {
+          this.errorLog.logWarn(
+            this.logger,
+            `Failed to edit the /${commandName} progress message into the reply, posting a new message instead`,
+            editError,
+          );
+        }
       }
+      this.logger.log(
+        `Posting the /${commandName} reply for ${who} instead, as the interaction expired`,
+      );
       const channel = await this.channelOf(interaction);
       await channel.send(message as MessageCreateOptions);
     } catch (error) {
@@ -157,7 +220,11 @@ export class ReplyProgressService {
     if (existing !== undefined) {
       return existing;
     }
-    const created: ProgressState = { stopped: false };
+    const created: ProgressState = {
+      stopped: false,
+      finalized: false,
+      chain: Promise.resolve(),
+    };
     this.states.set(interaction, created);
     return created;
   }
