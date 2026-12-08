@@ -34,8 +34,9 @@ interface ProgressState {
  * `postToChannelWhenReplyExpires` (registered through
  * `allowChannelFallback`), progress moves to one channel message mentioning
  * the invoking user, remembered per interaction and edited from then on. The
- * dispatcher's final channel post (`postToChannel`) edits that same message,
- * so no stale progress message stays behind. Progress is best-effort: a
+ * dispatcher's final channel post (`postToChannel`) deletes that message and
+ * posts the result as a new message mentioning the user, which notifies them
+ * (an edit would not), so no stale progress message stays behind. Progress is best-effort: a
  * failure is logged as a warning, never thrown, and stops further updates
  * for that interaction. Updates and the final post of one interaction run
  * strictly one after another, and updates after the final post are ignored.
@@ -61,6 +62,9 @@ export class ReplyProgressService {
     interaction: ChatInputCommandInteraction,
     content: string,
   ): Promise<void> {
+    if (typeof interaction.editReply !== 'function') {
+      return;
+    }
     const state = this.stateOf(interaction);
     if (state.finalized) {
       return;
@@ -71,10 +75,11 @@ export class ReplyProgressService {
   }
 
   /**
-   * Posts a reply whose interaction expired to the interaction's channel,
-   * or, when its progress already moved there, edits that message into the
-   * reply; if that message cannot be edited, posts the reply as a new
-   * message. Waits for in-flight updates, and later updates are ignored.
+   * Posts a reply whose interaction expired to the interaction's channel as
+   * a new message mentioning the user. When its progress already moved to a
+   * channel message, that message is deleted first (best-effort: a failed
+   * delete is a warning and the reply is posted regardless). Waits for
+   * in-flight updates, and later updates are ignored.
    * Best-effort: a failure is logged rather than thrown, since the user can
    * no longer be answered any other way.
    */
@@ -90,12 +95,23 @@ export class ReplyProgressService {
     );
   }
 
-  /** Appends `task` to the interaction's chain; `task` must not reject. */
+  /**
+   * Appends `task` to the interaction's chain. A task that throws is logged
+   * and neither rejects the returned promise nor blocks later tasks.
+   */
   private enqueue(
     state: ProgressState,
     task: () => Promise<void>,
   ): Promise<void> {
-    const run = state.chain.then(task);
+    const run = state.chain
+      .then(task)
+      .catch((error: unknown) =>
+        this.errorLog.logWarn(
+          this.logger,
+          'A reply progress task failed',
+          error,
+        ),
+      );
     state.chain = run;
     return run;
   }
@@ -144,26 +160,14 @@ export class ReplyProgressService {
     commandName: string;
     state: ProgressState;
   }): Promise<void> {
-    const who = `${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId}`;
     try {
+      const who = `${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId}`;
       const message = this.replyShape.toChannelMessage(
         content,
         interaction.user.id,
       );
       if (state.channelMessage !== undefined) {
-        this.logger.log(
-          `Editing the /${commandName} progress message for ${who} into the reply, as the interaction expired`,
-        );
-        try {
-          await state.channelMessage.edit(message as MessageEditOptions);
-          return;
-        } catch (editError) {
-          this.errorLog.logWarn(
-            this.logger,
-            `Failed to edit the /${commandName} progress message into the reply, posting a new message instead`,
-            editError,
-          );
-        }
+        await this.deleteProgressMessage(state.channelMessage, commandName);
       }
       this.logger.log(
         `Posting the /${commandName} reply for ${who} instead, as the interaction expired`,
@@ -174,6 +178,21 @@ export class ReplyProgressService {
       this.errorLog.logError(
         this.logger,
         `Failed to post the /${commandName} reply to its channel`,
+        error,
+      );
+    }
+  }
+
+  private async deleteProgressMessage(
+    message: Message,
+    commandName: string,
+  ): Promise<void> {
+    try {
+      await message.delete();
+    } catch (error) {
+      this.errorLog.logWarn(
+        this.logger,
+        `Failed to delete the /${commandName} progress message before posting the reply`,
         error,
       );
     }

@@ -25,7 +25,8 @@ const CHANNEL_MESSAGE: InteractionReplyOptions = {
  */
 function stub(options: { channelId?: string | null } = {}) {
   const edit = vi.fn().mockResolvedValue(undefined);
-  const send = vi.fn().mockResolvedValue({ edit });
+  const remove = vi.fn().mockResolvedValue(undefined);
+  const send = vi.fn().mockResolvedValue({ edit, delete: remove });
   const isSendable = vi.fn().mockReturnValue(true);
   const fetch = vi.fn().mockResolvedValue({ isSendable, send });
   const editReply = vi.fn().mockResolvedValue(undefined);
@@ -36,7 +37,7 @@ function stub(options: { channelId?: string | null } = {}) {
     editReply,
     client: { channels: { fetch } },
   } as unknown as ChatInputCommandInteraction;
-  return { interaction, editReply, fetch, isSendable, send, edit };
+  return { interaction, editReply, fetch, isSendable, send, edit, remove };
 }
 
 describe('ReplyProgressService', () => {
@@ -174,7 +175,7 @@ describe('ReplyProgressService', () => {
       expect(errorLog.logWarn).toHaveBeenCalledTimes(1);
     });
 
-    it('fails quietly for an interaction that cannot be edited at all, such as a retrigger stand-in', async () => {
+    it('fails quietly, without a warning, for an interaction that cannot be edited at all, such as a retrigger stand-in', async () => {
       const synthetic = {
         options: {},
       } as unknown as ChatInputCommandInteraction;
@@ -183,11 +184,23 @@ describe('ReplyProgressService', () => {
         service.update(synthetic, 'Teams: 1/2'),
       ).resolves.toBeUndefined();
 
-      expect(errorLog.logWarn).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.any(String),
-        expect.any(TypeError),
-      );
+      expect(errorLog.logWarn).not.toHaveBeenCalled();
+    });
+
+    it('does not let a task that throws break a later update or the final post', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValueOnce(new Error('Missing Access'));
+      errorLog.logWarn.mockImplementationOnce(() => {
+        throw new Error('logger broke');
+      });
+
+      await expect(
+        service.update(interaction, 'Teams: 1/2'),
+      ).resolves.toBeUndefined();
+      await service.postToChannel(interaction, 'the result', 'slowstuff');
+
+      expect(send).toHaveBeenCalledWith(CHANNEL_MESSAGE);
     });
 
     it('tracks each interaction on its own', async () => {
@@ -214,20 +227,21 @@ describe('ReplyProgressService', () => {
       expect(send).toHaveBeenCalledWith(CHANNEL_MESSAGE);
     });
 
-    it('edits the channel message progress moved to instead of posting another', async () => {
+    it('deletes the progress message and posts the result as a new message', async () => {
       service.allowChannelFallback('slowstuff');
-      const { interaction, editReply, send, edit } = stub();
+      const { interaction, editReply, send, remove } = stub();
       editReply.mockRejectedValue(EXPIRED);
       await service.update(interaction, 'Teams: 1/2');
 
       await service.postToChannel(interaction, 'the result', 'slowstuff');
 
-      expect(send).toHaveBeenCalledTimes(1);
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledTimes(2);
       expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
         'the result',
         'u1',
       );
-      expect(edit).toHaveBeenCalledWith(CHANNEL_MESSAGE);
+      expect(send).toHaveBeenLastCalledWith(CHANNEL_MESSAGE);
     });
 
     it('logs who the redirected reply is for and where it goes, without its content', async () => {
@@ -264,13 +278,13 @@ describe('ReplyProgressService', () => {
       );
     });
 
-    it('warns and posts the reply as a new message when editing the progress message fails', async () => {
+    it('warns and still posts the result when deleting the progress message fails', async () => {
       service.allowChannelFallback('slowstuff');
-      const { interaction, editReply, edit, send } = stub();
+      const { interaction, editReply, remove, send } = stub();
       editReply.mockRejectedValue(EXPIRED);
       await service.update(interaction, 'Teams: 1/2');
       const error = new Error('Unknown Message');
-      edit.mockRejectedValue(error);
+      remove.mockRejectedValue(error);
 
       await service.postToChannel(interaction, 'the answer', 'slowstuff');
 
@@ -280,20 +294,15 @@ describe('ReplyProgressService', () => {
         error,
       );
       expect(send).toHaveBeenCalledTimes(2);
-      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
-        'the answer',
-        'u1',
-      );
       expect(send).toHaveBeenLastCalledWith(CHANNEL_MESSAGE);
       expect(errorLog.logError).not.toHaveBeenCalled();
     });
 
-    it('logs, without throwing, when the new message after a failed edit cannot be posted either', async () => {
+    it('logs, without throwing, when the result cannot be posted after the progress message was deleted', async () => {
       service.allowChannelFallback('slowstuff');
-      const { interaction, editReply, edit, send } = stub();
+      const { interaction, editReply, send } = stub();
       editReply.mockRejectedValue(EXPIRED);
       await service.update(interaction, 'Teams: 1/2');
-      edit.mockRejectedValue(new Error('Unknown Message'));
       const error = new Error('Missing Access');
       send.mockRejectedValue(error);
 
@@ -352,9 +361,9 @@ describe('ReplyProgressService', () => {
       expect(edit).toHaveBeenCalledTimes(1);
     });
 
-    it('lets the final post wait for an in-flight update and edit its message', async () => {
+    it('lets the final post wait for an in-flight update, then replace its message', async () => {
       service.allowChannelFallback('slowstuff');
-      const { interaction, editReply, send, edit } = stub();
+      const { interaction, editReply, send, remove } = stub();
       editReply.mockRejectedValue(EXPIRED);
 
       await Promise.all([
@@ -362,8 +371,8 @@ describe('ReplyProgressService', () => {
         service.postToChannel(interaction, 'the result', 'slowstuff'),
       ]);
 
-      expect(send).toHaveBeenCalledTimes(1);
-      expect(edit).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(remove).toHaveBeenCalledTimes(1);
       expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
         'the result',
         'u1',
@@ -383,7 +392,7 @@ describe('ReplyProgressService', () => {
 
       expect(edit).not.toHaveBeenCalled();
       expect(editReply).not.toHaveBeenCalled();
-      expect(send).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledTimes(2);
     });
   });
 });

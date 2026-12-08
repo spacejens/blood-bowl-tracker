@@ -23,16 +23,18 @@ user.
 While such a command works, it can show progress through
 `ReplyProgressService.update(interaction, content)`, which edits the deferred
 reply. Once the token expires, progress moves to one channel message
-mentioning the user, which later updates edit; the final reply then edits
-that same message rather than posting a second one. If that message cannot be
-edited into the final reply, the reply is posted as a new channel message
-instead. While progress lives in the channel message, its updates and the
-final reply run strictly in order and updates after the final reply are
-ignored. As long as the deferred reply is still editable, the final reply is a
-plain edit that does not wait for updates still in flight, so the command
-awaits its last update before returning. Progress is best-effort: the first failure is logged as a warning and stops further
-updates, and it is never thrown. On the `/debuginteractions` retrigger's
-stand-in interaction, which cannot be edited, updates simply fail quietly.
+mentioning the user, which later updates edit. The final reply then deletes
+that message and is posted as a new channel message mentioning the user, since
+an edit would not notify them; if the delete fails, that is logged as a
+warning and the reply is posted anyway. While progress lives in the channel
+message, its updates and the final reply run strictly in order and updates
+after the final reply are ignored. As long as the deferred reply is still
+editable, the final reply is a plain edit that does not wait for updates
+still in flight, so the command awaits its last update before returning.
+Progress is best-effort: the first failure is logged as a warning and stops
+further updates, and it is never thrown. On the `/debuginteractions`
+retrigger's stand-in interaction, which cannot be edited, updates return
+quietly without logging.
 
 ## Rules
 

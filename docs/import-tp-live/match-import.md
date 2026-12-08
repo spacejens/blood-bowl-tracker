@@ -32,7 +32,7 @@ const result = await tpLiveMatchImportService.importMatch({
   block interrupted (that block's `TpBlockedError` has `backfillInterrupted`
   set: a block met while the backfill ran, not before it). Every backfill
   write is an upsert, so redoing it is safe.
-- `onProgress`: optional. Told how far the backfill of a brand-new competition (below) has got, as `{ stage, done, total }`: stage `teams` for its registered teams, then stage `matches` for its completed matches, each reported once with `done: 0` and again after each item. An import that runs no backfill reports nothing.
+- `onProgress`: optional. Told how far the backfill, when it runs (a new competition, or `forceMatchBackfill`; below), has got, as `{ stage, done, total }`: stage `teams` for its registered teams, then stage `matches` for its completed matches, each reported once with `done: 0` and again after each item. An import that runs no backfill reports nothing.
 
 The import runs these stages in order, each reported in the result even when
 an earlier one fails:

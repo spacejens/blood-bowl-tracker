@@ -6,12 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { IMPORT_TP_UNDERWAY_MESSAGE } from '../../error-messages';
 import {
   IMPORT_TP_PROGRESS_INTERVAL_MS,
   ImportTpProgressService,
 } from './import-tp-progress.service';
 
 const INTERVAL = IMPORT_TP_PROGRESS_INTERVAL_MS;
+const TOP = `${IMPORT_TP_UNDERWAY_MESSAGE}\n\n`;
 
 describe('ImportTpProgressService', () => {
   let service: ImportTpProgressService;
@@ -39,12 +41,12 @@ describe('ImportTpProgressService', () => {
     vi.useRealTimers();
   });
 
-  it('shows the first stage at once, under the underway header', async () => {
+  it('shows the first stage at once, under the full underway text', async () => {
     service.report(interaction, { stage: 'teams', done: 0, total: 12 });
     await service.settle(interaction);
 
     expect(replyProgress.update.mock.calls).toEqual([
-      [interaction, 'Import underway…\nTeams: 0/12'],
+      [interaction, `${TOP}Teams: 0/12`],
     ]);
   });
 
@@ -56,7 +58,7 @@ describe('ImportTpProgressService', () => {
 
     expect(replyProgress.update).toHaveBeenLastCalledWith(
       interaction,
-      'Import underway…\nTeams: 12/12 ✓\nMatches: 3/22',
+      `${TOP}Teams: 12/12 ✓\nMatches: 3/22`,
     );
   });
 
@@ -70,8 +72,8 @@ describe('ImportTpProgressService', () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(replyProgress.update.mock.calls).toEqual([
-      [interaction, 'Import underway…\nTeams: 0/3'],
-      [interaction, 'Import underway…\nTeams: 2/3'],
+      [interaction, `${TOP}Teams: 0/3`],
+      [interaction, `${TOP}Teams: 2/3`],
     ]);
   });
 
@@ -147,6 +149,17 @@ describe('ImportTpProgressService', () => {
     );
   });
 
+  it('ignores a report arriving after settle', async () => {
+    service.report(interaction, { stage: 'teams', done: 0, total: 2 });
+    await service.settle(interaction);
+    replyProgress.update.mockClear();
+
+    service.report(interaction, { stage: 'teams', done: 1, total: 2 });
+    await vi.advanceTimersByTimeAsync(INTERVAL * 2);
+
+    expect(replyProgress.update).not.toHaveBeenCalled();
+  });
+
   it('settles at once when nothing was reported', async () => {
     await expect(service.settle(interaction)).resolves.toBeUndefined();
 
@@ -160,8 +173,8 @@ describe('ImportTpProgressService', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(replyProgress.update.mock.calls).toEqual([
-      [interaction, 'Import underway…\nTeams: 0/2'],
-      [other, 'Import underway…\nMatches: 0/5'],
+      [interaction, `${TOP}Teams: 0/2`],
+      [other, `${TOP}Matches: 0/5`],
     ]);
   });
 });

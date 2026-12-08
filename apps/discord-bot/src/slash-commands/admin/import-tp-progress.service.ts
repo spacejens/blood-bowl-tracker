@@ -4,7 +4,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 import type { ChatInputCommandInteraction } from 'discord.js';
 
-import { IMPORT_TP_PROGRESS_HEADER } from '../../error-messages';
+import { IMPORT_TP_UNDERWAY_MESSAGE } from '../../error-messages';
 
 /** At most one progress update is sent per this many milliseconds. */
 export const IMPORT_TP_PROGRESS_INTERVAL_MS = 2_000;
@@ -25,8 +25,8 @@ interface ProgressRun {
 }
 
 /**
- * Shows how far an `/importtp` import has got in its reply: a header and a
- * line per stage started (`Teams: 12/12 ✓`, `Matches: 3/22`), a finished
+ * Shows how far an `/importtp` import has got in its reply: the underway text
+ * and a line per stage started (`Teams: 12/12 ✓`, `Matches: 3/22`), a finished
  * stage ticked. Updates are throttled to one per
  * `IMPORT_TP_PROGRESS_INTERVAL_MS`, always ending on the latest state, and
  * sent one after another through `ReplyProgressService`. `settle` waits for
@@ -35,6 +35,7 @@ interface ProgressRun {
 @Injectable()
 export class ImportTpProgressService {
   private readonly logger = new Logger(ImportTpProgressService.name);
+  private readonly settled = new WeakSet<ChatInputCommandInteraction>();
   private readonly runs = new WeakMap<
     ChatInputCommandInteraction,
     ProgressRun
@@ -50,6 +51,9 @@ export class ImportTpProgressService {
     interaction: ChatInputCommandInteraction,
     progress: TpImportProgress,
   ): void {
+    if (this.settled.has(interaction)) {
+      return;
+    }
     const run = this.runOf(interaction);
     run.stages.set(progress.stage, progress);
     if (run.timer !== undefined) {
@@ -71,6 +75,7 @@ export class ImportTpProgressService {
    * once the update underway has finished. Never rejects.
    */
   async settle(interaction: ChatInputCommandInteraction): Promise<void> {
+    this.settled.add(interaction);
     const run = this.runs.get(interaction);
     if (run === undefined) {
       return;
@@ -118,6 +123,6 @@ export class ImportTpProgressService {
       ({ stage, done, total }) =>
         `${STAGE_LABELS[stage]}: ${done}/${total}${done === total ? ' ✓' : ''}`,
     );
-    return [IMPORT_TP_PROGRESS_HEADER, ...lines].join('\n');
+    return `${IMPORT_TP_UNDERWAY_MESSAGE}\n\n${lines.join('\n')}`;
   }
 }

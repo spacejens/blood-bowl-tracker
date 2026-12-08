@@ -59,11 +59,14 @@ the import finishes, the result replaces that reply (or arrives as a new
 channel message, see below).
 
 While a competition import runs (or a match import that backfills the
-competition it just created), the underway reply is replaced by progress
-lines, one per stage as it starts, updated after each team or match:
+competition it just created), the underway reply gains progress
+lines below the underway text, one per stage as it starts, updated after each
+team or match:
 
 ```text
-Import underway…
+Import underway. It can take a long while, because requests to TP are paced.
+(the rest of the underway text)
+
 Teams: 12/12 ✓
 Matches: 3/22
 ```
@@ -129,8 +132,9 @@ lets the bot update its reply. The import still finishes and its data still
 lands; its result is then posted as a new message in the channel the
 command was run in, mentioning the admin so they are notified. If the
 import is still showing progress when that happens, the progress moves to
-one such channel message, kept updated, and the result then replaces that
-message rather than arriving as another one. Unlike the private reply, that
+one such channel message, kept updated, mentioning the admin. The result
+then arrives as a new message mentioning the admin, and the progress message
+is removed. Unlike the private reply, that
 message is visible to everyone in the channel, so it
 leaves out error detail, which can hold raw internal exception text. An
 import that broke outright is posted there only as **TP import failed** with
@@ -164,4 +168,4 @@ import is underway, like the command itself. That path never falls back to
 a channel message, so its underway text promises none: the result of an
 import that outlasts Discord's 15 minutes never arrives, even though the
 import itself runs and its data lands. A retriggered import shows no
-progress lines: the underway text stays until the result.
+progress lines: the underway text alone stays until the result.
