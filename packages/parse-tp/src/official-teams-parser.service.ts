@@ -22,6 +22,9 @@ import { TpSkillRefMapperService } from './tp-skill-ref-mapper.service';
  */
 const IMPORTED_ROSTER_TYPES = new Set([0, 1]);
 
+/** TP's `teamRosterType` value for an experimental roster. */
+const EXPERIMENTAL_ROSTER_TYPE = 4;
+
 /**
  * Team race codes imported although TP flags their roster experimental (4).
  * BB2025 Slann is the only one: TP has it as experimental, but it is a race
@@ -207,7 +210,8 @@ export class OfficialTeamsParserService {
       .filter(
         (roster) =>
           IMPORTED_ROSTER_TYPES.has(roster.teamRosterType) ||
-          IMPORTED_EXPERIMENTAL_TEAM_RACES.has(roster.teamRace),
+          (roster.teamRosterType === EXPERIMENTAL_ROSTER_TYPE &&
+            IMPORTED_EXPERIMENTAL_TEAM_RACES.has(roster.teamRace)),
       )
       .map((roster) => ({
         name: roster.name,

@@ -16,6 +16,9 @@ import { StarPlayerNameMatcherService } from '../shared/star-player-name-matcher
  */
 const CANONICAL_ROSTER_TYPES = new Set([0, 1]);
 
+/** TP's `teamRosterType` value for an experimental roster. */
+const EXPERIMENTAL_ROSTER_TYPE = 4;
+
 /**
  * Team race codes counted as canonical although TP flags their roster
  * experimental (4): BB2025 Slann, which the importer takes too.
@@ -209,13 +212,16 @@ export class TpRawStarPlayerIndexService {
     stars: Map<string, TpRawStarPlayer>,
     source: FileSource,
   ): void {
-    const canonical = source.rosters.filter(
-      (roster) =>
-        CANONICAL_ROSTER_TYPES.has(this.mask(roster, 'teamRosterType')) ||
-        CANONICAL_EXPERIMENTAL_TEAM_RACES.has(
-          String(this.property(roster, 'teamRace')),
-        ),
-    );
+    const canonical = source.rosters.filter((roster) => {
+      const rosterType = this.mask(roster, 'teamRosterType');
+      return (
+        CANONICAL_ROSTER_TYPES.has(rosterType) ||
+        (rosterType === EXPERIMENTAL_ROSTER_TYPE &&
+          CANONICAL_EXPERIMENTAL_TEAM_RACES.has(
+            String(this.property(roster, 'teamRace')),
+          ))
+      );
+    });
     for (const raw of source.stars) {
       const name = this.property(raw, 'position');
       if (typeof name !== 'string' || name === '') {

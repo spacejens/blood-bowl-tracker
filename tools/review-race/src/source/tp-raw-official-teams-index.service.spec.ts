@@ -347,6 +347,14 @@ describe('TpRawOfficialTeamsIndexService', () => {
     expect(race?.positions[0]?.isOfficial).toBe(false);
   });
 
+  it('still ignores a Secret Bowl roster carrying the Slann_BB2025 code', async () => {
+    write('BB2025', {
+      rosterMasters: [roster({ teamRace: 'Slann_BB2025', teamRosterType: 3 })],
+    });
+
+    expect(await service.raceFor('Slann_BB2025')).toBeNull();
+  });
+
   it('omits a star no bitmask makes available to the race', async () => {
     write('BB2025', {
       rosterMasters: [roster({ leagues: 2, teamSpecialRules: 4 })],

@@ -17,6 +17,9 @@ import { RaceReviewConfigService } from '../config/review-race-config.service';
  */
 const IMPORTED_ROSTER_TYPES = new Set([0, 1]);
 
+/** TP's `teamRosterType` value for an experimental roster. */
+const EXPERIMENTAL_ROSTER_TYPE = 4;
+
 /**
  * Team race codes the importer takes although TP flags their roster
  * experimental (4): BB2025 Slann. Kept in step with the importer's own list
@@ -228,7 +231,8 @@ export class TpRawOfficialTeamsIndexService {
       teamRaceCode === '' ||
       !(
         IMPORTED_ROSTER_TYPES.has(rosterType) ||
-        IMPORTED_EXPERIMENTAL_TEAM_RACES.has(teamRaceCode)
+        (rosterType === EXPERIMENTAL_ROSTER_TYPE &&
+          IMPORTED_EXPERIMENTAL_TEAM_RACES.has(teamRaceCode))
       )
     ) {
       return;

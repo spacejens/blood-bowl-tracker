@@ -379,6 +379,25 @@ describe('OfficialTeamsParserService', () => {
     ]);
   });
 
+  it('still excludes a Secret Bowl roster carrying the Slann_BB2025 code', () => {
+    const response = {
+      ...RESPONSE,
+      rosterMasters: [
+        {
+          id: 58,
+          name: 'Slann',
+          teamRace: 'Slann_BB2025',
+          teamRosterType: 3,
+          teamSpecialRules: 8,
+          selectableTeamSpecialRules: 0,
+          lineUpMasters: [],
+        },
+      ],
+    };
+
+    expect(service.parse(response)).toEqual([]);
+  });
+
   it('marks the experimental Slann_BB2025 roster as not official', () => {
     const slann = service
       .parse(RESPONSE)
