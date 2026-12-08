@@ -145,6 +145,8 @@ export const DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE =
   'The scribe is still tracking down which races those teams belong to.';
 export const DEEPDIVE_COACH_RECENT_TEAMS_TIMEOUT_MESSAGE =
   "The kit manager is still checking which of this coach's teams took the pitch last.";
+export const DEEPDIVE_COACH_TROPHIES_TIMEOUT_MESSAGE =
+  "The trophy cabinet is still being unlocked to see what this coach's teams have won.";
 export const DEEPDIVE_MULTIPLE_TARGETS_MESSAGE =
   'The referees are arguing amongst themselves about which one you meant — pick a single target.';
 export const DEEPDIVE_TEAM_NOT_FOUND_MESSAGE =
