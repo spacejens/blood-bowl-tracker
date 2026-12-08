@@ -572,6 +572,191 @@ describe('TrophyAwardsQueriesService', () => {
     });
   });
 
+  describe('listByCoach', () => {
+    const teamHonor = {
+      trophyId: 1,
+      trophyName: 'Spike! Cup',
+      competitionName: 'Major Season 24',
+      competitionStartDate: '2024-01-15',
+      eraId: 20,
+      eraName: 'Season 4',
+      eraStartDate: '2020-01-01',
+      eraEndDate: null,
+      teamId: 30,
+      teamName: 'Reikland Reavers',
+      playerId: null,
+      playerName: null,
+      playerPositionId: null,
+      playerPositionName: null,
+      playerIsStarPlayer: null,
+    };
+    const playerHonor = {
+      trophyId: 2,
+      trophyName: 'MVP',
+      competitionName: 'Minor Season 23',
+      competitionStartDate: '2023-01-15',
+      eraId: 19,
+      eraName: 'Season 2',
+      eraStartDate: '2016-01-01',
+      eraEndDate: '2019-12-31',
+      teamId: 31,
+      teamName: 'Gouged Eye',
+      playerId: 40,
+      playerName: 'Grombrindal',
+      playerPositionId: 60,
+      playerPositionName: 'Blitzer',
+      playerIsStarPlayer: false,
+    };
+
+    it('returns team-kind and player-kind honors of every team of the coach, capped at the limit', async () => {
+      const { chains } = await build([teamHonor, playerHonor]);
+
+      await expect(service.listByCoach(7, 20)).resolves.toEqual([
+        teamHonor,
+        playerHonor,
+      ]);
+
+      expect(chains[0].limit).toHaveBeenCalledWith(20);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+    });
+
+    it('filters on the coach of the team behind the award', async () => {
+      const { chains } = await build([]);
+
+      await service.listByCoach(7, 20);
+
+      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'teams.coach_id',
+      ]);
+    });
+
+    it('joins through team eras, teams, trophies, competitions and eras, and left-joins players and positions', async () => {
+      const { chains } = await build([]);
+
+      await service.listByCoach(7, 20);
+
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['teams.id', 'team_eras.team_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
+      ).toEqual(['trophies.id', 'trophy_awards.trophy_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
+      ).toEqual(['competitions.id', 'trophy_awards.competition_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
+      ).toEqual(['eras.id', 'competitions.era_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
+      ).toEqual(['players.id', 'trophy_awards.player_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].leftJoin, 1, 1)),
+      ).toEqual(['positions.id', 'players.position_id']);
+    });
+
+    it('orders by era start date, era id, competition start date, competition id, trophy id, then the award row id, all descending', async () => {
+      const { chains } = await build([]);
+
+      await service.listByCoach(7, 20);
+
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 3))).toEqual(
+        ['competitions.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 3))).toContain(' desc');
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 4))).toEqual(
+        ['trophies.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 4))).toContain(' desc');
+      // Awards of one trophy in one competition can differ only by team or
+      // player, so the award row's own id is the key that separates them.
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 5))).toEqual(
+        ['trophy_awards.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 5))).toContain(' desc');
+
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
+        ['eras.start_date'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(' desc');
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
+        ['eras.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 1))).toContain(' desc');
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
+        ['competitions.start_date'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(' desc');
+    });
+
+    it('selects the winning team alongside the honor and era columns', async () => {
+      const { db } = await build([]);
+
+      await service.listByCoach(7, 20);
+
+      expect(selectedKeys(db.select)).toEqual([
+        'trophyId',
+        'trophyName',
+        'competitionName',
+        'competitionStartDate',
+        'eraId',
+        'eraName',
+        'eraStartDate',
+        'eraEndDate',
+        'teamId',
+        'teamName',
+        'playerId',
+        'playerName',
+        'playerPositionId',
+        'playerPositionName',
+        'playerIsStarPlayer',
+      ]);
+    });
+
+    it('returns an empty list when the coach has won nothing', async () => {
+      await build([]);
+
+      await expect(service.listByCoach(7, 20)).resolves.toEqual([]);
+    });
+  });
+
+  describe('countByCoach', () => {
+    it('returns the total number of honors across the coach teams', async () => {
+      const { db, chains } = await build([{ count: 23 }]);
+
+      await expect(service.countByCoach(7)).resolves.toBe(23);
+
+      expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['count']);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+    });
+
+    it('counts through team eras and teams, filtering on the team coach', async () => {
+      const { chains } = await build([{ count: 0 }]);
+
+      await service.countByCoach(7);
+
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['teams.id', 'team_eras.team_id']);
+      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'teams.coach_id',
+      ]);
+    });
+
+    it('returns zero when the coach has won nothing', async () => {
+      await build([{ count: 0 }]);
+
+      await expect(service.countByCoach(7)).resolves.toBe(0);
+    });
+  });
+
   describe('listByPlayer', () => {
     const mvp = {
       trophyId: 2,

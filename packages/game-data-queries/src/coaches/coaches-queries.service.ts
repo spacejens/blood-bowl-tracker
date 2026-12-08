@@ -190,6 +190,32 @@ export class CoachesQueriesService {
   }
 
   /**
+   * The coach's teams by most recent match, newest first, capped at exactly
+   * `limit` rows. `lastPlayed` is the UTC calendar day of the team's latest
+   * match, computed as `getCareerSpan` does, so it does not depend on the
+   * database session's timezone and the deepdive can render it directly.
+   * Ordering on that day (rather than the raw timestamp) is what makes the
+   * `teams.id` tiebreak meaningful: two teams last played on the same day
+   * always come back in the same order.
+   */
+  getRecentTeams(
+    coachId: number,
+    limit: number,
+  ): Promise<{ id: number; name: string; lastPlayed: string }[]> {
+    const lastPlayed = sql<string>`(max(${matches.playedAt}) at time zone 'UTC')::date`;
+    return this.db
+      .select({ id: teams.id, name: teams.name, lastPlayed })
+      .from(matches)
+      .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
+      .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(eq(teams.coachId, coachId))
+      .groupBy(teams.id, teams.name)
+      .orderBy(desc(lastPlayed), desc(teams.id))
+      .limit(limit);
+  }
+
+  /**
    * The participation toplists (matches played, competitions entered, teams
    * coached, eras active) live on CoachParticipationCountsService; these
    * delegates keep them reachable through CoachesQueriesService alongside the

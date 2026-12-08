@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
 
 import { DatabaseTimeoutService } from '../../database-timeout.service';
+import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import type { EntityComponentEntry } from '../../entity-components.service';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
@@ -26,6 +27,8 @@ import {
   ERA_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
+import { CoachRecentTeamsSectionService } from './coach-recent-teams-section.service';
+import { CoachTrophiesSectionService } from './coach-trophies-section.service';
 
 type Coach = { id: number; name: string };
 type CareerSpan = { start: string; end: string };
@@ -36,11 +39,13 @@ type Era = { id: number; name: string };
 const TOP_TEAMS_TOP_ENTRIES = 5;
 
 /**
- * Composes the coach header (eras), career span, and top-teams list into a
- * single embed. Shared by `/deepdive coach:<id>` and the coach deepdive
- * buttons. Each DB call is wrapped in `databaseTimeout.run` with a `null`
- * sentinel so a timeout is distinguishable from a genuine "not found" / "no
- * matches" (`undefined`).
+ * Composes the coach header (eras), career span, trophies, recent teams and
+ * top-teams list into a single embed. The trophy and recent-teams blocks come
+ * from their own section services, which handle their own timeouts and return
+ * the message to reply with when one fires. Shared by `/deepdive coach:<id>`
+ * and the coach deepdive buttons. Each DB call is wrapped in
+ * `databaseTimeout.run` with a `null` sentinel so a timeout is
+ * distinguishable from a genuine "not found" / "no matches" (`undefined`).
  */
 @Injectable()
 export class CoachDeepdiveService {
@@ -52,6 +57,8 @@ export class CoachDeepdiveService {
     private readonly teamContext: TeamContextService,
     private readonly numbers: NumberFormatterService,
     private readonly dateRangeFormatter: DateRangeFormatterService,
+    private readonly trophiesSection: CoachTrophiesSectionService,
+    private readonly recentTeamsSection: CoachRecentTeamsSectionService,
   ) {}
 
   async resolve(coachId: number): Promise<string | InteractionReplyOptions> {
@@ -147,25 +154,46 @@ export class CoachDeepdiveService {
       teamLines.push(`…and ${this.numbers.count(truncatedCount)} more tied.`);
     }
 
-    // Leaderboard entries first: buildEntityComponents has no internal
-    // prioritisation (first-N / first-group wins), so the top-teams list gets
-    // drill-down controls before the era header entries do.
+    const trophies = await this.trophiesSection.build(coachId);
+    if (typeof trophies === 'string') {
+      return trophies;
+    }
+    const recentTeams = await this.recentTeamsSection.build(coachId);
+    if (typeof recentTeams === 'string') {
+      return recentTeams;
+    }
+
+    // buildEntityComponents has no internal prioritisation (first-N /
+    // first-group wins), so the order here is the button priority: trophies
+    // (the most specific content), then recent teams, then top teams, then
+    // the era header. A recent team that is also a top team keeps only its
+    // top-team button, so it is not offered twice.
+    const topTeamEntries = ranked.map((row): EntityComponentEntry => ({
+      customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+      entityId: String(row.id),
+      label: row.name,
+    }));
+    const topTeamIds = new Set(topTeamEntries.map((entry) => entry.entityId));
     const { components, overflowNote } =
       this.entityComponents.buildEntityComponents([
-        ...ranked.map((row): EntityComponentEntry => ({
-          customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-          entityId: String(row.id),
-          label: row.name,
-        })),
+        ...trophies.entries,
+        ...recentTeams.entries.filter(
+          (entry) => !topTeamIds.has(entry.entityId),
+        ),
+        ...topTeamEntries,
         ...headerEntries,
       ]);
 
+    // An empty section is omitted outright, its blank line included.
+    const blocks = [
+      trophies.lines,
+      recentTeams.lines,
+      ['Top teams by matches played:', ...teamLines],
+    ].filter((block) => block.length > 0);
     const description = [
       `Eras: ${eraNames}`,
       `Career: ${this.dateRangeFormatter.format(span.start, span.end)}`,
-      '',
-      'Top teams by matches played:',
-      ...teamLines,
+      ...blocks.flatMap((block) => ['', ...block]),
       ...(overflowNote === null ? [] : [overflowNote]),
     ].join('\n');
 
@@ -173,10 +201,24 @@ export class CoachDeepdiveService {
       embeds: [
         {
           title: `${this.entityComponents.getEmojiForPrefix(COACH_BUTTON_CUSTOM_ID_PREFIX)} ${coach.name}`,
-          description,
+          description: this.enforceDescriptionLimit(description),
         },
       ],
       ...(components.length > 0 ? { components } : {}),
     };
+  }
+
+  /**
+   * Absolute safety net for Discord's embed description limit. The trophy
+   * (20 rows), recent-teams (5 rows) and top-teams (up to 10 rows) blocks are
+   * row-capped, but names have no length ceiling, so a handful of long names
+   * could still exceed the limit and make Discord reject the whole
+   * interaction. Same shape as `PlayerDeepdiveService.enforceDescriptionLimit`.
+   */
+  private enforceDescriptionLimit(description: string): string {
+    if (description.length <= MAX_DESCRIPTION_LENGTH) {
+      return description;
+    }
+    return `${description.slice(0, MAX_DESCRIPTION_LENGTH - 1)}…`;
   }
 }

@@ -1,16 +1,11 @@
-import { CoachesQueriesService } from '@blood-bowl-tracker/game-data-queries';
-import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { describe, expect, it } from 'vitest';
-import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { DatabaseTimeoutService } from '../../database-timeout.service';
 import {
   mockDatabaseTimeout,
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
-import { EntityComponentsService } from '../../entity-components.service';
 import {
   entityComponentsMock,
   nullEntityComponents,
@@ -31,68 +26,12 @@ import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers
 import { LeaderboardService } from '../../insights/leaderboard.service';
 import { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
-import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
-import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
   ERA_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
-import { CoachDeepdiveService } from './coach-deepdive.service';
-
-interface MakeServiceOptions {
-  coaches: CoachesQueriesService;
-  databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  leaderboard?: MockProxy<LeaderboardService>;
-  entityComponents?: MockProxy<EntityComponentsService>;
-  teamContext?: MockProxy<TeamContextService>;
-}
-
-async function makeService({
-  coaches,
-  databaseTimeout = mockDatabaseTimeout(),
-  leaderboard = mock<LeaderboardService>(),
-  entityComponents = nullEntityComponents(),
-  teamContext = passthroughTeamContext(),
-}: MakeServiceOptions): Promise<{
-  service: CoachDeepdiveService;
-  leaderboard: MockProxy<LeaderboardService>;
-  entityComponents: MockProxy<EntityComponentsService>;
-  teamContext: MockProxy<TeamContextService>;
-}> {
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      CoachDeepdiveService,
-      NumberFormatterService,
-      DateRangeFormatterService,
-      { provide: CoachesQueriesService, useValue: coaches },
-      { provide: DatabaseTimeoutService, useValue: databaseTimeout },
-      { provide: LeaderboardService, useValue: leaderboard },
-      { provide: EntityComponentsService, useValue: entityComponents },
-      { provide: TeamContextService, useValue: teamContext },
-    ],
-  }).compile();
-  return {
-    service: moduleRef.get(CoachDeepdiveService),
-    leaderboard,
-    entityComponents,
-    teamContext,
-  };
-}
-
-function makeCoaches(options: {
-  coach?: { id: number; name: string };
-  eras?: { id: number; name: string }[];
-  span?: { start: string; end: string };
-  topTeams?: { id: number; name: string; count: number }[];
-}): CoachesQueriesService {
-  const coaches = mock<CoachesQueriesService>();
-  coaches.findById.mockResolvedValue(options.coach);
-  coaches.listEras.mockResolvedValue(options.eras ?? []);
-  coaches.getCareerSpan.mockResolvedValue(options.span);
-  coaches.getTopTeamsByMatchesPlayed.mockResolvedValue(options.topTeams ?? []);
-  return coaches;
-}
+import { makeCoaches, makeService } from './coach-deepdive.test-helpers';
 
 describe('CoachDeepdiveService', () => {
   it('returns the not-found message when the coach does not exist', async () => {
