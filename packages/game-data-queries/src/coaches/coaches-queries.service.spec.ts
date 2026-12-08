@@ -512,6 +512,75 @@ describe('CoachesQueriesService', () => {
     });
   });
 
+  describe('getRecentTeams', () => {
+    it('returns the rows the query resolves to, filtered by coach and capped to the limit', async () => {
+      const rows = [
+        { id: 22, name: 'Gouged Eye', lastPlayed: '2024-05-01' },
+        { id: 11, name: 'Reikland Reavers', lastPlayed: '2023-06-10' },
+      ];
+      const { chains } = await build(rows);
+
+      await expect(service.getRecentTeams(7, 5)).resolves.toEqual(rows);
+
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'teams.coach_id',
+      ]);
+      expect(chains[0].limit).toHaveBeenCalledWith(5);
+    });
+
+    it('joins matches through match teams and team eras to teams', async () => {
+      const { chains } = await build([]);
+
+      await service.getRecentTeams(7, 5);
+
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+      ).toEqual(['match_teams.match_id', 'matches.id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['team_eras.id', 'match_teams.team_era_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
+      ).toEqual(['teams.id', 'team_eras.team_id']);
+    });
+
+    it('converts the latest match timestamp to a UTC calendar day', async () => {
+      const { db } = await build([]);
+
+      await service.getRecentTeams(7, 5);
+
+      const fields = firstCallArg(db.select) as { lastPlayed: unknown };
+      expect(sqlText(fields.lastPlayed)).toContain('(max(');
+      expect(sqlText(fields.lastPlayed)).toContain(
+        ") at time zone 'UTC')::date",
+      );
+    });
+
+    it('groups by team so each team appears once', async () => {
+      const { chains } = await build([]);
+
+      await service.getRecentTeams(7, 5);
+
+      expect(chains[0].groupBy).toHaveBeenCalledWith(teams.id, teams.name);
+    });
+
+    it('orders by the latest match day descending, then team id descending', async () => {
+      const { chains } = await build([]);
+
+      await service.getRecentTeams(7, 5);
+
+      const byDay = firstCallArg(chains[0].orderBy, 0, 0);
+      expect(sqlText(byDay)).toContain('(max(');
+      expect(sqlText(byDay)).toContain(") at time zone 'UTC')::date");
+      expect(sqlText(byDay)).toContain(' desc');
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
+        ['teams.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 1))).toContain(' desc');
+    });
+  });
+
   describe('time between matches toplists', () => {
     it.each([
       'getGapBetweenMatchesByCoachDescending',
