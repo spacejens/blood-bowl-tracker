@@ -39,7 +39,7 @@
     "knip": "6.53.0",
     "madge": "8.0.0",
     "markdownlint-cli2": "^0.24.2",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "syncpack": "15.5.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
