@@ -15,6 +15,7 @@ import { ListDescriptionService } from '../../shared/list-description.service';
 interface TrophyEntry {
   id: number;
   name: string;
+  sortOrder: number;
   competitionGroupId: number | null;
   competitionGroupName: string | null;
   leagueId: number | null;
@@ -47,9 +48,10 @@ export class TrophiesListService {
     }
 
     // Scope name first so trophies awarded under the same competition group
-    // (or the same league) cluster together, then trophy name within. A
-    // trophy carries exactly one of the two names, so whichever is present
-    // is the sort key.
+    // (or the same league) cluster together, then the trophies' curated sort
+    // order within it, with the trophy name breaking ties. A trophy carries
+    // exactly one of the two scope names, so whichever is present is the
+    // scope key.
     const scopeName = (trophy: TrophyEntry): string =>
       trophy.competitionGroupName ?? trophy.leagueName ?? '';
 
@@ -58,6 +60,7 @@ export class TrophiesListService {
       .sort(
         (a, b) =>
           scopeName(a).localeCompare(scopeName(b)) ||
+          a.sortOrder - b.sortOrder ||
           a.name.localeCompare(b.name),
       );
 

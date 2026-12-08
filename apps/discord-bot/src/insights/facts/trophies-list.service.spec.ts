@@ -31,6 +31,7 @@ import { TrophiesListService } from './trophies-list.service';
 type TrophyRow = {
   id: number;
   name: string;
+  sortOrder: number;
   competitionGroupId: number | null;
   competitionGroupName: string | null;
   leagueId: number | null;
@@ -97,6 +98,7 @@ describe('TrophiesListService.resolve', () => {
       {
         id: 1,
         name: 'Chaos Cup',
+        sortOrder: 10,
         competitionGroupId: 3,
         competitionGroupName: 'Chaos Cup',
         leagueId: null,
@@ -129,12 +131,13 @@ describe('TrophiesListService.resolve', () => {
     });
   });
 
-  it('orders trophies by competition group, then by trophy name', async () => {
+  it('orders trophies by competition group, then (on equal sort orders) by trophy name', async () => {
     const service = await makeService([
       // deliberately scrambled input order
       {
         id: 4,
         name: '2nd',
+        sortOrder: 10,
         competitionGroupId: 2,
         competitionGroupName: 'Minor Season',
         leagueId: null,
@@ -143,6 +146,7 @@ describe('TrophiesListService.resolve', () => {
       {
         id: 2,
         name: '2nd',
+        sortOrder: 10,
         competitionGroupId: 1,
         competitionGroupName: 'Major Season',
         leagueId: null,
@@ -151,6 +155,7 @@ describe('TrophiesListService.resolve', () => {
       {
         id: 5,
         name: 'Chaos Cup',
+        sortOrder: 10,
         competitionGroupId: 3,
         competitionGroupName: 'Chaos Cup',
         leagueId: null,
@@ -159,6 +164,7 @@ describe('TrophiesListService.resolve', () => {
       {
         id: 1,
         name: '1st',
+        sortOrder: 10,
         competitionGroupId: 1,
         competitionGroupName: 'Major Season',
         leagueId: null,
@@ -167,6 +173,7 @@ describe('TrophiesListService.resolve', () => {
       {
         id: 3,
         name: '1st',
+        sortOrder: 10,
         competitionGroupId: 2,
         competitionGroupName: 'Minor Season',
         leagueId: null,
@@ -277,6 +284,7 @@ describe('TrophiesListService.resolve', () => {
         {
           id: 2,
           name: 'Second',
+          sortOrder: 10,
           competitionGroupId: 9,
           competitionGroupName: 'Zeta Group',
           leagueId: null,
@@ -285,6 +293,7 @@ describe('TrophiesListService.resolve', () => {
         {
           id: 1,
           name: 'First',
+          sortOrder: 10,
           competitionGroupId: 8,
           competitionGroupName: 'Alpha Group',
           leagueId: null,
@@ -319,6 +328,7 @@ describe('TrophiesListService.resolve', () => {
         {
           id: 1,
           name: 'Chaos Cup',
+          sortOrder: 10,
           competitionGroupId: 3,
           competitionGroupName: 'Chaos Cup',
           leagueId: null,
@@ -345,6 +355,86 @@ describe('TrophiesListService.resolve', () => {
     expect(trophies.listAllWithLeague).toHaveBeenCalledWith(scope);
   });
 
+  it('orders trophies within one scope by sort order before name', async () => {
+    const service = await makeService([
+      {
+        id: 1,
+        name: 'Major Bronze',
+        sortOrder: 30,
+        competitionGroupId: 1,
+        competitionGroupName: 'Major Season',
+        leagueId: null,
+        leagueName: null,
+      },
+      {
+        id: 2,
+        name: 'Major Gold',
+        sortOrder: 10,
+        competitionGroupId: 1,
+        competitionGroupName: 'Major Season',
+        leagueId: null,
+        leagueName: null,
+      },
+      {
+        id: 3,
+        name: 'Major Silver',
+        sortOrder: 20,
+        competitionGroupId: 1,
+        competitionGroupName: 'Major Season',
+        leagueId: null,
+        leagueName: null,
+      },
+      {
+        id: 4,
+        name: 'Chaos Cup',
+        sortOrder: 120,
+        competitionGroupId: 3,
+        competitionGroupName: 'Chaos Cup',
+        leagueId: null,
+        leagueName: null,
+      },
+    ]);
+    const result = await service.resolve(FACT_SCOPE_ALL_TIME);
+    expect(
+      (result as { embeds: { description: string }[] }).embeds[0].description,
+    ).toBe(
+      [
+        // scope name still comes first, despite Chaos Cup's higher sort order
+        'Chaos Cup (Chaos Cup)',
+        'Major Gold (Major Season)',
+        'Major Silver (Major Season)',
+        'Major Bronze (Major Season)',
+      ].join('\n'),
+    );
+  });
+
+  it('falls back to trophy name between trophies sharing a sort order', async () => {
+    const service = await makeService([
+      {
+        id: 1,
+        name: 'Zeta',
+        sortOrder: 2000,
+        competitionGroupId: 1,
+        competitionGroupName: 'Major Season',
+        leagueId: null,
+        leagueName: null,
+      },
+      {
+        id: 2,
+        name: 'Alpha',
+        sortOrder: 2000,
+        competitionGroupId: 1,
+        competitionGroupName: 'Major Season',
+        leagueId: null,
+        leagueName: null,
+      },
+    ]);
+    const result = await service.resolve(FACT_SCOPE_ALL_TIME);
+    expect(
+      (result as { embeds: { description: string }[] }).embeds[0].description,
+    ).toBe(['Alpha (Major Season)', 'Zeta (Major Season)'].join('\n'));
+  });
+
   it('truncates the description to the Discord embed cap when the trophy catalog is large', async () => {
     // trophies.list renders "<trophy> (<competition group>)" per row and grows
     // one row per group's placement set, so it can reach Discord's 4096-char
@@ -352,6 +442,7 @@ describe('TrophiesListService.resolve', () => {
     const rows: TrophyRow[] = Array.from({ length: 200 }, (_unused, index) => ({
       id: index,
       name: `Trophy Number ${index} With A Fairly Long Name`,
+      sortOrder: 10,
       competitionGroupId: index,
       competitionGroupName: 'The Rather Long Competition Group Name',
       leagueId: null,
@@ -378,6 +469,7 @@ describe('TrophiesListService.resolve', () => {
     const rows: TrophyRow[] = Array.from({ length: 200 }, (_unused, index) => ({
       id: index,
       name: `Trophy Number ${index} With A Fairly Long Name`,
+      sortOrder: 10,
       competitionGroupId: index,
       competitionGroupName: 'The Rather Long Competition Group Name',
       leagueId: null,
@@ -400,6 +492,7 @@ describe('TrophiesListService.resolve', () => {
       {
         id: 1,
         name: 'Major Gold',
+        sortOrder: 10,
         competitionGroupId: 1,
         competitionGroupName: 'Major Season',
         leagueId: null,
@@ -408,6 +501,7 @@ describe('TrophiesListService.resolve', () => {
       {
         id: 3,
         name: 'Legendary Player',
+        sortOrder: 10,
         competitionGroupId: null,
         competitionGroupName: null,
         leagueId: 7,

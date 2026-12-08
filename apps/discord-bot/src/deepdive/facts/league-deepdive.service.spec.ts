@@ -30,7 +30,7 @@ import {
 import { LeagueDeepdiveService } from './league-deepdive.service';
 
 type LeagueHeader = { id: number; name: string };
-type Trophy = { id: number; name: string };
+type Trophy = { id: number; name: string; sortOrder: number };
 type Group = { id: number; name: string };
 
 function makeLeagues(
@@ -110,7 +110,9 @@ describe('LeagueDeepdiveService', () => {
     entityComponents.getEmojiForPrefix.mockReturnValue('🏛️');
     const { service } = await makeService({
       leagues: makeLeagues({ id: 7, name: 'tLoEG' }),
-      trophies: makeTrophies([{ id: 3, name: 'Legendary Player' }]),
+      trophies: makeTrophies([
+        { id: 3, name: 'Legendary Player', sortOrder: 300 },
+      ]),
       competitionGroups: makeGroups([
         { id: 1, name: 'Major Season' },
         { id: 2, name: 'Chaos Cup' },
@@ -204,7 +206,9 @@ describe('LeagueDeepdiveService', () => {
     const entityComponents = entityComponentsMock();
     const { service } = await makeService({
       leagues: makeLeagues({ id: 7, name: 'tLoEG' }),
-      trophies: makeTrophies([{ id: 3, name: 'Legendary Player' }]),
+      trophies: makeTrophies([
+        { id: 3, name: 'Legendary Player', sortOrder: 300 },
+      ]),
       competitionGroups: makeGroups([{ id: 1, name: 'Major Season' }]),
       entityComponents,
     });
