@@ -291,8 +291,9 @@ Trogen Tjänst last. Each entry otherwise repeats its trophy as batches 001
 and 012 leave it, award rule and external ids included, because the
 processor writes an omitted rule column as null. The file is generated from
 those batches, and `curated-data-batch-018.spec.ts` keeps it in step with
-them. Until it is applied, team trophies sort before player trophies and
-by name within each kind. It references only competition groups and the
+them. Trophies created before curation carry the starting values 1000 for a
+team trophy and 2000 for a player trophy, which keep team trophies ahead of
+player trophies. It references only competition groups and the
 league batch 001 declares, and applies after batch 017, in a plain `apply`.
 
 ## Changing curated data

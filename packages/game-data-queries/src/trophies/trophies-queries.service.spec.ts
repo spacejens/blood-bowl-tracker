@@ -23,6 +23,7 @@ import { TrophiesQueriesService } from './trophies-queries.service';
 
 function expectCatalogOrder(chain: QueryChain): void {
   expect(chain.orderBy).toHaveBeenCalledTimes(1);
+  expect(chain.orderBy.mock.calls[0]).toHaveLength(3);
   const keys = [0, 1, 2].map((index) => firstCallArg(chain.orderBy, 0, index));
   expect(keys.map((key) => extractJoinColumns(key))).toEqual([
     ['trophies.sort_order'],
@@ -120,7 +121,6 @@ describe('TrophiesQueriesService', () => {
         {
           id: 3,
           name: 'Legendary Player',
-          sortOrder: 300,
           competitionGroupId: null,
           competitionGroupName: null,
           leagueName: 'tLoEG',
@@ -131,7 +131,6 @@ describe('TrophiesQueriesService', () => {
         {
           id: 3,
           name: 'Legendary Player',
-          sortOrder: 300,
           competitionGroupId: null,
           competitionGroupName: null,
           leagueName: 'tLoEG',

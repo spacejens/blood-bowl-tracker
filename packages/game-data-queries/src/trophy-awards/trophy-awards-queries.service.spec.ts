@@ -118,7 +118,7 @@ describe('TrophyAwardsQueriesService', () => {
       ]);
     });
 
-    it('orders by era start date, era id and competition start date, all descending, then trophy sort order and name', async () => {
+    it('orders by era start date, then era id as a tiebreaker, then competition start date, all descending (most recent first, era rows kept adjacent even on a tied era start date)', async () => {
       const { chains } = await build([teamRecipient, playerRecipient]);
 
       await service.listRecipients(1, 30);
@@ -127,8 +127,6 @@ describe('TrophyAwardsQueriesService', () => {
         ['eras.start_date', 'desc'],
         ['eras.id', 'desc'],
         ['competitions.start_date', 'desc'],
-        ['trophies.sort_order', 'asc'],
-        ['trophies.name', 'asc'],
       ]);
     });
 
@@ -149,9 +147,6 @@ describe('TrophyAwardsQueriesService', () => {
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
       ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['trophies.id', 'trophy_awards.trophy_id']);
       expect(
         extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
       ).toEqual(['players.id', 'trophy_awards.player_id']);
@@ -486,7 +481,7 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['positions.id', 'players.position_id']);
     });
 
-    it('orders by era start date, era id and competition start date, all descending, then trophy sort order and name', async () => {
+    it('orders by era start date, era id and competition start date, all descending, then competition id descending, then trophy sort order and name', async () => {
       const { chains } = await build([teamHonor, playerHonor]);
 
       await service.listByTeam(30, 30);
@@ -495,6 +490,7 @@ describe('TrophyAwardsQueriesService', () => {
         ['eras.start_date', 'desc'],
         ['eras.id', 'desc'],
         ['competitions.start_date', 'desc'],
+        ['competitions.id', 'desc'],
         ['trophies.sort_order', 'asc'],
         ['trophies.name', 'asc'],
       ]);
@@ -646,7 +642,7 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['positions.id', 'players.position_id']);
     });
 
-    it('orders by era start date, era id and competition start date, then trophy sort order and name, then competition id, trophy id and the award row id', async () => {
+    it('orders by era start date, era id, competition start date and competition id, then trophy sort order and name, then trophy id and the award row id', async () => {
       const { chains } = await build([]);
 
       await service.listByCoach(7, 20);
@@ -655,9 +651,9 @@ describe('TrophyAwardsQueriesService', () => {
         ['eras.start_date', 'desc'],
         ['eras.id', 'desc'],
         ['competitions.start_date', 'desc'],
+        ['competitions.id', 'desc'],
         ['trophies.sort_order', 'asc'],
         ['trophies.name', 'asc'],
-        ['competitions.id', 'desc'],
         ['trophies.id', 'desc'],
         ['trophy_awards.id', 'desc'],
       ]);
@@ -795,16 +791,16 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['competitions.id', 'trophy_awards.competition_id']);
     });
 
-    it('orders by competition start date descending, then trophy sort order and name, then competition id and trophy id descending', async () => {
+    it('orders by competition start date and competition id descending, then trophy sort order and name, then trophy id descending', async () => {
       const { chains } = await build([mvp, mostViolent]);
 
       await service.listByPlayer(40, 30);
 
       expectOrderBy(chains[0], [
         ['competitions.start_date', 'desc'],
+        ['competitions.id', 'desc'],
         ['trophies.sort_order', 'asc'],
         ['trophies.name', 'asc'],
-        ['competitions.id', 'desc'],
         ['trophies.id', 'desc'],
       ]);
     });
