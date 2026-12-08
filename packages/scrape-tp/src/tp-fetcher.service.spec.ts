@@ -17,7 +17,7 @@ const URL_C = 'https://tp.example/api/tournament/c';
 const REFERER = 'https://tp.example/blood-bowl/a/news';
 // Matches any Chrome version, so refreshing the fetcher's user-agent needs no spec edit.
 const MACOS_CHROME_USER_AGENT =
-  /^Mozilla\/5\.0 \(Macintosh; Intel Mac OS X [\d_]+\).*Chrome\/\d+\.0\.0\.0 Safari\/537\.36$/;
+  /^Mozilla\/5\.0 \(Macintosh; Intel Mac OS X [\d_]+\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/\d+\.0\.0\.0 Safari\/537\.36$/;
 
 type FakeResponseInit = {
   status?: number;
