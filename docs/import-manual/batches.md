@@ -28,6 +28,7 @@ tools/import-manual/data/batches/
   015-rules-set-lasting-injuries/
   016-tp-feed-snapshot-fills/
   017-bb2025-squig-skills/
+  018-trophy-sort-order/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -278,6 +279,21 @@ own roster data. It references only rules sets batch 001 declares, but
 applies after batch 016, in a plain `apply`, so on a scratch import the
 TP importer's first run reports the two skills as missing and its second
 run fills them in.
+
+### 018-trophy-sort-order
+
+Restates every trophy batches 001 and 012 curate, 38 in all, with a
+`sortOrder` (see [Trophies section](trophies.md)): the Major Season
+placements first, gold before silver before bronze, then Dungeon Bowl, the
+Minor Season and the other team cups, the lifetime and named player
+trophies, the Major then Minor "during the season" player trophies, and
+Trogen Tjänst last. Each entry otherwise repeats its trophy as batches 001
+and 012 leave it, award rule and external ids included, because the
+processor writes an omitted rule column as null. The file is generated from
+those batches, and `curated-data-batch-018.spec.ts` keeps it in step with
+them. Until it is applied, team trophies sort before player trophies and
+by name within each kind. It references only competition groups and the
+league batch 001 declares, and applies after batch 017, in a plain `apply`.
 
 ## Changing curated data
 

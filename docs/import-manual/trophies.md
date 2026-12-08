@@ -2,7 +2,7 @@
 
 `trophies` entries seed the curated trophy catalog. Each entry
 is `{ name, recipientKind, description?, competitionGroup?, league?,
-grantsSkill?, externalIds }` plus its award rule: `recipientKind` is either
+grantsSkill?, sortOrder?, externalIds }` plus its award rule: `recipientKind` is either
 `team` or `player`, and `competitionGroup` names the competition group (see
 [Competition groups](index.md#competition-groups)) the trophy is
 applicable for; `league` names the league it is awarded across instead, when
@@ -24,6 +24,13 @@ treats only an award of such a trophy as a possible free skill (see
 [Filling in missing players](filling-missing-players.md#generated-fills)). A
 restated entry repeats the whole award rule, because the processor writes an
 omitted rule column as null.
+
+`sortOrder` is an integer giving the trophy's place in trophy lists,
+ascending, with the name breaking ties (see
+[Trophies](../game-concepts/trophies/index.md)). Omitting it leaves the
+stored value alone. A new trophy starts at 1000 for a team trophy and 2000
+for a player trophy, the values existing trophies were given when the column
+was added. Batch 018 restates every curated trophy with its curated value.
 
 Trophies deliberately carry no shared `Name` external id, the same precedent
 set for competitions: labels like `1st` are ambiguous across competition

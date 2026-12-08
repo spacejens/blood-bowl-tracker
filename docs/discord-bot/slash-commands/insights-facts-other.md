@@ -119,7 +119,7 @@ describes how a fact path is chosen and which scope options apply.
   exists to list all eras.
 - `trophies.list` — a single embed listing every trophy in the curated
   catalog (title "Trophies"), ordered by the competition group or league that
-  awards it and then by trophy name. Each line reads
+  awards it, then by the trophies' [sort order](../../game-concepts/trophies/index.md), then by trophy name. Each line reads
   `<trophy> (<competition group>)` for a trophy awarded through a competition
   group, or `<trophy> (<league>)` for one the league awards directly. Each
   listed trophy also gets a button that opens that trophy's

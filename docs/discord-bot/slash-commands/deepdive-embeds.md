@@ -42,7 +42,7 @@ omitted otherwise rather than showing a placeholder line), a blank line and one
 heading per era.
 
 - Eras are listed newest first, each heading naming the era and its date range, with an ongoing era marked as still running.
-- Each era heading is followed by that era's awards newest-first, one line per award naming the competition and trophy, then the recipient: the winning team with its race, or the winning player with their position, team and race.
+- Each era heading is followed by that era's awards newest-first (awards in competitions of the same date follow the trophies' [sort order](../../game-concepts/trophies/index.md), then name), one line per award naming the competition and trophy, then the recipient: the winning team with its race, or the winning player with their position, team and race.
 - The coach and era are left off the rows because the embed's own subject and the section heading already name them.
 - A blank line separates each era section from the next.
 - The list is capped at fewer rows than the team deepdive's, since each row is longer, and when it is truncated the embed says exactly how many awards are not shown, computed from the true award count. That note is part of the description, so if the description limit above cuts the end of the description, the note can be cut with it.
@@ -84,7 +84,7 @@ otherwise rather than a placeholder line — a blank line and one
 heading per era.
 
 - Eras are listed newest first, each heading naming the era and its date range, with an ongoing era marked as still running.
-- Each era heading is followed by that era's awards newest-first, one line per award naming the competition and trophy, plus the winning player and their position for a trophy won by one of its players.
+- Each era heading is followed by that era's awards newest-first (awards in competitions of the same date follow the trophies' [sort order](../../game-concepts/trophies/index.md), then name), one line per award naming the competition and trophy, plus the winning player and their position for a trophy won by one of its players.
 - The two kinds are interleaved within an era rather than split, since both are that era's trophies.
 - The team, race, coach and era are left off the rows because the header, the embed's own subject and the section heading already name them.
 - A blank line separates each era section from the next.
@@ -272,8 +272,8 @@ yet" message instead of a list.
 
 Then — only when the competition handed out awards, with the whole section
 omitted otherwise rather than a placeholder line — a blank line and a
-`Trophies:` heading, followed by one `Trophy: recipient` line per award, team
-awards before player awards. A team recipient is shown with its race and
+`Trophies:` heading, followed by one `Trophy: recipient` line per award, in
+the trophies' [sort order](../../game-concepts/trophies/index.md), then by trophy name. A team recipient is shown with its race and
 coach; a player recipient with their position, team, race and coach.
 
 Every participating team and the era are each rendered as a drill-down button
@@ -289,8 +289,9 @@ competition instances per era.
 
 ### Trophies
 
-Lists every trophy the group awards, one line per trophy (or a themed message
-saying so when it awards none).
+Lists every trophy the group awards, together with those its league awards
+across every group, one line per trophy in the trophies' [sort order](../../game-concepts/trophies/index.md),
+then by name (or a themed message saying so when it awards none).
 
 ### Competitions per era
 
@@ -316,7 +317,7 @@ switches to select menus).
 The
 league name as the title, then every trophy the
 league itself awards directly — not through one of its competition groups —
-one line per trophy (or a themed message saying so when it
+one line per trophy, in the trophies' [sort order](../../game-concepts/trophies/index.md), then by name (or a themed message saying so when it
 awards none directly), then every competition group the league runs, one line per group (or a themed message
 saying so when it has none). Competition groups
 are rendered as drill-down buttons before trophies (groups take priority over
