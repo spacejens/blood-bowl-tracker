@@ -322,9 +322,7 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
   const threadReplies = mock<ThreadReplyService>();
   threadReplies.pendingReply.mockResolvedValue({ status: 'none' });
   const replyWindow = mock<ReplyWindowService>();
-  replyWindow.sleepMs.mockImplementation(
-    (_options, _deadline, intervalMs) => intervalMs,
-  );
+  replyWindow.sleepMs.mockReturnValue(30_000);
   const moduleRef = await Test.createTestingModule({
     providers: [
       WaitForPrReviewService,
