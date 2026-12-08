@@ -13,6 +13,7 @@ import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-
 import type { UpsertedTpCompetition } from '../competition/tp-competition-upsert.service';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpImportProgressListener } from './tp-import-progress';
 import { TpInscriptionsFetchService } from './tp-inscriptions-fetch.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
@@ -42,6 +43,12 @@ export interface ImportRegisteredTeamsOptions {
    * this run is not fetched again. Every page is fetched when omitted.
    */
   notes?: TpFetchNotes;
+  /**
+   * Told how far the team imports have got: once with `done: 0` before the
+   * first team, then after each team. Not called when the inscriptions
+   * fetch failed.
+   */
+  onProgress?: TpImportProgressListener;
 }
 
 /** What {@link TpCompetitionParticipantsBackfillService.importRegisteredTeams} did. */
@@ -104,7 +111,8 @@ export class TpCompetitionParticipantsBackfillService {
    * Fetch every category's inscriptions, then import each registered team
    * live, one at a time, always (keeping rosters current). A team that
    * cannot be imported is reported in its own result and the rest carry
-   * on. A failed inscriptions fetch imports no team.
+   * on. A failed inscriptions fetch imports no team. Reports its progress
+   * through `onProgress`, when given.
    */
   async importRegisteredTeams({
     tournamentSlug,
@@ -113,6 +121,7 @@ export class TpCompetitionParticipantsBackfillService {
     externalSystemName,
     session,
     notes,
+    onProgress,
   }: ImportRegisteredTeamsOptions): Promise<TpRegisteredTeamsImport> {
     const errors: ImportError[] = [];
     const inscriptionTeams = await this.inscriptionsFetch.fetchParticipants({
@@ -128,6 +137,9 @@ export class TpCompetitionParticipantsBackfillService {
         ? undefined
         : [...new Set(inscriptionTeams.map((team) => team.rosterId))];
     const teams: TpLiveCompetitionTeamResult[] = [];
+    if (rosterIds !== undefined) {
+      onProgress?.({ stage: 'teams', done: 0, total: rosterIds.length });
+    }
     for (const rosterId of rosterIds ?? []) {
       const team = await this.teamImport.importTeam({
         rosterId,
@@ -137,6 +149,11 @@ export class TpCompetitionParticipantsBackfillService {
         notes,
       });
       teams.push({ rosterId, ...team });
+      onProgress?.({
+        stage: 'teams',
+        done: teams.length,
+        total: rosterIds?.length ?? 0,
+      });
     }
     return { rosterIds, inscriptionTeams, teams, errors };
   }

@@ -9,6 +9,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpImportProgressListener } from './tp-import-progress';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
@@ -31,6 +32,11 @@ export interface BackfillMatchesOptions {
    * this run is not fetched again. Every page is fetched when omitted.
    */
   notes?: TpFetchNotes;
+  /**
+   * Told how far the backfill has got: once with `done: 0` before the first
+   * completed match, then after each match, whether it imported or failed.
+   */
+  onProgress?: TpImportProgressListener;
 }
 
 /** What {@link TpCompetitionMatchesBackfillService.backfill} reports. */
@@ -81,7 +87,8 @@ export class TpCompetitionMatchesBackfillService {
    * SPP facts of the matches' players come alongside. A match that fails,
    * even by throwing, is reported and the rest are still imported — except
    * for a TP block (`TpBlockedError`), which is rethrown at once so no
-   * further match is attempted.
+   * further match is attempted. Reports its progress through `onProgress`,
+   * when given.
    */
   async backfill({
     tournamentSlug,
@@ -90,6 +97,7 @@ export class TpCompetitionMatchesBackfillService {
     session,
     bracket,
     notes,
+    onProgress,
   }: BackfillMatchesOptions): Promise<MatchesBackfillOutcome> {
     const completed = bracket.matches.filter(
       (match) => match.winner !== undefined,
@@ -99,7 +107,9 @@ export class TpCompetitionMatchesBackfillService {
     const sppPlayers: TpLivePlayerSppFacts[] = [];
     const eventFailed = new Set<number>();
     let awardsBlocked = false;
-    for (const { id: matchId } of completed) {
+    const total = completed.length;
+    onProgress?.({ stage: 'matches', done: 0, total });
+    for (const [index, { id: matchId }] of completed.entries()) {
       try {
         const result = await this.matchData.importMatchData({
           matchId,
@@ -137,6 +147,7 @@ export class TpCompetitionMatchesBackfillService {
           }),
         );
       }
+      onProgress?.({ stage: 'matches', done: index + 1, total });
     }
     return {
       result: this.importResults.result({ imported, errors }),
