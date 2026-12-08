@@ -126,6 +126,30 @@ const ENTITY_EMOJI_BY_PREFIX: Record<ButtonCustomIdPrefix, string> = {
   [ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX]: CALENDAR_EMOJI,
 };
 
+/**
+ * What a select menu's placeholder calls its entries, article included, so a
+ * message with several menus says which one holds the players and which the
+ * teams ("Choose a player") instead of a generic "Choose one".
+ *
+ * The `Record<ButtonCustomIdPrefix, string>` annotation is deliberate, as for
+ * the colour and emoji maps above: adding a further prefix constant fails the
+ * build here until someone names its entries. Do not add a runtime fallback.
+ */
+const SELECT_ENTRY_KIND_BY_PREFIX: Record<ButtonCustomIdPrefix, string> = {
+  [ERA_BUTTON_CUSTOM_ID_PREFIX]: 'an era',
+  [COACH_BUTTON_CUSTOM_ID_PREFIX]: 'a coach',
+  [TEAM_BUTTON_CUSTOM_ID_PREFIX]: 'a team',
+  [PLAYER_BUTTON_CUSTOM_ID_PREFIX]: 'a player',
+  [STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX]: 'a star player',
+  [RACE_BUTTON_CUSTOM_ID_PREFIX]: 'a race',
+  [POSITION_BUTTON_CUSTOM_ID_PREFIX]: 'a position',
+  [COMPETITION_BUTTON_CUSTOM_ID_PREFIX]: 'a competition',
+  [COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX]: 'a competition group',
+  [LEAGUE_BUTTON_CUSTOM_ID_PREFIX]: 'a league',
+  [TROPHY_BUTTON_CUSTOM_ID_PREFIX]: 'a trophy',
+  [ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX]: 'a date',
+};
+
 /** One drill-down target: a routing prefix (see `deepdive/button-custom-ids.ts`), the bare entity id, and the text to show. */
 export interface EntityComponentEntry {
   customIdPrefix: ButtonCustomIdPrefix;
@@ -270,6 +294,7 @@ export class EntityComponentsService {
         break;
       }
       const chunks = this.chunk(group, MAX_OPTIONS_PER_SELECT).slice(0, budget);
+      const placeholder = `Choose ${SELECT_ENTRY_KIND_BY_PREFIX[prefix]}`;
       chunks.forEach((chunkEntries, index) => {
         rows.push({
           type: ComponentType.ActionRow as const,
@@ -282,8 +307,8 @@ export class EntityComponentsService {
               custom_id: `${prefix}${SELECT_MENU_CUSTOM_ID_INFIX}${rows.length}`,
               placeholder:
                 chunks.length > 1
-                  ? `Choose one (part ${index + 1} of ${chunks.length})`
-                  : 'Choose one',
+                  ? `${placeholder} (part ${index + 1} of ${chunks.length})`
+                  : placeholder,
               options: chunkEntries.map((entry) => ({
                 label: entry.label,
                 value: entry.entityId,
@@ -301,8 +326,8 @@ export class EntityComponentsService {
   /** Groups entries by routing prefix, preserving first-appearance order. */
   private groupByPrefix(
     entries: EntityComponentEntry[],
-  ): Map<string, EntityComponentEntry[]> {
-    const groups = new Map<string, EntityComponentEntry[]>();
+  ): Map<ButtonCustomIdPrefix, EntityComponentEntry[]> {
+    const groups = new Map<ButtonCustomIdPrefix, EntityComponentEntry[]>();
     for (const entry of entries) {
       const group = groups.get(entry.customIdPrefix);
       if (group === undefined) {

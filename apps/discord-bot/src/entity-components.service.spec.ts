@@ -214,7 +214,7 @@ describe('EntityComponentsService', () => {
         {
           type: ComponentType.StringSelect,
           custom_id: 'deepdive:team:menu:0',
-          placeholder: 'Choose one (part 1 of 2)',
+          placeholder: 'Choose a team (part 1 of 2)',
           options: entries(25).map((entry) => ({
             label: entry.label,
             value: entry.entityId,
@@ -224,7 +224,9 @@ describe('EntityComponentsService', () => {
       ],
     });
     expect(second.components[0].custom_id).toBe('deepdive:team:menu:1');
-    expect(second.components[0].placeholder).toBe('Choose one (part 2 of 2)');
+    expect(second.components[0].placeholder).toBe(
+      'Choose a team (part 2 of 2)',
+    );
     expect(second.components[0].options).toEqual([
       { label: 'Entity 26', value: '26', emoji: { name: '🛡️' } },
     ]);
@@ -277,13 +279,49 @@ describe('EntityComponentsService', () => {
     const rows = components as EntitySelectRow[];
     expect(rows).toHaveLength(3);
     expect(rows[0].components[0].custom_id).toBe('deepdive:era:menu:0');
-    expect(rows[0].components[0].placeholder).toBe('Choose one');
     expect(rows[0].components[0].options).toEqual([
       { label: 'tLoEG First', value: '9', emoji: { name: '🕰️' } },
     ]);
     expect(rows[1].components[0].custom_id).toBe('deepdive:team:menu:1');
     expect(rows[2].components[0].custom_id).toBe('deepdive:team:menu:2');
     expect(rows[2].components[0].options).toHaveLength(5);
+    expect(rows.map((row) => row.components[0].placeholder)).toEqual([
+      'Choose an era',
+      'Choose a team (part 1 of 2)',
+      'Choose a team (part 2 of 2)',
+    ]);
+  });
+
+  it('names the kind of entry in each select-menu placeholder', () => {
+    // 26 entries of one prefix force the select-menu path and split into two
+    // menus, both carrying the noun.
+    const cases: [ButtonCustomIdPrefix, string][] = [
+      [ERA_BUTTON_CUSTOM_ID_PREFIX, 'an era'],
+      [COACH_BUTTON_CUSTOM_ID_PREFIX, 'a coach'],
+      [TEAM_BUTTON_CUSTOM_ID_PREFIX, 'a team'],
+      [PLAYER_BUTTON_CUSTOM_ID_PREFIX, 'a player'],
+      [STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, 'a star player'],
+      [RACE_BUTTON_CUSTOM_ID_PREFIX, 'a race'],
+      [POSITION_BUTTON_CUSTOM_ID_PREFIX, 'a position'],
+      [COMPETITION_BUTTON_CUSTOM_ID_PREFIX, 'a competition'],
+      [COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX, 'a competition group'],
+      [LEAGUE_BUTTON_CUSTOM_ID_PREFIX, 'a league'],
+      [TROPHY_BUTTON_CUSTOM_ID_PREFIX, 'a trophy'],
+      [ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX, 'a date'],
+    ];
+    for (const [customIdPrefix, kind] of cases) {
+      const { components } = service.buildEntityComponents(
+        entries(26, customIdPrefix),
+      );
+      expect(
+        (components as EntitySelectRow[]).map(
+          (row) => row.components[0].placeholder,
+        ),
+      ).toEqual([
+        `Choose ${kind} (part 1 of 2)`,
+        `Choose ${kind} (part 2 of 2)`,
+      ]);
+    }
   });
 
   it('counts entries dropped when prefix groups exhaust the five action rows', () => {
