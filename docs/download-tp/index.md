@@ -99,7 +99,7 @@ sufficient though not individually isolated as necessary:
 - `sec-fetch-dest: empty`, `sec-fetch-mode: cors`, `sec-fetch-site: same-origin`
 - `x-requested-with: XMLHttpRequest`
 - `referer`: the frontend page URL the request belongs to
-- `user-agent`: a Chrome 158 macOS string (the exact value is in
+- `user-agent`: a Chrome macOS string (the current value is in
   `packages/scrape-tp/src/tp-fetcher.service.ts`)
 
 A request with the `User-Agent` alone was rejected with a 403 response, no
