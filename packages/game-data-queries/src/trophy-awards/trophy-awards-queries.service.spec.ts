@@ -658,7 +658,7 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['positions.id', 'players.position_id']);
     });
 
-    it('orders by era start date, era id, competition start date, competition id, then trophy id, all descending', async () => {
+    it('orders by era start date, era id, competition start date, competition id, trophy id, then the award row id, all descending', async () => {
       const { chains } = await build([]);
 
       await service.listByCoach(7, 20);
@@ -671,6 +671,12 @@ describe('TrophyAwardsQueriesService', () => {
         ['trophies.id'],
       );
       expect(sqlText(firstCallArg(chains[0].orderBy, 0, 4))).toContain(' desc');
+      // Awards of one trophy in one competition can differ only by team or
+      // player, so the award row's own id is the key that separates them.
+      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 5))).toEqual(
+        ['trophy_awards.id'],
+      );
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 5))).toContain(' desc');
 
       expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
         ['eras.start_date'],
