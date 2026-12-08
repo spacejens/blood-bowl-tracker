@@ -20,6 +20,7 @@ import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
+import { ImportTpProgressService } from './import-tp-progress.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
 
 /**
@@ -40,6 +41,12 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * `retriggerDeferredMessage` instead, which does not promise one. `era`
  * overrides era auto-resolution, which is also the way to force through a
  * competition whose teams' eras cannot be reconciled.
+ *
+ * While a competition import (or a match import backfilling its new
+ * competition) runs, `ImportTpProgressService` replaces the underway text
+ * with per-stage progress lines; `execute` waits for the last progress update
+ * before returning, so it never lands after the result. Once the reply
+ * expires, progress moves to the channel message the result later replaces.
  *
  * When TP is blocking requests with a 403 the import stops at once, before
  * contacting TP at all during the back-off, and the reply says so and when
@@ -74,6 +81,7 @@ export class ImportTpCommandService implements OnModuleInit {
     private readonly classifier: TpPageClassifierService,
     private readonly dispatch: TpImportDispatchService,
     private readonly reply: ImportTpReplyService,
+    private readonly progress: ImportTpProgressService,
     private readonly failure: TpImportFailureService,
     private readonly registry: SlashCommandRegistryService,
     private readonly errorLog: ErrorLogService,
@@ -137,7 +145,11 @@ export class ImportTpCommandService implements OnModuleInit {
     }
     let outcome: TpImportOutcome;
     try {
-      outcome = await this.dispatch.dispatch({ page, era });
+      outcome = await this.dispatch.dispatch({
+        page,
+        era,
+        onProgress: (progress) => this.progress.report(interaction, progress),
+      });
     } catch (error) {
       if (error instanceof TpBlockedError) {
         return this.reply.blocked(error.retryAt, error.httpStatus);
@@ -148,6 +160,10 @@ export class ImportTpCommandService implements OnModuleInit {
         error,
       );
       return this.reply.buildUnexpectedFailure(error);
+    } finally {
+      // The last progress edit must land before the dispatcher replaces the
+      // reply with the result, or it would overwrite the result.
+      await this.progress.settle(interaction);
     }
     this.logCollectedErrors(url, outcome);
     return this.reply.build(outcome);
