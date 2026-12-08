@@ -1,0 +1,167 @@
+import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Test } from '@nestjs/testing';
+import type { ChatInputCommandInteraction } from 'discord.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
+
+import {
+  IMPORT_TP_PROGRESS_INTERVAL_MS,
+  ImportTpProgressService,
+} from './import-tp-progress.service';
+
+const INTERVAL = IMPORT_TP_PROGRESS_INTERVAL_MS;
+
+describe('ImportTpProgressService', () => {
+  let service: ImportTpProgressService;
+  let replyProgress: MockProxy<ReplyProgressService>;
+  let errorLog: MockProxy<ErrorLogService>;
+  let interaction: ChatInputCommandInteraction;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    replyProgress = mock<ReplyProgressService>();
+    replyProgress.update.mockResolvedValue(undefined);
+    errorLog = mock<ErrorLogService>();
+    interaction = {} as ChatInputCommandInteraction;
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        ImportTpProgressService,
+        { provide: ReplyProgressService, useValue: replyProgress },
+        { provide: ErrorLogService, useValue: errorLog },
+      ],
+    }).compile();
+    service = moduleRef.get(ImportTpProgressService);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the first stage at once, under the underway header', async () => {
+    service.report(interaction, { stage: 'teams', done: 0, total: 12 });
+    await service.settle(interaction);
+
+    expect(replyProgress.update.mock.calls).toEqual([
+      [interaction, 'Import underway…\nTeams: 0/12'],
+    ]);
+  });
+
+  it('ticks a finished stage and keeps it above the next one', async () => {
+    service.report(interaction, { stage: 'teams', done: 12, total: 12 });
+    await vi.advanceTimersByTimeAsync(INTERVAL);
+    service.report(interaction, { stage: 'matches', done: 3, total: 22 });
+    await service.settle(interaction);
+
+    expect(replyProgress.update).toHaveBeenLastCalledWith(
+      interaction,
+      'Import underway…\nTeams: 12/12 ✓\nMatches: 3/22',
+    );
+  });
+
+  it('sends at most one update per interval, then the latest state', async () => {
+    service.report(interaction, { stage: 'teams', done: 0, total: 3 });
+    service.report(interaction, { stage: 'teams', done: 1, total: 3 });
+    service.report(interaction, { stage: 'teams', done: 2, total: 3 });
+    await vi.advanceTimersByTimeAsync(INTERVAL - 1);
+    expect(replyProgress.update).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(replyProgress.update.mock.calls).toEqual([
+      [interaction, 'Import underway…\nTeams: 0/3'],
+      [interaction, 'Import underway…\nTeams: 2/3'],
+    ]);
+  });
+
+  it('sends at once when the interval has already passed', async () => {
+    service.report(interaction, { stage: 'teams', done: 0, total: 3 });
+    await vi.advanceTimersByTimeAsync(INTERVAL * 3);
+    service.report(interaction, { stage: 'teams', done: 1, total: 3 });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(replyProgress.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for one update to finish before sending the next', async () => {
+    let finishFirst!: () => void;
+    replyProgress.update.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
+    service.report(interaction, { stage: 'teams', done: 0, total: 2 });
+    await vi.advanceTimersByTimeAsync(INTERVAL);
+    service.report(interaction, { stage: 'teams', done: 1, total: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(replyProgress.update).toHaveBeenCalledTimes(1);
+
+    finishFirst();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(replyProgress.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('settles only once the update underway has finished', async () => {
+    let finish!: () => void;
+    replyProgress.update.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    service.report(interaction, { stage: 'teams', done: 0, total: 2 });
+    let settled = false;
+    const settling = service.settle(interaction).then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+
+    finish();
+    await settling;
+
+    expect(settled).toBe(true);
+  });
+
+  it('drops an update still waiting for its turn once settled', async () => {
+    service.report(interaction, { stage: 'teams', done: 0, total: 2 });
+    service.report(interaction, { stage: 'teams', done: 1, total: 2 });
+    await service.settle(interaction);
+    await vi.advanceTimersByTimeAsync(INTERVAL * 2);
+
+    expect(replyProgress.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a failed update as a warning and still settles', async () => {
+    const error = new Error('Discord said no');
+    replyProgress.update.mockRejectedValueOnce(error);
+    service.report(interaction, { stage: 'teams', done: 0, total: 2 });
+
+    await expect(service.settle(interaction)).resolves.toBeUndefined();
+
+    expect(errorLog.logWarn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to show the /importtp progress',
+      error,
+    );
+  });
+
+  it('settles at once when nothing was reported', async () => {
+    await expect(service.settle(interaction)).resolves.toBeUndefined();
+
+    expect(replyProgress.update).not.toHaveBeenCalled();
+  });
+
+  it('tracks each interaction on its own', async () => {
+    const other = {} as ChatInputCommandInteraction;
+    service.report(interaction, { stage: 'teams', done: 0, total: 2 });
+    service.report(other, { stage: 'matches', done: 0, total: 5 });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(replyProgress.update.mock.calls).toEqual([
+      [interaction, 'Import underway…\nTeams: 0/2'],
+      [other, 'Import underway…\nMatches: 0/5'],
+    ]);
+  });
+});

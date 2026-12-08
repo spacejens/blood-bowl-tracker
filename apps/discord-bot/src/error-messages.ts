@@ -323,3 +323,6 @@ export const IMPORT_TP_UNDERWAY_MESSAGE =
 // reply has no channel-message fallback.
 export const IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE =
   'Import underway. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, unless Discord no longer lets this reply be updated by then; the import itself still finishes.';
+
+// Heads /importtp's progress lines while a long import runs.
+export const IMPORT_TP_PROGRESS_HEADER = 'Import underway…';
