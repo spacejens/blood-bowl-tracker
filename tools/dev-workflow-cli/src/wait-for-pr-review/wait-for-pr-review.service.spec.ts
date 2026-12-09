@@ -91,7 +91,7 @@ describe('WaitForPrReviewService', () => {
       'view',
       '392',
       '--json',
-      'reviews,comments,headRefOid',
+      'reviews,comments,headRefOid,commits',
       '--jq',
     ]);
     expect(args[6]).toContain('.author.login != "spacejens"');
@@ -307,7 +307,7 @@ describe('WaitForPrReviewService', () => {
     await runWait(OPTIONS);
 
     const [, args] = processRunner.run.mock.calls[0];
-    expect(args[4]).toBe('reviews,comments,headRefOid');
+    expect(args[4]).toBe('reviews,comments,headRefOid,commits');
     expect(args[6]).toContain('.comments[]');
     expect(args[6]).toContain('test("coderabbit"; "i")');
     expect(args[6]).toContain(

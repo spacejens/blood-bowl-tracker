@@ -3,10 +3,12 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';
 
+import { ProsePhraseService } from './prose-phrase.service';
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
 import { ReplyWindowService } from './reply-window.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import { RollingCommentSignalsService } from './rolling-comment-signals.service';
 import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import { WaitForPrReviewFiltersService } from './wait-for-pr-review-filters.service';
@@ -88,6 +90,47 @@ export const STAR_GATE_COMMENT = {
  */
 export const HEAD_REF_OID = 'cd43d0404e4675811bc8242811f787ed19fa7e41';
 
+/** When `HEAD_REF_OID` was committed, as `gh pr view --json commits` reports it. */
+export const HEAD_COMMITTED_DATE = '2026-08-16T09:00:00Z';
+
+/**
+ * The reviews call's `commits` projection. The head is deliberately in the
+ * middle and the other two carry earlier dates, so only a lookup by oid
+ * yields 09:00: picking the first or last entry would wrongly accept a skip
+ * block edited at `STALE_SKIPPED_AT`.
+ */
+export const PR_COMMITS = [
+  {
+    oid: 'e44832555c4036093c6dcb7c9ad9da576c8f6adc',
+    committedDate: '2026-08-16T08:00:00Z',
+  },
+  { oid: HEAD_REF_OID, committedDate: HEAD_COMMITTED_DATE },
+  {
+    oid: '0123456789abcdef0123456789abcdef01234567',
+    committedDate: '2026-08-16T08:30:00Z',
+  },
+];
+
+/** Before `HEAD_COMMITTED_DATE`, after both other commits in `PR_COMMITS`. */
+export const STALE_SKIPPED_AT = '2026-08-16T08:55:00Z';
+
+/** A `gh pr view` invocation that found nothing but reports the head and its commits. */
+export function prViewWithHeadCommit(overrides: Record<string, unknown> = {}) {
+  return {
+    exitCode: 0,
+    stdout: `${JSON.stringify({
+      review: null,
+      rateLimitComment: null,
+      commentUpdateFailedComment: null,
+      starGateComment: null,
+      headRefOid: HEAD_REF_OID,
+      commits: PR_COMMITS,
+      ...overrides,
+    })}\n`,
+    stderr: '',
+  };
+}
+
 /**
  * Locates the `--jq` program text within a `gh` call's args, by finding the
  * `--jq` flag rather than assuming a fixed positional index. Indexing
@@ -148,11 +191,11 @@ export function extractCommentUpdateFailedFilter(program: string): string {
 /**
  * Same extraction, for the `starGateComment: (...)` clause — its own closing
  * paren is the one immediately before the fixed literal suffix
- * `, headRefOid: .headRefOid}`.
+ * `, headRefOid: .headRefOid, commits: ...`.
  */
 export function extractStarGateFilter(program: string): string {
   const startMarker = 'starGateComment: (';
-  const endMarker = '), headRefOid: .headRefOid}';
+  const endMarker = '), headRefOid: .headRefOid, commits: ';
   const start = program.indexOf(startMarker) + startMarker.length;
   const end = program.indexOf(endMarker, start);
   if (start < startMarker.length || end === -1) {
@@ -185,7 +228,7 @@ export const EMPTY_BODY_FOUND = foundReview(EMPTY_BODY_REVIEW);
  * `review` and `rateLimitComment` are both null (a missing
  * `commentUpdateFailedComment` field is tolerated the same as an explicit
  * null). Only the reviews-call halves — the rolling-comment call is a
- * separate `gh api` invocation with its own `{completion, rateLimitEdit}`
+ * separate `gh api` invocation with its own `{completion, rateLimitEdit, reviewSkippedEdit}`
  * shape, built by `rollingResult`/`completionResult`/`rateLimitEditResult`
  * below.
  */
@@ -287,6 +330,22 @@ export const RATE_LIMIT_EDIT_CANDIDATE = {
   section: RATE_LIMIT_EDIT_SECTION,
 };
 
+/**
+ * The skip-review block CodeRabbit edits into its rolling walkthrough
+ * comment when a push holds nothing it reviews, as jq extracts it between
+ * the `skip review by coderabbit.ai` markers. Abridged real wording.
+ */
+export const REVIEW_SKIPPED_SECTION =
+  '\n\n> [!NOTE]\n> ## Review skipped\n> \n' +
+  '> Review was skipped as selected files did not have any reviewable changes.\n> \n';
+
+/** What the review-skipped half of the jq filter emits; edited after the head commit. */
+export const REVIEW_SKIPPED_CANDIDATE = {
+  id: '5263781074',
+  submittedAt: '2026-08-16T09:05:00Z',
+  section: REVIEW_SKIPPED_SECTION,
+};
+
 /** `submittedAt` as epoch seconds — every parsed wait is relative to it. */
 export const RATE_LIMIT_EDIT_EPOCH_SECONDS = Math.floor(
   new Date(RATE_LIMIT_EDIT_CANDIDATE.submittedAt).getTime() / 1000,
@@ -314,6 +373,10 @@ export interface WaitForPrReviewHarness {
  * under CLAUDE.md's carve-out for a pure, dependency-free decision service
  * among otherwise-mocked collaborators: it only parses a wait time out of
  * comment text, and these specs assert on the epochs it yields.
+ * `RollingCommentSignalsService` and the `ProsePhraseService` it uses are
+ * passed real as a pure chain among otherwise-mocked collaborators
+ * (CLAUDE.md): they only decide on jq output text, and these specs assert on
+ * the results they yield.
  */
 export async function createHarness(): Promise<WaitForPrReviewHarness> {
   const processRunner = mock<ProcessRunnerService>();
@@ -329,6 +392,8 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
       WaitForPrReviewFiltersService,
       RateLimitWaitTimeService,
       WaitForPrReviewResultsService,
+      ProsePhraseService,
+      RollingCommentSignalsService,
       { provide: ReplyWindowService, useValue: replyWindow },
       { provide: ProcessRunnerService, useValue: processRunner },
       { provide: PullRequestReviewCommentsService, useValue: reviewComments },
@@ -348,19 +413,21 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
 
 /**
  * A `gh api .../comments` invocation whose jq filter emitted the combined
- * `{completion, rateLimitEdit}` object one poll asks for. jq emits `null`
+ * `{completion, rateLimitEdit, reviewSkippedEdit}` object one poll asks for. jq emits `null`
  * for an empty half, so an omitted half is written out as `null`, not
  * dropped.
  */
 export function rollingResult(payload: {
   completion?: unknown;
   rateLimitEdit?: unknown;
+  reviewSkippedEdit?: unknown;
 }) {
   return {
     exitCode: 0,
     stdout: `${JSON.stringify({
       completion: payload.completion ?? null,
       rateLimitEdit: payload.rateLimitEdit ?? null,
+      reviewSkippedEdit: payload.reviewSkippedEdit ?? null,
     })}\n`,
     stderr: '',
   };

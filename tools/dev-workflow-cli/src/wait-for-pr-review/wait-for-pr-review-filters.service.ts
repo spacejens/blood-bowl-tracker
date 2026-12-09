@@ -158,6 +158,44 @@ const RATE_LIMIT_EDIT_END_MARKER =
   '<!-- end of auto-generated comment: rate limited by coderabbit.ai -->';
 /** Same `[\s\S]`/non-greedy rationale as `RECENT_REVIEW_SECTION_PATTERN`. */
 const RATE_LIMIT_EDIT_SECTION_PATTERN = `${RATE_LIMIT_EDIT_START_MARKER}(?<section>[\\s\\S]*?)${RATE_LIMIT_EDIT_END_MARKER}`;
+
+/**
+ * Tolerant, deliberately CodeRabbit-specific wording for a pass CodeRabbit
+ * skipped because the push held nothing it reviews (typically a merge of
+ * `main`) — observed in practice: "Review skipped. Review was skipped as
+ * selected files did not have any reviewable changes." Only this reason
+ * matches on purpose: other skip reasons (a draft PR, an ignored title) do
+ * not mean "nothing new to review", so they must keep the wait running.
+ * Tested against the extracted skip-review block only.
+ */
+export const REVIEW_SKIPPED_PHRASES =
+  'did not have any reviewable changes|no reviewable changes';
+/**
+ * Opens the block CodeRabbit edits into its rolling walkthrough comment when
+ * it skips a pass. Same self-reference caution as
+ * `RATE_LIMIT_EDIT_START_MARKER`: keep the phrase set above out of this pair's
+ * doc comments.
+ */
+const REVIEW_SKIPPED_START_MARKER =
+  '<!-- This is an auto-generated comment: skip review by coderabbit.ai -->';
+/** Closes it; both markers must be present for the block to be extractable. */
+const REVIEW_SKIPPED_END_MARKER =
+  '<!-- end of auto-generated comment: skip review by coderabbit.ai -->';
+/** Same `[\s\S]`/non-greedy rationale as `RECENT_REVIEW_SECTION_PATTERN`. */
+const REVIEW_SKIPPED_SECTION_PATTERN = `${REVIEW_SKIPPED_START_MARKER}(?<section>[\\s\\S]*?)${REVIEW_SKIPPED_END_MARKER}`;
+/**
+ * Projects `gh pr view --json commits` down to the two fields the
+ * review-skipped freshness guard reads. `// []` keeps the key an array when
+ * the payload carries no commits.
+ */
+const COMMITS_PROJECTION = '[(.commits // [])[] | {oid, committedDate}]';
+
+/** What distinguishes one marker-bounded block in the rolling comment from another. */
+interface SectionEditShape {
+  readonly startMarker: string;
+  readonly sectionPattern: string;
+  readonly phrases: string;
+}
 /** Bounds the unpaginated comments request; far more than one pass can edit. */
 const COMMENTS_PER_PAGE = 100;
 
@@ -181,12 +219,13 @@ export class WaitForPrReviewFiltersService {
       `rateLimitComment: (${this.rateLimitFilter(options)}), ` +
       `commentUpdateFailedComment: (${this.commentUpdateFailedFilter(options)}), ` +
       `starGateComment: (${this.starGateFilter(options)}), ` +
-      `headRefOid: .headRefOid}`
+      `headRefOid: .headRefOid, ` +
+      `commits: ${COMMITS_PROJECTION}}`
     );
   }
 
   /**
-   * Both rolling-comment signals in one jq program, so a poll still makes
+   * All three rolling-comment signals in one jq program, so a poll still makes
    * exactly two `gh` calls. Each half is independently wrapped in
    * `[...] | first`, so each emits exactly one value — the first match, or
    * `null`.
@@ -194,7 +233,8 @@ export class WaitForPrReviewFiltersService {
   rollingComment(options: WaitForPrReviewFilterOptions): string {
     return (
       `{completion: (${this.completionFilter(options)}), ` +
-      `rateLimitEdit: (${this.rateLimitEditFilter(options)})}`
+      `rateLimitEdit: (${this.rateLimitEditFilter(options)}), ` +
+      `reviewSkippedEdit: (${this.reviewSkippedEditFilter(options)})}`
     );
   }
 
@@ -422,14 +462,49 @@ export class WaitForPrReviewFiltersService {
    * TypeScript is the authoritative one.
    */
   private rateLimitEditFilter(options: WaitForPrReviewFilterOptions): string {
+    return this.sectionEditFilter(options, {
+      startMarker: RATE_LIMIT_EDIT_START_MARKER,
+      sectionPattern: RATE_LIMIT_EDIT_SECTION_PATTERN,
+      phrases: RATE_LIMIT_PHRASES,
+    });
+  }
+
+  /**
+   * Deliberately CodeRabbit-specific, and built exactly like
+   * `rateLimitEditFilter`: same REST source, author narrowing, `updated_at`
+   * watermark and paired-marker extraction, raw comment id. The composite id,
+   * the code-span-stripped phrase re-check and the freshness guard against
+   * the head commit's committed date all happen in TypeScript
+   * (`RollingCommentSignalsService`). No exclusion applies here: that guard
+   * is what keeps a stale block from matching again.
+   */
+  private reviewSkippedEditFilter(
+    options: WaitForPrReviewFilterOptions,
+  ): string {
+    return this.sectionEditFilter(options, {
+      startMarker: REVIEW_SKIPPED_START_MARKER,
+      sectionPattern: REVIEW_SKIPPED_SECTION_PATTERN,
+      phrases: REVIEW_SKIPPED_PHRASES,
+    });
+  }
+
+  /**
+   * One marker-bounded block of the rolling comment, as
+   * `{id, submittedAt, section}` or `null`. The phrase test here is a coarse
+   * first pass on the extracted block only, never the whole body.
+   */
+  private sectionEditFilter(
+    options: WaitForPrReviewFilterOptions,
+    shape: SectionEditShape,
+  ): string {
     return (
       '[.[] | select(.updated_at != null) | ' +
       'select((.user.login // "") | test("coderabbit"; "i")) | ' +
-      `select((.body // "") | contains(${JSON.stringify(RATE_LIMIT_EDIT_START_MARKER)})) | ` +
+      `select((.body // "") | contains(${JSON.stringify(shape.startMarker)})) | ` +
       `select((.updated_at | fromdateiso8601) >= ${options.sinceEpochSeconds}) | ` +
       '{id: (.id | tostring), submittedAt: .updated_at, ' +
-      `section: (((.body // "") | capture(${JSON.stringify(RATE_LIMIT_EDIT_SECTION_PATTERN)})).section // "")}` +
-      ` | select(.section | test(${JSON.stringify(RATE_LIMIT_PHRASES)}; "i"))] | first`
+      `section: (((.body // "") | capture(${JSON.stringify(shape.sectionPattern)})).section // "")}` +
+      ` | select(.section | test(${JSON.stringify(shape.phrases)}; "i"))] | first`
     );
   }
 }
