@@ -115,8 +115,9 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
    * `channelReply` (see `CommandReplyOptions`) is posted as that version
    * instead, so detail meant only for the invoking user stays private.
    * Progress shown through `ReplyProgressService` moves to one channel
-   * message the same way once the token expires, and the reply then edits
-   * that message instead of posting another.
+   * message the same way once the token expires. The reply then deletes
+   * that progress message and is posted as a new channel message mentioning
+   * the user, so they are notified.
    */
   postToChannelWhenReplyExpires?: boolean;
   execute: (interaction: ChatInputCommandInteraction) => Promise<CommandReply>;
