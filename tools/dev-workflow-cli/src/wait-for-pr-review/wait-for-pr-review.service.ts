@@ -480,17 +480,21 @@ export class WaitForPrReviewService {
       STAR_GATE_PHRASE_REGEX,
     );
     const headRefOid = this.validate(headRefOidSchema, parsed.headRefOid);
-    const headCommittedDate =
-      this.rollingSignals.headCommittedDate(parsed.commits, headRefOid) ??
-      (await this.lookedUpHeadCommittedDate(
-        parsed.commits,
-        headRefOid,
-        this.budgetMs(deadline, intervalMs),
-      ));
     const checked = await this.checkedReview(
       parsed.review,
       this.budgetMs(deadline, intervalMs),
     );
+    // Only a poll without a trusted review can end in a skip, so only that
+    // poll needs the date a long PR's commit list may be missing.
+    const headCommittedDate =
+      this.rollingSignals.headCommittedDate(parsed.commits, headRefOid) ??
+      (checked.review === undefined
+        ? await this.lookedUpHeadCommittedDate(
+            parsed.commits,
+            headRefOid,
+            this.budgetMs(deadline, intervalMs),
+          )
+        : undefined);
     return {
       ...checked,
       ...(rateLimitComment === undefined ? {} : { rateLimitComment }),

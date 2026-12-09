@@ -439,6 +439,26 @@ describe('WaitForPrReviewService review-skipped rolling comment', () => {
     ).toHaveLength(0);
   });
 
+  it('makes no lookup when the poll already holds a review', async () => {
+    const fullPage = Array.from({ length: 100 }, (_, index) => ({
+      oid: index.toString(16).padStart(40, '0'),
+      committedDate: '2026-08-01T00:00:00Z',
+    }));
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit({ review: REVIEW, commits: fullPage }),
+    );
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toEqual({ found: true, review: REVIEW });
+    expect(
+      processRunner.run.mock.calls.filter(([, args]) =>
+        args[1]?.includes('/commits/'),
+      ),
+    ).toHaveLength(0);
+  });
+
   it('lets a skip through when only a different id is excluded', async () => {
     mockGh(processRunner, prViewWithHeadCommit(), skipped());
 
