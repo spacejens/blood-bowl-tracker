@@ -442,7 +442,7 @@ describe('DebugRetriggerHandlerService', () => {
     });
   });
 
-  it('returns the retriggered reply unchanged, so the dispatcher replies publicly', async () => {
+  it('returns the retriggered reply unchanged', async () => {
     events.findById.mockResolvedValue(eventRow({ kind: 'command' }));
     const reply = { embeds: [{ title: 'Orc' }] };
     registry.findByName.mockReturnValue({
@@ -454,7 +454,7 @@ describe('DebugRetriggerHandlerService', () => {
     expect(await service.handle(click('11'))).toBe(reply);
   });
 
-  it('clears the ephemeral flag from an unrestricted retriggered command reply, preserving the rest', async () => {
+  it('keeps the ephemeral flag on an unrestricted retriggered command reply, so the replay is not made public', async () => {
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'insights' }),
     );
@@ -469,11 +469,11 @@ describe('DebugRetriggerHandlerService', () => {
 
     expect(await service.handle(click('11'))).toEqual({
       content: 'x',
-      flags: 0,
+      flags: MessageFlags.Ephemeral,
     });
   });
 
-  it('clears only the ephemeral bit from a combined flags value on an unrestricted command, preserving the rest', async () => {
+  it('keeps a combined flags value on an unrestricted command reply exactly as returned', async () => {
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'insights' }),
     );
@@ -488,7 +488,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     expect(await service.handle(click('11'))).toEqual({
       content: 'x',
-      flags: MessageFlags.SuppressEmbeds,
+      flags: MessageFlags.Ephemeral | MessageFlags.SuppressEmbeds,
     });
   });
 
@@ -658,7 +658,7 @@ describe('DebugRetriggerHandlerService', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('strips the ephemeral flag from an unrestricted command retrigger, without checking any role', async () => {
+  it('returns an unrestricted command retrigger reply as returned, without checking any role', async () => {
     const { service, events, registry, memberRoleAccess } =
       await makeService(undefined);
     events.findById.mockResolvedValue(
@@ -675,7 +675,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     expect(await service.handle(click('11'))).toEqual({
       content: 'x',
-      flags: 0,
+      flags: MessageFlags.Ephemeral,
     });
     expect(memberRoleAccess.hasRole).not.toHaveBeenCalled();
   });
