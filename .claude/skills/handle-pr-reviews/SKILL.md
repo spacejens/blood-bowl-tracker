@@ -400,6 +400,8 @@ These two skip conditions are independent: either one on its own is reason enoug
 
 Report to the developer: counts of items fixed / rejected / answered / resolved without a reply / left unhandled (the ambiguous item, plus anything after it in discovery order that triage never reached), whether anything was pushed, and the PR URL. Findings extracted from review bodies are counted in these same tallies alongside inline-thread, top-level-comment and CI items — there is no separate per-surface count.
 
+If this run was nested (`LOCK_MODE = nested`) and released and re-acquired the review lock around a developer question, say so explicitly in the summary: `implement` relies on that report to discard its recorded rate-limit expiry.
+
 If Phase 6 was skipped because `--skip-deploy-local` was passed, say so and why — e.g. "Local deploy: skipped (`--skip-deploy-local`) — running under `implement`'s automated review loop." A Phase 6 skipped because no commits were made needs no such line; that is already implied by reporting that nothing was pushed.
 
 **Skill ends** — human review of the pushed changes and replies happens outside this workflow. Once the developer confirms the PR has merged, use the `wrap-up` skill to verify the merge and clean up local state.
