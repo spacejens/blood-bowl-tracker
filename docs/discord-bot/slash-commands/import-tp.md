@@ -170,7 +170,10 @@ minute or two.
 An import that finishes during the wait still has its result delivered
 before the bot disconnects from Discord, a retriggered import excepted: the
 reply is replaced with it as usual, or, once Discord no longer lets the
-reply be updated, it is posted to the channel mentioning the admin.
+reply be updated, it is posted to the channel mentioning the admin. That
+delivery is best-effort: should it fail, the bot tries once more after the
+import returns, but without waiting for it before disconnecting, so the
+result may then never arrive.
 
 An import still running when the wait runs out is interrupted. Its reply is
 replaced with **Interrupted**: the bot restarted before the import

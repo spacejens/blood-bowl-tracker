@@ -18,8 +18,9 @@ export const TP_IMPORT_INTERRUPT_TIMEOUT_MS = 10_000;
 /**
  * The longest each shutdown notice (the wait, then the interruptions) is
  * waited for. With the two bounds above, a drain lasts at most 285 s; with
- * the TP feed's last lines after it, a shutdown lasts at most 290 s, inside
- * `kill_timeout`.
+ * the TP feed's last lines after it, at most 290 s, inside `kill_timeout`.
+ * Releasing the leader lock and disconnecting from Discord come after that,
+ * unbounded, so they are not part of this budget.
  */
 export const TP_IMPORT_NOTICE_TIMEOUT_MS = 5_000;
 

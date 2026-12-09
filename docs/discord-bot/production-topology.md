@@ -116,8 +116,12 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   running imports to finish. The TP feed debug channel gets one line saying
   the restart is delayed, naming the running imports and the maximum wait.
   An `/importtp` import that finishes during the wait delivers its result
-  before it counts as finished, so the result reaches the admin before
-  Discord disconnects, a retriggered import excepted.
+  before it counts as finished, so the result normally reaches the admin
+  before Discord disconnects, a retriggered import excepted. That delivery
+  is best-effort: if it fails, the failure is logged and the import still
+  counts as finished. When the failure certainly delivered nothing, the
+  command dispatcher tries again once the import returns, but that attempt
+  is no longer covered by the wait and may be cut off by the disconnect.
 - While it waits, other commands work as usual. `/importtp` replies that
   the bot is restarting and to run the import again in a minute or two.
   A TP notification that arrives is not imported, and its failure line
@@ -135,7 +139,19 @@ set in `fly.toml`) before killing the process. The bot uses that time:
 - Finally the TP feed's own failure lines still owed (for an import that
   finished during the wait, or one not run because the bot is restarting)
   are given up to 5 seconds to be posted before Discord disconnects.
-  All told, a shutdown takes at most 290 seconds, inside `kill_timeout`.
+  The wait, the interruption reports and these last lines together take
+  at most 290 seconds, inside `kill_timeout`.
+
+That 290-second budget is not a bound on the whole shutdown. Releasing the
+leader lock (an unlock query, then closing the database connection) and
+disconnecting from Discord follow it with no timeout of their own, so a
+slow database or Discord can push the shutdown past 290 seconds, and past
+`kill_timeout`, at which point Fly kills the process. Fly also treats
+`kill_timeout` as best-effort: a machine may be given less than 300
+seconds. In that case the bot can be killed before its 270-second wait
+ends, and an import still running is then not reported as interrupted: its
+`/importtp` reply keeps the underway or progress text, and a TP feed import
+gets no failure line.
 
 A deploy can therefore take up to five minutes longer while imports run.
 A crash, an out-of-memory kill or a lost leader lock ends the process with
