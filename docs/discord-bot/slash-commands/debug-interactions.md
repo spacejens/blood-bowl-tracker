@@ -90,7 +90,7 @@ Two things follow from how retriggering reruns the interaction:
   clicking that re-runs the original retriggered interaction one level
   removed. This can't loop forever, but it's worth recognizing these rows
   for what they are.
-- The reply lands in the channel where the retrigger was clicked, not the
+- The reply appears in the channel where the retrigger was clicked, not the
   channel the original interaction happened in. Like every reply the bot
   gives, it is private, visible only to whoever clicked retrigger, whichever
   command, button or select menu it replays.
