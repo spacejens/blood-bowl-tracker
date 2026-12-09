@@ -86,6 +86,9 @@ describe('TpImportShutdownNoticeService', () => {
       content: string;
     };
     expect(posted.content).toHaveLength(2000);
+    expect(
+      posted.content.startsWith('Restart delayed: waiting up to 270 s'),
+    ).toBe(true);
     expect(posted.content.endsWith('…')).toBe(true);
   });
 

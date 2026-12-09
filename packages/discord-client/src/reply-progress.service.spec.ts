@@ -363,12 +363,16 @@ describe('ReplyProgressService', () => {
 
   describe('postToChannel', () => {
     it('posts at most one final reply per interaction', async () => {
+      const logSpy = vi.spyOn(Logger.prototype, 'log');
       const { interaction, send } = stub();
 
       await service.postToChannel(interaction, 'the result', 'slowstuff');
       await service.postToChannel(interaction, 'the result', 'slowstuff');
 
       expect(send).toHaveBeenCalledTimes(1);
+      expect(logSpy).toHaveBeenCalledWith(
+        'Not posting the /slowstuff reply to its channel: the interaction already has its final reply',
+      );
     });
 
     it('posts the reply to the channel, shaped as a channel message', async () => {

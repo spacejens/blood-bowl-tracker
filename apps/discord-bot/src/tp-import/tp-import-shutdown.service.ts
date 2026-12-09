@@ -55,8 +55,8 @@ interface BoundedTask {
  * bot shuts down, as far as the platform allows. Each import registers while
  * it runs and releases its registration when it ends.
  *
- * `drain`, run at shutdown, refuses new registrations from then on; a later
- * call returns the same drain. With no import running it returns at once.
+ * `drain`, run at shutdown, refuses new registrations from then on, and
+ * `isShuttingDown` is true from then on; a later call returns the same drain. With no import running it returns at once.
  * Otherwise it starts the `TP_IMPORT_SHUTDOWN_WAIT_MS` wait for every
  * registration to be released, and meanwhile announces the wait through
  * `TpImportShutdownNoticeService`. Each import still registered when the
@@ -69,7 +69,12 @@ interface BoundedTask {
 @Injectable()
 export class TpImportShutdownService {
   private readonly logger = new Logger(TpImportShutdownService.name);
-  private readonly running = new Set<RunningTpImport>();
+  /**
+   * One holder per registration, so an object registered twice counts as
+   * two imports; each holds the registered object itself, so its methods
+   * keep their `this`.
+   */
+  private readonly running = new Set<{ entry: RunningTpImport }>();
   private draining: Promise<void> | undefined;
   private onDrained: (() => void) | undefined;
 
@@ -86,9 +91,17 @@ export class TpImportShutdownService {
     if (this.draining) {
       return undefined;
     }
-    const registered = { ...entry };
+    const registered = { entry };
     this.running.add(registered);
     return { release: () => this.release(registered) };
+  }
+
+  /**
+   * Whether shutdown has begun: true from the moment `drain` is first
+   * called, and from then on.
+   */
+  isShuttingDown(): boolean {
+    return this.draining !== undefined;
   }
 
   /** Waits for running imports at shutdown, interrupting those that outlast the wait. */
@@ -105,7 +118,7 @@ export class TpImportShutdownService {
     const announced = this.bounded({
       run: () =>
         this.notice.announceWaiting({
-          descriptions: [...this.running].map((entry) => entry.description),
+          descriptions: [...this.running].map(({ entry }) => entry.description),
           maxWaitMs: TP_IMPORT_SHUTDOWN_WAIT_MS,
         }),
       timeoutMs: TP_IMPORT_NOTICE_TIMEOUT_MS,
@@ -119,7 +132,7 @@ export class TpImportShutdownService {
       return;
     }
     await Promise.all(
-      left.map((entry) =>
+      left.map(({ entry }) =>
         this.bounded({
           run: () => entry.onInterrupted(),
           timeoutMs: TP_IMPORT_INTERRUPT_TIMEOUT_MS,
@@ -136,8 +149,8 @@ export class TpImportShutdownService {
     });
   }
 
-  private release(entry: RunningTpImport): void {
-    this.running.delete(entry);
+  private release(registered: { entry: RunningTpImport }): void {
+    this.running.delete(registered);
     if (this.running.size === 0) {
       this.onDrained?.();
     }

@@ -537,5 +537,135 @@ describe('ImportTpCommandService', () => {
 
       await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
     });
+
+    it('releases the registration when TP blocks the import', async () => {
+      dispatch.dispatch.mockRejectedValue(BLOCKED);
+
+      await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(registration.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the result to the dispatcher when the bot is not shutting down', async () => {
+      shutdown.isShuttingDown.mockReturnValue(false);
+
+      await expect(
+        service.execute(interaction({ url: ROSTER_URL })),
+      ).resolves.toBe(REPLY);
+
+      expect(replyProgress.replace).not.toHaveBeenCalled();
+    });
+
+    describe('when shutdown begins while the import runs', () => {
+      beforeEach(() => {
+        shutdown.isShuttingDown.mockReturnValue(true);
+      });
+
+      /** Records the order of settling, replacing and releasing. */
+      function recordOrder(): string[] {
+        const order: string[] = [];
+        progress.settle.mockImplementation(() => {
+          order.push('settle');
+          return Promise.resolve();
+        });
+        replyProgress.replace.mockImplementation(() => {
+          order.push('replace');
+          return Promise.resolve();
+        });
+        registration.release.mockImplementation(() => {
+          order.push('release');
+        });
+        return order;
+      }
+
+      it('delivers the result itself, after settling the progress and before releasing the registration', async () => {
+        const order = recordOrder();
+        const invocation = interaction({ url: ROSTER_URL });
+
+        await expect(service.execute(invocation)).resolves.toBe(REPLY);
+
+        expect(replyProgress.replace).toHaveBeenCalledWith(invocation, REPLY);
+        expect(order).toEqual(['settle', 'replace', 'release']);
+      });
+
+      it('delivers the block reply before releasing the registration', async () => {
+        const blockedReply: InteractionReplyOptions = {
+          content: 'blocked',
+          flags: MessageFlags.Ephemeral,
+        };
+        dispatch.dispatch.mockRejectedValue(BLOCKED);
+        reply.blocked.mockReturnValue(blockedReply);
+        const order = recordOrder();
+        const invocation = interaction({ url: ROSTER_URL });
+
+        await expect(service.execute(invocation)).resolves.toBe(blockedReply);
+
+        expect(replyProgress.replace).toHaveBeenCalledWith(
+          invocation,
+          blockedReply,
+        );
+        expect(order).toEqual(['settle', 'replace', 'release']);
+      });
+
+      it('delivers the unexpected-failure reply before releasing the registration', async () => {
+        dispatch.dispatch.mockRejectedValue(new Error('database down'));
+        reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
+        const order = recordOrder();
+        const invocation = interaction({ url: ROSTER_URL });
+
+        await expect(service.execute(invocation)).resolves.toBe(FAILURE_REPLY);
+
+        expect(replyProgress.replace).toHaveBeenCalledWith(
+          invocation,
+          FAILURE_REPLY,
+        );
+        expect(order).toEqual(['settle', 'replace', 'release']);
+      });
+
+      it('releases the registration even when delivering the result rejects', async () => {
+        replyProgress.replace.mockRejectedValue(new Error('gateway gone'));
+
+        await expect(
+          service.execute(interaction({ url: ROSTER_URL })),
+        ).rejects.toThrow('gateway gone');
+
+        expect(registration.release).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not deliver the result again when the import was interrupted first', async () => {
+        const pending = deferred<TpImportOutcome>();
+        dispatch.dispatch.mockReturnValue(pending.promise);
+        const invocation = interaction({ url: ROSTER_URL });
+
+        const executing = service.execute(invocation);
+        await registered().onInterrupted();
+        pending.resolve(OUTCOME);
+
+        await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        expect(replyProgress.replace).toHaveBeenCalledWith(
+          invocation,
+          INTERRUPTED_REPLY,
+        );
+      });
+
+      it('reports nothing, and still returns the result, when interrupted while delivering it', async () => {
+        const delivering = deferred<undefined>();
+        replyProgress.replace.mockReturnValue(delivering.promise);
+        const invocation = interaction({ url: ROSTER_URL });
+
+        const executing = service.execute(invocation);
+        await vi.waitFor(() => {
+          expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        });
+        await registered().onInterrupted();
+        delivering.resolve(undefined);
+
+        await expect(executing).resolves.toBe(REPLY);
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        expect(reply.interrupted).not.toHaveBeenCalled();
+        expect(registration.release).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 });

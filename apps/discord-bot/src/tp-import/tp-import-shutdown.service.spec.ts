@@ -343,4 +343,57 @@ describe('TpImportShutdownService', () => {
 
     expect(notice.announceInterrupted).toHaveBeenCalledWith(1);
   });
+
+  it('is not shutting down until the drain begins, and is from then on', async () => {
+    expect(service.isShuttingDown()).toBe(false);
+    const registration = service.register(running('a'));
+    expect(service.isShuttingDown()).toBe(false);
+
+    const draining = service.drain();
+    expect(service.isShuttingDown()).toBe(true);
+    registration?.release();
+    await draining;
+
+    expect(service.isShuttingDown()).toBe(true);
+  });
+
+  it('is shutting down even when the drain found no import running', async () => {
+    await service.drain();
+
+    expect(service.isShuttingDown()).toBe(true);
+  });
+
+  it("calls an interrupted import's report on the registered object itself", async () => {
+    class ClassImport {
+      readonly description = 'a';
+      reported = false;
+      onInterrupted(): Promise<void> {
+        this.reported = true;
+        return Promise.resolve();
+      }
+    }
+    const entry = new ClassImport();
+    service.register(entry);
+
+    const draining = service.drain();
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
+    await draining;
+
+    expect(entry.reported).toBe(true);
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('keeps one object registered twice as two running imports', async () => {
+    const entry = running('a');
+    const first = service.register(entry);
+    service.register(entry);
+    first?.release();
+
+    const draining = service.drain();
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
+    await draining;
+
+    expect(entry.onInterrupted).toHaveBeenCalledTimes(1);
+    expect(notice.announceInterrupted).toHaveBeenCalledWith(1);
+  });
 });

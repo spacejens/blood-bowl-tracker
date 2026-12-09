@@ -167,6 +167,11 @@ While the bot waits, `/importtp` does not start new imports: it replies
 privately that the bot is restarting and to run the import again in a
 minute or two.
 
+An import that finishes during the wait still has its result delivered
+before the bot disconnects from Discord: the reply is replaced with it as
+usual, or, once Discord no longer lets the reply be updated, it is posted
+to the channel mentioning the admin.
+
 An import still running when the wait runs out is interrupted. Its reply is
 replaced with **Interrupted**: the bot restarted before the import
 finished, the data imported so far is kept, and running `/importtp` with

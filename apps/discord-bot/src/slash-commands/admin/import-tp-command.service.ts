@@ -76,7 +76,12 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * then dropped: `execute` returns that same interrupted reply. A
  * `/debuginteractions` retrigger's stand-in cannot be replied to that
  * way, so it shows the interrupted reply only if the import ends before
- * the process does.
+ * the process does. An import that ends while the shutdown waits delivers
+ * its reply itself (`ReplyProgressService.replace`, with the same channel
+ * fallback) before releasing its registration, since the shutdown then
+ * goes on to disconnect from Discord; the dispatcher's own delivery of the
+ * returned reply then changes nothing. Once that delivery has begun, the
+ * wait running out no longer reports the import as interrupted.
  *
  * Classification lives in packages/tp-paths, the import dispatch in
  * `TpImportDispatchService` and the reply in `ImportTpReplyService`; this
@@ -164,9 +169,14 @@ export class ImportTpCommandService implements OnModuleInit {
       };
     }
     let interruptedReply: CommandReply | undefined;
+    let delivering = false;
     const registration = this.shutdown.register({
       description: `/importtp of ${url}`,
       onInterrupted: async () => {
+        if (delivering) {
+          // The result is already on its way as the final reply.
+          return;
+        }
         interruptedReply = this.reply.interrupted(url);
         await this.progress.settle(interaction);
         await this.replyProgress.replace(interaction, interruptedReply);
@@ -180,9 +190,19 @@ export class ImportTpCommandService implements OnModuleInit {
     }
     try {
       const result = await this.importAndReply({ interaction, url, page, era });
-      // Once interrupted, the reply already says so; returning the same
-      // reply leaves it unchanged rather than replacing it with the result.
-      return interruptedReply ?? result;
+      if (interruptedReply !== undefined) {
+        // The reply already says the import was interrupted; returning the
+        // same reply leaves it unchanged rather than replacing it with the
+        // result.
+        return interruptedReply;
+      }
+      if (this.shutdown.isShuttingDown()) {
+        // Releasing lets the shutdown go on and disconnect from Discord, so
+        // the result is delivered first rather than left to the dispatcher.
+        delivering = true;
+        await this.replyProgress.replace(interaction, result);
+      }
+      return result;
     } finally {
       registration.release();
     }
