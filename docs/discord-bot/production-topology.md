@@ -110,7 +110,10 @@ machine's process. When Fly stops that machine for a deploy or a restart,
 it sends SIGINT and waits up to `kill_timeout` (300 seconds, Fly's maximum,
 set in `fly.toml`) before killing the process. The bot uses that time:
 
-- With no TP import running it shuts down at once.
+- With no TP import running the import wait is skipped and returns at
+  once. The shutdown can still take a few seconds more: the TP feed's
+  last lines are given up to 5 seconds, and releasing the leader lock and
+  disconnecting from Discord follow with no time limit of their own.
 - Otherwise it keeps the leader lock and its Discord connection, so the
   standby does not take over yet, and waits up to 270 seconds for the
   running imports to finish. The TP feed debug channel gets one line saying
@@ -133,12 +136,13 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   interrupted: the `/importtp` reply says so (see
   [`/importtp`](slash-commands/import-tp.md#when-the-bot-restarts)), and
   a TP feed import gets a failure line in the debug channel. A last line
-  says how many imports were interrupted, leaving out an `/importtp`
-  import that was already delivering its result (it is waited for
-  instead, within the same 10-second bound as each interruption report,
-  and counted as interrupted after all should its delivery outlast it) and
-  one that finished just as the wait ran out; with none left, there is no such line. Data written before the
-  interruption is kept. Each of these reports is bounded, so a slow
+  says how many imports had not finished when the wait ran out, leaving
+  out an `/importtp` import that was already delivering its result (it is
+  waited for instead, within the same 10-second bound as each
+  interruption report, and counted after all should its delivery outlast
+  it, though that delivery may still succeed) and one that finished just
+  as the wait ran out; with none left, there is no such line. Data
+  written before the interruption is kept. Each of these reports is bounded, so a slow
   Discord cannot hold up the shutdown.
 - Finally the TP feed's own failure lines still owed (for an import that
   finished during the wait, or one not run because the bot is restarting)

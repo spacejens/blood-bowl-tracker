@@ -48,9 +48,8 @@ export class TpImportShutdownNoticeService {
   }
 
   async announceInterrupted(count: number): Promise<void> {
-    const verb = count === 1 ? 'was' : 'were';
     await this.announce(
-      `Restarting now: ${this.imports(count, 'TP import')} did not finish in time and ${verb} interrupted.`,
+      `Restarting now: ${this.imports(count, 'TP import')} had not finished when the wait ran out.`,
     );
   }
 

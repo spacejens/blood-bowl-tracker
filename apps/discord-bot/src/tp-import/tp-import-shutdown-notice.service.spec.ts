@@ -96,7 +96,7 @@ describe('TpImportShutdownNoticeService', () => {
     await service.announceInterrupted(2);
 
     const content =
-      'Restarting now: 2 TP imports did not finish in time and were interrupted.';
+      'Restarting now: 2 TP imports had not finished when the wait ran out.';
     expect(discordClient.sendMessage).toHaveBeenCalledWith(DEBUG_CHANNEL, {
       content,
       ...POST_OPTIONS,
@@ -109,7 +109,7 @@ describe('TpImportShutdownNoticeService', () => {
 
     expect(discordClient.sendMessage).toHaveBeenCalledWith(DEBUG_CHANNEL, {
       content:
-        'Restarting now: 1 TP import did not finish in time and was interrupted.',
+        'Restarting now: 1 TP import had not finished when the wait ran out.',
       ...POST_OPTIONS,
     });
   });
