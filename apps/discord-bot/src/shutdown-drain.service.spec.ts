@@ -45,24 +45,12 @@ class ClientStandIn implements OnModuleDestroy {
 class ClientStandInModule {}
 
 describe('ShutdownDrainService', () => {
+  let service: ShutdownDrainService;
   let tpImportShutdown: MockProxy<TpImportShutdownService>;
   let feedListener: MockProxy<TpFeedListenerService>;
   let errorLog: MockProxy<ErrorLogService>;
 
-  /** Compiles the service under test with fresh mocks of its dependencies. */
-  async function makeService(): Promise<ShutdownDrainService> {
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        ShutdownDrainService,
-        { provide: TpImportShutdownService, useValue: tpImportShutdown },
-        { provide: TpFeedListenerService, useValue: feedListener },
-        { provide: ErrorLogService, useValue: errorLog },
-      ],
-    }).compile();
-    return moduleRef.get(ShutdownDrainService);
-  }
-
-  beforeEach(() => {
+  beforeEach(async () => {
     destroyed.length = 0;
     tpImportShutdown = mock<TpImportShutdownService>();
     tpImportShutdown.drain.mockImplementation(() => {
@@ -76,6 +64,15 @@ describe('ShutdownDrainService', () => {
     });
     errorLog = mock<ErrorLogService>();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        ShutdownDrainService,
+        { provide: TpImportShutdownService, useValue: tpImportShutdown },
+        { provide: TpFeedListenerService, useValue: feedListener },
+        { provide: ErrorLogService, useValue: errorLog },
+      ],
+    }).compile();
+    service = moduleRef.get(ShutdownDrainService);
   });
 
   afterEach(() => {
@@ -90,7 +87,6 @@ describe('ShutdownDrainService', () => {
         finishDrain = resolve;
       }),
     );
-    const service = await makeService();
     let done = false;
     const destroying = service.onModuleDestroy().then(() => {
       done = true;
@@ -133,7 +129,6 @@ describe('ShutdownDrainService', () => {
         finishDrain = resolve;
       }),
     );
-    const service = await makeService();
 
     const destroying = service.onModuleDestroy();
     await new Promise((resolve) => setImmediate(resolve));
@@ -151,7 +146,6 @@ describe('ShutdownDrainService', () => {
         finishSettle = resolve;
       }),
     );
-    const service = await makeService();
     let done = false;
 
     const destroying = service.onModuleDestroy().then(() => {
@@ -169,7 +163,6 @@ describe('ShutdownDrainService', () => {
   it('stops waiting for the TP feed handlers at the bound, with a warning', async () => {
     vi.useFakeTimers();
     feedListener.settle.mockReturnValue(new Promise<void>(() => undefined));
-    const service = await makeService();
     let done = false;
 
     const destroying = service.onModuleDestroy().then(() => {
@@ -188,7 +181,6 @@ describe('ShutdownDrainService', () => {
 
   it('leaves no timer behind once the TP feed handlers have settled', async () => {
     vi.useFakeTimers();
-    const service = await makeService();
 
     await service.onModuleDestroy();
 
@@ -198,7 +190,6 @@ describe('ShutdownDrainService', () => {
   it('never rejects when waiting for the TP feed handlers fails', async () => {
     const error = new Error('boom');
     feedListener.settle.mockRejectedValue(error);
-    const service = await makeService();
 
     await expect(service.onModuleDestroy()).resolves.toBeUndefined();
     expect(errorLog.logError).toHaveBeenCalledWith(
