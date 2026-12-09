@@ -24,6 +24,7 @@ import {
   MemberRoleAccessService,
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 const ROLE_ID = 'role-1';
 const ADMIN_ROLE_ID = 'admin-role-1';
@@ -59,6 +60,10 @@ describe('DiscordClientService restricted commands', () => {
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
+        },
+        {
+          provide: ReplyProgressService,
+          useValue: mock<ReplyProgressService>(),
         },
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],

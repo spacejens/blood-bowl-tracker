@@ -8,7 +8,7 @@ import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -18,6 +18,7 @@ import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpImportProgress } from './tp-import-progress';
 import { TpInscriptionsFetchService } from './tp-inscriptions-fetch.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
@@ -197,6 +198,42 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         errors: [fetchFailure],
       });
       expect(teamImport.importTeam).not.toHaveBeenCalled();
+    });
+
+    it('reports the teams stage at its start and after each team, failed ones included', async () => {
+      teamImport.importTeam
+        .mockResolvedValueOnce(teamNotImported)
+        .mockResolvedValueOnce(teamImported);
+      const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+      await service.importRegisteredTeams({
+        tournamentSlug: 's30',
+        categoryIds: [22308],
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+        session,
+        onProgress,
+      });
+
+      expect(onProgress.mock.calls).toEqual([
+        [{ stage: 'teams', done: 0, total: 2 }],
+        [{ stage: 'teams', done: 1, total: 2 }],
+        [{ stage: 'teams', done: 2, total: 2 }],
+      ]);
+    });
+
+    it('reports nothing when the inscriptions fetch failed', async () => {
+      inscriptionsFetch.fetchParticipants.mockResolvedValue(undefined);
+      const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+      await service.importRegisteredTeams({
+        tournamentSlug: 's30',
+        categoryIds: [22308],
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+        session,
+        onProgress,
+      });
+
+      expect(onProgress).not.toHaveBeenCalled();
     });
   });
 
@@ -379,6 +416,26 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         },
         trophyAwards: nothing,
         awardsFetched: undefined,
+      });
+    });
+
+    it('reports the teams stage through the registered-teams import', async () => {
+      const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+      await service.backfill({
+        tournamentSlug: 's30',
+        categoryIds: [22308],
+        era: 'Fourth era',
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+        session,
+        competition: upsertedCompetition(),
+        onProgress,
+      });
+
+      expect(onProgress).toHaveBeenLastCalledWith({
+        stage: 'teams',
+        done: 2,
+        total: 2,
       });
     });
   });

@@ -1,6 +1,7 @@
 import type { ImportResult } from '@blood-bowl-tracker/api-contract';
 import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
 import type {
+  TpImportProgress,
   TpLiveCompetitionImportResult,
   TpLiveMatchImportResult,
   TpLiveMatchTeamsImportResult,
@@ -15,7 +16,7 @@ import {
   TpLiveTeamImportService,
 } from '@blood-bowl-tracker/import-tp-live';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -146,6 +147,34 @@ describe('TpImportDispatchService', () => {
       externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill: true,
     });
+  });
+
+  it('passes the progress listener to a competition import', async () => {
+    const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+    competitionImport.importCompetition.mockResolvedValue(COMPETITION_RESULT);
+
+    await service.dispatch({
+      page: { kind: 'competition', tournamentSlug: 's30' },
+      onProgress,
+    });
+
+    expect(competitionImport.importCompetition).toHaveBeenCalledWith(
+      expect.objectContaining({ onProgress }),
+    );
+  });
+
+  it('passes the progress listener to a match import', async () => {
+    const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+    matchImport.importMatch.mockResolvedValue(MATCH_RESULT);
+
+    await service.dispatch({
+      page: { kind: 'match', tournamentSlug: 's30', matchId: '576264' },
+      onProgress,
+    });
+
+    expect(matchImport.importMatch).toHaveBeenCalledWith(
+      expect.objectContaining({ onProgress }),
+    );
   });
 
   it('imports a match page', async () => {

@@ -1,3 +1,4 @@
+import type { TpImportProgress } from '@blood-bowl-tracker/import-tp-live';
 import {
   TpBlockedError,
   TpRateLimitedError,
@@ -27,6 +28,7 @@ import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.serv
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpCommandService } from './import-tp-command.service';
+import { ImportTpProgressService } from './import-tp-progress.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
 
 const BASE = 'https://tourplay.net/en/blood-bowl/';
@@ -44,6 +46,8 @@ const FAILURE_REPLY: InteractionReplyOptions = {
   embeds: [{ title: 'TP import failed' }],
   flags: MessageFlags.Ephemeral,
 };
+
+const BLOCKED = new TpBlockedError(new Date('2026-09-29T12:05:00.000Z'));
 
 /** An `/importtp` invocation with the given option values. */
 function interaction(options: {
@@ -67,6 +71,7 @@ describe('ImportTpCommandService', () => {
   let classifier: MockProxy<TpPageClassifierService>;
   let dispatch: MockProxy<TpImportDispatchService>;
   let reply: MockProxy<ImportTpReplyService>;
+  let progress: MockProxy<ImportTpProgressService>;
   let failure: MockProxy<TpImportFailureService>;
   let registry: DeepMockProxy<SlashCommandRegistryService>;
   let errorLog: MockProxy<ErrorLogService>;
@@ -81,6 +86,8 @@ describe('ImportTpCommandService', () => {
     dispatch.dispatch.mockResolvedValue(OUTCOME);
     reply = mock<ImportTpReplyService>();
     reply.build.mockReturnValue(REPLY);
+    progress = mock<ImportTpProgressService>();
+    progress.settle.mockResolvedValue(undefined);
     failure = mock<TpImportFailureService>();
     failure.assess.mockReturnValue({
       subject: 'team 163386',
@@ -98,6 +105,7 @@ describe('ImportTpCommandService', () => {
         { provide: TpPageClassifierService, useValue: classifier },
         { provide: TpImportDispatchService, useValue: dispatch },
         { provide: ImportTpReplyService, useValue: reply },
+        { provide: ImportTpProgressService, useValue: progress },
         { provide: TpImportFailureService, useValue: failure },
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: ErrorLogService, useValue: errorLog },
@@ -178,6 +186,7 @@ describe('ImportTpCommandService', () => {
     expect(dispatch.dispatch).toHaveBeenCalledWith({
       page: ROSTER_PAGE,
       era: undefined,
+      onProgress: expect.any(Function) as unknown,
     });
     expect(reply.build).toHaveBeenCalledWith(OUTCOME);
   });
@@ -197,6 +206,7 @@ describe('ImportTpCommandService', () => {
     expect(dispatch.dispatch).toHaveBeenCalledWith({
       page: ROSTER_PAGE,
       era: 'Fourth era',
+      onProgress: expect.any(Function) as unknown,
     });
   });
 
@@ -206,6 +216,7 @@ describe('ImportTpCommandService', () => {
     expect(dispatch.dispatch).toHaveBeenCalledWith({
       page: ROSTER_PAGE,
       era: undefined,
+      onProgress: expect.any(Function) as unknown,
     });
   });
 
@@ -233,6 +244,66 @@ describe('ImportTpCommandService', () => {
     expect(classifier.classify).not.toHaveBeenCalled();
     expect(dispatch.dispatch).not.toHaveBeenCalled();
     expect(reply.build).not.toHaveBeenCalled();
+  });
+
+  it("reports the import's progress against the invoking interaction", async () => {
+    const invocation = interaction({ url: ROSTER_URL });
+    await service.execute(invocation);
+    const [[{ onProgress }]] = dispatch.dispatch.mock.calls;
+    const report: TpImportProgress = { stage: 'teams', done: 1, total: 2 };
+
+    onProgress?.(report);
+
+    expect(progress.report).toHaveBeenCalledWith(invocation, report);
+  });
+
+  it('waits for the last progress update before returning the result', async () => {
+    let finish!: () => void;
+    progress.settle.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const invocation = interaction({ url: ROSTER_URL });
+    let returned = false;
+    const executing = service.execute(invocation).then((result) => {
+      returned = true;
+      return result;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(returned).toBe(false);
+
+    finish();
+
+    await expect(executing).resolves.toBe(REPLY);
+    expect(progress.settle).toHaveBeenCalledWith(invocation);
+  });
+
+  it('settles the progress when TP blocks the import', async () => {
+    dispatch.dispatch.mockRejectedValue(BLOCKED);
+    const invocation = interaction({ url: ROSTER_URL });
+
+    await service.execute(invocation);
+
+    expect(progress.settle).toHaveBeenCalledWith(invocation);
+  });
+
+  it('settles the progress when the import throws unexpectedly', async () => {
+    dispatch.dispatch.mockRejectedValue(new Error('database unreachable'));
+    reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
+    const invocation = interaction({ url: ROSTER_URL });
+
+    await expect(service.execute(invocation)).resolves.toBe(FAILURE_REPLY);
+    expect(progress.settle).toHaveBeenCalledWith(invocation);
+  });
+
+  it('shows no progress for a URL it cannot import', async () => {
+    classifier.classify.mockReturnValue({ kind: 'unknown' });
+
+    await service.execute(interaction({ url: 'https://example.com/' }));
+
+    expect(progress.report).not.toHaveBeenCalled();
+    expect(progress.settle).not.toHaveBeenCalled();
   });
 
   it('answers with the block reply when TP is blocking requests', async () => {

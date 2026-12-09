@@ -18,6 +18,7 @@ import type { TpLiveCompetitionTeamResult } from './tp-competition-participants-
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpImportProgressListener } from './tp-import-progress';
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 
 export type { TpLiveCompetitionTeamResult } from './tp-competition-participants-backfill.service';
@@ -45,6 +46,11 @@ export interface ImportLiveCompetitionOptions {
    * its completed matches backfilled; this forces it for one that exists.
    */
   forceMatchBackfill?: boolean;
+  /**
+   * Told how far the import has got: the registered teams (stage `teams`),
+   * then, when the match backfill runs, its matches (stage `matches`).
+   */
+  onProgress?: TpImportProgressListener;
 }
 
 /** What one live competition import did, one result per stage. */
@@ -148,6 +154,7 @@ export class TpLiveCompetitionImportService {
     externalSystemName,
     session,
     forceMatchBackfill = false,
+    onProgress,
   }: ImportLiveCompetitionOptions): Promise<TpLiveCompetitionImportResult> {
     const teams: TpLiveCompetitionTeamResult[] = [];
     let backfilling = false;
@@ -174,6 +181,7 @@ export class TpLiveCompetitionImportService {
         externalSystemName,
         session: visit,
         notes,
+        onProgress,
       });
       teams.push(...registered.teams);
       const participationErrors = registered.errors;
@@ -248,6 +256,7 @@ export class TpLiveCompetitionImportService {
             session: visit,
             bracket,
             notes,
+            onProgress,
           })
         : undefined;
       const matchesBackfill = backfilledMatches?.result;

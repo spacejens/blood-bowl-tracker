@@ -3,7 +3,7 @@ import { ImportResultService } from '@blood-bowl-tracker/import-shared';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -11,6 +11,7 @@ import { bracketMatch } from '../match/tp-match.test-helpers';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-backfill.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpImportProgress } from './tp-import-progress';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
@@ -37,6 +38,7 @@ const IMPORTED: TpMatchDataImportResult = {
   outcome: one,
   hiredStarPlayers: [],
 };
+const BLOCKED = new TpBlockedError(new Date('2026-09-29T12:05:00Z'));
 const BRACKET: TpBracket = {
   tournament: {
     id: 18442,
@@ -432,10 +434,9 @@ describe('TpCompetitionMatchesBackfillService', () => {
   });
 
   it('stops at a TP block instead of going on to the next match', async () => {
-    const blocked = new TpBlockedError(new Date('2026-09-29T12:05:00Z'));
-    matchData.importMatchData.mockRejectedValueOnce(blocked);
+    matchData.importMatchData.mockRejectedValueOnce(BLOCKED);
 
-    await expect(backfill()).rejects.toBe(blocked);
+    await expect(backfill()).rejects.toBe(BLOCKED);
     expect(matchData.importMatchData).toHaveBeenCalledTimes(1);
   });
 
@@ -452,5 +453,46 @@ describe('TpCompetitionMatchesBackfillService', () => {
       awardsBlocked: false,
     });
     expect(matchData.importMatchData).not.toHaveBeenCalled();
+  });
+
+  it('reports the matches stage at its start and after each completed match, a failed one included', async () => {
+    matchData.importMatchData
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce(IMPORTED);
+    const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+    await service.backfill({
+      tournamentSlug: 's30',
+      era: 'Fourth era',
+      externalSystemName: EXTERNAL_SYSTEM_NAME,
+      session,
+      bracket: BRACKET,
+      onProgress,
+    });
+
+    expect(onProgress.mock.calls).toEqual([
+      [{ stage: 'matches', done: 0, total: 2 }],
+      [{ stage: 'matches', done: 1, total: 2 }],
+      [{ stage: 'matches', done: 2, total: 2 }],
+    ]);
+  });
+
+  it('reports no further progress once TP blocks', async () => {
+    matchData.importMatchData.mockRejectedValue(BLOCKED);
+    const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+    await expect(
+      service.backfill({
+        tournamentSlug: 's30',
+        era: 'Fourth era',
+        externalSystemName: EXTERNAL_SYSTEM_NAME,
+        session,
+        bracket: BRACKET,
+        onProgress,
+      }),
+    ).rejects.toBeInstanceOf(TpBlockedError);
+    expect(onProgress.mock.calls).toEqual([
+      [{ stage: 'matches', done: 0, total: 2 }],
+    ]);
   });
 });

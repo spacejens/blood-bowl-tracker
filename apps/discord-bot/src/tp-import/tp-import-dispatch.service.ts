@@ -1,5 +1,6 @@
 import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
 import type {
+  TpImportProgressListener,
   TpLiveCompetitionImportResult,
   TpLiveMatchImportResult,
   TpLiveMatchTeamsImportResult,
@@ -66,6 +67,12 @@ export interface DispatchTpImportOptions {
    * page ignore it.
    */
   forceMatchBackfill?: boolean;
+  /**
+   * Told how far a long import has got: a competition import's teams and
+   * match backfill, or the backfill a match import runs for a new
+   * competition. Other kinds of page report nothing.
+   */
+  onProgress?: TpImportProgressListener;
 }
 
 /**
@@ -95,6 +102,7 @@ export class TpImportDispatchService {
     page,
     era,
     forceMatchBackfill,
+    onProgress,
   }: DispatchTpImportOptions): Promise<TpImportOutcome> {
     switch (page.kind) {
       case 'competition':
@@ -108,6 +116,7 @@ export class TpImportDispatchService {
             externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
             forceMatchBackfill:
               page.kind === 'competitionScores' || forceMatchBackfill === true,
+            onProgress,
           }),
         };
       case 'match':
@@ -121,6 +130,7 @@ export class TpImportDispatchService {
             era,
             externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
             forceMatchBackfill,
+            onProgress,
           }),
         };
       case 'matchTeams':

@@ -11,6 +11,7 @@ import {
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 export interface DiscordClientModuleOptions {
   token: string;
@@ -54,6 +55,7 @@ export class DiscordClientModule {
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
         CommandDeferralService,
+        ReplyProgressService,
         ErrorLogService,
         DiscordClientService,
       ],
@@ -61,6 +63,7 @@ export class DiscordClientModule {
         DiscordClientService,
         MemberRoleAccessService,
         CommandDeferralService,
+        ReplyProgressService,
         DEBUG_COMMAND_ROLE_ID,
         ADMIN_COMMAND_ROLE_ID,
       ],
@@ -90,6 +93,7 @@ export class DiscordClientModule {
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
         CommandDeferralService,
+        ReplyProgressService,
         ErrorLogService,
         DiscordClientService,
       ],
@@ -97,6 +101,7 @@ export class DiscordClientModule {
         DiscordClientService,
         MemberRoleAccessService,
         CommandDeferralService,
+        ReplyProgressService,
         DEBUG_COMMAND_ROLE_ID,
         ADMIN_COMMAND_ROLE_ID,
       ],

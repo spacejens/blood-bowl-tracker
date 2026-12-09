@@ -2,6 +2,10 @@ export { TpCompetitionModule } from './competition/tp-competition.module';
 export { TpCompetitionImportService } from './competition/tp-competition-import.service';
 export { ImportTpLiveModule } from './import-tp-live.module';
 export type {
+  TpImportProgress,
+  TpImportProgressListener,
+} from './live/tp-import-progress';
+export type {
   TpLiveCompetitionImportResult,
   TpLiveCompetitionTeamResult,
 } from './live/tp-live-competition-import.service';

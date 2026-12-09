@@ -19,6 +19,7 @@ import type { TpParticipantsBackfillResult } from './tp-competition-participants
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpImportProgressListener } from './tp-import-progress';
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
@@ -51,6 +52,11 @@ export interface ImportLiveMatchOptions {
    * that exists, such as one whose earlier backfill a TP block interrupted.
    */
   forceMatchBackfill?: boolean;
+  /**
+   * Told how far the competition's backfill has got, when it runs: its
+   * registered teams (stage `teams`), then its matches (stage `matches`).
+   */
+  onProgress?: TpImportProgressListener;
 }
 
 /** Options for {@link TpLiveMatchImportService.finishCompetition}. */
@@ -173,6 +179,7 @@ export class TpLiveMatchImportService {
     externalSystemName,
     session,
     forceMatchBackfill = false,
+    onProgress,
   }: ImportLiveMatchOptions): Promise<TpLiveMatchImportResult> {
     let backfilling = false;
     try {
@@ -255,6 +262,7 @@ export class TpLiveMatchImportService {
         session: visit,
         competition: upserted,
         notes,
+        onProgress,
       });
       const backfilledMatches = await this.matchesBackfill.backfill({
         tournamentSlug,
@@ -263,6 +271,7 @@ export class TpLiveMatchImportService {
         session: visit,
         bracket,
         notes,
+        onProgress,
       });
       const matchesBackfill = backfilledMatches.result;
       const finished =

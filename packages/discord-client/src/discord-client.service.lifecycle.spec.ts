@@ -22,6 +22,7 @@ import {
   MemberRoleAccessService,
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 describe('DiscordClientService connect teardown and handler failure logging', () => {
   let service: DiscordClientService;
@@ -64,6 +65,10 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
+        },
+        {
+          provide: ReplyProgressService,
+          useValue: mock<ReplyProgressService>(),
         },
         { provide: ErrorLogService, useValue: errorLog },
       ],

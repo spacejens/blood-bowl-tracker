@@ -44,6 +44,7 @@ import {
   InteractionReplyShapeService,
 } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
+import { ReplyProgressService } from './reply-progress.service';
 
 export const DISCORD_BOT_TOKEN = Symbol('DISCORD_BOT_TOKEN');
 
@@ -81,7 +82,9 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * it calls a registered `execute` directly with a minimal fabricated
  * interaction exposing only `options`, bypassing the dispatcher entirely. A
  * command that reads `.user`, `.member`, `.guild` or `.channel` would throw
- * when retriggered.
+ * when retriggered. The one exception is handing the interaction to
+ * `ReplyProgressService.update` to show progress: on the retrigger's stand-in
+ * it fails quietly.
  */
 export interface SlashCommandDefinition extends CommandDeferralOptions {
   description: string;
@@ -111,6 +114,10 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
    * reply is lost, with only the failure logged. A reply carrying a
    * `channelReply` (see `CommandReplyOptions`) is posted as that version
    * instead, so detail meant only for the invoking user stays private.
+   * Progress shown through `ReplyProgressService` moves to one channel
+   * message the same way once the token expires. The reply then deletes
+   * that progress message and is posted as a new channel message mentioning
+   * the user, so they are notified.
    */
   postToChannelWhenReplyExpires?: boolean;
   execute: (interaction: ChatInputCommandInteraction) => Promise<CommandReply>;
@@ -185,6 +192,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     private readonly handledInteractionBuilder: HandledInteractionBuilderService,
     private readonly replyShape: InteractionReplyShapeService,
     private readonly commandDeferral: CommandDeferralService,
+    private readonly replyProgress: ReplyProgressService,
     private readonly errorLog: ErrorLogService,
   ) {
     // GuildMessages delivers messageCreate at all; MessageContent is the
@@ -342,6 +350,9 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   async registerCommands(commands: SlashCommandDefinition[]): Promise<void> {
     for (const command of commands) {
       this.commandHandlers.set(command.name, command);
+      if (command.postToChannelWhenReplyExpires) {
+        this.replyProgress.allowChannelFallback(command.name);
+      }
       if (command.autocomplete) {
         this.autocompleteHandlers.set(command.name, command.autocomplete);
       }
@@ -670,35 +681,10 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       ) {
         throw error;
       }
-      await this.postReplyToChannel(interaction, content, definition.name);
-    }
-  }
-
-  /**
-   * Posts a reply whose interaction expired to the interaction's channel.
-   * Best-effort: a failure is logged rather than thrown, since the user can
-   * no longer be answered any other way.
-   */
-  private async postReplyToChannel(
-    interaction: RepliableInteraction,
-    content: CommandReply,
-    commandName: string,
-  ): Promise<void> {
-    this.logger.log(
-      `Posting the /${commandName} reply for ${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId} instead, as the interaction expired`,
-    );
-    try {
-      // A command interaction always has a channel; were it ever missing,
-      // the fetch of an empty id fails and is logged like any other failure.
-      await this.sendMessage(
-        interaction.channelId ?? '',
-        this.replyShape.toChannelMessage(content, interaction.user.id),
-      );
-    } catch (error) {
-      this.errorLog.logError(
-        this.logger,
-        `Failed to post the /${commandName} reply to its channel`,
-        error,
+      await this.replyProgress.postToChannel(
+        interaction,
+        content,
+        definition.name,
       );
     }
   }
