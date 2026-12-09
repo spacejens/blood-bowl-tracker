@@ -11,6 +11,7 @@ import {
   createHarness,
   EMPTY,
   EMPTY_BODY_REVIEW,
+  HEAD_REF_OID,
   jqProgramOf,
   mockGh,
   OPTIONS,
@@ -356,10 +357,7 @@ describe('WaitForPrReviewService review-skipped rolling comment', () => {
       );
       expect(lookup?.[1]).toEqual([
         'api',
-        'repos/{owner}/{repo}/commits/e5aba5f3c3ef9a6c8c4a1ad5dd8b7a9a0d6e4f10'.replace(
-          /e5aba5f3c3ef9a6c8c4a1ad5dd8b7a9a0d6e4f10/,
-          lookup?.[1][1].split('/').pop() ?? '',
-        ),
+        `repos/{owner}/{repo}/commits/${HEAD_REF_OID}`,
         '--jq',
         '.commit.committer.date',
       ]);
@@ -388,6 +386,69 @@ describe('WaitForPrReviewService review-skipped rolling comment', () => {
 
       expect(result).toEqual(TIMED_OUT);
     });
+    it('still fails closed when the lookup returns an unparseable date', async () => {
+      routeCommitLookup({ exitCode: 0, stdout: 'not a date\n', stderr: '' });
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        timeoutMs: 90_000,
+        intervalMs: 30_000,
+      });
+
+      expect(result).toEqual(TIMED_OUT);
+    });
+
+    it('makes no lookup when the page is short of a full one', async () => {
+      processRunner.run.mockImplementation((_command, args) =>
+        Promise.resolve(
+          args[0] === 'api'
+            ? skipped()
+            : prViewWithHeadCommit({ commits: FULL_PAGE.slice(1) }),
+        ),
+      );
+
+      const result = await runWait(service, {
+        ...OPTIONS,
+        timeoutMs: 90_000,
+        intervalMs: 30_000,
+      });
+
+      expect(result).toEqual(TIMED_OUT);
+      expect(
+        processRunner.run.mock.calls.filter(([, args]) =>
+          args[1]?.includes('/commits/'),
+        ),
+      ).toHaveLength(0);
+    });
+  });
+
+  it('makes no lookup when a full page contains the head', async () => {
+    const page = Array.from({ length: 99 }, (_, index) => ({
+      oid: index.toString(16).padStart(40, '0'),
+      committedDate: '2026-08-01T00:00:00Z',
+    })).concat([{ oid: HEAD_REF_OID, committedDate: '2026-08-16T09:00:00Z' }]);
+    mockGh(processRunner, prViewWithHeadCommit({ commits: page }), skipped());
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toEqual(SKIPPED_RESULT);
+    expect(
+      processRunner.run.mock.calls.filter(([, args]) =>
+        args[1]?.includes('/commits/'),
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('lets a skip through when only a different id is excluded', async () => {
+    mockGh(processRunner, prViewWithHeadCommit(), skipped());
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      excludeCommentId: '1@aaaaaaaaaaaa',
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual(SKIPPED_RESULT);
   });
 
   it('asks for the commits and the marker-bounded skip block', async () => {

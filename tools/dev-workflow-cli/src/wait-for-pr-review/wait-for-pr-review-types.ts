@@ -22,7 +22,7 @@ export interface WaitForPrReviewOptions {
   readonly sinceEpochSeconds: number;
   /** The review this wait's own watermark was derived from, if any — excluded even when it falls at or after `sinceEpochSeconds`. */
   readonly excludeReviewId?: string;
-  /** A rate-limit comment already surfaced to the caller — excluded so a re-run does not re-match it forever. */
+  /** A rate-limit or review-skipped comment already surfaced to the caller — excluded so a re-run does not re-match it forever. */
   readonly excludeCommentId?: string;
   /**
    * A comment-update-failure comment already surfaced to the caller —

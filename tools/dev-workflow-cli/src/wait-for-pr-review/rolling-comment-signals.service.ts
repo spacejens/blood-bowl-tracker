@@ -45,7 +45,7 @@ export interface RollingSignalContext {
    * could not report it. The review-skipped block must be at least this fresh.
    */
   readonly headCommittedDate: string | undefined;
-  /** A rate-limit id the caller already surfaced (`--exclude-comment-id`). */
+  /** A rate-limit or review-skipped id the caller already surfaced (`--exclude-comment-id`). */
   readonly excludeCommentId: string | undefined;
 }
 

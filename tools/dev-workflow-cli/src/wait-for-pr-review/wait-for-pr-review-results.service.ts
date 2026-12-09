@@ -38,9 +38,10 @@ export class WaitForPrReviewResultsService {
   }
 
   /**
-   * CodeRabbit had nothing to review in the latest push. No wait duration and
-   * no exclusion id: the freshness guard against the head commit keeps a
-   * stale skip block from matching a later wait.
+   * CodeRabbit had nothing to review in the latest push. No wait duration. The
+   * freshness guard against the head commit keeps a stale skip block from
+   * matching a later wait, and a caller that already acted on this one passes
+   * its `id` as `--exclude-comment-id`.
    */
   reviewSkipped(comment: CodeRabbitComment): WaitForPrReviewResult {
     return { found: false, reviewSkipped: true, reviewSkippedComment: comment };
