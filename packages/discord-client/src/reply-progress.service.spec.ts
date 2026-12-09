@@ -379,6 +379,36 @@ describe('ReplyProgressService', () => {
       );
     });
 
+    it('deletes the progress message before posting the final reply', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send, remove } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      await service.update(interaction, 'Teams: 1/2');
+      let finishDeletion!: () => void;
+      remove.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishDeletion = resolve;
+        }),
+      );
+
+      const posting = service.postToChannel(
+        interaction,
+        'the result',
+        'slowstuff',
+      );
+      await vi.waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+      expect(send).toHaveBeenCalledTimes(1);
+
+      finishDeletion();
+      await posting;
+
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
+        'the result',
+        'u1',
+      );
+    });
+
     it('ignores updates arriving after the final post', async () => {
       service.allowChannelFallback('slowstuff');
       const { interaction, editReply, send, edit } = stub();
