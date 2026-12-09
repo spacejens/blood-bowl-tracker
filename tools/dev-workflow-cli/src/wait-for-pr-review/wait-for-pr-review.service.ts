@@ -111,6 +111,9 @@ const COMMENT_UPDATE_FAILED_PHRASE_REGEX = new RegExp(
 );
 /** Mirrors `STAR_GATE_PHRASES` for the stricter TypeScript re-check. */
 const STAR_GATE_PHRASE_REGEX = new RegExp(STAR_GATE_PHRASES, 'i');
+
+/** How many commits `gh pr view --json commits` returns for a PR, at most. */
+const COMMITS_PAGE_SIZE = 100;
 /**
  * 20 minutes — the wait when the caller sets no timeout; `implement`
  * Phase 6 relies on this default and documents it.
@@ -477,10 +480,13 @@ export class WaitForPrReviewService {
       STAR_GATE_PHRASE_REGEX,
     );
     const headRefOid = this.validate(headRefOidSchema, parsed.headRefOid);
-    const headCommittedDate = this.rollingSignals.headCommittedDate(
-      parsed.commits,
-      headRefOid,
-    );
+    const headCommittedDate =
+      this.rollingSignals.headCommittedDate(parsed.commits, headRefOid) ??
+      (await this.lookedUpHeadCommittedDate(
+        parsed.commits,
+        headRefOid,
+        this.budgetMs(deadline, intervalMs),
+      ));
     const checked = await this.checkedReview(
       parsed.review,
       this.budgetMs(deadline, intervalMs),
@@ -495,6 +501,42 @@ export class WaitForPrReviewService {
       ...(headRefOid === undefined ? {} : { headRefOid }),
       ...(headCommittedDate === undefined ? {} : { headCommittedDate }),
     };
+  }
+
+  /**
+   * The head commit's committed date, asked of GitHub directly. `gh pr view`
+   * lists only a PR's first {@link COMMITS_PAGE_SIZE} commits, so on a longer
+   * PR the head can be missing from that list; a full page without the head is
+   * the signature of that cut-off. Any other reason the list lacks the head
+   * stays unknown, and so does a failed or unparseable lookup, which keeps the
+   * review-skipped guard failing closed.
+   */
+  private async lookedUpHeadCommittedDate(
+    commits: unknown,
+    headRefOid: string | undefined,
+    budgetMs: number,
+  ): Promise<string | undefined> {
+    if (
+      headRefOid === undefined ||
+      !Array.isArray(commits) ||
+      commits.length < COMMITS_PAGE_SIZE
+    ) {
+      return undefined;
+    }
+    const result = await this.processRunner.run(
+      'gh',
+      [
+        'api',
+        `repos/{owner}/{repo}/commits/${headRefOid}`,
+        '--jq',
+        '.commit.committer.date',
+      ],
+      budgetMs,
+    );
+    const date = result.stdout.trim();
+    return result.exitCode === 0 && !Number.isNaN(Date.parse(date))
+      ? date
+      : undefined;
   }
 
   /**

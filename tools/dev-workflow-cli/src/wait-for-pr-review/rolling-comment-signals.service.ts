@@ -90,6 +90,7 @@ export class RollingCommentSignalsService {
     const reviewSkippedComment = this.reviewSkippedComment(
       this.parseSectionCandidate(parsed.reviewSkippedEdit),
       context.headCommittedDate,
+      context.excludeCommentId,
     );
     return reviewSkippedComment === undefined
       ? undefined
@@ -120,11 +121,14 @@ export class RollingCommentSignalsService {
    * and the comment was edited at or after the head commit was committed.
    * The block stays in the comment until CodeRabbit's next edit, so without
    * that guard a block left from the previous push would end the next wait
-   * at once. Same content-fingerprint id as a rate-limit edit.
+   * at once. Same content-fingerprint id as a rate-limit edit, so a caller
+   * that already acted on a skip suppresses it with `--exclude-comment-id`
+   * rather than being handed the same block again.
    */
   private reviewSkippedComment(
     candidate: SectionCandidate | undefined,
     headCommittedDate: string | undefined,
+    excludeCommentId: string | undefined,
   ): CodeRabbitComment | undefined {
     if (
       candidate === undefined ||
@@ -136,11 +140,10 @@ export class RollingCommentSignalsService {
     ) {
       return undefined;
     }
-    return {
-      id: this.sectionId(candidate),
-      body: candidate.section,
-      submittedAt: candidate.submittedAt,
-    };
+    const id = this.sectionId(candidate);
+    return id === excludeCommentId
+      ? undefined
+      : { id, body: candidate.section, submittedAt: candidate.submittedAt };
   }
 
   /** Inclusive, and fail-closed for an unknown or unparseable date. */
