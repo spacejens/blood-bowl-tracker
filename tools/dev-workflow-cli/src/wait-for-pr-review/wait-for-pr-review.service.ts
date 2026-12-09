@@ -51,6 +51,13 @@ interface PollOutcome {
    */
   readonly headRefOid?: string;
   /**
+   * When `headRefOid` was committed, picked out of the same call's `commits`
+   * — the freshness bound a review-skipped block must reach.
+   */
+  readonly headCommittedDate?: string;
+  /** A fresh CodeRabbit "review skipped: no reviewable changes" block, when found. */
+  readonly reviewSkippedComment?: CodeRabbitComment;
+  /**
    * A review that matched the jq filter but was discarded as a content-free
    * artifact — empty body, no genuine (non-reply) inline comments (see
    * `checkedReview`). Carried out so `run` can exclude it from later polls in
@@ -86,6 +93,8 @@ interface RollingCommentPollContext {
   readonly options: PollOptions;
   /** The PR's current head commit; `undefined` when the reviews call could not report it. */
   readonly headRefOid: string | undefined;
+  /** When the head was committed; `undefined` when it could not be read. */
+  readonly headCommittedDate: string | undefined;
 }
 
 /**
@@ -141,7 +150,8 @@ const TRIGGER_REVIEW_BODY = '@coderabbitai review';
  *
  * The CodeRabbit-specific cases are the exception, because CodeRabbit reports
  * through comments GitHub does not model as reviews at all: its rate limit, a
- * pass that finished with nothing to say, a failure to persist that edit, and
+ * pass that finished with nothing to say, a pass it skipped because the push
+ * held nothing reviewable, a failure to persist that edit, and
  * a star-gate notice that automatic reviews are off. Each is matched narrowly
  * by CodeRabbit's own login and wording so the poll can act on it — returning,
  * or in the star-gate case triggering a review — instead of running out the
@@ -291,6 +301,9 @@ export class WaitForPrReviewService {
             outcome.commentUpdateFailedComment,
           );
         }
+        if (outcome?.reviewSkippedComment !== undefined) {
+          return this.results.reviewSkipped(outcome.reviewSkippedComment);
+        }
         const threadReply = await this.threadReplyResult(
           options,
           deadline,
@@ -340,8 +353,8 @@ export class WaitForPrReviewService {
    * is either not evidence a pass actually ran (an empty-bodied review that
    * reached here only because it carries genuine, non-reply inline comments —
    * see `checkedReview`) or a CodeRabbit-specific comment that a rolling-comment
-   * signal should be allowed to outrank: a rate-limit edit CodeRabbit only
-   * ever reports by editing that comment in place, or a completion notice
+   * signal should be allowed to outrank: a rate-limit edit or a review-skipped
+   * block CodeRabbit only ever reports by editing that comment in place, or a completion notice
    * cross-checked against the PR's current head commit. In those cases the
    * rolling call runs and, when it matched anything, *replaces* the reviews
    * call's finding; when it matched nothing, the reviews call's finding
@@ -381,7 +394,11 @@ export class WaitForPrReviewService {
       return undefined;
     }
     const rolling = await this.pollRollingComment(
-      { options, headRefOid: outcome.headRefOid },
+      {
+        options,
+        headRefOid: outcome.headRefOid,
+        headCommittedDate: outcome.headCommittedDate,
+      },
       deadline,
       intervalMs,
     );
@@ -428,8 +445,9 @@ export class WaitForPrReviewService {
         '--json',
         // headRefOid is requested here — not in a separate `gh` call — so
         // the completion-comment check below can cross-check freshness
-        // against the PR's *current* head commit at no extra cost.
-        'reviews,comments,headRefOid',
+        // against the PR's *current* head commit at no extra cost. `commits`
+        // feeds the review-skipped freshness guard the same way.
+        'reviews,comments,headRefOid,commits',
         '--jq',
         this.filters.reviewsCall(options),
       ],
@@ -439,7 +457,7 @@ export class WaitForPrReviewService {
       return undefined;
     }
     const parsed = this.parseJsonObject(result.stdout) as
-      PollOutcome | undefined;
+      (PollOutcome & { readonly commits?: unknown }) | undefined;
     if (parsed === undefined) {
       return undefined;
     }
@@ -459,6 +477,10 @@ export class WaitForPrReviewService {
       STAR_GATE_PHRASE_REGEX,
     );
     const headRefOid = this.validate(headRefOidSchema, parsed.headRefOid);
+    const headCommittedDate = this.rollingSignals.headCommittedDate(
+      parsed.commits,
+      headRefOid,
+    );
     const checked = await this.checkedReview(
       parsed.review,
       this.budgetMs(deadline, intervalMs),
@@ -471,6 +493,7 @@ export class WaitForPrReviewService {
         : { commentUpdateFailedComment }),
       ...(starGateComment === undefined ? {} : { starGateComment }),
       ...(headRefOid === undefined ? {} : { headRefOid }),
+      ...(headCommittedDate === undefined ? {} : { headCommittedDate }),
     };
   }
 
@@ -540,14 +563,15 @@ export class WaitForPrReviewService {
   }
 
   /**
-   * CodeRabbit has two outcomes it reports only by editing its rolling
+   * CodeRabbit has three outcomes it reports only by editing its rolling
    * walkthrough comment in place, with no formal review object ever
-   * submitted: a pass that finished with nothing actionable, and a
-   * re-review it refused because the developer hit their review rate limit.
+   * submitted: a pass that finished with nothing actionable, a
+   * re-review it refused because the developer hit their review rate limit,
+   * and a pass skipped for lack of reviewable changes.
    * Detecting either needs the comment's `updated_at`, which
    * `gh pr view --json comments` does not expose (it carries `createdAt`
    * only, and the comment is created on the *first* pass), so this reads the
-   * issue-comments REST endpoint instead — one call, one jq program, both
+   * issue-comments REST endpoint instead — one call, one jq program, all three
    * signals, so this part of the poll costs exactly one `gh` call (a poll's
    * overall total can still reach three — see `poll`'s doc comment).
    *
@@ -579,7 +603,7 @@ export class WaitForPrReviewService {
     }
     return this.rollingSignals.outcome(parsed, {
       headRefOid: context.headRefOid,
-      headCommittedDate: undefined,
+      headCommittedDate: context.headCommittedDate,
       excludeCommentId: options.excludeCommentId,
     });
   }

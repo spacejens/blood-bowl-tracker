@@ -1,0 +1,331 @@
+import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MockProxy } from 'vitest-mock-extended';
+
+import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
+import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import { WaitForPrReviewService } from './wait-for-pr-review.service';
+import {
+  COMPLETION_CANDIDATE,
+  COMPLETION_REVIEW,
+  createHarness,
+  EMPTY,
+  EMPTY_BODY_REVIEW,
+  jqProgramOf,
+  mockGh,
+  OPTIONS,
+  prViewWithHeadCommit,
+  RATE_LIMIT_EDIT_CANDIDATE,
+  RATE_LIMIT_EDIT_SECTION,
+  REVIEW,
+  REVIEW_SKIPPED_CANDIDATE,
+  REVIEW_SKIPPED_SECTION,
+  rollingResult,
+  runWait,
+  STALE_SKIPPED_AT,
+  useFakeTimersForWait,
+} from './wait-for-pr-review.test-helpers';
+
+type RunResult = Awaited<ReturnType<ProcessRunnerService['run']>>;
+
+const SKIPPED_RESULT = {
+  found: false,
+  reviewSkipped: true,
+  reviewSkippedComment: {
+    id: expect.stringMatching(/^5263781074@[0-9a-f]{12}$/) as unknown,
+    body: REVIEW_SKIPPED_SECTION,
+    submittedAt: REVIEW_SKIPPED_CANDIDATE.submittedAt,
+  },
+};
+
+const TIMED_OUT = { found: false, timedOut: true };
+
+/** A rolling-comment call whose only match is a skip-review block. */
+function skipped(overrides: Record<string, unknown> = {}) {
+  return rollingResult({
+    reviewSkippedEdit: { ...REVIEW_SKIPPED_CANDIDATE, ...overrides },
+  });
+}
+
+describe('WaitForPrReviewService review-skipped rolling comment', () => {
+  useFakeTimersForWait();
+  let service: WaitForPrReviewService;
+  let processRunner: MockProxy<ProcessRunnerService>;
+  let reviewComments: MockProxy<PullRequestReviewCommentsService>;
+  let retriggerMerge: MockProxy<ReviewRetriggerMergeService>;
+
+  beforeEach(async () => {
+    ({ service, processRunner, reviewComments, retriggerMerge } =
+      await createHarness());
+  });
+
+  /**
+   * `gh pr view` always answers with the head and its commits; the rolling
+   * call answers by its 1-based call number. Returns a reader for that count.
+   */
+  function rollingSequence(answer: (call: number) => RunResult) {
+    let apiCalls = 0;
+    processRunner.run.mockImplementation((_command, args) => {
+      if (args[1] === 'comment') {
+        return Promise.resolve({ exitCode: 0, stdout: '', stderr: '' });
+      }
+      if (args[0] !== 'api') {
+        return Promise.resolve(prViewWithHeadCommit());
+      }
+      apiCalls += 1;
+      return Promise.resolve(answer(apiCalls));
+    });
+    return () => apiCalls;
+  }
+
+  function triggerComments() {
+    return processRunner.run.mock.calls.filter(
+      ([, args]) => args[1] === 'comment',
+    );
+  }
+
+  it('reports a skip already on the comment when the wait starts', async () => {
+    mockGh(processRunner, prViewWithHeadCommit(), skipped());
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toEqual(SKIPPED_RESULT);
+    // One poll: the reviews call, then the rolling-comment call.
+    expect(processRunner.run).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a comment that changes to skipped mid-wait', async () => {
+    const apiCalls = rollingSequence((call) =>
+      call < 3 ? rollingResult({}) : skipped(),
+    );
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toEqual(SKIPPED_RESULT);
+    expect(apiCalls()).toBe(3);
+  });
+
+  it('ends a --trigger-after wait before its trigger fires, asking for nothing', async () => {
+    mockGh(processRunner, prViewWithHeadCommit(), skipped());
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      triggerAfterEpochSeconds: Math.floor(Date.now() / 1000) + 600,
+      triggerMergeMain: true,
+      timeoutMs: 1_800_000,
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual(SKIPPED_RESULT);
+    expect(retriggerMerge.mergeMainAndPush).not.toHaveBeenCalled();
+    expect(triggerComments()).toHaveLength(0);
+  });
+
+  it('keeps the retrigger report when the skip follows a trigger that fired', async () => {
+    retriggerMerge.mergeMainAndPush.mockResolvedValue({ pushed: true });
+    rollingSequence((call) => (call === 1 ? rollingResult({}) : skipped()));
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      triggerAfterEpochSeconds: Math.floor(Date.now() / 1000),
+      triggerMergeMain: true,
+      timeoutMs: 1_200_000,
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual({
+      ...SKIPPED_RESULT,
+      retrigger: { method: 'merge-push' },
+    });
+    expect(retriggerMerge.mergeMainAndPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a skip seen in the same poll that posted the trigger', async () => {
+    retriggerMerge.mergeMainAndPush.mockResolvedValue({ pushed: true });
+    const apiCalls = rollingSequence(() => skipped());
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      triggerAfterEpochSeconds: Math.floor(Date.now() / 1000),
+      triggerMergeMain: true,
+      timeoutMs: 1_200_000,
+      intervalMs: 30_000,
+    });
+
+    // Poll 1's answer predates the trigger and is suppressed; poll 2 reports it.
+    expect(result).toEqual({
+      ...SKIPPED_RESULT,
+      retrigger: { method: 'merge-push' },
+    });
+    expect(apiCalls()).toBe(2);
+  });
+
+  it('reports a rolling rate-limit edit over a skip block', async () => {
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit(),
+      rollingResult({
+        rateLimitEdit: RATE_LIMIT_EDIT_CANDIDATE,
+        reviewSkippedEdit: REVIEW_SKIPPED_CANDIDATE,
+      }),
+    );
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toMatchObject({
+      found: false,
+      rateLimited: true,
+      rateLimitComment: { body: RATE_LIMIT_EDIT_SECTION },
+    });
+    expect(result).not.toHaveProperty('reviewSkipped');
+  });
+
+  it('reports a fresh completion over a skip block', async () => {
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit(),
+      rollingResult({
+        completion: COMPLETION_CANDIDATE,
+        reviewSkippedEdit: REVIEW_SKIPPED_CANDIDATE,
+      }),
+    );
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toEqual({ found: true, review: COMPLETION_REVIEW });
+  });
+
+  it('reports a skip over an empty-bodied review that only carries inline comments', async () => {
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit({ review: EMPTY_BODY_REVIEW }),
+      skipped(),
+    );
+    reviewComments.hasGenuineInlineComments.mockResolvedValue(true);
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toEqual(SKIPPED_RESULT);
+  });
+
+  it('reports a review with body content without consulting the rolling comment', async () => {
+    mockGh(processRunner, prViewWithHeadCommit({ review: REVIEW }), skipped());
+
+    const result = await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    expect(result).toEqual({ found: true, review: REVIEW });
+    expect(
+      processRunner.run.mock.calls.filter(([, args]) => args[0] === 'api'),
+    ).toHaveLength(0);
+  });
+
+  it('ignores a skip block last edited before the head commit', async () => {
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit(),
+      skipped({ submittedAt: STALE_SKIPPED_AT }),
+    );
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      timeoutMs: 90_000,
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual(TIMED_OUT);
+  });
+
+  it('fails closed when the reviews call reports no commits', async () => {
+    mockGh(processRunner, EMPTY, skipped());
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      timeoutMs: 90_000,
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual(TIMED_OUT);
+  });
+
+  it('fails closed when no reported commit is the head', async () => {
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit({
+        commits: [
+          { oid: 'f'.repeat(40), committedDate: '2026-08-01T00:00:00Z' },
+        ],
+      }),
+      skipped(),
+    );
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      timeoutMs: 90_000,
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual(TIMED_OUT);
+  });
+
+  it('ignores the phrase when it appears only inside a code span', async () => {
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit(),
+      skipped({
+        section:
+          '\n> ## Review skipped\n> Quoted: `did not have any reviewable changes`\n',
+      }),
+    );
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      timeoutMs: 90_000,
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual(TIMED_OUT);
+  });
+
+  it('ignores a draft-style skip notice', async () => {
+    mockGh(
+      processRunner,
+      prViewWithHeadCommit(),
+      skipped({
+        section:
+          '\n\n> [!IMPORTANT]\n> ## Review skipped\n> \n> Draft detected.\n> \n',
+      }),
+    );
+
+    const result = await runWait(service, {
+      ...OPTIONS,
+      timeoutMs: 90_000,
+      intervalMs: 30_000,
+    });
+
+    expect(result).toEqual(TIMED_OUT);
+  });
+
+  it('asks for the commits and the marker-bounded skip block', async () => {
+    mockGh(processRunner, prViewWithHeadCommit(), skipped());
+
+    await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
+
+    const [, reviewsArgs] = processRunner.run.mock.calls[0];
+    expect(reviewsArgs[4]).toBe('reviews,comments,headRefOid,commits');
+    expect(jqProgramOf(reviewsArgs)).toContain(
+      'commits: [(.commits // [])[] | {oid, committedDate}]',
+    );
+    const [, rollingArgs] = processRunner.run.mock.calls[1];
+    const program = jqProgramOf(rollingArgs);
+    expect(program).toContain('reviewSkippedEdit: (');
+    expect(program).toContain(
+      'contains("<!-- This is an auto-generated comment: skip review by coderabbit.ai -->")',
+    );
+    expect(program).toContain(
+      '<!-- end of auto-generated comment: skip review by coderabbit.ai -->',
+    );
+    expect(program).toContain(
+      'test("did not have any reviewable changes|no reviewable changes"; "i")',
+    );
+  });
+});
