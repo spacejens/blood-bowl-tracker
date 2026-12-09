@@ -574,6 +574,46 @@ describe('ImportTpCommandService', () => {
       await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
     });
 
+    it('returns the interrupted message only once its replacement settled, when the import finishes meanwhile', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+      const replacing = deferred<undefined>();
+      replyProgress.replace.mockReturnValue(replacing.promise);
+
+      let returned = false;
+      const executing = service
+        .execute(interaction({ url: ROSTER_URL }))
+        .then((result) => {
+          returned = true;
+          return result;
+        });
+      const interrupted = registered().onInterrupted();
+      await vi.waitFor(() => {
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+      });
+      pending.resolve(OUTCOME);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(returned).toBe(false);
+      replacing.resolve(undefined);
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+      await expect(interrupted).resolves.toBe(true);
+    });
+
+    it('still returns the interrupted message when replacing the reply with it rejected', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+      replyProgress.replace.mockRejectedValue(new Error('gateway gone'));
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      await expect(registered().onInterrupted()).rejects.toThrow(
+        'gateway gone',
+      );
+      pending.resolve(OUTCOME);
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+    });
+
     it('returns the interrupted message when the import throws after the interruption', async () => {
       const pending = deferred<TpImportOutcome>();
       dispatch.dispatch.mockReturnValue(pending.promise);

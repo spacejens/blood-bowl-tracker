@@ -178,7 +178,9 @@ export class ImportTpCommandService implements OnModuleInit {
         flags: MessageFlags.Ephemeral,
       };
     }
-    let interruptedReply: CommandReply | undefined;
+    /** The interrupted reply, and its replacing of the reply, once interrupted. */
+    let interruption:
+      { reply: CommandReply; replaced: Promise<void> } | undefined;
     let delivery: Promise<void> | undefined;
     const registration = this.shutdown.register({
       description: `/importtp of ${url}`,
@@ -190,12 +192,18 @@ export class ImportTpCommandService implements OnModuleInit {
           await delivery.catch(() => undefined);
           return false;
         }
-        interruptedReply = this.reply.interrupted(
+        const interruptedReply = this.reply.interrupted(
           url,
           this.scoresPageUrlToFinish(page),
         );
-        await this.progress.settle(interaction);
-        await this.replyProgress.replace(interaction, interruptedReply);
+        interruption = {
+          reply: interruptedReply,
+          replaced: (async () => {
+            await this.progress.settle(interaction);
+            await this.replyProgress.replace(interaction, interruptedReply);
+          })(),
+        };
+        await interruption.replaced;
         return true;
       },
     });
@@ -207,11 +215,16 @@ export class ImportTpCommandService implements OnModuleInit {
     }
     try {
       const result = await this.importAndReply({ interaction, url, page, era });
-      if (interruptedReply !== undefined) {
+      if (interruption !== undefined) {
         // The reply already says the import was interrupted; returning the
         // same reply leaves it unchanged rather than replacing it with the
-        // result.
-        return interruptedReply;
+        // result. Waiting for that replacement first means the dispatcher's
+        // own delivery only ever sees its settled outcome, so a replacement
+        // that failed without sending is retried rather than skipped. This
+        // never holds up the shutdown, which bounds the interruption's report
+        // on its own and disconnects from Discord regardless.
+        await interruption.replaced.catch(() => undefined);
+        return interruption.reply;
       }
       if (this.shutdown.isShuttingDown()) {
         // Releasing lets the shutdown go on and disconnect from Discord, so
