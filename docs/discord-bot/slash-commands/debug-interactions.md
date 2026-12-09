@@ -124,5 +124,6 @@ are private without any setting of their own. That matters here in
 particular: their replies can surface another user's interaction history and
 internal error messages, neither of which belongs in a public channel. The
 only public reply to an interaction is [`/importtp`](import-tp.md)'s result
-once its private reply has expired; that command is admin-only and its
-public result leaves out error detail.
+once its private reply has expired; that command is admin-only wherever the
+deployment configures the admin role (the [`/importtp`](import-tp.md) page
+covers the unset case) and its public result leaves out error detail.
