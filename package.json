@@ -36,7 +36,7 @@
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "globals": "^17.15.0",
-    "knip": "6.53.0",
+    "knip": "6.54.0",
     "madge": "8.0.0",
     "markdownlint-cli2": "^0.24.2",
     "prettier": "^3.10.2",
