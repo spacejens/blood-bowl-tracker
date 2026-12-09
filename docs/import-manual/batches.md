@@ -312,10 +312,10 @@ league batch 001 declares, and applies after batch 018, in a plain `apply`.
 
 Fills in the data of 119 incomplete TP players that the generator can prove
 now that Major Season 31 and Ogretoberfest 14 have ended; earlier runs left
-the players of their teams alone as players of ongoing competitions: 89 too low on
-SPP to have advanced, 14 whose advancements the TP feed reports prove, 5
-whose lasting injuries certainly still apply, and 11 from downloaded TP
-match and roster snapshots. 10 of them are marked journeymen. The other 116
+the players of their teams alone as players of ongoing competitions: 89 too
+low on SPP to have advanced, 14 whose advancements the TP feed reports
+prove, 5 whose lasting injuries certainly still apply, and 11 from
+downloaded TP match and roster snapshots. 10 of them are marked journeymen. The other 116
 incomplete players at the time stay incomplete, each for a reason the
 generator reports (for example lasting injuries that may have healed, or a
 snapshot order that cannot be told). It is generated the same way as batch

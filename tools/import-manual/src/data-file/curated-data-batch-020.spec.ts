@@ -38,7 +38,7 @@ describe('curated batch 020 TP fills of players whose competitions ended', () =>
     }
   });
 
-  it('names every skill under the Name system, each gained one with its source', () => {
+  it('names every skill under the Name system', () => {
     for (const entry of batch().incompletePlayerFills) {
       for (const skill of entry.startingSkills) {
         const ref = 'skill' in skill ? skill.skill : skill;
