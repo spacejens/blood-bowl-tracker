@@ -117,7 +117,7 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   the restart is delayed, naming the running imports and the maximum wait.
   An `/importtp` import that finishes during the wait delivers its result
   before it counts as finished, so the result reaches the admin before
-  Discord disconnects.
+  Discord disconnects, a retriggered import excepted.
 - While it waits, other commands work as usual. `/importtp` replies that
   the bot is restarting and to run the import again in a minute or two.
   A TP notification that arrives is not imported, and its failure line

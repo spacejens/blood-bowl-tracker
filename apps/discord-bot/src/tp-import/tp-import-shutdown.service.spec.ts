@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { SHUTDOWN_FEED_SETTLE_TIMEOUT_MS } from '../shutdown-drain.service';
 import {
   TP_IMPORT_INTERRUPT_TIMEOUT_MS,
   TP_IMPORT_NOTICE_TIMEOUT_MS,
@@ -275,10 +276,20 @@ describe('TpImportShutdownService', () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(draining.settled).toBe(true);
-    expect(budget).toBeLessThanOrEqual(290_000);
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
       `Announcing the interrupted TP imports did not finish within ${TP_IMPORT_NOTICE_TIMEOUT_MS} ms`,
     );
+  });
+
+  it("keeps the longest shutdown, with the TP feed's last lines, inside fly.toml's kill_timeout", () => {
+    const longestShutdownMs =
+      TP_IMPORT_SHUTDOWN_WAIT_MS +
+      TP_IMPORT_INTERRUPT_TIMEOUT_MS +
+      TP_IMPORT_NOTICE_TIMEOUT_MS +
+      SHUTDOWN_FEED_SETTLE_TIMEOUT_MS;
+    const flyKillTimeoutMs = 300_000;
+
+    expect(longestShutdownMs).toBeLessThan(flyKillTimeoutMs);
   });
 
   it('logs an interruption notice that rejects', async () => {

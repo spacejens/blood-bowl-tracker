@@ -55,8 +55,9 @@ interface BoundedTask {
  * bot shuts down, as far as the platform allows. Each import registers while
  * it runs and releases its registration when it ends.
  *
- * `drain`, run at shutdown, refuses new registrations from then on, and
- * `isShuttingDown` is true from then on; a later call returns the same drain. With no import running it returns at once.
+ * `drain`, run at shutdown, refuses new registrations and makes
+ * `isShuttingDown` true from then on; a later `drain` call returns the same
+ * drain. With no import running it returns at once.
  * Otherwise it starts the `TP_IMPORT_SHUTDOWN_WAIT_MS` wait for every
  * registration to be released, and meanwhile announces the wait through
  * `TpImportShutdownNoticeService`. Each import still registered when the

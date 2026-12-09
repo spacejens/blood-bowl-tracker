@@ -622,7 +622,7 @@ describe('ImportTpCommandService', () => {
         expect(order).toEqual(['settle', 'replace', 'release']);
       });
 
-      it('releases the registration even when delivering the result rejects', async () => {
+      it('releases the registration should `replace` ever reject while delivering the result', async () => {
         replyProgress.replace.mockRejectedValue(new Error('gateway gone'));
 
         await expect(
@@ -658,13 +658,54 @@ describe('ImportTpCommandService', () => {
         await vi.waitFor(() => {
           expect(replyProgress.replace).toHaveBeenCalledTimes(1);
         });
-        await registered().onInterrupted();
+        const interrupted = registered().onInterrupted();
         delivering.resolve(undefined);
+        await interrupted;
 
         await expect(executing).resolves.toBe(REPLY);
         expect(replyProgress.replace).toHaveBeenCalledTimes(1);
         expect(reply.interrupted).not.toHaveBeenCalled();
         expect(registration.release).toHaveBeenCalledTimes(1);
+      });
+
+      it('waits for the result to be delivered when interrupted while delivering it', async () => {
+        const delivering = deferred<undefined>();
+        replyProgress.replace.mockReturnValue(delivering.promise);
+
+        const executing = service.execute(interaction({ url: ROSTER_URL }));
+        await vi.waitFor(() => {
+          expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        });
+        let interruptDone = false;
+        const interrupted = registered()
+          .onInterrupted()
+          .then(() => {
+            interruptDone = true;
+          });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(interruptDone).toBe(false);
+        delivering.resolve(undefined);
+        await interrupted;
+
+        expect(interruptDone).toBe(true);
+        await expect(executing).resolves.toBe(REPLY);
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+      });
+
+      it('resolves, sending nothing more, when interrupted while a delivery that rejects is underway', async () => {
+        const delivering = deferred<undefined>();
+        replyProgress.replace.mockReturnValue(delivering.promise);
+
+        const executing = service.execute(interaction({ url: ROSTER_URL }));
+        await vi.waitFor(() => {
+          expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        });
+        const interrupted = registered().onInterrupted();
+        delivering.reject(new Error('gateway gone'));
+
+        await expect(interrupted).resolves.toBeUndefined();
+        await expect(executing).rejects.toThrow('gateway gone');
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
       });
     });
   });

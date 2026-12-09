@@ -80,8 +80,11 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * its reply itself (`ReplyProgressService.replace`, with the same channel
  * fallback) before releasing its registration, since the shutdown then
  * goes on to disconnect from Discord; the dispatcher's own delivery of the
- * returned reply then changes nothing. Once that delivery has begun, the
- * wait running out no longer reports the import as interrupted.
+ * returned reply then changes nothing. A retriggered import is excepted:
+ * its stand-in cannot be replied to that way, so its result shows only if
+ * the dispatcher delivers it before the process ends. Once that delivery
+ * has begun, the wait running out no longer reports the import as
+ * interrupted, and waits for the delivery to finish instead.
  *
  * Classification lives in packages/tp-paths, the import dispatch in
  * `TpImportDispatchService` and the reply in `ImportTpReplyService`; this
@@ -169,12 +172,15 @@ export class ImportTpCommandService implements OnModuleInit {
       };
     }
     let interruptedReply: CommandReply | undefined;
-    let delivering = false;
+    let delivery: Promise<void> | undefined;
     const registration = this.shutdown.register({
       description: `/importtp of ${url}`,
       onInterrupted: async () => {
-        if (delivering) {
-          // The result is already on its way as the final reply.
+        if (delivery !== undefined) {
+          // The result is already on its way as the final reply; waiting for
+          // it keeps the shutdown from disconnecting before it lands. Its
+          // failure is the import's to report, not the interruption's.
+          await delivery.catch(() => undefined);
           return;
         }
         interruptedReply = this.reply.interrupted(url);
@@ -199,8 +205,8 @@ export class ImportTpCommandService implements OnModuleInit {
       if (this.shutdown.isShuttingDown()) {
         // Releasing lets the shutdown go on and disconnect from Discord, so
         // the result is delivered first rather than left to the dispatcher.
-        delivering = true;
-        await this.replyProgress.replace(interaction, result);
+        delivery = this.replyProgress.replace(interaction, result);
+        await delivery;
       }
       return result;
     } finally {
