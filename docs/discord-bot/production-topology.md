@@ -119,9 +119,12 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   before it counts as finished, so the result normally reaches the admin
   before Discord disconnects, a retriggered import excepted. That delivery
   is best-effort: if it fails, the failure is logged and the import still
-  counts as finished. When the failure certainly delivered nothing, the
-  command dispatcher tries again once the import returns, but that attempt
-  is no longer covered by the wait and may be cut off by the disconnect.
+  counts as finished. Once the import returns, the command dispatcher
+  edits the reply again, and, should the reply have expired and the
+  channel not been found before posting, posts the result to the channel
+  instead. A channel send that failed is not retried, since the message
+  may have arrived. That second attempt is no longer covered by the wait
+  and may be cut off by the disconnect.
 - While it waits, other commands work as usual. `/importtp` replies that
   the bot is restarting and to run the import again in a minute or two.
   A TP notification that arrives is not imported, and its failure line
@@ -132,8 +135,9 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   a TP feed import gets a failure line in the debug channel. A last line
   says how many imports were interrupted, leaving out an `/importtp`
   import that was already delivering its result (it is waited for
-  instead, within the same bound) and one that finished just as the wait
-  ran out; with none left, there is no such line. Data written before the
+  instead, within the same 10-second bound as each interruption report,
+  and counted as interrupted after all should its delivery outlast it) and
+  one that finished just as the wait ran out; with none left, there is no such line. Data written before the
   interruption is kept. Each of these reports is bounded, so a slow
   Discord cannot hold up the shutdown.
 - Finally the TP feed's own failure lines still owed (for an import that

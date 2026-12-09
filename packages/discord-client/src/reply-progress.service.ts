@@ -21,7 +21,8 @@ interface ProgressState {
   /**
    * Set once the final reply was handed to `postToChannel` or `replace`:
    * later updates and final posts are ignored. Cleared again when a
-   * `replace` definitely failed to deliver its reply.
+   * `replace` failed in a way that a retry cannot duplicate, so a later
+   * update, `replace` or `postToChannel` goes ahead.
    */
   finalized: boolean;
   /** Runs this interaction's updates and final post strictly one after another. */
@@ -47,8 +48,8 @@ interface ProgressState {
  * post are ignored. A command that must answer before `execute` returns (an
  * import interrupted by a shutdown) replaces the reply through `replace`;
  * whichever of `replace` and `postToChannel` comes first is the interaction's
- * final reply, and later ones post nothing, unless that `replace` definitely
- * failed to deliver it.
+ * final reply, and later ones post nothing, unless that `replace` failed
+ * in a way a retry cannot duplicate.
  */
 @Injectable()
 export class ReplyProgressService {
@@ -90,7 +91,8 @@ export class ReplyProgressService {
    * delete is a warning and the reply is posted regardless). Waits for
    * in-flight updates, and later updates are ignored. Posts at most one final
    * reply per interaction: once a reply was posted or `replace`d, it posts
-   * nothing.
+   * nothing, unless that `replace` failed without sending a channel message
+   * (see `replace`).
    * Best-effort: a failure is logged rather than thrown, since the user can
    * no longer be answered any other way.
    */
@@ -123,11 +125,12 @@ export class ReplyProgressService {
    * `replace` does nothing. Waits for in-flight updates first. Does nothing
    * for an interaction that cannot be edited (the `/debuginteractions`
    * retrigger's stand-in). Best-effort: a failure is logged, never thrown.
-   * A failure that certainly delivered nothing (the edit failing other than
-   * by expiry, or the channel not being found before posting) leaves the
-   * reply not final, so the dispatcher's own delivery once `execute`
-   * returns, a later progress update or another `replace` still goes ahead.
-   * A failed channel send stays final: the message may have arrived.
+   * A failure a retry cannot duplicate leaves the reply not final, so a
+   * later progress update, another `replace` or a `postToChannel` still goes
+   * ahead: the edit failing other than by expiry (it may in fact have been
+   * applied, but a retry only edits the same reply again) or the channel
+   * not being found before posting. A failed channel send stays final: the
+   * message may have arrived, and posting again could duplicate it.
    */
   async replace(
     interaction: ChatInputCommandInteraction,

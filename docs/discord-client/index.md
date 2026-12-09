@@ -40,11 +40,12 @@ A command that has to answer before its `execute` returns can call
 `ReplyProgressService.replace(interaction, reply)`. It edits the reply, or
 posts it to the channel the same way once the reply has expired. That becomes
 the interaction's final reply, so a later delivery of a reply to the channel
-posts nothing. Should it certainly deliver nothing (the edit failing other
-than by expiry, or the channel not being found before posting), the failure
-is logged and the reply is not final after all, so the dispatcher's own
-delivery once `execute` returns still goes ahead. A channel post that failed
-while being sent stays final, since it may have arrived.
+posts nothing. Should it fail in a way a retry cannot duplicate (the edit
+failing other than by expiry, which a retry only repeats on the same reply,
+or the channel not being found before posting), the failure is logged and
+the reply is not final after all, so a later progress update, `replace` or
+channel post still goes ahead. A channel post that failed while being sent
+stays final, since it may have arrived.
 
 ## Rules
 

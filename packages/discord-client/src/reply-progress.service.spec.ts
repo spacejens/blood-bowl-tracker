@@ -389,6 +389,24 @@ describe('ReplyProgressService', () => {
       );
     });
 
+    it('does not delete the moved progress message again on a later channel post, when the channel could not be found', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, fetch, send, remove } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      await service.update(interaction, 'Teams: 1/2');
+      fetch.mockResolvedValueOnce(null);
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
+        'result',
+        'u1',
+      );
+    });
+
     it('keeps its channel post final when sending it failed, as it may have arrived', async () => {
       service.allowChannelFallback('slowstuff');
       const { interaction, editReply, send } = stub();

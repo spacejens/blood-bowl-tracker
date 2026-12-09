@@ -171,9 +171,12 @@ An import that finishes during the wait still has its result delivered
 before the bot disconnects from Discord, a retriggered import excepted: the
 reply is replaced with it as usual, or, once Discord no longer lets the
 reply be updated, it is posted to the channel mentioning the admin. That
-delivery is best-effort: should it fail, the bot tries once more after the
-import returns, but without waiting for it before disconnecting, so the
-result may then never arrive.
+delivery is best-effort. Should it fail, the bot edits the reply once more
+after the import returns, or posts to the channel when the reply has
+expired and the channel was not found the first time, but without waiting
+for that before disconnecting, so the result may then never arrive. A
+channel post that failed while being sent is not retried, since it may
+have arrived.
 
 An import still running when the wait runs out is interrupted. Its reply is
 replaced with **Interrupted**: the bot restarted before the import
@@ -183,9 +186,9 @@ with the competition's scores page URL (`<base><tournament>/scores`)
 rather than the same URL: the interrupted run may already have created the
 competition while still importing its completed matches, and only the
 scores page backfills the matches of a competition that already exists.
-Any other import is finished by running the same URL again. Once Discord no longer lets the reply be
-updated, this is posted to the channel mentioning the admin, like a
-result. A retriggered import cannot be told this way: its reply normally
+Any other import is finished by running the same URL again. Once Discord
+no longer lets the reply be updated, this is posted to the channel
+mentioning the admin, like a result. A retriggered import cannot be told this way: its reply normally
 keeps the underway text.
 
 ## Retriggering

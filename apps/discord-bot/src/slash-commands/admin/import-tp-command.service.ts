@@ -78,15 +78,16 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * `ImportTpReplyService.interrupted`, which points a competition or match
  * import to its competition's scores page to finish it. The import's
  * eventual result is then dropped: `execute` returns that same
- * interrupted reply. A `/debuginteractions` retrigger's stand-in cannot
+ * interrupted reply, once replacing the reply with it has settled. A `/debuginteractions` retrigger's stand-in cannot
  * be replied to that way, so it shows the interrupted reply only if the
  * import ends before the process does. An import that ends while the
  * shutdown waits delivers its reply itself (`ReplyProgressService.replace`,
  * with the same channel fallback) before releasing its registration, since
  * the shutdown then goes on to disconnect from Discord; the dispatcher's
- * own delivery of the returned reply then changes nothing, unless that
- * delivery certainly failed, in which case the dispatcher tries again,
- * no longer covered by the shutdown's wait. A retriggered import is excepted:
+ * own delivery of the returned reply then edits the reply again, and,
+ * once it has expired, posts to the channel only when that delivery failed
+ * without sending a channel message; this is no longer covered by the
+ * shutdown's wait. A retriggered import is excepted:
  * its stand-in cannot be replied to that way, so its result shows only if
  * the dispatcher delivers it before the process ends. Once that delivery
  * has begun, the wait running out no longer reports the import as
