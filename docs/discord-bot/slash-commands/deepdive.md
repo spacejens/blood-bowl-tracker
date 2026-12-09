@@ -6,6 +6,9 @@ player, a race, a position, a competition, a competition group, a trophy, and
 a league — and is designed to grow further optional, mutually exclusive
 targets in future work.
 
+Every reply is private, visible only to whoever ran the command or clicked
+the drill-down button that opened it.
+
 Every deepdive embed's headline is the subject's name prefixed with its entity
 type's emoji — 🕰️ era, 📋 coach, 🛡️ team, 🎽 player, ⭐ star player, 🧬 race,
 🏃 position, 🏟️ competition, 🔁 competition group, 🏛️ league, 🏆 trophy — so
@@ -146,7 +149,9 @@ dropdown menus instead (one menu per linked entity type, 25 entries per menu,
 at most five menus per message), which raises the ceiling to 125 links. Each
 menu's placeholder names the kind of entry it holds, such as "Choose a
 player", with "(part 1 of 2)" added when one type needs several menus.
-Choosing an entry opens the same deepdive its button would have. If even that
+Choosing an entry opens the same deepdive its button would have.
+Each click or choice answers with a new private reply, visible only to whoever
+clicked, below the message it was on; that message is left unchanged. If even that
 is not enough, the remaining items are still listed in the embed text and the
 description ends with a note counting the ones left without a link — the cap
 is visible rather than silent. See

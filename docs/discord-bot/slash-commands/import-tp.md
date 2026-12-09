@@ -136,7 +136,10 @@ one such channel message, kept updated, mentioning the admin. The result
 then arrives as a new message mentioning the admin, and the progress message
 is removed. Unlike the private reply, that message is visible to everyone in
 the channel, so it leaves out error detail, which can hold raw internal
-exception text. An import that broke outright is posted there only as **TP
+exception text.
+It is the only reply to an interaction the bot ever posts publicly: Discord
+does not let the bot reply privately once the interaction's 15 minutes are up.
+An import that broke outright is posted there only as **TP
 import failed** with the **Failed** status and a line saying the details are
 in the bot's server log. An import that collected errors keeps its status and
 stage rows, but its **Errors** section shows only how many errors were

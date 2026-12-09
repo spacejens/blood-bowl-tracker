@@ -221,6 +221,16 @@ failed. The delay only applies to changes in what the bot sends to Discord at
 startup; a deploy that only changes how a command answers (handler logic) takes
 effect immediately.
 
+Every reply to a slash command, button click or select-menu choice is
+private: only the user who triggered it sees it. A drill-down button on a
+private reply adds a new private reply below it, and one on a scheduled
+random insight, which is public, answers whoever clicked privately. Messages
+the bot posts on its own (the startup message, the scheduled random insights
+and the [TP notification feed](tp-feed.md)'s lines) stay public. The only
+public reply to an interaction is [`/importtp`](slash-commands/import-tp.md)'s
+result once Discord no longer lets the bot update its private reply; see
+[discord-client](../discord-client/index.md#reply-visibility).
+
 - [`/insights`](slash-commands/insights.md) — shares a random or chosen fact
   from a tree of categorized insights, with autocomplete to navigate the fact
   tree.
@@ -234,23 +244,22 @@ effect immediately.
   calendar date across every recorded year.
 - [`/debuginteractions`](slash-commands/debug-interactions.md) — maintainer
   tooling: the most recent recorded bot interactions, optionally filtered to
-  one user and/or one outcome, replied ephemerally, with a numbered button
-  per row for retriggering that interaction.
+  one user and/or one outcome, with a numbered button per row for retriggering that interaction.
 - [`/debugtopusers`](slash-commands/debug-top-users.md) — maintainer
   tooling: the Discord users with the most recorded bot interactions, most
   active first, optionally narrowed to one interaction kind and/or a recent
-  window, replied ephemerally.
+  window.
 - [`/debugfilterusage`](slash-commands/debug-filter-usage.md) — maintainer
   tooling: which Discord users have ever narrowed a command with an optional
   filter argument versus those who have only ever invoked commands plain,
-  optionally narrowed to a recent window, replied ephemerally.
+  optionally narrowed to a recent window.
 - [`/debugincompleteimport`](slash-commands/debug-incomplete-import.md) —
   maintainer tooling: the teams with players whose import data is
-  incomplete, grouped by coach with the largest problems first, paginated
-  and replied ephemerally.
+  incomplete, grouped by coach with the largest problems first, and
+  paginated.
 - [`/importtp`](slash-commands/import-tp.md) — league-administrator tooling:
   imports the TP competition, match, team or official team list a URL
-  points to, right away, replied ephemerally with a per-stage summary.
+  points to, right away, replying with a per-stage summary.
 
 ### Number formatting
 

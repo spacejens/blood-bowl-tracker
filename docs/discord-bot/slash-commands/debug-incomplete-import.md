@@ -79,7 +79,7 @@ Coaches, teams and eras with equal counts are ordered by name ascending
 When nothing is incomplete, the reply is the plain message
 `No players with incomplete import data.` with no embed.
 
-The reply is ephemeral, like every `debug`-prefixed command's — see
+The reply is ephemeral, like every reply the bot gives — see
 [`/debuginteractions`](debug-interactions.md#ephemeral-by-design).
 
 ## Pages
