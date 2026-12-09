@@ -176,7 +176,9 @@ import finish first, waiting up to 270 seconds (see
 If it is still running then, it is reported as a failure line saying the
 import was interrupted by a restart. Imports waiting behind it, and
 notifications arriving while the bot waits, are not run and are reported
-as failure lines saying the bot restarted before they ran. None of these
+as failure lines saying the bot restarted before they ran. The bot gives
+these failure lines, and those of an import that finished during the wait,
+a few seconds to be posted before it disconnects from Discord. None of these
 gets a ✔️ reaction, so after a restart an admin re-runs `/importtp` on the
 link of every notification without a ✔️. A crash drops waiting imports with
 no failure line at all.

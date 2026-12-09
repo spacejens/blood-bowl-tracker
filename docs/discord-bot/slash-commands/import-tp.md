@@ -172,8 +172,8 @@ replaced with **Interrupted**: the bot restarted before the import
 finished, the data imported so far is kept, and running `/importtp` with
 the same URL again finishes it. Once Discord no longer lets the reply be
 updated, this is posted to the channel mentioning the admin, like a
-result. A retriggered import cannot be told this way: its reply keeps the
-underway text.
+result. A retriggered import cannot be told this way: its reply normally
+keeps the underway text.
 
 ## Retriggering
 

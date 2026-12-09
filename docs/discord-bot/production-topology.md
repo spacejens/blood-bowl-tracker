@@ -124,7 +124,12 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   [`/importtp`](slash-commands/import-tp.md#when-the-bot-restarts)), and
   a TP feed import gets a failure line in the debug channel. A last line
   says how many imports were interrupted. Data written before the
-  interruption is kept.
+  interruption is kept. Each of these reports is bounded, so a slow
+  Discord cannot hold up the shutdown.
+- Finally the TP feed's own failure lines still owed (for an import that
+  finished during the wait, or one not run because the bot is restarting)
+  are given up to 5 seconds to be posted before Discord disconnects.
+  All told, a shutdown takes at most 290 seconds, inside `kill_timeout`.
 
 A deploy can therefore take up to five minutes longer while imports run.
 A crash, an out-of-memory kill or a lost leader lock ends the process with

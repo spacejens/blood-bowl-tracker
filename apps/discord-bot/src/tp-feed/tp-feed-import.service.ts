@@ -158,6 +158,8 @@ export class TpFeedImportService {
         return false;
       }
       ended = true;
+      // `registration` is declared below; safe only because `register`
+      // never calls `onInterrupted` synchronously.
       registration?.release();
       resolve(outcome);
       return true;
@@ -177,7 +179,8 @@ export class TpFeedImportService {
       });
     }
     // An interrupted attempt runs on until the process exits, its result
-    // ignored; it never rejects.
+    // ignored: until then it may still contact TP, write to the database or
+    // post block notices. It never rejects.
     void this.attempt(event, mergeKey).then(end);
     return this.finish(event, await result);
   }

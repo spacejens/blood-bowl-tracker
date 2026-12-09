@@ -5,8 +5,10 @@ import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.servi
 
 /**
  * The longest a shutdown waits for running TP imports: `fly.toml`'s
- * `kill_timeout` (300 s, Fly's maximum) less about 30 s for reporting the
- * imports still running and disconnecting from Discord.
+ * `kill_timeout` (300 s, Fly's maximum) less about 30 s for the bounded
+ * reporting of the imports still running (at most 15 s, see below), the
+ * TP feed's last lines (`SHUTDOWN_FEED_SETTLE_TIMEOUT_MS`, 5 s) and
+ * disconnecting from Discord.
  */
 export const TP_IMPORT_SHUTDOWN_WAIT_MS = 270_000;
 
@@ -15,8 +17,9 @@ export const TP_IMPORT_INTERRUPT_TIMEOUT_MS = 10_000;
 
 /**
  * The longest each shutdown notice (the wait, then the interruptions) is
- * waited for. With the two bounds above, a drain lasts at most 285 s, well
- * inside `kill_timeout`.
+ * waited for. With the two bounds above, a drain lasts at most 285 s; with
+ * the TP feed's last lines after it, a shutdown lasts at most 290 s, inside
+ * `kill_timeout`.
  */
 export const TP_IMPORT_NOTICE_TIMEOUT_MS = 5_000;
 
