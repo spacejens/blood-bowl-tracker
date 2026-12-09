@@ -692,6 +692,23 @@ describe('ImportTpReplyService', () => {
     });
   });
 
+  describe('interrupted', () => {
+    it('says the restart interrupted the import, that its data is kept, and to run it again', () => {
+      expect(
+        service.interrupted('https://tourplay.net/en/blood-bowl/roster/1'),
+      ).toEqual({
+        embeds: [
+          {
+            title: 'TP import interrupted',
+            description:
+              '**Interrupted**\n\nThe bot restarted before the import of https://tourplay.net/en/blood-bowl/roster/1 finished. Data imported so far is kept. Run `/importtp` with the same URL again to finish it.',
+          },
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+    });
+  });
+
   describe('blocked', () => {
     it('says TP is blocking requests and when TP is next contacted, privately', () => {
       expect(

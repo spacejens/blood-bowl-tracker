@@ -1,3 +1,4 @@
+import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
 import type { TpImportProgress } from '@blood-bowl-tracker/import-tp-live';
 import {
   TpBlockedError,
@@ -19,6 +20,7 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RESTARTING_MESSAGE,
   IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
   IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
@@ -26,6 +28,11 @@ import {
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
+import {
+  type RunningTpImport,
+  type TpImportRegistration,
+  TpImportShutdownService,
+} from '../../tp-import/tp-import-shutdown.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpCommandService } from './import-tp-command.service';
 import { ImportTpProgressService } from './import-tp-progress.service';
@@ -44,6 +51,10 @@ const REPLY: InteractionReplyOptions = {
 };
 const FAILURE_REPLY: InteractionReplyOptions = {
   embeds: [{ title: 'TP import failed' }],
+  flags: MessageFlags.Ephemeral,
+};
+const INTERRUPTED_REPLY: InteractionReplyOptions = {
+  embeds: [{ title: 'TP import interrupted' }],
   flags: MessageFlags.Ephemeral,
 };
 
@@ -65,6 +76,17 @@ function interaction(options: {
   return mocked;
 }
 
+/** A promise the test settles by hand. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((settle, fail) => {
+    resolve = settle;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
 describe('ImportTpCommandService', () => {
   let service: ImportTpCommandService;
   let config: MockProxy<DiscordBotConfigService>;
@@ -75,6 +97,9 @@ describe('ImportTpCommandService', () => {
   let failure: MockProxy<TpImportFailureService>;
   let registry: DeepMockProxy<SlashCommandRegistryService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let shutdown: MockProxy<TpImportShutdownService>;
+  let registration: MockProxy<TpImportRegistration>;
+  let replyProgress: MockProxy<ReplyProgressService>;
 
   beforeEach(async () => {
     config = mock<DiscordBotConfigService>();
@@ -98,6 +123,12 @@ describe('ImportTpCommandService', () => {
     });
     registry = mockDeep<SlashCommandRegistryService>();
     errorLog = mock<ErrorLogService>();
+    registration = mock<TpImportRegistration>();
+    shutdown = mock<TpImportShutdownService>();
+    shutdown.register.mockReturnValue(registration);
+    replyProgress = mock<ReplyProgressService>();
+    replyProgress.replace.mockResolvedValue(undefined);
+    reply.interrupted.mockReturnValue(INTERRUPTED_REPLY);
     const moduleRef = await Test.createTestingModule({
       providers: [
         ImportTpCommandService,
@@ -109,6 +140,8 @@ describe('ImportTpCommandService', () => {
         { provide: TpImportFailureService, useValue: failure },
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: TpImportShutdownService, useValue: shutdown },
+        { provide: ReplyProgressService, useValue: replyProgress },
       ],
     }).compile();
     service = moduleRef.get(ImportTpCommandService);
@@ -406,5 +439,103 @@ describe('ImportTpCommandService', () => {
       `/importtp of ${ROSTER_URL} failed unexpectedly`,
       'boom',
     );
+  });
+
+  describe('shutdown', () => {
+    /** The import registered by the last execute. */
+    const registered = (): RunningTpImport =>
+      shutdown.register.mock.calls[0][0];
+
+    it('replies that the bot is restarting, importing nothing, once shutdown has begun', async () => {
+      shutdown.register.mockReturnValue(undefined);
+
+      const result = await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(result).toEqual({
+        content: IMPORT_TP_RESTARTING_MESSAGE,
+        flags: MessageFlags.Ephemeral,
+      });
+      expect(dispatch.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('registers the import, describing its URL, and releases it once it finished', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      expect(registered().description).toBe(`/importtp of ${ROSTER_URL}`);
+      expect(registration.release).not.toHaveBeenCalled();
+      pending.resolve(OUTCOME);
+      await executing;
+
+      expect(registration.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('releases the registration when the import throws', async () => {
+      dispatch.dispatch.mockRejectedValue(new Error('db down'));
+      reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
+
+      await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(registration.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('registers nothing for a URL it cannot import or while TP scraping is off', async () => {
+      classifier.classify.mockReturnValue({
+        kind: 'unknown',
+      });
+      await service.execute(interaction({ url: 'https://example.com' }));
+      config.getTpScrapingEnabled.mockReturnValue(false);
+      await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(shutdown.register).not.toHaveBeenCalled();
+    });
+
+    it('when interrupted, settles the progress, then replaces the reply with the interrupted message', async () => {
+      dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+      const invocation = interaction({ url: ROSTER_URL });
+      const order: string[] = [];
+      progress.settle.mockImplementation(() => {
+        order.push('settle');
+        return Promise.resolve();
+      });
+      replyProgress.replace.mockImplementation(() => {
+        order.push('replace');
+        return Promise.resolve();
+      });
+
+      void service.execute(invocation);
+      await registered().onInterrupted();
+
+      expect(reply.interrupted).toHaveBeenCalledWith(ROSTER_URL);
+      expect(replyProgress.replace).toHaveBeenCalledWith(
+        invocation,
+        INTERRUPTED_REPLY,
+      );
+      expect(order).toEqual(['settle', 'replace']);
+    });
+
+    it('returns the interrupted message, not the result, when the import finishes after the interruption', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      await registered().onInterrupted();
+      pending.resolve(OUTCOME);
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+    });
+
+    it('returns the interrupted message when the import throws after the interruption', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+      reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      await registered().onInterrupted();
+      pending.reject(new Error('connection closed'));
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+    });
   });
 });

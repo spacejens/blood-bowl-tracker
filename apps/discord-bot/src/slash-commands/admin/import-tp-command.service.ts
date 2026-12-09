@@ -2,6 +2,7 @@ import type {
   CommandReply,
   SlashCommandDefinition,
 } from '@blood-bowl-tracker/discord-client';
+import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
 import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
@@ -12,13 +13,18 @@ import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RESTARTING_MESSAGE,
   IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
   IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
-import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
+import type {
+  TpImportOutcome,
+  TpImportTarget,
+} from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
+import { TpImportShutdownService } from '../../tp-import/tp-import-shutdown.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpProgressService } from './import-tp-progress.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
@@ -60,6 +66,18 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * Errors the import collects rather than throws are logged on the server
  * too, and a public channel fallback shows only their count.
  *
+ * Each import is registered with `TpImportShutdownService` while it runs.
+ * Once the bot has begun shutting down, the command refuses to start an
+ * import and replies privately that the bot is restarting. An import
+ * still running when the shutdown's wait runs out is reported at once:
+ * its progress display is settled and the reply is replaced (or, once
+ * Discord no longer allows that, posted to the channel) with
+ * `ImportTpReplyService.interrupted`. The import's eventual result is
+ * then dropped: `execute` returns that same interrupted reply. A
+ * `/debuginteractions` retrigger's stand-in cannot be replied to that
+ * way, so it shows the interrupted reply only if the import ends before
+ * the process does.
+ *
  * Classification lives in packages/tp-paths, the import dispatch in
  * `TpImportDispatchService` and the reply in `ImportTpReplyService`; this
  * service only reads the options and wires the three together.
@@ -85,6 +103,8 @@ export class ImportTpCommandService implements OnModuleInit {
     private readonly failure: TpImportFailureService,
     private readonly registry: SlashCommandRegistryService,
     private readonly errorLog: ErrorLogService,
+    private readonly shutdown: TpImportShutdownService,
+    private readonly replyProgress: ReplyProgressService,
   ) {}
 
   onModuleInit(): void {
@@ -143,6 +163,42 @@ export class ImportTpCommandService implements OnModuleInit {
         flags: MessageFlags.Ephemeral,
       };
     }
+    let interruptedReply: CommandReply | undefined;
+    const registration = this.shutdown.register({
+      description: `/importtp of ${url}`,
+      onInterrupted: async () => {
+        interruptedReply = this.reply.interrupted(url);
+        await this.progress.settle(interaction);
+        await this.replyProgress.replace(interaction, interruptedReply);
+      },
+    });
+    if (registration === undefined) {
+      return {
+        content: IMPORT_TP_RESTARTING_MESSAGE,
+        flags: MessageFlags.Ephemeral,
+      };
+    }
+    try {
+      const result = await this.importAndReply({ interaction, url, page, era });
+      // Once interrupted, the reply already says so; returning the same
+      // reply leaves it unchanged rather than replacing it with the result.
+      return interruptedReply ?? result;
+    } finally {
+      registration.release();
+    }
+  }
+
+  private async importAndReply({
+    interaction,
+    url,
+    page,
+    era,
+  }: {
+    interaction: ChatInputCommandInteraction;
+    url: string;
+    page: TpImportTarget;
+    era: string | undefined;
+  }): Promise<CommandReply> {
     let outcome: TpImportOutcome;
     try {
       outcome = await this.dispatch.dispatch({
