@@ -29,7 +29,7 @@ omitted rule column as null.
 ascending, with the name breaking ties (see
 [Trophies](../game-concepts/trophies/index.md)). Omitting it leaves the
 stored value alone. A new trophy starts at 1000 for a team trophy and 2000
-for a player trophy. Batch 018 restates every curated trophy with its curated value.
+for a player trophy. Batch 019 restates every curated trophy with its curated value.
 
 Trophies deliberately carry no shared `Name` external id, the same precedent
 set for competitions: labels like `1st` are ambiguous across competition

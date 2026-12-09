@@ -22,6 +22,17 @@ import { TpSkillRefMapperService } from './tp-skill-ref-mapper.service';
  */
 const IMPORTED_ROSTER_TYPES = new Set([0, 1]);
 
+/** TP's `teamRosterType` value for an experimental roster. */
+const EXPERIMENTAL_ROSTER_TYPE = 4;
+
+/**
+ * Team race codes imported although TP flags their roster experimental (4).
+ * BB2025 Slann is the only one: TP has it as experimental, but it is a race
+ * the project plays, so it is imported like any other BB2025 race. Every other
+ * experimental roster stays excluded.
+ */
+const IMPORTED_EXPERIMENTAL_TEAM_RACES = new Set(['Slann_BB2025']);
+
 /**
  * TP's `positionTypes` bitmask, bit value -> the curated keyword that value
  * IS the code of: 1 Lineman, 2 Runner, 4 Blitzer, 8 Thrower, 16 Catcher,
@@ -196,7 +207,12 @@ export class OfficialTeamsParserService {
     }
     const stars = result.data.starplayerMasters;
     return result.data.rosterMasters
-      .filter((roster) => IMPORTED_ROSTER_TYPES.has(roster.teamRosterType))
+      .filter(
+        (roster) =>
+          IMPORTED_ROSTER_TYPES.has(roster.teamRosterType) ||
+          (roster.teamRosterType === EXPERIMENTAL_ROSTER_TYPE &&
+            IMPORTED_EXPERIMENTAL_TEAM_RACES.has(roster.teamRace)),
+      )
       .map((roster) => ({
         name: roster.name,
         teamRaceCode: roster.teamRace,

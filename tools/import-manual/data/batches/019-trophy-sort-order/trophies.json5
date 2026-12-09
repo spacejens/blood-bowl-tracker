@@ -1,4 +1,4 @@
-// Batch 018: where each curated trophy sits in trophy lists.
+// Batch 019: where each curated trophy sits in trophy lists.
 //
 // Every trophy batches 001 and 012 curate is restated with a sortOrder:
 // lists that are not chronological order trophies by it, ascending, with the
@@ -14,7 +14,7 @@
 // leave it (batch 012's Gudarnas Förkämpe, with grantsSkill: true, and
 // batch 001's for the rest): the processor writes an omitted award-rule
 // column as null, so the whole rule is restated, and the external ids are
-// kept so each upsert finds the same row. curated-data-batch-018.spec.ts
+// kept so each upsert finds the same row. curated-data-batch-019.spec.ts
 // checks the entries against batches 001 and 012. The file was generated
 // from them, not written by hand.
 //

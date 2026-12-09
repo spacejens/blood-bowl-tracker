@@ -2,121 +2,69 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BATCH_001,
-  BATCH_012,
   BATCH_018,
   listBatches,
   readBatch,
   readFile,
   readRawBatch,
 } from './curated-data.test-helpers';
-import type { ManualDataFile } from './manual-data-file.schema';
 
-/** The curated position of every trophy in trophy lists, by trophy name. */
-const SORT_ORDER: Readonly<Record<string, number>> = {
-  'Major Gold': 10,
-  'Major Silver': 20,
-  'Major Bronze': 30,
-  'Major Best Stunty': 40,
-  'Major Wooden Spoon': 50,
-  'Dungeon Bowl Gold': 60,
-  'Dungeon Bowl Silver': 70,
-  'Dungeon Bowl Bronze': 80,
-  'Minor Gold': 90,
-  'Cabal Vision Cup': 100,
-  Ogretoberfest: 110,
-  'Chaos Cup': 120,
-  'Champion of tLoEG': 130,
-  'Stunty Leeg': 140,
-  'Fright Night': 150,
-  Snöbollskrieg: 160,
-  'Moot Mania': 170,
-  NAA: 180,
-  'Blitzmania!': 190,
-  'Legendary Player': 300,
-  Bierhallenführer: 310,
-  'Gudarnas Förkämpe': 320,
-  'Season MVP': 400,
-  'Top Scorer': 410,
-  'Most Violent Player': 420,
-  'Deadliest Player': 430,
-  'Top Fouler': 440,
-  'Top Thrower': 450,
-  'Top Intercepter': 460,
-  'Most SPP': 470,
-  'Minor Top Scorer': 500,
-  'Minor Most Violent Player': 510,
-  'Minor Deadliest Player': 520,
-  'Minor Top Fouler': 530,
-  'Minor Top Thrower': 540,
-  'Minor Top Intercepter': 550,
-  'Minor Most SPP': 560,
-  'Trogen Tjänst': 9999,
-};
-
-type TrophyEntry = ManualDataFile['trophies'][number];
-
-/** Every trophy as the batches before 018 leave it: a later entry replaces an earlier one of the same name. */
-function trophiesBefore018(): TrophyEntry[] {
-  const byName = new Map<string, TrophyEntry>();
-  for (const name of listBatches().filter((other) => other < BATCH_018)) {
-    for (const trophy of readBatch(name).trophies) {
-      byName.set(trophy.name, trophy);
-    }
-  }
-  return [...byName.values()];
-}
-
-describe('curated batch 018 trophy sort order', () => {
+describe('curated batch 018 BB2025 Very Long Legs TP id', () => {
   const batch = () => readBatch(BATCH_018);
 
-  it('holds only trophies and the systems they reference', () => {
+  it('holds only the skill and the systems it references', () => {
     expect(Object.keys(readRawBatch(BATCH_018)).sort()).toEqual([
       'externalSystems',
-      'trophies',
+      'skills',
     ]);
   });
 
-  it('declares each external system as batch 001 or 012 does', () => {
-    const earlier = [
-      ...readFile(BATCH_001, 'trophies.json5').externalSystems,
-      ...readFile(BATCH_012, 'trophies.json5').externalSystems,
-    ];
+  it('declares the Name and tourplay.net systems as batch 001 does', () => {
     const declared = batch().externalSystems;
+    const seed = readFile(BATCH_001, 'skills.json5').externalSystems;
 
-    expect(declared.map((system) => system.name).sort()).toEqual([
-      'Name',
-      'tloeg.bbleague.se',
-      'tourplay.net',
+    expect(declared).toEqual([
+      { name: 'tourplay.net', category: 'imported_data_source' },
+      { name: 'Name', category: 'bookkeeping' },
     ]);
     for (const system of declared) {
-      expect(earlier).toContainEqual(system);
+      expect(seed).toContainEqual(system);
     }
   });
 
-  it('restates every earlier trophy unchanged apart from its sort order', () => {
-    expect(batch().trophies).toEqual(
-      trophiesBefore018().map((trophy) => ({
-        ...trophy,
-        sortOrder: SORT_ORDER[trophy.name],
-      })),
-    );
+  it('adds TP skill 243 to Very Long Legs under its existing Name id', () => {
+    expect(batch().skills).toEqual([
+      {
+        name: 'Very Long Legs',
+        externalIds: [
+          { system: 'Name', id: 'Very Long Legs' },
+          { system: 'tourplay.net', id: '243' },
+        ],
+      },
+    ]);
   });
 
-  it('gives every curated trophy its curated sort order, and no two the same', () => {
-    const stated = Object.fromEntries(
-      batch().trophies.map((trophy) => [trophy.name, trophy.sortOrder]),
+  it('restates a skill batch 001 curates, with the same Name id', () => {
+    const seed = readBatch(BATCH_001).skills.find(
+      (skill) => skill.name === 'Very Long Legs',
     );
 
-    expect(stated).toEqual(SORT_ORDER);
-    expect(batch().trophies).toHaveLength(38);
-    expect(new Set(Object.values(stated)).size).toBe(38);
+    expect(seed?.externalIds).toContainEqual({
+      system: 'Name',
+      id: 'Very Long Legs',
+    });
   });
 
-  it('states no sort order in any earlier batch', () => {
-    for (const name of listBatches().filter((other) => other < BATCH_018)) {
-      for (const trophy of readBatch(name).trophies) {
-        expect(trophy.sortOrder).toBeUndefined();
-      }
-    }
+  it('claims a tourplay.net id no earlier batch curates', () => {
+    const earlierIds = new Set(
+      listBatches()
+        .filter((name) => name < BATCH_018)
+        .flatMap((name) => readBatch(name).skills)
+        .flatMap((skill) =>
+          skill.externalIds.map((id) => `${id.system}|${id.id}`),
+        ),
+    );
+
+    expect(earlierIds).not.toContain('tourplay.net|243');
   });
 });

@@ -58,8 +58,11 @@ export const BATCH_016 = 'batches/016-tp-feed-snapshot-fills';
 /** Batch 017: the BB2025 Squig skills TP names only by numeric id, with their tourplay.net ids and categories. */
 export const BATCH_017 = 'batches/017-bb2025-squig-skills';
 
-/** Batch 018: the curated sort order of every trophy, restating each trophy batches 001 and 012 curate. */
-export const BATCH_018 = 'batches/018-trophy-sort-order';
+/** Batch 018: the TP id (243) of Very Long Legs, which TP lists on the BB2025 Slann Catcher without a name. */
+export const BATCH_018 = 'batches/018-bb2025-very-long-legs-tp-id';
+
+/** Batch 019: the curated sort order of every trophy, restating each trophy batches 001 and 012 curate. */
+export const BATCH_019 = 'batches/019-trophy-sort-order';
 
 /** Every batch directory, as `batches/<name>`, in name order. */
 export function listBatches(): string[] {

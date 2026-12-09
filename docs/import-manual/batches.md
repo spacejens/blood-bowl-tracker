@@ -28,7 +28,8 @@ tools/import-manual/data/batches/
   015-rules-set-lasting-injuries/
   016-tp-feed-snapshot-fills/
   017-bb2025-squig-skills/
-  018-trophy-sort-order/
+  018-bb2025-very-long-legs-tp-id/
+  019-trophy-sort-order/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -280,7 +281,17 @@ applies after batch 016, in a plain `apply`, so on a scratch import the
 TP importer's first run reports the two skills as missing and its second
 run fills them in.
 
-### 018-trophy-sort-order
+### 018-bb2025-very-long-legs-tp-id
+
+Adds `tourplay.net` id 243 to the existing Very Long Legs skill. TP lists
+that skillMasterId on the BB2025 Slann Catcher without a name, so without the
+id the TP import reports it as an error and leaves it out of the position's
+starting skills. The entry restates the skill's `Name` id, which matches the
+existing row, and changes nothing else about it. It applies after batch 017,
+in a plain `apply`, so on a scratch import the TP importer's first run reports
+the id as missing and its second run fills it in.
+
+### 019-trophy-sort-order
 
 Restates every trophy batches 001 and 012 curate, 38 in all, with a
 `sortOrder` (see [Trophies section](trophies.md)): the Major Season
@@ -290,11 +301,11 @@ trophies, the Major then Minor "during the season" player trophies, and
 Trogen Tjänst last. Each entry otherwise repeats its trophy as batches 001
 and 012 leave it, award rule and external ids included, because the
 processor writes an omitted rule column as null. The file is generated from
-those batches, and `curated-data-batch-018.spec.ts` keeps it in step with
+those batches, and `curated-data-batch-019.spec.ts` keeps it in step with
 them. Trophies created before curation carry the starting values 1000 for a
 team trophy and 2000 for a player trophy, which keep team trophies ahead of
 player trophies. It references only competition groups and the
-league batch 001 declares, and applies after batch 017, in a plain `apply`.
+league batch 001 declares, and applies after batch 018, in a plain `apply`.
 
 ## Changing curated data
 

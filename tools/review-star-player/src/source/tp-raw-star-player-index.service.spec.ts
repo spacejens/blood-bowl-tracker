@@ -145,6 +145,32 @@ describe('TpRawStarPlayerIndexService', () => {
     expect(star?.entries[0]?.eligibleTeamRaces).toEqual([]);
   });
 
+  it('counts the experimental Slann_BB2025 roster as canonical', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [
+        { ...WOOD_ELF, teamRace: 'Slann_BB2025', teamRosterType: 4 },
+      ],
+      starplayerMasters: [ELDRIL],
+    });
+
+    const star = await service.starFor('Eldril Sidewinder');
+
+    expect(star?.entries[0]?.eligibleTeamRaces).toEqual(['Slann_BB2025']);
+  });
+
+  it('does not count a Secret Bowl roster carrying the Slann_BB2025 code', async () => {
+    writeRulesSet('BB2025', {
+      rosterMasters: [
+        { ...WOOD_ELF, teamRace: 'Slann_BB2025', teamRosterType: 3 },
+      ],
+      starplayerMasters: [ELDRIL],
+    });
+
+    const star = await service.starFor('Eldril Sidewinder');
+
+    expect(star?.entries[0]?.eligibleTeamRaces).toEqual([]);
+  });
+
   it('collects one entry per rules set the star appears in', async () => {
     writeRulesSet('BB2020', {
       rosterMasters: [WOOD_ELF],
