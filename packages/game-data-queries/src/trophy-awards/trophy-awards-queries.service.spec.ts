@@ -14,6 +14,20 @@ import { describe, expect, it } from 'vitest';
 import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { TrophyAwardsQueriesService } from './trophy-awards-queries.service';
 
+/** Asserts a chain's single `orderBy` call lists exactly these keys, in order. */
+function expectOrderBy(
+  chain: QueryChain,
+  keys: readonly (readonly [column: string, direction: 'asc' | 'desc'])[],
+): void {
+  expect(chain.orderBy).toHaveBeenCalledTimes(1);
+  expect(chain.orderBy.mock.calls[0]).toHaveLength(keys.length);
+  keys.forEach(([column, direction], index) => {
+    const key = firstCallArg(chain.orderBy, 0, index);
+    expect(extractJoinColumns(key)).toEqual([column]);
+    expect(sqlText(key)).toContain(` ${direction}`);
+  });
+}
+
 describe('TrophyAwardsQueriesService', () => {
   let service: TrophyAwardsQueriesService;
 
@@ -109,18 +123,11 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listRecipients(1, 30);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['eras.start_date'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['eras.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 1))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
-        ['competitions.start_date'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(' desc');
+      expectOrderBy(chains[0], [
+        ['eras.start_date', 'desc'],
+        ['eras.id', 'desc'],
+        ['competitions.start_date', 'desc'],
+      ]);
     });
 
     it('joins through competitions, eras, team eras and teams, and left-joins players and positions', async () => {
@@ -290,39 +297,20 @@ describe('TrophyAwardsQueriesService', () => {
       ]);
     });
 
-    it('orders by recipient kind (team before player, per the enum declaration order) then trophy name, then trophy id, team name/id and player name/id as tiebreakers, all ascending', async () => {
+    it('orders by trophy sort order, then trophy name and id, then team name/id and player name/id, all ascending', async () => {
       const { chains } = await build([teamAwardRecipient]);
 
       await service.listForCompetition(7);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['trophies.recipient_kind'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(' asc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['trophies.name'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 1))).toContain(' asc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
-        ['trophies.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(' asc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 3))).toEqual(
-        ['teams.name'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 3))).toContain(' asc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 4))).toEqual(
-        ['teams.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 4))).toContain(' asc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 5))).toEqual(
-        ['players.name'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 5))).toContain(' asc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 6))).toEqual(
-        ['players.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 6))).toContain(' asc');
+      expectOrderBy(chains[0], [
+        ['trophies.sort_order', 'asc'],
+        ['trophies.name', 'asc'],
+        ['trophies.id', 'asc'],
+        ['teams.name', 'asc'],
+        ['teams.id', 'asc'],
+        ['players.name', 'asc'],
+        ['players.id', 'asc'],
+      ]);
     });
 
     it('joins through trophies, team eras and teams, and left-joins players and positions', async () => {
@@ -493,23 +481,19 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['positions.id', 'players.position_id']);
     });
 
-    it('orders by era start date, then era id as a tiebreaker, then competition start date, all descending', async () => {
+    it('orders by era start date, era id and competition start date, all descending, then competition id descending, then trophy sort order and name', async () => {
       const { chains } = await build([teamHonor, playerHonor]);
 
       await service.listByTeam(30, 30);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['eras.start_date'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['eras.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 1))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
-        ['competitions.start_date'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(' desc');
+      expectOrderBy(chains[0], [
+        ['eras.start_date', 'desc'],
+        ['eras.id', 'desc'],
+        ['competitions.start_date', 'desc'],
+        ['competitions.id', 'desc'],
+        ['trophies.sort_order', 'asc'],
+        ['trophies.name', 'asc'],
+      ]);
     });
 
     it("selects the era's own date range alongside its name", async () => {
@@ -658,38 +642,21 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['positions.id', 'players.position_id']);
     });
 
-    it('orders by era start date, era id, competition start date, competition id, trophy id, then the award row id, all descending', async () => {
+    it('orders by era start date, era id, competition start date and competition id, then trophy sort order and name, then trophy id and the award row id', async () => {
       const { chains } = await build([]);
 
       await service.listByCoach(7, 20);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 3))).toEqual(
-        ['competitions.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 3))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 4))).toEqual(
-        ['trophies.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 4))).toContain(' desc');
-      // Awards of one trophy in one competition can differ only by team or
-      // player, so the award row's own id is the key that separates them.
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 5))).toEqual(
-        ['trophy_awards.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 5))).toContain(' desc');
-
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['eras.start_date'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['eras.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 1))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
-        ['competitions.start_date'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(' desc');
+      expectOrderBy(chains[0], [
+        ['eras.start_date', 'desc'],
+        ['eras.id', 'desc'],
+        ['competitions.start_date', 'desc'],
+        ['competitions.id', 'desc'],
+        ['trophies.sort_order', 'asc'],
+        ['trophies.name', 'asc'],
+        ['trophies.id', 'desc'],
+        ['trophy_awards.id', 'desc'],
+      ]);
     });
 
     it('selects the winning team alongside the honor and era columns', async () => {
@@ -824,23 +791,18 @@ describe('TrophyAwardsQueriesService', () => {
       ).toEqual(['competitions.id', 'trophy_awards.competition_id']);
     });
 
-    it('orders by competition start date, then competition id and trophy id as tiebreakers, all descending', async () => {
+    it('orders by competition start date and competition id descending, then trophy sort order and name, then trophy id descending', async () => {
       const { chains } = await build([mvp, mostViolent]);
 
       await service.listByPlayer(40, 30);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['competitions.start_date'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['competitions.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 1))).toContain(' desc');
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
-        ['trophies.id'],
-      );
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(' desc');
+      expectOrderBy(chains[0], [
+        ['competitions.start_date', 'desc'],
+        ['competitions.id', 'desc'],
+        ['trophies.sort_order', 'asc'],
+        ['trophies.name', 'asc'],
+        ['trophies.id', 'desc'],
+      ]);
     });
 
     it('passes the caller-supplied limit through unchanged', async () => {

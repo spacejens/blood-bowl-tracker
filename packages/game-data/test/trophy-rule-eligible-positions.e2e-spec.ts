@@ -148,6 +148,7 @@ async function seed(db: Db, options: SeedOptions): Promise<Fixtures> {
     .values({
       name: 'Bierhallenführer',
       recipientKind: 'player',
+      sortOrder: 2000,
       competitionGroupId: group.id,
       leagueId: null,
       awardRuleKind: 'max_spp_sum',

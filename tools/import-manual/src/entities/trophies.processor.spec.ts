@@ -101,6 +101,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -164,6 +165,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 2000,
       createdAt: new Date(),
       created: true,
     });
@@ -222,6 +224,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 2000,
       createdAt: new Date(),
       created: true,
     });
@@ -299,6 +302,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -365,6 +369,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -415,6 +420,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -492,6 +498,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: 176,
       awardRuleMeasure: 'spp_sum',
       grantsSkill: false,
+      sortOrder: 2000,
       createdAt: new Date(),
       created: true,
     });
@@ -588,6 +595,7 @@ describe('TrophiesProcessor', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      sortOrder: 1000,
       createdAt: new Date(),
       created: true,
     });
@@ -640,5 +648,29 @@ describe('TrophiesProcessor', () => {
     await processor.process(makeContext(data));
 
     expect(trophies.upsert.mock.calls[0][0].grantsSkill).toBeUndefined();
+  });
+
+  it('forwards a stated sort order to the trophy upsert', async () => {
+    refResolver.toExternalIds.mockReturnValue([
+      { externalSystemId: 1, externalId: 'Gudarnas Förkämpe' },
+    ]);
+    const data = emptyData();
+    data.trophies = [gudarnas({ sortOrder: 320 })];
+
+    await processor.process(makeContext(data));
+
+    expect(trophies.upsert.mock.calls[0][0].sortOrder).toBe(320);
+  });
+
+  it('passes an omitted sort order through undefined, leaving the stored value alone', async () => {
+    refResolver.toExternalIds.mockReturnValue([
+      { externalSystemId: 1, externalId: 'Gudarnas Förkämpe' },
+    ]);
+    const data = emptyData();
+    data.trophies = [gudarnas()];
+
+    await processor.process(makeContext(data));
+
+    expect(trophies.upsert.mock.calls[0][0].sortOrder).toBeUndefined();
   });
 });

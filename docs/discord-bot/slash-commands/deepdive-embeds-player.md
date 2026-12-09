@@ -161,7 +161,7 @@ that case.
 Then —
 only when the player has recorded trophies, with the whole section omitted
 otherwise rather than a placeholder line — a blank line, a trophies
-heading, and that player's own awards newest-competition-first, one line per
+heading, and that player's own awards newest-competition-first (awards of one competition follow the trophies' [sort order](../../game-concepts/trophies/index.md), then name), one line per
 award naming the competition and trophy. Neither the team nor the era is
 repeated on those rows, and there is no per-era grouping as on the team
 deepdive: a player belongs to exactly one team-era for their whole career,

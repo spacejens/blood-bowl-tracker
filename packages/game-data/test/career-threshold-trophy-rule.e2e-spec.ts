@@ -125,6 +125,7 @@ async function seedLeague(db: Db): Promise<LeagueFixtures> {
     .values({
       name: 'Legendary Player',
       recipientKind: 'player',
+      sortOrder: 2000,
       competitionGroupId: null,
       leagueId: league.id,
       awardRuleKind: 'career_threshold',
@@ -141,6 +142,7 @@ async function seedLeague(db: Db): Promise<LeagueFixtures> {
     .values({
       name: 'Long Service',
       recipientKind: 'player',
+      sortOrder: 2000,
       competitionGroupId: null,
       leagueId: league.id,
       awardRuleKind: 'career_threshold',

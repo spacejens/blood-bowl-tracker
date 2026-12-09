@@ -308,6 +308,10 @@ const TrophyEntrySchema = z.object({
   // default: an entry that says nothing leaves the stored flag alone, and a
   // new trophy gets the database's default of false.
   grantsSkill: z.boolean().optional(),
+  // Where the trophy sits in trophy lists, ascending (name breaks ties).
+  // Optional with no default: an entry that says nothing leaves the stored
+  // value alone, and a new trophy starts at its recipient kind's value.
+  sortOrder: z.number().int().optional(),
   // Default `[]` rather than optional: an entry that says nothing about its
   // rule types really does have none, and letting the processor send `[]`
   // clears any stale rows from a previous classification.
