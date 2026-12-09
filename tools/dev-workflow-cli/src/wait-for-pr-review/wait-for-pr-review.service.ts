@@ -1,16 +1,18 @@
-import { createHash } from 'node:crypto';
-
 import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
+import { ProsePhraseService } from './prose-phrase.service';
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
 import { ReplyWindowService } from './reply-window.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import {
+  RollingCommentOutcome,
+  RollingCommentSignalsService,
+} from './rolling-comment-signals.service';
 import { ThreadReplyService } from './thread-reply.service';
 import {
   COMMENT_UPDATE_FAILED_PHRASES,
-  NO_ACTIONABLE_COMMENTS_PHRASES,
   RATE_LIMIT_PHRASES,
   STAR_GATE_PHRASES,
   WaitForPrReviewFilterOptions,
@@ -26,14 +28,9 @@ import {
 } from './wait-for-pr-review-retrigger';
 import {
   codeRabbitCommentSchema,
-  CompletionCandidate,
-  completionCandidateSchema,
-  CompletionReview,
   emptyBodyReviewCandidateSchema,
   headRefOidSchema,
   jsonObjectSchema,
-  SectionCandidate,
-  sectionCandidateSchema,
 } from './wait-for-pr-review-schemas';
 import {
   CodeRabbitComment,
@@ -53,6 +50,13 @@ interface PollOutcome {
    * rolling-comment check below can cross-check completion freshness against it.
    */
   readonly headRefOid?: string;
+  /**
+   * When `headRefOid` was committed, picked out of the same call's `commits`
+   * — the freshness bound a review-skipped block must reach.
+   */
+  readonly headCommittedDate?: string;
+  /** A fresh CodeRabbit "review skipped: no reviewable changes" block, when found. */
+  readonly reviewSkippedComment?: CodeRabbitComment;
   /**
    * A review that matched the jq filter but was discarded as a content-free
    * artifact — empty body, no genuine (non-reply) inline comments (see
@@ -89,22 +93,13 @@ interface RollingCommentPollContext {
   readonly options: PollOptions;
   /** The PR's current head commit; `undefined` when the reviews call could not report it. */
   readonly headRefOid: string | undefined;
-}
-
-/**
- * What one rolling-comment poll found. At most one field is ever set: a
- * rate-limit edit outranks a completion (mirroring `poll()`'s existing
- * hierarchy, where a top-level rate-limit comment already outranks the
- * completion check).
- */
-interface RollingCommentOutcome {
-  readonly review?: CompletionReview;
-  readonly rateLimitComment?: CodeRabbitComment;
+  /** When the head was committed; `undefined` when it could not be read. */
+  readonly headCommittedDate: string | undefined;
 }
 
 /**
  * Mirrors `RATE_LIMIT_PHRASES` for a second, stricter check in TypeScript
- * (see `hasProsePhrase`/`prosePhraseComment`) — `gh`/jq's own phrase test is a coarse
+ * (see `ProsePhraseService.hasProsePhrase`/`prosePhraseComment`) — `gh`/jq's own phrase test is a coarse
  * first pass and can be fooled by a phrase appearing only inside markdown
  * code formatting (e.g. a branch name quoted in an inline code span).
  */
@@ -116,24 +111,9 @@ const COMMENT_UPDATE_FAILED_PHRASE_REGEX = new RegExp(
 );
 /** Mirrors `STAR_GATE_PHRASES` for the stricter TypeScript re-check. */
 const STAR_GATE_PHRASE_REGEX = new RegExp(STAR_GATE_PHRASES, 'i');
-/** A fenced code block: three backticks, any content, three backticks. */
-export const FENCED_CODE_BLOCK = /```[\s\S]*?```/g;
-/** An inline code span: a backtick, no-backtick content, a backtick. */
-export const INLINE_CODE_SPAN = /`[^`]*`/g;
 
-/** Mirrors `NO_ACTIONABLE_COMMENTS_PHRASES` for the stricter TypeScript re-check. */
-const NO_ACTIONABLE_COMMENTS_PHRASE_REGEX = new RegExp(
-  NO_ACTIONABLE_COMMENTS_PHRASES,
-  'i',
-);
-/**
- * How much of the section's SHA-1 digest goes into its composite id. Not a
- * security boundary — this only has to distinguish one rendering of the
- * warning block from another, so a short prefix keeps the id readable in the
- * `--exclude-comment-id` value callers round-trip.
- */
-const SECTION_FINGERPRINT_LENGTH = 12;
-
+/** How many commits `gh pr view --json commits` returns for a PR, at most. */
+const COMMITS_PAGE_SIZE = 100;
 /**
  * 20 minutes — the wait when the caller sets no timeout; `implement`
  * Phase 6 relies on this default and documents it.
@@ -173,7 +153,8 @@ const TRIGGER_REVIEW_BODY = '@coderabbitai review';
  *
  * The CodeRabbit-specific cases are the exception, because CodeRabbit reports
  * through comments GitHub does not model as reviews at all: its rate limit, a
- * pass that finished with nothing to say, a failure to persist that edit, and
+ * pass that finished with nothing to say, a pass it skipped because the push
+ * held nothing reviewable, a failure to persist that edit, and
  * a star-gate notice that automatic reviews are off. Each is matched narrowly
  * by CodeRabbit's own login and wording so the poll can act on it — returning,
  * or in the star-gate case triggering a review — instead of running out the
@@ -193,6 +174,8 @@ export class WaitForPrReviewService {
     private readonly results: WaitForPrReviewResultsService,
     private readonly replyWindow: ReplyWindowService,
     private readonly threadReplies: ThreadReplyService,
+    private readonly prose: ProsePhraseService,
+    private readonly rollingSignals: RollingCommentSignalsService,
   ) {}
 
   async run(options: WaitForPrReviewOptions): Promise<WaitForPrReviewResult> {
@@ -321,6 +304,9 @@ export class WaitForPrReviewService {
             outcome.commentUpdateFailedComment,
           );
         }
+        if (outcome?.reviewSkippedComment !== undefined) {
+          return this.results.reviewSkipped(outcome.reviewSkippedComment);
+        }
         const threadReply = await this.threadReplyResult(
           options,
           deadline,
@@ -370,8 +356,8 @@ export class WaitForPrReviewService {
    * is either not evidence a pass actually ran (an empty-bodied review that
    * reached here only because it carries genuine, non-reply inline comments —
    * see `checkedReview`) or a CodeRabbit-specific comment that a rolling-comment
-   * signal should be allowed to outrank: a rate-limit edit CodeRabbit only
-   * ever reports by editing that comment in place, or a completion notice
+   * signal should be allowed to outrank: a rate-limit edit or a review-skipped
+   * block CodeRabbit only ever reports by editing that comment in place, or a completion notice
    * cross-checked against the PR's current head commit. In those cases the
    * rolling call runs and, when it matched anything, *replaces* the reviews
    * call's finding; when it matched nothing, the reviews call's finding
@@ -411,7 +397,11 @@ export class WaitForPrReviewService {
       return undefined;
     }
     const rolling = await this.pollRollingComment(
-      { options, headRefOid: outcome.headRefOid },
+      {
+        options,
+        headRefOid: outcome.headRefOid,
+        headCommittedDate: outcome.headCommittedDate,
+      },
       deadline,
       intervalMs,
     );
@@ -458,8 +448,9 @@ export class WaitForPrReviewService {
         '--json',
         // headRefOid is requested here — not in a separate `gh` call — so
         // the completion-comment check below can cross-check freshness
-        // against the PR's *current* head commit at no extra cost.
-        'reviews,comments,headRefOid',
+        // against the PR's *current* head commit at no extra cost. `commits`
+        // feeds the review-skipped freshness guard the same way.
+        'reviews,comments,headRefOid,commits',
         '--jq',
         this.filters.reviewsCall(options),
       ],
@@ -469,7 +460,7 @@ export class WaitForPrReviewService {
       return undefined;
     }
     const parsed = this.parseJsonObject(result.stdout) as
-      PollOutcome | undefined;
+      (PollOutcome & { readonly commits?: unknown }) | undefined;
     if (parsed === undefined) {
       return undefined;
     }
@@ -493,6 +484,17 @@ export class WaitForPrReviewService {
       parsed.review,
       this.budgetMs(deadline, intervalMs),
     );
+    // Only a poll without a trusted review can end in a skip, so only that
+    // poll needs the date a long PR's commit list may be missing.
+    const headCommittedDate =
+      this.rollingSignals.headCommittedDate(parsed.commits, headRefOid) ??
+      (checked.review === undefined
+        ? await this.lookedUpHeadCommittedDate(
+            parsed.commits,
+            headRefOid,
+            this.budgetMs(deadline, intervalMs),
+          )
+        : undefined);
     return {
       ...checked,
       ...(rateLimitComment === undefined ? {} : { rateLimitComment }),
@@ -501,7 +503,44 @@ export class WaitForPrReviewService {
         : { commentUpdateFailedComment }),
       ...(starGateComment === undefined ? {} : { starGateComment }),
       ...(headRefOid === undefined ? {} : { headRefOid }),
+      ...(headCommittedDate === undefined ? {} : { headCommittedDate }),
     };
+  }
+
+  /**
+   * The head commit's committed date, asked of GitHub directly. `gh pr view`
+   * lists only a PR's first {@link COMMITS_PAGE_SIZE} commits, so on a longer
+   * PR the head can be missing from that list; a full page without the head is
+   * the signature of that cut-off. Any other reason the list lacks the head
+   * stays unknown, and so does a failed or unparseable lookup, which keeps the
+   * review-skipped guard failing closed.
+   */
+  private async lookedUpHeadCommittedDate(
+    commits: unknown,
+    headRefOid: string | undefined,
+    budgetMs: number,
+  ): Promise<string | undefined> {
+    if (
+      headRefOid === undefined ||
+      !Array.isArray(commits) ||
+      commits.length < COMMITS_PAGE_SIZE
+    ) {
+      return undefined;
+    }
+    const result = await this.processRunner.run(
+      'gh',
+      [
+        'api',
+        `repos/{owner}/{repo}/commits/${headRefOid}`,
+        '--jq',
+        '.commit.committer.date',
+      ],
+      budgetMs,
+    );
+    const date = result.stdout.trim();
+    return result.exitCode === 0 && !Number.isNaN(Date.parse(date))
+      ? date
+      : undefined;
   }
 
   /**
@@ -570,14 +609,15 @@ export class WaitForPrReviewService {
   }
 
   /**
-   * CodeRabbit has two outcomes it reports only by editing its rolling
+   * CodeRabbit has three outcomes it reports only by editing its rolling
    * walkthrough comment in place, with no formal review object ever
-   * submitted: a pass that finished with nothing actionable, and a
-   * re-review it refused because the developer hit their review rate limit.
+   * submitted: a pass that finished with nothing actionable, a
+   * re-review it refused because the developer hit their review rate limit,
+   * and a pass skipped for lack of reviewable changes.
    * Detecting either needs the comment's `updated_at`, which
    * `gh pr view --json comments` does not expose (it carries `createdAt`
    * only, and the comment is created on the *first* pass), so this reads the
-   * issue-comments REST endpoint instead — one call, one jq program, both
+   * issue-comments REST endpoint instead — one call, one jq program, all three
    * signals, so this part of the poll costs exactly one `gh` call (a poll's
    * overall total can still reach three — see `poll`'s doc comment).
    *
@@ -589,7 +629,7 @@ export class WaitForPrReviewService {
     deadline: number,
     intervalMs: number,
   ): Promise<RollingCommentOutcome | undefined> {
-    const { options, headRefOid } = context;
+    const { options } = context;
     const result = await this.processRunner.run(
       'gh',
       [
@@ -607,123 +647,11 @@ export class WaitForPrReviewService {
     if (parsed === undefined) {
       return undefined;
     }
-    const rateLimitComment = this.rateLimitEditComment(
-      this.parseSectionCandidate(parsed.rateLimitEdit),
-      options.excludeCommentId,
-    );
-    if (rateLimitComment !== undefined) {
-      return { rateLimitComment };
-    }
-    const review = this.completionReview(parsed.completion, headRefOid);
-    return review === undefined ? undefined : { review };
-  }
-
-  /**
-   * A rate-limit edit, kept only if its section really says so in prose (jq's
-   * phrase test is a coarse first pass — see `hasProsePhrase`) and it is not
-   * the signal the caller already surfaced.
-   *
-   * The composite id hashes the section's own *content*, not its `updated_at`:
-   * GitHub reports one `updated_at` for the whole rolling comment, so an
-   * unrelated later edit advances it while a stale rate-limit block sits
-   * unchanged underneath, and an `updated_at`-based id would read that as a
-   * brand new rate limit forever.
-   *
-   * The accepted cost is that a byte-identical repeat block hashes the same,
-   * so `excludeCommentId` suppresses it and the caller runs out its timeout
-   * instead of getting a second report. A false timeout is the better side of
-   * that trade against a stale block read as fresh forever.
-   */
-  private rateLimitEditComment(
-    candidate: SectionCandidate | undefined,
-    excludeCommentId: string | undefined,
-  ): CodeRabbitComment | undefined {
-    if (
-      candidate === undefined ||
-      !this.hasProsePhrase(candidate.section, RATE_LIMIT_PHRASE_REGEX)
-    ) {
-      return undefined;
-    }
-    const fingerprint = createHash('sha1')
-      .update(candidate.section)
-      .digest('hex')
-      .slice(0, SECTION_FINGERPRINT_LENGTH);
-    const id = `${candidate.id}@${fingerprint}`;
-    return id === excludeCommentId
-      ? undefined
-      : { id, body: candidate.section, submittedAt: candidate.submittedAt };
-  }
-
-  /**
-   * The completion half's candidate, kept only if its status block or its
-   * `recent_review` section really says "nothing to report" in prose, and the
-   * section covers the PR's current head commit (see `coversHeadCommit`).
-   * Shaped like a formal review so it needs no new result field; its
-   * `commit.oid` is the head `coversHeadCommit` accepted.
-   */
-  private completionReview(
-    value: unknown,
-    headRefOid: string | undefined,
-  ): CompletionReview | undefined {
-    const candidate = this.parseCompletionCandidate(value);
-    if (
-      candidate === undefined ||
-      ![candidate.status, candidate.section].some((text) =>
-        this.hasProsePhrase(text, NO_ACTIONABLE_COMMENTS_PHRASE_REGEX),
-      ) ||
-      !this.coversHeadCommit(candidate, headRefOid)
-    ) {
-      return undefined;
-    }
-    return {
-      id: candidate.id,
-      submittedAt: candidate.submittedAt,
-      author: { login: candidate.author.login },
-      commit: { oid: headRefOid },
-    };
-  }
-
-  /**
-   * Validates every field either half of the rolling-comment filter is
-   * supposed to have produced. A filter that ever emits something unexpected
-   * — or a `null` half, which is what `[] | first` yields for no match — must
-   * read as "no match" rather than as a half-built signal.
-   */
-  private parseSectionCandidate(value: unknown): SectionCandidate | undefined {
-    return this.validate(sectionCandidateSchema, value);
-  }
-
-  /** The same validation plus the author the synthesized review needs. */
-  private parseCompletionCandidate(
-    value: unknown,
-  ): CompletionCandidate | undefined {
-    return this.validate(completionCandidateSchema, value);
-  }
-
-  /**
-   * GitHub gives one `updated_at` for CodeRabbit's whole rolling walkthrough
-   * comment. If CodeRabbit edits *any* part of it — e.g. refreshing the
-   * walkthrough/commits list while a new review pass is still running —
-   * `updated_at` advances even though the `recent_review` section still
-   * describes the *previous*, already-stale pass. Without this check, that
-   * edit could be misread as a fresh "nothing to report" signal for commits
-   * CodeRabbit has not actually reviewed yet.
-   *
-   * Real CodeRabbit output states the reviewed commit range in prose
-   * ("Reviewing files that changed from the base of the PR and between
-   * `<base>` and `<head>`"), but that wording is not guaranteed stable.
-   * Requiring the PR's full 40-char head SHA to appear verbatim in the
-   * section is a much more robust freshness signal than parsing that
-   * sentence's structure. An unknown `headRefOid` (the reviews call could
-   * not report it) fails closed rather than trust an unverifiable candidate.
-   * A type predicate, so a caller that passed the check holds the validated
-   * head as a `string`.
-   */
-  private coversHeadCommit(
-    candidate: CompletionCandidate,
-    headRefOid: string | undefined,
-  ): headRefOid is string {
-    return headRefOid !== undefined && candidate.section.includes(headRefOid);
+    return this.rollingSignals.outcome(parsed, {
+      headRefOid: context.headRefOid,
+      headCommittedDate: context.headCommittedDate,
+      excludeCommentId: options.excludeCommentId,
+    });
   }
 
   /**
@@ -732,7 +660,7 @@ export class WaitForPrReviewService {
    * whole point — every validation spot in this service treats a malformed
    * `gh`/jq response as "no match" so the poll loop retries on the next
    * interval instead of aborting the wait. Expressed once here rather than
-   * repeated at each of the six call sites.
+   * repeated at each call site.
    *
    * None of this service's schemas can successfully parse to `undefined`, so
    * a returned `undefined` always means "invalid" here. A future schema that
@@ -766,20 +694,6 @@ export class WaitForPrReviewService {
   }
 
   /**
-   * Strips fenced code blocks and inline code spans before testing for a
-   * phrase — both the rate-limit warning and the completion notice are
-   * prose, not code, so this narrows matching without weakening real
-   * detection. Without this, a status comment that echoes a branch name
-   * containing "rate-limit" inside an inline code span would false-positive.
-   */
-  private hasProsePhrase(text: string, phrase: RegExp): boolean {
-    const prose = text
-      .replace(FENCED_CODE_BLOCK, '')
-      .replace(INLINE_CODE_SPAN, '');
-    return phrase.test(prose);
-  }
-
-  /**
    * One comment-shaped candidate out of the reviews call, kept only if it
    * survives the stricter TypeScript phrase re-check. jq's own phrase test is
    * a coarse first pass and can be fooled by a phrase appearing only inside
@@ -795,7 +709,8 @@ export class WaitForPrReviewService {
     phrase: RegExp,
   ): CodeRabbitComment | undefined {
     const comment = this.validate(codeRabbitCommentSchema, candidate);
-    return comment !== undefined && this.hasProsePhrase(comment.body, phrase)
+    return comment !== undefined &&
+      this.prose.hasProsePhrase(comment.body, phrase)
       ? comment
       : undefined;
   }
