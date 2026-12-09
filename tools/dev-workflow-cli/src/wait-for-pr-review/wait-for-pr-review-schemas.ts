@@ -12,7 +12,7 @@ import { z } from 'zod';
  * One JSON object out of a `gh --jq` result. Unknown keys are kept rather
  * than stripped (`looseObject`) because callers index into the parsed value
  * for filter-specific halves (`review`, `rateLimitComment`, `completion`,
- * `rateLimitEdit`, …) that this schema does not enumerate.
+ * `rateLimitEdit`, `reviewSkippedEdit`, `commits`, …) that this schema does not enumerate.
  */
 export const jsonObjectSchema = z.looseObject({});
 
@@ -75,8 +75,19 @@ export const emptyBodyReviewCandidateSchema = z.object({
 /** The PR's current head commit, as `gh pr view --json headRefOid` reports it. */
 export const headRefOidSchema = z.string();
 
+/**
+ * The reviews call's `commits` projection: each commit's oid and committed
+ * date, enough to find the head commit's date for the review-skipped
+ * freshness guard. One malformed element fails the whole list, which reads
+ * as "head date unknown" and so as no match.
+ */
+export const headCommitsSchema = z.array(
+  z.object({ oid: z.string(), committedDate: z.string() }),
+);
+
 export type SectionCandidate = z.infer<typeof sectionCandidateSchema>;
 export type CompletionCandidate = z.infer<typeof completionCandidateSchema>;
+export type HeadCommits = z.infer<typeof headCommitsSchema>;
 
 /**
  * A completed CodeRabbit pass, shaped like a formal review so it can be

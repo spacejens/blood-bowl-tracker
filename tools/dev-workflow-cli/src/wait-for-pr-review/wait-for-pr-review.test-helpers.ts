@@ -148,11 +148,11 @@ export function extractCommentUpdateFailedFilter(program: string): string {
 /**
  * Same extraction, for the `starGateComment: (...)` clause — its own closing
  * paren is the one immediately before the fixed literal suffix
- * `, headRefOid: .headRefOid}`.
+ * `, headRefOid: .headRefOid, commits: ...`.
  */
 export function extractStarGateFilter(program: string): string {
   const startMarker = 'starGateComment: (';
-  const endMarker = '), headRefOid: .headRefOid}';
+  const endMarker = '), headRefOid: .headRefOid, commits: ';
   const start = program.indexOf(startMarker) + startMarker.length;
   const end = program.indexOf(endMarker, start);
   if (start < startMarker.length || end === -1) {
