@@ -137,6 +137,7 @@ async function seed(db: Db): Promise<void> {
         .values({
           name,
           recipientKind: 'player',
+          sortOrder: 2000,
           competitionGroupId: group.id,
           leagueId: null,
           awardRuleKind: 'manual',

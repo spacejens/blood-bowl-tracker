@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fed18b79-7bd7-4f15-b623-43472d70a735",
+  "prevIds": [
+    "99acaa34-3c64-474b-9eb9-6830293b2f85"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "trophies",
+        "sort_order"
+      ],
+      "writes": [
+        "s|col|game_data.trophies.sort_order",
+        "n|col|game_data.trophies.sort_order",
+        "e|col|game_data.trophies.sort_order"
+      ],
+      "reads": [
+        "n|tbl|game_data.trophies",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "trophies_history",
+        "sort_order"
+      ],
+      "writes": [
+        "s|col|game_data.trophies_history.sort_order",
+        "n|col|game_data.trophies_history.sort_order",
+        "e|col|game_data.trophies_history.sort_order"
+      ],
+      "reads": [
+        "n|tbl|game_data.trophies_history",
+        "n|sch|game_data"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "trophies",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "trophies_history",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

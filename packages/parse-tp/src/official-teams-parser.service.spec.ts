@@ -120,9 +120,19 @@ const RESPONSE = {
     },
     {
       id: 56,
+      name: 'Khemri',
+      teamRace: 'Khemri_BB2025',
+      // Experimental roster: never parsed.
+      teamRosterType: 4,
+      teamSpecialRules: 8,
+      selectableTeamSpecialRules: 0,
+      lineUpMasters: [],
+    },
+    {
+      id: 57,
       name: 'Slann',
       teamRace: 'Slann_BB2025',
-      // Experimental roster: never parsed.
+      // Experimental, but the one experimental roster that is imported.
       teamRosterType: 4,
       teamSpecialRules: 8,
       selectableTeamSpecialRules: 0,
@@ -360,12 +370,40 @@ describe('OfficialTeamsParserService', () => {
     expect(human?.isOfficial).toBe(true);
   });
 
-  it('excludes Secret Bowl and experimental rosters', () => {
+  it('excludes Secret Bowl and experimental rosters, except Slann_BB2025', () => {
     expect(service.parse(RESPONSE).map((race) => race.teamRaceCode)).toEqual([
       'Human',
       'WoodElf',
       'Amazon',
+      'Slann_BB2025',
     ]);
+  });
+
+  it('still excludes a Secret Bowl roster carrying the Slann_BB2025 code', () => {
+    const response = {
+      ...RESPONSE,
+      rosterMasters: [
+        {
+          id: 58,
+          name: 'Slann',
+          teamRace: 'Slann_BB2025',
+          teamRosterType: 3,
+          teamSpecialRules: 8,
+          selectableTeamSpecialRules: 0,
+          lineUpMasters: [],
+        },
+      ],
+    };
+
+    expect(service.parse(response)).toEqual([]);
+  });
+
+  it('marks the experimental Slann_BB2025 roster as not official', () => {
+    const slann = service
+      .parse(RESPONSE)
+      .find((race) => race.teamRaceCode === 'Slann_BB2025');
+
+    expect(slann?.isOfficial).toBe(false);
   });
 
   it('gives each race only the stars its team special rules allow', () => {

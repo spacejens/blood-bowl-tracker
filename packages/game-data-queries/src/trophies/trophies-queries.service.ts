@@ -1,6 +1,7 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
+  asc,
   competitionGroups,
   competitions,
   countDistinct,
@@ -240,34 +241,47 @@ export class TrophiesQueriesService {
   }
 
   /**
-   * Every trophy a competition group awards, ordered by name. The competition
-   * group deepdive lists these and offers a drill-down button each; it needs
-   * no more than the id and label.
+   * Every trophy a competition group awards, ordered by curated sort order,
+   * then name, with the id as a final tie-break. The competition group
+   * deepdive lists these and offers a drill-down button each, and re-sorts its
+   * merged list by the same keys; it needs no more than the id, label and sort
+   * order.
    */
   listByCompetitionGroup(
     competitionGroupId: number,
-  ): Promise<{ id: number; name: string }[]> {
+  ): Promise<{ id: number; name: string; sortOrder: number }[]> {
     return this.db
-      .select({ id: trophies.id, name: trophies.name })
+      .select({
+        id: trophies.id,
+        name: trophies.name,
+        sortOrder: trophies.sortOrder,
+      })
       .from(trophies)
       .where(eq(trophies.competitionGroupId, competitionGroupId))
-      .orderBy(trophies.name);
+      .orderBy(asc(trophies.sortOrder), asc(trophies.name), asc(trophies.id));
   }
 
   /**
    * Every trophy scoped to a league rather than to one of its competition
-   * groups, ordered by name. The league deepdive lists these and offers a
+   * groups, ordered by curated sort order, then name, with the id as a final
+   * tie-break. The league deepdive lists these and offers a
    * drill-down button each, and the competition group deepdive folds them in
    * alongside its own group-scoped trophies — a league-scoped trophy can be
    * awarded in any competition in that league. Mirrors
-   * `listByCompetitionGroup`: id and label are all a button needs.
+   * `listByCompetitionGroup`: id, label and sort order are all a button needs.
    */
-  listByLeague(leagueId: number): Promise<{ id: number; name: string }[]> {
+  listByLeague(
+    leagueId: number,
+  ): Promise<{ id: number; name: string; sortOrder: number }[]> {
     return this.db
-      .select({ id: trophies.id, name: trophies.name })
+      .select({
+        id: trophies.id,
+        name: trophies.name,
+        sortOrder: trophies.sortOrder,
+      })
       .from(trophies)
       .where(eq(trophies.leagueId, leagueId))
-      .orderBy(trophies.name);
+      .orderBy(asc(trophies.sortOrder), asc(trophies.name), asc(trophies.id));
   }
 
   /**
@@ -280,13 +294,14 @@ export class TrophiesQueriesService {
    * Scoping to a league matches a trophy either through its competition
    * group's own `leagueId` or through the trophy's own, so a league-scoped
    * trophy is included when the catalog is narrowed to its league. Ordering
-   * is left to the caller, which sorts by scope name then trophy name for
-   * display.
+   * is left to the caller, which sorts by scope name, then sort order, then
+   * trophy name for display.
    */
   listAllWithLeague(scope: FactScope): Promise<
     {
       id: number;
       name: string;
+      sortOrder: number;
       competitionGroupId: number | null;
       competitionGroupName: string | null;
       leagueId: number | null;
@@ -298,6 +313,7 @@ export class TrophiesQueriesService {
       .select({
         id: trophies.id,
         name: trophies.name,
+        sortOrder: trophies.sortOrder,
         competitionGroupId: trophies.competitionGroupId,
         competitionGroupName: competitionGroups.name,
         leagueId: trophies.leagueId,

@@ -32,7 +32,7 @@ type CompetitionGroupHeader = {
   leagueName: string;
 };
 
-type GroupTrophy = { id: number; name: string };
+type GroupTrophy = { id: number; name: string; sortOrder: number };
 
 type GroupCompetition = {
   id: number;
@@ -94,7 +94,11 @@ export class CompetitionGroupDeepdiveService {
         // league, so it belongs on every one of that league's groups too.
         this.trophiesQueries.listByLeague(group.leagueId),
       ]).then(([own, leagueWide]) =>
-        [...own, ...leagueWide].sort((a, b) => a.name.localeCompare(b.name)),
+        // Both lists arrive in sort order, but merging them needs one more
+        // sort by the same keys: curated sort order, then name.
+        [...own, ...leagueWide].sort(
+          (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
+        ),
       ),
       null,
     );

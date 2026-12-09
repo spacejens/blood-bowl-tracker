@@ -65,6 +65,9 @@ export class TrophiesProcessor {
           // Passed through as is, unlike the rule columns above: an omitted
           // grant must leave the stored flag alone, never clear it.
           grantsSkill: entry.grantsSkill,
+          // Passed through as is, like grantsSkill: an omitted sort order
+          // must leave the stored value alone.
+          sortOrder: entry.sortOrder,
           awardRuleMatchEventTypes: entry.awardRuleMatchEventTypes,
           awardRuleExcludedMatchEventTypes:
             entry.awardRuleExcludedMatchEventTypes,

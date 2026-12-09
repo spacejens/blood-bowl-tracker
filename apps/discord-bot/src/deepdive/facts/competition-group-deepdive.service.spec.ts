@@ -115,7 +115,7 @@ function makeGroups(
 }
 
 function makeTrophies(
-  rows: { id: number; name: string }[],
+  rows: { id: number; name: string; sortOrder: number }[],
 ): MockProxy<TrophiesQueriesService> {
   const trophies = mock<TrophiesQueriesService>();
   trophies.listByCompetitionGroup.mockResolvedValue(rows);
@@ -162,8 +162,8 @@ const COMPETITIONS: GroupCompetition[] = [
 ];
 
 const TROPHIES = [
-  { id: 31, name: 'Chaos Cup Winner' },
-  { id: 32, name: 'Most Casualties' },
+  { id: 31, name: 'Chaos Cup Winner', sortOrder: 100 },
+  { id: 32, name: 'Most Casualties', sortOrder: 200 },
 ];
 
 describe('CompetitionGroupDeepdiveService', () => {
@@ -416,7 +416,7 @@ describe('CompetitionGroupDeepdiveService', () => {
     ).toContain('…and 3 more without a link.');
   });
 
-  it("lists the parent league's trophies alongside the group's own", async () => {
+  it("lists the parent league's trophies alongside the group's own, merged in sort order", async () => {
     const competitionGroups = makeGroups({
       id: 1,
       name: 'Major Season',
@@ -425,10 +425,10 @@ describe('CompetitionGroupDeepdiveService', () => {
     });
     const trophies = mock<TrophiesQueriesService>();
     trophies.listByCompetitionGroup.mockResolvedValue([
-      { id: 1, name: 'Major Gold' },
+      { id: 1, name: 'Major Gold', sortOrder: 10 },
     ]);
     trophies.listByLeague.mockResolvedValue([
-      { id: 3, name: 'Legendary Player' },
+      { id: 3, name: 'Legendary Player', sortOrder: 300 },
     ]);
     const { service } = await makeService({
       competitionGroups,
@@ -442,10 +442,50 @@ describe('CompetitionGroupDeepdiveService', () => {
       .embeds[0].description;
     expect(description).toContain('Major Gold');
     expect(description).toContain('Legendary Player');
-    expect(description.indexOf('Legendary Player')).toBeLessThan(
-      description.indexOf('Major Gold'),
+    expect(description.indexOf('Major Gold')).toBeLessThan(
+      description.indexOf('Legendary Player'),
     );
     expect(trophies.listByLeague).toHaveBeenCalledWith(7);
+  });
+
+  it('sorts the merged group and league trophies by sort order, then name', async () => {
+    const competitionGroups = makeGroups({
+      id: 1,
+      name: 'Major Season',
+      leagueId: 7,
+      leagueName: 'tLoEG',
+    });
+    const trophies = mock<TrophiesQueriesService>();
+    trophies.listByCompetitionGroup.mockResolvedValue([
+      { id: 2, name: 'Major Silver', sortOrder: 20 },
+      { id: 1, name: 'Major Gold', sortOrder: 10 },
+      { id: 5, name: 'Beta', sortOrder: 2000 },
+    ]);
+    trophies.listByLeague.mockResolvedValue([
+      { id: 4, name: 'Trogen Tjänst', sortOrder: 9999 },
+      { id: 6, name: 'Alpha', sortOrder: 2000 },
+      { id: 3, name: 'Legendary Player', sortOrder: 300 },
+    ]);
+    const { service } = await makeService({
+      competitionGroups,
+      trophies,
+      competitions: makeCompetitions([]),
+    });
+
+    const reply = await service.resolve(1);
+
+    const description = (reply as { embeds: { description: string }[] })
+      .embeds[0].description;
+    const positions = [
+      'Major Gold',
+      'Major Silver',
+      'Legendary Player',
+      'Alpha',
+      'Beta',
+      'Trogen Tjänst',
+    ].map((name) => description.indexOf(name));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
   it('reports a timeout when the league trophies lookup is slow', async () => {

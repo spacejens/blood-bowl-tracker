@@ -33,3 +33,29 @@ describe('ManualDataFileSchema trophies grantsSkill', () => {
     ).toBe(false);
   });
 });
+
+describe('ManualDataFileSchema trophies sortOrder', () => {
+  it('accepts a stated integer sort order', () => {
+    expect(
+      ManualDataFileSchema.parse({
+        trophies: [{ ...entry, sortOrder: 320 }],
+      }).trophies[0].sortOrder,
+    ).toBe(320);
+  });
+
+  it('leaves an omitted sort order undefined rather than defaulting it', () => {
+    expect(
+      ManualDataFileSchema.parse({ trophies: [entry] }).trophies[0].sortOrder,
+    ).toBeUndefined();
+  });
+
+  it('rejects a sort order that is not an integer', () => {
+    for (const sortOrder of ['10', 1.5, null]) {
+      expect(
+        ManualDataFileSchema.safeParse({
+          trophies: [{ ...entry, sortOrder }],
+        }).success,
+      ).toBe(false);
+    }
+  });
+});

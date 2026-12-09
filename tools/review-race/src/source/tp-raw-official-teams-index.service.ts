@@ -12,9 +12,20 @@ import { RaceReviewConfigService } from '../config/review-race-config.service';
  * older, superseded generation of an official roster that leagues really
  * played (BB2020's Slann and Vampire are legacy) — so the importer takes both,
  * and both belong on the raw side of the comparison. Secret Bowl / unofficial
- * (3) and experimental (4) rosters are genuinely non-canonical and stay out.
+ * (3) and experimental (4) rosters are genuinely non-canonical and stay out,
+ * apart from the experimental BB2025 Slann roster listed below.
  */
 const IMPORTED_ROSTER_TYPES = new Set([0, 1]);
+
+/** TP's `teamRosterType` value for an experimental roster. */
+const EXPERIMENTAL_ROSTER_TYPE = 4;
+
+/**
+ * Team race codes the importer takes although TP flags their roster
+ * experimental (4): BB2025 Slann. Kept in step with the importer's own list
+ * (this tool never depends on packages/parse-tp).
+ */
+const IMPORTED_EXPERIMENTAL_TEAM_RACES = new Set(['Slann_BB2025']);
 
 /**
  * TP's `positionTypes` bitmask, bit value -> the curated positional keyword
@@ -216,9 +227,13 @@ export class TpRawOfficialTeamsIndexService {
     const rosterType = this.property(roster, 'teamRosterType');
     if (
       typeof rosterType !== 'number' ||
-      !IMPORTED_ROSTER_TYPES.has(rosterType) ||
       typeof teamRaceCode !== 'string' ||
-      teamRaceCode === ''
+      teamRaceCode === '' ||
+      !(
+        IMPORTED_ROSTER_TYPES.has(rosterType) ||
+        (rosterType === EXPERIMENTAL_ROSTER_TYPE &&
+          IMPORTED_EXPERIMENTAL_TEAM_RACES.has(teamRaceCode))
+      )
     ) {
       return;
     }

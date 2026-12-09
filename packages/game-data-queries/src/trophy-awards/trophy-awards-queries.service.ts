@@ -229,17 +229,14 @@ export class TrophyAwardsQueriesService {
   }
 
   /**
-   * Every trophy handed out in one competition, team awards before player
-   * awards, each group by trophy name.
-   *
-   * `asc(trophies.recipientKind)` is what orders team before player: Postgres
-   * orders an enum by declaration order and `trophy_recipient_kind` is
-   * declared `['team', 'player']`, so no `CASE` is needed.
+   * Every trophy handed out in one competition, in the trophies' curated sort
+   * order, then by trophy name, with the trophy id and the team/player names
+   * and ids as tiebreakers.
    *
    * The trailing `teams.id`/`players.id` tiebreakers are what actually
-   * guarantee a deterministic order: neither `recipientKind` nor a trophy,
-   * team, or player *name* is unique, so without them two same-named teams
-   * tied for one trophy could return in any order on each call.
+   * guarantee a deterministic order: neither a trophy, team, or player *name*
+   * is unique, so without them two same-named teams tied for one trophy could
+   * return in any order on each call.
    */
   listForCompetition(competitionId: number): Promise<CompetitionTrophyAward[]> {
     return (
@@ -266,7 +263,7 @@ export class TrophyAwardsQueriesService {
         .leftJoin(positions, eq(positions.id, players.positionId))
         .where(eq(trophyAwards.competitionId, competitionId))
         .orderBy(
-          asc(trophies.recipientKind),
+          asc(trophies.sortOrder),
           asc(trophies.name),
           asc(trophies.id),
           asc(teams.name),
@@ -305,8 +302,10 @@ export class TrophyAwardsQueriesService {
    * era's own start date first guarantees every honor of one era stays
    * adjacent, which is what lets the deepdive head one section per era, with
    * `eras.id` as a tiebreaker because `startDate` carries no uniqueness
-   * constraint. Callers that need an exact remainder pair this with
-   * `countByTeam`.
+   * constraint. Within one competition (`competitions.id` keeps its awards
+   * contiguous when two competitions share a start date), honors follow the
+   * trophies' curated sort order, then trophy name. Callers that need an exact
+   * remainder pair this with `countByTeam`.
    */
   listByTeam(teamId: number, limit: number): Promise<TeamHonor[]> {
     return (
@@ -343,6 +342,9 @@ export class TrophyAwardsQueriesService {
           desc(eras.startDate),
           desc(eras.id),
           desc(competitions.startDate),
+          desc(competitions.id),
+          asc(trophies.sortOrder),
+          asc(trophies.name),
         )
         .limit(limit)
     );
@@ -370,8 +372,10 @@ export class TrophyAwardsQueriesService {
    * the filter can reach `teams.coachId` and each row can name the winning
    * team. Same ordering as `listByTeam`, for the same reason: it keeps every
    * honor of one era adjacent, which the deepdive's era sections rely on.
-   * `competitions.id`, `trophies.id` and finally the award row's own id are
-   * tiebreakers, so the order is fully deterministic: awards of one trophy in
+   * `competitions.id` follows the date so one competition's honors stay
+   * contiguous, and within a competition honors follow the trophies' curated
+   * sort order, then trophy name. `trophies.id` and finally the award row's own
+   * id are the last tiebreakers, so the order is fully deterministic: awards of one trophy in
    * one competition can differ only by team or player (a coach with two teams
    * in one competition, or tied winners), and only the award id separates
    * them, which matters where the caller's `limit` cuts the list.
@@ -416,6 +420,8 @@ export class TrophyAwardsQueriesService {
           desc(eras.id),
           desc(competitions.startDate),
           desc(competitions.id),
+          asc(trophies.sortOrder),
+          asc(trophies.name),
           desc(trophies.id),
           desc(trophyAwards.id),
         )
@@ -446,11 +452,13 @@ export class TrophyAwardsQueriesService {
    * changes teams, so there is nothing to group or resolve beyond the
    * competition itself.
    *
-   * Ordered by `competitions.startDate` descending, with `competitions.id` and
-   * `trophies.id` as tiebreakers for full determinism (`startDate` carries no
-   * uniqueness constraint, and a player could in principle win more than one
-   * trophy in the same competition). Callers that need the true remainder pair
-   * this with `countByPlayer`.
+   * Ordered by `competitions.startDate` descending, then `competitions.id`
+   * descending (`startDate` carries no uniqueness constraint, and the id keeps
+   * one competition's honors contiguous). Within a competition, honors follow
+   * the trophies' curated sort order, then trophy name, with `trophies.id` as
+   * the final tiebreaker for full determinism (a player could in principle win
+   * more than one trophy in the same competition). Callers that need the true
+   * remainder pair this with `countByPlayer`.
    */
   listByPlayer(playerId: number, limit: number): Promise<PlayerHonor[]> {
     return this.db
@@ -468,6 +476,8 @@ export class TrophyAwardsQueriesService {
       .orderBy(
         desc(competitions.startDate),
         desc(competitions.id),
+        asc(trophies.sortOrder),
+        asc(trophies.name),
         desc(trophies.id),
       )
       .limit(limit);
