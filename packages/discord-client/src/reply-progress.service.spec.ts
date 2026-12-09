@@ -351,6 +351,56 @@ describe('ReplyProgressService', () => {
       expect(send).toHaveBeenCalledTimes(1);
     });
 
+    it('leaves the final reply to a later channel post when the edit failed for another reason', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValue(new Error('Missing Access'));
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(replyShape.toChannelMessage).toHaveBeenCalledWith('result', 'u1');
+      expect(send).toHaveBeenCalledWith(CHANNEL_MESSAGE);
+    });
+
+    it('lets a later replace try again when the edit failed for another reason', async () => {
+      const { interaction, editReply } = stub();
+      editReply.mockRejectedValueOnce(new Error('Missing Access'));
+
+      await service.replace(interaction, 'interrupted');
+      await service.replace(interaction, 'interrupted');
+
+      expect(editReply).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves the final reply to a later channel post when the channel could not be found before posting', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, fetch, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      fetch.mockResolvedValueOnce(null);
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
+        'result',
+        'u1',
+      );
+    });
+
+    it('keeps its channel post final when sending it failed, as it may have arrived', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      send.mockRejectedValueOnce(new Error('socket hang up'));
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
     it('replaces only once', async () => {
       const { interaction, editReply } = stub();
 

@@ -18,7 +18,11 @@ interface ProgressState {
   stopped: boolean;
   /** The channel message progress moved to once the interaction expired. */
   channelMessage?: Message;
-  /** Set once the final reply was handed to `postToChannel` or `replace`: later updates and final posts are ignored. */
+  /**
+   * Set once the final reply was handed to `postToChannel` or `replace`:
+   * later updates and final posts are ignored. Cleared again when a
+   * `replace` definitely failed to deliver its reply.
+   */
   finalized: boolean;
   /** Runs this interaction's updates and final post strictly one after another. */
   chain: Promise<void>;
@@ -43,7 +47,8 @@ interface ProgressState {
  * post are ignored. A command that must answer before `execute` returns (an
  * import interrupted by a shutdown) replaces the reply through `replace`;
  * whichever of `replace` and `postToChannel` comes first is the interaction's
- * final reply, and later ones post nothing.
+ * final reply, and later ones post nothing, unless that `replace` definitely
+ * failed to deliver it.
  */
 @Injectable()
 export class ReplyProgressService {
@@ -102,9 +107,9 @@ export class ReplyProgressService {
       return;
     }
     state.finalized = true;
-    await this.enqueue(state, () =>
-      this.applyFinal({ interaction, content, commandName, state }),
-    );
+    await this.enqueue(state, async () => {
+      await this.applyFinal({ interaction, content, commandName, state });
+    });
   }
 
   /**
@@ -118,6 +123,11 @@ export class ReplyProgressService {
    * `replace` does nothing. Waits for in-flight updates first. Does nothing
    * for an interaction that cannot be edited (the `/debuginteractions`
    * retrigger's stand-in). Best-effort: a failure is logged, never thrown.
+   * A failure that certainly delivered nothing (the edit failing other than
+   * by expiry, or the channel not being found before posting) leaves the
+   * reply not final, so the dispatcher's own delivery once `execute`
+   * returns, a later progress update or another `replace` still goes ahead.
+   * A failed channel send stays final: the message may have arrived.
    */
   async replace(
     interaction: ChatInputCommandInteraction,
@@ -157,14 +167,18 @@ export class ReplyProgressService {
           `Failed to replace the /${interaction.commandName} reply`,
           error,
         );
+        state.finalized = false;
         return;
       }
-      await this.applyFinal({
+      const delivery = await this.applyFinal({
         interaction,
         content,
         commandName: interaction.commandName,
         state,
       });
+      if (delivery === 'notSent') {
+        state.finalized = false;
+      }
     }
   }
 
@@ -232,7 +246,8 @@ export class ReplyProgressService {
     content: CommandReply;
     commandName: string;
     state: ProgressState;
-  }): Promise<void> {
+  }): Promise<'sent' | 'notSent' | 'uncertain'> {
+    let sending = false;
     try {
       const who = `${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId}`;
       const message = this.replyShape.toChannelMessage(
@@ -241,18 +256,22 @@ export class ReplyProgressService {
       );
       if (state.channelMessage !== undefined) {
         await this.deleteProgressMessage(state.channelMessage, commandName);
+        state.channelMessage = undefined;
       }
       this.logger.log(
         `Posting the /${commandName} reply for ${who} instead, as the interaction expired`,
       );
       const channel = await this.channelOf(interaction);
+      sending = true;
       await channel.send(message as MessageCreateOptions);
+      return 'sent';
     } catch (error) {
       this.errorLog.logError(
         this.logger,
         `Failed to post the /${commandName} reply to its channel`,
         error,
       );
+      return sending ? 'uncertain' : 'notSent';
     }
   }
 
