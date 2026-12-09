@@ -215,7 +215,234 @@ describe('ReplyProgressService', () => {
     });
   });
 
+  describe('replace', () => {
+    const EDIT = {
+      content: 'interrupted',
+      embeds: undefined,
+      components: undefined,
+    };
+
+    beforeEach(() => {
+      replyShape.toEditReply.mockReturnValue(EDIT);
+    });
+
+    it('edits the reply with the reply shaped for an edit', async () => {
+      const { interaction, editReply, send } = stub();
+
+      await service.replace(interaction, 'interrupted');
+
+      expect(replyShape.toEditReply).toHaveBeenCalledWith('interrupted');
+      expect(editReply).toHaveBeenCalledWith(EDIT);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('posts to the channel when the reply expired and the command allows it', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+
+      await service.replace(interaction, 'interrupted');
+
+      expect(replyShape.toChannelMessage).toHaveBeenCalledWith(
+        'interrupted',
+        'u1',
+      );
+      expect(send).toHaveBeenCalledWith(CHANNEL_MESSAGE);
+    });
+
+    it('deletes a progress message already moved to the channel before posting', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send, remove } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      await service.update(interaction, 'Teams: 1/2');
+
+      await service.replace(interaction, 'interrupted');
+
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenLastCalledWith(CHANNEL_MESSAGE);
+    });
+
+    it('logs, posting nothing, when the reply expired but the command did not opt in', async () => {
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+
+      await expect(
+        service.replace(interaction, 'interrupted'),
+      ).resolves.toBeUndefined();
+
+      expect(send).not.toHaveBeenCalled();
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        service['logger'],
+        'Failed to replace the /slowstuff reply',
+        EXPIRED,
+      );
+    });
+
+    it('logs any other failure instead of rejecting', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      const error = new Error('Missing Access');
+      editReply.mockRejectedValue(error);
+
+      await expect(
+        service.replace(interaction, 'interrupted'),
+      ).resolves.toBeUndefined();
+
+      expect(send).not.toHaveBeenCalled();
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        service['logger'],
+        'Failed to replace the /slowstuff reply',
+        error,
+      );
+    });
+
+    it('does nothing for an interaction that cannot be edited', async () => {
+      const standIn = { options: {} } as unknown as ChatInputCommandInteraction;
+
+      await expect(
+        service.replace(standIn, 'interrupted'),
+      ).resolves.toBeUndefined();
+      expect(replyShape.toEditReply).not.toHaveBeenCalled();
+    });
+
+    it('waits for the progress update underway before replacing', async () => {
+      const { interaction, editReply } = stub();
+      const order: string[] = [];
+      let finishUpdate!: () => void;
+      editReply.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishUpdate = () => {
+              order.push('update');
+              resolve();
+            };
+          }),
+      );
+      editReply.mockImplementationOnce(() => {
+        order.push('replace');
+        return Promise.resolve();
+      });
+      const updating = service.update(interaction, 'Teams: 1/2');
+      const replacing = service.replace(interaction, 'interrupted');
+      await new Promise((resolve) => setImmediate(resolve));
+      finishUpdate();
+      await Promise.all([updating, replacing]);
+
+      expect(order).toEqual(['update', 'replace']);
+    });
+
+    it('ignores progress updates after the reply was replaced', async () => {
+      const { interaction, editReply } = stub();
+
+      await service.replace(interaction, 'interrupted');
+      await service.update(interaction, 'Teams: 2/2');
+
+      expect(editReply).toHaveBeenCalledTimes(1);
+    });
+
+    it('makes a later channel post of the reply post nothing', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'interrupted', 'slowstuff');
+
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the final reply to a later channel post when the edit failed for another reason', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValue(new Error('Missing Access'));
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(replyShape.toChannelMessage).toHaveBeenCalledWith('result', 'u1');
+      expect(send).toHaveBeenCalledWith(CHANNEL_MESSAGE);
+    });
+
+    it('lets a later replace try again when the edit failed for another reason', async () => {
+      const { interaction, editReply } = stub();
+      editReply.mockRejectedValueOnce(new Error('Missing Access'));
+
+      await service.replace(interaction, 'interrupted');
+      await service.replace(interaction, 'interrupted');
+
+      expect(editReply).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves the final reply to a later channel post when the channel could not be found before posting', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, fetch, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      fetch.mockResolvedValueOnce(null);
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
+        'result',
+        'u1',
+      );
+    });
+
+    it('does not delete the moved progress message again on a later channel post, when the channel could not be found', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, fetch, send, remove } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      await service.update(interaction, 'Teams: 1/2');
+      fetch.mockResolvedValueOnce(null);
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(replyShape.toChannelMessage).toHaveBeenLastCalledWith(
+        'result',
+        'u1',
+      );
+    });
+
+    it('keeps its channel post final when sending it failed, as it may have arrived', async () => {
+      service.allowChannelFallback('slowstuff');
+      const { interaction, editReply, send } = stub();
+      editReply.mockRejectedValue(EXPIRED);
+      send.mockRejectedValueOnce(new Error('socket hang up'));
+
+      await service.replace(interaction, 'interrupted');
+      await service.postToChannel(interaction, 'result', 'slowstuff');
+
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('replaces only once', async () => {
+      const { interaction, editReply } = stub();
+
+      await service.replace(interaction, 'interrupted');
+      await service.replace(interaction, 'interrupted');
+
+      expect(editReply).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('postToChannel', () => {
+    it('posts at most one final reply per interaction', async () => {
+      const logSpy = vi.spyOn(Logger.prototype, 'log');
+      const { interaction, send } = stub();
+
+      await service.postToChannel(interaction, 'the result', 'slowstuff');
+      await service.postToChannel(interaction, 'the result', 'slowstuff');
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(logSpy).toHaveBeenCalledWith(
+        'Not posting the /slowstuff reply to its channel: the interaction already has its final reply',
+      );
+    });
+
     it('posts the reply to the channel, shaped as a channel message', async () => {
       const { interaction, fetch, send } = stub();
       const reply = { content: 'private', channelReply: 'public' };

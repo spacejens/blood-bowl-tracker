@@ -16,10 +16,12 @@ import { RandomInsightsSchedulerService } from './insights/random-insights-sched
 import { LeaderElectionService } from './leader-election/leader-election.service';
 import { ProcessExitService } from './leader-election/process-exit.service';
 import { SleepService } from './leader-election/sleep.service';
+import { ShutdownDrainService } from './shutdown-drain.service';
 import { SlashCommandsModule } from './slash-commands/slash-commands.module';
 import { StartupNotifierService } from './startup-notifier.service';
 import { TpConnectionModule } from './tp-connection.module';
 import { TpFeedModule } from './tp-feed/tp-feed.module';
+import { TpImportModule } from './tp-import/tp-import.module';
 import { UsageRecordingModule } from './usage/usage-recording.module';
 
 @Module({
@@ -49,6 +51,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     InsightsModule,
     SlashCommandsModule,
     TpFeedModule,
+    TpImportModule,
     UsageRecordingModule,
   ],
   controllers: [AppController],
@@ -61,6 +64,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     SleepService,
     LeaderElectionService,
     ErrorLogService,
+    ShutdownDrainService,
   ],
 })
 export class AppModule {}

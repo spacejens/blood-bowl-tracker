@@ -499,4 +499,68 @@ describe('TpFeedListenerService', () => {
       expect(react).not.toHaveBeenCalled();
     });
   });
+
+  describe('settle', () => {
+    /** Flushes pending promise callbacks. */
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+    it('resolves at once when no handler is in flight', async () => {
+      service.onModuleInit();
+
+      await expect(service.settle()).resolves.toBeUndefined();
+    });
+
+    it('waits for a handler whose import has not finished, failure line included', async () => {
+      let finishImport!: (result: TpFeedImportFailure) => void;
+      feedImport.enqueue.mockReturnValue(
+        new Promise((resolve) => {
+          finishImport = resolve;
+        }),
+      );
+      service.onModuleInit();
+      const handled = registeredHandler()(message(SOURCE_CHANNEL));
+      let settled = false;
+      const settling = service.settle().then(() => {
+        settled = true;
+      });
+      await flush();
+      expect(settled).toBe(false);
+
+      finishImport(IMPORT_FAILURE);
+      await settling;
+      await handled;
+
+      expect(discordClient.sendMessage).toHaveBeenCalledWith(
+        DEBUG_CHANNEL,
+        expect.objectContaining({
+          content: 'TP import of team 1 failed — https://tp/r/1',
+        }),
+      );
+    });
+
+    it('resolves, never rejects, when a handler fails', async () => {
+      const boom = new Error('parser broke');
+      parser.parse.mockImplementation(() => {
+        throw boom;
+      });
+      service.onModuleInit();
+      const handled = registeredHandler()(message(SOURCE_CHANNEL));
+
+      await expect(service.settle()).resolves.toBeUndefined();
+      await expect(handled).rejects.toBe(boom);
+    });
+
+    it('stops waiting for a handler once it has finished', async () => {
+      service.onModuleInit();
+      await registeredHandler()(message(SOURCE_CHANNEL));
+      let settled = false;
+
+      void service.settle().then(() => {
+        settled = true;
+      });
+      await flush();
+
+      expect(settled).toBe(true);
+    });
+  });
 });

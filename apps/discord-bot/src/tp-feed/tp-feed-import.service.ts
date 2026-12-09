@@ -13,6 +13,7 @@ import type {
 } from '../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../tp-import/tp-import-failure.service';
+import { TpImportShutdownService } from '../tp-import/tp-import-shutdown.service';
 import { TpFeedBlockNoticeService } from './tp-feed-block-notice.service';
 import type {
   TpFeedEvent,
@@ -35,6 +36,14 @@ export const TP_FEED_BLOCK_RETRIES = 3;
 
 /** Extra wait past a block's end before retrying, so the retry is never early. */
 export const TP_FEED_BLOCK_MARGIN_MS = 1000;
+
+/** The headline of a feed import a restart interrupted. */
+export const TP_FEED_INTERRUPTED_HEADLINE =
+  'TP import interrupted by a restart';
+
+/** The headline of a feed import not started because the bot was shutting down. */
+export const TP_FEED_NOT_RUN_HEADLINE =
+  'TP import not run: the bot restarted before it ran';
 
 /**
  * Imports what a TP notification is about: the match of an end-of-match
@@ -69,6 +78,16 @@ export const TP_FEED_BLOCK_MARGIN_MS = 1000;
  * as a failure; from then until an import gets through again, every later
  * job that meets the block fails the same way at once, without waiting.
  *
+ * Each job registers with `TpImportShutdownService` as it starts, and a
+ * shutdown waits for it. Once shutdown has begun, a job not yet started
+ * does not run and fails with {@link TP_FEED_NOT_RUN_HEADLINE}, so it is
+ * reported like any failed import. The running job, if it outlasts the
+ * shutdown's wait, fails at once with {@link TP_FEED_INTERRUPTED_HEADLINE},
+ * its line posted through `TpFeedBlockNoticeService` before the shutdown
+ * goes on, and marked already reported. A job ends exactly once, by its
+ * import finishing or by the interruption, whichever comes first, so it is
+ * never reported both ways.
+ *
  * Only real failures are reported, judged by `TpImportFailureService` so
  * the feed and `/importtp` agree; every one is also logged here, so with no
  * debug channel to post to a failure is still visible: one the import threw
@@ -99,6 +118,7 @@ export class TpFeedImportService {
     private readonly clock: ClockService,
     private readonly blockNotice: TpFeedBlockNoticeService,
     private readonly errorLog: ErrorLogService,
+    private readonly shutdown: TpImportShutdownService,
   ) {}
 
   /**
@@ -127,11 +147,77 @@ export class TpFeedImportService {
     event: TpFeedEvent,
     mergeKey: string | undefined,
   ): Promise<TpFeedImportResult> {
-    const result = await this.attempt(event, mergeKey);
+    let ended = false;
+    let resolve!: (result: TpFeedImportResult) => void;
+    const result = new Promise<TpFeedImportResult>((settle) => {
+      resolve = settle;
+    });
+    /** Ends the job with its first result; false once it has already ended. */
+    const end = (outcome: TpFeedImportResult): boolean => {
+      if (ended) {
+        return false;
+      }
+      ended = true;
+      // `registration` is declared below; safe only because `register`
+      // never calls `onInterrupted` synchronously.
+      registration?.release();
+      resolve(outcome);
+      return true;
+    };
+    const registration = this.shutdown.register({
+      description: `TP feed import of ${event.link}`,
+      onInterrupted: () => this.reportInterrupted(event, end),
+    });
+    if (registration === undefined) {
+      if (mergeKey !== undefined) {
+        this.queuedTrophyJobs.delete(mergeKey);
+      }
+      return this.finish(event, {
+        failed: true,
+        headline: TP_FEED_NOT_RUN_HEADLINE,
+        errors: [],
+      });
+    }
+    // An interrupted attempt runs on until the process exits, its result
+    // ignored: until then it may still contact TP, write to the database or
+    // post block notices. It never rejects.
+    void this.attempt(event, mergeKey).then(end);
+    return this.finish(event, await result);
+  }
+
+  private finish(
+    event: TpFeedEvent,
+    result: TpFeedImportResult,
+  ): TpFeedImportResult {
     if (result.failed) {
       this.logFailure(event, result);
     }
     return result;
+  }
+
+  /**
+   * Ends a job a restart interrupted: the job resolves at once as a
+   * failure, and its failure line is posted here, so the shutdown waits
+   * for the post before the Discord client disconnects. It is marked
+   * already reported so the listener does not post it again. A job whose
+   * import already finished is left alone: the listener reports that.
+   * Resolves whether the job was interrupted.
+   */
+  private async reportInterrupted(
+    event: TpFeedEvent,
+    end: (outcome: TpFeedImportResult) => boolean,
+  ): Promise<boolean> {
+    const failure: TpFeedImportFailure = {
+      failed: true,
+      headline: TP_FEED_INTERRUPTED_HEADLINE,
+      errors: [],
+      alreadyReported: true,
+    };
+    if (!end(failure)) {
+      return false;
+    }
+    await this.blockNotice.announceInterrupted(failure, event.link);
+    return true;
   }
 
   /** Logging must never turn a finished import into a rejected job. */

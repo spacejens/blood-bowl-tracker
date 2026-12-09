@@ -19,6 +19,7 @@ import type { TpImportOutcome } from '../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../tp-import/tp-import-dispatch.service';
 import type { TpImportAssessment } from '../tp-import/tp-import-failure.service';
 import { TpImportFailureService } from '../tp-import/tp-import-failure.service';
+import { TpImportShutdownService } from '../tp-import/tp-import-shutdown.service';
 import { TpFeedBlockNoticeService } from './tp-feed-block-notice.service';
 import type { TpFeedEvent } from './tp-feed-event';
 import {
@@ -140,6 +141,7 @@ describe('TpFeedImportService', () => {
   let clock: MockProxy<ClockService>;
   let blockNotice: MockProxy<TpFeedBlockNoticeService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let shutdown: MockProxy<TpImportShutdownService>;
 
   beforeEach(async () => {
     config = mock<DiscordBotConfigService>();
@@ -159,6 +161,8 @@ describe('TpFeedImportService', () => {
     blockNotice.announceBlocked.mockResolvedValue(undefined);
     blockNotice.announceResumed.mockResolvedValue(undefined);
     errorLog = mock<ErrorLogService>();
+    shutdown = mock<TpImportShutdownService>();
+    shutdown.register.mockReturnValue({ release: vi.fn() });
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpFeedImportService,
@@ -170,6 +174,7 @@ describe('TpFeedImportService', () => {
         { provide: ClockService, useValue: clock },
         { provide: TpFeedBlockNoticeService, useValue: blockNotice },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: TpImportShutdownService, useValue: shutdown },
       ],
     }).compile();
     service = moduleRef.get(TpFeedImportService);

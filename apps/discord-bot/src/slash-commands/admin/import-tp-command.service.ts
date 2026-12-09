@@ -2,9 +2,13 @@ import type {
   CommandReply,
   SlashCommandDefinition,
 } from '@blood-bowl-tracker/discord-client';
+import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
 import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
-import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
+import {
+  TpPageClassifierService,
+  TpTournamentPathsService,
+} from '@blood-bowl-tracker/tp-paths';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
@@ -12,13 +16,18 @@ import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RESTARTING_MESSAGE,
   IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
   IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
 } from '../../error-messages';
-import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
+import type {
+  TpImportOutcome,
+  TpImportTarget,
+} from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
+import { TpImportShutdownService } from '../../tp-import/tp-import-shutdown.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpProgressService } from './import-tp-progress.service';
 import { ImportTpReplyService } from './import-tp-reply.service';
@@ -60,6 +69,30 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * Errors the import collects rather than throws are logged on the server
  * too, and a public channel fallback shows only their count.
  *
+ * Each import is registered with `TpImportShutdownService` while it runs.
+ * Once the bot has begun shutting down, the command refuses to start an
+ * import and replies privately that the bot is restarting. An import
+ * still running when the shutdown's wait runs out is reported at once:
+ * its progress display is settled and the reply is replaced (or, once
+ * Discord no longer allows that, posted to the channel) with
+ * `ImportTpReplyService.interrupted`, which points a competition or match
+ * import to its competition's scores page to finish it. The import's
+ * eventual result is then dropped: `execute` returns that same
+ * interrupted reply, once replacing the reply with it has settled. A `/debuginteractions` retrigger's stand-in cannot
+ * be replied to that way, so it shows the interrupted reply only if the
+ * import ends before the process does. An import that ends while the
+ * shutdown waits delivers its reply itself (`ReplyProgressService.replace`,
+ * with the same channel fallback) before releasing its registration, since
+ * the shutdown then goes on to disconnect from Discord; the dispatcher's
+ * own delivery of the returned reply then edits the reply again, and,
+ * once it has expired, posts to the channel only when that delivery failed
+ * without sending a channel message; this is no longer covered by the
+ * shutdown's wait. A retriggered import is excepted:
+ * its stand-in cannot be replied to that way, so its result shows only if
+ * the dispatcher delivers it before the process ends. Once that delivery
+ * has begun, the wait running out no longer reports the import as
+ * interrupted, and waits for the delivery to finish instead.
+ *
  * Classification lives in packages/tp-paths, the import dispatch in
  * `TpImportDispatchService` and the reply in `ImportTpReplyService`; this
  * service only reads the options and wires the three together.
@@ -85,6 +118,9 @@ export class ImportTpCommandService implements OnModuleInit {
     private readonly failure: TpImportFailureService,
     private readonly registry: SlashCommandRegistryService,
     private readonly errorLog: ErrorLogService,
+    private readonly shutdown: TpImportShutdownService,
+    private readonly replyProgress: ReplyProgressService,
+    private readonly tournamentPaths: TpTournamentPathsService,
   ) {}
 
   onModuleInit(): void {
@@ -143,6 +179,93 @@ export class ImportTpCommandService implements OnModuleInit {
         flags: MessageFlags.Ephemeral,
       };
     }
+    /** The interrupted reply, and its replacing of the reply, once interrupted. */
+    let interruption:
+      { reply: CommandReply; replaced: Promise<void> } | undefined;
+    let delivery: Promise<void> | undefined;
+    const registration = this.shutdown.register({
+      description: `/importtp of ${url}`,
+      onInterrupted: async () => {
+        if (delivery !== undefined) {
+          // The result is already on its way as the final reply; waiting for
+          // it keeps the shutdown from disconnecting before it lands. Its
+          // failure is the import's to report, not the interruption's.
+          await delivery.catch(() => undefined);
+          return false;
+        }
+        const interruptedReply = this.reply.interrupted(
+          url,
+          this.scoresPageUrlToFinish(page),
+        );
+        interruption = {
+          reply: interruptedReply,
+          replaced: (async () => {
+            await this.progress.settle(interaction);
+            await this.replyProgress.replace(interaction, interruptedReply);
+          })(),
+        };
+        await interruption.replaced;
+        return true;
+      },
+    });
+    if (registration === undefined) {
+      return {
+        content: IMPORT_TP_RESTARTING_MESSAGE,
+        flags: MessageFlags.Ephemeral,
+      };
+    }
+    try {
+      const result = await this.importAndReply({ interaction, url, page, era });
+      if (interruption !== undefined) {
+        // The reply already says the import was interrupted; returning the
+        // same reply leaves it unchanged rather than replacing it with the
+        // result. Waiting for that replacement first means the dispatcher's
+        // own delivery only ever sees its settled outcome, so a replacement
+        // that failed without sending is retried rather than skipped. This
+        // never holds up the shutdown, which bounds the interruption's report
+        // on its own and disconnects from Discord regardless.
+        await interruption.replaced.catch(() => undefined);
+        return interruption.reply;
+      }
+      if (this.shutdown.isShuttingDown()) {
+        // Releasing lets the shutdown go on and disconnect from Discord, so
+        // the result is delivered first rather than left to the dispatcher.
+        delivery = this.replyProgress.replace(interaction, result);
+        await delivery;
+      }
+      return result;
+    } finally {
+      registration.release();
+    }
+  }
+
+  /**
+   * The scores page an interrupted import is finished from, when its own URL
+   * would not: a competition or match import may have created the
+   * competition and been interrupted while backfilling its matches, and only
+   * the scores page backfills an existing competition's matches.
+   */
+  private scoresPageUrlToFinish(page: TpImportTarget): string | undefined {
+    if (page.kind !== 'competition' && page.kind !== 'match') {
+      return undefined;
+    }
+    return this.tournamentPaths.scoresFrontendUrl(
+      this.config.getTpFrontendBaseUrl(),
+      page.tournamentSlug,
+    );
+  }
+
+  private async importAndReply({
+    interaction,
+    url,
+    page,
+    era,
+  }: {
+    interaction: ChatInputCommandInteraction;
+    url: string;
+    page: TpImportTarget;
+    era: string | undefined;
+  }): Promise<CommandReply> {
     let outcome: TpImportOutcome;
     try {
       outcome = await this.dispatch.dispatch({
