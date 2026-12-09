@@ -170,10 +170,16 @@ an import skipped this way says it was skipped because TP is blocking
 requests and an earlier import gave up, rather than that it gave up after
 retries of its own.
 
-The queue is held in memory only. A restart or deploy while imports are
-waiting drops them, with no failure line and no ✔️ reaction, so after a
-restart an admin re-runs `/importtp` on the link of every notification
-without a ✔️.
+The queue is held in memory only. A deploy or restart lets the running
+import finish first, waiting up to 270 seconds (see
+[Restarts while TP imports run](production-topology.md#restarts-while-tp-imports-run)).
+If it is still running then, it is reported as a failure line saying the
+import was interrupted by a restart. Imports waiting behind it, and
+notifications arriving while the bot waits, are not run and are reported
+as failure lines saying the bot restarted before they ran. None of these
+gets a ✔️ reaction, so after a restart an admin re-runs `/importtp` on the
+link of every notification without a ✔️. A crash drops waiting imports with
+no failure line at all.
 
 ## When parts of the feed are off
 
