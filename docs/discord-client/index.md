@@ -36,6 +36,12 @@ further updates, and it is never thrown. On the `/debuginteractions`
 retrigger's stand-in interaction, which cannot be edited, updates return
 quietly without logging.
 
+A command that has to answer before its `execute` returns can call
+`ReplyProgressService.replace(interaction, reply)`. It edits the reply, or
+posts it to the channel the same way once the reply has expired. That becomes
+the interaction's final reply, so a later delivery of a reply to the channel
+posts nothing.
+
 ## Rules
 
 - **No database or business-logic dependency.** Its workspace dependencies

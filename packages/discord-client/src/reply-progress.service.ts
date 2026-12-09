@@ -18,7 +18,7 @@ interface ProgressState {
   stopped: boolean;
   /** The channel message progress moved to once the interaction expired. */
   channelMessage?: Message;
-  /** Set once the final reply was handed to `postToChannel`: later updates are ignored. */
+  /** Set once the final reply was handed to `postToChannel` or `replace`: later updates and final posts are ignored. */
   finalized: boolean;
   /** Runs this interaction's updates and final post strictly one after another. */
   chain: Promise<void>;
@@ -40,7 +40,10 @@ interface ProgressState {
  * best-effort: a failure is logged as a warning, never thrown, and stops
  * further updates for that interaction. Updates and the final post of one
  * interaction run strictly one after another, and updates after the final
- * post are ignored.
+ * post are ignored. A command that must answer before `execute` returns (an
+ * import interrupted by a shutdown) replaces the reply through `replace`;
+ * whichever of `replace` and `postToChannel` comes first is the interaction's
+ * final reply, and later ones post nothing.
  */
 @Injectable()
 export class ReplyProgressService {
@@ -80,7 +83,9 @@ export class ReplyProgressService {
    * a new message mentioning the user. When its progress already moved to a
    * channel message, that message is deleted first (best-effort: a failed
    * delete is a warning and the reply is posted regardless). Waits for
-   * in-flight updates, and later updates are ignored.
+   * in-flight updates, and later updates are ignored. Posts at most one final
+   * reply per interaction: once a reply was posted or `replace`d, it posts
+   * nothing.
    * Best-effort: a failure is logged rather than thrown, since the user can
    * no longer be answered any other way.
    */
@@ -90,10 +95,77 @@ export class ReplyProgressService {
     commandName: string,
   ): Promise<void> {
     const state = this.stateOf(interaction);
+    if (state.finalized) {
+      this.logger.log(
+        `Not posting the /${commandName} reply to its channel: the interaction already has its final reply`,
+      );
+      return;
+    }
     state.finalized = true;
     await this.enqueue(state, () =>
       this.applyFinal({ interaction, content, commandName, state }),
     );
+  }
+
+  /**
+   * Replaces the interaction's reply with `content` while the command's
+   * `execute` is still running, for a command that must answer before it
+   * returns (such as an import interrupted by a shutdown). Edits the reply.
+   * When Discord no longer lets it be edited and the command opted into the
+   * channel fallback, posts `content` to the channel as `postToChannel`
+   * does. This is the interaction's final reply: later progress updates
+   * are ignored, a later `postToChannel` posts nothing, and a second
+   * `replace` does nothing. Waits for in-flight updates first. Does nothing
+   * for an interaction that cannot be edited (the `/debuginteractions`
+   * retrigger's stand-in). Best-effort: a failure is logged, never thrown.
+   */
+  async replace(
+    interaction: ChatInputCommandInteraction,
+    content: CommandReply,
+  ): Promise<void> {
+    if (typeof interaction.editReply !== 'function') {
+      return;
+    }
+    const state = this.stateOf(interaction);
+    if (state.finalized) {
+      return;
+    }
+    state.finalized = true;
+    await this.enqueue(state, () =>
+      this.applyReplace({ interaction, content, state }),
+    );
+  }
+
+  private async applyReplace({
+    interaction,
+    content,
+    state,
+  }: {
+    interaction: ChatInputCommandInteraction;
+    content: CommandReply;
+    state: ProgressState;
+  }): Promise<void> {
+    try {
+      await interaction.editReply(this.replyShape.toEditReply(content));
+    } catch (error) {
+      if (
+        !this.channelFallbackCommands.has(interaction.commandName) ||
+        !this.replyShape.isReplyExpired(error)
+      ) {
+        this.errorLog.logError(
+          this.logger,
+          `Failed to replace the /${interaction.commandName} reply`,
+          error,
+        );
+        return;
+      }
+      await this.applyFinal({
+        interaction,
+        content,
+        commandName: interaction.commandName,
+        state,
+      });
+    }
   }
 
   /**
