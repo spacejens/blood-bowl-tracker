@@ -30,6 +30,7 @@ tools/import-manual/data/batches/
   017-bb2025-squig-skills/
   018-bb2025-very-long-legs-tp-id/
   019-trophy-sort-order/
+  020-tp-ended-competition-fills/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -306,6 +307,21 @@ them. Trophies created before curation carry the starting values 1000 for a
 team trophy and 2000 for a player trophy, which keep team trophies ahead of
 player trophies. It references only competition groups and the
 league batch 001 declares, and applies after batch 018, in a plain `apply`.
+
+### 020-tp-ended-competition-fills
+
+Fills in the data of 119 incomplete TP players that the generator can prove
+now that Major Season 31 and Ogretoberfest 14 have ended; earlier runs left
+the players of their teams alone as players of ongoing competitions: 89 too low on
+SPP to have advanced, 14 whose advancements the TP feed reports prove, 5
+whose lasting injuries certainly still apply, and 11 from downloaded TP
+match and roster snapshots. 10 of them are marked journeymen. The other 116
+incomplete players at the time stay incomplete, each for a reason the
+generator reports (for example lasting injuries that may have healed, or a
+snapshot order that cannot be told). It is generated the same way as batch
+016, with both `--feed-channel` and `--snapshots`, from a restored
+production backup in which no competition counts as ongoing, and applies
+after the source importers and after batch 019, in a plain `apply`.
 
 ## Changing curated data
 

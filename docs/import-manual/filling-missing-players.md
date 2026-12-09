@@ -396,8 +396,8 @@ The server's checks above still apply when the batch is applied.
 The generated file also holds a `lastingInjuryRepairs` section, see
 [Recording lasting reductions](#recording-lasting-reductions).
 
-Batches 007 to 014 and 016 hold the fills generated this way, except that
-batch 009 also holds four fills taken by hand from production data (see
+Batches 007 to 014, 016 and 020 hold the fills generated this way, except
+that batch 009 also holds four fills taken by hand from production data (see
 [Batches](batches.md)).
 
 ## Recording lasting reductions
