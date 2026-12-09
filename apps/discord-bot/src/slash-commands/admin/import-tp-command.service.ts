@@ -5,7 +5,10 @@ import type {
 import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
 import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
-import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
+import {
+  TpPageClassifierService,
+  TpTournamentPathsService,
+} from '@blood-bowl-tracker/tp-paths';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
@@ -72,8 +75,10 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * still running when the shutdown's wait runs out is reported at once:
  * its progress display is settled and the reply is replaced (or, once
  * Discord no longer allows that, posted to the channel) with
- * `ImportTpReplyService.interrupted`. The import's eventual result is
- * then dropped: `execute` returns that same interrupted reply. A
+ * `ImportTpReplyService.interrupted`, which points a competition or match
+ * import to its competition's scores page to finish it. The import's
+ * eventual result is then dropped: `execute` returns that same
+ * interrupted reply. A
  * `/debuginteractions` retrigger's stand-in cannot be replied to that
  * way, so it shows the interrupted reply only if the import ends before
  * the process does. An import that ends while the shutdown waits delivers
@@ -113,6 +118,7 @@ export class ImportTpCommandService implements OnModuleInit {
     private readonly errorLog: ErrorLogService,
     private readonly shutdown: TpImportShutdownService,
     private readonly replyProgress: ReplyProgressService,
+    private readonly tournamentPaths: TpTournamentPathsService,
   ) {}
 
   onModuleInit(): void {
@@ -183,7 +189,10 @@ export class ImportTpCommandService implements OnModuleInit {
           await delivery.catch(() => undefined);
           return;
         }
-        interruptedReply = this.reply.interrupted(url);
+        interruptedReply = this.reply.interrupted(
+          url,
+          this.scoresPageUrlToFinish(page),
+        );
         await this.progress.settle(interaction);
         await this.replyProgress.replace(interaction, interruptedReply);
       },
@@ -212,6 +221,22 @@ export class ImportTpCommandService implements OnModuleInit {
     } finally {
       registration.release();
     }
+  }
+
+  /**
+   * The scores page an interrupted import is finished from, when its own URL
+   * would not: a competition or match import may have created the
+   * competition and been interrupted while backfilling its matches, and only
+   * the scores page backfills an existing competition's matches.
+   */
+  private scoresPageUrlToFinish(page: TpImportTarget): string | undefined {
+    if (page.kind !== 'competition' && page.kind !== 'match') {
+      return undefined;
+    }
+    return this.tournamentPaths.scoresFrontendUrl(
+      this.config.getTpFrontendBaseUrl(),
+      page.tournamentSlug,
+    );
   }
 
   private async importAndReply({

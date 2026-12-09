@@ -707,6 +707,19 @@ describe('ImportTpReplyService', () => {
         flags: MessageFlags.Ephemeral,
       });
     });
+
+    it("points to the competition's scores page, which finishes the matches, when given one", () => {
+      const { description } = embed(
+        service.interrupted(
+          'https://tourplay.net/en/blood-bowl/s30',
+          'https://tourplay.net/en/blood-bowl/s30/scores',
+        ),
+      );
+
+      expect(description).toBe(
+        "**Interrupted**\n\nThe bot restarted before the import of https://tourplay.net/en/blood-bowl/s30 finished. Data imported so far is kept. Run `/importtp` with the competition's scores page, https://tourplay.net/en/blood-bowl/s30/scores, to finish it: that also imports the competition's matches the import did not reach.",
+      );
+    });
   });
 
   describe('blocked', () => {

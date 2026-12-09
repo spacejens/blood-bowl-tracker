@@ -45,6 +45,22 @@ describe('TpTournamentPathsService', () => {
     });
   });
 
+  describe('scoresFrontendUrl', () => {
+    it("builds the full URL of a tournament's scores page", () => {
+      expect(paths.scoresFrontendUrl(FRONTEND, 's30')).toBe(
+        'https://tp.example/blood-bowl/s30/scores',
+      );
+    });
+
+    it('round-trips through matchScoresFrontendPath', () => {
+      const page = paths
+        .scoresFrontendUrl(FRONTEND, 's30')
+        .slice(FRONTEND.length);
+
+      expect(paths.matchScoresFrontendPath(page)).toBe('s30');
+    });
+  });
+
   describe('matchFrontendPath', () => {
     it("extracts the slug from a tournament's bare path", () => {
       expect(paths.matchFrontendPath('s30')).toBe('s30');

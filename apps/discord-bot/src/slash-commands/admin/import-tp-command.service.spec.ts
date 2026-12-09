@@ -6,7 +6,10 @@ import {
 } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
-import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
+import {
+  TpPageClassifierService,
+  TpTournamentPathsService,
+} from '@blood-bowl-tracker/tp-paths';
 import { Test } from '@nestjs/testing';
 import type {
   ChatInputCommandInteraction,
@@ -100,6 +103,7 @@ describe('ImportTpCommandService', () => {
   let shutdown: MockProxy<TpImportShutdownService>;
   let registration: MockProxy<TpImportRegistration>;
   let replyProgress: MockProxy<ReplyProgressService>;
+  let tournamentPaths: MockProxy<TpTournamentPathsService>;
 
   beforeEach(async () => {
     config = mock<DiscordBotConfigService>();
@@ -129,6 +133,7 @@ describe('ImportTpCommandService', () => {
     replyProgress = mock<ReplyProgressService>();
     replyProgress.replace.mockResolvedValue(undefined);
     reply.interrupted.mockReturnValue(INTERRUPTED_REPLY);
+    tournamentPaths = mock<TpTournamentPathsService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         ImportTpCommandService,
@@ -142,6 +147,7 @@ describe('ImportTpCommandService', () => {
         { provide: ErrorLogService, useValue: errorLog },
         { provide: TpImportShutdownService, useValue: shutdown },
         { provide: ReplyProgressService, useValue: replyProgress },
+        { provide: TpTournamentPathsService, useValue: tournamentPaths },
       ],
     }).compile();
     service = moduleRef.get(ImportTpCommandService);
@@ -507,12 +513,54 @@ describe('ImportTpCommandService', () => {
       void service.execute(invocation);
       await registered().onInterrupted();
 
-      expect(reply.interrupted).toHaveBeenCalledWith(ROSTER_URL);
+      expect(reply.interrupted).toHaveBeenCalledWith(ROSTER_URL, undefined);
       expect(replyProgress.replace).toHaveBeenCalledWith(
         invocation,
         INTERRUPTED_REPLY,
       );
       expect(order).toEqual(['settle', 'replace']);
+    });
+
+    it.each<[string, TpPageClassification]>([
+      ['competition', { kind: 'competition', tournamentSlug: 's30' }],
+      ['match', { kind: 'match', tournamentSlug: 's30', matchId: '7' }],
+    ])(
+      "points an interrupted %s import to its competition's scores page",
+      async (_label, page) => {
+        classifier.classify.mockReturnValue(page);
+        tournamentPaths.scoresFrontendUrl.mockReturnValue(`${BASE}s30/scores`);
+        dispatch.dispatch.mockReturnValue(
+          new Promise<TpImportOutcome>(() => {}),
+        );
+
+        void service.execute(interaction({ url: `${BASE}s30/match/7` }));
+        await registered().onInterrupted();
+
+        expect(tournamentPaths.scoresFrontendUrl).toHaveBeenCalledWith(
+          BASE,
+          's30',
+        );
+        expect(reply.interrupted).toHaveBeenCalledWith(
+          `${BASE}s30/match/7`,
+          `${BASE}s30/scores`,
+        );
+      },
+    );
+
+    it('names no other page for an interrupted scores page import, whose own URL finishes it', async () => {
+      classifier.classify.mockReturnValue({
+        kind: 'competitionScores',
+        tournamentSlug: 's30',
+      });
+      dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+
+      void service.execute(interaction({ url: `${BASE}s30/scores` }));
+      await registered().onInterrupted();
+
+      expect(reply.interrupted).toHaveBeenCalledWith(
+        `${BASE}s30/scores`,
+        undefined,
+      );
     });
 
     it('returns the interrupted message, not the result, when the import finishes after the interruption', async () => {

@@ -107,13 +107,21 @@ export class ImportTpReplyService {
 
   /**
    * The reply for an import a restart of the bot interrupted: the data
-   * written so far is kept, and running the import again finishes it. It
-   * holds nothing private, so the channel version is the same.
+   * written so far is kept, and running the import again finishes it. Given
+   * `scoresPageUrl`, the import's competition's scores page, it says to run
+   * that instead: a competition already created by the interrupted run is
+   * not backfilled again from its own page or one of its matches, while its
+   * scores page always backfills every completed match. It holds nothing
+   * private, so the channel version is the same.
    */
-  interrupted(url: string): CommandReplyOptions {
+  interrupted(url: string, scoresPageUrl?: string): CommandReplyOptions {
+    const rerun =
+      scoresPageUrl === undefined
+        ? 'Run `/importtp` with the same URL again to finish it.'
+        : `Run \`/importtp\` with the competition's scores page, ${scoresPageUrl}, to finish it: that also imports the competition's matches the import did not reach.`;
     return this.reply(
       'TP import interrupted',
-      `${INTERRUPTED_STATUS_LINE}\n\nThe bot restarted before the import of ${url} finished. Data imported so far is kept. Run \`/importtp\` with the same URL again to finish it.`,
+      `${INTERRUPTED_STATUS_LINE}\n\nThe bot restarted before the import of ${url} finished. Data imported so far is kept. ${rerun}`,
     );
   }
 
