@@ -14,10 +14,13 @@ import {
 } from './tp-import-shutdown.service';
 import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.service';
 
-/** A running import whose interruption report resolves at once unless given one. */
+/**
+ * A running import whose interruption report resolves at once, saying it
+ * interrupted the import, unless given one.
+ */
 function running(
   description: string,
-  onInterrupted: () => Promise<void> = () => Promise.resolve(),
+  onInterrupted: () => Promise<boolean> = () => Promise.resolve(true),
 ) {
   return { description, onInterrupted: vi.fn(onInterrupted) };
 }
@@ -146,14 +149,48 @@ describe('TpImportShutdownService', () => {
     expect(notice.announceInterrupted).toHaveBeenCalledWith(1);
   });
 
+  it('does not count an import whose report says it was not interrupted', async () => {
+    const delivered = running('delivered', () => Promise.resolve(false));
+    service.register(delivered);
+    service.register(running('stuck'));
+
+    const draining = service.drain();
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
+    await draining;
+
+    expect(delivered.onInterrupted).toHaveBeenCalledTimes(1);
+    expect(notice.announceInterrupted).toHaveBeenCalledWith(1);
+  });
+
+  it('announces no interruptions when no report says it interrupted its import', async () => {
+    service.register(running('delivered', () => Promise.resolve(false)));
+
+    const draining = service.drain();
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
+    await draining;
+
+    expect(notice.announceInterrupted).not.toHaveBeenCalled();
+  });
+
+  it('counts an import whose report hangs past its bound as interrupted', async () => {
+    service.register(running('a', () => new Promise<boolean>(() => {})));
+
+    const draining = service.drain();
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_INTERRUPT_TIMEOUT_MS);
+    await draining;
+
+    expect(notice.announceInterrupted).toHaveBeenCalledWith(1);
+  });
+
   it('waits for every interruption report before announcing the interruptions', async () => {
     let finishReport!: () => void;
     service.register(
       running(
         'a',
         () =>
-          new Promise<void>((resolve) => {
-            finishReport = resolve;
+          new Promise<boolean>((resolve) => {
+            finishReport = () => resolve(true);
           }),
       ),
     );
@@ -208,7 +245,7 @@ describe('TpImportShutdownService', () => {
   });
 
   it('stops waiting for a report that hangs past its bound, and logs it', async () => {
-    service.register(running('a', () => new Promise<void>(() => {})));
+    service.register(running('a', () => new Promise<boolean>(() => {})));
 
     const draining = track(service.drain());
     await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
@@ -262,7 +299,7 @@ describe('TpImportShutdownService', () => {
   });
 
   it('stops waiting for an interruption notice that hangs, finishing within the overall budget', async () => {
-    service.register(running('a', () => new Promise<void>(() => {})));
+    service.register(running('a', () => new Promise<boolean>(() => {})));
     notice.announceWaiting.mockReturnValue(new Promise<void>(() => {}));
     notice.announceInterrupted.mockReturnValue(new Promise<void>(() => {}));
 
@@ -378,9 +415,9 @@ describe('TpImportShutdownService', () => {
     class ClassImport {
       readonly description = 'a';
       reported = false;
-      onInterrupted(): Promise<void> {
+      onInterrupted(): Promise<boolean> {
         this.reported = true;
-        return Promise.resolve();
+        return Promise.resolve(true);
       }
     }
     const entry = new ClassImport();

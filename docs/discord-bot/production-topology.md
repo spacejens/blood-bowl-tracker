@@ -126,7 +126,10 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   interrupted: the `/importtp` reply says so (see
   [`/importtp`](slash-commands/import-tp.md#when-the-bot-restarts)), and
   a TP feed import gets a failure line in the debug channel. A last line
-  says how many imports were interrupted. Data written before the
+  says how many imports were interrupted, leaving out an `/importtp`
+  import that was already delivering its result (it is waited for
+  instead, within the same bound) and one that finished just as the wait
+  ran out; with none left, there is no such line. Data written before the
   interruption is kept. Each of these reports is bounded, so a slow
   Discord cannot hold up the shutdown.
 - Finally the TP feed's own failure lines still owed (for an import that

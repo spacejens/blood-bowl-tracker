@@ -175,8 +175,8 @@ describe('TpFeedImportService at shutdown', () => {
 
     const job = service.enqueue(HIRED);
     await flush();
-    await registered().onInterrupted();
 
+    await expect(registered().onInterrupted()).resolves.toBe(true);
     await expect(job).resolves.toEqual(INTERRUPTED);
     expect(registration.release).toHaveBeenCalledTimes(1);
   });
@@ -226,8 +226,8 @@ describe('TpFeedImportService at shutdown', () => {
     await flush();
     running.resolve(OUTCOME);
     await flush();
-    await registered().onInterrupted();
 
+    await expect(registered().onInterrupted()).resolves.toBe(false);
     await expect(job).resolves.toEqual({ failed: false });
     expect(blockNotice.announceInterrupted).not.toHaveBeenCalled();
     expect(registration.release).toHaveBeenCalledTimes(1);

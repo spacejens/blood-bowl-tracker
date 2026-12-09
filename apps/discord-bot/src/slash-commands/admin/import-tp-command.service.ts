@@ -187,7 +187,7 @@ export class ImportTpCommandService implements OnModuleInit {
           // it keeps the shutdown from disconnecting before it lands. Its
           // failure is the import's to report, not the interruption's.
           await delivery.catch(() => undefined);
-          return;
+          return false;
         }
         interruptedReply = this.reply.interrupted(
           url,
@@ -195,6 +195,7 @@ export class ImportTpCommandService implements OnModuleInit {
         );
         await this.progress.settle(interaction);
         await this.replyProgress.replace(interaction, interruptedReply);
+        return true;
       },
     });
     if (registration === undefined) {

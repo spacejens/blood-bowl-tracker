@@ -201,20 +201,23 @@ export class TpFeedImportService {
    * for the post before the Discord client disconnects. It is marked
    * already reported so the listener does not post it again. A job whose
    * import already finished is left alone: the listener reports that.
+   * Resolves whether the job was interrupted.
    */
   private async reportInterrupted(
     event: TpFeedEvent,
     end: (outcome: TpFeedImportResult) => boolean,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const failure: TpFeedImportFailure = {
       failed: true,
       headline: TP_FEED_INTERRUPTED_HEADLINE,
       errors: [],
       alreadyReported: true,
     };
-    if (end(failure)) {
-      await this.blockNotice.announceInterrupted(failure, event.link);
+    if (!end(failure)) {
+      return false;
     }
+    await this.blockNotice.announceInterrupted(failure, event.link);
+    return true;
   }
 
   /** Logging must never turn a finished import into a rejected job. */

@@ -28,11 +28,15 @@ export interface RunningTpImport {
   /** What is being imported, for the notices: such as `/importtp of <url>`. */
   description: string;
   /**
-   * Reports the import as interrupted. Called at most once, and only when
-   * the shutdown's wait ran out with the import still registered. A
-   * rejection or a hang past `TP_IMPORT_INTERRUPT_TIMEOUT_MS` is logged.
+   * Reports the import as interrupted, resolving whether it actually was:
+   * false when the import turned out to be past interrupting, such as an
+   * import already delivering its result, which it waits for instead.
+   * Called at most once, and only when the shutdown's wait ran out with the
+   * import still registered. A rejection or a hang past
+   * `TP_IMPORT_INTERRUPT_TIMEOUT_MS` is logged, and the import counted as
+   * interrupted.
    */
-  onInterrupted: () => Promise<void>;
+  onInterrupted: () => Promise<boolean>;
 }
 
 /** Ends one import's registration. Releasing twice does nothing. */
@@ -41,8 +45,8 @@ export interface TpImportRegistration {
 }
 
 /** One external call `drain` waits for, bounded so it can never stall it. */
-interface BoundedTask {
-  run: () => Promise<void>;
+interface BoundedTask<T> {
+  run: () => Promise<T>;
   timeoutMs: number;
   /** Logged with the error when `run` throws or rejects. */
   failure: string;
@@ -63,7 +67,9 @@ interface BoundedTask {
  * `TpImportShutdownNoticeService`. Each import still registered when the
  * wait runs out has its `onInterrupted` report run, all together, each
  * bounded by `TP_IMPORT_INTERRUPT_TIMEOUT_MS`. Finally the notice service
- * announces how many imports were interrupted. Each notice is bounded by
+ * announces how many imports were interrupted, leaving out those whose
+ * report said they were not, and announcing nothing when none were. Each
+ * notice is bounded by
  * `TP_IMPORT_NOTICE_TIMEOUT_MS`. A failing or hanging report or notice is
  * logged and never stops the rest, so `drain` never rejects.
  */
@@ -132,7 +138,7 @@ export class TpImportShutdownService {
     if (left.length === 0) {
       return;
     }
-    await Promise.all(
+    const reports = await Promise.all(
       left.map(({ entry }) =>
         this.bounded({
           run: () => entry.onInterrupted(),
@@ -142,8 +148,13 @@ export class TpImportShutdownService {
         }),
       ),
     );
+    // A report that failed or hung still counts: the import was running.
+    const interrupted = reports.filter((report) => report !== false).length;
+    if (interrupted === 0) {
+      return;
+    }
     await this.bounded({
-      run: () => this.notice.announceInterrupted(left.length),
+      run: () => this.notice.announceInterrupted(interrupted),
       timeoutMs: TP_IMPORT_NOTICE_TIMEOUT_MS,
       failure: 'Failed to announce the interrupted TP imports',
       timeout: 'Announcing the interrupted TP imports',
@@ -174,24 +185,31 @@ export class TpImportShutdownService {
     }
   }
 
-  /** Runs `task.run`, logging a failure or a hang past its bound; never rejects. */
-  private async bounded(task: BoundedTask): Promise<void> {
+  /**
+   * Runs `task.run`, logging a failure or a hang past its bound; never
+   * rejects. Resolves `task.run`'s value, or undefined when it failed or
+   * hung.
+   */
+  private async bounded<T>(task: BoundedTask<T>): Promise<T | undefined> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<'timedOut'>((resolve) => {
       timer = setTimeout(() => resolve('timedOut'), task.timeoutMs);
     });
     try {
       const outcome = await Promise.race([
-        task.run().then(() => 'done' as const),
+        task.run().then((value) => ({ value })),
         timedOut,
       ]);
       if (outcome === 'timedOut') {
         this.logger.warn(
           `${task.timeout} did not finish within ${task.timeoutMs} ms`,
         );
+        return undefined;
       }
+      return outcome.value;
     } catch (error) {
       this.errorLog.logError(this.logger, task.failure, error);
+      return undefined;
     } finally {
       clearTimeout(timer);
     }

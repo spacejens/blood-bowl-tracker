@@ -511,7 +511,7 @@ describe('ImportTpCommandService', () => {
       });
 
       void service.execute(invocation);
-      await registered().onInterrupted();
+      await expect(registered().onInterrupted()).resolves.toBe(true);
 
       expect(reply.interrupted).toHaveBeenCalledWith(ROSTER_URL, undefined);
       expect(replyProgress.replace).toHaveBeenCalledWith(
@@ -708,8 +708,8 @@ describe('ImportTpCommandService', () => {
         });
         const interrupted = registered().onInterrupted();
         delivering.resolve(undefined);
-        await interrupted;
 
+        await expect(interrupted).resolves.toBe(false);
         await expect(executing).resolves.toBe(REPLY);
         expect(replyProgress.replace).toHaveBeenCalledTimes(1);
         expect(reply.interrupted).not.toHaveBeenCalled();
@@ -751,7 +751,7 @@ describe('ImportTpCommandService', () => {
         const interrupted = registered().onInterrupted();
         delivering.reject(new Error('gateway gone'));
 
-        await expect(interrupted).resolves.toBeUndefined();
+        await expect(interrupted).resolves.toBe(false);
         await expect(executing).rejects.toThrow('gateway gone');
         expect(replyProgress.replace).toHaveBeenCalledTimes(1);
       });
