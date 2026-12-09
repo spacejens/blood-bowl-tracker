@@ -7,6 +7,7 @@ import { mock } from 'vitest-mock-extended';
 
 import {
   TP_IMPORT_INTERRUPT_TIMEOUT_MS,
+  TP_IMPORT_NOTICE_TIMEOUT_MS,
   TP_IMPORT_SHUTDOWN_WAIT_MS,
   TpImportShutdownService,
 } from './tp-import-shutdown.service';
@@ -218,6 +219,116 @@ describe('TpImportShutdownService', () => {
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
       `Reporting the interrupted a did not finish within ${TP_IMPORT_INTERRUPT_TIMEOUT_MS} ms`,
     );
+  });
+
+  it('starts the wait before the waiting notice is sent, so a slow notice cannot delay it', async () => {
+    service.register(running('a'));
+    let finishNotice!: () => void;
+    notice.announceWaiting.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishNotice = resolve;
+        }),
+    );
+
+    const draining = track(service.drain());
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_NOTICE_TIMEOUT_MS - 1);
+    finishNotice();
+    await vi.advanceTimersByTimeAsync(
+      TP_IMPORT_SHUTDOWN_WAIT_MS - TP_IMPORT_NOTICE_TIMEOUT_MS,
+    );
+    expect(draining.settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(draining.settled).toBe(true);
+  });
+
+  it('stops waiting for a waiting notice that hangs, and logs it', async () => {
+    const registration = service.register(running('a'));
+    notice.announceWaiting.mockReturnValue(new Promise<void>(() => {}));
+
+    const draining = track(service.drain());
+    await vi.advanceTimersByTimeAsync(0);
+    registration?.release();
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_NOTICE_TIMEOUT_MS - 1);
+    expect(draining.settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(draining.settled).toBe(true);
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      `Announcing the wait for running TP imports did not finish within ${TP_IMPORT_NOTICE_TIMEOUT_MS} ms`,
+    );
+  });
+
+  it('stops waiting for an interruption notice that hangs, finishing within the overall budget', async () => {
+    service.register(running('a', () => new Promise<void>(() => {})));
+    notice.announceWaiting.mockReturnValue(new Promise<void>(() => {}));
+    notice.announceInterrupted.mockReturnValue(new Promise<void>(() => {}));
+
+    const draining = track(service.drain());
+    const budget =
+      TP_IMPORT_SHUTDOWN_WAIT_MS +
+      TP_IMPORT_INTERRUPT_TIMEOUT_MS +
+      TP_IMPORT_NOTICE_TIMEOUT_MS;
+    await vi.advanceTimersByTimeAsync(budget - 1);
+    expect(draining.settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(draining.settled).toBe(true);
+    expect(budget).toBeLessThanOrEqual(290_000);
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      `Announcing the interrupted TP imports did not finish within ${TP_IMPORT_NOTICE_TIMEOUT_MS} ms`,
+    );
+  });
+
+  it('logs an interruption notice that rejects', async () => {
+    const error = new Error('Discord down');
+    service.register(running('a'));
+    notice.announceInterrupted.mockRejectedValue(error);
+
+    const draining = service.drain();
+    await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
+    await expect(draining).resolves.toBeUndefined();
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to announce the interrupted TP imports',
+      error,
+    );
+  });
+
+  it('never rejects when the waiting notice throws synchronously', async () => {
+    const error = new Error('no debug channel');
+    const registration = service.register(running('a'));
+    notice.announceWaiting.mockImplementation(() => {
+      throw error;
+    });
+
+    const draining = service.drain();
+    registration?.release();
+    await expect(draining).resolves.toBeUndefined();
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to announce the wait for running TP imports',
+      error,
+    );
+  });
+
+  it('returns the same drain to a second call while the first is running', async () => {
+    const registration = service.register(running('a'));
+
+    const first = service.drain();
+    const second = service.drain();
+    expect(second).toBe(first);
+    await vi.advanceTimersByTimeAsync(1000);
+    registration?.release();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const settled = track(first);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled.settled).toBe(true);
+    expect(notice.announceWaiting).toHaveBeenCalledTimes(1);
   });
 
   it('ignores a registration released twice', async () => {

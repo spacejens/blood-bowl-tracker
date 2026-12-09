@@ -13,6 +13,13 @@ export const TP_IMPORT_SHUTDOWN_WAIT_MS = 270_000;
 /** The longest one interrupted import's report is waited for. */
 export const TP_IMPORT_INTERRUPT_TIMEOUT_MS = 10_000;
 
+/**
+ * The longest each shutdown notice (the wait, then the interruptions) is
+ * waited for. With the two bounds above, a drain lasts at most 285 s, well
+ * inside `kill_timeout`.
+ */
+export const TP_IMPORT_NOTICE_TIMEOUT_MS = 5_000;
+
 /** A TP import that is running. */
 export interface RunningTpImport {
   /** What is being imported, for the notices: such as `/importtp of <url>`. */
@@ -30,25 +37,37 @@ export interface TpImportRegistration {
   release(): void;
 }
 
+/** One external call `drain` waits for, bounded so it can never stall it. */
+interface BoundedTask {
+  run: () => Promise<void>;
+  timeoutMs: number;
+  /** Logged with the error when `run` throws or rejects. */
+  failure: string;
+  /** Logged as a warning when `run` outlasts `timeoutMs`. */
+  timeout: string;
+}
+
 /**
  * Lets running TP imports (`/importtp` and the TP feed's) finish when the
  * bot shuts down, as far as the platform allows. Each import registers while
  * it runs and releases its registration when it ends.
  *
- * `drain`, run once at shutdown, refuses new registrations from then on.
- * With no import running it returns at once. Otherwise it announces the
- * wait through `TpImportShutdownNoticeService` and waits up to
- * `TP_IMPORT_SHUTDOWN_WAIT_MS` for every registration to be released. Each
- * import still registered then has its `onInterrupted` report run, all
- * together, each bounded by `TP_IMPORT_INTERRUPT_TIMEOUT_MS`. A failing or
- * hanging report is logged and never stops the others. Finally the notice
- * service announces how many imports were interrupted.
+ * `drain`, run at shutdown, refuses new registrations from then on; a later
+ * call returns the same drain. With no import running it returns at once.
+ * Otherwise it starts the `TP_IMPORT_SHUTDOWN_WAIT_MS` wait for every
+ * registration to be released, and meanwhile announces the wait through
+ * `TpImportShutdownNoticeService`. Each import still registered when the
+ * wait runs out has its `onInterrupted` report run, all together, each
+ * bounded by `TP_IMPORT_INTERRUPT_TIMEOUT_MS`. Finally the notice service
+ * announces how many imports were interrupted. Each notice is bounded by
+ * `TP_IMPORT_NOTICE_TIMEOUT_MS`. A failing or hanging report or notice is
+ * logged and never stops the rest, so `drain` never rejects.
  */
 @Injectable()
 export class TpImportShutdownService {
   private readonly logger = new Logger(TpImportShutdownService.name);
   private readonly running = new Set<RunningTpImport>();
-  private shuttingDown = false;
+  private draining: Promise<void> | undefined;
   private onDrained: (() => void) | undefined;
 
   constructor(
@@ -61,7 +80,7 @@ export class TpImportShutdownService {
    * has begun, in which case the import must not start.
    */
   register(entry: RunningTpImport): TpImportRegistration | undefined {
-    if (this.shuttingDown) {
+    if (this.draining) {
       return undefined;
     }
     const registered = { ...entry };
@@ -70,22 +89,48 @@ export class TpImportShutdownService {
   }
 
   /** Waits for running imports at shutdown, interrupting those that outlast the wait. */
-  async drain(): Promise<void> {
-    this.shuttingDown = true;
+  drain(): Promise<void> {
+    this.draining ??= this.drainOnce();
+    return this.draining;
+  }
+
+  private async drainOnce(): Promise<void> {
     if (this.running.size === 0) {
       return;
     }
-    await this.notice.announceWaiting({
-      descriptions: [...this.running].map((entry) => entry.description),
-      maxWaitMs: TP_IMPORT_SHUTDOWN_WAIT_MS,
+    const waited = this.waitForRunning();
+    const announced = this.bounded({
+      run: () =>
+        this.notice.announceWaiting({
+          descriptions: [...this.running].map((entry) => entry.description),
+          maxWaitMs: TP_IMPORT_SHUTDOWN_WAIT_MS,
+        }),
+      timeoutMs: TP_IMPORT_NOTICE_TIMEOUT_MS,
+      failure: 'Failed to announce the wait for running TP imports',
+      timeout: 'Announcing the wait for running TP imports',
     });
-    await this.waitForRunning();
+    await waited;
+    await announced;
     const left = [...this.running];
     if (left.length === 0) {
       return;
     }
-    await Promise.all(left.map((entry) => this.interrupt(entry)));
-    await this.notice.announceInterrupted(left.length);
+    await Promise.all(
+      left.map((entry) =>
+        this.bounded({
+          run: () => entry.onInterrupted(),
+          timeoutMs: TP_IMPORT_INTERRUPT_TIMEOUT_MS,
+          failure: `Failed to report the interrupted ${entry.description}`,
+          timeout: `Reporting the interrupted ${entry.description}`,
+        }),
+      ),
+    );
+    await this.bounded({
+      run: () => this.notice.announceInterrupted(left.length),
+      timeoutMs: TP_IMPORT_NOTICE_TIMEOUT_MS,
+      failure: 'Failed to announce the interrupted TP imports',
+      timeout: 'Announcing the interrupted TP imports',
+    });
   }
 
   private release(entry: RunningTpImport): void {
@@ -101,9 +146,6 @@ export class TpImportShutdownService {
     const drained = new Promise<void>((resolve) => {
       this.onDrained = resolve;
     });
-    if (this.running.size === 0) {
-      return;
-    }
     const timedOut = new Promise<void>((resolve) => {
       timer = setTimeout(resolve, TP_IMPORT_SHUTDOWN_WAIT_MS);
     });
@@ -115,30 +157,24 @@ export class TpImportShutdownService {
     }
   }
 
-  private async interrupt(entry: RunningTpImport): Promise<void> {
+  /** Runs `task.run`, logging a failure or a hang past its bound; never rejects. */
+  private async bounded(task: BoundedTask): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<'timedOut'>((resolve) => {
-      timer = setTimeout(
-        () => resolve('timedOut'),
-        TP_IMPORT_INTERRUPT_TIMEOUT_MS,
-      );
+      timer = setTimeout(() => resolve('timedOut'), task.timeoutMs);
     });
     try {
       const outcome = await Promise.race([
-        entry.onInterrupted().then(() => 'reported' as const),
+        task.run().then(() => 'done' as const),
         timedOut,
       ]);
       if (outcome === 'timedOut') {
         this.logger.warn(
-          `Reporting the interrupted ${entry.description} did not finish within ${TP_IMPORT_INTERRUPT_TIMEOUT_MS} ms`,
+          `${task.timeout} did not finish within ${task.timeoutMs} ms`,
         );
       }
     } catch (error) {
-      this.errorLog.logError(
-        this.logger,
-        `Failed to report the interrupted ${entry.description}`,
-        error,
-      );
+      this.errorLog.logError(this.logger, task.failure, error);
     } finally {
       clearTimeout(timer);
     }
