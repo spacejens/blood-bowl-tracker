@@ -7,11 +7,13 @@ import { ProsePhraseService } from './prose-phrase.service';
 import {
   NO_ACTIONABLE_COMMENTS_PHRASES,
   RATE_LIMIT_PHRASES,
+  REVIEW_SKIPPED_PHRASES,
 } from './wait-for-pr-review-filters.service';
 import {
   CompletionCandidate,
   completionCandidateSchema,
   CompletionReview,
+  headCommitsSchema,
   SectionCandidate,
   sectionCandidateSchema,
 } from './wait-for-pr-review-schemas';
@@ -24,6 +26,8 @@ const NO_ACTIONABLE_COMMENTS_PHRASE_REGEX = new RegExp(
   NO_ACTIONABLE_COMMENTS_PHRASES,
   'i',
 );
+/** Mirrors `REVIEW_SKIPPED_PHRASES` for the stricter TypeScript re-check. */
+const REVIEW_SKIPPED_PHRASE_REGEX = new RegExp(REVIEW_SKIPPED_PHRASES, 'i');
 /**
  * How much of the section's SHA-1 digest goes into its composite id. Not a
  * security boundary — this only has to distinguish one rendering of the
@@ -36,6 +40,11 @@ const SECTION_FINGERPRINT_LENGTH = 12;
 export interface RollingSignalContext {
   /** The PR's current head commit; `undefined` when the reviews call could not report it. */
   readonly headRefOid: string | undefined;
+  /**
+   * When the head commit was committed; `undefined` when the reviews call
+   * could not report it. The review-skipped block must be at least this fresh.
+   */
+  readonly headCommittedDate: string | undefined;
   /** A rate-limit id the caller already surfaced (`--exclude-comment-id`). */
   readonly excludeCommentId: string | undefined;
 }
@@ -44,15 +53,17 @@ export interface RollingSignalContext {
  * What one rolling-comment poll found. At most one field is ever set: a
  * rate-limit edit outranks a completion (mirroring `poll()`'s existing
  * hierarchy, where a top-level rate-limit comment already outranks the
- * completion check).
+ * completion check), which outranks a review-skipped block.
  */
 export interface RollingCommentOutcome {
   readonly review?: CompletionReview;
   readonly rateLimitComment?: CodeRabbitComment;
+  readonly reviewSkippedComment?: CodeRabbitComment;
 }
 
 /**
- * Turns one rolling-comment jq result into at most one signal. Pure: no I/O,
+ * Turns one rolling-comment jq result into at most one signal (a rate-limit
+ * edit, a completion, or a review-skipped block). Pure: no I/O,
  * no state; `WaitForPrReviewService` makes the `gh` call and hands the parsed
  * object here.
  */
@@ -60,7 +71,7 @@ export interface RollingCommentOutcome {
 export class RollingCommentSignalsService {
   constructor(private readonly prose: ProsePhraseService) {}
 
-  /** A rate-limit edit outranks a completion; `undefined` when neither qualifies. */
+  /** Rate-limit edit, then completion, then review-skipped; `undefined` when none qualifies. */
   outcome(
     parsed: Record<string, unknown>,
     context: RollingSignalContext,
@@ -73,7 +84,78 @@ export class RollingCommentSignalsService {
       return { rateLimitComment };
     }
     const review = this.completionReview(parsed.completion, context.headRefOid);
-    return review === undefined ? undefined : { review };
+    if (review !== undefined) {
+      return { review };
+    }
+    const reviewSkippedComment = this.reviewSkippedComment(
+      this.parseSectionCandidate(parsed.reviewSkippedEdit),
+      context.headCommittedDate,
+    );
+    return reviewSkippedComment === undefined
+      ? undefined
+      : { reviewSkippedComment };
+  }
+
+  /**
+   * The committed date of the commit whose oid is the PR's head, out of the
+   * reviews call's `commits` projection. `undefined` (so the review-skipped
+   * guard fails closed) for an unknown head, a malformed list, or a list
+   * without the head (for example one `gh` truncated on a very long PR).
+   */
+  headCommittedDate(
+    commits: unknown,
+    headRefOid: string | undefined,
+  ): string | undefined {
+    if (headRefOid === undefined) {
+      return undefined;
+    }
+    return this.validate(headCommitsSchema, commits)?.find(
+      (commit) => commit.oid === headRefOid,
+    )?.committedDate;
+  }
+
+  /**
+   * A skip-review block kept only if it really says "no reviewable changes"
+   * in prose (other skip reasons, such as a draft PR, must not end the wait)
+   * and the comment was edited at or after the head commit was committed.
+   * The block stays in the comment until CodeRabbit's next edit, so without
+   * that guard a block left from the previous push would end the next wait
+   * at once. Same content-fingerprint id as a rate-limit edit.
+   */
+  private reviewSkippedComment(
+    candidate: SectionCandidate | undefined,
+    headCommittedDate: string | undefined,
+  ): CodeRabbitComment | undefined {
+    if (
+      candidate === undefined ||
+      !this.prose.hasProsePhrase(
+        candidate.section,
+        REVIEW_SKIPPED_PHRASE_REGEX,
+      ) ||
+      !this.editedSinceHeadCommit(candidate.submittedAt, headCommittedDate)
+    ) {
+      return undefined;
+    }
+    return {
+      id: this.sectionId(candidate),
+      body: candidate.section,
+      submittedAt: candidate.submittedAt,
+    };
+  }
+
+  /** Inclusive, and fail-closed for an unknown or unparseable date. */
+  private editedSinceHeadCommit(
+    updatedAt: string,
+    headCommittedDate: string | undefined,
+  ): boolean {
+    if (headCommittedDate === undefined) {
+      return false;
+    }
+    const updated = Date.parse(updatedAt);
+    const committed = Date.parse(headCommittedDate);
+    return (
+      !Number.isNaN(updated) && !Number.isNaN(committed) && updated >= committed
+    );
   }
 
   /**

@@ -579,6 +579,7 @@ export class WaitForPrReviewService {
     }
     return this.rollingSignals.outcome(parsed, {
       headRefOid: context.headRefOid,
+      headCommittedDate: undefined,
       excludeCommentId: options.excludeCommentId,
     });
   }
