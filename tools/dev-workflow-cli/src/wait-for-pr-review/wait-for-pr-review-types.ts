@@ -74,19 +74,21 @@ export interface WaitForPrReviewOptions {
 /**
  * A CodeRabbit comment standing in for a review — a rate-limit warning
  * (posted as its own new comment, or edited into the rolling walkthrough
- * comment), or its "couldn't update its existing comment" failure notice.
+ * comment), its "couldn't update its existing comment" failure notice, or a
+ * skip-review block edited into the rolling walkthrough comment.
  * The shape is comment-kind-agnostic, so every kind reuses it.
  */
 export interface CodeRabbitComment {
   readonly id: string;
   /**
    * The whole comment body for a new top-level comment, or the extracted
-   * bounded section for a rate-limit edit to the rolling comment.
+   * bounded section for a rate-limit or skip-review edit to the rolling
+   * comment.
    */
   readonly body: string;
   /**
    * The comment's `createdAt` for a new top-level comment, or the rolling
-   * comment's `updated_at` for a rate-limit edit — renamed for symmetry with
+   * comment's `updated_at` for an edit — renamed for symmetry with
    * a review's `submittedAt` either way, and what `RateLimitWaitTimeService.availableAt` anchors
    * its computed wait to.
    */
@@ -139,6 +141,18 @@ export interface WaitForPrReviewResult {
   readonly commentUpdateFailed?: boolean;
   /** Present only when `commentUpdateFailed` is true. */
   readonly commentUpdateFailedComment?: CodeRabbitComment;
+  /**
+   * True only when CodeRabbit's rolling walkthrough comment says it skipped
+   * the pass because the push held no reviewable changes, edited at or after
+   * the PR's current head commit was committed.
+   */
+  readonly reviewSkipped?: boolean;
+  /**
+   * Present only when `reviewSkipped` is true: `id` is
+   * `<commentId>@<content fingerprint>`, `body` the extracted skip-review
+   * block, `submittedAt` the rolling comment's `updated_at`.
+   */
+  readonly reviewSkippedComment?: CodeRabbitComment;
   /** True only when a pending reply inside an existing review thread was found instead of a review. */
   readonly threadReply?: boolean;
   /** Present only when `threadReply` is true. */
