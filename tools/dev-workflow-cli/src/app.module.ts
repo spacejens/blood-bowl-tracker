@@ -17,10 +17,12 @@ import { AcquireReviewLockOutcomeService } from './review-lock/acquire-review-lo
 import { ReviewLockService } from './review-lock/review-lock.service';
 import { ReviewLockArgsService } from './review-lock/review-lock-args.service';
 import { ReviewLockStateService } from './review-lock/review-lock-state.service';
+import { ProsePhraseService } from './wait-for-pr-review/prose-phrase.service';
 import { PullRequestReviewCommentsService } from './wait-for-pr-review/pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './wait-for-pr-review/rate-limit-wait-time.service';
 import { ReplyWindowService } from './wait-for-pr-review/reply-window.service';
 import { ReviewRetriggerMergeService } from './wait-for-pr-review/review-retrigger-merge.service';
+import { RollingCommentSignalsService } from './wait-for-pr-review/rolling-comment-signals.service';
 import { ThreadReplyService } from './wait-for-pr-review/thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review/wait-for-pr-review.service';
 import { WaitForPrReviewArgsService } from './wait-for-pr-review/wait-for-pr-review-args.service';
@@ -51,6 +53,8 @@ import { WaitForPrReviewResultsService } from './wait-for-pr-review/wait-for-pr-
     RateLimitWaitTimeService,
     ReplyWindowService,
     WaitForPrReviewResultsService,
+    ProsePhraseService,
+    RollingCommentSignalsService,
     PullRequestReviewCommentsService,
     ReviewRetriggerMergeService,
     ThreadReplyService,

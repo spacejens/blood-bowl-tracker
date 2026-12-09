@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import {
   FENCED_CODE_BLOCK,
   INLINE_CODE_SPAN,
-} from '../wait-for-pr-review/wait-for-pr-review.service';
+} from '../wait-for-pr-review/prose-phrase.service';
 import {
   NO_ACTIONABLE_COMMENTS_PHRASES,
   PROCESSING_BANNER_PHRASES,

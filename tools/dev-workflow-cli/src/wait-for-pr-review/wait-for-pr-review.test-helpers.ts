@@ -3,10 +3,12 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';
 
+import { ProsePhraseService } from './prose-phrase.service';
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
 import { ReplyWindowService } from './reply-window.service';
 import { ReviewRetriggerMergeService } from './review-retrigger-merge.service';
+import { RollingCommentSignalsService } from './rolling-comment-signals.service';
 import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import { WaitForPrReviewFiltersService } from './wait-for-pr-review-filters.service';
@@ -314,6 +316,10 @@ export interface WaitForPrReviewHarness {
  * under CLAUDE.md's carve-out for a pure, dependency-free decision service
  * among otherwise-mocked collaborators: it only parses a wait time out of
  * comment text, and these specs assert on the epochs it yields.
+ * `RollingCommentSignalsService` and the `ProsePhraseService` it uses are
+ * passed real as a pure chain among otherwise-mocked collaborators
+ * (CLAUDE.md): they only decide on jq output text, and these specs assert on
+ * the results they yield.
  */
 export async function createHarness(): Promise<WaitForPrReviewHarness> {
   const processRunner = mock<ProcessRunnerService>();
@@ -329,6 +335,8 @@ export async function createHarness(): Promise<WaitForPrReviewHarness> {
       WaitForPrReviewFiltersService,
       RateLimitWaitTimeService,
       WaitForPrReviewResultsService,
+      ProsePhraseService,
+      RollingCommentSignalsService,
       { provide: ReplyWindowService, useValue: replyWindow },
       { provide: ProcessRunnerService, useValue: processRunner },
       { provide: PullRequestReviewCommentsService, useValue: reviewComments },
