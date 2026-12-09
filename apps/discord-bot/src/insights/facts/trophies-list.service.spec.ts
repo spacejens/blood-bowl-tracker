@@ -131,7 +131,7 @@ describe('TrophiesListService.resolve', () => {
     });
   });
 
-  it('orders trophies by competition group, then (on equal sort orders) by trophy name', async () => {
+  it('on equal sort orders, orders trophies by competition group, then by trophy name', async () => {
     const service = await makeService([
       // deliberately scrambled input order
       {
@@ -355,7 +355,7 @@ describe('TrophiesListService.resolve', () => {
     expect(trophies.listAllWithLeague).toHaveBeenCalledWith(scope);
   });
 
-  it('orders trophies within one scope by sort order before name', async () => {
+  it('orders trophies by sort order across scopes, before scope name and trophy name', async () => {
     const service = await makeService([
       {
         id: 1,
@@ -399,11 +399,12 @@ describe('TrophiesListService.resolve', () => {
       (result as { embeds: { description: string }[] }).embeds[0].description,
     ).toBe(
       [
-        // scope name still comes first, despite Chaos Cup's higher sort order
-        'Chaos Cup (Chaos Cup)',
+        // sort order outranks scope name: Chaos Cup's scope sorts first
+        // alphabetically, but its sort order is the highest
         'Major Gold (Major Season)',
         'Major Silver (Major Season)',
         'Major Bronze (Major Season)',
+        'Chaos Cup (Chaos Cup)',
       ].join('\n'),
     );
   });
