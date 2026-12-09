@@ -103,6 +103,33 @@ network blip), it treats that as fatal and exits rather than guessing whether
 it is still the leader. Fly restarts it and it rejoins the election, normally
 as the standby.
 
+### Restarts while TP imports run
+
+`/importtp` imports and the TP feed's imports run inside the active
+machine's process. When Fly stops that machine for a deploy or a restart,
+it sends SIGINT and waits up to `kill_timeout` (300 seconds, Fly's maximum,
+set in `fly.toml`) before killing the process. The bot uses that time:
+
+- With no TP import running it shuts down at once.
+- Otherwise it keeps the leader lock and its Discord connection, so the
+  standby does not take over yet, and waits up to 270 seconds for the
+  running imports to finish. The TP feed debug channel gets one line saying
+  the restart is delayed, naming the running imports and the maximum wait.
+- While it waits, other commands work as usual. `/importtp` replies that
+  the bot is restarting and to run the import again in a minute or two.
+  A TP notification that arrives is not imported, and its failure line
+  says so.
+- An import still running when the wait runs out is reported as
+  interrupted: the `/importtp` reply says so (see
+  [`/importtp`](slash-commands/import-tp.md#when-the-bot-restarts)), and
+  a TP feed import gets a failure line in the debug channel. A last line
+  says how many imports were interrupted. Data written before the
+  interruption is kept.
+
+A deploy can therefore take up to five minutes longer while imports run.
+A crash, an out-of-memory kill or a lost leader lock ends the process with
+no chance to report anything.
+
 The implementation lives in `apps/discord-bot/src/leader-election/`.
 
 ### The startup message

@@ -5,6 +5,9 @@ import { DiscordBotConfigService } from './discord-bot-config.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false });
+  // SIGINT/SIGTERM (Fly sends SIGINT on deploy and restart) run Nest's
+  // shutdown sequence, which lets running TP imports finish first.
+  app.enableShutdownHooks();
   const config = app.get(DiscordBotConfigService);
   await app.listen(config.getPort());
 }

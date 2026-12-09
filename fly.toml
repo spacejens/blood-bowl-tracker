@@ -12,6 +12,13 @@
 app = "blood-bowl-tracker-discord-bot"
 primary_region = "arn"
 
+# How long Fly waits after its stop signal (SIGINT) before killing the
+# process: 300 s, Fly's maximum. The bot uses up to 270 s of it to let running
+# TP imports (/importtp and the TP feed's) finish, and the rest to report the
+# ones still running as interrupted. An idle bot exits at once. See
+# docs/discord-bot/production-topology.md.
+kill_timeout = 300
+
 [build]
   dockerfile = "apps/discord-bot/Dockerfile"
 
