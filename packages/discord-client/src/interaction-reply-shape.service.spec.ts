@@ -34,17 +34,43 @@ describe('InteractionReplyShapeService', () => {
   });
 
   describe('toReply', () => {
-    it('passes plain text through unchanged', () => {
-      expect(service.toReply('the answer')).toBe('the answer');
+    it('sends plain text as a private reply', () => {
+      expect(service.toReply('the answer')).toEqual({
+        content: 'the answer',
+        flags: MessageFlags.Ephemeral,
+      });
+    });
+
+    it('marks a reply without flags private, keeping the rest', () => {
+      const embeds = [{ title: 'Orc' }];
+      const components = [{ type: 1, components: [] }];
+
+      expect(service.toReply({ content: 'text', embeds, components })).toEqual({
+        content: 'text',
+        embeds,
+        components,
+        flags: MessageFlags.Ephemeral,
+      });
+    });
+
+    it('adds the ephemeral flag to flags the reply already has, without dropping them', () => {
+      expect(
+        service.toReply({ content: 'x', flags: MessageFlags.SuppressEmbeds }),
+      ).toEqual({
+        content: 'x',
+        flags: MessageFlags.SuppressEmbeds | MessageFlags.Ephemeral,
+      });
+    });
+
+    it('leaves an already private reply private', () => {
+      expect(
+        service.toReply({ content: 'x', flags: MessageFlags.Ephemeral }),
+      ).toEqual({ content: 'x', flags: MessageFlags.Ephemeral });
     });
 
     it('drops the channel reply and keeps the rest', () => {
       expect(
-        service.toReply({
-          content: 'private',
-          flags: MessageFlags.Ephemeral,
-          channelReply: 'public',
-        }),
+        service.toReply({ content: 'private', channelReply: 'public' }),
       ).toEqual({ content: 'private', flags: MessageFlags.Ephemeral });
     });
   });
