@@ -59,7 +59,9 @@ earlier UTC week or month could be deleted before it is restored. It:
    damaged schema is one of the things it repairs. Only a failed connection
    stops it.
 4. Asks you to type `blood-bowl-tracker-discord-bot` to confirm.
-5. Stops both Fly machines.
+5. Stops both Fly machines. The active machine first waits for running TP
+   imports to finish, which can take up to about 290 seconds, so the stop
+   can take several minutes.
 6. Runs the backup workflow and waits for it: this is the safety backup, the
    exact state before the restore. If the workflow fails, the machines are
    started again and nothing is restored. It then dry-runs the safety backup

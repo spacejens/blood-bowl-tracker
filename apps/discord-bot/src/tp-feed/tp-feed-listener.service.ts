@@ -37,10 +37,15 @@ const PROCESSED_REACTION = '✔️';
  * understood (an unrecognized notification), not fully processed (a
  * failed debug-channel post), not imported (a real import failure), or not
  * imported at all because `TP_SCRAPING_ENABLED` is false.
+ *
+ * Each message's handling is tracked while it runs, so a shutdown can
+ * `settle` it: once the TP imports have drained, the failure lines and
+ * reactions still owed are posted before Discord disconnects.
  */
 @Injectable()
 export class TpFeedListenerService implements OnModuleInit {
   private readonly logger = new Logger(TpFeedListenerService.name);
+  private readonly inFlight = new Set<Promise<void>>();
 
   constructor(
     private readonly discordClient: DiscordClientService,
@@ -63,8 +68,31 @@ export class TpFeedListenerService implements OnModuleInit {
       `Listening for TP notifications in channel ${sourceChannelId}`,
     );
     this.discordClient.registerMessageHandler((message) =>
-      this.handleMessage(message, sourceChannelId),
+      this.track(this.handleMessage(message, sourceChannelId)),
     );
+  }
+
+  /**
+   * Resolves once every message handling in flight now has finished, its
+   * import's failure line and reaction included. Never rejects: a failed
+   * handling is the Discord client's to log.
+   */
+  async settle(): Promise<void> {
+    await Promise.allSettled([...this.inFlight]);
+  }
+
+  /**
+   * Counts a handling as in flight until it settles. Called with the
+   * promise `handleMessage` returns synchronously, so a handling still
+   * waiting for its import is always counted.
+   */
+  private track(handling: Promise<void>): Promise<void> {
+    this.inFlight.add(handling);
+    const forget = () => {
+      this.inFlight.delete(handling);
+    };
+    handling.then(forget, forget);
+    return handling;
   }
 
   /**

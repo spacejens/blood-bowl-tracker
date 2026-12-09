@@ -108,4 +108,45 @@ describe('TpFeedBlockNoticeService', () => {
       'nope',
     );
   });
+
+  it('posts an interrupted import as a failure line, without logging it again', async () => {
+    const failure = {
+      failed: true as const,
+      headline: 'TP import interrupted by a restart',
+      errors: [],
+      alreadyReported: true as const,
+    };
+    formatter.formatImportFailure.mockReturnValue('interrupted line');
+
+    await service.announceInterrupted(failure, 'https://tp/link');
+
+    expect(formatter.formatImportFailure).toHaveBeenCalledWith(
+      failure,
+      'https://tp/link',
+    );
+    expect(discordClient.sendMessage).toHaveBeenCalledWith(DEBUG_CHANNEL, {
+      content: 'interrupted line',
+      allowedMentions: { parse: [] },
+      flags: [MessageFlags.SuppressEmbeds],
+    });
+    expect(Logger.prototype.warn).not.toHaveBeenCalled();
+  });
+
+  it('logs a failed interrupted-import post instead of rejecting', async () => {
+    const error = new Error('missing access');
+    discordClient.sendMessage.mockRejectedValue(error);
+    formatter.formatImportFailure.mockReturnValue('interrupted line');
+
+    await expect(
+      service.announceInterrupted(
+        { failed: true, headline: 'h', errors: [] },
+        'https://tp/link',
+      ),
+    ).resolves.toBeUndefined();
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to post interrupted TP feed import',
+      error,
+    );
+  });
 });

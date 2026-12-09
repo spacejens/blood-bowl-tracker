@@ -103,6 +103,68 @@ network blip), it treats that as fatal and exits rather than guessing whether
 it is still the leader. Fly restarts it and it rejoins the election, normally
 as the standby.
 
+### Restarts while TP imports run
+
+`/importtp` imports and the TP feed's imports run inside the active
+machine's process. When Fly stops that machine for a deploy or a restart,
+it sends SIGINT and waits up to `kill_timeout` (300 seconds, Fly's maximum,
+set in `fly.toml`) before killing the process. The bot uses that time:
+
+- With no TP import running the import wait is skipped and returns at
+  once. The shutdown can still take a few seconds more: the TP feed's
+  last lines are given up to 5 seconds, and releasing the leader lock and
+  disconnecting from Discord follow with no time limit of their own.
+- Otherwise it keeps the leader lock and its Discord connection, so the
+  standby does not take over yet, and waits up to 270 seconds for the
+  running imports to finish. The TP feed debug channel gets one line saying
+  the restart is delayed, naming the running imports and the maximum wait.
+  An `/importtp` import that finishes during the wait delivers its result
+  before it counts as finished, so the result normally reaches the admin
+  before Discord disconnects, a retriggered import excepted. That delivery
+  is best-effort: if it fails, the failure is logged and the import still
+  counts as finished. Once the import returns, the command dispatcher
+  edits the reply again, and, should the reply have expired and the
+  channel not been found before posting, posts the result to the channel
+  instead. A channel send that failed is not retried, since the message
+  may have arrived. That second attempt is no longer covered by the wait
+  and may be cut off by the disconnect.
+- While it waits, other commands work as usual. `/importtp` replies that
+  the bot is restarting and to run the import again in a minute or two.
+  A TP notification that arrives is not imported, and its failure line
+  says so.
+- An import still running when the wait runs out is reported as
+  interrupted: the `/importtp` reply says so (see
+  [`/importtp`](slash-commands/import-tp.md#when-the-bot-restarts)), and
+  a TP feed import gets a failure line in the debug channel. A last line
+  says how many imports had not finished when the wait ran out, leaving
+  out an `/importtp` import that was already delivering its result (it is
+  waited for instead, within the same 10-second bound as each
+  interruption report, and counted after all should its delivery outlast
+  it, though that delivery may still succeed) and one that finished just
+  as the wait ran out; with none left, there is no such line. Data
+  written before the interruption is kept. Each of these reports is bounded, so a slow
+  Discord cannot hold up the shutdown.
+- Finally the TP feed's own failure lines still owed (for an import that
+  finished during the wait, or one not run because the bot is restarting)
+  are given up to 5 seconds to be posted before Discord disconnects.
+  The wait, the interruption reports and these last lines together take
+  at most 290 seconds, inside `kill_timeout`.
+
+That 290-second budget is not a bound on the whole shutdown. Releasing the
+leader lock (an unlock query, then closing the database connection) and
+disconnecting from Discord follow it with no timeout of their own, so a
+slow database or Discord can push the shutdown past 290 seconds, and past
+`kill_timeout`, at which point Fly kills the process. Fly also treats
+`kill_timeout` as best-effort: a machine may be given less than 300
+seconds. In that case the bot can be killed before its 270-second wait
+ends, and an import still running is then not reported as interrupted: its
+`/importtp` reply keeps the underway or progress text, and a TP feed import
+gets no failure line.
+
+A deploy can therefore take up to five minutes longer while imports run.
+A crash, an out-of-memory kill or a lost leader lock ends the process with
+no chance to report anything.
+
 The implementation lives in `apps/discord-bot/src/leader-election/`.
 
 ### The startup message

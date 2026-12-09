@@ -4,6 +4,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MessageFlags } from 'discord.js';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import type { TpFeedImportFailure } from './tp-feed-event';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
 
 /**
@@ -12,6 +13,9 @@ import { TpFeedFormatterService } from './tp-feed-formatter.service';
  * channel when one is configured. The feed import queue calls it once per
  * block and once per resumption, never per failed job. A failed post is
  * logged and dropped, like the feed's other debug-channel lines.
+ *
+ * It also posts the failure line of an import a restart interrupted, so the
+ * shutdown can wait for that post before the Discord client disconnects.
  */
 @Injectable()
 export class TpFeedBlockNoticeService {
@@ -27,16 +31,31 @@ export class TpFeedBlockNoticeService {
   async announceBlocked(retryAt: Date, httpStatus: number): Promise<void> {
     const content = this.formatter.formatBlocked(retryAt, httpStatus);
     this.logger.warn(content);
-    await this.post(content);
+    await this.post(content, 'Failed to post TP block/resume notice');
   }
 
   async announceResumed(): Promise<void> {
     const content = this.formatter.formatResumed();
     this.logger.log(content);
-    await this.post(content);
+    await this.post(content, 'Failed to post TP block/resume notice');
   }
 
-  private async post(content: string): Promise<void> {
+  /**
+   * Posts a feed import a restart interrupted as its failure line, the
+   * same line the feed posts for any failed import. Not logged here: the
+   * import queue logs every failure itself.
+   */
+  async announceInterrupted(
+    failure: TpFeedImportFailure,
+    link: string,
+  ): Promise<void> {
+    await this.post(
+      this.formatter.formatImportFailure(failure, link),
+      'Failed to post interrupted TP feed import',
+    );
+  }
+
+  private async post(content: string, failureMessage: string): Promise<void> {
     const channelId = this.config.getTpFeedDebugDiscordChannelId();
     if (!channelId) {
       return;
@@ -48,11 +67,7 @@ export class TpFeedBlockNoticeService {
         flags: [MessageFlags.SuppressEmbeds],
       });
     } catch (error) {
-      this.errorLog.logError(
-        this.logger,
-        'Failed to post TP block/resume notice',
-        error,
-      );
+      this.errorLog.logError(this.logger, failureMessage, error);
     }
   }
 }

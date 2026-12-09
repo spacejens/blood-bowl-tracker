@@ -38,6 +38,16 @@ export class WaitForPrReviewResultsService {
   }
 
   /**
+   * CodeRabbit had nothing to review in the latest push. No wait duration. The
+   * freshness guard against the head commit keeps a stale skip block from
+   * matching a later wait, and a caller that already acted on this one passes
+   * its `id` as `--exclude-comment-id`.
+   */
+  reviewSkipped(comment: CodeRabbitComment): WaitForPrReviewResult {
+    return { found: false, reviewSkipped: true, reviewSkippedComment: comment };
+  }
+
+  /**
    * The timeout result, flagged when the last thread-reply lookup failed so
    * the caller does not mistake "never inspected" for "no reply pending".
    * The flag stays off when the check never ran (a scheduled trigger).

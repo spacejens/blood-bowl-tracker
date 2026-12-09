@@ -56,6 +56,14 @@ describe('WaitForPrReviewResultsService', () => {
     });
   });
 
+  it('reports a skipped review pass', () => {
+    expect(service.reviewSkipped(COMMENT)).toEqual({
+      found: false,
+      reviewSkipped: true,
+      reviewSkippedComment: COMMENT,
+    });
+  });
+
   it('flags a timeout only when the thread-reply lookup failed', () => {
     expect(service.timedOut({ active: true, verified: false })).toEqual({
       found: false,

@@ -1,3 +1,4 @@
+import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
 import type { TpImportProgress } from '@blood-bowl-tracker/import-tp-live';
 import {
   TpBlockedError,
@@ -5,7 +6,10 @@ import {
 } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
-import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
+import {
+  TpPageClassifierService,
+  TpTournamentPathsService,
+} from '@blood-bowl-tracker/tp-paths';
 import { Test } from '@nestjs/testing';
 import type {
   ChatInputCommandInteraction,
@@ -19,6 +23,7 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import {
   IMPORT_TP_DISABLED_MESSAGE,
+  IMPORT_TP_RESTARTING_MESSAGE,
   IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE,
   IMPORT_TP_UNDERWAY_MESSAGE,
   IMPORT_TP_UNSUPPORTED_URL_MESSAGE,
@@ -26,6 +31,11 @@ import {
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
+import {
+  type RunningTpImport,
+  type TpImportRegistration,
+  TpImportShutdownService,
+} from '../../tp-import/tp-import-shutdown.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ImportTpCommandService } from './import-tp-command.service';
 import { ImportTpProgressService } from './import-tp-progress.service';
@@ -44,6 +54,10 @@ const REPLY: InteractionReplyOptions = {
 };
 const FAILURE_REPLY: InteractionReplyOptions = {
   embeds: [{ title: 'TP import failed' }],
+  flags: MessageFlags.Ephemeral,
+};
+const INTERRUPTED_REPLY: InteractionReplyOptions = {
+  embeds: [{ title: 'TP import interrupted' }],
   flags: MessageFlags.Ephemeral,
 };
 
@@ -65,6 +79,17 @@ function interaction(options: {
   return mocked;
 }
 
+/** A promise the test settles by hand. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((settle, fail) => {
+    resolve = settle;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
 describe('ImportTpCommandService', () => {
   let service: ImportTpCommandService;
   let config: MockProxy<DiscordBotConfigService>;
@@ -75,6 +100,10 @@ describe('ImportTpCommandService', () => {
   let failure: MockProxy<TpImportFailureService>;
   let registry: DeepMockProxy<SlashCommandRegistryService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let shutdown: MockProxy<TpImportShutdownService>;
+  let registration: MockProxy<TpImportRegistration>;
+  let replyProgress: MockProxy<ReplyProgressService>;
+  let tournamentPaths: MockProxy<TpTournamentPathsService>;
 
   beforeEach(async () => {
     config = mock<DiscordBotConfigService>();
@@ -98,6 +127,13 @@ describe('ImportTpCommandService', () => {
     });
     registry = mockDeep<SlashCommandRegistryService>();
     errorLog = mock<ErrorLogService>();
+    registration = mock<TpImportRegistration>();
+    shutdown = mock<TpImportShutdownService>();
+    shutdown.register.mockReturnValue(registration);
+    replyProgress = mock<ReplyProgressService>();
+    replyProgress.replace.mockResolvedValue(undefined);
+    reply.interrupted.mockReturnValue(INTERRUPTED_REPLY);
+    tournamentPaths = mock<TpTournamentPathsService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         ImportTpCommandService,
@@ -109,6 +145,9 @@ describe('ImportTpCommandService', () => {
         { provide: TpImportFailureService, useValue: failure },
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: TpImportShutdownService, useValue: shutdown },
+        { provide: ReplyProgressService, useValue: replyProgress },
+        { provide: TpTournamentPathsService, useValue: tournamentPaths },
       ],
     }).compile();
     service = moduleRef.get(ImportTpCommandService);
@@ -406,5 +445,356 @@ describe('ImportTpCommandService', () => {
       `/importtp of ${ROSTER_URL} failed unexpectedly`,
       'boom',
     );
+  });
+
+  describe('shutdown', () => {
+    /** The import registered by the last execute. */
+    const registered = (): RunningTpImport =>
+      shutdown.register.mock.calls[0][0];
+
+    it('replies that the bot is restarting, importing nothing, once shutdown has begun', async () => {
+      shutdown.register.mockReturnValue(undefined);
+
+      const result = await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(result).toEqual({
+        content: IMPORT_TP_RESTARTING_MESSAGE,
+        flags: MessageFlags.Ephemeral,
+      });
+      expect(dispatch.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('registers the import, describing its URL, and releases it once it finished', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      expect(registered().description).toBe(`/importtp of ${ROSTER_URL}`);
+      expect(registration.release).not.toHaveBeenCalled();
+      pending.resolve(OUTCOME);
+      await executing;
+
+      expect(registration.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('releases the registration when the import throws', async () => {
+      dispatch.dispatch.mockRejectedValue(new Error('db down'));
+      reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
+
+      await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(registration.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('registers nothing for a URL it cannot import or while TP scraping is off', async () => {
+      classifier.classify.mockReturnValue({
+        kind: 'unknown',
+      });
+      await service.execute(interaction({ url: 'https://example.com' }));
+      config.getTpScrapingEnabled.mockReturnValue(false);
+      await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(shutdown.register).not.toHaveBeenCalled();
+    });
+
+    it('when interrupted, settles the progress, then replaces the reply with the interrupted message', async () => {
+      dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+      const invocation = interaction({ url: ROSTER_URL });
+      const order: string[] = [];
+      progress.settle.mockImplementation(() => {
+        order.push('settle');
+        return Promise.resolve();
+      });
+      replyProgress.replace.mockImplementation(() => {
+        order.push('replace');
+        return Promise.resolve();
+      });
+
+      void service.execute(invocation);
+      await expect(registered().onInterrupted()).resolves.toBe(true);
+
+      expect(reply.interrupted).toHaveBeenCalledWith(ROSTER_URL, undefined);
+      expect(replyProgress.replace).toHaveBeenCalledWith(
+        invocation,
+        INTERRUPTED_REPLY,
+      );
+      expect(order).toEqual(['settle', 'replace']);
+    });
+
+    it.each<[string, TpPageClassification]>([
+      ['competition', { kind: 'competition', tournamentSlug: 's30' }],
+      ['match', { kind: 'match', tournamentSlug: 's30', matchId: '7' }],
+    ])(
+      "points an interrupted %s import to its competition's scores page",
+      async (_label, page) => {
+        classifier.classify.mockReturnValue(page);
+        tournamentPaths.scoresFrontendUrl.mockReturnValue(`${BASE}s30/scores`);
+        dispatch.dispatch.mockReturnValue(
+          new Promise<TpImportOutcome>(() => {}),
+        );
+
+        void service.execute(interaction({ url: `${BASE}s30/match/7` }));
+        await registered().onInterrupted();
+
+        expect(tournamentPaths.scoresFrontendUrl).toHaveBeenCalledWith(
+          BASE,
+          's30',
+        );
+        expect(reply.interrupted).toHaveBeenCalledWith(
+          `${BASE}s30/match/7`,
+          `${BASE}s30/scores`,
+        );
+      },
+    );
+
+    it('names no other page for an interrupted scores page import, whose own URL finishes it', async () => {
+      classifier.classify.mockReturnValue({
+        kind: 'competitionScores',
+        tournamentSlug: 's30',
+      });
+      dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+
+      void service.execute(interaction({ url: `${BASE}s30/scores` }));
+      await registered().onInterrupted();
+
+      expect(reply.interrupted).toHaveBeenCalledWith(
+        `${BASE}s30/scores`,
+        undefined,
+      );
+    });
+
+    it('returns the interrupted message, not the result, when the import finishes after the interruption', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      await registered().onInterrupted();
+      pending.resolve(OUTCOME);
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+    });
+
+    it('returns the interrupted message only once its replacement settled, when the import finishes meanwhile', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+      const replacing = deferred<undefined>();
+      replyProgress.replace.mockReturnValue(replacing.promise);
+
+      let returned = false;
+      const executing = service
+        .execute(interaction({ url: ROSTER_URL }))
+        .then((result) => {
+          returned = true;
+          return result;
+        });
+      const interrupted = registered().onInterrupted();
+      await vi.waitFor(() => {
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+      });
+      pending.resolve(OUTCOME);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(returned).toBe(false);
+      replacing.resolve(undefined);
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+      await expect(interrupted).resolves.toBe(true);
+    });
+
+    it('still returns the interrupted message when replacing the reply with it rejected', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+      replyProgress.replace.mockRejectedValue(new Error('gateway gone'));
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      await expect(registered().onInterrupted()).rejects.toThrow(
+        'gateway gone',
+      );
+      pending.resolve(OUTCOME);
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+    });
+
+    it('returns the interrupted message when the import throws after the interruption', async () => {
+      const pending = deferred<TpImportOutcome>();
+      dispatch.dispatch.mockReturnValue(pending.promise);
+      reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
+
+      const executing = service.execute(interaction({ url: ROSTER_URL }));
+      await registered().onInterrupted();
+      pending.reject(new Error('connection closed'));
+
+      await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+    });
+
+    it('releases the registration when TP blocks the import', async () => {
+      dispatch.dispatch.mockRejectedValue(BLOCKED);
+
+      await service.execute(interaction({ url: ROSTER_URL }));
+
+      expect(registration.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the result to the dispatcher when the bot is not shutting down', async () => {
+      shutdown.isShuttingDown.mockReturnValue(false);
+
+      await expect(
+        service.execute(interaction({ url: ROSTER_URL })),
+      ).resolves.toBe(REPLY);
+
+      expect(replyProgress.replace).not.toHaveBeenCalled();
+    });
+
+    describe('when shutdown begins while the import runs', () => {
+      beforeEach(() => {
+        shutdown.isShuttingDown.mockReturnValue(true);
+      });
+
+      /** Records the order of settling, replacing and releasing. */
+      function recordOrder(): string[] {
+        const order: string[] = [];
+        progress.settle.mockImplementation(() => {
+          order.push('settle');
+          return Promise.resolve();
+        });
+        replyProgress.replace.mockImplementation(() => {
+          order.push('replace');
+          return Promise.resolve();
+        });
+        registration.release.mockImplementation(() => {
+          order.push('release');
+        });
+        return order;
+      }
+
+      it('delivers the result itself, after settling the progress and before releasing the registration', async () => {
+        const order = recordOrder();
+        const invocation = interaction({ url: ROSTER_URL });
+
+        await expect(service.execute(invocation)).resolves.toBe(REPLY);
+
+        expect(replyProgress.replace).toHaveBeenCalledWith(invocation, REPLY);
+        expect(order).toEqual(['settle', 'replace', 'release']);
+      });
+
+      it('delivers the block reply before releasing the registration', async () => {
+        const blockedReply: InteractionReplyOptions = {
+          content: 'blocked',
+          flags: MessageFlags.Ephemeral,
+        };
+        dispatch.dispatch.mockRejectedValue(BLOCKED);
+        reply.blocked.mockReturnValue(blockedReply);
+        const order = recordOrder();
+        const invocation = interaction({ url: ROSTER_URL });
+
+        await expect(service.execute(invocation)).resolves.toBe(blockedReply);
+
+        expect(replyProgress.replace).toHaveBeenCalledWith(
+          invocation,
+          blockedReply,
+        );
+        expect(order).toEqual(['settle', 'replace', 'release']);
+      });
+
+      it('delivers the unexpected-failure reply before releasing the registration', async () => {
+        dispatch.dispatch.mockRejectedValue(new Error('database down'));
+        reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
+        const order = recordOrder();
+        const invocation = interaction({ url: ROSTER_URL });
+
+        await expect(service.execute(invocation)).resolves.toBe(FAILURE_REPLY);
+
+        expect(replyProgress.replace).toHaveBeenCalledWith(
+          invocation,
+          FAILURE_REPLY,
+        );
+        expect(order).toEqual(['settle', 'replace', 'release']);
+      });
+
+      it('releases the registration should `replace` ever reject while delivering the result', async () => {
+        replyProgress.replace.mockRejectedValue(new Error('gateway gone'));
+
+        await expect(
+          service.execute(interaction({ url: ROSTER_URL })),
+        ).rejects.toThrow('gateway gone');
+
+        expect(registration.release).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not deliver the result again when the import was interrupted first', async () => {
+        const pending = deferred<TpImportOutcome>();
+        dispatch.dispatch.mockReturnValue(pending.promise);
+        const invocation = interaction({ url: ROSTER_URL });
+
+        const executing = service.execute(invocation);
+        await registered().onInterrupted();
+        pending.resolve(OUTCOME);
+
+        await expect(executing).resolves.toBe(INTERRUPTED_REPLY);
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        expect(replyProgress.replace).toHaveBeenCalledWith(
+          invocation,
+          INTERRUPTED_REPLY,
+        );
+      });
+
+      it('reports nothing, and still returns the result, when interrupted while delivering it', async () => {
+        const delivering = deferred<undefined>();
+        replyProgress.replace.mockReturnValue(delivering.promise);
+        const invocation = interaction({ url: ROSTER_URL });
+
+        const executing = service.execute(invocation);
+        await vi.waitFor(() => {
+          expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        });
+        const interrupted = registered().onInterrupted();
+        delivering.resolve(undefined);
+
+        await expect(interrupted).resolves.toBe(false);
+        await expect(executing).resolves.toBe(REPLY);
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        expect(reply.interrupted).not.toHaveBeenCalled();
+        expect(registration.release).toHaveBeenCalledTimes(1);
+      });
+
+      it('waits for the result to be delivered when interrupted while delivering it', async () => {
+        const delivering = deferred<undefined>();
+        replyProgress.replace.mockReturnValue(delivering.promise);
+
+        const executing = service.execute(interaction({ url: ROSTER_URL }));
+        await vi.waitFor(() => {
+          expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        });
+        let interruptDone = false;
+        const interrupted = registered()
+          .onInterrupted()
+          .then(() => {
+            interruptDone = true;
+          });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(interruptDone).toBe(false);
+        delivering.resolve(undefined);
+        await interrupted;
+
+        expect(interruptDone).toBe(true);
+        await expect(executing).resolves.toBe(REPLY);
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+      });
+
+      it('resolves, sending nothing more, when interrupted while a delivery that rejects is underway', async () => {
+        const delivering = deferred<undefined>();
+        replyProgress.replace.mockReturnValue(delivering.promise);
+
+        const executing = service.execute(interaction({ url: ROSTER_URL }));
+        await vi.waitFor(() => {
+          expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+        });
+        const interrupted = registered().onInterrupted();
+        delivering.reject(new Error('gateway gone'));
+
+        await expect(interrupted).resolves.toBe(false);
+        await expect(executing).rejects.toThrow('gateway gone');
+        expect(replyProgress.replace).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 });

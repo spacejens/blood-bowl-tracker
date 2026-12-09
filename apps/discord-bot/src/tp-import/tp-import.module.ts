@@ -1,9 +1,12 @@
 import { ImportTpLiveModule } from '@blood-bowl-tracker/import-tp-live';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { ErrorListFitService } from './error-list-fit.service';
 import { TpImportDispatchService } from './tp-import-dispatch.service';
 import { TpImportFailureService } from './tp-import-failure.service';
+import { TpImportShutdownService } from './tp-import-shutdown.service';
+import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.service';
 
 /**
  * TP importing shared by every part of the bot that learns of a TP page:
@@ -13,6 +16,11 @@ import { TpImportFailureService } from './tp-import-failure.service';
  * what a failure is, and fit long error lists to Discord's limits through
  * the same `ErrorListFitService`, so both say how many errors were left out
  * the same way.
+ *
+ * `TpImportShutdownService` is the one registry of running imports both
+ * callers register with, so a shutdown waits for all of them; its notices
+ * reach Discord through the `@Global()` `DiscordClientModule` and
+ * `DiscordBotConfigService`.
  *
  * `ImportTpLiveModule` needs `TP_CONNECTION_PROVIDER` and packages/db's
  * `DB`, both supplied by `@Global()` modules `AppModule` registers
@@ -24,11 +32,15 @@ import { TpImportFailureService } from './tp-import-failure.service';
     TpImportDispatchService,
     TpImportFailureService,
     ErrorListFitService,
+    TpImportShutdownService,
+    TpImportShutdownNoticeService,
+    ErrorLogService,
   ],
   exports: [
     TpImportDispatchService,
     TpImportFailureService,
     ErrorListFitService,
+    TpImportShutdownService,
   ],
 })
 export class TpImportModule {}

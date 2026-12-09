@@ -18,6 +18,8 @@ import { TpFeedParserService } from './tp-feed-parser.service';
  *
  * `TpImportModule` supplies the TP import dispatch, failure assessment
  * and error-list fitting shared with `/importtp`; `TpPathsModule` the URL classifier.
+ * `TpImportModule` also supplies `TpImportShutdownService`, which the import
+ * queue registers its running job with.
  * `DiscordClientService` and `DiscordBotConfigService` come from `@Global()`
  * modules `AppModule` already registers. `SleepService` is dependency-free
  * and provided here for the import delay. `TpFeedBlockNoticeService` posts
@@ -26,6 +28,9 @@ import { TpFeedParserService } from './tp-feed-parser.service';
  * `ErrorLogService` is dependency-free and logs unexpected exceptions.
  * `ParseTpFeedModule` supplies the advancement-report parsing the
  * history-reading tool shares.
+ *
+ * Exports `TpFeedListenerService`, so `AppModule`'s shutdown drain can wait
+ * for the feed's last failure lines before Discord disconnects.
  */
 @Module({
   imports: [TpImportModule, TpPathsModule, ParseTpFeedModule],
@@ -39,5 +44,6 @@ import { TpFeedParserService } from './tp-feed-parser.service';
     ClockService,
     ErrorLogService,
   ],
+  exports: [TpFeedListenerService],
 })
 export class TpFeedModule {}

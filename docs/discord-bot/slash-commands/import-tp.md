@@ -158,6 +158,39 @@ after up to five pauses (28 minutes when TP sends no `Retry-After`), does it
 answer, by then possibly as a channel message.
 Run it again after the time shown.
 
+## When the bot restarts
+
+A deploy or restart lets a running import finish first, waiting up to 270
+seconds (see
+[Restarts while TP imports run](../production-topology.md#restarts-while-tp-imports-run)).
+While the bot waits, `/importtp` does not start new imports: it replies
+privately that the bot is restarting and to run the import again in a
+minute or two.
+
+An import that finishes during the wait still has its result delivered
+before the bot disconnects from Discord, a retriggered import excepted: the
+reply is replaced with it as usual, or, once Discord no longer lets the
+reply be updated, it is posted to the channel mentioning the admin. That
+delivery is best-effort. Should it fail, the bot edits the reply once more
+after the import returns, or posts to the channel when the reply has
+expired and the channel was not found the first time, but without waiting
+for that before disconnecting, so the result may then never arrive. A
+channel post that failed while being sent is not retried, since it may
+have arrived.
+
+An import still running when the wait runs out is interrupted. Its reply is
+replaced with **Interrupted**: the bot restarted before the import
+finished, the data imported so far is kept, and running `/importtp` again
+finishes it. For a competition or match import, the reply says to run it
+with the competition's scores page URL (`<base><tournament>/scores`)
+rather than the same URL: the interrupted run may already have created the
+competition while still importing its completed matches, and only the
+scores page backfills the matches of a competition that already exists.
+Any other import is finished by running the same URL again. Once Discord
+no longer lets the reply be updated, this is posted to the channel
+mentioning the admin, like a result. A retriggered import cannot be told this way: its reply normally
+keeps the underway text.
+
 ## Retriggering
 
 `/importtp` appears in [`/debuginteractions`](debug-interactions.md)' listing

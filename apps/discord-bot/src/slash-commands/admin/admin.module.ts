@@ -13,7 +13,9 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * role: currently `/importtp`.
  *
  * `TpImportModule` supplies the TP import dispatch and error-list fitting shared
- * with the TP feed; `TpPathsModule` the URL classifier. `DiscordBotConfigService` is global.
+ * with the TP feed; `TpPathsModule` the URL classifier. `TpImportModule` also
+ * supplies `TpImportShutdownService`, which `/importtp` registers its imports
+ * with. `DiscordBotConfigService` is global.
  * `SlashCommandRegistryModule` supplies the shared registry singleton.
  * `ImportTpProgressService` shows an import's progress through
  * `ReplyProgressService`, which the `@Global()` `DiscordClientModule` supplies.

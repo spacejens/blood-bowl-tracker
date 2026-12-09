@@ -48,7 +48,7 @@ node tools/dev-workflow-cli/dist/main.js wait-for-pr-review <pr-number> <develop
 - `<since-epoch-seconds>` — only reviews, rate-limit comments, comment-update-failure comments, or thread replies submitted at or after this instant qualify, and only completion comments (see below) whose own timestamp is at or after this instant (inclusive in every case — `<since-epoch-seconds>` has only second precision, so a strict "after" would miss a distinct match in the same second).
 - `--timeout-ms` (default 1200000, 20 minutes) / `--interval-ms` (default 30000, 30 seconds) — optional overrides; `--interval-ms` has a 1000ms minimum.
 - `--exclude-review-id` — excludes one review by its `id`, regardless of its `submittedAt`. Needed alongside the inclusive threshold above: pass the previously-found review's own `id` here (e.g. across implement's Phase 6 iterations) so that same review isn't matched again forever just because the threshold is inclusive.
-- `--exclude-comment-id` — the same exclusion, but for a CodeRabbit rate-limit comment's `id` instead of a review's, for the same reason.
+- `--exclude-comment-id` — the same exclusion, but for a CodeRabbit rate-limit comment's or review-skipped block's `id` instead of a review's, for the same reason.
 - `--exclude-comment-update-failure-id` — the same exclusion, but for a CodeRabbit comment-update-failure comment's `id` instead of a review's or rate-limit comment's, for the same reason.
 - `--exclude-thread-reply-id` — the same exclusion, but for a thread reply's `id` (the `threadReplyComment.id` an earlier wait returned), for the same reason.
 - `--thread-replies-only` — looks for thread replies only (see "Thread replies" below): no review, rate-limit, comment-update-failure, rolling-comment or star-gate check, and so never a trigger. Rejected together with `--trigger-after`. `implement` runs it with `--timeout-ms=180000` as the settle check before its review loop exits clean.
@@ -75,7 +75,7 @@ A poll also triggers on its own, with no `--trigger-after` needed, the first tim
 
 The earliest qualifying reply is reported. The check is skipped while `--trigger-after` is set, so a reply cannot end a wait before its scheduled retrigger fires. A failed or unparseable lookup reads as nothing found, and the next poll retries.
 
-Prints one of six JSON outcomes:
+Prints one of seven JSON outcomes:
 
 - `{"found": true, "review": {...}}` — a qualifying review was found. This shape is also used when CodeRabbit finishes a pass with nothing actionable and reports that only by editing its rolling walkthrough comment in place, rather than submitting a formal review — the service synthesizes a review-shaped result from that comment so callers need no separate case for it. The "no actionable comments" verdict is accepted from either the status block at the top of that comment or its `recent_review` section, and the `recent_review` section must name the PR's current head commit.
   - That synthesized review carries `id`, `submittedAt`, `author` and `commit.oid`.
@@ -93,6 +93,10 @@ Prints one of six JSON outcomes:
     ```
 
 - `{"found": false, "commentUpdateFailed": true, "commentUpdateFailedComment": {...}}` — a CodeRabbit "couldn't update its existing comment" failure notice was found instead of a review, so the wait returned early rather than running out its remaining time. Unlike the rate-limit outcome above, there is no `availableAtEpochSeconds` equivalent here — CodeRabbit's text for this failure states no wait duration, so the caller falls back to an immediate retry (see implement's Phase 6 step b3).
+- `{"found": false, "reviewSkipped": true, "reviewSkippedComment": {"id": ..., "body": ..., "submittedAt": ...}}` — CodeRabbit skipped the pass because the push held no reviewable changes (typically a merge of `main`), and said so only by editing a "Review skipped" block into its rolling walkthrough comment. The wait returns early instead of running out its timeout, also during a `--trigger-after` wait; a retrigger that already fired is still reported in `retrigger`.
+  - Only the "no reviewable changes" reason matches. Other skip reasons, such as a draft PR or an ignored title, keep the wait running.
+  - `body` is the block between CodeRabbit's `skip review by coderabbit.ai` markers, `submittedAt` the comment's `updated_at`, and `id` is `<commentId>@<fingerprint>` of that block.
+  - The block stays in the comment until CodeRabbit's next edit, so it counts only when the comment was updated at or after the committed date of the PR's current head commit, read from the same poll's `commits`. `gh pr view` lists at most 100 commits, so when a full page of them lacks the head, the date is read from the head commit itself (`gh api repos/{owner}/{repo}/commits/<oid>`). An unknown head or date never matches. A caller that has already acted on a skip suppresses that same block by passing its `id` as `--exclude-comment-id`, like a rate-limit notice.
 - `{"found": false, "threadReply": true, "threadReplyComment": {"id": ..., "body": ..., "submittedAt": ..., "url": ..., "path": ...}}` — a pending thread reply was found (see "Thread replies" above) and nothing outranked it. `submittedAt` is the reply's `createdAt`, `url` its permalink and `path` the file its thread is attached to.
 - `{"found": false, "mergeConflict": true, "retrigger": {"method": "none", "mergeFailure": "<one line>"}}` — only with `--trigger-merge-main`: the retrigger's merge of `origin/main` conflicted. The command attempted to abort the merge, but the abort is best effort and may have failed, so the caller checks whether a merge is still in progress before resolving the conflict. No review comment was posted, and the wait returned at once, ahead of any rate-limit or comment-update-failure notice seen in the same poll. Nothing has asked for a review: the caller resolves the conflict and pushes (see implement's Phase 6 step 5 (b2)).
 
@@ -108,8 +112,8 @@ The field is omitted when the flag was not passed, when the trigger instant was 
 **Detection precedence.** When more than one of the above could match at once, they are ranked like this:
 
 - **A formal review this service trusts outright wins**, and nothing else is even queried — one carrying real body content, or one of two malformed shapes trusted as-is because they cannot be verified or excluded: a non-object candidate, or one missing a string id.
-- **Every other match is checked against CodeRabbit's rolling walkthrough comment before it is reported**, because a rate-limit notice edited into that comment, and a completion notice verified against the PR's current head commit, are both fresher evidence than a formally-valid-but-empty review or a standalone CodeRabbit comment.
-  - So a rolling-comment match — a rate-limit edit first, then a completion — outranks:
+- **Every other match is checked against CodeRabbit's rolling walkthrough comment before it is reported**, because a rate-limit notice edited into that comment, a completion notice verified against the PR's current head commit, and a review-skipped block no older than that head commit are fresher evidence than a formally-valid-but-empty review or a standalone CodeRabbit comment.
+  - So a rolling-comment match — a rate-limit edit first, then a completion, then a review-skipped block — outranks:
     - an empty-bodied review that only carries genuine (non-reply) inline comments
     - a rate-limit comment
     - a comment-update-failure comment
@@ -123,7 +127,7 @@ The field is omitted when the flag was not passed, when the trigger instant was 
 
 - Matching ignores failure phrases quoted inside Markdown code spans.
 - The top-level detectors (the standalone rate-limit, comment-update-failure, and star-gate checks) never match CodeRabbit's own rolling walkthrough comment — its prose (a summary, a changes table) can incidentally contain a failure phrase, which would otherwise abort the wait on a false positive before any real review or genuine failure notice exists.
-- This exclusion is deliberately scoped to those top-level checks only: the dedicated rolling-comment detector still intentionally matches the bounded rate-limit-edit and completion sections inside that same comment — see "Detection precedence" above.
+- This exclusion is deliberately scoped to those top-level checks only: the dedicated rolling-comment detector still intentionally matches the bounded rate-limit-edit, completion and review-skipped sections inside that same comment — see "Detection precedence" above.
 
 ### Review lock usage
 

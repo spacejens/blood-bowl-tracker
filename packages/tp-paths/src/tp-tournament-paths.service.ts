@@ -47,6 +47,11 @@ export class TpTournamentPathsService {
       : undefined;
   }
 
+  /** The full URL of the tournament's scores page, under `frontendBaseUrl`. */
+  scoresFrontendUrl(frontendBaseUrl: string, slug: string): string {
+    return frontendBaseUrl + this.frontendPath(slug, SCORES_PAGE);
+  }
+
   /**
    * The tournament itself, sent from the page the caller is on: the bulk
    * download loads it from the news page, the live bracket fetch from the

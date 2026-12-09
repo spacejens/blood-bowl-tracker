@@ -17,6 +17,13 @@ const AT_SINCE = '2026-01-01T00:00:10Z';
 const BEFORE_SINCE = '2026-01-01T00:00:09Z';
 const BOT = { login: 'coderabbitai[bot]' };
 const HUMAN = { login: 'someone-else' };
+const SKIP_START =
+  '<!-- This is an auto-generated comment: skip review by coderabbit.ai -->';
+const SKIP_END =
+  '<!-- end of auto-generated comment: skip review by coderabbit.ai -->';
+const NO_REVIEWABLE_SECTION =
+  '\n> ## Review skipped\n> \n' +
+  '> Review was skipped as selected files did not have any reviewable changes.\n';
 
 /**
  * Runs the generated jq programs through the real `jq` binary, so the
@@ -61,7 +68,11 @@ describe.skipIf(SKIP_WITHOUT_JQ)(
 
     function reviews(
       extra: Partial<WaitForPrReviewFilterOptions>,
-      payload: { reviews?: unknown[]; comments?: unknown[] },
+      payload: {
+        reviews?: unknown[];
+        comments?: unknown[];
+        commits?: unknown[];
+      },
     ) {
       return runJq(service.reviewsCall(options(extra)), {
         reviews: [],
@@ -217,6 +228,86 @@ describe.skipIf(SKIP_WITHOUT_JQ)(
         id: `2@${SINCE}`,
         submittedAt: AT_SINCE,
       });
+    });
+
+    it('selects a review-skipped edit only from a CodeRabbit author, updated at or after the watermark', () => {
+      const skipped = (
+        id: number,
+        overrides: Record<string, unknown> = {},
+      ) => ({
+        id,
+        user: BOT,
+        updated_at: AT_SINCE,
+        body: `${SKIP_START}${NO_REVIEWABLE_SECTION}${SKIP_END}`,
+        ...overrides,
+      });
+
+      const result = runJq(service.rollingComment(options()), [
+        skipped(1, { user: HUMAN }),
+        skipped(2, { updated_at: BEFORE_SINCE }),
+        skipped(3),
+      ]);
+
+      expect(result.reviewSkippedEdit).toEqual({
+        id: '3',
+        submittedAt: AT_SINCE,
+        section: NO_REVIEWABLE_SECTION,
+      });
+    });
+
+    it('emits no review-skipped edit for another skip reason', () => {
+      const result = runJq(service.rollingComment(options()), [
+        {
+          id: 1,
+          user: BOT,
+          updated_at: AT_SINCE,
+          body: `${SKIP_START}\n> ## Review skipped\n> \n> Draft detected.\n${SKIP_END}`,
+        },
+      ]);
+
+      expect(result.reviewSkippedEdit).toBeNull();
+    });
+
+    it('emits no review-skipped edit when the phrase sits outside the paired markers', () => {
+      const result = runJq(service.rollingComment(options()), [
+        {
+          id: 1,
+          user: BOT,
+          updated_at: AT_SINCE,
+          body:
+            `${SKIP_START}\n> Draft detected.\n${SKIP_END}\n` +
+            'Selected files did not have any reviewable changes.',
+        },
+        {
+          id: 2,
+          user: BOT,
+          updated_at: AT_SINCE,
+          body: `${SKIP_START}${NO_REVIEWABLE_SECTION}`,
+        },
+      ]);
+
+      expect(result.reviewSkippedEdit).toBeNull();
+    });
+
+    it('reports each commit with only its oid and committed date', () => {
+      const result = reviews(
+        {},
+        {
+          commits: [
+            { oid: 'a1', committedDate: AT_SINCE, messageHeadline: 'x' },
+            { oid: 'b2', committedDate: BEFORE_SINCE, authors: [] },
+          ],
+        },
+      );
+
+      expect(result.commits).toEqual([
+        { oid: 'a1', committedDate: AT_SINCE },
+        { oid: 'b2', committedDate: BEFORE_SINCE },
+      ]);
+    });
+
+    it('reports an empty commit list when the payload carries none', () => {
+      expect(reviews({}, {}).commits).toEqual([]);
     });
   },
 );
