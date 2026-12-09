@@ -105,6 +105,67 @@ describe('ImportTpProgressService', () => {
     expect(replyProgress.update).toHaveBeenCalledTimes(2);
   });
 
+  it('sends one follow-up with the latest state after a slow update', async () => {
+    let finishFirst!: () => void;
+    replyProgress.update.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
+    service.report(interaction, { stage: 'teams', done: 0, total: 9 });
+    await vi.advanceTimersByTimeAsync(INTERVAL);
+    service.report(interaction, { stage: 'teams', done: 1, total: 9 });
+    await vi.advanceTimersByTimeAsync(INTERVAL);
+    service.report(interaction, { stage: 'teams', done: 2, total: 9 });
+    await vi.advanceTimersByTimeAsync(INTERVAL);
+
+    finishFirst();
+    await vi.advanceTimersByTimeAsync(INTERVAL * 5);
+
+    expect(replyProgress.update.mock.calls).toEqual([
+      [interaction, `${TOP}Teams: 0/9`],
+      [interaction, `${TOP}Teams: 2/9`],
+    ]);
+  });
+
+  it('waits out the interval from the start of the update before the follow-up', async () => {
+    let finishFirst!: () => void;
+    replyProgress.update.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
+    service.report(interaction, { stage: 'teams', done: 0, total: 9 });
+    await vi.advanceTimersByTimeAsync(100);
+    service.report(interaction, { stage: 'teams', done: 1, total: 9 });
+    finishFirst();
+    await vi.advanceTimersByTimeAsync(INTERVAL - 101);
+    expect(replyProgress.update).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(replyProgress.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('settling during a slow update neither waits for nor sends a follow-up', async () => {
+    let finishFirst!: () => void;
+    replyProgress.update.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
+    service.report(interaction, { stage: 'teams', done: 0, total: 9 });
+    await vi.advanceTimersByTimeAsync(INTERVAL);
+    service.report(interaction, { stage: 'teams', done: 1, total: 9 });
+    const settling = service.settle(interaction);
+
+    finishFirst();
+    await settling;
+    await vi.advanceTimersByTimeAsync(INTERVAL * 5);
+
+    expect(replyProgress.update).toHaveBeenCalledTimes(1);
+  });
+
   it('settles only once the update underway has finished', async () => {
     let finish!: () => void;
     replyProgress.update.mockReturnValueOnce(
