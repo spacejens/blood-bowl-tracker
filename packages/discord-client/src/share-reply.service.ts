@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
 import { DiscordAPIError, RESTJSONErrorCodes } from 'discord.js';
 
+import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { ShareButtonService } from './share-button.service';
 import {
@@ -41,10 +42,12 @@ const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
  * when the bot cannot, or when the attribution line would push the text
  * over Discord's 2000-character limit. Text is never truncated.
  *
- * On success the click is acknowledged as an update of the message it is
- * on (`deferUpdate`) and the original body without the share row is
- * returned, which the dispatcher then edits onto that message, so a second
- * click cannot post twice. The public post is the confirmation.
+ * On success the click is answered by updating only the components of the
+ * message it is on, leaving its text and embeds as they are now, so a command
+ * that edited its reply while the post was being sent keeps that edit. The
+ * share row is not among the components kept. The handler has then answered
+ * the interaction itself and returns `ALREADY_ANSWERED_REPLY`, so the
+ * dispatcher sends nothing more. The public post is the confirmation.
  *
  * The `/debuginteractions` retrigger calls this handler with a stand-in
  * interaction that has only `customId` and `member`; there is no message to
@@ -63,7 +66,7 @@ export class ShareReplyService {
   async share(
     interaction: ButtonInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    if (typeof interaction.deferUpdate !== 'function') {
+    if (typeof interaction.update !== 'function') {
       return SHARE_NOT_REPLAYABLE_MESSAGE;
     }
     if (this.postPermission.memberPermission(interaction) !== 'allowed') {
@@ -108,8 +111,8 @@ export class ShareReplyService {
       }
       throw error;
     }
-    await interaction.deferUpdate();
-    return { content: message.content, embeds, components };
+    await interaction.update({ components });
+    return ALREADY_ANSWERED_REPLY;
   }
 
   /**

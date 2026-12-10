@@ -12,6 +12,7 @@ vi.mock('discord.js', async () =>
 
 import type { ButtonInteraction } from 'discord.js';
 
+import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
@@ -34,13 +35,11 @@ import {
 } from './share-button.service';
 import { ShareReplyService } from './share-reply.service';
 
-const DRILL_ROW = { type: 1, components: [] };
-
 /**
  * The dispatcher's side of the share button: the click reaches
  * `ShareReplyService` ahead of any host handler, its refusal is sent as a new
- * private reply and its success edits the message the button is on, neither
- * carrying a share button of its own, and the click is recorded like any
+ * private reply and its success, which the handler answers itself, sends nothing
+ * more, and the click is recorded like any
  * other button. `ShareReplyService` is mocked; the reply-shaping chain is
  * pure and passed real.
  */
@@ -144,23 +143,22 @@ describe('DiscordClientService share button', () => {
     expect(interaction.editReply).not.toHaveBeenCalled();
   });
 
-  it('edits the shared message without its share button once the handler acknowledged the click', async () => {
+  it('sends nothing further once the handler has answered the click itself, and still records it', async () => {
     const interaction = shareClick();
     shareReply.share.mockImplementation(() => {
-      // Stands for the handler's `deferUpdate()` having acknowledged the click.
-      interaction.deferred = true;
-      return Promise.resolve({ content: 'Orc facts', components: [DRILL_ROW] });
+      // Stands for the handler's `update()` having edited the message.
+      interaction.replied = true;
+      return Promise.resolve(ALREADY_ANSWERED_REPLY);
     });
 
     interactionHandler()(interaction);
     await flush();
 
     expect(interaction.reply).not.toHaveBeenCalled();
-    expect(interaction.editReply).toHaveBeenCalledWith({
-      content: 'Orc facts',
-      embeds: undefined,
-      components: [DRILL_ROW],
-    });
+    expect(interaction.editReply).not.toHaveBeenCalled();
+    expect(listener).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'success' }),
+    );
   });
 
   it('records the click as a button named by the reserved id, with no parameters', async () => {

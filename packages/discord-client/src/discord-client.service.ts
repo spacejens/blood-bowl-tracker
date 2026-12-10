@@ -31,6 +31,7 @@ import {
   Routes,
 } from 'discord.js';
 
+import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import type { CommandDeferralOptions } from './command-deferral.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type {
@@ -139,7 +140,8 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
  * `customId`. Its reply is sent ephemerally as a new message, visible only
  * to whoever clicked, and the message the button is on is left unchanged.
  * The one built-in exception is the share button (`ShareReplyService`), which
- * edits the message it is on to take itself off.
+ * updates the components of the message it is on to take itself off and
+ * returns `ALREADY_ANSWERED_REPLY` so nothing more is sent.
  */
 export type ButtonHandler = (
   interaction: ButtonInteraction,
@@ -741,7 +743,9 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(
         `Handled ${options.description} from ${interaction.user.tag} (${interaction.user.id}) in ${this.describeChannel(interaction)} (${interaction.channelId})`,
       );
-      await this.sendReply(interaction, content);
+      if (content !== ALREADY_ANSWERED_REPLY) {
+        await this.sendReply(interaction, content);
+      }
       this.notifyInteractionHandled({
         interaction,
         kind,
