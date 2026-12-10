@@ -44,16 +44,10 @@ import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
  * a debug action would serve no purpose. (The retrigger button click itself is still recorded like any
  * other button, since this is a normally-registered button handler.)
  *
- * The retriggered reply is returned as-is, except that an *unrestricted*
- * retriggered command's `MessageFlags.Ephemeral` flag is cleared, so the
- * dispatcher posts it non-ephemerally into the channel the retrigger was
- * clicked in - matching how the original command would have replied. A
- * restricted command (one with a `restrictedRole`)'s reply keeps its flags
- * exactly as `execute()` returned them, so it stays ephemeral - since
- * `/debuginteractions`, `/debugtopusers`, `/debugfilterusage` and
- * `/debugincompleteimport` (the debug commands that appear in
- * `/debuginteractions`' own listing) all have a `restrictedRole`, their
- * retriggered replies are never posted publicly.
+ * The retriggered reply is returned as-is. The dispatcher sends it like any
+ * other button reply, ephemerally, so a replay is visible only to the
+ * maintainer who clicked retrigger, whichever command, button or select menu
+ * it replays.
  *
  * Retriggering a restricted command also re-checks the clicking member
  * against the role `DiscordClientService.requiredRoleId` names for it, the
@@ -182,37 +176,7 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
         },
       },
     } as unknown as ChatInputCommandInteraction;
-    const result = await definition.execute(synthetic);
-    return definition.restrictedRole === undefined
-      ? this.stripEphemeralFlag(result)
-      : result;
-  }
-
-  /**
-   * Clears `MessageFlags.Ephemeral` from an *unrestricted* retriggered
-   * command's reply, so the dispatcher posts it non-ephemerally where the
-   * original command would have. Only called for a command whose `definition`
-   * has no `restrictedRole` - a restricted command's reply must stay
-   * ephemeral (see the class doc comment), so `retriggerCommand` never routes
-   * one through here. `flags` is cleared via bitwise math rather than
-   * compared for exact equality - a reply combining Ephemeral with another
-   * flag (e.g. `SuppressEmbeds`) must keep that other flag. A plain string
-   * result carries no flags and needs no change; a result with no `flags` at
-   * all needs none either.
-   */
-  private stripEphemeralFlag(
-    result: string | InteractionReplyOptions,
-  ): string | InteractionReplyOptions {
-    if (typeof result === 'string' || result.flags === undefined) {
-      return result;
-    }
-    // `flags` is typed as a BitFieldResolvable (number, string, or bitfield
-    // instance), but every reply in this bot only ever sets it to a plain
-    // numeric combination of MessageFlags - the cast reflects that actual
-    // usage rather than handling string/array forms this codebase never
-    // produces.
-    const flags = (result.flags as number) & ~MessageFlags.Ephemeral;
-    return { ...result, flags };
+    return definition.execute(synthetic);
   }
 
   private retriggerButton(

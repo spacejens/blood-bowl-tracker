@@ -2,8 +2,8 @@
 
 `/insights` shares a fact drawn from a growing tree of categorized
 [insights](../../glossary.md#insight) derived from the recorded game data. When
-invoked, the bot replies in the same channel — most facts reply with an embedded
-leaderboard.
+invoked, the bot replies privately, visible only to whoever ran the command —
+most facts reply with an embedded leaderboard.
 
 ## Argument
 
@@ -74,6 +74,9 @@ The facts are listed by the part of the fact tree they belong to:
 
 The bot's startup message carries only the deployment embed; it does not
 post a fact from this tree.
+
+The scheduled random insights the bot posts on its own are public. A
+drill-down button on one answers whoever clicks it with a private reply.
 
 Leaderboards show the top five ranks; ties share a rank, so a leaderboard can
 list more than five entries. If the database does not respond in time, the

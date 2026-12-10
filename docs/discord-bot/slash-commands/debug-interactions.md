@@ -90,17 +90,10 @@ Two things follow from how retriggering reruns the interaction:
   clicking that re-runs the original retriggered interaction one level
   removed. This can't loop forever, but it's worth recognizing these rows
   for what they are.
-- The reply lands in the channel where the retrigger was clicked, not the
-  channel the original interaction happened in. For a command that is not
-  restricted to a role, this is also an intentional exception to the
-  "Ephemeral by design" rule below: the reply is posted publicly rather than
-  ephemerally, so a retrigger reproduces the answer as everyone would have
-  seen it. `/debuginteractions`, [`/debugtopusers`](debug-top-users.md),
-  `/debugfilterusage` and
-  [`/debugincompleteimport`](debug-incomplete-import.md) are all restricted
-  to the `debug` role, though, so
-  retriggering any of them keeps the reply ephemeral, visible only to
-  whoever clicked retrigger — it is never posted publicly.
+- The reply appears in the channel where the retrigger was clicked, not the
+  channel the original interaction happened in. Like every reply the bot
+  gives, it is private, visible only to whoever clicked retrigger, whichever
+  command, button or select menu it replays.
 
 Retriggering a restricted command also re-checks the clicking member against
 the role that command requires (`DEBUG_COMMAND_DISCORD_ROLE_ID` for the `debug`
@@ -124,14 +117,14 @@ own not-found message, exactly as it would for a live invocation.
 
 ## Ephemeral by design
 
-`debug`-prefixed commands reply ephemerally by design — visible only to
-whoever ran them. `/debuginteractions` is the first to exist, but the
-rule is about the `debug` prefix, not this command specifically. The
-reply can surface another user's interaction history and internal error
-messages, neither of which belongs in a public channel. The `debug`
-prefix only guarantees the ephemeral side of this, though: a command's
-actual reply visibility is decided by whether it defers ephemerally (or
-is otherwise built to reply ephemerally), not solely by whether it
-carries the prefix. [`/importtp`](import-tp.md) is not `debug`-prefixed
-but still always replies ephemerally, since its per-stage import results
-are not public-channel content either.
+Every reply the bot gives to an interaction is ephemeral, visible only to
+whoever ran the command or clicked (see
+[Slash commands](../index.md#slash-commands)), so `debug`-prefixed commands
+are private without any setting of their own. That matters here in
+particular: their replies can surface another user's interaction history and
+internal error messages, neither of which belongs in a public channel. The
+only public replies to an interaction are [`/importtp`](import-tp.md)'s
+progress and result messages once its private reply has expired; that command
+is admin-only wherever the deployment configures the admin role (the
+[`/importtp`](import-tp.md) page covers the unset case) and its public result
+leaves out error detail.

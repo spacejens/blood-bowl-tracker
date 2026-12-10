@@ -45,16 +45,25 @@ export class InteractionReplyShapeService {
   }
 
   /**
-   * A reply reshaped for `interaction.reply`: the reply itself, minus its
-   * `channelReply`, which is not a Discord field and is read only by the
-   * channel post.
+   * A reply reshaped for `interaction.reply`: always ephemeral, so only the
+   * user who ran the command, clicked the button or chose from the select
+   * menu sees it. `MessageFlags.Ephemeral` is combined with any flags the
+   * reply already carries (such as `SuppressEmbeds`) rather than replacing
+   * them. The reply's `channelReply` is dropped: it is not a Discord field
+   * and is read only by the channel post.
    */
-  toReply(content: CommandReply): string | InteractionReplyOptions {
+  toReply(content: CommandReply): InteractionReplyOptions {
     if (typeof content === 'string') {
-      return content;
+      return { content, flags: MessageFlags.Ephemeral };
     }
     const { channelReply: _channelReply, ...reply } = content;
-    return reply;
+    // `flags` is typed as a BitFieldResolvable (number, string or bitfield),
+    // but every interaction reply in this codebase sets it to a plain numeric
+    // combination of MessageFlags, so it is combined as a number. The array
+    // form is used only for channel messages, which never reach this method.
+    const flags =
+      ((reply.flags as number | undefined) ?? 0) | MessageFlags.Ephemeral;
+    return { ...reply, flags };
   }
 
   /**

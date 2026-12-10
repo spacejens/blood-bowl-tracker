@@ -223,7 +223,10 @@ describe('DiscordClientService interaction-handled listeners', () => {
 
     expect(notified().outcome).toBe('failure');
     expect(notified().errorMessage).toBe('boom');
-    expect(interaction.reply).toHaveBeenCalledWith('I am badly hurt');
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: 'I am badly hurt',
+      flags: 64,
+    });
   });
 
   it('notifies a failure with a non-Error rejection stringified', async () => {
@@ -270,7 +273,10 @@ describe('DiscordClientService interaction-handled listeners', () => {
     interactionHandler()(interaction);
     await flush();
 
-    expect(interaction.reply).toHaveBeenCalledWith('the answer');
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: 'the answer',
+      flags: 64,
+    });
     expect(errorLog.logWarn).toHaveBeenCalledWith(
       expect.any(Logger),
       'Interaction-handled listener failed',
@@ -289,7 +295,10 @@ describe('DiscordClientService interaction-handled listeners', () => {
     await flush();
 
     expect(interaction.reply).toHaveBeenCalledTimes(1);
-    expect(interaction.reply).toHaveBeenCalledWith('the answer');
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: 'the answer',
+      flags: 64,
+    });
     expect(errorLog.logWarn).toHaveBeenCalledWith(
       expect.any(Logger),
       'Interaction-handled listener failed',

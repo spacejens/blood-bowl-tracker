@@ -125,7 +125,8 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   counts as finished. Once the import returns, the command dispatcher
   edits the reply again, and, should the reply have expired and the
   channel not been found before posting, posts the result to the channel
-  instead. A channel send that failed is not retried, since the message
+  instead, where unlike the private reply everyone can see it (see
+  [`/importtp`](slash-commands/import-tp.md#the-reply)). A channel send that failed is not retried, since the message
   may have arrived. That second attempt is no longer covered by the wait
   and may be cut off by the disconnect.
 - While it waits, other commands work as usual. `/importtp` replies that

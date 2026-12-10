@@ -461,7 +461,7 @@ describe('DiscordClientService', () => {
     });
     await flush();
     expect(execute).toHaveBeenCalled();
-    expect(reply).toHaveBeenCalledWith('the answer');
+    expect(reply).toHaveBeenCalledWith({ content: 'the answer', flags: 64 });
   });
 
   it('logs the handled command, user, and channel on success', async () => {
@@ -676,7 +676,10 @@ describe('DiscordClientService', () => {
       reply,
     });
     await flush();
-    expect(reply).toHaveBeenCalledWith('I am badly hurt');
+    expect(reply).toHaveBeenCalledWith({
+      content: 'I am badly hurt',
+      flags: 64,
+    });
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.any(Logger),
       'Failed to handle /stats command',
@@ -778,7 +781,7 @@ describe('DiscordClientService', () => {
     interactionHandler()(interaction);
     await flush();
     expect(handler).toHaveBeenCalledWith(interaction);
-    expect(reply).toHaveBeenCalledWith('era details');
+    expect(reply).toHaveBeenCalledWith({ content: 'era details', flags: 64 });
   });
 
   it('ignores a button interaction whose customId matches no registered prefix', async () => {
@@ -817,7 +820,10 @@ describe('DiscordClientService', () => {
       reply,
     });
     await flush();
-    expect(reply).toHaveBeenCalledWith('I am badly hurt');
+    expect(reply).toHaveBeenCalledWith({
+      content: 'I am badly hurt',
+      flags: 64,
+    });
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.any(Logger),
       'Failed to handle button deepdive:era:7',
@@ -845,7 +851,7 @@ describe('DiscordClientService', () => {
     interactionHandler()(interaction);
     await flush();
     expect(handler).toHaveBeenCalledWith(interaction);
-    expect(reply).toHaveBeenCalledWith('era details');
+    expect(reply).toHaveBeenCalledWith({ content: 'era details', flags: 64 });
   });
 
   it('ignores a select menu interaction whose customId matches no registered prefix', async () => {
@@ -932,7 +938,10 @@ describe('DiscordClientService', () => {
       reply,
     });
     await flush();
-    expect(reply).toHaveBeenCalledWith('I am badly hurt');
+    expect(reply).toHaveBeenCalledWith({
+      content: 'I am badly hurt',
+      flags: 64,
+    });
   });
 
   describe('component handler lookup', () => {

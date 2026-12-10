@@ -208,7 +208,10 @@ describe('DiscordClientService deferred commands', () => {
       await flush();
 
       expect(interaction.editReply).not.toHaveBeenCalled();
-      expect(interaction.reply).toHaveBeenCalledWith('the answer');
+      expect(interaction.reply).toHaveBeenCalledWith({
+        content: 'the answer',
+        flags: 64,
+      });
     });
 
     it('falls back to a plain failure reply and still notifies listeners when deferring throws', async () => {
@@ -229,7 +232,10 @@ describe('DiscordClientService deferred commands', () => {
 
       expect(execute).not.toHaveBeenCalled();
       expect(interaction.editReply).not.toHaveBeenCalled();
-      expect(interaction.reply).toHaveBeenCalledWith('I am badly hurt');
+      expect(interaction.reply).toHaveBeenCalledWith({
+        content: 'I am badly hurt',
+        flags: 64,
+      });
       expect(listener).toHaveBeenCalledWith(
         expect.objectContaining({ outcome: 'failure' }),
       );

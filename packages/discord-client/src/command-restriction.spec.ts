@@ -133,7 +133,10 @@ describe('DiscordClientService restricted commands', () => {
     await flush();
 
     expect(execute).toHaveBeenCalled();
-    expect(interaction.reply).toHaveBeenCalledWith('the answer');
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: 'the answer',
+      flags: 64,
+    });
   });
 
   it('refuses a restricted command for a member without the role', async () => {
@@ -222,7 +225,10 @@ describe('DiscordClientService restricted commands', () => {
     await flush();
 
     expect(execute).toHaveBeenCalled();
-    expect(interaction.reply).toHaveBeenCalledWith('the answer');
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: 'the answer',
+      flags: 64,
+    });
   });
 
   it('leaves an unrestricted command open even when a role is configured', async () => {
@@ -237,7 +243,10 @@ describe('DiscordClientService restricted commands', () => {
     await flush();
 
     expect(execute).toHaveBeenCalled();
-    expect(interaction.reply).toHaveBeenCalledWith('the answer');
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: 'the answer',
+      flags: 64,
+    });
   });
 
   it('runs an admin command for a member holding the admin role', async () => {
@@ -260,7 +269,10 @@ describe('DiscordClientService restricted commands', () => {
     await flush();
 
     expect(execute).toHaveBeenCalled();
-    expect(interaction.reply).toHaveBeenCalledWith('the answer');
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: 'the answer',
+      flags: 64,
+    });
   });
 
   it('refuses an admin command for a member holding only the debug role', async () => {

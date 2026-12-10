@@ -78,6 +78,9 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * rather than calling `interaction.reply()` itself — replying, logging and
  * notifying interaction-handled listeners all happen in the dispatcher,
  * after `execute` returns.
+ * Every reply is sent ephemerally, visible only to the invoking user (see
+ * `InteractionReplyShapeService.toReply`), so `execute` need not set
+ * `MessageFlags.Ephemeral` itself.
  * `apps/discord-bot`'s `/debuginteractions` retrigger button relies on this:
  * it calls a registered `execute` directly with a minimal fabricated
  * interaction exposing only `options`, bypassing the dispatcher entirely. A
@@ -130,7 +133,8 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
  * Should read only `interaction.customId`, for the same reason described on
  * `SlashCommandDefinition`: the `/debuginteractions` retrigger button calls a
  * registered handler directly with a fabricated interaction exposing only
- * `customId`.
+ * `customId`. Its reply is sent ephemerally as a new message, visible only
+ * to whoever clicked, and the message the button is on is left unchanged.
  */
 export type ButtonHandler = (
   interaction: ButtonInteraction,
@@ -138,7 +142,8 @@ export type ButtonHandler = (
 
 /**
  * Should read only `interaction.customId` and `interaction.values`, for the
- * same reason described on `SlashCommandDefinition`.
+ * same reason described on `SlashCommandDefinition`. Its reply is sent
+ * ephemerally as a new message, like a button handler's.
  */
 export type SelectMenuHandler = (
   interaction: StringSelectMenuInteraction,
@@ -652,9 +657,12 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   /**
    * Sends a reply chosen by the interaction's actual acknowledgment state: a
    * plain reply if never deferred or replied to, otherwise an edit of the
-   * existing acknowledgment. Checked on the interaction itself rather than a
-   * static per-command setting, since a `deferReply()` call can fail before
-   * it takes effect — in which case `reply` is still correct. Shared by the
+   * existing acknowledgment. A plain reply is always ephemeral (see
+   * `InteractionReplyShapeService.toReply`); an edit keeps the visibility
+   * fixed when the reply was deferred. Checked on the interaction itself
+   * rather than a static per-command setting, since a `deferReply()` call can
+   * fail before it takes effect — in which case `reply` is still correct.
+   * Shared by the
    * command dispatcher and `replyWithHandler`: a button/select-menu handler
    * may itself defer the real interaction before returning (see
    * `DebugRetriggerHandlerService`), so this same check applies there too.

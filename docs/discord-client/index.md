@@ -12,6 +12,28 @@ as plain data, after the interaction has already been replied to. It does not
 record anything itself: `apps/discord-bot` decides what to do with each event,
 and today records it through [discord-bot-usage](../discord-bot-usage/index.md).
 
+## Reply visibility
+
+Every reply to an interaction is ephemeral: only the user who ran the
+command, clicked the button or chose from the select menu sees it. The
+dispatcher enforces this in one place, `InteractionReplyShapeService.toReply`,
+which adds `MessageFlags.Ephemeral` to every reply sent with
+`interaction.reply` and keeps any other flag the handler set (such as
+`SuppressEmbeds`). That covers command, button and select-menu replies, the
+access-denied refusal and the generic failure reply, so a handler needs no
+flag of its own. A deferred reply is made private when it is deferred, and
+editing it keeps that.
+
+A click on a button or select menu is always answered with a new reply,
+never by updating the message it is on. A click on a public message, such as
+a scheduled post, is therefore answered privately to whoever clicked.
+
+The one exception is the expired-reply fallback below: once the
+interaction's token has expired the bot can no longer reply privately, so the
+reply is posted to the channel, visible to everyone. Messages the bot posts on
+its own through `sendMessage` or `sendMessageOverRest` are not interaction
+replies and are public.
+
 ## Reply progress and the expired-reply fallback
 
 A command whose `execute` can outlast the 15 minutes Discord honours an
