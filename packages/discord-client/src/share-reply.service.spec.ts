@@ -47,6 +47,8 @@ function apiError(code: number): DiscordAPIError {
 interface ClickOptions {
   /** The id of the private message the button is on. */
   messageId?: string;
+  /** When the private message was last edited; `null` if never. */
+  editedTimestamp?: number | null;
   content?: string;
   member?: bigint[] | null;
   app?: bigint[];
@@ -58,6 +60,7 @@ interface ClickOptions {
 /** A click on the share button of a private reply in a guild channel. */
 function shareClick({
   messageId = 'm1',
+  editedTimestamp = null,
   content = 'Orc facts',
   member = [PermissionFlagsBits.SendMessages],
   app = [PermissionFlagsBits.SendMessages],
@@ -79,6 +82,7 @@ function shareClick({
     channel,
     message: {
       id: messageId,
+      editedTimestamp,
       content,
       embeds: [{ toJSON: () => EMBED }],
       components: [
@@ -268,6 +272,24 @@ describe('ShareReplyService', () => {
 
       expect(first.send).toHaveBeenCalledTimes(1);
       expect(second.send).not.toHaveBeenCalled();
+    });
+
+    it('lets the same message be shared again after it was edited, such as a command replacing its progress with its result', async () => {
+      await service.share(shareClick({ editedTimestamp: 1000 }).interaction);
+      const afterEdit = shareClick({ editedTimestamp: 2000 });
+
+      await service.share(afterEdit.interaction);
+
+      expect(afterEdit.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('still refuses the same message at the same edit', async () => {
+      await service.share(shareClick({ editedTimestamp: 1000 }).interaction);
+      const repeat = shareClick({ editedTimestamp: 1000 });
+
+      await expect(service.share(repeat.interaction)).resolves.toBe(
+        SHARE_ALREADY_SHARED_MESSAGE,
+      );
     });
 
     it('lets a different reply be shared', async () => {

@@ -70,12 +70,18 @@ the confirmation. A command that shows progress edits its reply again later,
 and those edits bring the button back.
 
 Removing the button only reduces repeat clicks. The handler also remembers
-the private messages it has shared (the most recent thousand, in memory, so
-the record is lost when the bot restarts), holding the record while the post
-is being sent, and refuses a repeat click on one of them with a private
-explanation, so two quick clicks or a click on a button that could not be
-removed do not post twice. A post that fails drops its record, so the user
-can try again.
+the private messages it has shared, each as of its last edit (the most recent
+thousand, in memory, so the record is lost when the bot restarts), holding
+the record while the post is being sent, and refuses a repeat click on the
+same version with a private explanation, so two quick clicks or a click on a
+button that could not be removed do not post twice. A message a command has
+since edited, such as progress that became a result, can be shared again. A
+post that fails drops its record, so the user can try again.
+
+The click has to be answered within Discord's three seconds, and the post is
+sent first. If the post takes longer, or taking the button off fails, the
+post is already public but the user may see a failure message or nothing, and
+the button stays; clicking it again is refused as already shared.
 
 The post is made with the bot's permissions, after checking only that the
 user may send messages (or thread messages) in the channel. It does not
