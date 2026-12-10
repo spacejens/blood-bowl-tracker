@@ -64,6 +64,9 @@ export const BATCH_018 = 'batches/018-bb2025-very-long-legs-tp-id';
 /** Batch 019: the curated sort order of every trophy, restating each trophy batches 001 and 012 curate. */
 export const BATCH_019 = 'batches/019-trophy-sort-order';
 
+/** Batch 020: the data of incomplete TP players proven once their teams' competitions had ended, generated from a restored production backup. */
+export const BATCH_020 = 'batches/020-tp-ended-competition-fills';
+
 /** Every batch directory, as `batches/<name>`, in name order. */
 export function listBatches(): string[] {
   return readdirSync(join(DATA_ROOT, 'batches'), { withFileTypes: true })
