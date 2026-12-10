@@ -37,6 +37,29 @@ describe('ShareButtonService', () => {
     expect(service.row()).toEqual(EXPECTED_SHARE_ROW);
   });
 
+  it('puts the key of a share prompt after the reserved custom id', () => {
+    const row = service.row('abc');
+
+    expect(row.components[0]).toEqual({
+      ...EXPECTED_SHARE_ROW.components[0],
+      custom_id: `${SHARE_BUTTON_CUSTOM_ID}:abc`,
+    });
+  });
+
+  describe('promptKey', () => {
+    it('reads the key from a share prompt button', () => {
+      expect(service.promptKey(`${SHARE_BUTTON_CUSTOM_ID}:abc`)).toBe('abc');
+    });
+
+    it('has no key for the button on a reply itself', () => {
+      expect(service.promptKey(SHARE_BUTTON_CUSTOM_ID)).toBeUndefined();
+    });
+
+    it('has no key for another button', () => {
+      expect(service.promptKey('deepdive:race:1')).toBeUndefined();
+    });
+  });
+
   it('uses the reserved custom id', () => {
     expect(SHARE_BUTTON_CUSTOM_ID).toBe('discord-client:share-publicly');
   });
@@ -45,6 +68,13 @@ describe('ShareButtonService', () => {
     it('recognises a click on the share button', () => {
       const click = {
         customId: SHARE_BUTTON_CUSTOM_ID,
+      } as unknown as RepliableInteraction;
+      expect(service.isShareClick(click)).toBe(true);
+    });
+
+    it('recognises a click on the button of a share prompt', () => {
+      const click = {
+        customId: `${SHARE_BUTTON_CUSTOM_ID}:abc`,
       } as unknown as RepliableInteraction;
       expect(service.isShareClick(click)).toBe(true);
     });
@@ -80,6 +110,15 @@ describe('ShareButtonService', () => {
           LINK_ROW,
         ]),
       ).toEqual([DRILL_ROW, LINK_ROW]);
+    });
+
+    it('removes the row of a share prompt button too', () => {
+      const promptRow = service.row(
+        'abc',
+      ) as unknown as APIMessageTopLevelComponent;
+      expect(service.withoutShareRow([DRILL_ROW, promptRow])).toEqual([
+        DRILL_ROW,
+      ]);
     });
 
     it('keeps a list without a share row unchanged', () => {

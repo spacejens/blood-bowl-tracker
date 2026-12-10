@@ -1,15 +1,26 @@
+import { randomUUID } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
-import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
+import type {
+  ButtonInteraction,
+  InteractionReplyOptions,
+  Message,
+  RepliableInteraction,
+} from 'discord.js';
 import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
+import type { CommandReply } from './interaction-reply-shape.service';
+import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ShareButtonService } from './share-button.service';
 import {
   SHARE_ALREADY_SHARED_MESSAGE,
   SHARE_BOT_CANNOT_POST_MESSAGE,
   SHARE_MEMBER_CANNOT_POST_MESSAGE,
   SHARE_NOT_REPLAYABLE_MESSAGE,
+  SHARE_PROMPT_GONE_MESSAGE,
+  SHARE_PROMPT_MESSAGE,
   SHARE_TOO_LONG_MESSAGE,
 } from './share-reply-messages';
 
@@ -18,6 +29,17 @@ const MAX_MESSAGE_LENGTH = 2000;
 
 /** How many shared private messages are remembered to refuse a repeat share. */
 const MAX_REMEMBERED_SHARES = 1000;
+
+/** How many share prompts are held, so the offer can still be accepted. */
+const MAX_REMEMBERED_PROMPTS = 200;
+
+/** A private reply to share, and the interaction whose reply it is. */
+interface ShareSource {
+  message: Message;
+  replyInteraction: RepliableInteraction;
+  /** The key of the share prompt that was clicked, if one was. */
+  promptKey?: string;
+}
 
 /** The Discord API errors meaning the bot may not post in the channel. */
 const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
@@ -62,10 +84,16 @@ export class ShareReplyService {
   private readonly pendingShares = new Set<string>();
   /** Private messages, at an edit, already shared, most recent last. */
   private readonly completedShares = new Set<string>();
+  /** Replies offered through a share prompt, oldest first, by prompt key. */
+  private readonly prompts = new Map<
+    string,
+    { message: Message; interaction: RepliableInteraction }
+  >();
 
   constructor(
     private readonly shareButton: ShareButtonService,
     private readonly postPermission: ChannelPostPermissionService,
+    private readonly replyShape: InteractionReplyShapeService,
   ) {}
 
   async share(
@@ -77,7 +105,12 @@ export class ShareReplyService {
     if (this.postPermission.memberPermission(interaction) !== 'allowed') {
       return SHARE_MEMBER_CANNOT_POST_MESSAGE;
     }
-    const { channel, message } = interaction;
+    const source = this.sourceOf(interaction);
+    if (!source) {
+      return SHARE_PROMPT_GONE_MESSAGE;
+    }
+    const { message } = source;
+    const { channel } = interaction;
     if (
       !channel?.isSendable() ||
       !this.postPermission.botCanPost(interaction)
@@ -131,7 +164,7 @@ export class ShareReplyService {
       throw error;
     }
     this.settle(shareKey, true);
-    await this.removePrivateReply(interaction);
+    await this.removePrivateReplies(interaction, source);
     return ALREADY_ANSWERED_REPLY;
   }
 
@@ -174,25 +207,79 @@ export class ShareReplyService {
   }
 
   /**
-   * Deletes the private reply the shared post was made from, unless a
-   * command edited it since the click (a progress message becoming its
-   * result). A failure to read or delete it is ignored: the post is already
-   * public and the record of the share stops a second one.
+   * Offers to share the reply just sent to `interaction` when it has no room
+   * for the share button, because all five of its action rows are in use:
+   * sends a private follow-up carrying the button, which shares that reply.
+   * Does nothing for any other reply. The offer is held in memory, so it
+   * stops working when the bot restarts. A failure to make the offer is
+   * ignored; the reply itself has already gone out.
    */
-  private async removePrivateReply(
-    interaction: ButtonInteraction,
+  async offerPrompt(
+    interaction: RepliableInteraction,
+    reply: CommandReply,
   ): Promise<void> {
+    if (!this.replyShape.needsSharePrompt(reply, interaction)) {
+      return;
+    }
     try {
-      const current = await interaction.fetchReply().catch(() => undefined);
-      if (
-        current &&
-        current.editedTimestamp !== interaction.message.editedTimestamp
-      ) {
-        return;
+      const message = await interaction.fetchReply();
+      const key = randomUUID();
+      this.prompts.set(key, { message, interaction });
+      if (this.prompts.size > MAX_REMEMBERED_PROMPTS) {
+        const [oldest] = this.prompts.keys();
+        this.prompts.delete(oldest);
       }
-      await interaction.deleteReply();
+      await interaction.followUp({
+        content: SHARE_PROMPT_MESSAGE,
+        flags: MessageFlags.Ephemeral,
+        components: [this.shareButton.row(key)],
+      });
     } catch {
-      // Nothing more to do for a reply that cannot be deleted.
+      // The offer is optional.
+    }
+  }
+
+  /**
+   * The private reply a click shares: the message the button is on, or for
+   * the button of a share prompt the reply it was offered for. `undefined`
+   * when that prompt is no longer held.
+   */
+  private sourceOf(interaction: ButtonInteraction): ShareSource | undefined {
+    const promptKey = this.shareButton.promptKey(interaction.customId);
+    if (promptKey === undefined) {
+      return { message: interaction.message, replyInteraction: interaction };
+    }
+    const prompt = this.prompts.get(promptKey);
+    return (
+      prompt && {
+        message: prompt.message,
+        replyInteraction: prompt.interaction,
+        promptKey,
+      }
+    );
+  }
+
+  /**
+   * Deletes the private reply the shared post was made from, unless a
+   * command edited it since (a progress message becoming its result), and the
+   * share prompt that was clicked, if one was. A failure to read or delete
+   * is ignored: the post is already public and the record of the share
+   * stops a second one.
+   */
+  private async removePrivateReplies(
+    interaction: ButtonInteraction,
+    source: ShareSource,
+  ): Promise<void> {
+    const { message, replyInteraction, promptKey } = source;
+    const current = await replyInteraction.fetchReply().catch(() => undefined);
+    const edited =
+      current && current.editedTimestamp !== message.editedTimestamp;
+    if (!edited) {
+      await replyInteraction.deleteReply().catch(() => undefined);
+    }
+    if (promptKey !== undefined) {
+      this.prompts.delete(promptKey);
+      await interaction.deleteReply().catch(() => undefined);
     }
   }
 }

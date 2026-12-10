@@ -187,6 +187,53 @@ describe('InteractionReplyShapeService', () => {
     });
   });
 
+  describe('needsSharePrompt', () => {
+    const full = [ROW, ROW, ROW, ROW, ROW];
+
+    it('needs one for a guild reply whose five rows leave no room for the button', () => {
+      expect(
+        service.needsSharePrompt({ content: 'x', components: full }, inGuild()),
+      ).toBe(true);
+    });
+
+    it('needs none when the button fits', () => {
+      expect(
+        service.needsSharePrompt(
+          { content: 'x', components: [ROW, ROW, ROW, ROW] },
+          inGuild(),
+        ),
+      ).toBe(false);
+    });
+
+    it('needs none for plain text', () => {
+      expect(service.needsSharePrompt('x', inGuild())).toBe(false);
+    });
+
+    it('needs none in a direct message', () => {
+      expect(
+        service.needsSharePrompt({ content: 'x', components: full }, DM),
+      ).toBe(false);
+    });
+
+    it('needs none when the member cannot post in the channel', () => {
+      expect(
+        service.needsSharePrompt(
+          { content: 'x', components: full },
+          inGuild({ member: [] }),
+        ),
+      ).toBe(false);
+    });
+
+    it('needs none for the reply to a share click', () => {
+      expect(
+        service.needsSharePrompt(
+          { content: 'x', components: full },
+          inGuild({ customId: SHARE_BUTTON_CUSTOM_ID }),
+        ),
+      ).toBe(false);
+    });
+  });
+
   describe('toEditReply', () => {
     it('passes plain text through unchanged', () => {
       expect(service.toEditReply('the answer', DM)).toBe('the answer');

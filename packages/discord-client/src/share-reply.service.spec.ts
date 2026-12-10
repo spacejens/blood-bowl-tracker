@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import type { ButtonInteraction } from 'discord.js';
+import type { ButtonInteraction, RepliableInteraction } from 'discord.js';
 import {
   DiscordAPIError,
   PermissionFlagsBits,
@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
+import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import {
   SHARE_BUTTON_CUSTOM_ID,
   ShareButtonService,
@@ -21,6 +22,8 @@ import {
   SHARE_BOT_CANNOT_POST_MESSAGE,
   SHARE_MEMBER_CANNOT_POST_MESSAGE,
   SHARE_NOT_REPLAYABLE_MESSAGE,
+  SHARE_PROMPT_GONE_MESSAGE,
+  SHARE_PROMPT_MESSAGE,
   SHARE_TOO_LONG_MESSAGE,
 } from './share-reply-messages';
 
@@ -32,6 +35,7 @@ const DRILL_ROW = {
   ],
 };
 const ATTRIBUTION = 'Shared by <@u1>';
+const ROW = { type: 1, components: [] };
 
 function apiError(code: number): DiscordAPIError {
   return new DiscordAPIError(
@@ -55,6 +59,8 @@ interface ClickOptions {
   thread?: boolean;
   /** `null` means Discord gave no channel object. */
   sendable?: boolean | null;
+  /** The button's custom id; the reserved one unless a share prompt's. */
+  customId?: string;
 }
 
 /** A click on the share button of a private reply in a guild channel. */
@@ -66,6 +72,7 @@ function shareClick({
   app = [PermissionFlagsBits.SendMessages],
   thread = false,
   sendable = true,
+  customId = SHARE_BUTTON_CUSTOM_ID,
 }: ClickOptions = {}) {
   const send = vi.fn().mockResolvedValue(undefined);
   const deferUpdate = vi.fn().mockResolvedValue(undefined);
@@ -77,7 +84,7 @@ function shareClick({
       ? null
       : { isSendable: () => sendable, isThread: () => thread, send };
   const interaction = {
-    customId: SHARE_BUTTON_CUSTOM_ID,
+    customId,
     user: { id: 'u1' },
     guildId: 'g1',
     memberPermissions: member === null ? null : new PermissionsBitField(member),
@@ -110,6 +117,7 @@ describe('ShareReplyService', () => {
         ShareReplyService,
         ShareButtonService,
         ChannelPostPermissionService,
+        InteractionReplyShapeService,
       ],
     }).compile();
     service = moduleRef.get(ShareReplyService);
@@ -461,6 +469,149 @@ describe('ShareReplyService', () => {
       click.send.mockRejectedValue(failure);
 
       await expect(service.share(click.interaction)).rejects.toBe(failure);
+    });
+  });
+
+  describe('a share prompt for a reply with no room for the button', () => {
+    /** The command's own reply, whose message is what gets shared. */
+    function fullReply(editedTimestamp: number | null = null) {
+      const message = (
+        shareClick({ editedTimestamp }).interaction as unknown as {
+          message: unknown;
+        }
+      ).message;
+      return {
+        guildId: 'g1',
+        memberPermissions: null,
+        fetchReply: vi.fn().mockResolvedValue(message),
+        followUp: vi.fn().mockResolvedValue(undefined),
+        deleteReply: vi.fn().mockResolvedValue(undefined),
+      };
+    }
+
+    const FULL = {
+      content: 'deep dive',
+      components: [ROW, ROW, ROW, ROW, ROW],
+    };
+
+    async function offered(reply = fullReply()) {
+      await service.offerPrompt(reply as unknown as RepliableInteraction, FULL);
+      const [options] = reply.followUp.mock.calls[0] as [
+        { components: { components: { custom_id: string }[] }[] },
+      ];
+      return { reply, customId: options.components[0].components[0].custom_id };
+    }
+
+    it('sends a private follow-up whose button carries a key', async () => {
+      const reply = fullReply();
+
+      await service.offerPrompt(reply as unknown as RepliableInteraction, FULL);
+
+      expect(reply.followUp).toHaveBeenCalledWith({
+        content: SHARE_PROMPT_MESSAGE,
+        flags: 64,
+        components: [
+          {
+            ...EXPECTED_SHARE_ROW,
+            components: [
+              {
+                ...EXPECTED_SHARE_ROW.components[0],
+                custom_id: expect.stringMatching(
+                  new RegExp(`^${SHARE_BUTTON_CUSTOM_ID}:.+`),
+                ) as unknown,
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    it('does not let a failure to offer disturb the reply that was sent', async () => {
+      const reply = fullReply();
+      reply.followUp.mockRejectedValue(new Error('no room'));
+
+      await expect(
+        service.offerPrompt(reply as unknown as RepliableInteraction, FULL),
+      ).resolves.toBeUndefined();
+    });
+
+    it('offers nothing for a reply the share button fits on', async () => {
+      const reply = fullReply();
+
+      await service.offerPrompt(reply as unknown as RepliableInteraction, {
+        content: 'x',
+        components: [ROW],
+      });
+
+      expect(reply.followUp).not.toHaveBeenCalled();
+    });
+
+    it('shares the original reply on a click of the prompt, then deletes both private messages', async () => {
+      const { reply, customId } = await offered();
+      const click = shareClick({ customId, content: 'the prompt text' });
+
+      const result = await service.share(click.interaction);
+
+      expect(click.send).toHaveBeenCalledWith({
+        content: `${ATTRIBUTION}\nOrc facts`,
+        embeds: [EMBED],
+        components: [DRILL_ROW],
+        allowedMentions: { parse: [] },
+      });
+      expect(reply.deleteReply).toHaveBeenCalledTimes(1);
+      expect(click.deleteReply).toHaveBeenCalledTimes(1);
+      expect(result).toBe(ALREADY_ANSWERED_REPLY);
+    });
+
+    it('keeps the original reply, but not the prompt, when a command edited it meanwhile', async () => {
+      const { reply, customId } = await offered();
+      reply.fetchReply.mockResolvedValue({ editedTimestamp: 5 });
+      const click = shareClick({ customId });
+
+      await service.share(click.interaction);
+
+      expect(reply.deleteReply).not.toHaveBeenCalled();
+      expect(click.deleteReply).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a second click on the prompt of a reply already shared', async () => {
+      const { customId } = await offered();
+      await service.share(shareClick({ customId }).interaction);
+
+      await expect(
+        service.share(shareClick({ customId }).interaction),
+      ).resolves.toBe(SHARE_PROMPT_GONE_MESSAGE);
+    });
+
+    it('explains that a prompt the bot does not hold any more cannot share anything', async () => {
+      const click = shareClick({
+        customId: `${SHARE_BUTTON_CUSTOM_ID}:unknown`,
+      });
+
+      await expect(service.share(click.interaction)).resolves.toBe(
+        SHARE_PROMPT_GONE_MESSAGE,
+      );
+      expect(click.send).not.toHaveBeenCalled();
+    });
+
+    it('still refuses a member who cannot post in the channel', async () => {
+      const { customId } = await offered();
+      const click = shareClick({ customId, member: [] });
+
+      await expect(service.share(click.interaction)).resolves.toBe(
+        SHARE_MEMBER_CANNOT_POST_MESSAGE,
+      );
+    });
+
+    it('forgets the oldest prompts once it holds too many', async () => {
+      const first = await offered();
+      for (let n = 0; n < 200; n += 1) {
+        await offered();
+      }
+
+      await expect(
+        service.share(shareClick({ customId: first.customId }).interaction),
+      ).resolves.toBe(SHARE_PROMPT_GONE_MESSAGE);
     });
   });
 });

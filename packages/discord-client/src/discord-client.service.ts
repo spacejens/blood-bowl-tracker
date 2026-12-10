@@ -538,6 +538,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         `Handled /${interaction.commandName} from ${interaction.user.tag} (${interaction.user.id}) in ${this.describeChannel(interaction)} (${interaction.channelId})`,
       );
       await this.sendReply(interaction, content, definition);
+      await this.shareReply.offerPrompt(interaction, content);
       this.notifyInteractionHandled({
         interaction,
         kind: 'command',
@@ -745,6 +746,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       );
       if (content !== ALREADY_ANSWERED_REPLY) {
         await this.sendReply(interaction, content);
+        await this.shareReply.offerPrompt(interaction, content);
       }
       this.notifyInteractionHandled({
         interaction,

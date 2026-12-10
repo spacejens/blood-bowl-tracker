@@ -199,4 +199,62 @@ describe('DiscordClientService share button', () => {
       } as unknown as ButtonInteraction),
     ).resolves.toBe('nope');
   });
+
+  describe('a reply with all five action rows', () => {
+    const ROW = { type: 1, components: [] };
+    const fullReply = {
+      content: 'deep dive',
+      components: [ROW, ROW, ROW, ROW, ROW],
+    };
+
+    function interactionOf(
+      kind: 'button' | 'command',
+    ): Record<string, unknown> {
+      return {
+        ...shareClick(),
+        isButton: () => kind === 'button',
+        isChatInputCommand: () => kind === 'command',
+        customId: 'deepdive:open',
+        commandName: 'deepdive',
+        options: { data: [] },
+        memberPermissions: null,
+      };
+    }
+
+    it('offers a share prompt after the reply to a button click', async () => {
+      service.registerButtonHandler(
+        'deepdive:',
+        vi.fn().mockResolvedValue(fullReply),
+      );
+      const interaction = interactionOf('button');
+
+      interactionHandler()(interaction);
+      await flush();
+
+      expect(interaction.reply).toHaveBeenCalledTimes(1);
+      expect(shareReply.offerPrompt).toHaveBeenCalledWith(
+        interaction,
+        fullReply,
+      );
+    });
+
+    it('offers a share prompt after the reply to a slash command', async () => {
+      await service.registerCommands([
+        {
+          name: 'deepdive',
+          description: 'Deep dive',
+          execute: vi.fn().mockResolvedValue(fullReply),
+        },
+      ]);
+      const interaction = interactionOf('command');
+
+      interactionHandler()(interaction);
+      await flush();
+
+      expect(shareReply.offerPrompt).toHaveBeenCalledWith(
+        interaction,
+        fullReply,
+      );
+    });
+  });
 });

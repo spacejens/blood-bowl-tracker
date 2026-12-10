@@ -161,15 +161,41 @@ export class InteractionReplyShapeService {
     );
   }
 
+  /**
+   * Whether `reply` wants the share button but has all five action rows in
+   * use, so the button cannot go on it. The reply is then offered for sharing
+   * through a separate private message instead (see
+   * `ShareReplyService.offerPrompt`).
+   */
+  needsSharePrompt(
+    reply: CommandReply,
+    interaction: RepliableInteraction,
+  ): boolean {
+    return (
+      typeof reply !== 'string' &&
+      this.wantsShare(interaction) &&
+      (reply.components?.length ?? 0) >= MAX_ACTION_ROWS
+    );
+  }
+
   /** Whether the share button goes on a reply with these `components`. */
   private offersShare(
     components: InteractionReplyOptions['components'],
     interaction: RepliableInteraction,
   ): boolean {
+    return (
+      this.wantsShare(interaction) &&
+      (components?.length ?? 0) < MAX_ACTION_ROWS
+    );
+  }
+
+  /**
+   * Whether a reply to `interaction` should be shareable at all: in a guild,
+   * not the answer to a share click, and the member not known to be unable to
+   * post in the channel.
+   */
+  private wantsShare(interaction: RepliableInteraction): boolean {
     if (!interaction.guildId || this.shareButton.isShareClick(interaction)) {
-      return false;
-    }
-    if ((components?.length ?? 0) >= MAX_ACTION_ROWS) {
       return false;
     }
     return this.postPermission.memberPermission(interaction) !== 'denied';

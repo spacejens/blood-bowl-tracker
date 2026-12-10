@@ -45,7 +45,8 @@ select-menu replies, the access-denied refusal and the generic failure reply.
 The button is left off:
 
 - in a direct message, where there is no one to share with;
-- on a reply that already has five action rows, Discord's limit;
+- on a reply that already has five action rows, Discord's limit, where a
+  share prompt is offered instead (below);
 - when the interaction's member permissions show the user cannot post in the
   channel (`SendMessages`, or `SendMessagesInThreads` in a thread); when
   Discord sent no member permissions it is offered, and the click re-checks;
@@ -84,6 +85,18 @@ since edited, such as progress that became a result, can be shared again. A
 post that Discord rejected with an error response drops its record, so the
 user can try again; any other failure, such as a lost response, keeps it,
 because the post may have gone out.
+
+A reply with all five rows used, such as the competition deepdive's five
+dropdowns, has no room for the button. The dispatcher then sends a second
+private message after the reply, "Share the reply above with the channel?",
+carrying the same button (`ShareReplyService.offerPrompt`). Its customId is
+the reserved one followed by `:` and a random key, which the bot maps to the
+reply that was just sent. Clicking it shares that reply exactly as above and
+deletes both private messages. Up to 200 prompts are held, in memory, so a
+prompt stops working when the bot restarts or after 200 newer ones, and the
+click then gets a private explanation. A failure to send the prompt is
+ignored, since the reply itself has already gone out. Progress edits of a
+reply (`ReplyProgressService`) get no prompt.
 
 The post is made with the bot's permissions, after checking only that the
 user may send messages (or thread messages) in the channel. It does not

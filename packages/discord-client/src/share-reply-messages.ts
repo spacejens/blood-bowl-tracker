@@ -21,3 +21,10 @@ export const SHARE_TOO_LONG_MESSAGE =
 
 export const SHARE_ALREADY_SHARED_MESSAGE =
   'This reply has already been shared, or is being shared right now.';
+
+/** The text of the private message that offers to share a full reply. */
+export const SHARE_PROMPT_MESSAGE = 'Share the reply above with the channel?';
+
+/** A share prompt the bot no longer holds, such as after a restart. */
+export const SHARE_PROMPT_GONE_MESSAGE =
+  'This share offer has expired, so the reply was not shared. Run the command again to share it.';

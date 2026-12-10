@@ -24,8 +24,14 @@ const SHARE_BUTTON_LABEL = 'Share publicly 📣';
  */
 @Injectable()
 export class ShareButtonService {
-  /** A fresh action row holding only the share button. */
-  row(): APIActionRowComponent<APIButtonComponentWithCustomId> {
+  /**
+   * A fresh action row holding only the share button. A `promptKey` makes it
+   * the button of a share prompt (see `ShareReplyService.offerPrompt`), which
+   * shares the reply that key stands for instead of the message it is on.
+   */
+  row(
+    promptKey?: string,
+  ): APIActionRowComponent<APIButtonComponentWithCustomId> {
     return {
       type: ComponentType.ActionRow,
       components: [
@@ -33,17 +39,40 @@ export class ShareButtonService {
           type: ComponentType.Button,
           style: ButtonStyle.Secondary,
           label: SHARE_BUTTON_LABEL,
-          custom_id: SHARE_BUTTON_CUSTOM_ID,
+          custom_id:
+            promptKey === undefined
+              ? SHARE_BUTTON_CUSTOM_ID
+              : `${SHARE_BUTTON_CUSTOM_ID}:${promptKey}`,
         },
       ],
     };
   }
 
-  /** Whether `interaction` is a click on the share button itself. */
+  /**
+   * Whether `interaction` is a click on a share button: the one on a reply
+   * or the one of a share prompt.
+   */
   isShareClick(interaction: RepliableInteraction): boolean {
     return (
-      'customId' in interaction &&
-      interaction.customId === SHARE_BUTTON_CUSTOM_ID
+      'customId' in interaction && this.isShareCustomId(interaction.customId)
+    );
+  }
+
+  /**
+   * The key of the share prompt a share button's `customId` belongs to;
+   * `undefined` for the button on a reply itself and for any other button.
+   */
+  promptKey(customId: string): string | undefined {
+    const prefix = `${SHARE_BUTTON_CUSTOM_ID}:`;
+    return customId.startsWith(prefix)
+      ? customId.slice(prefix.length)
+      : undefined;
+  }
+
+  private isShareCustomId(customId: string): boolean {
+    return (
+      customId === SHARE_BUTTON_CUSTOM_ID ||
+      this.promptKey(customId) !== undefined
     );
   }
 
@@ -59,7 +88,7 @@ export class ShareButtonService {
       component.type === ComponentType.ActionRow &&
       component.components.some(
         (child) =>
-          'custom_id' in child && child.custom_id === SHARE_BUTTON_CUSTOM_ID,
+          'custom_id' in child && this.isShareCustomId(child.custom_id),
       )
     );
   }
