@@ -115,6 +115,10 @@ An entity referenced by a recorded parameter that has since been deleted
 needs no special handling here: the retriggered command answers with its
 own not-found message, exactly as it would for a live invocation.
 
+A recorded click on a reply's Share publicly button is listed as the button
+`discord-client:share-publicly`. Retriggering it shares nothing: there is no
+private message behind the replay, so it answers with a private explanation.
+
 ## Ephemeral by design
 
 Every reply the bot gives to an interaction is ephemeral, visible only to
@@ -122,9 +126,11 @@ whoever ran the command or clicked (see
 [Slash commands](../index.md#slash-commands)), so `debug`-prefixed commands
 are private without any setting of their own. That matters here in
 particular: their replies can surface another user's interaction history and
-internal error messages, neither of which belongs in a public channel. The
-only public replies to an interaction are [`/importtp`](import-tp.md)'s
-progress and result messages once its private reply has expired; that command
-is admin-only wherever the deployment configures the admin role (the
-[`/importtp`](import-tp.md) page covers the unset case) and its public result
-leaves out error detail.
+internal error messages, which should not reach a public channel by accident.
+Like every private reply, they carry a Share publicly button, so a
+maintainer who can post in the channel can deliberately show one there.
+Apart from shared replies, the only public replies to an interaction are
+[`/importtp`](import-tp.md)'s progress and result messages once its private
+reply has expired; that command is admin-only wherever the deployment
+configures the admin role (the [`/importtp`](import-tp.md) page covers the
+unset case) and its public result leaves out error detail.

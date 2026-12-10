@@ -80,7 +80,9 @@ When nothing is incomplete, the reply is the plain message
 `No players with incomplete import data.` with no embed.
 
 The reply is ephemeral, like every reply the bot gives — see
-[`/debuginteractions`](debug-interactions.md#ephemeral-by-design).
+[`/debuginteractions`](debug-interactions.md#ephemeral-by-design). In a server
+channel, the reply has a Share publicly button that posts it to the channel (see
+[Slash commands](../index.md#slash-commands)).
 
 ## Pages
 
