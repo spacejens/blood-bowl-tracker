@@ -28,6 +28,7 @@ import {
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
 import { ShareButtonService } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 const INVALID_WEBHOOK_TOKEN = 50027;
 const UNKNOWN_WEBHOOK = 10015;
@@ -127,6 +128,7 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
           useValue: mock<CommandDeferralService>(),
         },
         { provide: ReplyProgressService, useValue: replyProgress },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         HandledInteractionBuilderService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: DEBUG_COMMAND_ROLE_ID, useValue: undefined },

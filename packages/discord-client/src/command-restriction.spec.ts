@@ -28,6 +28,7 @@ import { InteractionReplyShapeService } from './interaction-reply-shape.service'
 import { ReplyProgressService } from './reply-progress.service';
 import { ShareButtonService } from './share-button.service';
 import { EXPECTED_SHARE_ROW } from './share-button.test-helpers';
+import { ShareReplyService } from './share-reply.service';
 
 const ROLE_ID = 'role-1';
 const ADMIN_ROLE_ID = 'admin-role-1';
@@ -74,6 +75,7 @@ describe('DiscordClientService restricted commands', () => {
           provide: ReplyProgressService,
           useValue: mock<ReplyProgressService>(),
         },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],
     }).compile();

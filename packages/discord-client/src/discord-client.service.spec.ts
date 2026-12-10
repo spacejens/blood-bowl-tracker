@@ -37,6 +37,7 @@ import {
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
 import { ShareButtonService } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 describe('DiscordClientService', () => {
   let service: DiscordClientService;
@@ -96,6 +97,7 @@ describe('DiscordClientService', () => {
           provide: ReplyProgressService,
           useValue: mock<ReplyProgressService>(),
         },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();

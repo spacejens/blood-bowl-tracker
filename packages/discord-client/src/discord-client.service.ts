@@ -45,6 +45,8 @@ import {
 } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { SHARE_BUTTON_CUSTOM_ID } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 export const DISCORD_BOT_TOKEN = Symbol('DISCORD_BOT_TOKEN');
 
@@ -199,6 +201,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     private readonly replyShape: InteractionReplyShapeService,
     private readonly commandDeferral: CommandDeferralService,
     private readonly replyProgress: ReplyProgressService,
+    private readonly shareReply: ShareReplyService,
     private readonly errorLog: ErrorLogService,
   ) {
     // GuildMessages delivers messageCreate at all; MessageContent is the
@@ -216,6 +219,11 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         GatewayIntentBits.MessageContent,
       ],
     });
+    // The share button every private reply carries. Registered before any
+    // host handler so its reserved customId always wins first-match routing.
+    this.buttonHandlers.set(SHARE_BUTTON_CUSTOM_ID, (interaction) =>
+      this.shareReply.share(interaction),
+    );
   }
 
   /**

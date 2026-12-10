@@ -29,6 +29,7 @@ import { InteractionReplyShapeService } from './interaction-reply-shape.service'
 import { ReplyProgressService } from './reply-progress.service';
 import { ShareButtonService } from './share-button.service';
 import { EXPECTED_SHARE_ROW } from './share-button.test-helpers';
+import { ShareReplyService } from './share-reply.service';
 
 const OCCURRED_AT = new Date('2026-09-25T12:00:00.000Z');
 
@@ -63,6 +64,7 @@ describe('DiscordClientService deferred commands', () => {
           provide: ReplyProgressService,
           useValue: mock<ReplyProgressService>(),
         },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],
     }).compile();

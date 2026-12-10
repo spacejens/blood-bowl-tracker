@@ -14,6 +14,7 @@ import { InteractionReplyShapeService } from './interaction-reply-shape.service'
 import { MemberRoleAccessService } from './member-role-access.service';
 import { ReplyProgressService } from './reply-progress.service';
 import { ShareButtonService } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 export interface DiscordClientModuleOptions {
   token: string;
@@ -57,6 +58,7 @@ export class DiscordClientModule {
         HandledInteractionBuilderService,
         ShareButtonService,
         ChannelPostPermissionService,
+        ShareReplyService,
         InteractionReplyShapeService,
         CommandDeferralService,
         ReplyProgressService,
@@ -97,6 +99,7 @@ export class DiscordClientModule {
         HandledInteractionBuilderService,
         ShareButtonService,
         ChannelPostPermissionService,
+        ShareReplyService,
         InteractionReplyShapeService,
         CommandDeferralService,
         ReplyProgressService,
