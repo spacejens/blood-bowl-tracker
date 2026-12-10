@@ -17,6 +17,13 @@ describe('curated batch 020 TP fills of players whose competitions ended', () =>
     expect(sections).toEqual(['externalSystems', 'incompletePlayerFills']);
   });
 
+  it('declares the Name and tourplay.net systems it references', () => {
+    expect(batch().externalSystems).toEqual([
+      { name: 'Name', category: 'bookkeeping' },
+      { name: 'tourplay.net', category: 'imported_data_source' },
+    ]);
+  });
+
   it('fills each TP player once, none an earlier batch filled', () => {
     const ids = batch().incompletePlayerFills.map((entry) => entry.player.id);
     const earlier = new Set(
