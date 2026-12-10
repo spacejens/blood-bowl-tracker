@@ -132,10 +132,18 @@ export function discordJsModuleMock(): Record<string, unknown> {
     InteractionContextType: { Guild: 0, BotDM: 1, PrivateChannel: 2 },
     ApplicationIntegrationType: { GuildInstall: 0, UserInstall: 1 },
     MessageFlags: { Ephemeral: 64 },
+    ComponentType: { ActionRow: 1, Button: 2 },
+    ButtonStyle: { Secondary: 2 },
+    PermissionFlagsBits: {
+      SendMessages: 2048n,
+      SendMessagesInThreads: 274877906944n,
+    },
     DiscordAPIError: MockDiscordAPIError,
     RESTJSONErrorCodes: {
+      MissingAccess: 50001,
       UnknownMessage: 10008,
       UnknownWebhook: 10015,
+      MissingPermissions: 50013,
       InvalidWebhookToken: 50027,
     },
   };
