@@ -72,8 +72,11 @@ When the post has gone out, the private reply is deleted: the public post is
 the confirmation. A private reply a command edited while the post was being
 sent (a progress message becoming its result) is left in place, so the new
 version is not lost unseen. If Discord refuses the post after the
-acknowledgement, the user gets a new private message saying so, and the
-private reply stays. A command that shows progress edits its reply again
+acknowledgement, or the post fails in any other way, the user gets a new
+private message saying so, and the private reply stays. The message says
+whether nothing was posted (Discord answered with an error) or the outcome is
+unknown (such as a lost response), and the failure is logged; the dispatcher's
+generic failure reply is not used, since it would overwrite the private reply. A command that shows progress edits its reply again
 later, and those edits bring the button back.
 
 The handler also remembers the private messages it has shared, each as of its

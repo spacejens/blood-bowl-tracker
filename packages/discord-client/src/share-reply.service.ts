@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type {
   ButtonInteraction,
   InteractionReplyOptions,
@@ -17,8 +17,10 @@ import { ShareButtonService } from './share-button.service';
 import {
   SHARE_ALREADY_SHARED_MESSAGE,
   SHARE_BOT_CANNOT_POST_MESSAGE,
+  SHARE_FAILED_MESSAGE,
   SHARE_MEMBER_CANNOT_POST_MESSAGE,
   SHARE_NOT_REPLAYABLE_MESSAGE,
+  SHARE_OUTCOME_UNKNOWN_MESSAGE,
   SHARE_PROMPT_GONE_MESSAGE,
   SHARE_PROMPT_MESSAGE,
   SHARE_TOO_LONG_MESSAGE,
@@ -80,6 +82,7 @@ const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
  */
 @Injectable()
 export class ShareReplyService {
+  private readonly logger = new Logger(ShareReplyService.name);
   /** Private messages, at an edit, whose post is being sent right now. */
   private readonly pendingShares = new Set<string>();
   /** Private messages, at an edit, already shared, most recent last. */
@@ -151,17 +154,11 @@ export class ShareReplyService {
       // failure (a lost response, a timeout) may have happened after it did,
       // so that claim is kept rather than risking a duplicate.
       this.settle(shareKey, !(error instanceof DiscordAPIError));
-      if (
-        error instanceof DiscordAPIError &&
-        BOT_REFUSED_ERROR_CODES.has(error.code)
-      ) {
-        await interaction.followUp({
-          content: SHARE_BOT_CANNOT_POST_MESSAGE,
-          flags: MessageFlags.Ephemeral,
-        });
-        return ALREADY_ANSWERED_REPLY;
-      }
-      throw error;
+      await interaction.followUp({
+        content: this.failureMessage(error),
+        flags: MessageFlags.Ephemeral,
+      });
+      return ALREADY_ANSWERED_REPLY;
     }
     this.settle(shareKey, true);
     await this.removePrivateReplies(interaction, source);
@@ -204,6 +201,26 @@ export class ShareReplyService {
       const [oldest] = this.completedShares;
       this.completedShares.delete(oldest);
     }
+  }
+
+  /**
+   * The private explanation for a failed post. The failure is logged unless
+   * it is the bot lacking permission, which the user can act on. Only an
+   * error response from Discord shows that nothing was posted; any other
+   * failure leaves the outcome unknown.
+   */
+  private failureMessage(error: unknown): string {
+    if (error instanceof DiscordAPIError) {
+      if (BOT_REFUSED_ERROR_CODES.has(error.code)) {
+        return SHARE_BOT_CANNOT_POST_MESSAGE;
+      }
+      this.logger.error(`Failed to share a reply: ${error.message}`);
+      return SHARE_FAILED_MESSAGE;
+    }
+    this.logger.error(
+      `Failed to share a reply, outcome unknown: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return SHARE_OUTCOME_UNKNOWN_MESSAGE;
   }
 
   /**

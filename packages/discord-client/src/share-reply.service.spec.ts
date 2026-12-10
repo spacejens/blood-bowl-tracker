@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { ButtonInteraction, RepliableInteraction } from 'discord.js';
 import {
@@ -20,8 +21,10 @@ import { ShareReplyService } from './share-reply.service';
 import {
   SHARE_ALREADY_SHARED_MESSAGE,
   SHARE_BOT_CANNOT_POST_MESSAGE,
+  SHARE_FAILED_MESSAGE,
   SHARE_MEMBER_CANNOT_POST_MESSAGE,
   SHARE_NOT_REPLAYABLE_MESSAGE,
+  SHARE_OUTCOME_UNKNOWN_MESSAGE,
   SHARE_PROMPT_GONE_MESSAGE,
   SHARE_PROMPT_MESSAGE,
   SHARE_TOO_LONG_MESSAGE,
@@ -110,8 +113,12 @@ function shareClick({
 
 describe('ShareReplyService', () => {
   let service: ShareReplyService;
+  let logError: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
+    logError = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         ShareReplyService,
@@ -429,21 +436,33 @@ describe('ShareReplyService', () => {
       },
     );
 
-    it('rethrows any other failure, keeping the private reply', async () => {
+    it('says privately that it could not confirm the outcome after any other failure, keeping the private reply', async () => {
       const click = shareClick();
-      const failure = new Error('network down');
-      click.send.mockRejectedValue(failure);
+      click.send.mockRejectedValue(new Error('network down'));
 
-      await expect(service.share(click.interaction)).rejects.toBe(failure);
+      await expect(service.share(click.interaction)).resolves.toBe(
+        ALREADY_ANSWERED_REPLY,
+      );
+      expect(click.followUp).toHaveBeenCalledWith({
+        content: SHARE_OUTCOME_UNKNOWN_MESSAGE,
+        flags: 64,
+      });
       expect(click.deleteReply).not.toHaveBeenCalled();
+    });
+
+    it('logs a failure it could not explain', async () => {
+      const click = shareClick();
+      click.send.mockRejectedValue(new Error('network down'));
+
+      await service.share(click.interaction);
+
+      expect(logError).toHaveBeenCalledTimes(1);
     });
 
     it('keeps refusing a repeat after a failure that does not show whether Discord posted, such as a lost response', async () => {
       const click = shareClick();
       click.send.mockRejectedValue(new Error('network down'));
-      await expect(service.share(click.interaction)).rejects.toThrow(
-        'network down',
-      );
+      await service.share(click.interaction);
       const repeat = shareClick();
 
       await expect(service.share(repeat.interaction)).resolves.toBe(
@@ -455,7 +474,7 @@ describe('ShareReplyService', () => {
     it('lets the user try again after Discord rejected the post with an error response', async () => {
       const click = shareClick();
       click.send.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownChannel));
-      await expect(service.share(click.interaction)).rejects.toThrow();
+      await service.share(click.interaction);
       const retry = shareClick();
 
       await service.share(retry.interaction);
@@ -463,12 +482,17 @@ describe('ShareReplyService', () => {
       expect(retry.send).toHaveBeenCalledTimes(1);
     });
 
-    it('rethrows a Discord API error that is not a permission refusal', async () => {
+    it('says privately that nothing was posted, and may be retried, after a Discord error that is not a permission refusal', async () => {
       const click = shareClick();
-      const failure = apiError(RESTJSONErrorCodes.UnknownChannel);
-      click.send.mockRejectedValue(failure);
+      click.send.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownChannel));
 
-      await expect(service.share(click.interaction)).rejects.toBe(failure);
+      await expect(service.share(click.interaction)).resolves.toBe(
+        ALREADY_ANSWERED_REPLY,
+      );
+      expect(click.followUp).toHaveBeenCalledWith({
+        content: SHARE_FAILED_MESSAGE,
+        flags: 64,
+      });
     });
   });
 

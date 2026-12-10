@@ -28,3 +28,11 @@ export const SHARE_PROMPT_MESSAGE = 'Share the reply above with the channel?';
 /** A share prompt the bot no longer holds, such as after a restart. */
 export const SHARE_PROMPT_GONE_MESSAGE =
   'This share offer has expired, so the reply was not shared. Run the command again to share it.';
+
+/** Discord rejected the post for a reason other than permissions. */
+export const SHARE_FAILED_MESSAGE =
+  'Something went wrong, so this reply was not shared. You can try again.';
+
+/** The post failed in a way that does not show whether it went out. */
+export const SHARE_OUTCOME_UNKNOWN_MESSAGE =
+  'Something went wrong while sharing this reply, and I could not confirm whether it was posted. Check the channel before trying again.';
