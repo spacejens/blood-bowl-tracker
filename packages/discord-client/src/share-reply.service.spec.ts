@@ -324,6 +324,29 @@ describe('ShareReplyService', () => {
       );
     });
 
+    it('keeps refusing a share that is still being sent however many others complete meanwhile', async () => {
+      const slow = shareClick({ messageId: 'slow' });
+      let finishSend: () => void = () => undefined;
+      slow.send.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishSend = resolve;
+        }),
+      );
+      const pending = service.share(slow.interaction);
+      for (let n = 0; n < 1001; n += 1) {
+        await service.share(shareClick({ messageId: `m${n}` }).interaction);
+      }
+      const repeat = shareClick({ messageId: 'slow' });
+
+      await expect(service.share(repeat.interaction)).resolves.toBe(
+        SHARE_ALREADY_SHARED_MESSAGE,
+      );
+      finishSend();
+      await pending;
+
+      expect(repeat.send).not.toHaveBeenCalled();
+    });
+
     it('forgets the oldest shares once it remembers too many', async () => {
       for (let n = 0; n < 1001; n += 1) {
         await service.share(shareClick({ messageId: `m${n}` }).interaction);

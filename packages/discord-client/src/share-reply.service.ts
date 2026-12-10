@@ -55,8 +55,10 @@ const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
  */
 @Injectable()
 export class ShareReplyService {
-  /** Private messages at an edit shared, or being shared, most recent last. */
-  private readonly sharedMessageIds = new Set<string>();
+  /** Private messages, at an edit, whose post is being sent right now. */
+  private readonly pendingShares = new Set<string>();
+  /** Private messages, at an edit, already shared, most recent last. */
+  private readonly completedShares = new Set<string>();
 
   constructor(
     private readonly shareButton: ShareButtonService,
@@ -103,7 +105,7 @@ export class ShareReplyService {
         allowedMentions: { parse: [] },
       });
     } catch (error) {
-      this.sharedMessageIds.delete(shareKey);
+      this.settle(shareKey, false);
       if (
         error instanceof DiscordAPIError &&
         BOT_REFUSED_ERROR_CODES.has(error.code)
@@ -112,6 +114,7 @@ export class ShareReplyService {
       }
       throw error;
     }
+    this.settle(shareKey, true);
     await interaction.update({ components });
     return ALREADY_ANSWERED_REPLY;
   }
@@ -121,20 +124,36 @@ export class ShareReplyService {
    * unless it already is (or was): two clicks arriving before the button is
    * taken off would otherwise both post. The key includes when the message
    * was last edited, so a command that replaces its reply (such as a progress
-   * message becoming its result) can have the new content shared. A post that fails removes its record again, so the
-   * user can try once more. Only the most recent
-   * `MAX_REMEMBERED_SHARES` are kept, so the record cannot grow without
-   * bound; an old private reply whose record is gone can be shared again.
+   * message becoming its result) can have the new content shared.
    */
   private claim(shareKey: string): boolean {
-    if (this.sharedMessageIds.has(shareKey)) {
+    if (
+      this.pendingShares.has(shareKey) ||
+      this.completedShares.has(shareKey)
+    ) {
       return false;
     }
-    this.sharedMessageIds.add(shareKey);
-    if (this.sharedMessageIds.size > MAX_REMEMBERED_SHARES) {
-      const [oldest] = this.sharedMessageIds;
-      this.sharedMessageIds.delete(oldest);
-    }
+    this.pendingShares.add(shareKey);
     return true;
+  }
+
+  /**
+   * Ends a claim once its send has settled. A post that did not happen
+   * releases its claim so the user can try once more; a post that did keeps
+   * it among the completed shares. Only the most recent
+   * `MAX_REMEMBERED_SHARES` completed shares are kept, so the record cannot
+   * grow without bound; an old private reply whose record is gone can be
+   * shared again. Claims still being sent are never evicted.
+   */
+  private settle(shareKey: string, posted: boolean): void {
+    this.pendingShares.delete(shareKey);
+    if (!posted) {
+      return;
+    }
+    this.completedShares.add(shareKey);
+    if (this.completedShares.size > MAX_REMEMBERED_SHARES) {
+      const [oldest] = this.completedShares;
+      this.completedShares.delete(oldest);
+    }
   }
 }
