@@ -1,0 +1,146 @@
+import 'reflect-metadata';
+
+import type { Db } from '@blood-bowl-tracker/db';
+import {
+  bounties,
+  coaches,
+  DB,
+  eras,
+  leagues,
+  players,
+  positions,
+  races,
+  teamEras,
+  teams,
+} from '@blood-bowl-tracker/db';
+import {
+  closeTestDb,
+  resetGameDataTables,
+} from '@blood-bowl-tracker/db/test-helpers';
+import { Test } from '@nestjs/testing';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { BountiesQueriesService } from '../src/bounties/bounties-queries.service';
+import { connectTestDb } from './e2e-database';
+
+describe('BountiesQueriesService (real Postgres)', () => {
+  let db: Db;
+  let queries: BountiesQueriesService;
+  let targetId: number;
+  let otherPlayerId: number;
+  let teamEraId: number;
+
+  beforeAll(async () => {
+    db = await connectTestDb();
+  });
+
+  afterAll(async () => {
+    await closeTestDb(db);
+  });
+
+  beforeEach(async () => {
+    await resetGameDataTables(db);
+    const [league] = await db
+      .insert(leagues)
+      .values({ name: 'Test League' })
+      .returning();
+    const [era] = await db
+      .insert(eras)
+      .values({
+        name: 'Test Era',
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning();
+    const [coach] = await db
+      .insert(coaches)
+      .values({ name: 'Test Coach' })
+      .returning();
+    const [race] = await db
+      .insert(races)
+      .values({ name: 'Test Race' })
+      .returning();
+    const [team] = await db
+      .insert(teams)
+      .values({ name: 'Test Team', raceId: race.id, coachId: coach.id })
+      .returning();
+    const [teamEra] = await db
+      .insert(teamEras)
+      .values({ teamId: team.id, eraId: era.id })
+      .returning();
+    const [position] = await db
+      .insert(positions)
+      .values({ name: 'Blitzer', isStarPlayer: false })
+      .returning();
+    const [target, other] = await db
+      .insert(players)
+      .values([
+        { name: 'Target', teamEraId: teamEra.id, positionId: position.id },
+        { name: 'Other', teamEraId: teamEra.id, positionId: position.id },
+      ])
+      .returning();
+    targetId = target.id;
+    otherPlayerId = other.id;
+    teamEraId = teamEra.id;
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [BountiesQueriesService, { provide: DB, useValue: db }],
+    }).compile();
+    queries = moduleRef.get(BountiesQueriesService);
+  });
+
+  it("reads one player's bounties, active and settled, oldest first", async () => {
+    const [first] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 50000,
+        reason: 'First',
+      })
+      .returning();
+    const [second] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 20000,
+        reason: 'Second',
+        outcome: 'escaped_retired',
+        settledAt: new Date('2020-03-01T00:00:00Z'),
+      })
+      .returning();
+
+    const found = await queries.findByPlayer(targetId);
+
+    expect(found.map((b) => b.id)).toEqual([first.id, second.id]);
+    expect(found[1]).toMatchObject({
+      outcome: 'escaped_retired',
+      settledAt: new Date('2020-03-01T00:00:00Z'),
+      claimingTeamEraId: null,
+    });
+    await expect(queries.findByPlayer(otherPlayerId)).resolves.toEqual([]);
+  });
+
+  it('reads one bounty by id', async () => {
+    const [stored] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 50000,
+        reason: 'Killed our thrower',
+      })
+      .returning();
+
+    await expect(queries.findById(stored.id)).resolves.toMatchObject({
+      id: stored.id,
+      playerId: targetId,
+      amount: 50000,
+      reason: 'Killed our thrower',
+      outcome: 'active',
+      announcementMessageId: null,
+    });
+    await expect(queries.findById(stored.id + 1000)).resolves.toBeUndefined();
+  });
+});

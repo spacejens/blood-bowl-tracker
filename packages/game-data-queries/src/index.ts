@@ -1,3 +1,6 @@
+export { BountiesQueriesModule } from './bounties/bounties-queries.module';
+export type { BountyDetail } from './bounties/bounties-queries.service';
+export { BountiesQueriesService } from './bounties/bounties-queries.service';
 export type { CoachAverageDirection } from './coaches/coach-average-statistics.service';
 export { CoachAverageStatisticsService } from './coaches/coach-average-statistics.service';
 export { CoachesQueriesModule } from './coaches/coaches-queries.module';
