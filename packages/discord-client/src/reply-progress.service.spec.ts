@@ -40,6 +40,8 @@ function stub(options: { channelId?: string | null } = {}) {
   return { interaction, editReply, fetch, isSendable, send, edit, remove };
 }
 
+const SHAPED_PROGRESS = { content: 'shaped progress' };
+
 describe('ReplyProgressService', () => {
   let service: ReplyProgressService;
   let replyShape: MockProxy<InteractionReplyShapeService>;
@@ -49,6 +51,7 @@ describe('ReplyProgressService', () => {
     replyShape = mock<InteractionReplyShapeService>();
     replyShape.isReplyExpired.calledWith(EXPIRED).mockReturnValue(true);
     replyShape.toChannelMessage.mockReturnValue(CHANNEL_MESSAGE);
+    replyShape.toEditReply.mockReturnValue(SHAPED_PROGRESS);
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -76,7 +79,11 @@ describe('ReplyProgressService', () => {
 
       await service.update(interaction, 'Teams: 1/2');
 
-      expect(editReply).toHaveBeenCalledWith('Teams: 1/2');
+      expect(replyShape.toEditReply).toHaveBeenCalledWith(
+        'Teams: 1/2',
+        interaction,
+      );
+      expect(editReply).toHaveBeenCalledWith(SHAPED_PROGRESS);
       expect(errorLog.logWarn).not.toHaveBeenCalled();
     });
 
@@ -211,7 +218,7 @@ describe('ReplyProgressService', () => {
       await service.update(failing.interaction, 'Teams: 1/2');
       await service.update(working.interaction, 'Teams: 1/2');
 
-      expect(working.editReply).toHaveBeenCalledWith('Teams: 1/2');
+      expect(working.editReply).toHaveBeenCalledWith(SHAPED_PROGRESS);
     });
   });
 
@@ -231,7 +238,10 @@ describe('ReplyProgressService', () => {
 
       await service.replace(interaction, 'interrupted');
 
-      expect(replyShape.toEditReply).toHaveBeenCalledWith('interrupted');
+      expect(replyShape.toEditReply).toHaveBeenCalledWith(
+        'interrupted',
+        interaction,
+      );
       expect(editReply).toHaveBeenCalledWith(EDIT);
       expect(send).not.toHaveBeenCalled();
     });

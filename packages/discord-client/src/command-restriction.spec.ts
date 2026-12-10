@@ -8,6 +8,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
@@ -25,13 +26,19 @@ import {
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { ShareButtonService } from './share-button.service';
+import { EXPECTED_SHARE_ROW } from './share-button.test-helpers';
 
 const ROLE_ID = 'role-1';
 const ADMIN_ROLE_ID = 'admin-role-1';
 const OCCURRED_AT = new Date('2026-09-13T12:00:00.000Z');
-const DENIAL_REPLY = {
+const DM_DENIAL_REPLY = {
   content: "You don't have permission to use this command.",
   flags: 64,
+};
+const DENIAL_REPLY = {
+  ...DM_DENIAL_REPLY,
+  components: [EXPECTED_SHARE_ROW],
 };
 
 describe('DiscordClientService restricted commands', () => {
@@ -57,6 +64,8 @@ describe('DiscordClientService restricted commands', () => {
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: roles.admin },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        ShareButtonService,
+        ChannelPostPermissionService,
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
@@ -136,6 +145,7 @@ describe('DiscordClientService restricted commands', () => {
     expect(interaction.reply).toHaveBeenCalledWith({
       content: 'the answer',
       flags: 64,
+      components: [EXPECTED_SHARE_ROW],
     });
   });
 
@@ -205,7 +215,7 @@ describe('DiscordClientService restricted commands', () => {
     await flush();
 
     expect(execute).not.toHaveBeenCalled();
-    expect(interaction.reply).toHaveBeenCalledWith(DENIAL_REPLY);
+    expect(interaction.reply).toHaveBeenCalledWith(DM_DENIAL_REPLY);
   });
 
   it('runs a restricted command when no role is configured', async () => {
@@ -228,6 +238,7 @@ describe('DiscordClientService restricted commands', () => {
     expect(interaction.reply).toHaveBeenCalledWith({
       content: 'the answer',
       flags: 64,
+      components: [EXPECTED_SHARE_ROW],
     });
   });
 
@@ -246,6 +257,7 @@ describe('DiscordClientService restricted commands', () => {
     expect(interaction.reply).toHaveBeenCalledWith({
       content: 'the answer',
       flags: 64,
+      components: [EXPECTED_SHARE_ROW],
     });
   });
 
@@ -272,6 +284,7 @@ describe('DiscordClientService restricted commands', () => {
     expect(interaction.reply).toHaveBeenCalledWith({
       content: 'the answer',
       flags: 64,
+      components: [EXPECTED_SHARE_ROW],
     });
   });
 

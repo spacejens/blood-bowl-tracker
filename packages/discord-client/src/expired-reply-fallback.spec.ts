@@ -8,6 +8,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
@@ -26,6 +27,7 @@ import {
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { ShareButtonService } from './share-button.service';
 
 const INVALID_WEBHOOK_TOKEN = 50027;
 const UNKNOWN_WEBHOOK = 10015;
@@ -118,6 +120,8 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
         DiscordClientService,
         MemberRoleAccessService,
         InteractionReplyShapeService,
+        ShareButtonService,
+        ChannelPostPermissionService,
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),

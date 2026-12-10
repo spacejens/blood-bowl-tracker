@@ -80,7 +80,8 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * after `execute` returns.
  * Every reply is sent ephemerally, visible only to the invoking user (see
  * `InteractionReplyShapeService.toReply`), so `execute` need not set
- * `MessageFlags.Ephemeral` itself.
+ * `MessageFlags.Ephemeral` itself. In a guild the reply also carries a "Share
+ * publicly" button (see `InteractionReplyShapeService`).
  * `apps/discord-bot`'s `/debuginteractions` retrigger button relies on this:
  * it calls a registered `execute` directly with a minimal fabricated
  * interaction exposing only `options`, bypassing the dispatcher entirely. A
@@ -506,7 +507,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (this.isDenied(definition, interaction)) {
-      await interaction.reply(this.replyShape.accessDenied());
+      await interaction.reply(this.replyShape.accessDenied(interaction));
       this.notifyInteractionHandled({
         interaction,
         kind: 'command',
@@ -677,11 +678,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     definition?: SlashCommandDefinition,
   ): Promise<void> {
     if (!interaction.deferred && !interaction.replied) {
-      await interaction.reply(this.replyShape.toReply(content));
+      await interaction.reply(this.replyShape.toReply(content, interaction));
       return;
     }
     try {
-      await interaction.editReply(this.replyShape.toEditReply(content));
+      await interaction.editReply(
+        this.replyShape.toEditReply(content, interaction),
+      );
     } catch (error) {
       if (
         !definition?.postToChannelWhenReplyExpires ||
