@@ -18,3 +18,6 @@ export const SHARE_BOT_CANNOT_POST_MESSAGE =
 
 export const SHARE_TOO_LONG_MESSAGE =
   "This reply is too long to share: with a line saying who shared it, it would go over Discord's 2000-character limit.";
+
+export const SHARE_ALREADY_SHARED_MESSAGE =
+  'This reply has already been shared, or is being shared right now.';

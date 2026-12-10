@@ -5,6 +5,7 @@ import { DiscordAPIError, RESTJSONErrorCodes } from 'discord.js';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { ShareButtonService } from './share-button.service';
 import {
+  SHARE_ALREADY_SHARED_MESSAGE,
   SHARE_BOT_CANNOT_POST_MESSAGE,
   SHARE_MEMBER_CANNOT_POST_MESSAGE,
   SHARE_NOT_REPLAYABLE_MESSAGE,
@@ -13,6 +14,9 @@ import {
 
 /** Discord's limit on a message's text. */
 const MAX_MESSAGE_LENGTH = 2000;
+
+/** How many shared private messages are remembered to refuse a repeat share. */
+const MAX_REMEMBERED_SHARES = 1000;
 
 /** The Discord API errors meaning the bot may not post in the channel. */
 const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
@@ -48,6 +52,9 @@ const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
  */
 @Injectable()
 export class ShareReplyService {
+  /** Private messages shared, or being shared, most recent last. */
+  private readonly sharedMessageIds = new Set<string>();
+
   constructor(
     private readonly shareButton: ShareButtonService,
     private readonly postPermission: ChannelPostPermissionService,
@@ -81,6 +88,9 @@ export class ShareReplyService {
     const components = this.shareButton.withoutShareRow(
       message.components.map((component) => component.toJSON()),
     );
+    if (!this.claim(message.id)) {
+      return SHARE_ALREADY_SHARED_MESSAGE;
+    }
     try {
       await channel.send({
         content,
@@ -89,6 +99,7 @@ export class ShareReplyService {
         allowedMentions: { parse: [] },
       });
     } catch (error) {
+      this.sharedMessageIds.delete(message.id);
       if (
         error instanceof DiscordAPIError &&
         BOT_REFUSED_ERROR_CODES.has(error.code)
@@ -99,5 +110,25 @@ export class ShareReplyService {
     }
     await interaction.deferUpdate();
     return { content: message.content, embeds, components };
+  }
+
+  /**
+   * Records the private message as being shared, unless it already is (or
+   * was): two clicks arriving before the button is taken off would
+   * otherwise both post. A post that fails removes its record again, so the
+   * user can try once more. Only the most recent
+   * `MAX_REMEMBERED_SHARES` are kept, so the record cannot grow without
+   * bound; an old private reply whose record is gone can be shared again.
+   */
+  private claim(messageId: string): boolean {
+    if (this.sharedMessageIds.has(messageId)) {
+      return false;
+    }
+    this.sharedMessageIds.add(messageId);
+    if (this.sharedMessageIds.size > MAX_REMEMBERED_SHARES) {
+      const [oldest] = this.sharedMessageIds;
+      this.sharedMessageIds.delete(oldest);
+    }
+    return true;
   }
 }

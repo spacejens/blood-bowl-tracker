@@ -16,6 +16,7 @@ import {
 import { EXPECTED_SHARE_ROW } from './share-button.test-helpers';
 import { ShareReplyService } from './share-reply.service';
 import {
+  SHARE_ALREADY_SHARED_MESSAGE,
   SHARE_BOT_CANNOT_POST_MESSAGE,
   SHARE_MEMBER_CANNOT_POST_MESSAGE,
   SHARE_NOT_REPLAYABLE_MESSAGE,
@@ -43,6 +44,8 @@ function apiError(code: number): DiscordAPIError {
 }
 
 interface ClickOptions {
+  /** The id of the private message the button is on. */
+  messageId?: string;
   content?: string;
   member?: bigint[] | null;
   app?: bigint[];
@@ -53,6 +56,7 @@ interface ClickOptions {
 
 /** A click on the share button of a private reply in a guild channel. */
 function shareClick({
+  messageId = 'm1',
   content = 'Orc facts',
   member = [PermissionFlagsBits.SendMessages],
   app = [PermissionFlagsBits.SendMessages],
@@ -73,6 +77,7 @@ function shareClick({
     appPermissions: new PermissionsBitField(app),
     channel,
     message: {
+      id: messageId,
       content,
       embeds: [{ toJSON: () => EMBED }],
       components: [
@@ -230,6 +235,84 @@ describe('ShareReplyService', () => {
       await expect(service.share(standIn)).resolves.toBe(
         SHARE_NOT_REPLAYABLE_MESSAGE,
       );
+    });
+  });
+
+  describe('when the same reply is shared again', () => {
+    it('refuses a second click on a reply that was already shared', async () => {
+      const first = shareClick();
+      const second = shareClick();
+      await service.share(first.interaction);
+
+      await expect(service.share(second.interaction)).resolves.toBe(
+        SHARE_ALREADY_SHARED_MESSAGE,
+      );
+      expect(second.send).not.toHaveBeenCalled();
+      expect(second.deferUpdate).not.toHaveBeenCalled();
+    });
+
+    it('refuses a second click while the first share is still being sent', async () => {
+      const first = shareClick();
+      let finishSend: () => void = () => undefined;
+      first.send.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishSend = resolve;
+        }),
+      );
+      const second = shareClick();
+
+      const firstShare = service.share(first.interaction);
+      await expect(service.share(second.interaction)).resolves.toBe(
+        SHARE_ALREADY_SHARED_MESSAGE,
+      );
+      finishSend();
+      await firstShare;
+
+      expect(first.send).toHaveBeenCalledTimes(1);
+      expect(second.send).not.toHaveBeenCalled();
+    });
+
+    it('lets a different reply be shared', async () => {
+      await service.share(shareClick({ messageId: 'm1' }).interaction);
+      const other = shareClick({ messageId: 'm2' });
+
+      await service.share(other.interaction);
+
+      expect(other.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the user try again after a post that failed', async () => {
+      const failed = shareClick();
+      failed.send.mockRejectedValue(apiError(RESTJSONErrorCodes.MissingAccess));
+      await service.share(failed.interaction);
+      const retry = shareClick();
+
+      await service.share(retry.interaction);
+
+      expect(retry.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a reply shared when only taking the button off failed', async () => {
+      const first = shareClick();
+      first.deferUpdate.mockRejectedValue(new Error('too late'));
+      await expect(service.share(first.interaction)).rejects.toThrow(
+        'too late',
+      );
+
+      await expect(service.share(shareClick().interaction)).resolves.toBe(
+        SHARE_ALREADY_SHARED_MESSAGE,
+      );
+    });
+
+    it('forgets the oldest shares once it remembers too many', async () => {
+      for (let n = 0; n < 1001; n += 1) {
+        await service.share(shareClick({ messageId: `m${n}` }).interaction);
+      }
+      const oldest = shareClick({ messageId: 'm0' });
+
+      await service.share(oldest.interaction);
+
+      expect(oldest.send).toHaveBeenCalledTimes(1);
     });
   });
 
