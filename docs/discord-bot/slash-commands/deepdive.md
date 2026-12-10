@@ -6,8 +6,10 @@ player, a race, a position, a competition, a competition group, a trophy, and
 a league — and is designed to grow further optional, mutually exclusive
 targets in future work.
 
-Every reply is private, visible only to whoever ran the command or clicked
-the drill-down button that opened it.
+Every reply is private, visible only to whoever ran the command or clicked the
+drill-down button that opened it. In a server channel, the reply has a Share
+publicly button that posts it to the channel (see [Slash
+commands](../index.md#slash-commands)).
 
 Every deepdive embed's headline is the subject's name prefixed with its entity
 type's emoji — 🕰️ era, 📋 coach, 🛡️ team, 🎽 player, ⭐ star player, 🧬 race,

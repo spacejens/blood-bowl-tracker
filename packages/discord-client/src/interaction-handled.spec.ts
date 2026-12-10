@@ -10,6 +10,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
@@ -25,6 +26,9 @@ import {
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { ShareButtonService } from './share-button.service';
+import { EXPECTED_SHARE_ROW } from './share-button.test-helpers';
+import { ShareReplyService } from './share-reply.service';
 
 const OCCURRED_AT = new Date('2026-09-09T12:00:00.000Z');
 
@@ -132,6 +136,8 @@ describe('DiscordClientService interaction-handled listeners', () => {
         MemberRoleAccessService,
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        ShareButtonService,
+        ChannelPostPermissionService,
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
@@ -140,6 +146,7 @@ describe('DiscordClientService interaction-handled listeners', () => {
           provide: ReplyProgressService,
           useValue: mock<ReplyProgressService>(),
         },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: ErrorLogService, useValue: errorLog },
       ],
@@ -226,6 +233,7 @@ describe('DiscordClientService interaction-handled listeners', () => {
     expect(interaction.reply).toHaveBeenCalledWith({
       content: 'I am badly hurt',
       flags: 64,
+      components: [EXPECTED_SHARE_ROW],
     });
   });
 
@@ -276,6 +284,7 @@ describe('DiscordClientService interaction-handled listeners', () => {
     expect(interaction.reply).toHaveBeenCalledWith({
       content: 'the answer',
       flags: 64,
+      components: [EXPECTED_SHARE_ROW],
     });
     expect(errorLog.logWarn).toHaveBeenCalledWith(
       expect.any(Logger),
@@ -298,6 +307,7 @@ describe('DiscordClientService interaction-handled listeners', () => {
     expect(interaction.reply).toHaveBeenCalledWith({
       content: 'the answer',
       flags: 64,
+      components: [EXPECTED_SHARE_ROW],
     });
     expect(errorLog.logWarn).toHaveBeenCalledWith(
       expect.any(Logger),

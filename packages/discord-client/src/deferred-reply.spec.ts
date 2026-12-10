@@ -9,6 +9,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
@@ -26,6 +27,9 @@ import {
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { ShareButtonService } from './share-button.service';
+import { EXPECTED_SHARE_ROW } from './share-button.test-helpers';
+import { ShareReplyService } from './share-reply.service';
 
 const OCCURRED_AT = new Date('2026-09-25T12:00:00.000Z');
 
@@ -53,11 +57,14 @@ describe('DiscordClientService deferred commands', () => {
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: adminRoleId },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        ShareButtonService,
+        ChannelPostPermissionService,
         { provide: CommandDeferralService, useValue: commandDeferral },
         {
           provide: ReplyProgressService,
           useValue: mock<ReplyProgressService>(),
         },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: ErrorLogService, useValue: mock<ErrorLogService>() },
       ],
     }).compile();
@@ -147,7 +154,10 @@ describe('DiscordClientService deferred commands', () => {
       expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
         execute.mock.invocationCallOrder[0],
       );
-      expect(interaction.editReply).toHaveBeenCalledWith('the answer');
+      expect(interaction.editReply).toHaveBeenCalledWith({
+        content: 'the answer',
+        components: [EXPECTED_SHARE_ROW],
+      });
       expect(interaction.reply).not.toHaveBeenCalled();
     });
 
@@ -169,7 +179,7 @@ describe('DiscordClientService deferred commands', () => {
       expect(interaction.editReply).toHaveBeenCalledWith({
         content: null,
         embeds,
-        components: undefined,
+        components: [EXPECTED_SHARE_ROW],
       });
     });
 
@@ -187,7 +197,10 @@ describe('DiscordClientService deferred commands', () => {
       interactionHandler()(interaction);
       await flush();
 
-      expect(interaction.editReply).toHaveBeenCalledWith('I am badly hurt');
+      expect(interaction.editReply).toHaveBeenCalledWith({
+        content: 'I am badly hurt',
+        components: [EXPECTED_SHARE_ROW],
+      });
       expect(interaction.reply).not.toHaveBeenCalled();
       expect(listener).toHaveBeenCalledWith(
         expect.objectContaining({ outcome: 'failure' }),
@@ -211,6 +224,7 @@ describe('DiscordClientService deferred commands', () => {
       expect(interaction.reply).toHaveBeenCalledWith({
         content: 'the answer',
         flags: 64,
+        components: [EXPECTED_SHARE_ROW],
       });
     });
 
@@ -235,6 +249,7 @@ describe('DiscordClientService deferred commands', () => {
       expect(interaction.reply).toHaveBeenCalledWith({
         content: 'I am badly hurt',
         flags: 64,
+        components: [EXPECTED_SHARE_ROW],
       });
       expect(listener).toHaveBeenCalledWith(
         expect.objectContaining({ outcome: 'failure' }),
@@ -348,6 +363,7 @@ describe('DiscordClientService deferred commands', () => {
       expect(interaction.reply).toHaveBeenCalledWith({
         content: "You don't have permission to use this command.",
         flags: 64,
+        components: [EXPECTED_SHARE_ROW],
       });
     });
   });

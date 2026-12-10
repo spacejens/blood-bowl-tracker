@@ -82,14 +82,16 @@ When neither list has anyone in it — most plausibly a `days` window with
 no activity in it — the reply is the plain message `No bot usage recorded
 for those filters.` with no embed.
 
-The reply is ephemeral, visible only to whoever ran the command: which
-specific users do what is not public-channel content. See
-[`/debuginteractions`](debug-interactions.md#ephemeral-by-design) for why
-every reply is private. This command also appears in `/debuginteractions`'
-own listing, so it can be
+The reply is ephemeral, visible only to whoever ran the command: which specific
+users do what is not public-channel content. In a server channel, the reply has
+a Share publicly button that posts it to the channel (see [Slash
+commands](../index.md#slash-commands)). See
+[`/debuginteractions`](debug-interactions.md#ephemeral-by-design) for why every
+reply is private. This command also appears in `/debuginteractions`' own
+listing, so it can be
 [retriggered](debug-interactions.md#retriggering-a-listed-interaction); a
-retrigger's reply is private too, visible only to whoever clicked retrigger,
-and re-checks the clicking member's role, exactly as described there.
+retrigger's reply is private too, visible only to whoever clicked retrigger, and
+re-checks the clicking member's role, exactly as described there.
 
 ## What is not counted
 

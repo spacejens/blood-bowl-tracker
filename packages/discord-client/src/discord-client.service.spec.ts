@@ -18,6 +18,7 @@ import {
   Routes,
 } from 'discord.js';
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
@@ -35,6 +36,8 @@ import {
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { ShareButtonService } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 describe('DiscordClientService', () => {
   let service: DiscordClientService;
@@ -84,6 +87,8 @@ describe('DiscordClientService', () => {
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        ShareButtonService,
+        ChannelPostPermissionService,
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
@@ -92,6 +97,7 @@ describe('DiscordClientService', () => {
           provide: ReplyProgressService,
           useValue: mock<ReplyProgressService>(),
         },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();

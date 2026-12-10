@@ -53,10 +53,11 @@ competition.
 
 ## The reply
 
-The command acknowledges at once and replies privately (ephemerally) that
-the import is underway, since fetching from TP can take a long while. When
-the import finishes, the result replaces that reply (or arrives as a new
-channel message, see below).
+The command acknowledges at once and replies privately (ephemerally) that the
+import is underway, since fetching from TP can take a long while. In a server
+channel, the reply has a Share publicly button that posts it to the channel (see
+[Slash commands](../index.md#slash-commands)). When the import finishes, the
+result replaces that reply (or arrives as a new channel message, see below).
 
 While a competition import runs (or a match import that backfills the
 competition it just created), the underway reply gains progress

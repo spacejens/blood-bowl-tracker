@@ -9,6 +9,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
 import {
@@ -23,6 +24,8 @@ import {
 } from './index';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { ShareButtonService } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 describe('DiscordClientService connect teardown and handler failure logging', () => {
   let service: DiscordClientService;
@@ -62,6 +65,8 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
+        ShareButtonService,
+        ChannelPostPermissionService,
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
@@ -70,6 +75,7 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
           provide: ReplyProgressService,
           useValue: mock<ReplyProgressService>(),
         },
+        { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();

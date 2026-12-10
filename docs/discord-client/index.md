@@ -24,15 +24,93 @@ access-denied refusal and the generic failure reply, so a handler needs no
 flag of its own. A deferred reply is made private when it is deferred, and
 editing it keeps that.
 
-A click on a button or select menu is always answered with a new reply,
-never by updating the message it is on. A click on a public message, such as
-a scheduled post, is therefore answered privately to whoever clicked.
+A click on a button or select menu is answered with a new reply, never by
+updating the message it is on. A click on a public message, such as a
+scheduled post, is therefore answered privately to whoever clicked. The one
+exception is the share button below, which takes itself off the message it
+is on.
 
-The one exception is the expired-reply fallback below: once the
+Separately, in the expired-reply fallback below, once the
 interaction's token has expired the bot can no longer reply privately, so the
 reply is posted to the channel, visible to everyone. Messages the bot posts on
 its own through `sendMessage` or `sendMessageOverRest` are not interaction
 replies and are public.
+
+## Sharing a reply publicly
+
+`InteractionReplyShapeService` appends a "Share publicly" button, in its own
+action row after the reply's own rows, to every reply and every edit of a
+deferred reply, progress edits included. That covers command, button and
+select-menu replies, the access-denied refusal and the generic failure reply.
+The button is left off:
+
+- in a direct message, where there is no one to share with;
+- on a reply that already has five action rows, Discord's limit, where a
+  share prompt is offered instead (below);
+- when the interaction's member permissions show the user cannot post in the
+  channel (`SendMessages`, or `SendMessagesInThreads` in a thread); when
+  Discord sent no member permissions it is offered, and the click re-checks;
+- on the reply to a click of the share button itself.
+
+The deferred placeholder a `deferEphemeral` command shows before its first
+progress update, the expired-reply channel fallback and the bot's own posts
+(`sendMessage`, `sendMessageOverRest`) get no button.
+
+A click is handled by `ShareReplyService`, which the dispatcher registers on
+the reserved customId `discord-client:share-publicly` before any host
+handler, so it is answered and reported to interaction-handled listeners like
+any other button. It re-checks that the user may post in the channel, then
+that the bot may, and posts the private message's text, embeds and
+components, minus the share button, as a normal bot message. The text starts
+with a line naming the sharer with a mention (`Shared by <@id>`), with all
+mentions suppressed so nobody is notified. Other buttons and menus on the post
+keep working; their clicks are answered privately to whoever clicked.
+
+Once the checks pass, the click is acknowledged straight away, before the post
+is sent, so a slow post cannot outlast Discord's three seconds for answering.
+When the post has gone out, the private reply is deleted: the public post is
+the confirmation. A private reply a command edited while the post was being
+sent (a progress message becoming its result) is left in place, so the new
+version is not lost unseen. If Discord refuses the post after the
+acknowledgement, or the post fails in any other way, the user gets a new
+private message saying so, and the private reply stays. The message says
+whether nothing was posted (Discord answered with an error) or the outcome is
+unknown (such as a lost response), and the failure is logged; the dispatcher's
+generic failure reply is not used, since it would overwrite the private reply. A command that shows progress edits its reply again
+later, and those edits bring the button back.
+
+The handler also remembers the private messages it has shared, each as of its
+last edit (the most recent thousand completed shares, in memory, so the record
+is lost when the bot restarts; a share still being sent is never dropped from
+it), and refuses a repeat click on the same version with a private
+explanation, so two quick clicks do not post twice. A message a command has
+since edited, such as progress that became a result, can be shared again. A
+post that Discord rejected with an error response drops its record, so the
+user can try again; any other failure, such as a lost response, keeps it,
+because the post may have gone out.
+
+A reply with all five rows used, such as the competition deepdive's five
+dropdowns, has no room for the button. The dispatcher then sends a second
+private message after the reply, "Share the reply above with the channel?",
+carrying the same button (`ShareReplyService.offerPrompt`). Its customId is
+the reserved one followed by `:` and a random key, which the bot maps to the
+reply that was just sent. Clicking it shares that reply exactly as above and
+deletes both private messages. Up to 200 prompts are held, in memory, so a
+prompt stops working when the bot restarts or after 200 newer ones, and the
+click then gets a private explanation. A failure to send the prompt is
+ignored, since the reply itself has already gone out. Progress edits of a
+reply (`ReplyProgressService`) get no prompt.
+
+The post is made with the bot's permissions, after checking only that the
+user may send messages (or thread messages) in the channel. It does not
+enforce a locked thread, the user's slowmode or other restrictions beyond
+that, since the shared content is the bot's own output.
+
+Nothing is posted, and the user gets a new private explanation instead, when
+the user or the bot cannot post in the channel or when the attribution line
+would push the text over Discord's 2000-character limit (text is never
+truncated). A `/debuginteractions` retrigger of a recorded share click has no
+message to share and answers with an explanation.
 
 ## Reply progress and the expired-reply fallback
 

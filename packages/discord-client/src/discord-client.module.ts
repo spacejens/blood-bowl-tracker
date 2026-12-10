@@ -1,6 +1,7 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import {
   ADMIN_COMMAND_ROLE_ID,
@@ -12,6 +13,8 @@ import { HandledInteractionBuilderService } from './handled-interaction-builder.
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { ShareButtonService } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 export interface DiscordClientModuleOptions {
   token: string;
@@ -53,6 +56,9 @@ export class DiscordClientModule {
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: options.adminRoleId },
         MemberRoleAccessService,
         HandledInteractionBuilderService,
+        ShareButtonService,
+        ChannelPostPermissionService,
+        ShareReplyService,
         InteractionReplyShapeService,
         CommandDeferralService,
         ReplyProgressService,
@@ -91,6 +97,9 @@ export class DiscordClientModule {
         },
         MemberRoleAccessService,
         HandledInteractionBuilderService,
+        ShareButtonService,
+        ChannelPostPermissionService,
+        ShareReplyService,
         InteractionReplyShapeService,
         CommandDeferralService,
         ReplyProgressService,
