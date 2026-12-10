@@ -450,6 +450,18 @@ describe('ShareReplyService', () => {
       expect(click.deleteReply).not.toHaveBeenCalled();
     });
 
+    it('leaves the private reply alone and does not throw when the explanation cannot be sent either', async () => {
+      const click = shareClick();
+      click.send.mockRejectedValue(new Error('network down'));
+      click.followUp.mockRejectedValue(new Error('interaction expired'));
+
+      await expect(service.share(click.interaction)).resolves.toBe(
+        ALREADY_ANSWERED_REPLY,
+      );
+      expect(click.deleteReply).not.toHaveBeenCalled();
+      expect(logError).toHaveBeenCalledTimes(2);
+    });
+
     it('logs a failure it could not explain', async () => {
       const click = shareClick();
       click.send.mockRejectedValue(new Error('network down'));

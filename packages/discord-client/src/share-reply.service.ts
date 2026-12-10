@@ -154,10 +154,7 @@ export class ShareReplyService {
       // failure (a lost response, a timeout) may have happened after it did,
       // so that claim is kept rather than risking a duplicate.
       this.settle(shareKey, !(error instanceof DiscordAPIError));
-      await interaction.followUp({
-        content: this.failureMessage(error),
-        flags: MessageFlags.Ephemeral,
-      });
+      await this.explainPrivately(interaction, this.failureMessage(error));
       return ALREADY_ANSWERED_REPLY;
     }
     this.settle(shareKey, true);
@@ -200,6 +197,27 @@ export class ShareReplyService {
     if (this.completedShares.size > MAX_REMEMBERED_SHARES) {
       const [oldest] = this.completedShares;
       this.completedShares.delete(oldest);
+    }
+  }
+
+  /**
+   * Sends `content` as a private follow-up. The click is already
+   * acknowledged, so a failure here is only logged: letting it reach the
+   * dispatcher would have it edit the private reply into an error message.
+   */
+  private async explainPrivately(
+    interaction: ButtonInteraction,
+    content: string,
+  ): Promise<void> {
+    try {
+      await interaction.followUp({
+        content,
+        flags: MessageFlags.Ephemeral,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to explain a failed share: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
