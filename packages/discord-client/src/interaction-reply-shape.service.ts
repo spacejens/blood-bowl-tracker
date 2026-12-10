@@ -2,11 +2,18 @@ import { Injectable } from '@nestjs/common';
 import type {
   InteractionEditReplyOptions,
   InteractionReplyOptions,
+  RepliableInteraction,
 } from 'discord.js';
 import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 
+import { ChannelPostPermissionService } from './channel-post-permission.service';
+import { ShareButtonService } from './share-button.service';
+
 /** Sent in place of a restricted command's reply when the role is missing. */
 const ACCESS_DENIED_MESSAGE = "You don't have permission to use this command.";
+
+/** Discord's limit on action rows (top-level components) per message. */
+const MAX_ACTION_ROWS = 5;
 
 /** The Discord API errors meaning an interaction's reply can no longer be edited. */
 const EXPIRED_REPLY_ERROR_CODES: ReadonlySet<number | string> = new Set([
@@ -31,17 +38,29 @@ export type CommandReply = string | CommandReplyOptions;
 
 /**
  * Builds the dispatcher's own replies, reshapes a command's or component
- * handler's reply for the way it is actually delivered, and recognises when Discord no longer lets an
- * interaction's reply be edited. Pure and dependency-free.
+ * handler's reply for the way it is actually delivered, and recognises when
+ * Discord no longer lets an interaction's reply be edited. Pure: its only collaborators are the pure
+ * `ShareButtonService` and `ChannelPostPermissionService`.
+ *
+ * Every reply and every edit of a deferred reply also gets a "Share
+ * publicly" button, in its own action row after the reply's own rows, so
+ * the user can show a private reply to the channel. It is left off in a
+ * direct message (no one to share with), on a reply that already has
+ * Discord's maximum of five rows, when the member's permissions show they
+ * cannot post in the channel, and on the reply to a click of the share
+ * button itself. When Discord sent no member permissions the button is
+ * offered, and the click re-checks.
  */
 @Injectable()
 export class InteractionReplyShapeService {
+  constructor(
+    private readonly shareButton: ShareButtonService,
+    private readonly postPermission: ChannelPostPermissionService,
+  ) {}
+
   /** The ephemeral refusal sent instead of a restricted command's reply. */
-  accessDenied(): InteractionReplyOptions {
-    return {
-      content: ACCESS_DENIED_MESSAGE,
-      flags: MessageFlags.Ephemeral,
-    };
+  accessDenied(interaction: RepliableInteraction): InteractionReplyOptions {
+    return this.toReply(ACCESS_DENIED_MESSAGE, interaction);
   }
 
   /**
@@ -50,20 +69,31 @@ export class InteractionReplyShapeService {
    * menu sees it. `MessageFlags.Ephemeral` is combined with any flags the
    * reply already carries (such as `SuppressEmbeds`) rather than replacing
    * them. The reply's `channelReply` is dropped: it is not a Discord field
-   * and is read only by the channel post.
+   * and is read only by the channel post. The share button is appended
+   * where it applies (see the class comment).
    */
-  toReply(content: CommandReply): InteractionReplyOptions {
-    if (typeof content === 'string') {
-      return { content, flags: MessageFlags.Ephemeral };
-    }
-    const { channelReply: _channelReply, ...reply } = content;
+  toReply(
+    content: CommandReply,
+    interaction: RepliableInteraction,
+  ): InteractionReplyOptions {
+    const reply: InteractionReplyOptions =
+      typeof content === 'string'
+        ? { content }
+        : this.withoutChannelReply(content);
     // `flags` is typed as a BitFieldResolvable (number, string or bitfield),
     // but every interaction reply in this codebase sets it to a plain numeric
     // combination of MessageFlags, so it is combined as a number. The array
     // form is used only for channel messages, which never reach this method.
     const flags =
       ((reply.flags as number | undefined) ?? 0) | MessageFlags.Ephemeral;
-    return { ...reply, flags };
+    if (!this.offersShare(reply.components, interaction)) {
+      return { ...reply, flags };
+    }
+    return {
+      ...reply,
+      flags,
+      components: [...(reply.components ?? []), this.shareButton.row()],
+    };
   }
 
   /**
@@ -72,16 +102,26 @@ export class InteractionReplyShapeService {
    * flags, so only the message body is kept. A missing `content` is sent as
    * `null` so it clears text the reply showed before (such as a deferred
    * reply's underway text) instead of leaving it in place. A reply's
-   * `channelReply` is not part of the body, so it is dropped too.
+   * `channelReply` is not part of the body, so it is dropped too. The share
+   * button is appended where it applies (see the class comment), turning
+   * plain text into a body that carries it.
    */
-  toEditReply(content: CommandReply): string | InteractionEditReplyOptions {
-    if (typeof content === 'string') {
+  toEditReply(
+    content: CommandReply,
+    interaction: RepliableInteraction,
+  ): string | InteractionEditReplyOptions {
+    const body: InteractionReplyOptions =
+      typeof content === 'string' ? { content } : content;
+    const offered = this.offersShare(body.components, interaction);
+    if (typeof content === 'string' && !offered) {
       return content;
     }
     return {
-      content: content.content ?? null,
-      embeds: content.embeds,
-      components: content.components,
+      content: body.content ?? null,
+      embeds: body.embeds,
+      components: offered
+        ? [...(body.components ?? []), this.shareButton.row()]
+        : body.components,
     };
   }
 
@@ -119,5 +159,52 @@ export class InteractionReplyShapeService {
       error instanceof DiscordAPIError &&
       EXPIRED_REPLY_ERROR_CODES.has(error.code)
     );
+  }
+
+  /**
+   * Whether `reply` wants the share button but has all five action rows in
+   * use, so the button cannot go on it. The reply is then offered for sharing
+   * through a separate private message instead (see
+   * `ShareReplyService.offerPrompt`).
+   */
+  needsSharePrompt(
+    reply: CommandReply,
+    interaction: RepliableInteraction,
+  ): boolean {
+    return (
+      typeof reply !== 'string' &&
+      this.wantsShare(interaction) &&
+      (reply.components?.length ?? 0) >= MAX_ACTION_ROWS
+    );
+  }
+
+  /** Whether the share button goes on a reply with these `components`. */
+  private offersShare(
+    components: InteractionReplyOptions['components'],
+    interaction: RepliableInteraction,
+  ): boolean {
+    return (
+      this.wantsShare(interaction) &&
+      (components?.length ?? 0) < MAX_ACTION_ROWS
+    );
+  }
+
+  /**
+   * Whether a reply to `interaction` should be shareable at all: in a guild,
+   * not the answer to a share click, and the member not known to be unable to
+   * post in the channel.
+   */
+  private wantsShare(interaction: RepliableInteraction): boolean {
+    if (!interaction.guildId || this.shareButton.isShareClick(interaction)) {
+      return false;
+    }
+    return this.postPermission.memberPermission(interaction) !== 'denied';
+  }
+
+  private withoutChannelReply(
+    content: CommandReplyOptions,
+  ): InteractionReplyOptions {
+    const { channelReply: _channelReply, ...reply } = content;
+    return reply;
   }
 }

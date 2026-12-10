@@ -22,13 +22,14 @@ cannot drift apart.
 ## The reply
 
 The reply is private, visible only to whoever ran the command or clicked the
-button that opened it. One embed, titled with the named date and suffixed with
-the scope the same
-way other insight embeds are, carries the match count, the event breakdown,
-and the list of players who died on the date with who killed them. Every
-identifiable player or team on those rows gets its own drill-down button into
-[`/deepdive`](deepdive.md), subject to the usual button cap and dropdown
-fallback.
+button that opened it. In a server channel, the reply has a Share publicly
+button that posts it to the channel (see [Slash
+commands](../index.md#slash-commands)). One embed, titled with the named date
+and suffixed with the scope the same way other insight embeds are, carries the
+match count, the event breakdown, and the list of players who died on the date
+with who killed them. Every identifiable player or team on those rows gets its
+own drill-down button into [`/deepdive`](deepdive.md), subject to the usual
+button cap and dropdown fallback.
 
 A date on which nothing was ever played replies with a short message instead
 of a breakdown. A database timeout falls back to a plain message with no

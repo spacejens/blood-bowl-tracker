@@ -31,6 +31,7 @@ import {
   Routes,
 } from 'discord.js';
 
+import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import type { CommandDeferralOptions } from './command-deferral.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type {
@@ -45,6 +46,8 @@ import {
 } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
 import { ReplyProgressService } from './reply-progress.service';
+import { SHARE_BUTTON_CUSTOM_ID } from './share-button.service';
+import { ShareReplyService } from './share-reply.service';
 
 export const DISCORD_BOT_TOKEN = Symbol('DISCORD_BOT_TOKEN');
 
@@ -80,7 +83,8 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * after `execute` returns.
  * Every reply is sent ephemerally, visible only to the invoking user (see
  * `InteractionReplyShapeService.toReply`), so `execute` need not set
- * `MessageFlags.Ephemeral` itself.
+ * `MessageFlags.Ephemeral` itself. In a guild the reply also carries a "Share
+ * publicly" button (see `InteractionReplyShapeService`).
  * `apps/discord-bot`'s `/debuginteractions` retrigger button relies on this:
  * it calls a registered `execute` directly with a minimal fabricated
  * interaction exposing only `options`, bypassing the dispatcher entirely. A
@@ -135,6 +139,9 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
  * registered handler directly with a fabricated interaction exposing only
  * `customId`. Its reply is sent ephemerally as a new message, visible only
  * to whoever clicked, and the message the button is on is left unchanged.
+ * The one built-in exception is the share button (`ShareReplyService`), which
+ * updates the components of the message it is on to take itself off and
+ * returns `ALREADY_ANSWERED_REPLY` so nothing more is sent.
  */
 export type ButtonHandler = (
   interaction: ButtonInteraction,
@@ -198,6 +205,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     private readonly replyShape: InteractionReplyShapeService,
     private readonly commandDeferral: CommandDeferralService,
     private readonly replyProgress: ReplyProgressService,
+    private readonly shareReply: ShareReplyService,
     private readonly errorLog: ErrorLogService,
   ) {
     // GuildMessages delivers messageCreate at all; MessageContent is the
@@ -215,6 +223,11 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         GatewayIntentBits.MessageContent,
       ],
     });
+    // The share button every private reply carries. Registered before any
+    // host handler so its reserved customId always wins first-match routing.
+    this.buttonHandlers.set(SHARE_BUTTON_CUSTOM_ID, (interaction) =>
+      this.shareReply.share(interaction),
+    );
   }
 
   /**
@@ -506,7 +519,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (this.isDenied(definition, interaction)) {
-      await interaction.reply(this.replyShape.accessDenied());
+      await interaction.reply(this.replyShape.accessDenied(interaction));
       this.notifyInteractionHandled({
         interaction,
         kind: 'command',
@@ -525,6 +538,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         `Handled /${interaction.commandName} from ${interaction.user.tag} (${interaction.user.id}) in ${this.describeChannel(interaction)} (${interaction.channelId})`,
       );
       await this.sendReply(interaction, content, definition);
+      await this.shareReply.offerPrompt(interaction, content);
       this.notifyInteractionHandled({
         interaction,
         kind: 'command',
@@ -677,11 +691,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     definition?: SlashCommandDefinition,
   ): Promise<void> {
     if (!interaction.deferred && !interaction.replied) {
-      await interaction.reply(this.replyShape.toReply(content));
+      await interaction.reply(this.replyShape.toReply(content, interaction));
       return;
     }
     try {
-      await interaction.editReply(this.replyShape.toEditReply(content));
+      await interaction.editReply(
+        this.replyShape.toEditReply(content, interaction),
+      );
     } catch (error) {
       if (
         !definition?.postToChannelWhenReplyExpires ||
@@ -728,7 +744,10 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(
         `Handled ${options.description} from ${interaction.user.tag} (${interaction.user.id}) in ${this.describeChannel(interaction)} (${interaction.channelId})`,
       );
-      await this.sendReply(interaction, content);
+      if (content !== ALREADY_ANSWERED_REPLY) {
+        await this.sendReply(interaction, content);
+        await this.shareReply.offerPrompt(interaction, content);
+      }
       this.notifyInteractionHandled({
         interaction,
         kind,

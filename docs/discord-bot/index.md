@@ -224,13 +224,18 @@ effect immediately.
 Every reply to a slash command, button click or select-menu choice is
 private: only the user who triggered it sees it. A drill-down button on a
 private reply adds a new private reply below it, and one on a scheduled
-random insight, which is public, answers whoever clicked privately. Messages
-the bot posts on its own (the startup message, the scheduled random insights
-and the [TP notification feed](tp-feed.md)'s lines) stay public. The only
-public replies to an interaction are [`/importtp`](slash-commands/import-tp.md)'s
-progress and result messages once Discord no longer lets the bot update its
-private reply; see
-[discord-client](../discord-client/index.md#reply-visibility).
+random insight, which is public, answers whoever clicked privately. In a
+server channel, each private reply carries a **Share publicly** button
+(unless the user cannot post there): clicking it posts the reply to the
+channel, marked as shared by that user without pinging anyone, and removes
+the button from the private reply. Messages the bot posts on its own (the
+startup message, the scheduled random insights and the
+[TP notification feed](tp-feed.md)'s lines) stay public. Apart from shared
+replies, the only public replies to an interaction are
+[`/importtp`](slash-commands/import-tp.md)'s progress and result messages
+once Discord no longer lets the bot update its private reply; see
+[discord-client](../discord-client/index.md#reply-visibility) and
+[sharing a reply publicly](../discord-client/index.md#sharing-a-reply-publicly).
 
 - [`/insights`](slash-commands/insights.md) — shares a random or chosen fact
   from a tree of categorized insights, with autocomplete to navigate the fact

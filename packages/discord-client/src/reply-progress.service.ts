@@ -49,7 +49,8 @@ interface ProgressState {
  * import interrupted by a shutdown) replaces the reply through `replace`;
  * whichever of `replace` and `postToChannel` comes first is the interaction's
  * final reply, and later ones post nothing, unless that `replace` failed
- * in a way a retry cannot duplicate.
+ * in a way a retry cannot duplicate. Progress edits are shaped like any edit
+ * of a deferred reply, so they carry the share button too.
  */
 @Injectable()
 export class ReplyProgressService {
@@ -159,7 +160,9 @@ export class ReplyProgressService {
     state: ProgressState;
   }): Promise<void> {
     try {
-      await interaction.editReply(this.replyShape.toEditReply(content));
+      await interaction.editReply(
+        this.replyShape.toEditReply(content, interaction),
+      );
     } catch (error) {
       if (
         !this.channelFallbackCommands.has(interaction.commandName) ||
@@ -308,7 +311,9 @@ export class ReplyProgressService {
     state: ProgressState;
   }): Promise<void> {
     try {
-      await interaction.editReply(content);
+      await interaction.editReply(
+        this.replyShape.toEditReply(content, interaction),
+      );
     } catch (error) {
       if (
         !this.channelFallbackCommands.has(interaction.commandName) ||

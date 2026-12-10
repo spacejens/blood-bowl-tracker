@@ -3,7 +3,9 @@
 `/insights` shares a fact drawn from a growing tree of categorized
 [insights](../../glossary.md#insight) derived from the recorded game data. When
 invoked, the bot replies privately, visible only to whoever ran the command —
-most facts reply with an embedded leaderboard.
+most facts reply with an embedded leaderboard. In a server channel, the reply
+has a Share publicly button that posts it to the channel (see [Slash
+commands](../index.md#slash-commands)).
 
 ## Argument
 
