@@ -385,6 +385,31 @@ describe('ShareReplyService', () => {
       expect(click.update).not.toHaveBeenCalled();
     });
 
+    it('keeps refusing a repeat after a failure that does not show whether Discord posted, such as a lost response', async () => {
+      const click = shareClick();
+      click.send.mockRejectedValue(new Error('network down'));
+      await expect(service.share(click.interaction)).rejects.toThrow(
+        'network down',
+      );
+      const repeat = shareClick();
+
+      await expect(service.share(repeat.interaction)).resolves.toBe(
+        SHARE_ALREADY_SHARED_MESSAGE,
+      );
+      expect(repeat.send).not.toHaveBeenCalled();
+    });
+
+    it('lets the user try again after Discord rejected the post with an error response', async () => {
+      const click = shareClick();
+      click.send.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownChannel));
+      await expect(service.share(click.interaction)).rejects.toThrow();
+      const retry = shareClick();
+
+      await service.share(retry.interaction);
+
+      expect(retry.send).toHaveBeenCalledTimes(1);
+    });
+
     it('rethrows a Discord API error that is not a permission refusal', async () => {
       const click = shareClick();
       const failure = apiError(RESTJSONErrorCodes.UnknownChannel);

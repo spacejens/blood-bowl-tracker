@@ -105,7 +105,10 @@ export class ShareReplyService {
         allowedMentions: { parse: [] },
       });
     } catch (error) {
-      this.settle(shareKey, false);
+      // An error response from Discord means it did not post; any other
+      // failure (a lost response, a timeout) may have happened after it did,
+      // so that claim is kept rather than risking a duplicate.
+      this.settle(shareKey, !(error instanceof DiscordAPIError));
       if (
         error instanceof DiscordAPIError &&
         BOT_REFUSED_ERROR_CODES.has(error.code)
@@ -138,9 +141,9 @@ export class ShareReplyService {
   }
 
   /**
-   * Ends a claim once its send has settled. A post that did not happen
-   * releases its claim so the user can try once more; a post that did keeps
-   * it among the completed shares. Only the most recent
+   * Ends a claim once its send has settled. A post known not to have
+   * happened releases its claim so the user can try once more; one that did
+   * happen, or may have, keeps it among the completed shares. Only the most recent
    * `MAX_REMEMBERED_SHARES` completed shares are kept, so the record cannot
    * grow without bound; an old private reply whose record is gone can be
    * shared again. Claims still being sent are never evicted.
