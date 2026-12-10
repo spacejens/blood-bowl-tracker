@@ -1,0 +1,103 @@
+import { Injectable } from '@nestjs/common';
+import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
+import { DiscordAPIError, RESTJSONErrorCodes } from 'discord.js';
+
+import { ChannelPostPermissionService } from './channel-post-permission.service';
+import { ShareButtonService } from './share-button.service';
+import {
+  SHARE_BOT_CANNOT_POST_MESSAGE,
+  SHARE_MEMBER_CANNOT_POST_MESSAGE,
+  SHARE_NOT_REPLAYABLE_MESSAGE,
+  SHARE_TOO_LONG_MESSAGE,
+} from './share-reply-messages';
+
+/** Discord's limit on a message's text. */
+const MAX_MESSAGE_LENGTH = 2000;
+
+/** The Discord API errors meaning the bot may not post in the channel. */
+const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
+  RESTJSONErrorCodes.MissingAccess,
+  RESTJSONErrorCodes.MissingPermissions,
+]);
+
+/**
+ * Handles a click on a private reply's "Share publicly" button: posts the
+ * reply to the channel as a normal bot message, then takes the button off
+ * the private reply.
+ *
+ * The post copies the reply's text, embeds and components except the share
+ * button, so others can explore from it (their clicks are answered
+ * privately, as on any public bot post). Its text starts with a line naming
+ * the user who shared it, with every mention suppressed so nobody is
+ * notified.
+ *
+ * Nothing is posted, and the user gets a new private explanation instead,
+ * when the member cannot post in the channel (re-checked here, since it may
+ * have changed since the reply, and unknown permissions count as cannot),
+ * when the bot cannot, or when the attribution line would push the text
+ * over Discord's 2000-character limit. Text is never truncated.
+ *
+ * On success the click is acknowledged as an update of the message it is
+ * on (`deferUpdate`) and the original body without the share row is
+ * returned, which the dispatcher then edits onto that message, so a second
+ * click cannot post twice. The public post is the confirmation.
+ *
+ * The `/debuginteractions` retrigger calls this handler with a stand-in
+ * interaction that has only `customId` and `member`; there is no message to
+ * share, so it answers with an explanation.
+ */
+@Injectable()
+export class ShareReplyService {
+  constructor(
+    private readonly shareButton: ShareButtonService,
+    private readonly postPermission: ChannelPostPermissionService,
+  ) {}
+
+  async share(
+    interaction: ButtonInteraction,
+  ): Promise<string | InteractionReplyOptions> {
+    if (typeof interaction.deferUpdate !== 'function') {
+      return SHARE_NOT_REPLAYABLE_MESSAGE;
+    }
+    if (this.postPermission.memberPermission(interaction) !== 'allowed') {
+      return SHARE_MEMBER_CANNOT_POST_MESSAGE;
+    }
+    const { channel, message } = interaction;
+    if (
+      !channel?.isSendable() ||
+      !this.postPermission.botCanPost(interaction)
+    ) {
+      return SHARE_BOT_CANNOT_POST_MESSAGE;
+    }
+    const attribution = `Shared by <@${interaction.user.id}>`;
+    const content =
+      message.content === ''
+        ? attribution
+        : `${attribution}\n${message.content}`;
+    if (content.length > MAX_MESSAGE_LENGTH) {
+      return SHARE_TOO_LONG_MESSAGE;
+    }
+    const embeds = message.embeds.map((embed) => embed.toJSON());
+    const components = this.shareButton.withoutShareRow(
+      message.components.map((component) => component.toJSON()),
+    );
+    try {
+      await channel.send({
+        content,
+        embeds,
+        components,
+        allowedMentions: { parse: [] },
+      });
+    } catch (error) {
+      if (
+        error instanceof DiscordAPIError &&
+        BOT_REFUSED_ERROR_CODES.has(error.code)
+      ) {
+        return SHARE_BOT_CANNOT_POST_MESSAGE;
+      }
+      throw error;
+    }
+    await interaction.deferUpdate();
+    return { content: message.content, embeds, components };
+  }
+}
