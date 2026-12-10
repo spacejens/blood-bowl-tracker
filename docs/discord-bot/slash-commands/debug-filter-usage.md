@@ -85,12 +85,11 @@ for those filters.` with no embed.
 The reply is ephemeral, visible only to whoever ran the command: which
 specific users do what is not public-channel content. See
 [`/debuginteractions`](debug-interactions.md#ephemeral-by-design) for why
-that applies to every `debug`-prefixed command. This command also appears
-in `/debuginteractions`' own listing, so it can be
-[retriggered](debug-interactions.md#retriggering-a-listed-interaction) —
-and because this command is restricted to the `debug` role, a retrigger's
-reply stays ephemeral (visible only to whoever clicked retrigger) and
-re-checks the clicking member's role, exactly as described there.
+every reply is private. This command also appears in `/debuginteractions`'
+own listing, so it can be
+[retriggered](debug-interactions.md#retriggering-a-listed-interaction); a
+retrigger's reply is private too, visible only to whoever clicked retrigger,
+and re-checks the clicking member's role, exactly as described there.
 
 ## What is not counted
 
