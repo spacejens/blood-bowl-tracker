@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
-import { DiscordAPIError, RESTJSONErrorCodes } from 'discord.js';
+import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
@@ -27,8 +27,8 @@ const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
 
 /**
  * Handles a click on a private reply's "Share publicly" button: posts the
- * reply to the channel as a normal bot message, then takes the button off
- * the private reply.
+ * reply to the channel as a normal bot message, then removes the private
+ * reply.
  *
  * The post copies the reply's text, embeds and components except the share
  * button, so others can explore from it (their clicks are answered
@@ -42,12 +42,15 @@ const BOT_REFUSED_ERROR_CODES: ReadonlySet<number | string> = new Set([
  * when the bot cannot, or when the attribution line would push the text
  * over Discord's 2000-character limit. Text is never truncated.
  *
- * On success the click is answered by updating only the components of the
- * message it is on, leaving its text and embeds as they are now, so a command
- * that edited its reply while the post was being sent keeps that edit. The
- * share row is not among the components kept. The handler has then answered
- * the interaction itself and returns `ALREADY_ANSWERED_REPLY`, so the
- * dispatcher sends nothing more. The public post is the confirmation.
+ * Once the checks pass the click is acknowledged straight away, before the
+ * post is sent, so a slow post cannot outlast Discord's three seconds for
+ * answering. From then on the handler answers the interaction itself and
+ * returns `ALREADY_ANSWERED_REPLY`, so the dispatcher sends nothing more: the
+ * public post is the confirmation, and the private reply is deleted. A
+ * private reply that a command edited while the post was being sent (a
+ * progress message becoming its result) is left in place, so the new version
+ * is not lost unseen. A refusal by Discord after the acknowledgement is sent
+ * as a new private message.
  *
  * The `/debuginteractions` retrigger calls this handler with a stand-in
  * interaction that has only `customId` and `member`; there is no message to
@@ -68,7 +71,7 @@ export class ShareReplyService {
   async share(
     interaction: ButtonInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    if (typeof interaction.update !== 'function') {
+    if (typeof interaction.deferUpdate !== 'function') {
       return SHARE_NOT_REPLAYABLE_MESSAGE;
     }
     if (this.postPermission.memberPermission(interaction) !== 'allowed') {
@@ -98,6 +101,12 @@ export class ShareReplyService {
       return SHARE_ALREADY_SHARED_MESSAGE;
     }
     try {
+      await interaction.deferUpdate();
+    } catch (error) {
+      this.settle(shareKey, false);
+      throw error;
+    }
+    try {
       await channel.send({
         content,
         embeds,
@@ -113,18 +122,16 @@ export class ShareReplyService {
         error instanceof DiscordAPIError &&
         BOT_REFUSED_ERROR_CODES.has(error.code)
       ) {
-        return SHARE_BOT_CANNOT_POST_MESSAGE;
+        await interaction.followUp({
+          content: SHARE_BOT_CANNOT_POST_MESSAGE,
+          flags: MessageFlags.Ephemeral,
+        });
+        return ALREADY_ANSWERED_REPLY;
       }
       throw error;
     }
     this.settle(shareKey, true);
-    if (await this.wasEditedSince(interaction)) {
-      // A newer version of the reply, with its own share button, has replaced
-      // the one that was shared; leave it as it is.
-      await interaction.deferUpdate();
-    } else {
-      await interaction.update({ components });
-    }
+    await this.removePrivateReply(interaction);
     return ALREADY_ANSWERED_REPLY;
   }
 
@@ -167,20 +174,25 @@ export class ShareReplyService {
   }
 
   /**
-   * Whether the private message was edited after the click that is being
-   * answered, such as a progress message becoming its result while the post
-   * was being sent. A message that cannot be read again counts as unedited.
+   * Deletes the private reply the shared post was made from, unless a
+   * command edited it since the click (a progress message becoming its
+   * result). A failure to read or delete it is ignored: the post is already
+   * public and the record of the share stops a second one.
    */
-  private async wasEditedSince(
+  private async removePrivateReply(
     interaction: ButtonInteraction,
-  ): Promise<boolean> {
+  ): Promise<void> {
     try {
-      const current = await interaction.webhook.fetchMessage(
-        interaction.message.id,
-      );
-      return current.editedTimestamp !== interaction.message.editedTimestamp;
+      const current = await interaction.fetchReply().catch(() => undefined);
+      if (
+        current &&
+        current.editedTimestamp !== interaction.message.editedTimestamp
+      ) {
+        return;
+      }
+      await interaction.deleteReply();
     } catch {
-      return false;
+      // Nothing more to do for a reply that cannot be deleted.
     }
   }
 }

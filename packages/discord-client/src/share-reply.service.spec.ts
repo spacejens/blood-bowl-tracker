@@ -68,9 +68,10 @@ function shareClick({
   sendable = true,
 }: ClickOptions = {}) {
   const send = vi.fn().mockResolvedValue(undefined);
-  const update = vi.fn().mockResolvedValue(undefined);
   const deferUpdate = vi.fn().mockResolvedValue(undefined);
-  const fetchMessage = vi.fn().mockResolvedValue({ editedTimestamp });
+  const deleteReply = vi.fn().mockResolvedValue(undefined);
+  const followUp = vi.fn().mockResolvedValue(undefined);
+  const fetchReply = vi.fn().mockResolvedValue({ editedTimestamp });
   const channel =
     sendable === null
       ? null
@@ -92,11 +93,12 @@ function shareClick({
         { toJSON: () => EXPECTED_SHARE_ROW },
       ],
     },
-    update,
     deferUpdate,
-    webhook: { fetchMessage },
+    deleteReply,
+    followUp,
+    fetchReply,
   } as unknown as ButtonInteraction;
-  return { interaction, send, update, deferUpdate, fetchMessage };
+  return { interaction, send, deferUpdate, deleteReply, followUp, fetchReply };
 }
 
 describe('ShareReplyService', () => {
@@ -137,15 +139,18 @@ describe('ShareReplyService', () => {
       );
     });
 
-    it('then takes the share button off by updating only the components, and sends nothing more', async () => {
-      const { interaction, send, update } = shareClick();
+    it('acknowledges the click before posting, then deletes the private reply, and sends nothing more', async () => {
+      const { interaction, send, deferUpdate, deleteReply } = shareClick();
 
       const result = await service.share(interaction);
 
-      expect(update).toHaveBeenCalledTimes(1);
-      expect(update).toHaveBeenCalledWith({ components: [DRILL_ROW] });
+      expect(deferUpdate).toHaveBeenCalledTimes(1);
+      expect(deferUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+        send.mock.invocationCallOrder[0],
+      );
+      expect(deleteReply).toHaveBeenCalledTimes(1);
       expect(send.mock.invocationCallOrder[0]).toBeLessThan(
-        update.mock.invocationCallOrder[0],
+        deleteReply.mock.invocationCallOrder[0],
       );
       expect(result).toBe(ALREADY_ANSWERED_REPLY);
     });
@@ -179,7 +184,7 @@ describe('ShareReplyService', () => {
     ): Promise<void> {
       await expect(service.share(click.interaction)).resolves.toBe(message);
       expect(click.send).not.toHaveBeenCalled();
-      expect(click.update).not.toHaveBeenCalled();
+      expect(click.deferUpdate).not.toHaveBeenCalled();
     }
 
     it('refuses a member who cannot post in the channel', async () => {
@@ -254,7 +259,7 @@ describe('ShareReplyService', () => {
         SHARE_ALREADY_SHARED_MESSAGE,
       );
       expect(second.send).not.toHaveBeenCalled();
-      expect(second.update).not.toHaveBeenCalled();
+      expect(second.deferUpdate).not.toHaveBeenCalled();
     });
 
     it('refuses a second click while the first share is still being sent', async () => {
@@ -316,11 +321,11 @@ describe('ShareReplyService', () => {
       expect(retry.send).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps a reply shared when only taking the button off failed', async () => {
+    it('keeps a reply shared when only deleting the private reply failed', async () => {
       const first = shareClick();
-      first.update.mockRejectedValue(new Error('too late'));
-      await expect(service.share(first.interaction)).rejects.toThrow(
-        'too late',
+      first.deleteReply.mockRejectedValue(new Error('too late'));
+      await expect(service.share(first.interaction)).resolves.toBe(
+        ALREADY_ANSWERED_REPLY,
       );
 
       await expect(service.share(shareClick().interaction)).resolves.toBe(
@@ -328,23 +333,36 @@ describe('ShareReplyService', () => {
       );
     });
 
-    it('leaves the message alone when it was edited while the post was being sent, so the new version keeps its share button', async () => {
+    it('leaves the private reply alone when it was edited while the post was being sent, so the new version is not lost', async () => {
       const click = shareClick({ editedTimestamp: 100 });
-      click.fetchMessage.mockResolvedValue({ editedTimestamp: 200 });
+      click.fetchReply.mockResolvedValue({ editedTimestamp: 200 });
 
       await service.share(click.interaction);
 
-      expect(click.update).not.toHaveBeenCalled();
-      expect(click.deferUpdate).toHaveBeenCalledTimes(1);
+      expect(click.deleteReply).not.toHaveBeenCalled();
     });
 
-    it('still takes the button off when the message cannot be re-read', async () => {
+    it('still deletes the private reply when it cannot be re-read', async () => {
       const click = shareClick();
-      click.fetchMessage.mockRejectedValue(new Error('unknown message'));
+      click.fetchReply.mockRejectedValue(new Error('unknown message'));
 
       await service.share(click.interaction);
 
-      expect(click.update).toHaveBeenCalledWith({ components: [DRILL_ROW] });
+      expect(click.deleteReply).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the user try again when the click could not be acknowledged', async () => {
+      const first = shareClick();
+      first.deferUpdate.mockRejectedValue(new Error('interaction expired'));
+      await expect(service.share(first.interaction)).rejects.toThrow(
+        'interaction expired',
+      );
+      const retry = shareClick();
+
+      await service.share(retry.interaction);
+
+      expect(first.send).not.toHaveBeenCalled();
+      expect(retry.send).toHaveBeenCalledTimes(1);
     });
 
     it('keeps refusing a share that is still being sent however many others complete meanwhile', async () => {
@@ -387,25 +405,29 @@ describe('ShareReplyService', () => {
       RESTJSONErrorCodes.MissingPermissions,
       RESTJSONErrorCodes.MissingAccess,
     ])(
-      'explains that the bot cannot post when Discord refuses it (%i), keeping the button',
+      'explains privately that the bot cannot post when Discord refuses it (%i), keeping the private reply',
       async (code) => {
         const click = shareClick();
         click.send.mockRejectedValue(apiError(code));
 
         await expect(service.share(click.interaction)).resolves.toBe(
-          SHARE_BOT_CANNOT_POST_MESSAGE,
+          ALREADY_ANSWERED_REPLY,
         );
-        expect(click.update).not.toHaveBeenCalled();
+        expect(click.followUp).toHaveBeenCalledWith({
+          content: SHARE_BOT_CANNOT_POST_MESSAGE,
+          flags: 64,
+        });
+        expect(click.deleteReply).not.toHaveBeenCalled();
       },
     );
 
-    it('rethrows any other failure, keeping the button', async () => {
+    it('rethrows any other failure, keeping the private reply', async () => {
       const click = shareClick();
       const failure = new Error('network down');
       click.send.mockRejectedValue(failure);
 
       await expect(service.share(click.interaction)).rejects.toBe(failure);
-      expect(click.update).not.toHaveBeenCalled();
+      expect(click.deleteReply).not.toHaveBeenCalled();
     });
 
     it('keeps refusing a repeat after a failure that does not show whether Discord posted, such as a lost response', async () => {

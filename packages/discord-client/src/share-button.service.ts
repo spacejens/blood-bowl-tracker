@@ -13,7 +13,8 @@ import { ButtonStyle, ComponentType } from 'discord.js';
  */
 export const SHARE_BUTTON_CUSTOM_ID = 'discord-client:share-publicly';
 
-const SHARE_BUTTON_LABEL = 'Share publicly';
+/** The emoji follows the text so the button stands out from the others. */
+const SHARE_BUTTON_LABEL = 'Share publicly 📣';
 
 /**
  * The "Share publicly" button appended to private interaction replies: how it

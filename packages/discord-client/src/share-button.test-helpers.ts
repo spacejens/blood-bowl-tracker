@@ -13,7 +13,7 @@ export const EXPECTED_SHARE_ROW = {
     {
       type: 2,
       style: 2,
-      label: 'Share publicly',
+      label: 'Share publicly 📣',
       custom_id: 'discord-client:share-publicly',
     },
   ],
