@@ -64,10 +64,18 @@ components, minus the share button, as a normal bot message. The text starts
 with a line naming the sharer with a mention (`Shared by <@id>`), with all
 mentions suppressed so nobody is notified. Other buttons and menus on the post
 keep working; their clicks are answered privately to whoever clicked. On
-success the share button is removed from the private message, so a second
-click cannot post twice; the public post is the confirmation. A command that
-shows progress edits its reply again later, and those edits bring the button
-back.
+success only the components of the private message are updated to take the
+share button off, so its text and embeds stay as they are; the public post is
+the confirmation. A command that shows progress edits its reply again later,
+and those edits bring the button back.
+
+Removing the button only reduces repeat clicks. The handler also remembers
+the private messages it has shared (the most recent thousand, in memory, so
+the record is lost when the bot restarts), holding the record while the post
+is being sent, and refuses a repeat click on one of them with a private
+explanation, so two quick clicks or a click on a button that could not be
+removed do not post twice. A post that fails drops its record, so the user
+can try again.
 
 The post is made with the bot's permissions, after checking only that the
 user may send messages (or thread messages) in the channel. It does not
