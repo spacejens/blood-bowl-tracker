@@ -118,7 +118,13 @@ export class ShareReplyService {
       throw error;
     }
     this.settle(shareKey, true);
-    await interaction.update({ components });
+    if (await this.wasEditedSince(interaction)) {
+      // A newer version of the reply, with its own share button, has replaced
+      // the one that was shared; leave it as it is.
+      await interaction.deferUpdate();
+    } else {
+      await interaction.update({ components });
+    }
     return ALREADY_ANSWERED_REPLY;
   }
 
@@ -157,6 +163,24 @@ export class ShareReplyService {
     if (this.completedShares.size > MAX_REMEMBERED_SHARES) {
       const [oldest] = this.completedShares;
       this.completedShares.delete(oldest);
+    }
+  }
+
+  /**
+   * Whether the private message was edited after the click that is being
+   * answered, such as a progress message becoming its result while the post
+   * was being sent. A message that cannot be read again counts as unedited.
+   */
+  private async wasEditedSince(
+    interaction: ButtonInteraction,
+  ): Promise<boolean> {
+    try {
+      const current = await interaction.webhook.fetchMessage(
+        interaction.message.id,
+      );
+      return current.editedTimestamp !== interaction.message.editedTimestamp;
+    } catch {
+      return false;
     }
   }
 }

@@ -69,6 +69,8 @@ function shareClick({
 }: ClickOptions = {}) {
   const send = vi.fn().mockResolvedValue(undefined);
   const update = vi.fn().mockResolvedValue(undefined);
+  const deferUpdate = vi.fn().mockResolvedValue(undefined);
+  const fetchMessage = vi.fn().mockResolvedValue({ editedTimestamp });
   const channel =
     sendable === null
       ? null
@@ -91,8 +93,10 @@ function shareClick({
       ],
     },
     update,
+    deferUpdate,
+    webhook: { fetchMessage },
   } as unknown as ButtonInteraction;
-  return { interaction, send, update };
+  return { interaction, send, update, deferUpdate, fetchMessage };
 }
 
 describe('ShareReplyService', () => {
@@ -322,6 +326,25 @@ describe('ShareReplyService', () => {
       await expect(service.share(shareClick().interaction)).resolves.toBe(
         SHARE_ALREADY_SHARED_MESSAGE,
       );
+    });
+
+    it('leaves the message alone when it was edited while the post was being sent, so the new version keeps its share button', async () => {
+      const click = shareClick({ editedTimestamp: 100 });
+      click.fetchMessage.mockResolvedValue({ editedTimestamp: 200 });
+
+      await service.share(click.interaction);
+
+      expect(click.update).not.toHaveBeenCalled();
+      expect(click.deferUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it('still takes the button off when the message cannot be re-read', async () => {
+      const click = shareClick();
+      click.fetchMessage.mockRejectedValue(new Error('unknown message'));
+
+      await service.share(click.interaction);
+
+      expect(click.update).toHaveBeenCalledWith({ components: [DRILL_ROW] });
     });
 
     it('keeps refusing a share that is still being sent however many others complete meanwhile', async () => {

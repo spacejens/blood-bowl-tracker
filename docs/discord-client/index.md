@@ -66,17 +66,20 @@ mentions suppressed so nobody is notified. Other buttons and menus on the post
 keep working; their clicks are answered privately to whoever clicked. On
 success only the components of the private message are updated to take the
 share button off, so its text and embeds stay as they are; the public post is
-the confirmation. A command that shows progress edits its reply again later,
+the confirmation. If the message was edited while the post was being sent, it
+is left as the edit made it, with its own share button. A command that shows progress edits its reply again later,
 and those edits bring the button back.
 
 Removing the button only reduces repeat clicks. The handler also remembers
 the private messages it has shared, each as of its last edit (the most recent
-thousand, in memory, so the record is lost when the bot restarts), holding
-the record while the post is being sent, and refuses a repeat click on the
+thousand completed shares, in memory, so the record is lost when the bot
+restarts; a share still being sent is never dropped from it), and refuses a repeat click on the
 same version with a private explanation, so two quick clicks or a click on a
 button that could not be removed do not post twice. A message a command has
 since edited, such as progress that became a result, can be shared again. A
-post that fails drops its record, so the user can try again.
+post that Discord rejected with an error response drops its record, so the
+user can try again; any other failure, such as a lost response, keeps it,
+because the post may have gone out.
 
 The click has to be answered within Discord's three seconds, and the post is
 sent first. If the post takes longer, or taking the button off fails, the
