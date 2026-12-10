@@ -18,6 +18,7 @@ import { createRouterHarness } from './rpc-router-factory.test-helpers';
  * game-data service, and its conflict-error class (each is just a
  * concretely-typed argument at a generic call site), so the sibling specs
  * (rpc-router-factory.service.spec.ts, rpc-router-factory-batch.service.spec.ts,
+ * rpc-router-factory-bounties.service.spec.ts,
  * rpc-router-factory-competition-groups.service.spec.ts, and
  * rpc-router-factory-trophy-awards.service.spec.ts) are the only check that a
  * given entity's procedure/service/conflict-error triple is actually wired
