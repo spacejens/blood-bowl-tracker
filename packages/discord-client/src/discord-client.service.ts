@@ -138,6 +138,8 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
  * registered handler directly with a fabricated interaction exposing only
  * `customId`. Its reply is sent ephemerally as a new message, visible only
  * to whoever clicked, and the message the button is on is left unchanged.
+ * The one built-in exception is the share button (`ShareReplyService`), which
+ * edits the message it is on to take itself off.
  */
 export type ButtonHandler = (
   interaction: ButtonInteraction,

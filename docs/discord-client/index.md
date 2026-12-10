@@ -30,7 +30,7 @@ scheduled post, is therefore answered privately to whoever clicked. The one
 exception is the share button below, which takes itself off the message it
 is on.
 
-The one exception is the expired-reply fallback below: once the
+Separately, in the expired-reply fallback below, once the
 interaction's token has expired the bot can no longer reply privately, so the
 reply is posted to the channel, visible to everyone. Messages the bot posts on
 its own through `sendMessage` or `sendMessageOverRest` are not interaction
@@ -61,11 +61,18 @@ handler, so it is answered and reported to interaction-handled listeners like
 any other button. It re-checks that the user may post in the channel, then
 that the bot may, and posts the private message's text, embeds and
 components, minus the share button, as a normal bot message. The text starts
-with a line `Shared by @user`, with all mentions suppressed so nobody is
-notified. Other buttons and menus on the post keep working; their clicks are
-answered privately to whoever clicked. On success the share button is removed
-from the private message, so a second click cannot post twice; the public
-post is the confirmation.
+with a line naming the sharer with a mention (`Shared by <@id>`), with all
+mentions suppressed so nobody is notified. Other buttons and menus on the post
+keep working; their clicks are answered privately to whoever clicked. On
+success the share button is removed from the private message, so a second
+click cannot post twice; the public post is the confirmation. A command that
+shows progress edits its reply again later, and those edits bring the button
+back.
+
+The post is made with the bot's permissions, after checking only that the
+user may send messages (or thread messages) in the channel. It does not
+enforce a locked thread, the user's slowmode or other restrictions beyond
+that, since the shared content is the bot's own output.
 
 Nothing is posted, and the user gets a new private explanation instead, when
 the user or the bot cannot post in the channel or when the attribution line

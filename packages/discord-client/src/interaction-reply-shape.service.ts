@@ -38,8 +38,8 @@ export type CommandReply = string | CommandReplyOptions;
 
 /**
  * Builds the dispatcher's own replies, reshapes a command's or component
- * handler's reply for the way it is actually delivered, and recognises when Discord no longer lets an
- * interaction's reply be edited. Pure: its only collaborators are the pure
+ * handler's reply for the way it is actually delivered, and recognises when
+ * Discord no longer lets an interaction's reply be edited. Pure: its only collaborators are the pure
  * `ShareButtonService` and `ChannelPostPermissionService`.
  *
  * Every reply and every edit of a deferred reply also gets a "Share
