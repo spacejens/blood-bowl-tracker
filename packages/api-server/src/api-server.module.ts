@@ -28,6 +28,7 @@ import {
   TrophiesModule,
   TrophyAwardsModule,
 } from '@blood-bowl-tracker/game-data';
+import { GameEventsModule } from '@blood-bowl-tracker/game-events';
 import {
   TpCompetitionModule,
   TpMatchModule,
@@ -48,6 +49,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
 @Module({
   imports: [
     ConfigModule,
+    GameEventsModule,
     BountiesModule,
     CoachesModule,
     ExternalSystemsModule,

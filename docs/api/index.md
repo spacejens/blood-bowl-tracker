@@ -43,7 +43,9 @@ oRPC `RPCHandler` at `/rpc` and dispatches each call into
 `packages/game-data`. It is a package, not an app: `apps/discord-bot` hosts it
 in-process, and there is no separately deployed api-server process. `/rpc`
 requires a bearer token per importer tool (see
-[RPC conventions](rpc-conventions.md)).
+[RPC conventions](rpc-conventions.md)). Each token also fixes the game event
+origin of everything the request writes (see
+[origins](../game-events/index.md#origins)).
 
 - It imports `packages/game-data` for persistence and `packages/api-contract`
   for the contract it implements; it has no direct dependency on

@@ -56,15 +56,16 @@ describe('ApiTokenAuthService', () => {
     });
 
     it.each([
-      ['IMPORT_BBL_API_TOKEN', 'bbl-secret', 'import-bbl'],
-      ['IMPORT_TP_API_TOKEN', 'tp-secret', 'import-tp'],
-      ['IMPORT_MANUAL_API_TOKEN', 'manual-secret', 'import-manual'],
+      ['bbl-secret', 'import-bbl', 'bbl-import'],
+      ['tp-secret', 'import-tp', 'tp-import'],
+      ['manual-secret', 'import-manual', 'manual-import'],
     ])(
-      'authenticates the token from %s as caller %s',
-      (_envVar, token, callerName) => {
+      'authenticates the token %s as caller %s with origin %s',
+      (token, callerName, origin) => {
         expect(service.authenticate(`Bearer ${token}`)).toEqual({
           authenticated: true,
           callerName,
+          origin,
         });
       },
     );
@@ -136,6 +137,7 @@ describe('ApiTokenAuthService', () => {
       expect(service.authenticate('Bearer tp-secret')).toEqual({
         authenticated: true,
         callerName: 'import-tp',
+        origin: 'tp-import',
       });
     });
   });

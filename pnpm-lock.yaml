@@ -413,9 +413,15 @@ importers:
       '@blood-bowl-tracker/api-contract':
         specifier: workspace:*
         version: link:../api-contract
+      '@blood-bowl-tracker/domain-enums':
+        specifier: workspace:*
+        version: link:../domain-enums
       '@blood-bowl-tracker/game-data':
         specifier: workspace:*
         version: link:../game-data
+      '@blood-bowl-tracker/game-events':
+        specifier: workspace:*
+        version: link:../game-events
       '@blood-bowl-tracker/import-tp-live':
         specifier: workspace:*
         version: link:../import-tp-live
