@@ -39,9 +39,22 @@ like every other table (see [database](../database.md)).
 
 ## Publishing
 
-Producers publish inside the transaction of the write they describe, so an
-event exists if and only if its write committed. The publishing service is
-documented here as it lands.
+`GameEventPublisherService.publish(event, tx?)` writes one event into the
+outbox. Producers pass the transaction of the write they describe, so an event
+exists if and only if its write committed; without `tx` the insert uses the
+connection pool.
+
+The event type is checked at compile time and the payload is parsed against
+`gameEventSchema` again at runtime, so an invalid event throws before anything
+is written. The stored schema version is `CURRENT_GAME_EVENT_SCHEMA_VERSION`.
+
+The origin comes from `GameEventOriginContextService`, which each entry point
+that writes game data sets for its work. Publishing with no origin set throws
+`MissingGameEventOriginError`, so the producing write rolls back instead of
+committing without its event.
+
+`GameEventsModule` provides and exports the publisher, the origin context and
+the parser. It needs `DB` from the host app's global `DbModule`.
 
 ## Dispatch
 
