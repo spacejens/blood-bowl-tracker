@@ -12,6 +12,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
 import { SppAwardValuesService } from '../spp/spp-award-values.service';
+import { PlayerKilledEventsService } from './player-killed-events.service';
 
 export class MatchEventUpsertConflictError extends UpsertConflictError {}
 
@@ -20,6 +21,7 @@ export class MatchEventsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly sppAwardValues: SppAwardValuesService,
+    private readonly killedEvents: PlayerKilledEventsService,
   ) {}
 
   async upsert(
@@ -39,6 +41,16 @@ export class MatchEventsService {
     this.assertDeathActionTypeInvariant(data);
 
     const sppValue = await this.resolveSppValue(data);
+
+    const teamEraIdByMatchTeamId = new Map(
+      [...matchTeamIdByTeamEraId].map(([teamEraId, matchTeamId]) => [
+        matchTeamId,
+        teamEraId,
+      ]),
+    );
+    // Importers always send a death together with its consequence type, so
+    // only such a payload is checked for a new death.
+    const mayRecordDeath = data.consequenceType === 'death';
 
     // Every field is passed through exactly as supplied: `undefined` means the
     // payload said nothing about that column and upsertByExternalIds strips it,
@@ -88,6 +100,21 @@ export class MatchEventsService {
         matchEventId,
         ...externalId,
       }),
+      readPreviousRow: mayRecordDeath,
+      afterUpsert: mayRecordDeath
+        ? (tx, row, previous) =>
+            this.killedEvents.publishIfNewDeath(
+              {
+                row,
+                previous,
+                killerTeamEraId:
+                  row.actingMatchTeamId === null
+                    ? undefined
+                    : teamEraIdByMatchTeamId.get(row.actingMatchTeamId),
+              },
+              tx,
+            )
+        : undefined,
     });
 
     return { matchEvent, created };

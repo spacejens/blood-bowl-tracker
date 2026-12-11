@@ -14,6 +14,7 @@ import {
   MatchEventsService,
   MatchEventUpsertConflictError,
 } from './match-events.service';
+import { PlayerKilledEventsService } from './player-killed-events.service';
 
 const fakeEvent = {
   id: 1,
@@ -29,7 +30,11 @@ const fakeEvent = {
 
 function makeFromBuilder(rows: unknown[]) {
   return {
-    where: vi.fn().mockResolvedValue(rows),
+    where: vi.fn(() =>
+      Object.assign(Promise.resolve(rows), {
+        for: () => Promise.resolve([fakeEvent]),
+      }),
+    ),
   };
 }
 
@@ -79,6 +84,10 @@ describe('MatchEventsService', () => {
         MatchEventsService,
         { provide: DB, useValue: mockDb },
         { provide: SppAwardValuesService, useValue: sppAwardValues },
+        {
+          provide: PlayerKilledEventsService,
+          useValue: mock<PlayerKilledEventsService>(),
+        },
       ],
     }).compile();
 
