@@ -1,12 +1,18 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import { bounties, bountyExternalIds, DB } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
-import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  extractAllFilterValues,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MissingRequiredFieldError } from '../shared/missing-required-field-error';
 import { BountiesService, BountyUpsertConflictError } from './bounties.service';
+import { BountyNotActiveError } from './bounty-not-active-error';
+import { BountyNotFoundError } from './bounty-not-found-error';
 import { BountySettlementService } from './bounty-settlement.service';
 import { BountySettlementError } from './bounty-settlement-error';
 
@@ -217,6 +223,109 @@ describe('BountiesService', () => {
       await expect(
         service.resolve({ externalSystemId: 1, externalId: 'ghost' }),
       ).resolves.toEqual({ found: false });
+    });
+  });
+
+  describe('create', () => {
+    it('inserts the bounty without any external id and returns it', async () => {
+      const { db, chains } = await build([fakeBounty]);
+
+      await expect(
+        service.create({
+          playerId: 2,
+          payingTeamEraId: 3,
+          amount: 50000,
+          reason: 'Killed our thrower',
+        }),
+      ).resolves.toEqual(fakeBounty);
+      expect(chains).toHaveLength(1);
+      expect(db.insert).toHaveBeenCalledWith(bounties);
+      expect(db.insert).not.toHaveBeenCalledWith(bountyExternalIds);
+      expect(firstCallArg(chains[0].values)).toEqual({
+        playerId: 2,
+        payingTeamEraId: 3,
+        amount: 50000,
+        reason: 'Killed our thrower',
+      });
+    });
+  });
+
+  describe('updateDetails', () => {
+    it('updates only the supplied fields of an active bounty', async () => {
+      const updated = { ...fakeBounty, amount: 75000 };
+      const { db, chains } = await build([updated]);
+
+      await expect(service.updateDetails(7, { amount: 75000 })).resolves.toBe(
+        updated,
+      );
+      expect(db.update).toHaveBeenCalledWith(bounties);
+      expect(firstCallArg(chains[0].set)).toEqual({ amount: 75000 });
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+        expect.arrayContaining([7, 'active']),
+      );
+    });
+
+    it('updates the reason alone', async () => {
+      const { chains } = await build([{ ...fakeBounty, reason: 'New' }]);
+
+      await service.updateDetails(7, { reason: 'New' });
+
+      expect(firstCallArg(chains[0].set)).toEqual({ reason: 'New' });
+    });
+
+    it('throws BountyNotFoundError when no bounty has that id', async () => {
+      // query 0: the guarded update matches nothing; query 1: no such row.
+      await build([], []);
+
+      await expect(service.updateDetails(99, { amount: 1 })).rejects.toThrow(
+        BountyNotFoundError,
+      );
+    });
+
+    it('throws BountyNotActiveError when the bounty is settled', async () => {
+      await build([], [{ id: 7 }]);
+
+      await expect(service.updateDetails(7, { amount: 1 })).rejects.toThrow(
+        BountyNotActiveError,
+      );
+    });
+  });
+
+  describe('remove', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('marks an active bounty removed, settled now', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-11T10:00:00Z'));
+      const removed = {
+        ...fakeBounty,
+        outcome: 'removed' as const,
+        settledAt: new Date('2026-12-11T10:00:00Z'),
+      };
+      const { chains } = await build([removed]);
+
+      await expect(service.remove(7)).resolves.toBe(removed);
+      expect(firstCallArg(chains[0].set)).toEqual({
+        outcome: 'removed',
+        settledAt: new Date('2026-12-11T10:00:00Z'),
+      });
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+        expect.arrayContaining([7, 'active']),
+      );
+    });
+
+    it('throws BountyNotFoundError when no bounty has that id', async () => {
+      await build([], []);
+
+      await expect(service.remove(99)).rejects.toThrow(BountyNotFoundError);
+    });
+
+    it('throws BountyNotActiveError when the bounty is already settled', async () => {
+      await build([], [{ id: 7 }]);
+
+      await expect(service.remove(7)).rejects.toThrow(BountyNotActiveError);
     });
   });
 });

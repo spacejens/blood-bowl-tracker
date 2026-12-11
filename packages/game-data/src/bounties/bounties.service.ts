@@ -4,20 +4,42 @@ import type {
   UpsertBounty,
 } from '@blood-bowl-tracker/api-contract';
 import type { Bounty, Db } from '@blood-bowl-tracker/db';
-import { bounties, bountyExternalIds, DB } from '@blood-bowl-tracker/db';
+import {
+  and,
+  bounties,
+  bountyExternalIds,
+  DB,
+  eq,
+} from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
+import { BountyNotActiveError } from './bounty-not-active-error';
+import { BountyNotFoundError } from './bounty-not-found-error';
 import { BountySettlementService } from './bounty-settlement.service';
 
 export class BountyUpsertConflictError extends UpsertConflictError {}
 
+/** A bounty an admin records directly: no external id, active. */
+export interface NewBounty {
+  playerId: number;
+  payingTeamEraId: number;
+  amount: number;
+  reason: string;
+}
+
+/** The details an admin can change on an active bounty: at least one. */
+export type BountyDetailChanges =
+  { amount: number; reason?: string } | { amount?: number; reason: string };
+
 /**
  * Stores bounties, idempotently by external id. It records an outcome it is
  * given and checks that the settlement fits it; working out that a player was
- * killed, retired or outlived their era is not its job.
+ * killed, retired or outlived their era is not its job. It also records
+ * bounties an admin enters by hand, which have no external id (`create`), and
+ * changes or removes an active one (`updateDetails`, `remove`).
  */
 @Injectable()
 export class BountiesService {
@@ -78,6 +100,66 @@ export class BountiesService {
       seen.add(pair);
       return true;
     });
+  }
+
+  /**
+   * Records a bounty an admin entered by hand. External ids identify data
+   * imported from external systems, so such a bounty has none, and it starts
+   * active. A plain insert, as history tracking requires.
+   */
+  async create(data: NewBounty): Promise<Bounty> {
+    const [bounty] = await this.db
+      .insert(bounties)
+      .values({
+        playerId: data.playerId,
+        payingTeamEraId: data.payingTeamEraId,
+        amount: data.amount,
+        reason: data.reason,
+      })
+      .returning();
+    return bounty;
+  }
+
+  /**
+   * Changes the amount and/or reason of an active bounty, leaving everything
+   * else alone. The update itself is guarded on the bounty being active, so
+   * a bounty settled in the meantime is never changed.
+   */
+  updateDetails(id: number, changes: BountyDetailChanges): Promise<Bounty> {
+    return this.updateActive(id, {
+      ...(changes.amount === undefined ? {} : { amount: changes.amount }),
+      ...(changes.reason === undefined ? {} : { reason: changes.reason }),
+    });
+  }
+
+  /**
+   * Takes back an active bounty recorded by mistake: it is settled as
+   * `removed` now, never deleted, because bounties are history-tracked.
+   */
+  remove(id: number): Promise<Bounty> {
+    return this.updateActive(id, { outcome: 'removed', settledAt: new Date() });
+  }
+
+  private async updateActive(
+    id: number,
+    values: Partial<typeof bounties.$inferInsert>,
+  ): Promise<Bounty> {
+    const [bounty] = await this.db
+      .update(bounties)
+      .set(values)
+      .where(and(eq(bounties.id, id), eq(bounties.outcome, 'active')))
+      .returning();
+    if (bounty !== undefined) {
+      return bounty;
+    }
+    const [existing] = await this.db
+      .select({ id: bounties.id })
+      .from(bounties)
+      .where(eq(bounties.id, id));
+    if (existing === undefined) {
+      throw new BountyNotFoundError(`No bounty has id ${id}`);
+    }
+    throw new BountyNotActiveError(`Bounty ${id} is no longer active`);
   }
 
   /** Resolve one external-id pair to the bounty that already declares it. */

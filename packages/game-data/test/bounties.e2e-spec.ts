@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import {
   bounties,
   bountiesHistory,
+  bountyExternalIds,
   coaches,
   competitionGroups,
   competitions,
@@ -25,6 +26,8 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { BountiesService } from '../src/bounties/bounties.service';
+import { BountyNotActiveError } from '../src/bounties/bounty-not-active-error';
+import { BountyNotFoundError } from '../src/bounties/bounty-not-found-error';
 import { BountySettlementService } from '../src/bounties/bounty-settlement.service';
 import { BountySettlementError } from '../src/bounties/bounty-settlement-error';
 import { MissingRequiredFieldError } from '../src/shared/missing-required-field-error';
@@ -434,6 +437,72 @@ describe('bounties (real Postgres)', () => {
           claimingTeamEraId: fixtures.claimingTeamEraId,
         }),
       ).resolves.toBeDefined();
+    });
+  });
+
+  describe('BountiesService admin operations', () => {
+    const adminBounty = () => ({
+      playerId: fixtures.targetPlayerId,
+      payingTeamEraId: fixtures.payingTeamEraId,
+      amount: 30000,
+      reason: 'Fouled our star',
+    });
+
+    it('creates an active bounty with no external id', async () => {
+      const bounty = await service.create(adminBounty());
+
+      expect(bounty).toMatchObject({ ...adminBounty(), outcome: 'active' });
+      expect(await db.select().from(bountyExternalIds)).toHaveLength(0);
+    });
+
+    it('adds a second bounty for the same player and payer instead of replacing', async () => {
+      await service.create(adminBounty());
+      await service.create(adminBounty());
+
+      expect(await db.select().from(bounties)).toHaveLength(2);
+    });
+
+    it('updates the amount and reason of an active bounty, recording history', async () => {
+      const { id } = await service.create(adminBounty());
+
+      const updated = await service.updateDetails(id, {
+        amount: 45000,
+        reason: 'Fouled our star twice',
+      });
+
+      expect(updated).toMatchObject({
+        id,
+        amount: 45000,
+        reason: 'Fouled our star twice',
+        outcome: 'active',
+        payingTeamEraId: fixtures.payingTeamEraId,
+      });
+      expect(await db.select().from(bountiesHistory)).toHaveLength(2);
+    });
+
+    it('removes an active bounty by settling it as removed', async () => {
+      const { id } = await service.create(adminBounty());
+
+      const removed = await service.remove(id);
+
+      expect(removed.outcome).toBe('removed');
+      expect(removed.settledAt).toBeInstanceOf(Date);
+      expect(removed.claimingTeamEraId).toBeNull();
+      expect(await db.select().from(bounties)).toHaveLength(1);
+    });
+
+    it('refuses to edit or remove a bounty that is no longer active', async () => {
+      const { id } = await service.create(adminBounty());
+      await service.remove(id);
+
+      await expect(service.updateDetails(id, { amount: 1 })).rejects.toThrow(
+        BountyNotActiveError,
+      );
+      await expect(service.remove(id)).rejects.toThrow(BountyNotActiveError);
+    });
+
+    it('reports a bounty that does not exist', async () => {
+      await expect(service.remove(424242)).rejects.toThrow(BountyNotFoundError);
     });
   });
 });
