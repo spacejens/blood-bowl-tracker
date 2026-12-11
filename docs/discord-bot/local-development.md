@@ -75,6 +75,9 @@ but with the dev application's and dev server's values:
   test webhook (or any other integration that posts as a webhook) into the
   dev server's source channel — an ordinary message you type yourself has no
   `webhookId` and the parser ignores it, the same as it would in production.
+- `BOUNTIES_DISCORD_CHANNEL_ID`, if set at all — a channel id from the dev
+  server, so bounties recorded while testing locally are never announced in
+  the production server.
 
 The remaining variables (`RANDOM_INSIGHTS_CRON`, the
 `RANDOM_INSIGHTS_*_PROBABILITY` tunables, the `IMPORT_*_API_TOKEN` tokens,

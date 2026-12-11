@@ -24,6 +24,11 @@ actually read wants something closer to once a day (`0 8 * * *`). The
 `RANDOM_INSIGHTS_FILTER_*` probabilities deserve the same second look — the
 template's values were chosen for local iteration, not for a live audience.
 
+`BOUNTIES_DISCORD_CHANNEL_ID` is optional. In production it points at the
+league's bounties channel, where the bot needs **View Channel** and **Send
+Messages**. Left unset, bounties are still recorded but never announced. See
+[Bounty announcements](bounty-announcements.md).
+
 `DATABASE_URL` is Neon's **direct** (non-pooled) connection string, not the
 pooled PgBouncer variant Neon also offers. Each of the two always-on
 machines (see [Production topology](production-topology.md)) maintains its
