@@ -307,7 +307,7 @@ export async function runImport(
       }),
   );
 
-  await service.importMatchEvents({
+  const outcome = await service.importMatchEvents({
     competitionsByBblId: new Map([['3', competition]]),
     teamsByCode:
       overrides.teamsByCode ??
@@ -320,7 +320,12 @@ export async function runImport(
     playerIdsByPid: new Map(Object.entries(playerIds)),
   });
 
-  return { captured, resultArgs: resultArgs(mocks.importResults), mocks };
+  return {
+    captured,
+    resultArgs: resultArgs(mocks.importResults),
+    mocks,
+    outcome,
+  };
 }
 
 /**
