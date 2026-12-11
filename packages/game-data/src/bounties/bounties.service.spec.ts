@@ -331,7 +331,7 @@ describe('BountiesService', () => {
 
   describe('setAnnouncementMessageId', () => {
     it("stores the message id on the player's active bounties", async () => {
-      const { db, chains } = await build([]);
+      const { db, chains } = await build([{ id: 7 }]);
 
       await service.setAnnouncementMessageId(2, '111');
 
@@ -341,6 +341,14 @@ describe('BountiesService', () => {
       });
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
         expect.arrayContaining([2, 'active']),
+      );
+    });
+
+    it('fails when the player has no active bounty to carry the message id', async () => {
+      await build([]);
+
+      await expect(service.setAnnouncementMessageId(2, '111')).rejects.toThrow(
+        'No active bounty of player 2 can store announcement 111',
       );
     });
   });

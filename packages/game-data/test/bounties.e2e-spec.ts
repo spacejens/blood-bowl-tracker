@@ -540,6 +540,16 @@ describe('bounties (real Postgres)', () => {
       ]);
     });
 
+    it('fails to store a message id when the player has no active bounty', async () => {
+      const removed = await service.create(adminBounty());
+      await service.remove(removed.id);
+
+      await expect(
+        service.setAnnouncementMessageId(fixtures.targetPlayerId, '111'),
+      ).rejects.toThrow('No active bounty');
+      expect(await messageIds()).toEqual([[fixtures.targetPlayerId, null]]);
+    });
+
     it('clears a message id from every bounty of the player still holding it', async () => {
       const kept = await service.create(adminBounty());
       const removed = await service.create(adminBounty());

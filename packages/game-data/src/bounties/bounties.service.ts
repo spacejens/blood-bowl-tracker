@@ -166,18 +166,27 @@ export class BountiesService {
 
   /**
    * Records the player's announcement message on every active bounty of
-   * theirs, which all share one announcement.
+   * theirs, which all share one announcement. Fails when the player has no
+   * active bounty to carry it (the last one was settled while the message was
+   * being posted): the message would then be live with no recorded id, so the
+   * caller must learn that it was not stored.
    */
   async setAnnouncementMessageId(
     playerId: number,
     messageId: string,
   ): Promise<void> {
-    await this.db
+    const updated = await this.db
       .update(bounties)
       .set({ announcementMessageId: messageId })
       .where(
         and(eq(bounties.playerId, playerId), eq(bounties.outcome, 'active')),
+      )
+      .returning({ id: bounties.id });
+    if (updated.length === 0) {
+      throw new Error(
+        `No active bounty of player ${playerId} can store announcement ${messageId}`,
       );
+    }
   }
 
   /**
