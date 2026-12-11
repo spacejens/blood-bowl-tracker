@@ -67,8 +67,9 @@ export class AddBountyCommandService implements OnModuleInit {
           autocomplete: true,
         },
         {
-          name: 'team',
-          description: 'The team paying the bounty',
+          name: 'paid-by-team',
+          description:
+            "The team that pays the bounty (not the player's own team)",
           type: ApplicationCommandOptionType.String,
           required: true,
           autocomplete: true,
@@ -103,7 +104,7 @@ export class AddBountyCommandService implements OnModuleInit {
     }
     const target = await this.resolveTarget({
       playerValue: interaction.options.getString('player', true),
-      teamValue: interaction.options.getString('team', true),
+      teamValue: interaction.options.getString('paid-by-team', true),
     });
     if ('error' in target) {
       return this.reply.error(target.error);

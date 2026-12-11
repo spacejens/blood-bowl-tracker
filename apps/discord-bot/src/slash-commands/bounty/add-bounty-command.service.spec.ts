@@ -53,7 +53,7 @@ function interaction(options: {
 }): DeepMockProxy<ChatInputCommandInteraction> {
   const strings = new Map<string, string | undefined>([
     ['player', options.player ?? '2'],
-    ['team', options.team ?? '4'],
+    ['paid-by-team', options.team ?? '4'],
     ['reason', options.reason ?? 'Killed our thrower'],
   ]);
   const mocked = mockDeep<ChatInputCommandInteraction>();
@@ -127,7 +127,7 @@ describe('AddBountyCommandService', () => {
           autocomplete: true,
         },
         {
-          name: 'team',
+          name: 'paid-by-team',
           type: ApplicationCommandOptionType.String,
           required: true,
           autocomplete: true,

@@ -80,7 +80,9 @@ describe('BountyAutocompleteService', () => {
     teams.searchByNamePrefix.mockResolvedValue(rows);
     labels.teamChoices.mockResolvedValue(choices);
 
-    await expect(service.resolve(focused('team', 'Re'))).resolves.toBe(choices);
+    await expect(service.resolve(focused('paid-by-team', 'Re'))).resolves.toBe(
+      choices,
+    );
     expect(teams.searchByNamePrefix).toHaveBeenCalledWith('Re', 25);
   });
 

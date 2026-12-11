@@ -15,7 +15,7 @@ const MAX_AUTOCOMPLETE_CHOICES = 25;
 
 /**
  * The autocomplete shared by the three bounty admin commands. `player` and
- * `team` are labelled the way `/deepdive` labels them. `bounty` offers only
+ * `paid-by-team` are labelled the way `/deepdive` labels them. `bounty` offers only
  * active bounties, searched by their player's name, each labelled with the
  * paying team, amount and reason, cut to Discord's 100 characters from the
  * end. Every value is an id as a string.
@@ -41,7 +41,7 @@ export class BountyAutocompleteService {
       );
       return this.choiceLabels.playerChoices(players);
     }
-    if (focused.name === 'team') {
+    if (focused.name === 'paid-by-team') {
       const teams = await this.teamsQueries.searchByNamePrefix(
         focused.value,
         MAX_AUTOCOMPLETE_CHOICES,

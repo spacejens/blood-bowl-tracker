@@ -20,7 +20,8 @@ the amount and the reason.
 - `player` (required): the player the bounty is on, picked from suggestions
   labelled with position, team, race, era and coach as in
   [`/deepdive`](deepdive.md). Star players are not offered.
-- `team` (required): the team paying the bounty, picked from suggestions.
+- `paid-by-team` (required): the team that pays the bounty, which is not the
+  player's own team, picked from suggestions.
 - `amount` (required): the bounty in gold coins, a whole number of at least 1.
 - `reason` (required): why the bounty is put up, up to 1000 characters; it
   cannot be blank.
