@@ -174,6 +174,7 @@ describe('EditBountyCommandService', () => {
       lookup.errorKindOf.mockReturnValue('bountyNotActive');
       await expectRefused('bountyNotActive', interaction({ amount: 1 }));
       expect(lookup.errorKindOf).toHaveBeenCalledWith(raced);
+      expect(reply.edited).not.toHaveBeenCalled();
     });
   });
 

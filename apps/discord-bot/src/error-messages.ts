@@ -340,6 +340,8 @@ export const BOUNTY_SAME_TEAM_MESSAGE =
   'A team cannot put a bounty on one of its own players.';
 export const BOUNTY_NO_TEAM_ERA_MESSAGE =
   "That team does not play in the player's era, so it cannot pay a bounty on them.";
+export const BOUNTY_ERA_ENDED_MESSAGE =
+  "That player's era has ended, so no bounty can be put on them.";
 export const BOUNTY_BLANK_REASON_MESSAGE = 'Give a reason for the bounty.';
 export const BOUNTY_NOT_FOUND_MESSAGE =
   'No such bounty. Pick a bounty from the suggestions.';

@@ -1,9 +1,12 @@
+import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
 import { Test } from '@nestjs/testing';
+import type { APIEmbedField } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   BOUNTY_BLANK_REASON_MESSAGE,
+  BOUNTY_ERA_ENDED_MESSAGE,
   BOUNTY_NO_TEAM_ERA_MESSAGE,
   BOUNTY_NOT_ACTIVE_MESSAGE,
   BOUNTY_NOT_FOUND_MESSAGE,
@@ -23,6 +26,13 @@ const BOUNTY = {
   amount: 50000,
   reason: 'Killed our thrower',
 };
+
+function fieldValues(reply: CommandReplyOptions): Record<string, string> {
+  const { embeds } = reply as { embeds: { fields: APIEmbedField[] }[] };
+  return Object.fromEntries(
+    embeds[0].fields.map((field) => [field.name, field.value]),
+  );
+}
 
 describe('BountyReplyService', () => {
   let service: BountyReplyService;
@@ -49,6 +59,31 @@ describe('BountyReplyService', () => {
       ],
       publicReply: true,
     });
+  });
+
+  it('truncates a field value to Discord’s 1024-character limit', () => {
+    const reason = fieldValues(
+      service.added({ ...BOUNTY, reason: 'x'.repeat(1500) }),
+    ).Reason;
+    expect(reason).toBe(`${'x'.repeat(1023)}…`);
+  });
+
+  it('truncates both reasons of an edit', () => {
+    const values = fieldValues(
+      service.edited({
+        before: { ...BOUNTY, reason: 'a'.repeat(1500) },
+        after: { ...BOUNTY, reason: 'b'.repeat(1500) },
+      }),
+    );
+    expect(values['Old reason']).toBe(`${'a'.repeat(1023)}…`);
+    expect(values['New reason']).toBe(`${'b'.repeat(1023)}…`);
+  });
+
+  it('leaves a value of exactly 1024 characters whole', () => {
+    const exact = 'y'.repeat(1024);
+    expect(
+      fieldValues(service.removed({ ...BOUNTY, reason: exact })).Reason,
+    ).toBe(exact);
   });
 
   it('confirms a removed bounty publicly', () => {
@@ -100,6 +135,7 @@ describe('BountyReplyService', () => {
     ['teamNotFound', BOUNTY_TEAM_NOT_FOUND_MESSAGE],
     ['sameTeam', BOUNTY_SAME_TEAM_MESSAGE],
     ['noTeamEra', BOUNTY_NO_TEAM_ERA_MESSAGE],
+    ['eraEnded', BOUNTY_ERA_ENDED_MESSAGE],
     ['blankReason', BOUNTY_BLANK_REASON_MESSAGE],
     ['bountyNotFound', BOUNTY_NOT_FOUND_MESSAGE],
     ['bountyNotActive', BOUNTY_NOT_ACTIVE_MESSAGE],

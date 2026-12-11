@@ -17,10 +17,23 @@ describe('BountyOptionIdService', () => {
     expect(service.parse('42')).toBe(42);
   });
 
-  it.each(['', 'Grim', '1.5', '0', '-3'])(
-    'reads %j, typed instead of picked, as no id',
-    (value) => {
-      expect(service.parse(value)).toBeUndefined();
-    },
-  );
+  it('accepts the largest integer id', () => {
+    expect(service.parse('2147483647')).toBe(2_147_483_647);
+  });
+
+  it.each([
+    '',
+    'Grim',
+    '1.5',
+    '0',
+    '-3',
+    '1e3',
+    ' 7 ',
+    '0x10',
+    '007',
+    '99999999999',
+    '2147483648',
+  ])('reads %j, typed instead of picked, as no id', (value) => {
+    expect(service.parse(value)).toBeUndefined();
+  });
 });

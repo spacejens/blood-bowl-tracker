@@ -489,6 +489,7 @@ describe('bounties (real Postgres)', () => {
       expect(removed.settledAt).toBeInstanceOf(Date);
       expect(removed.claimingTeamEraId).toBeNull();
       expect(await db.select().from(bounties)).toHaveLength(1);
+      expect(await db.select().from(bountiesHistory)).toHaveLength(2);
     });
 
     it('refuses to edit or remove a bounty that is no longer active', async () => {

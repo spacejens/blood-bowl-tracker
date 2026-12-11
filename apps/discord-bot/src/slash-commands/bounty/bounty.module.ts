@@ -1,5 +1,8 @@
 import { BountiesModule } from '@blood-bowl-tracker/game-data';
-import { BountiesQueriesModule } from '@blood-bowl-tracker/game-data-queries';
+import {
+  BountiesQueriesModule,
+  ErasQueriesModule,
+} from '@blood-bowl-tracker/game-data-queries';
 import { Module } from '@nestjs/common';
 
 import { BountyAnnouncementsModule } from '../../bounty-announcements/bounty-announcements.module';
@@ -31,6 +34,7 @@ import { RemoveBountyCommandService } from './remove-bounty-command.service';
     BountiesModule,
     BountiesQueriesModule,
     BountyAnnouncementsModule,
+    ErasQueriesModule,
     InsightsModule,
     SlashCommandRegistryModule,
   ],

@@ -21,4 +21,4 @@ Every outcome other than active settles the bounty, and a settled bounty records
 
 ## Managing bounties
 
-League admins record bounties in Discord with [`/addbounty`](../../discord-bot/slash-commands/bounties.md), correct an active bounty's amount or reason with `/editbounty`, and take back a mistaken one with `/removebounty`.
+League admins record bounties in Discord with [`/addbounty`](../../discord-bot/slash-commands/bounties.md), correct an active bounty's amount or reason with `/editbounty`, and take back a mistaken one with `/removebounty`. A bounty cannot be put on a dead or retired player, or on one whose era has ended.

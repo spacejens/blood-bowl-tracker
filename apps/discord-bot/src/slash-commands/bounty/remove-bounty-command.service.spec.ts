@@ -116,6 +116,7 @@ describe('RemoveBountyCommandService', () => {
 
     await expect(service.execute(interaction())).resolves.toBe(ERROR);
     expect(reply.error).toHaveBeenCalledWith('bountyNotActive');
+    expect(reply.removed).not.toHaveBeenCalled();
     expect(announcements.refresh).not.toHaveBeenCalled();
   });
 

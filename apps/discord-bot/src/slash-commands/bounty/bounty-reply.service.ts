@@ -5,6 +5,7 @@ import { MessageFlags } from 'discord.js';
 
 import {
   BOUNTY_BLANK_REASON_MESSAGE,
+  BOUNTY_ERA_ENDED_MESSAGE,
   BOUNTY_NO_TEAM_ERA_MESSAGE,
   BOUNTY_NOT_ACTIVE_MESSAGE,
   BOUNTY_NOT_FOUND_MESSAGE,
@@ -31,10 +32,14 @@ export type BountyErrorKind =
   | 'teamNotFound'
   | 'sameTeam'
   | 'noTeamEra'
+  | 'eraEnded'
   | 'blankReason'
   | 'bountyNotFound'
   | 'bountyNotActive'
   | 'nothingToEdit';
+
+/** Discord's limit on one embed field's value. */
+const MAX_FIELD_VALUE_LENGTH = 1024;
 
 const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
   playerNotFound: BOUNTY_PLAYER_NOT_FOUND_MESSAGE,
@@ -42,6 +47,7 @@ const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
   teamNotFound: BOUNTY_TEAM_NOT_FOUND_MESSAGE,
   sameTeam: BOUNTY_SAME_TEAM_MESSAGE,
   noTeamEra: BOUNTY_NO_TEAM_ERA_MESSAGE,
+  eraEnded: BOUNTY_ERA_ENDED_MESSAGE,
   blankReason: BOUNTY_BLANK_REASON_MESSAGE,
   bountyNotFound: BOUNTY_NOT_FOUND_MESSAGE,
   bountyNotActive: BOUNTY_NOT_ACTIVE_MESSAGE,
@@ -50,9 +56,9 @@ const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
 
 /**
  * The replies of `/addbounty`, `/editbounty` and `/removebounty`: a public
- * confirmation embed of what was recorded, or a private error. Every field
- * fits Discord's 1024-character field limit because the commands cap a
- * reason at 1000 characters.
+ * confirmation embed of what was recorded, or a private error. A field value
+ * longer than Discord's 1024-character limit, such as the reason of an
+ * imported bounty, is cut short with an ellipsis.
  *
  * Pure formatting whose one collaborator is itself pure, so specs may pass
  * it real.
@@ -115,6 +121,23 @@ export class BountyReplyService {
     title: string,
     fields: APIEmbedField[],
   ): CommandReplyOptions {
-    return { embeds: [{ title, fields }], publicReply: true };
+    return {
+      embeds: [
+        {
+          title,
+          fields: fields.map((field) => ({
+            ...field,
+            value: this.fit(field.value),
+          })),
+        },
+      ],
+      publicReply: true,
+    };
+  }
+
+  private fit(value: string): string {
+    return value.length <= MAX_FIELD_VALUE_LENGTH
+      ? value
+      : `${value.slice(0, MAX_FIELD_VALUE_LENGTH - 1)}…`;
   }
 }

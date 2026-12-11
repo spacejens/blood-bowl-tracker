@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BountyAnnouncementService } from './bounty-announcement.service';
 
 describe('BountyAnnouncementService', () => {
-  it('refreshes a player’s announcement without doing anything yet', async () => {
+  it('refreshes a player’s announcement as a no-op', async () => {
     const moduleRef = await Test.createTestingModule({
       providers: [BountyAnnouncementService],
     }).compile();

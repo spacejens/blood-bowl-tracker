@@ -12,11 +12,8 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
-import {
-  MAX_BOUNTY_AMOUNT,
-  MAX_BOUNTY_REASON_LENGTH,
-} from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
+import { MAX_BOUNTY_AMOUNT, MAX_BOUNTY_REASON_LENGTH } from './bounty-limits';
 import { BountyReplyService } from './bounty-reply.service';
 
 /**

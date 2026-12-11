@@ -105,3 +105,10 @@ Each of these is recorded as an import error, and the import goes on:
 
 Importing bounties announces nothing: they go through the same upsert as
 every other entity, which has no Discord side effects.
+
+## Admin changes
+
+A re-import rewrites each imported bounty's amount, reason and settlement from
+the BBL pages, so an admin's `/editbounty` or `/removebounty` of an imported
+bounty is undone by the next import. Bounties added with `/addbounty` have no
+external id and are left alone.

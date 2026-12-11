@@ -16,6 +16,8 @@ application.
   [game-data-queries](../game-data-queries/index.md), in-process, without a
   network hop. Data newly landed by any importer is a candidate for a new
   command, fact or insight.
+- The [bounty commands](slash-commands/bounties.md) write through game-data's
+  `BountiesService` in-process.
 - It is also a direct importer: the [`/importtp`](slash-commands/import-tp.md)
   command and the [TP notification feed](tp-feed.md) classify a TP URL with
   [tp-paths](../tp-paths/index.md)' `TpPageClassifierService` and call the

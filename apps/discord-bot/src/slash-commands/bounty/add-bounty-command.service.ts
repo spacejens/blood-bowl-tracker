@@ -6,6 +6,7 @@ import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { PlayerDetail } from '@blood-bowl-tracker/game-data-queries';
 import {
   BountiesQueriesService,
+  ErasQueriesService,
   PlayersQueriesService,
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
@@ -16,15 +17,10 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
+import { MAX_BOUNTY_AMOUNT, MAX_BOUNTY_REASON_LENGTH } from './bounty-limits';
 import { BountyOptionIdService } from './bounty-option-id.service';
 import type { BountyErrorKind } from './bounty-reply.service';
 import { BountyReplyService } from './bounty-reply.service';
-
-/** The largest amount the `bounties.amount` integer column holds. */
-export const MAX_BOUNTY_AMOUNT = 2_147_483_647;
-
-/** The longest reason accepted, so a confirmation field fits Discord's 1024. */
-export const MAX_BOUNTY_REASON_LENGTH = 1000;
 
 /** What a valid `/addbounty` resolves to before anything is stored. */
 interface AddBountyTarget {
@@ -46,6 +42,7 @@ export class AddBountyCommandService implements OnModuleInit {
     private readonly registry: SlashCommandRegistryService,
     private readonly playersQueries: PlayersQueriesService,
     private readonly teamsQueries: TeamsQueriesService,
+    private readonly erasQueries: ErasQueriesService,
     private readonly bountiesQueries: BountiesQueriesService,
     private readonly bounties: BountiesService,
     private readonly announcements: BountyAnnouncementService,
@@ -130,7 +127,8 @@ export class AddBountyCommandService implements OnModuleInit {
 
   /**
    * Checks the player and paying team in the order an admin would fix them:
-   * the player exists and can still be killed, the team exists and is not
+   * the player exists and can still be killed (alive and in an era that has
+   * not ended), the team exists and is not
    * the player's own, and the team played in the player's era.
    */
   private async resolveTarget(values: {
@@ -147,6 +145,10 @@ export class AddBountyCommandService implements OnModuleInit {
     }
     if (player.status === 'dead' || player.status === 'retired') {
       return { error: 'playerGone' };
+    }
+    const era = await this.erasQueries.findById(player.eraId);
+    if (era?.endDate != null) {
+      return { error: 'eraEnded' };
     }
     const teamId = this.optionId.parse(values.teamValue);
     const team =

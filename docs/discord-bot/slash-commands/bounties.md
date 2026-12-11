@@ -27,12 +27,18 @@ the amount and the reason.
 
 The bounty is refused when the player is dead or retired (a temporarily
 retired player, or one whose status is unknown, can still get one), when the
+player's era has ended, when the
 paying team is the player's own team, or when the paying team did not play
 in the player's era: the paying team era is always the team's team era in
 the same era as the player's team. Adding never replaces an existing bounty;
 a player can carry any number, even several from the same team. A bounty
 added this way has no external id: those identify data imported from
 external systems.
+
+Command suggestions are not role-restricted: Discord asks the bot for them
+before a command is run, so a member without the admin role can see
+suggestions listing players, teams and, for `/editbounty` and `/removebounty`,
+active bounties. They still cannot run the commands.
 
 ## `/editbounty`
 
@@ -55,10 +61,15 @@ Only an active bounty can be removed. Bounties keep their history, so the
 bounty is not deleted: it is settled as removed, which means it no longer
 counts as active anywhere (announcements, toplists, settlement).
 
+Bounties imported from BBL carry external ids, and a BBL re-import rewrites
+their amount, reason and settlement, which undoes admin edits and removals of
+them.
+
 ## Announcements
 
 Each successful command then refreshes the player's announcement in the
-bounties channel. For now that refresh does nothing.
+bounties channel. That refresh is the seam through which an announcement is
+brought in line with the player's bounties; it currently performs no action.
 
 ## Retriggering
 
