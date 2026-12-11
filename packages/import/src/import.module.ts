@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 
 import { AdvancementCostsImportService } from './advancement-costs-import.service';
 import { BatchBufferService } from './batch-buffer.service';
+import { BountiesImportService } from './bounties-import.service';
 import { CoachesImportService } from './coaches-import.service';
 import { CompetitionGroupsImportService } from './competition-groups-import.service';
 import { CompetitionsImportService } from './competitions-import.service';
@@ -51,6 +52,7 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
     ImportRunnerService,
     ImportRunSummaryService,
     BatchBufferService,
+    BountiesImportService,
     CoachesImportService,
     CompetitionGroupsImportService,
     CompetitionsImportService,
@@ -92,6 +94,7 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
     ImportRunnerService,
     ImportRunSummaryService,
     BatchBufferService,
+    BountiesImportService,
     CoachesImportService,
     CompetitionGroupsImportService,
     CompetitionsImportService,

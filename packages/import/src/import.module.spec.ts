@@ -12,6 +12,7 @@ import { mockDeep } from 'vitest-mock-extended';
 
 import { AdvancementCostsImportService } from './advancement-costs-import.service';
 import { BatchBufferService } from './batch-buffer.service';
+import { BountiesImportService } from './bounties-import.service';
 import { CoachesImportService } from './coaches-import.service';
 import { CompetitionGroupsImportService } from './competition-groups-import.service';
 import { CompetitionsImportService } from './competitions-import.service';
@@ -53,6 +54,7 @@ const providers = [
   CompetitionTypeService,
   UpsertRecorderService,
   BatchBufferService,
+  BountiesImportService,
   CoachesImportService,
   CompetitionGroupsImportService,
   CompetitionsImportService,
