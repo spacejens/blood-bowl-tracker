@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MAX_EVENTS_PER_POLL } from './game-event-dispatcher.service';
 import {
@@ -119,6 +119,75 @@ describe('GameEventDispatcherService', () => {
 
     expect(healthy.handle).toHaveBeenCalledTimes(1);
     expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'healthy', 1);
+  });
+
+  it('delivers to another subscriber when one handler throws', async () => {
+    const failing = makeSubscriber('failing');
+    const healthy = makeSubscriber('healthy');
+    const h = await makeDispatcher([failing, healthy]);
+    h.reader.next
+      .mockResolvedValueOnce(makeRow(1))
+      .mockResolvedValueOnce(makeRow(1))
+      .mockResolvedValue(undefined);
+    h.parser.parse.mockReturnValue(okParse(1));
+    failing.handle.mockRejectedValue(new Error('handler failed'));
+    h.retries.recordFailure.mockReturnValue('retry');
+
+    await h.service.pollAll();
+
+    expect(failing.handle).toHaveBeenCalledTimes(1);
+    expect(healthy.handle).toHaveBeenCalledTimes(1);
+    expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'healthy', 1);
+  });
+
+  it('skips a busy subscriber on the next poll but still serves the others', async () => {
+    const slow = makeSubscriber('slow');
+    const fast = makeSubscriber('fast');
+    const h = await makeDispatcher([slow, fast]);
+    h.cursors.read.mockImplementation((_tx, name) =>
+      Promise.resolve(name === 'slow' ? 0 : 10),
+    );
+    h.reader.next.mockImplementation((_tx, { after }) =>
+      Promise.resolve(after === 10 ? makeRow(11) : makeRow(1)),
+    );
+    h.parser.parse.mockImplementation((row) => okParse(row.id));
+    let release: () => void = () => undefined;
+    slow.handle.mockReturnValue(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    fast.handle.mockResolvedValue(undefined);
+
+    const first = h.service.pollAll();
+    await vi.waitFor(() => expect(slow.handle).toHaveBeenCalledTimes(1));
+    const fastCallsAfterFirst = fast.handle.mock.calls.length;
+    h.retries.shouldWait.mockClear();
+    await h.service.pollAll();
+
+    expect(slow.handle).toHaveBeenCalledTimes(1);
+    expect(fast.handle.mock.calls.length).toBeGreaterThan(fastCallsAfterFirst);
+    expect(h.retries.shouldWait).not.toHaveBeenCalledWith(
+      'slow',
+      expect.anything(),
+    );
+
+    release();
+    await first;
+  });
+
+  it('polls a subscriber again once its previous poll failed', async () => {
+    const sub = makeSubscriber('a');
+    const h = await makeDispatcher([sub]);
+    h.cursors.read
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(0);
+    h.reader.next.mockResolvedValue(undefined);
+
+    await h.service.pollAll();
+    await h.service.pollAll();
+
+    expect(h.reader.next).toHaveBeenCalledTimes(1);
   });
 
   it('logs a rejecting transaction and resolves', async () => {

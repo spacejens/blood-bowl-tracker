@@ -38,11 +38,20 @@ type Step = 'delivered' | 'idle';
  * transaction then fails, the claim rolls back and the next poll reports it
  * again.
  *
- * The host app calls `pollAll` on its own schedule.
+ * The host app calls `pollAll` on every tick of its own schedule, with no
+ * overlap guard of its own. A subscriber whose previous poll is still running
+ * is skipped, so a slow handler delays only its own subscriber, and not the
+ * backoff count either. While it runs it keeps one pooled connection for its
+ * open transaction, and the handler needs its own connection too, so the
+ * number of concurrent subscribers must stay well below the pool size.
+ *
+ * Retry state is in memory and per machine. If the cursor advance fails after
+ * a give-up, the event gets a fresh set of attempts on the next poll.
  */
 @Injectable()
 export class GameEventDispatcherService {
   private readonly logger = new Logger(GameEventDispatcherService.name);
+  private readonly busy = new Set<string>();
 
   constructor(
     @Inject(DB) private readonly db: Db,
@@ -72,16 +81,28 @@ export class GameEventDispatcherService {
     }
   }
 
-  /** Polls every subscriber concurrently; never rejects. */
+  /**
+   * Polls every subscriber concurrently; never rejects. A subscriber whose
+   * previous poll is still running is skipped, so this is safe to call on
+   * every host tick and resolves once the polls it started have finished.
+   */
   async pollAll(): Promise<void> {
     await Promise.all(this.subscribers.map((s) => this.poll(s)));
   }
 
   private async poll(subscriber: GameEventSubscriber): Promise<void> {
-    for (let i = 0; i < MAX_EVENTS_PER_POLL; i++) {
-      if ((await this.step(subscriber)) !== 'delivered') {
-        return;
+    if (this.busy.has(subscriber.name)) {
+      return;
+    }
+    this.busy.add(subscriber.name);
+    try {
+      for (let i = 0; i < MAX_EVENTS_PER_POLL; i++) {
+        if ((await this.step(subscriber)) !== 'delivered') {
+          return;
+        }
       }
+    } finally {
+      this.busy.delete(subscriber.name);
     }
   }
 

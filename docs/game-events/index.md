@@ -59,13 +59,19 @@ the parser. It needs `DB` from the host app's global `DbModule`.
 ## Dispatch
 
 `GameEventDispatcherService.pollAll()` delivers new events to every registered
-subscriber. The host app calls it on its own schedule. Delivery is in event id
+subscriber. The host app calls it on every tick of its own schedule, with no
+overlap guard of its own: a subscriber whose previous poll is still running is
+skipped, and the others are still polled. Delivery is in event id
 order and at least once, so a subscriber may see an event again after a crash.
 
 Every subscriber is independent: it has its own cursor in `game_event_cursors`,
 its own transaction-scoped advisory lock, and its own retry state. Subscribers
-are polled concurrently, so a failing or slow one never delays another. A poll
-delivers at most `MAX_EVENTS_PER_POLL` (50) events to a subscriber.
+are polled concurrently, so a failing or slow one never delays another: a slow
+handler delays only its own subscriber, and a skipped tick does not use up its
+retry backoff. While it runs, a subscriber keeps one pooled connection for its
+open transaction, and its handler needs a connection of its own, so the number
+of concurrent subscribers must stay well below the pool size. A poll delivers at
+most `MAX_EVENTS_PER_POLL` (50) events to a subscriber.
 
 Each event is delivered in its own transaction. It takes the subscriber's lock
 first; when another machine or app holds it, the subscriber is skipped for that
@@ -77,7 +83,8 @@ A handler that throws is retried on later polls with a backoff counted in polls
 (`RETRY_BACKOFF_POLLS`), and the subscriber's cursor stays put meanwhile. After
 `MAX_HANDLER_ATTEMPTS` failures the dispatcher logs an error naming the
 subscriber and the event id, and moves the cursor past the event. Retry state
-is in memory, so a restart starts the count again.
+is in memory and per machine, so a restart starts the count again. If the
+cursor advance after a give-up fails, the event gets a fresh set of attempts.
 
 A subscriber that lists no event types, or two subscribers with the same name,
 fail the app at startup.
@@ -97,10 +104,10 @@ lands.
 ## Adding an event type
 
 1. Add the type to `GAME_EVENT_TYPES` in `packages/domain-enums`.
-2. Add a member to `gameEventSchema`, with a strict payload.
-3. Publish it from the producer, inside the write's transaction.
-4. Add a row for it to the table above.
-5. Add a migration for the new event type enum value.
+2. Add a migration for the new event type enum value.
+3. Add a member to `gameEventSchema`, with a strict payload.
+4. Publish it from the producer, inside the write's transaction.
+5. Add a row for it to the table above.
 
 A change to an existing payload shape never edits it in place: add a schema
 version with an upgrade-on-read step, or add a new event type.
