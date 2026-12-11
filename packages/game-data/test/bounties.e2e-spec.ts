@@ -506,4 +506,59 @@ describe('bounties (real Postgres)', () => {
       await expect(service.remove(424242)).rejects.toThrow(BountyNotFoundError);
     });
   });
+
+  describe('BountiesService announcement message ids', () => {
+    const adminBounty = () => ({
+      playerId: fixtures.targetPlayerId,
+      payingTeamEraId: fixtures.payingTeamEraId,
+      amount: 30000,
+      reason: 'Fouled our star',
+    });
+    const messageIds = async () =>
+      (await db.select().from(bounties).orderBy(bounties.id)).map((row) => [
+        row.playerId,
+        row.announcementMessageId,
+      ]);
+
+    it("stores a message id on the player's active bounties only", async () => {
+      await service.create(adminBounty());
+      await service.create(adminBounty());
+      const settled = await service.create(adminBounty());
+      await service.remove(settled.id);
+      await db.insert(bounties).values({
+        ...adminBounty(),
+        playerId: fixtures.killerPlayerId,
+      });
+
+      await service.setAnnouncementMessageId(fixtures.targetPlayerId, '111');
+
+      expect(await messageIds()).toEqual([
+        [fixtures.targetPlayerId, '111'],
+        [fixtures.targetPlayerId, '111'],
+        [fixtures.targetPlayerId, null],
+        [fixtures.killerPlayerId, null],
+      ]);
+    });
+
+    it('clears a message id from every bounty of the player still holding it', async () => {
+      const kept = await service.create(adminBounty());
+      const removed = await service.create(adminBounty());
+      await service.setAnnouncementMessageId(fixtures.targetPlayerId, '111');
+      await service.remove(removed.id);
+      await db.insert(bounties).values({
+        ...adminBounty(),
+        playerId: fixtures.killerPlayerId,
+        announcementMessageId: '111',
+      });
+
+      await service.clearAnnouncementMessageId(fixtures.targetPlayerId, '111');
+
+      expect(await messageIds()).toEqual([
+        [fixtures.targetPlayerId, null],
+        [fixtures.targetPlayerId, null],
+        [fixtures.killerPlayerId, '111'],
+      ]);
+      expect(kept.id).toBeLessThan(removed.id);
+    });
+  });
 });

@@ -328,4 +328,36 @@ describe('BountiesService', () => {
       await expect(service.remove(7)).rejects.toThrow(BountyNotActiveError);
     });
   });
+
+  describe('setAnnouncementMessageId', () => {
+    it("stores the message id on the player's active bounties", async () => {
+      const { db, chains } = await build([]);
+
+      await service.setAnnouncementMessageId(2, '111');
+
+      expect(db.update).toHaveBeenCalledWith(bounties);
+      expect(firstCallArg(chains[0].set)).toEqual({
+        announcementMessageId: '111',
+      });
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+        expect.arrayContaining([2, 'active']),
+      );
+    });
+  });
+
+  describe('clearAnnouncementMessageId', () => {
+    it("clears the message id from the player's bounties that hold it", async () => {
+      const { db, chains } = await build([]);
+
+      await service.clearAnnouncementMessageId(2, '111');
+
+      expect(db.update).toHaveBeenCalledWith(bounties);
+      expect(firstCallArg(chains[0].set)).toEqual({
+        announcementMessageId: null,
+      });
+      const filters = extractAllFilterValues(firstCallArg(chains[0].where));
+      expect(filters).toEqual(expect.arrayContaining([2, '111']));
+      expect(filters).not.toContain('active');
+    });
+  });
 });
