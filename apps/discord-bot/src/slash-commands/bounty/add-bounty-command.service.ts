@@ -6,7 +6,6 @@ import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { PlayerDetail } from '@blood-bowl-tracker/game-data-queries';
 import {
   BountiesQueriesService,
-  ErasQueriesService,
   PlayersQueriesService,
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
@@ -42,7 +41,6 @@ export class AddBountyCommandService implements OnModuleInit {
     private readonly registry: SlashCommandRegistryService,
     private readonly playersQueries: PlayersQueriesService,
     private readonly teamsQueries: TeamsQueriesService,
-    private readonly erasQueries: ErasQueriesService,
     private readonly bountiesQueries: BountiesQueriesService,
     private readonly bounties: BountiesService,
     private readonly announcements: BountyAnnouncementService,
@@ -146,8 +144,7 @@ export class AddBountyCommandService implements OnModuleInit {
     if (player.status === 'dead' || player.status === 'retired') {
       return { error: 'playerGone' };
     }
-    const era = await this.erasQueries.findById(player.eraId);
-    if (era?.endDate != null) {
+    if (player.eraEndDate !== null) {
       return { error: 'eraEnded' };
     }
     const teamId = this.optionId.parse(values.teamValue);

@@ -3,7 +3,6 @@ import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { PlayerDetail } from '@blood-bowl-tracker/game-data-queries';
 import {
   BountiesQueriesService,
-  ErasQueriesService,
   PlayersQueriesService,
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
@@ -29,6 +28,7 @@ const PLAYER = {
   name: 'Grim',
   teamId: 10,
   eraId: 5,
+  eraEndDate: null,
   status: 'active',
 } as PlayerDetail;
 const TEAM = {
@@ -71,7 +71,6 @@ describe('AddBountyCommandService', () => {
   let registry: MockProxy<SlashCommandRegistryService>;
   let players: MockProxy<PlayersQueriesService>;
   let teams: MockProxy<TeamsQueriesService>;
-  let eras: MockProxy<ErasQueriesService>;
   let bountiesQueries: MockProxy<BountiesQueriesService>;
   let bounties: MockProxy<BountiesService>;
   let announcements: MockProxy<BountyAnnouncementService>;
@@ -82,7 +81,6 @@ describe('AddBountyCommandService', () => {
     registry = mock<SlashCommandRegistryService>();
     players = mock<PlayersQueriesService>();
     teams = mock<TeamsQueriesService>();
-    eras = mock<ErasQueriesService>();
     bountiesQueries = mock<BountiesQueriesService>();
     bounties = mock<BountiesService>();
     announcements = mock<BountyAnnouncementService>();
@@ -95,7 +93,6 @@ describe('AddBountyCommandService', () => {
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: PlayersQueriesService, useValue: players },
         { provide: TeamsQueriesService, useValue: teams },
-        { provide: ErasQueriesService, useValue: eras },
         { provide: BountiesQueriesService, useValue: bountiesQueries },
         { provide: BountiesService, useValue: bounties },
         { provide: BountyAnnouncementService, useValue: announcements },
@@ -106,12 +103,6 @@ describe('AddBountyCommandService', () => {
     service = moduleRef.get(AddBountyCommandService);
     players.findById.mockResolvedValue(PLAYER);
     teams.findById.mockResolvedValue(TEAM);
-    eras.findById.mockResolvedValue({
-      id: 5,
-      name: 'BB2020',
-      startDate: '2020-01-01',
-      endDate: null,
-    });
     bountiesQueries.findTeamEraId.mockResolvedValue(30);
     bounties.create.mockResolvedValue({
       amount: 50000,
@@ -243,14 +234,11 @@ describe('AddBountyCommandService', () => {
     );
 
     it('refuses a player whose era has ended', async () => {
-      eras.findById.mockResolvedValue({
-        id: 5,
-        name: 'BB2020',
-        startDate: '2020-01-01',
-        endDate: '2023-06-10',
+      players.findById.mockResolvedValue({
+        ...PLAYER,
+        eraEndDate: '2023-06-10',
       });
       await expectRefused('eraEnded');
-      expect(eras.findById).toHaveBeenCalledWith(5);
     });
 
     it('refuses a typed team name', async () => {
