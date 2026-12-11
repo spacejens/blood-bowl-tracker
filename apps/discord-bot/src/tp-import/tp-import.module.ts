@@ -1,3 +1,4 @@
+import { GameEventsModule } from '@blood-bowl-tracker/game-events';
 import { ImportTpLiveModule } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
@@ -27,7 +28,7 @@ import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.servi
  * (`TpConnectionModule`, `DbModule`).
  */
 @Module({
-  imports: [ImportTpLiveModule],
+  imports: [ImportTpLiveModule, GameEventsModule],
   providers: [
     TpImportDispatchService,
     TpImportFailureService,

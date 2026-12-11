@@ -16,11 +16,11 @@ The event schema in `src/game-event-schema.ts` is the single source of truth
 for payloads. Payloads are strict: an unexpected key fails both publishing and
 reading. Every event carries a schema version, `CURRENT_GAME_EVENT_SCHEMA_VERSION`.
 
-| Type                    | Payload                                                             | Producers                                       |
-| ----------------------- | ------------------------------------------------------------------- | ----------------------------------------------- |
-| `player_status_changed` | `playerId`, `from` (a player status or null), `to`                  | player writes in `packages/game-data`           |
-| `player_killed`         | `playerId`, `matchId`, optional `killerPlayerId`, `killerTeamEraId` | match and player writes in `packages/game-data` |
-| `era_ended`             | `eraId`                                                             | era end detection in `packages/game-data`       |
+| Type                    | Payload                                                             | Producers                                                                           |
+| ----------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `player_status_changed` | `playerId`, `from` (a player status or null), `to`                  | `PlayersService` (upsert and `retireAbsentExternalPlayers`) and `PlayerFillService` |
+| `player_killed`         | `playerId`, `matchId`, optional `killerPlayerId`, `killerTeamEraId` | `MatchEventsService`                                                                |
+| `era_ended`             | `eraId`                                                             | `EraEndEventsService`, run by the bot's era-end clock                               |
 
 The list of types lives in `packages/domain-enums` as `GAME_EVENT_TYPES`, and
 the schema has exactly one member per type.
@@ -97,9 +97,32 @@ hosts the dispatcher in an app and exports `GameEventDispatcherService`.
 
 ## Poison events
 
-An event that a subscriber repeatedly fails to handle must not block the events
-behind it. How such events are set aside and surfaced is documented here as it
-lands.
+A stored event that does not parse against the schema is skipped by every
+subscriber, so it never blocks the events behind it. Each subscriber that skips
+it logs it. The first subscriber to meet it also marks it reported, in the same
+transaction that moves its cursor past it, and hands it to the app's
+`PoisonGameEventReporter` once. Without a reporter it is still marked and
+logged, never reported. A reporter that fails is logged and ignored.
+
+In the bot, the reporter posts the event's id, type, origin, reason and payload
+to the channel in `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID`, without mentions. The
+variable is optional: left unset, poison events are only logged.
+
+## Hosting
+
+`apps/discord-bot` hosts the dispatcher with `GameEventDispatchModule.register`.
+Only the machine that holds the leader lock does anything with it. Once it is
+active it polls every 5 seconds (`GameEventPollingService`) and runs the
+era-end clock (`EraEndClockService`), which publishes `era_ended` under the
+`clock` origin at startup and then daily at 06:00 UTC. The bot's live TP import
+runs under the `tp-live` origin. The dispatcher's per-subscriber locks keep
+deliveries single even if two machines poll at once.
+
+## Derived events
+
+Events that follow from a recomputed value, rather than from a write, are not
+built. An evaluator for them would publish an event when a recomputed value
+differs from its stored one.
 
 ## Adding an event type
 

@@ -317,6 +317,30 @@ describe('DiscordBotConfigService', () => {
     expect(service.getBountiesDiscordChannelId()).toBeUndefined();
   });
 
+  it('returns the configured game events debug channel id', () => {
+    vi.mocked(configService.get).mockImplementation((key: string) =>
+      key === 'GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID'
+        ? '950000000000000000'
+        : undefined,
+    );
+    expect(service.getGameEventsDebugDiscordChannelId()).toBe(
+      '950000000000000000',
+    );
+    expect(configService.get).toHaveBeenCalledWith(
+      'GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID',
+    );
+  });
+
+  it('returns undefined when the game events debug channel is not configured', () => {
+    vi.mocked(configService.get).mockReturnValue(undefined);
+    expect(service.getGameEventsDebugDiscordChannelId()).toBeUndefined();
+  });
+
+  it('treats an empty game events debug channel id as not configured', () => {
+    vi.mocked(configService.get).mockReturnValue('');
+    expect(service.getGameEventsDebugDiscordChannelId()).toBeUndefined();
+  });
+
   it('returns the configured admin command role id', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'ADMIN_COMMAND_DISCORD_ROLE_ID'

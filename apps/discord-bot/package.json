@@ -32,6 +32,7 @@
     "@blood-bowl-tracker/domain-enums": "workspace:*",
     "@blood-bowl-tracker/game-data": "workspace:*",
     "@blood-bowl-tracker/game-data-queries": "workspace:*",
+    "@blood-bowl-tracker/game-events": "workspace:*",
     "@blood-bowl-tracker/import-tp-live": "workspace:*",
     "@blood-bowl-tracker/logging": "workspace:*",
     "@blood-bowl-tracker/parse-tp-feed": "workspace:*",

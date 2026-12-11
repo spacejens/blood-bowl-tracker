@@ -126,6 +126,17 @@ export class DiscordBotConfigService {
     );
   }
 
+  /**
+   * Discord channel id poison game events are reported to. Optional: unset or
+   * empty logs them only.
+   */
+  getGameEventsDebugDiscordChannelId(): string | undefined {
+    return (
+      this.configService.get<string>('GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID') ||
+      undefined
+    );
+  }
+
   getRandomInsightsCron(): string {
     return this.getRequired('RANDOM_INSIGHTS_CRON');
   }

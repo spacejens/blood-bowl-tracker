@@ -263,6 +263,9 @@ importers:
       '@blood-bowl-tracker/game-data-queries':
         specifier: workspace:*
         version: link:../../packages/game-data-queries
+      '@blood-bowl-tracker/game-events':
+        specifier: workspace:*
+        version: link:../../packages/game-events
       '@blood-bowl-tracker/import-tp-live':
         specifier: workspace:*
         version: link:../../packages/import-tp-live
