@@ -5,8 +5,10 @@ import {
   asc,
   bounties,
   DB,
+  desc,
   eq,
   ilike,
+  isNotNull,
   players,
   teamEras,
   teams,
@@ -59,6 +61,18 @@ const LABELLED_BOUNTY_COLUMNS = {
 };
 
 /**
+ * One active bounty as the bounties-channel announcement shows it: what it
+ * is worth, why, and the team paying it, whose id the announcement links to.
+ */
+export interface ActivePlayerBounty {
+  id: number;
+  amount: number;
+  reason: string;
+  payingTeamId: number;
+  payingTeamName: string;
+}
+
+/**
  * Read-only bounty lookups for the Discord bot. Storing bounties is
  * `BountiesService` in packages/game-data.
  */
@@ -87,6 +101,52 @@ export class BountiesQueriesService {
       .from(bounties)
       .where(eq(bounties.playerId, playerId))
       .orderBy(asc(bounties.createdAt), asc(bounties.id));
+  }
+
+  /**
+   * The player's active bounties with the team paying each, oldest first
+   * (id breaks ties between bounties created in the same instant).
+   */
+  findActiveByPlayer(playerId: number): Promise<ActivePlayerBounty[]> {
+    return this.db
+      .select({
+        id: bounties.id,
+        amount: bounties.amount,
+        reason: bounties.reason,
+        payingTeamId: teams.id,
+        payingTeamName: teams.name,
+      })
+      .from(bounties)
+      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(
+        and(eq(bounties.playerId, playerId), eq(bounties.outcome, 'active')),
+      )
+      .orderBy(asc(bounties.createdAt), asc(bounties.id));
+  }
+
+  /**
+   * The id of the player's announcement message in the bounties channel:
+   * the one held by their most recent bounty that holds any, which may be
+   * settled when the last active bounty was just removed. Only the live
+   * announcement's id is ever left on a player's bounties, so any row
+   * holding one would do; the most recent is read for a stable answer.
+   */
+  async findAnnouncementMessageId(
+    playerId: number,
+  ): Promise<string | undefined> {
+    const rows = await this.db
+      .select({ announcementMessageId: bounties.announcementMessageId })
+      .from(bounties)
+      .where(
+        and(
+          eq(bounties.playerId, playerId),
+          isNotNull(bounties.announcementMessageId),
+        ),
+      )
+      .orderBy(desc(bounties.id))
+      .limit(1);
+    return rows[0]?.announcementMessageId ?? undefined;
   }
 
   /**

@@ -243,4 +243,86 @@ describe('BountiesQueriesService (real Postgres)', () => {
       queries.findTeamEraId({ teamId, eraId: eraId + 1 }),
     ).resolves.toBeUndefined();
   });
+
+  it("reads a player's active bounties with the paying team, oldest first", async () => {
+    const insert = (values: Partial<typeof bounties.$inferInsert>) =>
+      db
+        .insert(bounties)
+        .values({
+          playerId: targetId,
+          payingTeamEraId: teamEraId,
+          amount: 100,
+          reason: 'Active',
+          ...values,
+        })
+        .returning();
+    const [later] = await insert({
+      amount: 20000,
+      createdAt: new Date('2020-03-01T00:00:00Z'),
+    });
+    const [earlier] = await insert({
+      amount: 50000,
+      createdAt: new Date('2020-02-01T00:00:00Z'),
+    });
+    await insert({
+      reason: 'Settled',
+      outcome: 'removed',
+      settledAt: new Date('2020-03-02T00:00:00Z'),
+    });
+    await insert({ playerId: otherPlayerId, reason: 'Other player' });
+
+    await expect(queries.findActiveByPlayer(targetId)).resolves.toEqual([
+      {
+        id: earlier.id,
+        amount: 50000,
+        reason: 'Active',
+        payingTeamId: teamId,
+        payingTeamName: 'Test Team',
+      },
+      {
+        id: later.id,
+        amount: 20000,
+        reason: 'Active',
+        payingTeamId: teamId,
+        payingTeamName: 'Test Team',
+      },
+    ]);
+  });
+
+  it("reads the player's current announcement id, even from a settled bounty", async () => {
+    await expect(
+      queries.findAnnouncementMessageId(targetId),
+    ).resolves.toBeUndefined();
+
+    await db.insert(bounties).values([
+      {
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 100,
+        reason: 'Removed last',
+        outcome: 'removed',
+        settledAt: new Date('2020-03-01T00:00:00Z'),
+        announcementMessageId: '111',
+      },
+      {
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 100,
+        reason: 'Never announced',
+        outcome: 'removed',
+        settledAt: new Date('2020-03-01T00:00:00Z'),
+      },
+      {
+        playerId: otherPlayerId,
+        payingTeamEraId: teamEraId,
+        amount: 100,
+        reason: 'Other player',
+        announcementMessageId: '222',
+      },
+    ]);
+
+    await expect(queries.findAnnouncementMessageId(targetId)).resolves.toBe(
+      '111',
+    );
+  });
 });
