@@ -8,6 +8,7 @@ import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { BOUNTY_REMOVE_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -16,9 +17,12 @@ import { BountyReplyService } from './bounty-reply.service';
 /**
  * The `/removebounty` admin command: takes back an active bounty recorded by
  * mistake. The bounty is settled as removed, never deleted, because bounties
- * keep their history. Restricted to the deployment's `admin` role and
- * answered at once: a public confirmation of what was removed, or a private
- * error, with nothing changed.
+ * keep their history. Restricted to the deployment's `admin` role, and
+ * deferred like `/addbounty`, since updating the bounties-channel
+ * announcement can outlast Discord's 3-second acknowledgement window: the
+ * `deferredMessage` shows at once, and the confirmation of what was removed,
+ * or an error with nothing changed, replaces it. The confirmation notes when
+ * the bounties-channel announcement could not be updated.
  */
 @Injectable()
 export class RemoveBountyCommandService implements OnModuleInit {
@@ -40,6 +44,8 @@ export class RemoveBountyCommandService implements OnModuleInit {
       name: 'removebounty',
       description: 'Admin: Remove an active bounty recorded by mistake',
       restrictedRole: 'admin',
+      deferEphemeral: true,
+      deferredMessage: BOUNTY_REMOVE_DEFERRED_MESSAGE,
       options: [
         {
           name: 'bounty',
@@ -72,7 +78,9 @@ export class RemoveBountyCommandService implements OnModuleInit {
       }
       return this.reply.error(kind);
     }
-    await this.announcements.refresh(found.bounty.playerId);
-    return this.reply.removed(found.bounty);
+    const announcement = await this.announcements.refresh(
+      found.bounty.playerId,
+    );
+    return this.reply.removed(found.bounty, announcement);
   }
 }

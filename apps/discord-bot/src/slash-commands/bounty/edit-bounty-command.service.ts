@@ -10,6 +10,7 @@ import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { BOUNTY_EDIT_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -19,8 +20,12 @@ import { BountyReplyService } from './bounty-reply.service';
 /**
  * The `/editbounty` admin command: changes an active bounty's amount and/or
  * reason, leaving everything else alone. Restricted to the deployment's
- * `admin` role and answered at once: a public confirmation showing old and
- * new, or a private error, with nothing changed.
+ * `admin` role, and deferred like `/addbounty`, since updating the
+ * bounties-channel announcement can outlast Discord's 3-second
+ * acknowledgement window: the `deferredMessage` shows at once, and the
+ * confirmation showing old and new, or an error with nothing changed,
+ * replaces it. The confirmation notes when the bounties-channel announcement
+ * could not be updated.
  */
 @Injectable()
 export class EditBountyCommandService implements OnModuleInit {
@@ -42,6 +47,8 @@ export class EditBountyCommandService implements OnModuleInit {
       name: 'editbounty',
       description: "Admin: Change an active bounty's amount or reason",
       restrictedRole: 'admin',
+      deferEphemeral: true,
+      deferredMessage: BOUNTY_EDIT_DEFERRED_MESSAGE,
       options: [
         {
           name: 'bounty',
@@ -100,7 +107,9 @@ export class EditBountyCommandService implements OnModuleInit {
       }
       return this.reply.error(kind);
     }
-    await this.announcements.refresh(found.bounty.playerId);
+    const announcement = await this.announcements.refresh(
+      found.bounty.playerId,
+    );
     return this.reply.edited({
       before: found.bounty,
       after: {
@@ -108,6 +117,7 @@ export class EditBountyCommandService implements OnModuleInit {
         amount: updated.amount,
         reason: updated.reason,
       },
+      announcement,
     });
   }
 }

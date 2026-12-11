@@ -146,4 +146,46 @@ describe('BountiesQueriesService', () => {
       ).resolves.toBeUndefined();
     });
   });
+
+  describe('findActiveByPlayer', () => {
+    const active = {
+      id: 7,
+      amount: 50000,
+      reason: 'Killed our thrower',
+      payingTeamId: 4,
+      payingTeamName: 'Reavers',
+    };
+
+    it("returns the player's active bounties with their paying team, sorted", async () => {
+      const { chains } = await build([active]);
+
+      await expect(service.findActiveByPlayer(2)).resolves.toEqual([active]);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+        expect.arrayContaining([2, 'active']),
+      );
+      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findAnnouncementMessageId', () => {
+    it("returns the id held by the player's most recent bounty that has one", async () => {
+      const { chains } = await build([{ announcementMessageId: '111' }]);
+
+      await expect(service.findAnnouncementMessageId(2)).resolves.toBe('111');
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toContain(
+        2,
+      );
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(chains[0].limit).toHaveBeenCalledWith(1);
+    });
+
+    it('returns undefined when no bounty of the player holds one', async () => {
+      await build([]);
+
+      await expect(
+        service.findAnnouncementMessageId(2),
+      ).resolves.toBeUndefined();
+    });
+  });
 });

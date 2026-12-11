@@ -297,6 +297,26 @@ describe('DiscordBotConfigService', () => {
     expect(service.getTpFeedDebugDiscordChannelId()).toBeUndefined();
   });
 
+  it('returns the configured bounties channel id', () => {
+    vi.mocked(configService.get).mockImplementation((key: string) =>
+      key === 'BOUNTIES_DISCORD_CHANNEL_ID' ? '940000000000000000' : undefined,
+    );
+    expect(service.getBountiesDiscordChannelId()).toBe('940000000000000000');
+    expect(configService.get).toHaveBeenCalledWith(
+      'BOUNTIES_DISCORD_CHANNEL_ID',
+    );
+  });
+
+  it('returns undefined when the bounties channel is not configured', () => {
+    vi.mocked(configService.get).mockReturnValue(undefined);
+    expect(service.getBountiesDiscordChannelId()).toBeUndefined();
+  });
+
+  it('treats an empty bounties channel id as not configured', () => {
+    vi.mocked(configService.get).mockReturnValue('');
+    expect(service.getBountiesDiscordChannelId()).toBeUndefined();
+  });
+
   it('returns the configured admin command role id', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'ADMIN_COMMAND_DISCORD_ROLE_ID'

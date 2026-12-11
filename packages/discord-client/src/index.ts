@@ -1,3 +1,4 @@
+export { ChannelMessageService } from './channel-message.service';
 export { CommandDeferralService } from './command-deferral.service';
 export { DiscordClientModule } from './discord-client.module';
 export type {

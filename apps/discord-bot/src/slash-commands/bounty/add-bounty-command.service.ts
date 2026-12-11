@@ -14,6 +14,7 @@ import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
 import { MAX_BOUNTY_AMOUNT, MAX_BOUNTY_REASON_LENGTH } from './bounty-limits';
@@ -32,8 +33,13 @@ interface AddBountyTarget {
  * The `/addbounty` admin command: puts a new bounty on a player, paid by
  * another team's team era in the player's era. It never replaces an existing
  * bounty, and the bounty it records has no external id. Restricted to the
- * deployment's `admin` role and answered at once: a public confirmation, or
- * a private error, with nothing stored.
+ * deployment's `admin` role, and deferred: storing the bounty and then
+ * updating its bounties-channel announcement can outlast Discord's 3-second
+ * acknowledgement window, and a command that seemed to fail after storing
+ * its bounty would invite a duplicate rerun. The dispatcher therefore
+ * acknowledges at once with the `deferredMessage`, which the confirmation,
+ * or an error with nothing stored, then replaces. The confirmation notes
+ * when the bounties-channel announcement could not be updated.
  */
 @Injectable()
 export class AddBountyCommandService implements OnModuleInit {
@@ -58,6 +64,8 @@ export class AddBountyCommandService implements OnModuleInit {
       name: 'addbounty',
       description: 'Admin: Put a bounty on a player',
       restrictedRole: 'admin',
+      deferEphemeral: true,
+      deferredMessage: BOUNTY_ADD_DEFERRED_MESSAGE,
       options: [
         {
           name: 'player',
@@ -115,13 +123,16 @@ export class AddBountyCommandService implements OnModuleInit {
       amount: interaction.options.getInteger('amount', true),
       reason,
     });
-    await this.announcements.refresh(target.player.id);
-    return this.reply.added({
-      playerName: target.player.name,
-      payingTeamName: target.payingTeamName,
-      amount: bounty.amount,
-      reason: bounty.reason,
-    });
+    const announcement = await this.announcements.refresh(target.player.id);
+    return this.reply.added(
+      {
+        playerName: target.player.name,
+        payingTeamName: target.payingTeamName,
+        amount: bounty.amount,
+        reason: bounty.reason,
+      },
+      announcement,
+    );
   }
 
   /**

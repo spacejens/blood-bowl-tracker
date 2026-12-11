@@ -17,7 +17,8 @@ application.
   network hop. Data newly landed by any importer is a candidate for a new
   command, fact or insight.
 - The [bounty commands](slash-commands/bounties.md) write through game-data's
-  `BountiesService` in-process.
+  `BountiesService` in-process, and replace the player's
+  [announcement](bounty-announcements.md) in the bounties channel.
 - It is also a direct importer: the [`/importtp`](slash-commands/import-tp.md)
   command and the [TP notification feed](tp-feed.md) classify a TP URL with
   [tp-paths](../tp-paths/index.md)' `TpPageClassifierService` and call the
@@ -154,6 +155,13 @@ Configuration is supplied through an environment file in the app directory.
      notifications are still parsed and unrecognised shapes and status
      conflicts still logged, but nothing is posted. This is diagnostic
      output, so it belongs in a maintainer channel.
+   - `BOUNTIES_DISCORD_CHANNEL_ID` — optional, and unset by default. The
+     channel the bot announces bounties in, one message per player with
+     active bounties, replaced whenever a
+     [bounty command](slash-commands/bounties.md) changes them. Left unset,
+     no bounty is announced. The bot needs **View Channel** and **Send
+     Messages** there; deleting its own earlier announcements needs nothing
+     more. See [Bounty announcements](bounty-announcements.md).
    - `IMPORT_BBL_API_TOKEN`, `IMPORT_TP_API_TOKEN`, `IMPORT_MANUAL_API_TOKEN`
      — the bearer tokens the API accepts on `/rpc`, one per importer tool
      (`tools/import-bbl`, `tools/import-tp`, `tools/import-manual`). Any

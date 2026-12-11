@@ -1,5 +1,6 @@
 export { BountiesQueriesModule } from './bounties/bounties-queries.module';
 export type {
+  ActivePlayerBounty,
   BountyDetail,
   LabelledBounty,
 } from './bounties/bounties-queries.service';

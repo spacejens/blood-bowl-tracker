@@ -5,6 +5,7 @@ import { MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  BOUNTY_ANNOUNCEMENT_FAILED_NOTE,
   BOUNTY_BLANK_REASON_MESSAGE,
   BOUNTY_ERA_ENDED_MESSAGE,
   BOUNTY_NO_TEAM_ERA_MESSAGE,
@@ -44,8 +45,8 @@ describe('BountyReplyService', () => {
     service = moduleRef.get(BountyReplyService);
   });
 
-  it('confirms an added bounty publicly', () => {
-    expect(service.added(BOUNTY)).toEqual({
+  it('confirms an added bounty with an embed of what was recorded', () => {
+    expect(service.added(BOUNTY, 'updated')).toEqual({
       embeds: [
         {
           title: 'Bounty added',
@@ -62,7 +63,7 @@ describe('BountyReplyService', () => {
 
   it('truncates a field value to Discord’s 1024-character limit', () => {
     const reason = fieldValues(
-      service.added({ ...BOUNTY, reason: 'x'.repeat(1500) }),
+      service.added({ ...BOUNTY, reason: 'x'.repeat(1500) }, 'updated'),
     ).Reason;
     expect(reason).toBe(`${'x'.repeat(1023)}…`);
   });
@@ -72,6 +73,7 @@ describe('BountyReplyService', () => {
       service.edited({
         before: { ...BOUNTY, reason: 'a'.repeat(1500) },
         after: { ...BOUNTY, reason: 'b'.repeat(1500) },
+        announcement: 'updated',
       }),
     );
     expect(values['Old reason']).toBe(`${'a'.repeat(1023)}…`);
@@ -81,12 +83,13 @@ describe('BountyReplyService', () => {
   it('leaves a value of exactly 1024 characters whole', () => {
     const exact = 'y'.repeat(1024);
     expect(
-      fieldValues(service.removed({ ...BOUNTY, reason: exact })).Reason,
+      fieldValues(service.removed({ ...BOUNTY, reason: exact }, 'updated'))
+        .Reason,
     ).toBe(exact);
   });
 
-  it('confirms a removed bounty publicly', () => {
-    const reply = service.removed(BOUNTY);
+  it('confirms a removed bounty with an embed of what was removed', () => {
+    const reply = service.removed(BOUNTY, 'updated');
     expect(reply.embeds?.[0]).toMatchObject({ title: 'Bounty removed' });
   });
 
@@ -94,6 +97,7 @@ describe('BountyReplyService', () => {
     const reply = service.edited({
       before: BOUNTY,
       after: { ...BOUNTY, amount: 75000 },
+      announcement: 'updated',
     });
     expect(reply).toEqual({
       embeds: [
@@ -114,6 +118,7 @@ describe('BountyReplyService', () => {
     const reply = service.edited({
       before: BOUNTY,
       after: { ...BOUNTY, reason: 'Killed two' },
+      announcement: 'updated',
     });
     expect(reply.embeds?.[0]).toMatchObject({
       fields: [
@@ -124,6 +129,39 @@ describe('BountyReplyService', () => {
         { name: 'New reason', value: 'Killed two' },
       ],
     });
+  });
+
+  it.each(['updated', 'not-configured'] as const)(
+    'adds no note to any confirmation when the announcement outcome is %s',
+    (announcement) => {
+      expect(
+        service.added(BOUNTY, announcement).embeds?.[0],
+      ).not.toHaveProperty('footer');
+      expect(
+        service.edited({ before: BOUNTY, after: BOUNTY, announcement })
+          .embeds?.[0],
+      ).not.toHaveProperty('footer');
+      expect(
+        service.removed(BOUNTY, announcement).embeds?.[0],
+      ).not.toHaveProperty('footer');
+    },
+  );
+
+  it('notes on every confirmation that the announcement could not be updated', () => {
+    const note = { text: BOUNTY_ANNOUNCEMENT_FAILED_NOTE };
+
+    expect(service.added(BOUNTY, 'failed').embeds?.[0]).toMatchObject({
+      title: 'Bounty added',
+      footer: note,
+    });
+    expect(service.removed(BOUNTY, 'failed').embeds?.[0]).toMatchObject({
+      title: 'Bounty removed',
+      footer: note,
+    });
+    expect(
+      service.edited({ before: BOUNTY, after: BOUNTY, announcement: 'failed' })
+        .embeds?.[0],
+    ).toMatchObject({ title: 'Bounty edited', footer: note });
   });
 
   it.each<[BountyErrorKind, string]>([

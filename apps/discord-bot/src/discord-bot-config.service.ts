@@ -115,6 +115,17 @@ export class DiscordBotConfigService {
     );
   }
 
+  /**
+   * Discord channel id bounties are announced in. Optional: unset or empty
+   * turns announcements off, while the bounty commands keep working. Never
+   * throws, like the other optional channel getters.
+   */
+  getBountiesDiscordChannelId(): string | undefined {
+    return (
+      this.configService.get<string>('BOUNTIES_DISCORD_CHANNEL_ID') || undefined
+    );
+  }
+
   getRandomInsightsCron(): string {
     return this.getRequired('RANDOM_INSIGHTS_CRON');
   }

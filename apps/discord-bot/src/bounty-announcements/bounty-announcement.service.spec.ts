@@ -1,16 +1,290 @@
+import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
+import { BountiesService } from '@blood-bowl-tracker/game-data';
+import type {
+  ActivePlayerBounty,
+  PlayerDetail,
+} from '@blood-bowl-tracker/game-data-queries';
+import {
+  BountiesQueriesService,
+  PlayersQueriesService,
+} from '@blood-bowl-tracker/game-data-queries';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import type { RESTPostAPIChannelMessageJSONBody } from 'discord.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
+import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { BountyAnnouncementService } from './bounty-announcement.service';
+import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
+
+const PLAYER = { id: 2, name: 'Grim' } as PlayerDetail;
+const ACTIVE: ActivePlayerBounty[] = [
+  {
+    id: 7,
+    amount: 50000,
+    reason: 'Killed our thrower',
+    payingTeamId: 4,
+    payingTeamName: 'Reavers',
+  },
+];
+const BODY: RESTPostAPIChannelMessageJSONBody = { content: 'built' };
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('BountyAnnouncementService', () => {
-  it('refreshes a player’s announcement as a no-op', async () => {
-    const moduleRef = await Test.createTestingModule({
-      providers: [BountyAnnouncementService],
-    }).compile();
+  let service: BountyAnnouncementService;
+  let config: MockProxy<DiscordBotConfigService>;
+  let bountiesQueries: MockProxy<BountiesQueriesService>;
+  let bounties: MockProxy<BountiesService>;
+  let players: MockProxy<PlayersQueriesService>;
+  let channelMessages: MockProxy<ChannelMessageService>;
+  let message: MockProxy<BountyAnnouncementMessageService>;
+  let errorLog: MockProxy<ErrorLogService>;
 
-    await expect(
-      moduleRef.get(BountyAnnouncementService).refresh(2),
-    ).resolves.toBeUndefined();
+  beforeEach(async () => {
+    config = mock<DiscordBotConfigService>();
+    bountiesQueries = mock<BountiesQueriesService>();
+    bounties = mock<BountiesService>();
+    players = mock<PlayersQueriesService>();
+    channelMessages = mock<ChannelMessageService>();
+    message = mock<BountyAnnouncementMessageService>();
+    errorLog = mock<ErrorLogService>();
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        BountyAnnouncementService,
+        { provide: DiscordBotConfigService, useValue: config },
+        { provide: BountiesQueriesService, useValue: bountiesQueries },
+        { provide: BountiesService, useValue: bounties },
+        { provide: PlayersQueriesService, useValue: players },
+        { provide: ChannelMessageService, useValue: channelMessages },
+        { provide: BountyAnnouncementMessageService, useValue: message },
+        { provide: ErrorLogService, useValue: errorLog },
+      ],
+    }).compile();
+    service = moduleRef.get(BountyAnnouncementService);
+    config.getBountiesDiscordChannelId.mockReturnValue('900');
+    bountiesQueries.findActiveByPlayer.mockResolvedValue(ACTIVE);
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue(undefined);
+    players.findById.mockResolvedValue(PLAYER);
+    message.build.mockReturnValue(BODY);
+    channelMessages.postMessage.mockResolvedValue('222');
+    channelMessages.deleteMessage.mockResolvedValue(undefined);
+  });
+
+  it('does nothing when no bounties channel is configured', async () => {
+    config.getBountiesDiscordChannelId.mockReturnValue(undefined);
+
+    await expect(service.refresh(2)).resolves.toBe('not-configured');
+
+    expect(bountiesQueries.findActiveByPlayer).not.toHaveBeenCalled();
+    expect(bountiesQueries.findAnnouncementMessageId).not.toHaveBeenCalled();
+    expect(players.findById).not.toHaveBeenCalled();
+    expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
+    expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
+  });
+
+  it('posts the first announcement and stores its id', async () => {
+    await expect(service.refresh(2)).resolves.toBe('updated');
+
+    expect(bountiesQueries.findActiveByPlayer).toHaveBeenCalledWith(2);
+    expect(players.findById).toHaveBeenCalledWith(2);
+    expect(message.build).toHaveBeenCalledWith({
+      player: PLAYER,
+      bounties: ACTIVE,
+    });
+    expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
+    expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
+    expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
+  });
+
+  it('replaces an existing announcement: delete, forget, post, store', async () => {
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+
+    await expect(service.refresh(2)).resolves.toBe('updated');
+
+    expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
+    expect(bounties.clearAnnouncementMessageId).toHaveBeenCalledWith(2, '111');
+    expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
+    const order = [
+      channelMessages.deleteMessage,
+      bounties.clearAnnouncementMessageId,
+      channelMessages.postMessage,
+      bounties.setAnnouncementMessageId,
+    ].map((fn) => fn.mock.invocationCallOrder[0]);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('takes the announcement down when the last bounty is gone', async () => {
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    bountiesQueries.findActiveByPlayer.mockResolvedValue([]);
+
+    await expect(service.refresh(2)).resolves.toBe('updated');
+
+    expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
+    expect(bounties.clearAnnouncementMessageId).toHaveBeenCalledWith(2, '111');
+    expect(players.findById).not.toHaveBeenCalled();
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing for a player with no bounties and no announcement', async () => {
+    bountiesQueries.findActiveByPlayer.mockResolvedValue([]);
+
+    await expect(service.refresh(2)).resolves.toBe('updated');
+
+    expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('reports and logs a failed delete, posting nothing', async () => {
+    const error = new Error('Missing Permissions');
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    channelMessages.deleteMessage.mockRejectedValue(error);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111)',
+      error,
+    );
+    expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('reports and logs a failure to forget the deleted message, posting nothing', async () => {
+    const error = new Error('connection lost');
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    bounties.clearAnnouncementMessageId.mockRejectedValue(error);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111)',
+      error,
+    );
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
+  });
+
+  it('reports and logs a failed post, storing no id', async () => {
+    const error = new Error('Missing Access');
+    channelMessages.postMessage.mockRejectedValue(error);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900',
+      error,
+    );
+    expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
+  });
+
+  it('deletes the new message when its id cannot be stored, so it is not orphaned', async () => {
+    const error = new Error('connection lost');
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    bounties.setAnnouncementMessageId.mockRejectedValue(error);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(channelMessages.deleteMessage).toHaveBeenNthCalledWith(
+      2,
+      '900',
+      '222',
+    );
+    expect(errorLog.logError).toHaveBeenCalledTimes(1);
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111, posted message 222)',
+      error,
+    );
+  });
+
+  it('logs both failures when the unstored new message cannot be deleted either', async () => {
+    const storeError = new Error('connection lost');
+    const cleanupError = new Error('Missing Permissions');
+    bounties.setAnnouncementMessageId.mockRejectedValue(storeError);
+    channelMessages.deleteMessage.mockRejectedValue(cleanupError);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '222');
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to delete bounty announcement message 222 in channel 900 of player 2, whose id could not be stored; it stays posted until deleted by hand',
+      cleanupError,
+    );
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (posted message 222)',
+      storeError,
+    );
+  });
+
+  it('leaves the announcement alone when the player cannot be found', async () => {
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    players.findById.mockResolvedValue(undefined);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111)',
+      new Error('No player has id 2'),
+    );
+    expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
+    expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('runs refreshes of one player one at a time', async () => {
+    let release: () => void = () => undefined;
+    channelMessages.postMessage.mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        release = () => resolve('222');
+      }),
+    );
+
+    const first = service.refresh(2);
+    const second = service.refresh(2);
+    await flush();
+
+    expect(bountiesQueries.findActiveByPlayer).toHaveBeenCalledTimes(1);
+
+    release();
+    await expect(first).resolves.toBe('updated');
+    await expect(second).resolves.toBe('updated');
+    expect(bountiesQueries.findActiveByPlayer).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs the next refresh of a player after one that failed', async () => {
+    channelMessages.postMessage.mockRejectedValueOnce(new Error('down'));
+
+    const first = service.refresh(2);
+    const second = service.refresh(2);
+
+    await expect(first).resolves.toBe('failed');
+    await expect(second).resolves.toBe('updated');
+  });
+
+  it('does not hold up refreshes of other players', async () => {
+    channelMessages.postMessage.mockReturnValueOnce(
+      new Promise(() => undefined),
+    );
+
+    void service.refresh(2);
+    await flush();
+
+    await expect(service.refresh(3)).resolves.toBe('updated');
+    expect(bountiesQueries.findActiveByPlayer).toHaveBeenCalledWith(3);
   });
 });

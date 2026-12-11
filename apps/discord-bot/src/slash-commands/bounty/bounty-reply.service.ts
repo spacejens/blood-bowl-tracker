@@ -3,7 +3,9 @@ import { Injectable } from '@nestjs/common';
 import type { APIEmbedField, InteractionReplyOptions } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
+import type { BountyAnnouncementOutcome } from '../../bounty-announcements/bounty-announcement.service';
 import {
+  BOUNTY_ANNOUNCEMENT_FAILED_NOTE,
   BOUNTY_BLANK_REASON_MESSAGE,
   BOUNTY_ERA_ENDED_MESSAGE,
   BOUNTY_NO_TEAM_ERA_MESSAGE,
@@ -55,10 +57,14 @@ const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
 };
 
 /**
- * The replies of `/addbounty`, `/editbounty` and `/removebounty`: a public
- * confirmation embed of what was recorded, or a private error. A field value
+ * The replies of `/addbounty`, `/editbounty` and `/removebounty`: a
+ * confirmation embed of what was recorded, or an error. Both replace the
+ * command's deferred reply, so both are private to the admin, with the
+ * dispatcher's Share publicly button. A field value
  * longer than Discord's 1024-character limit, such as the reason of an
- * imported bounty, is cut short with an ellipsis.
+ * imported bounty, is cut short with an ellipsis. When the bounties-channel
+ * announcement could not be updated, the confirmation carries a footer
+ * saying so.
  *
  * Pure formatting whose one collaborator is itself pure, so specs may pass
  * it real.
@@ -67,17 +73,25 @@ const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
 export class BountyReplyService {
   constructor(private readonly numbers: NumberFormatterService) {}
 
-  added(bounty: BountySummary): CommandReplyOptions {
-    return this.confirmation('Bounty added', [
-      ...this.target(bounty),
-      { name: 'Amount', value: this.numbers.gp(bounty.amount) },
-      { name: 'Reason', value: bounty.reason },
-    ]);
+  added(
+    bounty: BountySummary,
+    announcement: BountyAnnouncementOutcome,
+  ): CommandReplyOptions {
+    return this.confirmation(
+      'Bounty added',
+      [
+        ...this.target(bounty),
+        { name: 'Amount', value: this.numbers.gp(bounty.amount) },
+        { name: 'Reason', value: bounty.reason },
+      ],
+      announcement,
+    );
   }
 
   edited(change: {
     before: BountySummary;
     after: BountySummary;
+    announcement: BountyAnnouncementOutcome;
   }): CommandReplyOptions {
     const { before, after } = change;
     const amount =
@@ -91,19 +105,26 @@ export class BountyReplyService {
             { name: 'Old reason', value: before.reason },
             { name: 'New reason', value: after.reason },
           ];
-    return this.confirmation('Bounty edited', [
-      ...this.target(after),
-      { name: 'Amount', value: amount },
-      ...reason,
-    ]);
+    return this.confirmation(
+      'Bounty edited',
+      [...this.target(after), { name: 'Amount', value: amount }, ...reason],
+      change.announcement,
+    );
   }
 
-  removed(bounty: BountySummary): CommandReplyOptions {
-    return this.confirmation('Bounty removed', [
-      ...this.target(bounty),
-      { name: 'Amount', value: this.numbers.gp(bounty.amount) },
-      { name: 'Reason', value: bounty.reason },
-    ]);
+  removed(
+    bounty: BountySummary,
+    announcement: BountyAnnouncementOutcome,
+  ): CommandReplyOptions {
+    return this.confirmation(
+      'Bounty removed',
+      [
+        ...this.target(bounty),
+        { name: 'Amount', value: this.numbers.gp(bounty.amount) },
+        { name: 'Reason', value: bounty.reason },
+      ],
+      announcement,
+    );
   }
 
   error(kind: BountyErrorKind): InteractionReplyOptions {
@@ -120,6 +141,7 @@ export class BountyReplyService {
   private confirmation(
     title: string,
     fields: APIEmbedField[],
+    announcement: BountyAnnouncementOutcome,
   ): CommandReplyOptions {
     return {
       embeds: [
@@ -129,6 +151,9 @@ export class BountyReplyService {
             ...field,
             value: this.fit(field.value),
           })),
+          ...(announcement === 'failed'
+            ? { footer: { text: BOUNTY_ANNOUNCEMENT_FAILED_NOTE } }
+            : {}),
         },
       ],
     };

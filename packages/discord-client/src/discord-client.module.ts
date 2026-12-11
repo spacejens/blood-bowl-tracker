@@ -1,6 +1,7 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
 
+import { ChannelMessageService } from './channel-message.service';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import {
@@ -64,9 +65,11 @@ export class DiscordClientModule {
         ReplyProgressService,
         ErrorLogService,
         DiscordClientService,
+        ChannelMessageService,
       ],
       exports: [
         DiscordClientService,
+        ChannelMessageService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,
@@ -105,9 +108,11 @@ export class DiscordClientModule {
         ReplyProgressService,
         ErrorLogService,
         DiscordClientService,
+        ChannelMessageService,
       ],
       exports: [
         DiscordClientService,
+        ChannelMessageService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,

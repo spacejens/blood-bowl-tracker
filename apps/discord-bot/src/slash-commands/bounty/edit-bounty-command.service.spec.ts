@@ -12,6 +12,7 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { BOUNTY_EDIT_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -79,13 +80,15 @@ describe('EditBountyCommandService', () => {
     service = moduleRef.get(EditBountyCommandService);
     lookup.find.mockResolvedValue({ bounty: BOUNTY });
     reply.edited.mockReturnValue(CONFIRMATION);
+    announcements.refresh.mockResolvedValue('updated');
     reply.error.mockReturnValue(ERROR);
   });
 
   it('registers /editbounty as an admin command with optional amount and reason', () => {
     service.onModuleInit();
 
-    expect(registry.register.mock.calls[0][0]).toMatchObject({
+    const definition = registry.register.mock.calls[0][0];
+    expect(definition).toMatchObject({
       name: 'editbounty',
       restrictedRole: 'admin',
       options: [
@@ -107,6 +110,10 @@ describe('EditBountyCommandService', () => {
         },
       ],
     });
+    expect(definition.deferEphemeral).toBe(true);
+    expect(definition.deferredMessage).toBe(BOUNTY_EDIT_DEFERRED_MESSAGE);
+    expect(definition.retriggerDeferredMessage).toBeUndefined();
+    expect(definition.postToChannelWhenReplyExpires).toBeUndefined();
   });
 
   it('changes the amount, keeps the reason, and confirms old and new', async () => {
@@ -125,7 +132,24 @@ describe('EditBountyCommandService', () => {
     expect(reply.edited).toHaveBeenCalledWith({
       before: BOUNTY,
       after: { ...BOUNTY, amount: 75000 },
+      announcement: 'updated',
     });
+  });
+
+  it('passes a failed announcement on to the confirmation', async () => {
+    announcements.refresh.mockResolvedValue('failed');
+    bounties.updateDetails.mockResolvedValue({
+      amount: 75000,
+      reason: 'Killed our thrower',
+    } as never);
+
+    await expect(service.execute(interaction({ amount: 75000 }))).resolves.toBe(
+      CONFIRMATION,
+    );
+
+    expect(reply.edited).toHaveBeenCalledWith(
+      expect.objectContaining({ announcement: 'failed' }),
+    );
   });
 
   it('changes a trimmed reason alone', async () => {

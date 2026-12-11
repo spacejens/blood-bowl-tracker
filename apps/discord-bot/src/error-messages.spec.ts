@@ -5,8 +5,8 @@ import * as messages from './error-messages';
 describe('error-messages', () => {
   const values = Object.entries(messages);
 
-  it('exports 150 message constants', () => {
-    expect(values).toHaveLength(150);
+  it('exports 154 message constants', () => {
+    expect(values).toHaveLength(154);
   });
 
   it('gives every constant a non-empty string value', () => {

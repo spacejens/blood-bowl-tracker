@@ -17,6 +17,7 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { AddBountyCommandService } from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -108,6 +109,7 @@ describe('AddBountyCommandService', () => {
       reason: 'Killed our thrower',
     } as never);
     reply.added.mockReturnValue(CONFIRMATION);
+    announcements.refresh.mockResolvedValue('updated');
     reply.error.mockReturnValue(ERROR);
   });
 
@@ -145,7 +147,10 @@ describe('AddBountyCommandService', () => {
         },
       ],
     });
-    expect(definition.deferEphemeral).toBeUndefined();
+    expect(definition.deferEphemeral).toBe(true);
+    expect(definition.deferredMessage).toBe(BOUNTY_ADD_DEFERRED_MESSAGE);
+    expect(definition.retriggerDeferredMessage).toBeUndefined();
+    expect(definition.postToChannelWhenReplyExpires).toBeUndefined();
   });
 
   it('routes autocomplete to the shared bounty autocomplete', async () => {
@@ -180,12 +185,23 @@ describe('AddBountyCommandService', () => {
       reason: 'Killed our thrower',
     });
     expect(announcements.refresh).toHaveBeenCalledWith(2);
-    expect(reply.added).toHaveBeenCalledWith({
-      playerName: 'Grim',
-      payingTeamName: 'Reavers',
-      amount: 50000,
-      reason: 'Killed our thrower',
-    });
+    expect(reply.added).toHaveBeenCalledWith(
+      {
+        playerName: 'Grim',
+        payingTeamName: 'Reavers',
+        amount: 50000,
+        reason: 'Killed our thrower',
+      },
+      'updated',
+    );
+  });
+
+  it('passes a failed announcement on to the confirmation', async () => {
+    announcements.refresh.mockResolvedValue('failed');
+
+    await expect(service.execute(interaction({}))).resolves.toBe(CONFIRMATION);
+
+    expect(reply.added).toHaveBeenCalledWith(expect.anything(), 'failed');
   });
 
   it.each(['temporarily_retired', null] as const)(

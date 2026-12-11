@@ -38,8 +38,10 @@ export type BountyDetailChanges =
  * Stores bounties, idempotently by external id. It records an outcome it is
  * given and checks that the settlement fits it; working out that a player was
  * killed, retired or outlived their era is not its job. It also records
- * bounties an admin enters by hand, which have no external id (`create`), and
- * changes or removes an active one (`updateDetails`, `remove`).
+ * bounties an admin enters by hand, which have no external id (`create`),
+ * changes or removes an active one (`updateDetails`, `remove`), and keeps the
+ * id of the player's announcement message in the bounties channel
+ * (`setAnnouncementMessageId`, `clearAnnouncementMessageId`).
  */
 @Injectable()
 export class BountiesService {
@@ -160,6 +162,51 @@ export class BountiesService {
       throw new BountyNotFoundError(`No bounty has id ${id}`);
     }
     throw new BountyNotActiveError(`Bounty ${id} is no longer active`);
+  }
+
+  /**
+   * Records the player's announcement message on every active bounty of
+   * theirs, which all share one announcement. Fails when the player has no
+   * active bounty to carry it (the last one was settled while the message was
+   * being posted): the message would then be live with no recorded id, so the
+   * caller must learn that it was not stored.
+   */
+  async setAnnouncementMessageId(
+    playerId: number,
+    messageId: string,
+  ): Promise<void> {
+    const updated = await this.db
+      .update(bounties)
+      .set({ announcementMessageId: messageId })
+      .where(
+        and(eq(bounties.playerId, playerId), eq(bounties.outcome, 'active')),
+      )
+      .returning({ id: bounties.id });
+    if (updated.length === 0) {
+      throw new Error(
+        `No active bounty of player ${playerId} can store announcement ${messageId}`,
+      );
+    }
+  }
+
+  /**
+   * Forgets a deleted announcement message on every bounty of the player
+   * that still holds it, settled ones included, so the only id left on the
+   * player's bounties is the one of the announcement that is live.
+   */
+  async clearAnnouncementMessageId(
+    playerId: number,
+    messageId: string,
+  ): Promise<void> {
+    await this.db
+      .update(bounties)
+      .set({ announcementMessageId: null })
+      .where(
+        and(
+          eq(bounties.playerId, playerId),
+          eq(bounties.announcementMessageId, messageId),
+        ),
+      );
   }
 
   /** Resolve one external-id pair to the bounty that already declares it. */
