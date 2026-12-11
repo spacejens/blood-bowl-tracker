@@ -102,6 +102,18 @@ describe('BblPlayersImportService', () => {
     expect(teamEraIdsByPid.get('42')).toBe(5000);
   });
 
+  it("returns each imported player's era id keyed by pid", async () => {
+    const { service } = await makeService(
+      mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
+    );
+
+    const { eraIdsByPid } = await service.importPlayers(importOptions);
+
+    // goodPlayer's pid falls in the default "LRB" era, resolved to 500 by
+    // eraIdsByName in the test helpers.
+    expect(eraIdsByPid.get('42')).toBe(500);
+  });
+
   it('omits the player from both playerIdsByPid and teamEraIdsByPid when the upserted team has no matching era', async () => {
     const { service, mocks } = await makeService(
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
@@ -110,11 +122,12 @@ describe('BblPlayersImportService', () => {
       makeTeamRecord([{ id: 5000, eraId: 999 }]),
     );
 
-    const { playerIdsByPid, teamEraIdsByPid } =
+    const { playerIdsByPid, teamEraIdsByPid, eraIdsByPid } =
       await service.importPlayers(importOptions);
 
     expect(playerIdsByPid.has('42')).toBe(false);
     expect(teamEraIdsByPid.has('42')).toBe(false);
+    expect(eraIdsByPid.has('42')).toBe(false);
   });
 
   it('resolves the era via playerIdOverrides when the pid is outside every range', async () => {
@@ -561,8 +574,10 @@ describe('BblPlayersImportService', () => {
       },
     });
 
-    const { playerIdsByPid } = await service.importPlayers(importOptions);
+    const { playerIdsByPid, eraIdsByPid } =
+      await service.importPlayers(importOptions);
 
+    expect(eraIdsByPid.size).toBe(0);
     const { errors } = resultArgs(mocks.importResults);
     expect(errors).toHaveLength(1);
     // Message is passed through with this caller's prefix: the exact match
