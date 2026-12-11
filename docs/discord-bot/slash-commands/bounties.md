@@ -11,9 +11,10 @@ and anyone else gets a private "you don't have permission to use this command"
 reply. Where it is unset, the commands are open to everyone who can see them.
 
 Each command answers at once. A problem is answered privately, visible only
-to the admin, and nothing is changed. A success is confirmed publicly in the
-channel with an embed showing what was recorded: the player, the paying team,
-the amount and the reason.
+to the admin, and nothing is changed. A success is confirmed with an embed
+showing what was recorded: the player, the paying team, the amount and the
+reason. Like every reply to a command, it is private to the admin and carries a
+**Share publicly** button.
 
 ## `/addbounty`
 

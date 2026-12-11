@@ -131,7 +131,6 @@ export class BountyReplyService {
           })),
         },
       ],
-      publicReply: true,
     };
   }
 

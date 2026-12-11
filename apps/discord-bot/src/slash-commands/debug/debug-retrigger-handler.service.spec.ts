@@ -451,23 +451,7 @@ describe('DebugRetriggerHandlerService', () => {
       execute: vi.fn().mockResolvedValue(reply),
     });
 
-    expect(await service.handle(click('11'))).toEqual(reply);
-  });
-
-  it('drops a command reply public opt-in, so the replay stays private', async () => {
-    events.findById.mockResolvedValue(eventRow({ kind: 'command' }));
-    registry.findByName.mockReturnValue({
-      name: 'addbounty',
-      description: 'd',
-      execute: vi.fn().mockResolvedValue({
-        embeds: [{ title: 'Bounty added' }],
-        publicReply: true,
-      }),
-    });
-
-    expect(await service.handle(click('11'))).toStrictEqual({
-      embeds: [{ title: 'Bounty added' }],
-    });
+    expect(await service.handle(click('11'))).toBe(reply);
   });
 
   it('keeps the ephemeral flag on an unrestricted retriggered command reply, so the replay is not made public', async () => {

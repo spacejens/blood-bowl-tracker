@@ -671,8 +671,8 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   /**
    * Sends a reply chosen by the interaction's actual acknowledgment state: a
    * plain reply if never deferred or replied to, otherwise an edit of the
-   * existing acknowledgment. A plain reply is ephemeral unless the reply sets
-   * `publicReply` (see `InteractionReplyShapeService.toReply`); an edit keeps the visibility
+   * existing acknowledgment. A plain reply is always ephemeral (see
+   * `InteractionReplyShapeService.toReply`); an edit keeps the visibility
    * fixed when the reply was deferred. Checked on the interaction itself
    * rather than a static per-command setting, since a `deferReply()` call can
    * fail before it takes effect — in which case `reply` is still correct.

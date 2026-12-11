@@ -29,7 +29,6 @@ const BOUNTY: LabelledBounty = {
 };
 const CONFIRMATION: CommandReplyOptions = {
   embeds: [{ title: 'Bounty removed' }],
-  publicReply: true,
 };
 const ERROR: InteractionReplyOptions = { content: 'error' };
 

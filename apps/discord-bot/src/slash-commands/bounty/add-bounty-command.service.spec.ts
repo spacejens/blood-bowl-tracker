@@ -41,7 +41,6 @@ const TEAM = {
 };
 const CONFIRMATION: CommandReplyOptions = {
   embeds: [{ title: 'Bounty added' }],
-  publicReply: true,
 };
 const ERROR: InteractionReplyOptions = { content: 'error' };
 

@@ -57,7 +57,6 @@ describe('BountyReplyService', () => {
           ],
         },
       ],
-      publicReply: true,
     });
   });
 
@@ -88,7 +87,6 @@ describe('BountyReplyService', () => {
 
   it('confirms a removed bounty publicly', () => {
     const reply = service.removed(BOUNTY);
-    expect(reply.publicReply).toBe(true);
     expect(reply.embeds?.[0]).toMatchObject({ title: 'Bounty removed' });
   });
 
@@ -109,7 +107,6 @@ describe('BountyReplyService', () => {
           ],
         },
       ],
-      publicReply: true,
     });
   });
 

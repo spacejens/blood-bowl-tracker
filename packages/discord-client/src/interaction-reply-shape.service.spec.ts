@@ -128,28 +128,6 @@ describe('InteractionReplyShapeService', () => {
       ).toEqual({ content: 'private', flags: MessageFlags.Ephemeral });
     });
 
-    it('sends a public reply without the ephemeral flag or the share button', () => {
-      expect(
-        service.toReply(
-          { embeds: [{ title: 'Done' }], publicReply: true },
-          inGuild(),
-        ),
-      ).toEqual({ embeds: [{ title: 'Done' }] });
-    });
-
-    it('keeps the other flags of a public reply', () => {
-      expect(
-        service.toReply(
-          {
-            content: 'x',
-            flags: MessageFlags.SuppressEmbeds,
-            publicReply: true,
-          },
-          inGuild(),
-        ),
-      ).toEqual({ content: 'x', flags: MessageFlags.SuppressEmbeds });
-    });
-
     it('appends the share button in its own row to a guild reply', () => {
       expect(service.toReply('the answer', inGuild())).toEqual({
         content: 'the answer',
@@ -227,15 +205,6 @@ describe('InteractionReplyShapeService', () => {
       ).toBe(false);
     });
 
-    it('needs none for a public reply', () => {
-      expect(
-        service.needsSharePrompt(
-          { components: full, publicReply: true },
-          inGuild(),
-        ),
-      ).toBe(false);
-    });
-
     it('needs none for plain text', () => {
       expect(service.needsSharePrompt('x', inGuild())).toBe(false);
     });
@@ -290,12 +259,6 @@ describe('InteractionReplyShapeService', () => {
         embeds: undefined,
         components: undefined,
       });
-    });
-
-    it('never sends the publicReply field to Discord', () => {
-      expect(
-        service.toEditReply({ content: 'x', publicReply: true }, DM),
-      ).toEqual({ content: 'x', embeds: undefined, components: undefined });
     });
 
     it('clears earlier text when the reply has none', () => {

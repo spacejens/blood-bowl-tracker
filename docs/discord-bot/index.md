@@ -235,7 +235,6 @@ the button from the private reply. Messages the bot posts on its own (the
 startup message, the scheduled random insights and the
 [TP notification feed](tp-feed.md)'s lines) stay public. Apart from shared
 replies, the only public replies to an interaction are
-the [bounty commands](slash-commands/bounties.md)' success confirmations, and
 [`/importtp`](slash-commands/import-tp.md)'s progress and result messages
 once Discord no longer lets the bot update its private reply; see
 [discord-client](../discord-client/index.md#reply-visibility) and
