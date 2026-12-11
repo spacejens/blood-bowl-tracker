@@ -33,8 +33,8 @@ is on.
 Separately, in the expired-reply fallback below, once the
 interaction's token has expired the bot can no longer reply privately, so the
 reply is posted to the channel, visible to everyone. Messages the bot posts on
-its own through `sendMessage` or `sendMessageOverRest` are not interaction
-replies and are public.
+its own through `sendMessage`, `sendMessageOverRest` or
+`ChannelMessageService` are not interaction replies and are public.
 
 ## Sharing a reply publicly
 
@@ -54,7 +54,7 @@ The button is left off:
 
 The deferred placeholder a `deferEphemeral` command shows before its first
 progress update, the expired-reply channel fallback and the bot's own posts
-(`sendMessage`, `sendMessageOverRest`) get no button.
+(`sendMessage`, `sendMessageOverRest`, `ChannelMessageService`) get no button.
 
 A click is handled by `ShareReplyService`, which the dispatcher registers on
 the reserved customId `discord-client:share-publicly` before any host
@@ -146,6 +146,21 @@ or the channel not being found before posting), the failure is logged and
 the reply is not final after all, so a later progress update, `replace` or
 channel post still goes ahead. A channel post that failed while being sent
 stays final, since it may have arrived.
+
+## Posting and deleting channel messages
+
+`ChannelMessageService` is for a message the bot keeps track of so it can
+take it down later, such as an announcement that is replaced whenever what it
+announces changes. `postMessage(channelId, body)` posts a raw message body and
+resolves to the posted message's id; `deleteMessage(channelId, messageId)`
+deletes it. A message that no longer exists, for example because someone
+deleted it by hand, counts as deleted; any other failure is passed to the
+caller.
+
+Both go through Discord's REST API with one client per service, so they share
+its rate-limit tracking and never need the gateway session. Unlike
+`sendMessage`, the body is the raw REST shape, which is what a Components V2
+message is written in.
 
 ## Rules
 
