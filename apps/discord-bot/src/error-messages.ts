@@ -350,6 +350,15 @@ export const BOUNTY_NOT_ACTIVE_MESSAGE =
 export const BOUNTY_NOTHING_TO_EDIT_MESSAGE =
   'Give a new amount, a new reason, or both.';
 
+// Shown while a bounty command stores its change and updates the
+// bounties-channel announcement; the confirmation or error replaces it.
+export const BOUNTY_ADD_DEFERRED_MESSAGE =
+  'Adding the bounty. The result will appear here in a moment.';
+export const BOUNTY_EDIT_DEFERRED_MESSAGE =
+  'Editing the bounty. The result will appear here in a moment.';
+export const BOUNTY_REMOVE_DEFERRED_MESSAGE =
+  'Removing the bounty. The result will appear here in a moment.';
+
 // Footer of a bounty command's confirmation when the bounties-channel
 // announcement could not be updated after the change was stored.
 export const BOUNTY_ANNOUNCEMENT_FAILED_NOTE =

@@ -57,8 +57,10 @@ const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
 };
 
 /**
- * The replies of `/addbounty`, `/editbounty` and `/removebounty`: a public
- * confirmation embed of what was recorded, or a private error. A field value
+ * The replies of `/addbounty`, `/editbounty` and `/removebounty`: a
+ * confirmation embed of what was recorded, or an error. Both replace the
+ * command's deferred reply, so both are private to the admin, with the
+ * dispatcher's Share publicly button. A field value
  * longer than Discord's 1024-character limit, such as the reason of an
  * imported bounty, is cut short with an ellipsis. When the bounties-channel
  * announcement could not be updated, the confirmation carries a footer

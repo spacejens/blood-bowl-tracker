@@ -17,6 +17,7 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { AddBountyCommandService } from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -146,7 +147,10 @@ describe('AddBountyCommandService', () => {
         },
       ],
     });
-    expect(definition.deferEphemeral).toBeUndefined();
+    expect(definition.deferEphemeral).toBe(true);
+    expect(definition.deferredMessage).toBe(BOUNTY_ADD_DEFERRED_MESSAGE);
+    expect(definition.retriggerDeferredMessage).toBeUndefined();
+    expect(definition.postToChannelWhenReplyExpires).toBeUndefined();
   });
 
   it('routes autocomplete to the shared bounty autocomplete', async () => {

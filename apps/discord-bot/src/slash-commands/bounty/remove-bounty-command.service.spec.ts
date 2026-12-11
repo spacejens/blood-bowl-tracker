@@ -12,6 +12,7 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { BOUNTY_REMOVE_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -78,7 +79,8 @@ describe('RemoveBountyCommandService', () => {
   it('registers /removebounty as an admin command with an autocompleted bounty', () => {
     service.onModuleInit();
 
-    expect(registry.register.mock.calls[0][0]).toMatchObject({
+    const definition = registry.register.mock.calls[0][0];
+    expect(definition).toMatchObject({
       name: 'removebounty',
       restrictedRole: 'admin',
       options: [
@@ -90,6 +92,10 @@ describe('RemoveBountyCommandService', () => {
         },
       ],
     });
+    expect(definition.deferEphemeral).toBe(true);
+    expect(definition.deferredMessage).toBe(BOUNTY_REMOVE_DEFERRED_MESSAGE);
+    expect(definition.retriggerDeferredMessage).toBeUndefined();
+    expect(definition.postToChannelWhenReplyExpires).toBeUndefined();
   });
 
   it('removes the active bounty and confirms what was removed', async () => {

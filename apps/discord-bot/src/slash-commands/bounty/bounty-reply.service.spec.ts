@@ -45,7 +45,7 @@ describe('BountyReplyService', () => {
     service = moduleRef.get(BountyReplyService);
   });
 
-  it('confirms an added bounty publicly', () => {
+  it('confirms an added bounty with an embed of what was recorded', () => {
     expect(service.added(BOUNTY, 'updated')).toEqual({
       embeds: [
         {
@@ -88,7 +88,7 @@ describe('BountyReplyService', () => {
     ).toBe(exact);
   });
 
-  it('confirms a removed bounty publicly', () => {
+  it('confirms a removed bounty with an embed of what was removed', () => {
     const reply = service.removed(BOUNTY, 'updated');
     expect(reply.embeds?.[0]).toMatchObject({ title: 'Bounty removed' });
   });
