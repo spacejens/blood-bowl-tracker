@@ -1,0 +1,91 @@
+# BBL bounties
+
+How import-bbl reads BBL's two bounty pages and turns each recorded donation
+into a [bounty](../game-concepts/bounties/index.md). The step is
+`BountiesModule`; see [BountiesModule](index.md#bountiesmodule) for where it
+runs.
+
+## The pages
+
+- `default.asp?p=bo` lists the active bounties.
+- `default.asp?p=bo&l=p` lists the paid bounties.
+
+Both are page type `bo`; the paid page is the one whose `l` param is `p`.
+Each page is a list of cards, one per bountied player. A card is an
+`<a name="<pid>">` anchor followed by the card's `<table>`:
+
+- The player: a cell whose `onclick` opens `default.asp?p=pl&pid=<pid>`. The
+  card also links the player's own team under the player's name; that link
+  is not a donation.
+- The total: `Bounty: <b>470 000</b> gp`. The thousands separator is a spacer
+  image, not text, so the digits read as one number.
+- A "Recorded donations:" heading followed by a table with one cell per
+  donation: `<amount> from <a href="default.asp?p=tm&t=<code>">`, then an
+  optional reason in a `<div>`. The reason is wrapped in double quotes, which
+  the importer strips.
+- On a paid card only, the total's cell goes on with "Was killed in the
+  match:", a link `default.asp?p=m&m=<id>`, and "and `<team link>` collected
+  the bounty." One team collects the whole card.
+
+The reference mirror holds 11 active and 23 paid cards. On every card the
+donations add up to the total, except two paid cards (players 42 and 1804)
+whose donation table is empty. Six paid donations have no reason. No card
+lists two donations from the same team.
+
+A card without this shape fails its whole page as a page-parse error: no
+player link, no readable total, no donations table, a donation with no
+amount or no team link, or a card on the paid page that does not name its
+match and collecting team.
+
+## What gets imported
+
+Each donation row is one bounty: its amount, its paying team and its reason.
+A donation with no reason is stored with the placeholder reason `...`,
+because a bounty's reason cannot be empty.
+
+### External id
+
+Each bounty is keyed under the BBL external system (`tloeg.bbleague.se`) by
+`<pid>-<payingTeamCode>-<n>`, where `<n>` is the donation's 1-based position
+among that team's donations on the card, so a lone donation is `…-1`. The id
+comes only from page content, so it is stable between runs. An active
+bounty that later shows up on the paid page keeps its id (same player, team
+and order), so a re-run updates it in place.
+
+### Team eras
+
+The paying team era is the paying team's team era in the bountied player's
+era. The collecting team era is the collecting team's team era in the era
+of the match the player was killed in. Both are looked up, never created:
+the importer reads a team's existing team eras and skips the bounty when
+the one it needs is missing.
+
+### Outcome
+
+- **Paid card:** claimed. The claiming match is the imported match named on
+  the card, the settled date is that match's date, and the claiming team era
+  is the collecting team's. The killer is named only when the imported match
+  events prove it: exactly one death of the player is recorded in that
+  match, its causer is a known player, and that causer played for the
+  collecting team. Otherwise the killer is left unknown.
+- **Active card:** the importer applies the general era rule. If the
+  bountied player's era has an end date, the bounty escaped when the era
+  ended (settled on that end date). If the era has no end date, the bounty
+  stays active. All BBL eras have ended, so in practice every active-page
+  bounty is imported as escaped.
+
+### Skips and errors
+
+Each of these is recorded as an import error, and the import goes on:
+
+- A card with no donation rows is skipped: no paying team is known.
+- A card whose player was not imported is skipped.
+- A paid card whose match was not imported, or whose collecting team has no
+  team era in the match's era, is skipped.
+- A donation whose paying team has no team era in the player's era is
+  skipped; the card's other donations are still imported.
+- A card whose donations do not add up to its total is reported, and its
+  donations are imported as listed.
+
+Importing bounties announces nothing: they go through the same upsert as
+every other entity, which has no Discord side effects.

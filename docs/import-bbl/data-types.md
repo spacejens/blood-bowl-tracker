@@ -220,6 +220,14 @@ contributes no `match_teams` rows. A team id that matches no imported team, a
 match with no detail page, and a standings row with no team code are skipped
 with a recorded error.
 
+## Bounties
+
+From the active and paid bounty pages (`p=bo`, `p=bo&l=p`): one bounty per
+recorded donation, keyed by `<pid>-<payingTeamCode>-<n>` under the BBL
+external system (`tloeg.bbleague.se`), where `<n>` numbers that team's
+donations on the card from 1. Imported after players, matches and match
+events (all referenced). See [bounties.md](bounties.md).
+
 ## Matching across systems
 
 Imported records are matched across systems by external IDs (a coach, for
@@ -230,4 +238,5 @@ the same way.
 ## See also
 
 - [file-format.md](./file-format.md) — working notes on the source HTML format.
+- [bounties.md](./bounties.md) — the bounty pages and how they are imported.
 - [prototype.md](./prototype.md) — note on the earlier prototype implementation.

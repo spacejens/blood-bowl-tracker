@@ -410,6 +410,17 @@ first) and to the winning team era or player. Runs after team participation
 and players (it needs their resolved team-era/player ids) and after match
 outcomes (see the note in the MatchesModule paragraph above).
 
+### BountiesModule
+
+`BountyPageParser` reads the active and paid bounty pages (`p=bo` and
+`p=bo&l=p`). `BblBountiesImportService` upserts one bounty per recorded
+donation, linked to the bountied player, the paying and claiming team eras
+and the claiming match, in batches through
+[import](../import/index.md)'s `BountiesImportService`. Runs right after
+match events: a claimed bounty names its killer only when the deaths those
+events recorded prove who it was. See [bounties.md](bounties.md) for the
+page format, the external id, the outcome rules and what is skipped.
+
 ### API calls and re-runs
 
 API calls go through `packages/import` — the shared import services that other
@@ -441,7 +452,11 @@ referencing it can be resolved. `main.ts` runs on
 
 Some maps deliberately remain. The player id map (`playerIdsByPid`) collects
 the ids the player upserts return and is handed to the later steps that need
-them (match events, trophy awards). The others cannot be answered by an
+them (match events, trophy awards, bounties). The bounties step also gets
+each player's era (`eraIdsByPid`), each imported match's id, date and era
+(`importedMatchesByBblId`) and the deaths the match-events step recorded
+(`deathsByMatchId`), since a death's causer is only known from the parsed
+events. The others cannot be answered by an
 external-id resolve: payload carriers that get re-upserted later (`competitionsByBblId`,
 `teamsByCode`, `racesByRaceId`), a race's display name (`racesByBblId`), a
 team-to-race relationship (`teamRaceIdsByCode`), `team_eras` and `race_eras`

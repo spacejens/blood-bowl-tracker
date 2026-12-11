@@ -38,7 +38,7 @@ code** — the code is the source of truth at that point.
 
 ## Page types seen in the reference dataset
 
-Fully handled in code: `tm`, `pt`, `tl`, `pl`, `ma`, `m`, `se` and `sr` (see
+Fully handled in code: `tm`, `pt`, `tl`, `pl`, `ma`, `m`, `se`, `sr` and `bo` (see
 the notes on each below, which keep only what the code cannot express).
 
 Not yet handled (candidates for future work): `mp` (per-match scores, gate, TD
@@ -175,6 +175,12 @@ same label repeated with a different `pid`. Real data holds ties of two, three
 and four players (e.g. `Deadliest Player`, `Legendary Player`, `Top Fouler`,
 `Top Intercepter`), so no cutoff on tie size is applied: every listed winner
 gets its own `trophy_awards` row.
+
+### bo pages
+
+`default.asp?p=bo` (active bounties) and `default.asp?p=bo&l=p` (paid
+bounties) list one card per bountied player. Their layout and how each card
+is imported are described in [bounties.md](bounties.md).
 
 ### m pages
 
