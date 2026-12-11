@@ -108,7 +108,8 @@ every other entity, which has no Discord side effects.
 
 ## Admin changes
 
-A re-import rewrites each imported bounty's amount, reason and settlement from
-the BBL pages, so an admin's `/editbounty` or `/removebounty` of an imported
-bounty is undone by the next import. Bounties added with `/addbounty` have no
-external id and are left alone.
+A re-import rewrites an imported bounty's amount, reason and settlement from
+the BBL pages when it processes that bounty's donation, so an admin's
+`/editbounty` or `/removebounty` of such a bounty is undone by that import. A
+bounty whose donation the import skips is not rewritten. Bounties added with
+`/addbounty` have no external id and are left alone.
