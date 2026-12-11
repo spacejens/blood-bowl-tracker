@@ -1,5 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import {
+  DB,
+  GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH,
+} from '@blood-bowl-tracker/db';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
@@ -21,8 +24,9 @@ export const MAX_EVENTS_PER_POLL = 50;
 type Step = 'delivered' | 'idle';
 
 /**
- * Delivers outbox events to every registered subscriber, in id order and at
- * least once. Each subscriber is independent: its own cursor, its own
+ * Delivers outbox events to every registered subscriber, in `(tx_id, id)`
+ * order and at least once, and only events whose transactions have finished
+ * (see GameEventReaderService). Each subscriber is independent: its own cursor, its own
  * advisory lock, its own retries, so one failing or slow subscriber never
  * holds up another.
  *
@@ -67,6 +71,13 @@ export class GameEventDispatcherService {
   ) {
     const names = new Set<string>();
     for (const subscriber of subscribers) {
+      // Postgres counts a varchar's length in characters (code points).
+      const length = [...subscriber.name].length;
+      if (length === 0 || length > GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH) {
+        throw new Error(
+          `Game event subscriber name '${subscriber.name}' must be 1 to ${GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH} characters long`,
+        );
+      }
       if (names.has(subscriber.name)) {
         throw new Error(
           `Duplicate game event subscriber name '${subscriber.name}'`,
@@ -126,7 +137,10 @@ export class GameEventDispatcherService {
         } else if (!(await this.deliver(subscriber, parsed.event))) {
           return 'idle';
         }
-        await this.cursors.advance(tx, subscriber.name, row.id);
+        await this.cursors.advance(tx, subscriber.name, {
+          txId: row.txId,
+          eventId: row.id,
+        });
         return 'delivered';
       });
     } catch (error) {

@@ -119,12 +119,94 @@ describe('Game event dispatcher (real Postgres)', () => {
 
   const publishEra = (eraId: number) => publish('era_ended', { eraId });
 
-  async function cursorOf(name: string): Promise<number | undefined> {
+  interface Position {
+    txId: string;
+    eventId: number;
+  }
+
+  /** Before every event: where a subscriber created on an empty table starts. */
+  const START: Position = { txId: '0', eventId: 0 };
+
+  async function cursorOf(name: string): Promise<Position | undefined> {
     const [row] = await db
-      .select()
+      .select({
+        txId: gameEventCursors.lastTxId,
+        eventId: gameEventCursors.lastEventId,
+      })
       .from(gameEventCursors)
       .where(eq(gameEventCursors.subscriber, name));
-    return row?.lastEventId;
+    return row;
+  }
+
+  /** The delivery-order position of a stored event. */
+  async function positionOf(eventId: number): Promise<Position> {
+    const [row] = await db
+      .select({ txId: gameEvents.txId, eventId: gameEvents.id })
+      .from(gameEvents)
+      .where(eq(gameEvents.id, eventId));
+    return row;
+  }
+
+  interface OpenTransaction {
+    /** Resolves once the transaction holds its transaction id. */
+    txIdTaken: Promise<void>;
+    /** Lets a transaction opened with `takeTxIdFirst` insert its event. */
+    insert: () => void;
+    /** The inserted event's id. */
+    inserted: Promise<number>;
+    commit: () => Promise<void>;
+  }
+
+  /**
+   * Inserts an `era_ended` event in a transaction on `producer` and keeps
+   * that transaction open until `commit` is called. With `takeTxIdFirst`
+   * the transaction takes its transaction id at once but inserts only when
+   * `insert` is called, so a later transaction can draw a lower event id.
+   */
+  function openTransactionWithEvent(
+    producer: Db,
+    options: { eraId: number; takeTxIdFirst?: boolean },
+  ): OpenTransaction {
+    const signal = <T = void>() => {
+      let resolve: (value: T) => void = () => undefined;
+      const promise = new Promise<T>((r) => {
+        resolve = r;
+      });
+      return { promise, resolve };
+    };
+    const txIdTaken = signal();
+    const insertGate = signal();
+    const inserted = signal<number>();
+    const commitGate = signal();
+    if (options.takeTxIdFirst !== true) {
+      insertGate.resolve();
+    }
+    const done = producer.transaction(async (tx) => {
+      await tx.execute(sql`select pg_current_xact_id()`);
+      txIdTaken.resolve();
+      await insertGate.promise;
+      const [row] = await tx
+        .insert(gameEvents)
+        .values({
+          type: 'era_ended',
+          origin: 'tp-import',
+          schemaVersion: 1,
+          payload: { eraId: options.eraId },
+        })
+        .returning({ id: gameEvents.id });
+      inserted.resolve(row.id);
+      await commitGate.promise;
+    });
+    return {
+      txIdTaken: txIdTaken.promise,
+      insert: insertGate.resolve,
+      inserted: inserted.promise,
+      commit: async () => {
+        insertGate.resolve();
+        commitGate.resolve();
+        await done;
+      },
+    };
   }
 
   const handledIds = (subscriber: Recorder) =>
@@ -138,10 +220,10 @@ describe('Game event dispatcher (real Postgres)', () => {
     await dispatcher.pollAll();
 
     expect(subscriber.handle).not.toHaveBeenCalled();
-    expect(await cursorOf('recorder')).toBe(before);
+    expect(await cursorOf('recorder')).toEqual(await positionOf(before));
   });
 
-  it('delivers later events in id order and leaves the cursor on the last one', async () => {
+  it('delivers later events in order and leaves the cursor on the last one', async () => {
     await publishEra(1);
     const subscriber = recorder('recorder');
     const dispatcher = await makeDispatcher([subscriber]);
@@ -151,7 +233,7 @@ describe('Game event dispatcher (real Postgres)', () => {
     await dispatcher.pollAll();
 
     expect(handledIds(subscriber)).toEqual(ids);
-    expect(await cursorOf('recorder')).toBe(ids[2]);
+    expect(await cursorOf('recorder')).toEqual(await positionOf(ids[2]));
   });
 
   it('keeps an independent cursor per subscriber and filters by event type', async () => {
@@ -161,15 +243,15 @@ describe('Game event dispatcher (real Postgres)', () => {
     await dispatcher.pollAll();
 
     const eraId = await publishEra(2);
-    await publish('player_killed', { playerId: 1, matchId: 1 });
+    const killId = await publish('player_killed', { playerId: 1, matchId: 1 });
     await dispatcher.pollAll();
 
     expect(handledIds(eras)).toEqual([eraId]);
     expect(eras.handle).toHaveBeenCalledTimes(1);
     expect(kills.handle).toHaveBeenCalledTimes(1);
-    expect(handledIds(kills)).not.toContain(eraId);
-    expect(await cursorOf('eras')).toBe(eraId);
-    expect(await cursorOf('kills')).toBe(eraId + 1);
+    expect(handledIds(kills)).toEqual([killId]);
+    expect(await cursorOf('eras')).toEqual(await positionOf(eraId));
+    expect(await cursorOf('kills')).toEqual(await positionOf(killId));
   });
 
   it('does not deliver while another connection holds the subscriber lock', async () => {
@@ -185,7 +267,7 @@ describe('Game event dispatcher (real Postgres)', () => {
       await dispatcher.pollAll();
     });
     expect(subscriber.handle).not.toHaveBeenCalled();
-    expect(await cursorOf('recorder')).toBe(0);
+    expect(await cursorOf('recorder')).toEqual(START);
 
     await dispatcher.pollAll();
     expect(handledIds(subscriber)).toEqual([id]);
@@ -193,11 +275,16 @@ describe('Game event dispatcher (real Postgres)', () => {
 
   it('delivers each event once when two dispatcher instances poll at the same time', async () => {
     const seen: number[] = [];
+    let inFlight = 0;
+    let maxInFlight = 0;
     const slow = () =>
       recorder('recorder', {
-        handle: vi.fn<Handle>((event) => {
+        handle: vi.fn<Handle>(async (event) => {
           seen.push(event.id);
-          return new Promise<void>((resolve) => setTimeout(resolve, 30));
+          inFlight += 1;
+          maxInFlight = Math.max(maxInFlight, inFlight);
+          await new Promise<void>((resolve) => setTimeout(resolve, 30));
+          inFlight -= 1;
         }),
       });
     const first = await makeDispatcher([slow()]);
@@ -215,7 +302,8 @@ describe('Game event dispatcher (real Postgres)', () => {
     }
 
     expect([...seen].sort((a, b) => a - b)).toEqual(ids);
-    expect(await cursorOf('recorder')).toBe(ids[3]);
+    expect(maxInFlight).toBe(1);
+    expect(await cursorOf('recorder')).toEqual(await positionOf(ids[3]));
   });
 
   it('retries a failing handler, then gives up and moves the cursor past the event', async () => {
@@ -232,21 +320,98 @@ describe('Game event dispatcher (real Postgres)', () => {
     const stuck = await publishEra(2);
 
     await dispatcher.pollAll();
-    expect(await cursorOf('failing')).toBe(stuck - 1);
+    expect(await cursorOf('failing')).toEqual(START);
 
     for (let poll = 0; poll < 40; poll++) {
-      if ((await cursorOf('failing')) === stuck) {
+      if ((await cursorOf('failing'))?.eventId === stuck) {
         break;
       }
       await dispatcher.pollAll();
     }
     expect(failing.handle).toHaveBeenCalledTimes(MAX_HANDLER_ATTEMPTS);
-    expect(await cursorOf('failing')).toBe(stuck);
+    expect(await cursorOf('failing')).toEqual(await positionOf(stuck));
 
     const next = await publishEra(3);
     await dispatcher.pollAll();
     expect(handledIds(failing).at(-1)).toBe(next);
-    expect(await cursorOf('failing')).toBe(next);
+    expect(await cursorOf('failing')).toEqual(await positionOf(next));
+  });
+
+  it('does not deliver past an event whose transaction is still open', async () => {
+    const subscriber = recorder('recorder');
+    const dispatcher = await makeDispatcher([subscriber]);
+    await dispatcher.pollAll();
+    const producer = await connectTestDb();
+    const a = openTransactionWithEvent(producer, { eraId: 1 });
+    try {
+      const aId = await a.inserted;
+      const bId = await publishEra(2);
+      expect(bId).toBeGreaterThan(aId);
+
+      await dispatcher.pollAll();
+      expect(subscriber.handle).not.toHaveBeenCalled();
+
+      await a.commit();
+      await dispatcher.pollAll();
+
+      expect(handledIds(subscriber)).toEqual([aId, bId]);
+      expect(await cursorOf('recorder')).toEqual(await positionOf(bId));
+    } finally {
+      await a.commit().catch(() => undefined);
+      await closeTestDb(producer);
+    }
+  });
+
+  it('delivers in (tx_id, id) order when an older transaction commits a higher id', async () => {
+    const subscriber = recorder('recorder');
+    const dispatcher = await makeDispatcher([subscriber]);
+    await dispatcher.pollAll();
+    const producer = await connectTestDb();
+    const a = openTransactionWithEvent(producer, {
+      eraId: 1,
+      takeTxIdFirst: true,
+    });
+    try {
+      await a.txIdTaken;
+      const bId = await publishEra(2);
+      a.insert();
+      const aId = await a.inserted;
+      expect(aId).toBeGreaterThan(bId);
+
+      await dispatcher.pollAll();
+      expect(subscriber.handle).not.toHaveBeenCalled();
+
+      await a.commit();
+      await dispatcher.pollAll();
+
+      expect(handledIds(subscriber)).toEqual([aId, bId]);
+      expect(await cursorOf('recorder')).toEqual(await positionOf(bId));
+    } finally {
+      await a.commit().catch(() => undefined);
+      await closeTestDb(producer);
+    }
+  });
+
+  it('starts a new subscriber before the events of a transaction still open', async () => {
+    const before = await publishEra(1);
+    const producer = await connectTestDb();
+    const a = openTransactionWithEvent(producer, { eraId: 2 });
+    try {
+      const aId = await a.inserted;
+      const subscriber = recorder('recorder');
+      const dispatcher = await makeDispatcher([subscriber]);
+
+      await dispatcher.pollAll();
+      expect(await cursorOf('recorder')).toEqual(await positionOf(before));
+      expect(subscriber.handle).not.toHaveBeenCalled();
+
+      await a.commit();
+      await dispatcher.pollAll();
+      expect(handledIds(subscriber)).toEqual([aId]);
+    } finally {
+      await a.commit().catch(() => undefined);
+      await closeTestDb(producer);
+    }
   });
 
   it('skips a poison event for every subscriber and reports it once', async () => {
@@ -261,8 +426,8 @@ describe('Game event dispatcher (real Postgres)', () => {
 
     expect(handledIds(one)).toEqual([goodId]);
     expect(handledIds(two)).toEqual([goodId]);
-    expect(await cursorOf('one')).toBe(goodId);
-    expect(await cursorOf('two')).toBe(goodId);
+    expect(await cursorOf('one')).toEqual(await positionOf(goodId));
+    expect(await cursorOf('two')).toEqual(await positionOf(goodId));
     expect(reporter.report).toHaveBeenCalledTimes(1);
     expect(reporter.report).toHaveBeenCalledWith(
       expect.objectContaining<Partial<PoisonGameEvent>>({

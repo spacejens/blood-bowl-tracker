@@ -6,7 +6,9 @@ import {
   makeRow,
   makeSubscriber,
   okParse,
+  positionAt,
 } from './game-event-dispatcher.test-helpers';
+import { START_OF_GAME_EVENTS } from './game-event-position';
 
 describe('GameEventDispatcherService', () => {
   it('does nothing when the lock is not acquired', async () => {
@@ -29,7 +31,7 @@ describe('GameEventDispatcherService', () => {
     await h.service.pollAll();
 
     expect(h.reader.next).toHaveBeenCalledWith(h.tx, {
-      after: 0,
+      after: START_OF_GAME_EVENTS,
       eventTypes: ['era_ended'],
     });
     expect(sub.handle).not.toHaveBeenCalled();
@@ -49,8 +51,8 @@ describe('GameEventDispatcherService', () => {
       order.push(`handle${event.id}`);
       return Promise.resolve();
     });
-    h.cursors.advance.mockImplementation((_tx, _name, id) => {
-      order.push(`advance${id}`);
+    h.cursors.advance.mockImplementation((_tx, _name, position) => {
+      order.push(`advance${position.eventId}`);
       return Promise.resolve();
     });
 
@@ -58,7 +60,7 @@ describe('GameEventDispatcherService', () => {
 
     expect(order).toEqual(['handle1', 'advance1', 'handle2', 'advance2']);
     expect(h.retries.clear).toHaveBeenCalledWith('a');
-    expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'a', 2);
+    expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'a', positionAt(2));
   });
 
   it('delivers at most MAX_EVENTS_PER_POLL events per poll', async () => {
@@ -83,7 +85,7 @@ describe('GameEventDispatcherService', () => {
     await h.service.pollAll();
 
     expect(h.poison.handle).toHaveBeenCalledWith(h.tx, { row, reason: 'bad' });
-    expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'a', 5);
+    expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'a', positionAt(5));
     expect(sub.handle).not.toHaveBeenCalled();
   });
 
@@ -108,7 +110,7 @@ describe('GameEventDispatcherService', () => {
     h.cursors.read.mockImplementation((_tx, name) =>
       name === 'failing'
         ? Promise.reject(new Error('cursor read failed'))
-        : Promise.resolve(0),
+        : Promise.resolve(START_OF_GAME_EVENTS),
     );
     h.reader.next
       .mockResolvedValueOnce(makeRow(1))
@@ -118,7 +120,11 @@ describe('GameEventDispatcherService', () => {
     await h.service.pollAll();
 
     expect(healthy.handle).toHaveBeenCalledTimes(1);
-    expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'healthy', 1);
+    expect(h.cursors.advance).toHaveBeenCalledWith(
+      h.tx,
+      'healthy',
+      positionAt(1),
+    );
   });
 
   it('delivers to another subscriber when one handler throws', async () => {
@@ -137,7 +143,11 @@ describe('GameEventDispatcherService', () => {
 
     expect(failing.handle).toHaveBeenCalledTimes(1);
     expect(healthy.handle).toHaveBeenCalledTimes(1);
-    expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'healthy', 1);
+    expect(h.cursors.advance).toHaveBeenCalledWith(
+      h.tx,
+      'healthy',
+      positionAt(1),
+    );
   });
 
   it('skips a busy subscriber on the next poll but still serves the others', async () => {
@@ -145,10 +155,10 @@ describe('GameEventDispatcherService', () => {
     const fast = makeSubscriber('fast');
     const h = await makeDispatcher([slow, fast]);
     h.cursors.read.mockImplementation((_tx, name) =>
-      Promise.resolve(name === 'slow' ? 0 : 10),
+      Promise.resolve(name === 'slow' ? START_OF_GAME_EVENTS : positionAt(10)),
     );
     h.reader.next.mockImplementation((_tx, { after }) =>
-      Promise.resolve(after === 10 ? makeRow(11) : makeRow(1)),
+      Promise.resolve(after.eventId === 10 ? makeRow(11) : makeRow(1)),
     );
     h.parser.parse.mockImplementation((row) => okParse(row.id));
     let release: () => void = () => undefined;
@@ -181,7 +191,7 @@ describe('GameEventDispatcherService', () => {
     const h = await makeDispatcher([sub]);
     h.cursors.read
       .mockRejectedValueOnce(new Error('boom'))
-      .mockResolvedValue(0);
+      .mockResolvedValue(START_OF_GAME_EVENTS);
     h.reader.next.mockResolvedValue(undefined);
 
     await h.service.pollAll();
@@ -209,6 +219,21 @@ describe('GameEventDispatcherService', () => {
     await expect(
       makeDispatcher([makeSubscriber('x'), makeSubscriber('x')]),
     ).rejects.toThrow("Duplicate game event subscriber name 'x'");
+  });
+
+  it.each([
+    ['empty', ''],
+    ['longer than the cursor column', 'x'.repeat(65)],
+  ])('throws on a subscriber name that is %s', async (_label, name) => {
+    await expect(makeDispatcher([makeSubscriber(name)])).rejects.toThrow(
+      `Game event subscriber name '${name}' must be 1 to 64 characters long`,
+    );
+  });
+
+  it('accepts a subscriber name exactly as long as the cursor column', async () => {
+    await expect(
+      makeDispatcher([makeSubscriber('x'.repeat(64))]),
+    ).resolves.toBeDefined();
   });
 
   it('throws on a subscriber with no event types', async () => {

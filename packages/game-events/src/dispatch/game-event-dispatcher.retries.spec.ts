@@ -5,6 +5,7 @@ import {
   makeRow,
   makeSubscriber,
   okParse,
+  positionAt,
 } from './game-event-dispatcher.test-helpers';
 import { MAX_HANDLER_ATTEMPTS } from './game-event-retry-state.service';
 
@@ -52,7 +53,7 @@ describe('GameEventDispatcherService handler failures', () => {
     expect(h.cursors.advance).toHaveBeenCalledWith(
       h.tx,
       'bounty-settlement',
-      12,
+      positionAt(12),
     );
   });
 });

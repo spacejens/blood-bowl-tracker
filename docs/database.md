@@ -71,7 +71,7 @@ Re-importing everything is not a way to apply a change.
 
 ## History tracking
 
-Every table in `packages/db/src/schema` — both the `game_data` schema
+Every table in `packages/db/src/schema` but two (see below) — both the `game_data` schema
 (`packages/db/src/schema/game-data/`) and the `discord_bot_usage` schema
 (`packages/db/src/schema/discord-bot-usage/`, see
 [discord-bot-usage](discord-bot-usage/index.md)) — is built with `historyTrackedTable()`
@@ -88,11 +88,17 @@ a single migration with the table, its history companion, and both its
 triggers (the temporal-tables `versioning()` trigger and a
 `set_updated_at()` trigger) together. A completeness spec
 (`packages/db/src/schema/history-completeness.spec.ts`) fails CI if a table
-is ever added without going through `historyTrackedTable()`.
+is ever added without going through `historyTrackedTable()` and without an
+entry in its exemption list.
 
-The game event outbox and its bookkeeping tables (`game_events`,
-`game_event_cursors`, `era_end_events`) are history-tracked like every other
-table. See [game-events](game-events/index.md).
+Two tables are deliberately exempt, and are declared with a plain
+`<schema>.table(...)` and listed with their reasons in the completeness spec:
+the game event outbox `game_events`, whose rows never change beyond a
+one-time poison mark and must be prunable once every subscriber is past them,
+and `game_event_cursors`, operational dispatcher state that changes on every
+delivered event. History of either would only add a write per event and keep
+rows that are meant to go. `era_end_events` is history-tracked like every
+other table. See [game-events](game-events/index.md).
 
 Writing to a history-tracked table must go through a plain `insert` or
 `update`, never `INSERT ... ON CONFLICT` — neither `DO UPDATE` nor

@@ -2,9 +2,10 @@ import {
   GAME_EVENT_ORIGINS,
   GAME_EVENT_TYPES,
 } from '@blood-bowl-tracker/domain-enums';
-import { integer, jsonb, serial, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { index, integer, jsonb, serial, timestamp } from 'drizzle-orm/pg-core';
 
-import { historyTrackedTable } from '../history';
+import { xid8 } from '../xid8';
 import { gameData } from './pg-schema';
 
 /** See `GAME_EVENT_TYPES` in `@blood-bowl-tracker/domain-enums`. */
@@ -22,17 +23,28 @@ export const gameEventOriginEnum = gameData.enum(
 /**
  * The game event outbox. A producer inserts its event in the same
  * transaction as the data write it describes, so an event exists exactly
- * when its write committed. `id` is the delivery order.
+ * when its write committed.
+ *
+ * `tx_id` is the id of the inserting transaction. Delivery order is
+ * `(tx_id, id)`, and a row is delivered only once `tx_id` is below the
+ * oldest transaction still running, so every event of an older transaction
+ * is final before any is delivered. `id` alone is not a safe order: serial
+ * ids are drawn at insert, not at commit. `occurred_at` is the inserting
+ * transaction's start time.
  *
  * `payload` is validated by the zod union in packages/game-events, on write
  * and again on read; its shape for a given `schema_version` is never edited
  * in place. `poison_reported_at` is set once a row that fails to parse has
- * been reported, so it is reported once however many subscribers meet it.
+ * been reported, so it is reported once however many subscribers meet it;
+ * it is the only column ever updated.
+ *
+ * Not history-tracked (see docs/database.md): rows never change beyond the
+ * poison mark. An event may be deleted once every subscriber's cursor is at
+ * or past its `(tx_id, id)` position; no pruning job exists yet.
  */
-const gameEventsTable = historyTrackedTable({
-  schema: gameData,
-  name: 'game_events',
-  columns: {
+export const gameEvents = gameData.table(
+  'game_events',
+  {
     id: serial('id').primaryKey(),
     type: gameEventTypeEnum('type').notNull(),
     origin: gameEventOriginEnum('origin').notNull(),
@@ -42,11 +54,12 @@ const gameEventsTable = historyTrackedTable({
     schemaVersion: integer('schema_version').notNull(),
     payload: jsonb('payload').notNull(),
     poisonReportedAt: timestamp('poison_reported_at', { withTimezone: true }),
+    txId: xid8('tx_id')
+      .notNull()
+      .default(sql`pg_current_xact_id()`),
   },
-});
-
-export const gameEvents = gameEventsTable.table;
-export const gameEventsHistory = gameEventsTable.historyTable;
+  (t) => [index('game_events_tx_id_id_index').on(t.txId, t.id)],
+);
 
 export type GameEventRow = typeof gameEvents.$inferSelect;
 export type NewGameEventRow = typeof gameEvents.$inferInsert;

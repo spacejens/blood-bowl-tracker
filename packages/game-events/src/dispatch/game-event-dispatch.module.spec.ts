@@ -68,4 +68,23 @@ describe('GameEventDispatchModule', () => {
       FakeReporter,
     );
   });
+
+  it('wires the dispatcher without a reporter when none is given', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        FakeDbModule,
+        GameEventDispatchModule.register({
+          imports: [FakeHostModule],
+          subscribers: [FakeSubscriber],
+        }),
+      ],
+    }).compile();
+
+    expect(moduleRef.get(GameEventDispatcherService)).toBeInstanceOf(
+      GameEventDispatcherService,
+    );
+    expect(() => {
+      moduleRef.get(POISON_GAME_EVENT_REPORTER, { strict: false });
+    }).toThrow();
+  });
 });

@@ -10,6 +10,21 @@ import { describe, expect, it } from 'vitest';
 
 import { GameEventReaderService } from './game-event-reader.service';
 
+const HORIZON = 'pg_snapshot_xmin(pg_current_snapshot())';
+
+/**
+ * Whether `value` is bound anywhere in a captured condition. Drizzle keeps a
+ * string interpolated into `sql` as a bare chunk (bound at query time),
+ * which `extractAllFilterValues` deliberately ignores.
+ */
+function bindsString(node: unknown, value: string): boolean {
+  if (node === value) {
+    return true;
+  }
+  const chunks = (node as { queryChunks?: unknown[] } | null)?.queryChunks;
+  return (chunks ?? []).some((chunk) => bindsString(chunk, value));
+}
+
 describe('GameEventReaderService', () => {
   async function build() {
     const moduleRef = await Test.createTestingModule({
@@ -18,30 +33,66 @@ describe('GameEventReaderService', () => {
     return moduleRef.get(GameEventReaderService);
   }
 
-  it('reads the lowest wanted event above the cursor', async () => {
-    const service = await build();
-    const row = { id: 7, type: 'era_ended' };
-    const { db, chains } = mockDb([row]);
-    const result = await service.next(db, {
-      after: 5,
-      eventTypes: ['era_ended', 'player_killed'],
+  describe('next', () => {
+    it('reads the first wanted event after the position, below the horizon, in (tx_id, id) order', async () => {
+      const service = await build();
+      const row = { id: 7, txId: '900', type: 'era_ended' };
+      const { db, chains } = mockDb([row]);
+      const result = await service.next(db, {
+        after: { txId: '880', eventId: 5 },
+        eventTypes: ['era_ended', 'player_killed'],
+      });
+      expect(result).toBe(row);
+      expect(chains[0].from).toHaveBeenCalledWith(gameEvents);
+      const where = firstCallArg(chains[0].where);
+      expect(sqlText(where)).toContain('::xid8');
+      expect(sqlText(where)).toContain(HORIZON);
+      expect(bindsString(where, '880')).toBe(true);
+      expect(extractAllFilterValues(where)).toEqual([
+        5,
+        'era_ended',
+        'player_killed',
+      ]);
+      const orderBy = chains[0].orderBy.mock.calls[0] as unknown[];
+      expect(orderBy).toHaveLength(2);
+      expect(orderBy.map((expr) => sqlText(expr))).toEqual([
+        expect.stringContaining('asc'),
+        expect.stringContaining('asc'),
+      ]);
+      expect(chains[0].limit).toHaveBeenCalledWith(1);
     });
-    expect(result).toBe(row);
-    expect(chains[0].from).toHaveBeenCalledWith(gameEvents);
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-      5,
-      'era_ended',
-      'player_killed',
-    ]);
-    expect(sqlText(firstCallArg(chains[0].orderBy))).toContain('asc');
-    expect(chains[0].limit).toHaveBeenCalledWith(1);
+
+    it('returns undefined when nothing is waiting', async () => {
+      const service = await build();
+      const { db } = mockDb([]);
+      expect(
+        await service.next(db, {
+          after: { txId: '0', eventId: 0 },
+          eventTypes: ['era_ended'],
+        }),
+      ).toBeUndefined();
+    });
   });
 
-  it('returns undefined when nothing is waiting', async () => {
-    const service = await build();
-    const { db } = mockDb([]);
-    expect(
-      await service.next(db, { after: 5, eventTypes: ['era_ended'] }),
-    ).toBeUndefined();
+  describe('end', () => {
+    it('is the last position below the horizon', async () => {
+      const service = await build();
+      const { db, chains } = mockDb([{ txId: '901', eventId: 12 }]);
+      expect(await service.end(db)).toEqual({ txId: '901', eventId: 12 });
+      expect(chains[0].from).toHaveBeenCalledWith(gameEvents);
+      expect(sqlText(firstCallArg(chains[0].where))).toContain(HORIZON);
+      const orderBy = chains[0].orderBy.mock.calls[0] as unknown[];
+      expect(orderBy.map((expr) => sqlText(expr))).toEqual([
+        expect.stringContaining('desc'),
+        expect.stringContaining('desc'),
+      ]);
+      expect(chains[0].limit).toHaveBeenCalledWith(1);
+    });
+
+    it('is the start when no finished event exists', async () => {
+      const service = await build();
+      const { db } = mockDb([]);
+      expect(await service.end(db)).toEqual({ txId: '0', eventId: 0 });
+    });
   });
 });

@@ -13,10 +13,7 @@ function row(overrides: Partial<GameEventRow>): GameEventRow {
     schemaVersion: 1,
     payload: { eraId: 5 },
     poisonReportedAt: null,
-    createdAt: new Date('2026-12-11T06:00:00Z'),
-    updatedAt: new Date('2026-12-11T06:00:00Z'),
-    historyVersion: 1,
-    historyPeriod: '[2026-12-11 06:00:00+00,)',
+    txId: '900',
     ...overrides,
   };
 }

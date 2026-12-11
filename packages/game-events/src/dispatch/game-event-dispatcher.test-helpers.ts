@@ -11,6 +11,8 @@ import { GameEventParserService } from '../game-event-parser.service';
 import type { StoredGameEvent } from '../game-event-schema';
 import { GameEventCursorService } from './game-event-cursor.service';
 import { GameEventDispatcherService } from './game-event-dispatcher.service';
+import type { GameEventPosition } from './game-event-position';
+import { START_OF_GAME_EVENTS } from './game-event-position';
 import { GameEventReaderService } from './game-event-reader.service';
 import { GameEventRetryStateService } from './game-event-retry-state.service';
 import type { GameEventSubscriber } from './game-event-subscriber';
@@ -18,8 +20,18 @@ import { GAME_EVENT_SUBSCRIBERS } from './game-event-subscriber';
 import { GameEventSubscriberLockService } from './game-event-subscriber-lock.service';
 import { PoisonGameEventService } from './poison-game-event.service';
 
+/** A row's transaction id in these specs: derived from its id. */
+export function txIdOf(id: number): string {
+  return String(1000 + id);
+}
+
 export function makeRow(id: number): GameEventRow {
-  return { id, type: 'era_ended' } as unknown as GameEventRow;
+  return { id, txId: txIdOf(id), type: 'era_ended' } as unknown as GameEventRow;
+}
+
+/** The cursor position just at the row with this id. */
+export function positionAt(id: number): GameEventPosition {
+  return { txId: txIdOf(id), eventId: id };
 }
 
 export function makeEvent(id: number): StoredGameEvent {
@@ -65,7 +77,7 @@ export async function makeDispatcher(
   const retries = mock<GameEventRetryStateService>();
   const errorLog = mock<ErrorLogService>();
   locks.tryLock.mockResolvedValue(true);
-  cursors.read.mockResolvedValue(0);
+  cursors.read.mockResolvedValue(START_OF_GAME_EVENTS);
   retries.shouldWait.mockReturnValue(false);
   const moduleRef = await Test.createTestingModule({
     providers: [
