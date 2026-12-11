@@ -33,7 +33,8 @@ interface AddBountyTarget {
  * another team's team era in the player's era. It never replaces an existing
  * bounty, and the bounty it records has no external id. Restricted to the
  * deployment's `admin` role and answered at once: a public confirmation, or
- * a private error, with nothing stored.
+ * a private error, with nothing stored. The confirmation notes when the
+ * bounties-channel announcement could not be updated.
  */
 @Injectable()
 export class AddBountyCommandService implements OnModuleInit {
@@ -115,13 +116,16 @@ export class AddBountyCommandService implements OnModuleInit {
       amount: interaction.options.getInteger('amount', true),
       reason,
     });
-    await this.announcements.refresh(target.player.id);
-    return this.reply.added({
-      playerName: target.player.name,
-      payingTeamName: target.payingTeamName,
-      amount: bounty.amount,
-      reason: bounty.reason,
-    });
+    const announcement = await this.announcements.refresh(target.player.id);
+    return this.reply.added(
+      {
+        playerName: target.player.name,
+        payingTeamName: target.payingTeamName,
+        amount: bounty.amount,
+        reason: bounty.reason,
+      },
+      announcement,
+    );
   }
 
   /**

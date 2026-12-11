@@ -79,6 +79,7 @@ describe('EditBountyCommandService', () => {
     service = moduleRef.get(EditBountyCommandService);
     lookup.find.mockResolvedValue({ bounty: BOUNTY });
     reply.edited.mockReturnValue(CONFIRMATION);
+    announcements.refresh.mockResolvedValue('updated');
     reply.error.mockReturnValue(ERROR);
   });
 
@@ -125,7 +126,24 @@ describe('EditBountyCommandService', () => {
     expect(reply.edited).toHaveBeenCalledWith({
       before: BOUNTY,
       after: { ...BOUNTY, amount: 75000 },
+      announcement: 'updated',
     });
+  });
+
+  it('passes a failed announcement on to the confirmation', async () => {
+    announcements.refresh.mockResolvedValue('failed');
+    bounties.updateDetails.mockResolvedValue({
+      amount: 75000,
+      reason: 'Killed our thrower',
+    } as never);
+
+    await expect(service.execute(interaction({ amount: 75000 }))).resolves.toBe(
+      CONFIRMATION,
+    );
+
+    expect(reply.edited).toHaveBeenCalledWith(
+      expect.objectContaining({ announcement: 'failed' }),
+    );
   });
 
   it('changes a trimmed reason alone', async () => {

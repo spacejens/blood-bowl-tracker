@@ -20,7 +20,8 @@ import { BountyReplyService } from './bounty-reply.service';
  * The `/editbounty` admin command: changes an active bounty's amount and/or
  * reason, leaving everything else alone. Restricted to the deployment's
  * `admin` role and answered at once: a public confirmation showing old and
- * new, or a private error, with nothing changed.
+ * new, or a private error, with nothing changed. The confirmation notes when
+ * the bounties-channel announcement could not be updated.
  */
 @Injectable()
 export class EditBountyCommandService implements OnModuleInit {
@@ -100,7 +101,9 @@ export class EditBountyCommandService implements OnModuleInit {
       }
       return this.reply.error(kind);
     }
-    await this.announcements.refresh(found.bounty.playerId);
+    const announcement = await this.announcements.refresh(
+      found.bounty.playerId,
+    );
     return this.reply.edited({
       before: found.bounty,
       after: {
@@ -108,6 +111,7 @@ export class EditBountyCommandService implements OnModuleInit {
         amount: updated.amount,
         reason: updated.reason,
       },
+      announcement,
     });
   }
 }

@@ -108,6 +108,7 @@ describe('AddBountyCommandService', () => {
       reason: 'Killed our thrower',
     } as never);
     reply.added.mockReturnValue(CONFIRMATION);
+    announcements.refresh.mockResolvedValue('updated');
     reply.error.mockReturnValue(ERROR);
   });
 
@@ -180,12 +181,23 @@ describe('AddBountyCommandService', () => {
       reason: 'Killed our thrower',
     });
     expect(announcements.refresh).toHaveBeenCalledWith(2);
-    expect(reply.added).toHaveBeenCalledWith({
-      playerName: 'Grim',
-      payingTeamName: 'Reavers',
-      amount: 50000,
-      reason: 'Killed our thrower',
-    });
+    expect(reply.added).toHaveBeenCalledWith(
+      {
+        playerName: 'Grim',
+        payingTeamName: 'Reavers',
+        amount: 50000,
+        reason: 'Killed our thrower',
+      },
+      'updated',
+    );
+  });
+
+  it('passes a failed announcement on to the confirmation', async () => {
+    announcements.refresh.mockResolvedValue('failed');
+
+    await expect(service.execute(interaction({}))).resolves.toBe(CONFIRMATION);
+
+    expect(reply.added).toHaveBeenCalledWith(expect.anything(), 'failed');
   });
 
   it.each(['temporarily_retired', null] as const)(

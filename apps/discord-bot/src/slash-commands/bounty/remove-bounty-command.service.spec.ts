@@ -71,6 +71,7 @@ describe('RemoveBountyCommandService', () => {
     service = moduleRef.get(RemoveBountyCommandService);
     lookup.find.mockResolvedValue({ bounty: BOUNTY });
     reply.removed.mockReturnValue(CONFIRMATION);
+    announcements.refresh.mockResolvedValue('updated');
     reply.error.mockReturnValue(ERROR);
   });
 
@@ -96,7 +97,15 @@ describe('RemoveBountyCommandService', () => {
 
     expect(bounties.remove).toHaveBeenCalledWith(7);
     expect(announcements.refresh).toHaveBeenCalledWith(2);
-    expect(reply.removed).toHaveBeenCalledWith(BOUNTY);
+    expect(reply.removed).toHaveBeenCalledWith(BOUNTY, 'updated');
+  });
+
+  it('passes a failed announcement on to the confirmation', async () => {
+    announcements.refresh.mockResolvedValue('failed');
+
+    await expect(service.execute(interaction())).resolves.toBe(CONFIRMATION);
+
+    expect(reply.removed).toHaveBeenCalledWith(BOUNTY, 'failed');
   });
 
   it('refuses a bounty the lookup rejects, removing nothing', async () => {
