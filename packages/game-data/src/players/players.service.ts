@@ -222,8 +222,9 @@ export class PlayersService {
    * external id makes a player a candidate, so inducement hires (whose ids
    * start with `star-`) and players the source never identified are left
    * alone. An empty `presentExternalIds` excludes nothing — callers decide
-   * whether an empty source listing may be trusted. Returns the number of rows
-   * updated.
+   * whether an empty source listing may be trusted. The previous statuses are
+   * read under a row lock so each player's change is published with what it
+   * replaced. Returns the number of rows updated.
    */
   async retireAbsentExternalPlayers(options: {
     teamEraId: number;
@@ -243,18 +244,39 @@ export class PlayersService {
             eq(playerExternalIds.externalSystemId, externalSystemId),
             inArray(playerExternalIds.externalId, [...presentExternalIds]),
           )})`;
-    const rows = await this.db
-      .update(players)
-      .set({ status: 'retired' })
-      .where(
-        and(
-          eq(players.teamEraId, teamEraId),
-          or(isNull(players.status), ne(players.status, 'dead')),
-          hasLineUpId,
-          hasPresentId,
-        ),
-      )
-      .returning({ id: players.id });
-    return rows.length;
+    return this.db.transaction(async (tx) => {
+      const candidates = await tx
+        .select({ id: players.id, status: players.status })
+        .from(players)
+        .where(
+          and(
+            eq(players.teamEraId, teamEraId),
+            or(isNull(players.status), ne(players.status, 'dead')),
+            hasLineUpId,
+            hasPresentId,
+          ),
+        )
+        .for('update');
+      if (candidates.length === 0) {
+        return 0;
+      }
+      const rows = await tx
+        .update(players)
+        .set({ status: 'retired' })
+        .where(
+          inArray(
+            players.id,
+            candidates.map((candidate) => candidate.id),
+          ),
+        )
+        .returning({ id: players.id });
+      for (const candidate of candidates) {
+        await this.statusEvents.publishIfChanged(
+          { playerId: candidate.id, from: candidate.status, to: 'retired' },
+          tx,
+        );
+      }
+      return rows.length;
+    });
   }
 }

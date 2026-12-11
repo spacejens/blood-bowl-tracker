@@ -670,12 +670,23 @@ describe('PlayersService', () => {
     };
 
     it('retires the era players absent from the given ids and returns how many', async () => {
-      const { db, chains } = await build([{ id: 7 }, { id: 8 }]);
+      const { db, chains } = await build(
+        [
+          { id: 7, status: 'active' },
+          { id: 8, status: null },
+        ],
+        [{ id: 7 }, { id: 8 }],
+      );
       await expect(service.retireAbsentExternalPlayers(options)).resolves.toBe(
         2,
       );
+      expect(db.select).toHaveBeenCalled();
+      expect(chains[0].for).toHaveBeenCalledWith('update');
       expect(db.update).toHaveBeenCalledWith(players);
-      expect(firstCallArg(chains[0].set)).toEqual({ status: 'retired' });
+      expect(firstCallArg(chains[1].set)).toEqual({ status: 'retired' });
+      expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
+        7, 8,
+      ]);
       const where = firstCallArg(chains[0].where);
       expect(extractAllFilterValues(where)).toEqual([
         10,
@@ -703,6 +714,14 @@ describe('PlayersService', () => {
       expect(text).not.toContain('or ( = ))');
       expect(text).toContain('not exists');
       expect(text).toContain('~');
+    });
+
+    it('issues no update when no player is a candidate', async () => {
+      const { db } = await build([]);
+      await expect(service.retireAbsentExternalPlayers(options)).resolves.toBe(
+        0,
+      );
+      expect(db.update).not.toHaveBeenCalled();
     });
 
     it('only considers numeric lineUps ids, never a star hire id', async () => {

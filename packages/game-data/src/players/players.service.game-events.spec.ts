@@ -103,4 +103,49 @@ describe('PlayersService game events', () => {
       service.upsert({ ...base, status: 'dead', externalIds }),
     ).rejects.toThrow('no origin');
   });
+
+  describe('retireAbsentExternalPlayers', () => {
+    it('publishes each candidate retirement with the status it replaced', async () => {
+      await build(
+        [
+          { id: 7, status: 'active' },
+          { id: 8, status: 'retired' },
+          { id: 9, status: null },
+        ],
+        [{ id: 7 }, { id: 8 }, { id: 9 }],
+      );
+
+      await service.retireAbsentExternalPlayers({
+        teamEraId: 10,
+        externalSystemId: 5,
+        presentExternalIds: ['101'],
+      });
+
+      expect(statusEvents.publishIfChanged).toHaveBeenCalledTimes(3);
+      expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
+        { playerId: 7, from: 'active', to: 'retired' },
+        expect.anything(),
+      );
+      expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
+        { playerId: 8, from: 'retired', to: 'retired' },
+        expect.anything(),
+      );
+      expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
+        { playerId: 9, from: null, to: 'retired' },
+        expect.anything(),
+      );
+    });
+
+    it('publishes nothing when there are no candidates', async () => {
+      await build([]);
+
+      await service.retireAbsentExternalPlayers({
+        teamEraId: 10,
+        externalSystemId: 5,
+        presentExternalIds: ['101'],
+      });
+
+      expect(statusEvents.publishIfChanged).not.toHaveBeenCalled();
+    });
+  });
 });
