@@ -15,6 +15,7 @@ COPY packages/discord-client/package.json packages/discord-client/
 COPY packages/domain-enums/package.json packages/domain-enums/
 COPY packages/game-data/package.json packages/game-data/
 COPY packages/game-data-queries/package.json packages/game-data-queries/
+COPY packages/game-events/package.json packages/game-events/
 COPY packages/game-rules/package.json packages/game-rules/
 COPY packages/import/package.json packages/import/
 COPY packages/import-shared/package.json packages/import-shared/
@@ -49,6 +50,7 @@ COPY packages/discord-client/package.json packages/discord-client/
 COPY packages/domain-enums/package.json packages/domain-enums/
 COPY packages/game-data/package.json packages/game-data/
 COPY packages/game-data-queries/package.json packages/game-data-queries/
+COPY packages/game-events/package.json packages/game-events/
 COPY packages/game-rules/package.json packages/game-rules/
 COPY packages/import/package.json packages/import/
 COPY packages/import-shared/package.json packages/import-shared/
@@ -73,6 +75,7 @@ COPY --from=builder /build/packages/discord-client/dist ./packages/discord-clien
 COPY --from=builder /build/packages/domain-enums/dist ./packages/domain-enums/dist
 COPY --from=builder /build/packages/game-data/dist ./packages/game-data/dist
 COPY --from=builder /build/packages/game-data-queries/dist ./packages/game-data-queries/dist
+COPY --from=builder /build/packages/game-events/dist ./packages/game-events/dist
 COPY --from=builder /build/packages/game-rules/dist ./packages/game-rules/dist
 COPY --from=builder /build/packages/import-shared/dist ./packages/import-shared/dist
 COPY --from=builder /build/packages/import-tp-live/dist ./packages/import-tp-live/dist

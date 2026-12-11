@@ -33,6 +33,9 @@ under `docs/<name>/`; this page only summarizes them.
 - `packages/game-data` is pure business logic over `packages/db`, with no
   network-facing dependency; `packages/game-data-queries` depends on it
   one-way, and only `apps/discord-bot` imports `packages/game-data-queries`.
+- `packages/game-data` publishes game events through `packages/game-events` in
+  the same transaction as its writes, and `apps/discord-bot` hosts the
+  dispatcher that delivers them (see [game-events](game-events/index.md)).
 
 ## Client/server boundary
 
@@ -219,6 +222,7 @@ not shipped as part of any app).
 - **`packages/domain-enums`** — the single declaration of every Blood Bowl domain enum. See [domain-enums](domain-enums/index.md).
 - **`packages/game-data`** — server-side business logic and database access for core game entities. See [game-data](game-data/index.md).
 - **`packages/game-data-queries`** — read-only statistics, toplists and lookups only the bot uses. See [game-data-queries](game-data-queries/index.md).
+- **`packages/game-events`** — the game event bus: typed events published with the data writes they describe, and their delivery to subscribers. See [game-events](game-events/index.md).
 - **`packages/game-rules`** — pure Blood Bowl rules shared by game-data and client-side tools. See [game-rules](game-rules/index.md).
 - **`packages/import`** — shared import orchestration for the `tools/import-*` CLIs. See [import](import/index.md).
 - **`packages/import-shared`** — the pure import rules bulk and live imports share. See [import-shared](import-shared/index.md).

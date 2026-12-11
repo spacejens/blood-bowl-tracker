@@ -92,7 +92,7 @@ is ever added without going through `historyTrackedTable()`.
 
 The game event outbox and its bookkeeping tables (`game_events`,
 `game_event_cursors`, `era_end_events`) are history-tracked like every other
-table.
+table. See [game-events](game-events/index.md).
 
 Writing to a history-tracked table must go through a plain `insert` or
 `update`, never `INSERT ... ON CONFLICT` — neither `DO UPDATE` nor
