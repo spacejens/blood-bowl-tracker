@@ -1,0 +1,61 @@
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import type { DynamicModule, ModuleMetadata, Type } from '@nestjs/common';
+import { Module } from '@nestjs/common';
+
+import { GameEventsModule } from '../game-events.module';
+import { GameEventCursorService } from './game-event-cursor.service';
+import { GameEventDispatcherService } from './game-event-dispatcher.service';
+import { GameEventReaderService } from './game-event-reader.service';
+import { GameEventRetryStateService } from './game-event-retry-state.service';
+import type {
+  GameEventSubscriber,
+  PoisonGameEventReporter,
+} from './game-event-subscriber';
+import {
+  GAME_EVENT_SUBSCRIBERS,
+  POISON_GAME_EVENT_REPORTER,
+} from './game-event-subscriber';
+import { GameEventSubscriberLockService } from './game-event-subscriber-lock.service';
+import { PoisonGameEventService } from './poison-game-event.service';
+
+export interface GameEventDispatchOptions {
+  /** Modules exporting the subscribers and the reporter's dependencies. */
+  imports: NonNullable<ModuleMetadata['imports']>;
+  subscribers: Type<GameEventSubscriber>[];
+  poisonReporter: Type<PoisonGameEventReporter>;
+}
+
+/**
+ * Hosts the dispatcher in an app. The app lists its subscribers, which the
+ * imported modules must export, and the reporter that hears about poison
+ * events. Needs packages/db's `DB` from the app's `@Global()` `DbModule`.
+ */
+@Module({})
+export class GameEventDispatchModule {
+  static register(options: GameEventDispatchOptions): DynamicModule {
+    return {
+      module: GameEventDispatchModule,
+      imports: [GameEventsModule, ...options.imports],
+      providers: [
+        GameEventDispatcherService,
+        GameEventSubscriberLockService,
+        GameEventCursorService,
+        GameEventReaderService,
+        GameEventRetryStateService,
+        PoisonGameEventService,
+        ErrorLogService,
+        options.poisonReporter,
+        {
+          provide: POISON_GAME_EVENT_REPORTER,
+          useExisting: options.poisonReporter,
+        },
+        {
+          provide: GAME_EVENT_SUBSCRIBERS,
+          useFactory: (...subscribers: GameEventSubscriber[]) => subscribers,
+          inject: options.subscribers,
+        },
+      ],
+      exports: [GameEventDispatcherService],
+    };
+  }
+}

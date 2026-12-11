@@ -1,0 +1,150 @@
+import type { Db } from '@blood-bowl-tracker/db';
+import { DB } from '@blood-bowl-tracker/db';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { GameEventParserService } from '../game-event-parser.service';
+import type { StoredGameEvent } from '../game-event-schema';
+import { GameEventCursorService } from './game-event-cursor.service';
+import { GameEventReaderService } from './game-event-reader.service';
+import {
+  GameEventRetryStateService,
+  MAX_HANDLER_ATTEMPTS,
+} from './game-event-retry-state.service';
+import type { GameEventSubscriber } from './game-event-subscriber';
+import { GAME_EVENT_SUBSCRIBERS } from './game-event-subscriber';
+import { GameEventSubscriberLockService } from './game-event-subscriber-lock.service';
+import { PoisonGameEventService } from './poison-game-event.service';
+
+export const MAX_EVENTS_PER_POLL = 50;
+
+type Step = 'delivered' | 'idle';
+
+/**
+ * Delivers outbox events to every registered subscriber, in id order and at
+ * least once. Each subscriber is independent: its own cursor, its own
+ * advisory lock, its own retries, so one failing or slow subscriber never
+ * holds up another.
+ *
+ * Each event is delivered in its own transaction, which first takes the
+ * subscriber's transaction-scoped advisory lock. Another machine, or another
+ * app hosting the same subscriber, finds the lock taken and skips the
+ * subscriber for that poll. The cursor moves in the same transaction, after
+ * the handler returns, so a crash re-delivers the event. Handler writes run
+ * on their own connections, so subscribers must be idempotent on their data.
+ *
+ * A poison event is reported inside that same transaction, after its row is
+ * claimed, so the transaction stays open while the reporter runs. If the
+ * transaction then fails, the claim rolls back and the next poll reports it
+ * again.
+ *
+ * The host app calls `pollAll` on its own schedule.
+ */
+@Injectable()
+export class GameEventDispatcherService {
+  private readonly logger = new Logger(GameEventDispatcherService.name);
+
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(GAME_EVENT_SUBSCRIBERS)
+    private readonly subscribers: GameEventSubscriber[],
+    private readonly locks: GameEventSubscriberLockService,
+    private readonly cursors: GameEventCursorService,
+    private readonly reader: GameEventReaderService,
+    private readonly parser: GameEventParserService,
+    private readonly poison: PoisonGameEventService,
+    private readonly retries: GameEventRetryStateService,
+    private readonly errorLog: ErrorLogService,
+  ) {
+    const names = new Set<string>();
+    for (const subscriber of subscribers) {
+      if (names.has(subscriber.name)) {
+        throw new Error(
+          `Duplicate game event subscriber name '${subscriber.name}'`,
+        );
+      }
+      if (subscriber.eventTypes.length === 0) {
+        throw new Error(
+          `Game event subscriber '${subscriber.name}' lists no event types`,
+        );
+      }
+      names.add(subscriber.name);
+    }
+  }
+
+  /** Polls every subscriber concurrently; never rejects. */
+  async pollAll(): Promise<void> {
+    await Promise.all(this.subscribers.map((s) => this.poll(s)));
+  }
+
+  private async poll(subscriber: GameEventSubscriber): Promise<void> {
+    for (let i = 0; i < MAX_EVENTS_PER_POLL; i++) {
+      if ((await this.step(subscriber)) !== 'delivered') {
+        return;
+      }
+    }
+  }
+
+  private async step(subscriber: GameEventSubscriber): Promise<Step> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        if (!(await this.locks.tryLock(tx, subscriber.name))) {
+          return 'idle';
+        }
+        const after = await this.cursors.read(tx, subscriber.name);
+        const row = await this.reader.next(tx, {
+          after,
+          eventTypes: subscriber.eventTypes,
+        });
+        if (row === undefined) {
+          return 'idle';
+        }
+        const parsed = this.parser.parse(row);
+        if (!parsed.ok) {
+          await this.poison.handle(tx, { row, reason: parsed.reason });
+        } else if (!(await this.deliver(subscriber, parsed.event))) {
+          return 'idle';
+        }
+        await this.cursors.advance(tx, subscriber.name, row.id);
+        return 'delivered';
+      });
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to poll game events for subscriber ${subscriber.name}`,
+        error,
+      );
+      return 'idle';
+    }
+  }
+
+  /** True when the cursor may move past the event: handled, or given up on. */
+  private async deliver(
+    subscriber: GameEventSubscriber,
+    event: StoredGameEvent,
+  ): Promise<boolean> {
+    if (this.retries.shouldWait(subscriber.name, event.id)) {
+      return false;
+    }
+    try {
+      await subscriber.handle(event);
+      this.retries.clear(subscriber.name);
+      return true;
+    } catch (error) {
+      if (this.retries.recordFailure(subscriber.name, event.id) === 'retry') {
+        this.errorLog.logWarn(
+          this.logger,
+          `Subscriber ${subscriber.name} failed on game event ${event.id}; retrying`,
+          error,
+        );
+        return false;
+      }
+      this.errorLog.logError(
+        this.logger,
+        `Subscriber ${subscriber.name} gave up on game event ${event.id} after ${MAX_HANDLER_ATTEMPTS} attempts`,
+        error,
+      );
+      return true;
+    }
+  }
+}

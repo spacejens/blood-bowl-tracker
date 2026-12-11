@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  makeDispatcher,
+  makeRow,
+  makeSubscriber,
+  okParse,
+} from './game-event-dispatcher.test-helpers';
+import { MAX_HANDLER_ATTEMPTS } from './game-event-retry-state.service';
+
+describe('GameEventDispatcherService handler failures', () => {
+  async function failingHarness(outcome: 'retry' | 'give-up') {
+    const sub = makeSubscriber('bounty-settlement');
+    const h = await makeDispatcher([sub]);
+    h.reader.next.mockResolvedValue(makeRow(12));
+    h.parser.parse.mockReturnValue(okParse(12));
+    const error = new Error('handler failed');
+    sub.handle.mockRejectedValue(error);
+    h.retries.recordFailure.mockReturnValue(outcome);
+    return { sub, h, error };
+  }
+
+  it('warns, keeps the cursor and stops polling on retry', async () => {
+    const { sub, h, error } = await failingHarness('retry');
+
+    await h.service.pollAll();
+
+    expect(sub.handle).toHaveBeenCalledTimes(1);
+    expect(h.retries.recordFailure).toHaveBeenCalledWith(
+      'bounty-settlement',
+      12,
+    );
+    expect(h.errorLog.logWarn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Subscriber bounty-settlement failed on game event 12; retrying',
+      error,
+    );
+    expect(h.cursors.advance).not.toHaveBeenCalled();
+    expect(h.retries.clear).not.toHaveBeenCalled();
+  });
+
+  it('logs an error and advances the cursor when giving up', async () => {
+    const { h, error } = await failingHarness('give-up');
+
+    await h.service.pollAll();
+
+    expect(h.errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      `Subscriber bounty-settlement gave up on game event 12 after ${MAX_HANDLER_ATTEMPTS} attempts`,
+      error,
+    );
+    expect(h.cursors.advance).toHaveBeenCalledWith(
+      h.tx,
+      'bounty-settlement',
+      12,
+    );
+  });
+});

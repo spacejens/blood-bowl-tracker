@@ -58,9 +58,35 @@ the parser. It needs `DB` from the host app's global `DbModule`.
 
 ## Dispatch
 
-`apps/discord-bot` hosts the dispatcher that reads new events and delivers them
-to subscribers in order, advancing each subscriber's cursor. The dispatcher is
-documented here as it lands.
+`GameEventDispatcherService.pollAll()` delivers new events to every registered
+subscriber. The host app calls it on its own schedule. Delivery is in event id
+order and at least once, so a subscriber may see an event again after a crash.
+
+Every subscriber is independent: it has its own cursor in `game_event_cursors`,
+its own transaction-scoped advisory lock, and its own retry state. Subscribers
+are polled concurrently, so a failing or slow one never delays another. A poll
+delivers at most `MAX_EVENTS_PER_POLL` (50) events to a subscriber.
+
+Each event is delivered in its own transaction. It takes the subscriber's lock
+first; when another machine or app holds it, the subscriber is skipped for that
+poll. The handler runs, then the cursor moves in the same transaction. A cursor
+that does not exist yet starts at the end of the outbox, so a new subscriber
+sees only events published after it was first polled.
+
+A handler that throws is retried on later polls with a backoff counted in polls
+(`RETRY_BACKOFF_POLLS`), and the subscriber's cursor stays put meanwhile. After
+`MAX_HANDLER_ATTEMPTS` failures the dispatcher logs an error naming the
+subscriber and the event id, and moves the cursor past the event. Retry state
+is in memory, so a restart starts the count again.
+
+A subscriber that lists no event types, or two subscribers with the same name,
+fail the app at startup.
+
+Retention: a cleanup of old events must keep every event above the lowest
+cursor, or a lagging subscriber would lose events.
+
+`GameEventDispatchModule.register({ imports, subscribers, poisonReporter })`
+hosts the dispatcher in an app and exports `GameEventDispatcherService`.
 
 ## Poison events
 
@@ -74,14 +100,22 @@ lands.
 2. Add a member to `gameEventSchema`, with a strict payload.
 3. Publish it from the producer, inside the write's transaction.
 4. Add a row for it to the table above.
+5. Add a migration for the new event type enum value.
 
 A change to an existing payload shape never edits it in place: add a schema
 version with an upgrade-on-read step, or add a new event type.
 
 ## Adding a subscriber
 
-A subscriber is an injectable service registered with the dispatcher. It gets
-its own cursor, so it sees every event once, independent of other subscribers.
+A subscriber is an injectable service that implements `GameEventSubscriber`.
+It gets its own cursor, so it sees every event once, independent of others.
+
+1. Give it a `name` that is unique across every app sharing the database, and
+   the `eventTypes` it wants (at least one).
+2. Make `handle` idempotent: an event can be delivered more than once. It may
+   ignore events by `origin`, for example bulk imports.
+3. Export it from a module and list it in the host app's
+   `GameEventDispatchModule.register`.
 
 ## Dependencies
 
