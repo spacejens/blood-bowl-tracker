@@ -14,6 +14,7 @@ import { JourneymanLonerService } from '../player-skills/journeyman-loner.servic
 import { PlayerAdvancementReadsService } from '../player-skills/player-advancement-reads.service';
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
 import { PlayerCharacteristicsValidationService } from '../players/player-characteristics-validation.service';
+import { PlayerStatusEventsService } from '../players/player-status-events.service';
 import { CharacteristicFormatMismatchError } from '../shared/characteristic-format-mismatch-error';
 import { IncompletePlayerFillError } from '../shared/incomplete-player-fill-error';
 import { SppTotalsService } from '../spp/spp-totals.service';
@@ -46,6 +47,7 @@ interface Harness {
   sppTotals: MockProxy<SppTotalsService>;
   loner: MockProxy<JourneymanLonerService>;
   reductions: MockProxy<PlayerFillReductionsService>;
+  statusEvents: MockProxy<PlayerStatusEventsService>;
 }
 
 /**
@@ -76,6 +78,8 @@ async function makeService(
   loner.ensureStartingLoner.mockResolvedValue(undefined);
   const reductions = mock<PlayerFillReductionsService>();
   reductions.derive.mockResolvedValue(NO_REDUCTIONS);
+  const statusEvents = mock<PlayerStatusEventsService>();
+  statusEvents.publishIfChanged.mockResolvedValue(undefined);
   const moduleRef = await Test.createTestingModule({
     providers: [
       PlayerFillService,
@@ -93,6 +97,7 @@ async function makeService(
       { provide: SppTotalsService, useValue: sppTotals },
       { provide: JourneymanLonerService, useValue: loner },
       { provide: PlayerFillReductionsService, useValue: reductions },
+      { provide: PlayerStatusEventsService, useValue: statusEvents },
     ],
   }).compile();
   return {
@@ -105,6 +110,7 @@ async function makeService(
     sppTotals,
     loner,
     reductions,
+    statusEvents,
   };
 }
 
@@ -522,6 +528,25 @@ describe('PlayerFillService', () => {
       passingReductionCount: 0,
       armourReductionCount: 0,
     });
+  });
+
+  it('publishes the status change in the same transaction as the write', async () => {
+    const { service, db, statusEvents } = await makeService(incomplete());
+
+    await service.fill({ ...fill, status: 'dead' });
+
+    expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
+      { playerId: 9, from: null, to: 'dead' },
+      db.db,
+    );
+  });
+
+  it('publishes no status change for an unchanged fill', async () => {
+    const { service, statusEvents } = await makeService(complete);
+
+    await service.fill(fill);
+
+    expect(statusEvents.publishIfChanged).not.toHaveBeenCalled();
   });
 
   it('clamps the SPP adjustment at 0', async () => {
