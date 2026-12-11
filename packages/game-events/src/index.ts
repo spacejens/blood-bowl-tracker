@@ -2,6 +2,7 @@ export * from './dispatch/game-event-cursor.service';
 export * from './dispatch/game-event-reader.service';
 export * from './dispatch/game-event-subscriber';
 export * from './dispatch/game-event-subscriber-lock.service';
+export * from './dispatch/poison-game-event.service';
 export * from './game-event-origin-context.service';
 export * from './game-event-parser.service';
 export * from './game-event-publisher.service';
