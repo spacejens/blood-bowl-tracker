@@ -16,7 +16,10 @@ last active bounty deletes the announcement and posts nothing.
 
 Bounties imported from BBL are not announced on their own. An active
 imported bounty appears in its player's announcement once a command touches
-that player.
+that player. Likewise, a BBL re-import that settles or changes imported
+bounties leaves announcements as they are: an announcement is only brought
+in line with the player's bounties when a bounty command touches that
+player.
 
 Changes to the same player are applied one at a time, so two admins changing
 bounties on one player at once still leave exactly one announcement.
@@ -40,10 +43,16 @@ them all.
 ## When Discord fails
 
 The bounty is stored before the announcement is touched, so a Discord
-failure never undoes or refuses a command. The failure is logged and the
-command's confirmation says that the announcement could not be updated; the
-next change to that player's bounties replaces the announcement again. An
+failure never undoes or refuses a command. The failure is logged, with the
+channel, the player and the ids of the messages involved, and the command's
+confirmation says that the announcement could not be updated; the next
+change to that player's bounties replaces the announcement again. An
 announcement someone deleted by hand is not a failure.
+
+A player who cannot be found leaves their announcement untouched. A new
+announcement whose id cannot be stored is deleted again, because the bot
+could otherwise never replace or take it down; should that delete fail too,
+the log names the message, which then has to be deleted by hand.
 
 ## Configuration
 
@@ -52,3 +61,8 @@ announcement someone deleted by hand is not a failure.
 unset, bounties are recorded but never announced. The bot needs **View
 Channel** and **Send Messages** in that channel; deleting its own earlier
 announcements needs no further permission.
+
+Changing `BOUNTIES_DISCORD_CHANNEL_ID` leaves announcements already posted in
+the old channel in place. The next change to a player's bounties tries to
+delete the stored message in the new channel, finds none there, and posts a
+new announcement in the new channel.

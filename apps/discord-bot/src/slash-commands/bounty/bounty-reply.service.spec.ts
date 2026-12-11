@@ -132,10 +132,17 @@ describe('BountyReplyService', () => {
   });
 
   it.each(['updated', 'not-configured'] as const)(
-    'adds no note when the announcement outcome is %s',
+    'adds no note to any confirmation when the announcement outcome is %s',
     (announcement) => {
       expect(
         service.added(BOUNTY, announcement).embeds?.[0],
+      ).not.toHaveProperty('footer');
+      expect(
+        service.edited({ before: BOUNTY, after: BOUNTY, announcement })
+          .embeds?.[0],
+      ).not.toHaveProperty('footer');
+      expect(
+        service.removed(BOUNTY, announcement).embeds?.[0],
       ).not.toHaveProperty('footer');
     },
   );

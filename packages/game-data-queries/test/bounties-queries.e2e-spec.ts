@@ -325,4 +325,32 @@ describe('BountiesQueriesService (real Postgres)', () => {
       '111',
     );
   });
+
+  it('reads the id of the newest bounty when several bounties hold one', async () => {
+    const [older] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 100,
+        reason: 'Older',
+        announcementMessageId: '333',
+      })
+      .returning({ id: bounties.id });
+    const [newer] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 100,
+        reason: 'Newer',
+        announcementMessageId: '444',
+      })
+      .returning({ id: bounties.id });
+
+    expect(newer.id).toBeGreaterThan(older.id);
+    await expect(queries.findAnnouncementMessageId(targetId)).resolves.toBe(
+      '444',
+    );
+  });
 });
