@@ -52,7 +52,7 @@ export class BountiesService {
       ownerIdColumn: bountyExternalIds.bountyId,
       externalSystemIdColumn: bountyExternalIds.externalSystemId,
       externalIdColumn: bountyExternalIds.externalId,
-      externalIds: data.externalIds,
+      externalIds: this.distinctExternalIds(data.externalIds),
       ConflictErrorClass: BountyUpsertConflictError,
       entityLabelPlural: 'bounties',
       buildExternalIdRow: (bountyId, externalId) => ({
@@ -62,6 +62,22 @@ export class BountiesService {
     });
 
     return { bounty, created };
+  }
+
+  /**
+   * A pair listed twice would be inserted twice and violate the unique
+   * constraint on (external system, external id), so repeats are dropped.
+   */
+  private distinctExternalIds(externalIds: ExternalId[]): ExternalId[] {
+    const seen = new Set<string>();
+    return externalIds.filter((e) => {
+      const pair = `${e.externalSystemId}:${e.externalId}`;
+      if (seen.has(pair)) {
+        return false;
+      }
+      seen.add(pair);
+      return true;
+    });
   }
 
   /** Resolve one external-id pair to the bounty that already declares it. */

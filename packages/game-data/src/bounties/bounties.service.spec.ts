@@ -81,6 +81,24 @@ describe('BountiesService', () => {
       ]);
     });
 
+    it('inserts an external-id pair repeated in the request only once', async () => {
+      const { chains } = await build([], [fakeBounty], []);
+
+      await service.upsert({
+        ...newBounty,
+        externalIds: [
+          ...externalIds,
+          ...externalIds,
+          { externalSystemId: 2, externalId: 'bounty-1' },
+        ],
+      });
+
+      expect(firstCallArg(chains[2].values)).toEqual([
+        { bountyId: 7, externalSystemId: 1, externalId: 'bounty-1' },
+        { bountyId: 7, externalSystemId: 2, externalId: 'bounty-1' },
+      ]);
+    });
+
     it('updates the bounty its external id names, overlaying only what was supplied', async () => {
       // query 0: the lookup finds bounty 7; query 1: the update returns it.
       const { db, chains } = await build(
