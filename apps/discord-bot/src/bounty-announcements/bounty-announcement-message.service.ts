@@ -37,10 +37,13 @@ const REASON_LENGTHS = [1000, 500, 250, 125];
  * total; below it, deepdive buttons for the player and each paying team,
  * built by `EntityComponentsService` like every other drill-down.
  *
- * Reasons are shortened to keep the text within Discord's limit; when even
- * short reasons do not fit, the last bounties collapse into one
- * "…and N more." line, while the total still counts them all. Nobody is
- * mentioned, whatever a reason says.
+ * Each reason is put on one line, its whitespace collapsed, so it cannot
+ * start list lines of its own; names and reasons are otherwise shown as
+ * written, markdown included. Reasons are shortened to keep the text within
+ * Discord's limit, never splitting a character; when even short reasons do
+ * not fit, the last bounties collapse into one "…and N more." line, while
+ * the total still counts them all. Nobody is mentioned, whatever a reason
+ * says.
  *
  * Pure formatting whose collaborators are a pure chain, so specs pass them
  * real.
@@ -124,7 +127,7 @@ export class BountyAnnouncementMessageService {
   ): string[] {
     return bounties.map(
       (bounty) =>
-        `- **${this.numbers.gp(bounty.amount)}** from ${bounty.payingTeamName}: ${this.shorten(bounty.reason, reasonLength)}`,
+        `- **${this.numbers.gp(bounty.amount)}** from ${bounty.payingTeamName}: ${this.shorten(this.oneLine(bounty.reason), reasonLength)}`,
     );
   }
 
@@ -136,7 +139,25 @@ export class BountyAnnouncementMessageService {
     ].join('\n');
   }
 
+  /** `text` with every run of whitespace, newlines included, as one space. */
+  private oneLine(text: string): string {
+    return text.replace(/\s+/g, ' ').trim();
+  }
+
+  /**
+   * `text` cut to `maxLength` UTF-16 units, ellipsis included, never
+   * splitting a surrogate pair: a cut that would keep only a pair's first
+   * half drops that half too.
+   */
   private shorten(text: string, maxLength: number): string {
-    return text.length <= maxLength ? text : `${text.slice(0, maxLength - 1)}…`;
+    if (text.length <= maxLength) {
+      return text;
+    }
+    let end = maxLength - 1;
+    const last = text.charCodeAt(end - 1);
+    if (last >= 0xd800 && last <= 0xdbff) {
+      end -= 1;
+    }
+    return `${text.slice(0, end)}…`;
   }
 }

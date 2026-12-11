@@ -136,17 +136,91 @@ describe('BountyAnnouncementMessageService', () => {
     );
   });
 
-  it('shortens every reason to the longest length at which all fit', () => {
-    const bounties = [1, 2, 3, 4, 5].map((id) =>
-      bounty({ id, reason: 'r'.repeat(1000) }),
+  it.each([
+    { count: 5, length: 500 },
+    { count: 7, length: 250 },
+    { count: 13, length: 125 },
+  ])(
+    'cuts every reason to $length characters when $count long reasons do not fit at the longer lengths',
+    ({ count, length }) => {
+      const bounties = Array.from({ length: count }, (_, index) =>
+        bounty({ id: index + 1, reason: 'r'.repeat(1000) }),
+      );
+
+      const lines = texts(build(bounties))[1].split('\n');
+
+      expect(lines).toHaveLength(count);
+      for (const line of lines) {
+        expect(line).toBe(
+          `- **50,000 gp** from Reavers: ${'r'.repeat(length - 1)}…`,
+        );
+      }
+    },
+  );
+
+  describe('at the edge of the length limit', () => {
+    /** Four bounties whose last reason is `extra` characters past fitting exactly. */
+    const edge = (extra: number) => {
+      const [heading, , total] = texts(
+        build([1, 2, 3, 4].map((id) => bounty({ id, reason: 'x' }))),
+      );
+      const budget = 3500 - heading.length - total.length;
+      const prefix = '- **50,000 gp** from Reavers: '.length;
+      const lastLength = budget - (4 * prefix + 3) - 3000 + extra;
+      return [1, 2, 3]
+        .map((id) => bounty({ id, reason: 'r'.repeat(1000) }))
+        .concat(bounty({ id: 4, reason: 's'.repeat(lastLength) }));
+    };
+
+    it('keeps reasons whole when the text fills the limit exactly', () => {
+      const [heading, list, total] = texts(build(edge(0)));
+
+      expect(heading.length + list.length + total.length).toBe(3500);
+      expect(list.split('\n')[0]).toBe(
+        `- **50,000 gp** from Reavers: ${'r'.repeat(1000)}`,
+      );
+    });
+
+    it('shortens reasons when the text is one character over the limit', () => {
+      const [, list] = texts(build(edge(1)));
+
+      expect(list.split('\n')[0]).toBe(
+        `- **50,000 gp** from Reavers: ${'r'.repeat(499)}…`,
+      );
+    });
+  });
+
+  it('never cuts a character in two when shortening a reason', () => {
+    const reason = `${'r'.repeat(998)}${'😀'.repeat(11)}`;
+
+    const line = texts(build([bounty({ reason })]))[1];
+
+    expect(line).toBe(`- **50,000 gp** from Reavers: ${'r'.repeat(998)}…`);
+    expect(line).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+  });
+
+  it('keeps a surrogate pair that ends just before the cut', () => {
+    const reason = `${'r'.repeat(997)}${'😀'.repeat(11)}`;
+
+    expect(texts(build([bounty({ reason })]))[1]).toBe(
+      `- **50,000 gp** from Reavers: ${'r'.repeat(997)}😀…`,
     );
+  });
 
-    const lines = texts(build(bounties))[1].split('\n');
+  it('collapses whitespace in a reason so it cannot start new list lines', () => {
+    const reason = '  Killed our thrower\n- **1 gp** from Fakers:\t\tforged  ';
 
-    expect(lines).toHaveLength(5);
-    for (const line of lines) {
-      expect(line).toBe(`- **50,000 gp** from Reavers: ${'r'.repeat(499)}…`);
-    }
+    expect(texts(build([bounty({ reason })]))[1]).toBe(
+      '- **50,000 gp** from Reavers: Killed our thrower - **1 gp** from Fakers: forged',
+    );
+  });
+
+  it('measures a reason after collapsing its whitespace', () => {
+    const reason = `${'r'.repeat(500)}\n\n${'r'.repeat(499)}`;
+
+    expect(texts(build([bounty({ reason })]))[1]).toBe(
+      `- **50,000 gp** from Reavers: ${'r'.repeat(500)} ${'r'.repeat(499)}`,
+    );
   });
 
   it('collapses trailing bounties when even short reasons do not fit, keeping the total', () => {
