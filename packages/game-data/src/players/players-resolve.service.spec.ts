@@ -7,6 +7,7 @@ import { mock } from 'vitest-mock-extended';
 import { JourneymanLonerService } from '../player-skills/journeyman-loner.service';
 import { PlayerCharacteristicsValidationService } from './player-characteristics-validation.service';
 import { PlayerLastingInjuryValidationService } from './player-lasting-injury-validation.service';
+import { PlayerStatusEventsService } from './player-status-events.service';
 import { PlayersService } from './players.service';
 
 async function makeService(rows: unknown[]) {
@@ -25,6 +26,10 @@ async function makeService(rows: unknown[]) {
       {
         provide: JourneymanLonerService,
         useValue: mock<JourneymanLonerService>(),
+      },
+      {
+        provide: PlayerStatusEventsService,
+        useValue: mock<PlayerStatusEventsService>(),
       },
       { provide: DB, useValue: db },
     ],

@@ -17,6 +17,7 @@ import { CharacteristicFormatMismatchError } from '../shared/characteristic-form
 import { LastingInjuryValidationError } from '../shared/lasting-injury-validation-error';
 import { PlayerCharacteristicsValidationService } from './player-characteristics-validation.service';
 import { PlayerLastingInjuryValidationService } from './player-lasting-injury-validation.service';
+import { PlayerStatusEventsService } from './player-status-events.service';
 import { PlayersService, PlayerUpsertConflictError } from './players.service';
 
 const fakePlayer = {
@@ -61,6 +62,10 @@ describe('PlayersService', () => {
         // no constructor, no I/O — passed real rather than mocked.
         PlayerLastingInjuryValidationService,
         { provide: JourneymanLonerService, useValue: journeymen },
+        {
+          provide: PlayerStatusEventsService,
+          useValue: mock<PlayerStatusEventsService>(),
+        },
         { provide: DB, useValue: dbMock.db },
       ],
     }).compile();
@@ -384,8 +389,10 @@ describe('PlayersService', () => {
     });
 
     it('writes a null status through to the updated columns', async () => {
+      // query 1 is the previous-row read a status-bearing update issues.
       const { chains } = await build(
         [{ ownerId: 1, externalSystemId: 1, externalId: '12345' }],
+        [fakePlayer],
         [fakePlayer],
       );
 
@@ -395,7 +402,7 @@ describe('PlayersService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '12345' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(chains[2].set)).toEqual({
         name: 'Griff Oberwald',
         status: null,
         unspentSpp: null,

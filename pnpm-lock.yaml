@@ -722,6 +722,9 @@ importers:
       '@blood-bowl-tracker/domain-enums':
         specifier: workspace:*
         version: link:../domain-enums
+      '@blood-bowl-tracker/game-events':
+        specifier: workspace:*
+        version: link:../game-events
       '@blood-bowl-tracker/game-rules':
         specifier: workspace:*
         version: link:../game-rules

@@ -24,6 +24,7 @@ import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
 import { PlayerCharacteristicsValidationService } from './player-characteristics-validation.service';
 import { PlayerLastingInjuryValidationService } from './player-lasting-injury-validation.service';
+import { PlayerStatusEventsService } from './player-status-events.service';
 
 export class PlayerUpsertConflictError extends UpsertConflictError {}
 
@@ -37,6 +38,7 @@ export class PlayersService {
     private readonly characteristicsValidation: PlayerCharacteristicsValidationService,
     private readonly lastingInjuryValidation: PlayerLastingInjuryValidationService,
     private readonly journeymen: JourneymanLonerService,
+    private readonly statusEvents: PlayerStatusEventsService,
   ) {}
 
   /**
@@ -87,6 +89,10 @@ export class PlayersService {
    * write commits but the retire then fails, the Loner stays until the
    * marker is set and cleared again. `unspentSpp` is already cleared on
    * every write, so the Loner change needs no further clear.
+   *
+   * A write that changes the stored status publishes `player_status_changed`
+   * in the same transaction (`PlayerStatusEventsService`), so a failed
+   * publish rolls the write back.
    */
   async upsert(
     data: UpsertPlayer,
@@ -155,6 +161,21 @@ export class PlayersService {
         playerId,
         ...externalId,
       }),
+      // Only a payload that says something about the status can change it,
+      // so only then is the previous row read and the event considered.
+      readPreviousRow: data.status !== undefined,
+      afterUpsert:
+        data.status === undefined
+          ? undefined
+          : (tx, row, previous) =>
+              this.statusEvents.publishIfChanged(
+                {
+                  playerId: row.id,
+                  from: previous?.status ?? null,
+                  to: row.status,
+                },
+                tx,
+              ),
     });
 
     // Each re-reads the stored marker under a lock on the player's row and
