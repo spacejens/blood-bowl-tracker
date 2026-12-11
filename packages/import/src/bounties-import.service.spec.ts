@@ -16,6 +16,15 @@ describe('BountiesImportService', () => {
   let client: DeepMockProxy<ApiClient>;
   let batchBuffer: MockProxy<BatchBufferService>;
 
+  const data: UpsertBounty = {
+    playerId: 9,
+    payingTeamEraId: 500,
+    amount: 70000,
+    reason: 'Olaf need a good stomping!',
+    outcome: 'active',
+    externalIds: [{ externalSystemId: 1, externalId: '4482-dri-1' }],
+  };
+
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
     batchBuffer = mock<BatchBufferService>();
@@ -28,15 +37,6 @@ describe('BountiesImportService', () => {
     }).compile();
     service = moduleRef.get(BountiesImportService);
   });
-
-  const data: UpsertBounty = {
-    playerId: 9,
-    payingTeamEraId: 500,
-    amount: 70000,
-    reason: 'Olaf need a good stomping!',
-    outcome: 'active',
-    externalIds: [{ externalSystemId: 1, externalId: '4482-dri-1' }],
-  };
 
   it('createBatch builds a buffer whose upsertBatch calls the bounties client', async () => {
     const errors: ImportError[] = [];

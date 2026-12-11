@@ -12,7 +12,7 @@ const drive: UpsertTeam = {
   name: 'Drive-by Kings',
   raceId: 3,
   coachId: 4,
-  eras: [],
+  eras: [300],
   externalIds: [{ externalSystemId: 1, externalId: 'dri' }],
 };
 

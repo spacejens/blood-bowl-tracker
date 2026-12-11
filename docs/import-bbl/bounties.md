@@ -80,6 +80,8 @@ Each of these is recorded as an import error, and the import goes on:
 
 - A card with no donation rows is skipped: no paying team is known.
 - A card whose player was not imported is skipped.
+- An active card whose player's era is missing from the eras map is
+  skipped.
 - A paid card whose match was not imported, or whose collecting team has no
   team era in the match's era, is skipped.
 - A donation whose paying team has no team era in the player's era is
