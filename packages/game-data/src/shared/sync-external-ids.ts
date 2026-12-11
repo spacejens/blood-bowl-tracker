@@ -23,12 +23,19 @@ export async function insertMissingExternalIds<T extends PgTable>(
   options: InsertMissingExternalIdsOptions<T>,
 ): Promise<void> {
   const { db, externalIdTable, existingRows, externalIds, buildRow } = options;
-  const existingPairs = new Set(
+  // A pair repeated within the request is inserted once: both rows would
+  // violate the unique constraint on (external system, external id).
+  const seenPairs = new Set(
     existingRows.map((r) => `${r.externalSystemId}:${r.externalId}`),
   );
-  const newExternalIds = externalIds.filter(
-    (e) => !existingPairs.has(`${e.externalSystemId}:${e.externalId}`),
-  );
+  const newExternalIds = externalIds.filter((e) => {
+    const pair = `${e.externalSystemId}:${e.externalId}`;
+    if (seenPairs.has(pair)) {
+      return false;
+    }
+    seenPairs.add(pair);
+    return true;
+  });
 
   if (newExternalIds.length > 0) {
     // asBaseTable: `.values()` cannot type-check against a still-generic
