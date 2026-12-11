@@ -1,8 +1,14 @@
 export { BountiesModule } from './bounties/bounties.module';
+export type {
+  BountyDetailChanges,
+  NewBounty,
+} from './bounties/bounties.service';
 export {
   BountiesService,
   BountyUpsertConflictError,
 } from './bounties/bounties.service';
+export { BountyNotActiveError } from './bounties/bounty-not-active-error';
+export { BountyNotFoundError } from './bounties/bounty-not-found-error';
 export { BountySettlementError } from './bounties/bounty-settlement-error';
 export { CoachesModule } from './coaches/coaches.module';
 export {

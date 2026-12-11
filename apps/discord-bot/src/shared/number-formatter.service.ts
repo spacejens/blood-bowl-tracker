@@ -34,4 +34,9 @@ export class NumberFormatterService {
       maximumFractionDigits: 2,
     });
   }
+
+  /** A gold amount: `count(n)` with a `gp` suffix, `150000` → `150,000 gp`. */
+  gp(amount: number): string {
+    return `${this.count(amount)} gp`;
+  }
 }

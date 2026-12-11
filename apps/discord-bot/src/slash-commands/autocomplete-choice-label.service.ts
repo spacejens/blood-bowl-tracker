@@ -124,7 +124,13 @@ export class AutocompleteChoiceLabelService {
     );
   }
 
-  private choice(id: number, name: string, suffix: string): AutocompleteChoice {
+  /**
+   * One suggestion labelled `name` + `suffix`, kept within Discord's limit by
+   * cutting from the end (so the suffix goes first), valued with the id.
+   * Public for callers that build their own context suffix, such as the
+   * bounty admin commands.
+   */
+  choice(id: number, name: string, suffix: string): AutocompleteChoice {
     // A name that fills the limit exactly leaves no room for any context, and
     // cutting the label would clip the name's last character for nothing.
     const label =

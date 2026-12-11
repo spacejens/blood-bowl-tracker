@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  extractAllFilterValues,
   extractFilterValues,
   firstCallArg,
   mockDb,
@@ -8,7 +9,17 @@ import {
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { LikePatternService } from '../shared/like-pattern.service';
 import { BountiesQueriesService } from './bounties-queries.service';
+
+/** Every raw string chunk in a captured SQL condition tree (an ilike pattern). */
+function rawChunks(node: unknown): unknown[] {
+  if (typeof node === 'string') return [node];
+  if (typeof node === 'object' && node !== null && 'queryChunks' in node) {
+    return (node.queryChunks as unknown[]).flatMap(rawChunks);
+  }
+  return [];
+}
 
 const detail = {
   id: 7,
@@ -33,7 +44,11 @@ describe('BountiesQueriesService', () => {
   ): Promise<{ chains: QueryChain[] }> {
     const { db, chains } = mockDb(...rowsPerQuery);
     const moduleRef = await Test.createTestingModule({
-      providers: [BountiesQueriesService, { provide: DB, useValue: db }],
+      providers: [
+        BountiesQueriesService,
+        LikePatternService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     service = moduleRef.get(BountiesQueriesService);
     return { chains };
@@ -68,6 +83,67 @@ describe('BountiesQueriesService', () => {
       await build([]);
 
       await expect(service.findByPlayer(3)).resolves.toEqual([]);
+    });
+  });
+
+  const labelled = {
+    id: 7,
+    playerId: 2,
+    playerName: 'Grim',
+    payingTeamName: 'Reavers',
+    amount: 50000,
+    reason: 'Killed our thrower',
+    outcome: 'active',
+  };
+
+  describe('searchActiveByPlayerNamePrefix', () => {
+    it('returns active bounties whose player name starts with the escaped prefix', async () => {
+      const { chains } = await build([labelled]);
+
+      await expect(
+        service.searchActiveByPlayerNamePrefix('G_', 25),
+      ).resolves.toEqual([labelled]);
+      const where = firstCallArg(chains[0].where);
+      expect(extractAllFilterValues(where)).toContain('active');
+      expect(rawChunks(where)).toContain('G\\_%');
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(chains[0].limit).toHaveBeenCalledWith(25);
+    });
+  });
+
+  describe('findLabelledById', () => {
+    it('returns the labelled bounty with that id', async () => {
+      const { chains } = await build([labelled]);
+
+      await expect(service.findLabelledById(7)).resolves.toEqual(labelled);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+    });
+
+    it('returns undefined when no bounty has that id', async () => {
+      await build([]);
+
+      await expect(service.findLabelledById(99)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('findTeamEraId', () => {
+    it("returns the id of the team's team era in that era", async () => {
+      const { chains } = await build([{ id: 12 }]);
+
+      await expect(
+        service.findTeamEraId({ teamId: 4, eraId: 5 }),
+      ).resolves.toBe(12);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+        expect.arrayContaining([4, 5]),
+      );
+    });
+
+    it('returns undefined when the team has no team era in that era', async () => {
+      await build([]);
+
+      await expect(
+        service.findTeamEraId({ teamId: 4, eraId: 5 }),
+      ).resolves.toBeUndefined();
     });
   });
 });

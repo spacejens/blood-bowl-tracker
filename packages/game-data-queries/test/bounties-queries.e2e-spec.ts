@@ -21,6 +21,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { BountiesQueriesService } from '../src/bounties/bounties-queries.service';
+import { LikePatternService } from '../src/shared/like-pattern.service';
 import { connectTestDb } from './e2e-database';
 
 describe('BountiesQueriesService (real Postgres)', () => {
@@ -29,6 +30,8 @@ describe('BountiesQueriesService (real Postgres)', () => {
   let targetId: number;
   let otherPlayerId: number;
   let teamEraId: number;
+  let teamId: number;
+  let eraId: number;
 
   beforeAll(async () => {
     db = await connectTestDb();
@@ -82,9 +85,15 @@ describe('BountiesQueriesService (real Postgres)', () => {
     targetId = target.id;
     otherPlayerId = other.id;
     teamEraId = teamEra.id;
+    teamId = team.id;
+    eraId = era.id;
 
     const moduleRef = await Test.createTestingModule({
-      providers: [BountiesQueriesService, { provide: DB, useValue: db }],
+      providers: [
+        BountiesQueriesService,
+        LikePatternService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     queries = moduleRef.get(BountiesQueriesService);
   });
@@ -164,5 +173,74 @@ describe('BountiesQueriesService (real Postgres)', () => {
       announcementMessageId: null,
     });
     await expect(queries.findById(stored.id + 1000)).resolves.toBeUndefined();
+  });
+
+  it('searches active bounties by player name prefix, labelled with the paying team', async () => {
+    const [active] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 50000,
+        reason: 'Active',
+      })
+      .returning();
+    await db.insert(bounties).values({
+      playerId: targetId,
+      payingTeamEraId: teamEraId,
+      amount: 20000,
+      reason: 'Settled',
+      outcome: 'removed',
+      settledAt: new Date('2020-03-01T00:00:00Z'),
+    });
+
+    const found = await queries.searchActiveByPlayerNamePrefix('tar', 25);
+
+    expect(found).toEqual([
+      {
+        id: active.id,
+        playerId: targetId,
+        playerName: 'Target',
+        payingTeamName: 'Test Team',
+        amount: 50000,
+        reason: 'Active',
+        outcome: 'active',
+      },
+    ]);
+    await expect(
+      queries.searchActiveByPlayerNamePrefix('Oth', 25),
+    ).resolves.toEqual([]);
+  });
+
+  it('reads one labelled bounty by id, settled or not', async () => {
+    const [stored] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: teamEraId,
+        amount: 100,
+        reason: 'Gone',
+        outcome: 'removed',
+        settledAt: new Date('2020-03-01T00:00:00Z'),
+      })
+      .returning();
+
+    await expect(queries.findLabelledById(stored.id)).resolves.toMatchObject({
+      playerName: 'Target',
+      payingTeamName: 'Test Team',
+      outcome: 'removed',
+    });
+    await expect(
+      queries.findLabelledById(stored.id + 1),
+    ).resolves.toBeUndefined();
+  });
+
+  it("finds a team's team era in an era, and nothing for an era it did not play", async () => {
+    await expect(queries.findTeamEraId({ teamId, eraId })).resolves.toBe(
+      teamEraId,
+    );
+    await expect(
+      queries.findTeamEraId({ teamId, eraId: eraId + 1 }),
+    ).resolves.toBeUndefined();
   });
 });

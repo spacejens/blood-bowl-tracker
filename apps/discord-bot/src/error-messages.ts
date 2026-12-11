@@ -327,3 +327,25 @@ export const IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE =
 // Shown instead of starting an import while the bot is shutting down.
 export const IMPORT_TP_RESTARTING_MESSAGE =
   'The bot is restarting, so it is not starting new imports right now. Run /importtp again in a minute or two.';
+
+// --- Bounty admin commands (slash-commands/bounty/bounty-reply.service.ts) ---
+// Deliberately plain rather than in-universe: this is administrator tooling.
+export const BOUNTY_PLAYER_NOT_FOUND_MESSAGE =
+  'No such player. Pick a player from the suggestions.';
+export const BOUNTY_PLAYER_GONE_MESSAGE =
+  'That player is dead or retired, so no bounty can be put on them.';
+export const BOUNTY_TEAM_NOT_FOUND_MESSAGE =
+  'No such team. Pick the paying team from the suggestions.';
+export const BOUNTY_SAME_TEAM_MESSAGE =
+  'A team cannot put a bounty on one of its own players.';
+export const BOUNTY_NO_TEAM_ERA_MESSAGE =
+  "That team does not play in the player's era, so it cannot pay a bounty on them.";
+export const BOUNTY_ERA_ENDED_MESSAGE =
+  "That player's era has ended, so no bounty can be put on them.";
+export const BOUNTY_BLANK_REASON_MESSAGE = 'Give a reason for the bounty.';
+export const BOUNTY_NOT_FOUND_MESSAGE =
+  'No such bounty. Pick a bounty from the suggestions.';
+export const BOUNTY_NOT_ACTIVE_MESSAGE =
+  'That bounty is no longer active, so it cannot be changed or removed.';
+export const BOUNTY_NOTHING_TO_EDIT_MESSAGE =
+  'Give a new amount, a new reason, or both.';

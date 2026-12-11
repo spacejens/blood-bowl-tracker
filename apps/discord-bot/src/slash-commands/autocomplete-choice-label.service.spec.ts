@@ -272,4 +272,19 @@ describe('AutocompleteChoiceLabelService', () => {
       );
     });
   });
+
+  describe('choice', () => {
+    it('labels a choice with its suffix and the id as value', () => {
+      expect(service.choice(7, 'Grim', ' (Reavers)')).toEqual({
+        name: 'Grim (Reavers)',
+        value: '7',
+      });
+    });
+
+    it('cuts a long suffix to Discord’s 100 characters', () => {
+      const { name } = service.choice(7, 'Grim', ` ${'x'.repeat(200)}`);
+      expect(name).toHaveLength(100);
+      expect(name.endsWith('…')).toBe(true);
+    });
+  });
 });

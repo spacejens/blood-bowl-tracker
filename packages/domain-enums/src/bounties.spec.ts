@@ -4,12 +4,13 @@ import type { BountyOutcome } from './bounties';
 import { BOUNTY_OUTCOMES } from './bounties';
 
 describe('BOUNTY_OUTCOMES', () => {
-  it('lists the open state first, then the three settled outcomes', () => {
+  it('lists the open state first, then the four settled outcomes', () => {
     expect(BOUNTY_OUTCOMES).toEqual([
       'active',
       'claimed',
       'escaped_retired',
       'escaped_era_ended',
+      'removed',
     ]);
   });
 
@@ -19,7 +20,7 @@ describe('BOUNTY_OUTCOMES', () => {
 
   it('types BountyOutcome as exactly its listed values', () => {
     expectTypeOf<BountyOutcome>().toEqualTypeOf<
-      'active' | 'claimed' | 'escaped_retired' | 'escaped_era_ended'
+      'active' | 'claimed' | 'escaped_retired' | 'escaped_era_ended' | 'removed'
     >();
   });
 });
