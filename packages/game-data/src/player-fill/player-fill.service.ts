@@ -58,7 +58,10 @@ import { PlayerFillStateService } from './player-fill-state.service';
  * in the same transaction. Without it, the marker and Loner are not touched.
  *
  * The reads happen before the transaction, so a concurrent write between
- * them is not excluded; manual imports run one at a time.
+ * them is not excluded; manual imports run one at a time. The previous
+ * status, which the published status change starts from, is read again
+ * inside the transaction with the player row locked (`FOR UPDATE`), so a
+ * concurrent live import cannot make the event's `from` wrong.
  */
 @Injectable()
 export class PlayerFillService {
@@ -138,6 +141,11 @@ export class PlayerFillService {
       ),
     });
     await this.db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ status: players.status })
+        .from(players)
+        .where(eq(players.id, playerId))
+        .for('update');
       await this.playerSkills.sync(
         { entries: syncEntries, characteristicPlayerIds: [playerId] },
         { keepUnspentSpp: true, tx },
@@ -154,7 +162,7 @@ export class PlayerFillService {
         })
         .where(eq(players.id, playerId));
       await this.statusEvents.publishIfChanged(
-        { playerId, from: state.fields.status, to: data.status },
+        { playerId, from: locked?.status ?? null, to: data.status },
         tx,
       );
       if (data.journeyman === true) {

@@ -5,6 +5,7 @@ import type {
 import { DB, players } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -58,8 +59,9 @@ interface Harness {
 async function makeService(
   loaded: PlayerFillState | undefined,
   resolved?: PlayerSkillEntry[],
+  lockedStatus: PlayerStatus | null = loaded?.fields.status ?? null,
 ): Promise<Harness> {
-  const db = mockDb();
+  const db = mockDb([{ status: lockedStatus }]);
   const state = mock<PlayerFillStateService>();
   state.load.mockResolvedValue(loaded);
   const reads = mock<PlayerAdvancementReadsService>();
@@ -512,7 +514,7 @@ describe('PlayerFillService', () => {
       { keepUnspentSpp: true, tx: db.db },
     );
     expect(db.db.update).toHaveBeenCalledWith(players);
-    expect(db.chains[0].set).toHaveBeenCalledWith({
+    expect(db.chains[1].set).toHaveBeenCalledWith({
       move: 6,
       strength: 3,
       agility: 3,
@@ -541,6 +543,25 @@ describe('PlayerFillService', () => {
     );
   });
 
+  it('publishes the change from the status read under lock inside the transaction', async () => {
+    const { service, db, statusEvents } = await makeService(
+      incomplete(),
+      undefined,
+      'active',
+    );
+
+    await service.fill({ ...fill, status: 'dead' });
+
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(db.db.select).toHaveBeenCalledTimes(1);
+    expect(db.chains[0].from).toHaveBeenCalledWith(players);
+    expect(db.chains[0].for).toHaveBeenCalledWith('update');
+    expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
+      { playerId: 9, from: 'active', to: 'dead' },
+      db.db,
+    );
+  });
+
   it('publishes no status change for an unchanged fill', async () => {
     const { service, statusEvents } = await makeService(complete);
 
@@ -556,7 +577,7 @@ describe('PlayerFillService', () => {
     await service.fill(fill);
 
     expect(sppTotals.totalsForPlayers).toHaveBeenCalledWith([9]);
-    expect(db.chains[0].set).toHaveBeenCalledWith(
+    expect(db.chains[1].set).toHaveBeenCalledWith(
       expect.objectContaining({ sppAdjustment: 0 }),
     );
   });
@@ -569,7 +590,7 @@ describe('PlayerFillService', () => {
     await service.fill(fill);
 
     expect(sppTotals.totalsForPlayers).not.toHaveBeenCalled();
-    expect(db.chains[0].set).toHaveBeenCalledWith(
+    expect(db.chains[1].set).toHaveBeenCalledWith(
       expect.objectContaining({ sppAdjustment: 1 }),
     );
   });
@@ -596,7 +617,7 @@ describe('PlayerFillService', () => {
       line: fill.characteristics,
       increases: ['AV'],
     });
-    expect(db.chains[0].set).toHaveBeenCalledWith(
+    expect(db.chains[1].set).toHaveBeenCalledWith(
       expect.objectContaining({
         moveReductionCount: 0,
         armourReductionCount: 1,
