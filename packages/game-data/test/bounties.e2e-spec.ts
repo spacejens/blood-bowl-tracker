@@ -41,8 +41,8 @@ interface BountyFixtures {
 
 /**
  * The rows a bounty points at, inserted in foreign-key order: a target
- * player on one team, and a second team (the payer and claimer here) with a
- * killer, plus a match the kill happened in.
+ * player on one team, a second team that pays, and a third team that claims
+ * with a killer, plus a match the kill happened in.
  */
 async function seedBountyFixtures(db: Db): Promise<BountyFixtures> {
   const [system] = await db
@@ -65,18 +65,20 @@ async function seedBountyFixtures(db: Db): Promise<BountyFixtures> {
     .insert(races)
     .values({ name: 'Test Race' })
     .returning();
-  const [targetTeam, payingTeam] = await db
+  const [targetTeam, payingTeam, claimingTeam] = await db
     .insert(teams)
     .values([
       { name: 'Target Team', raceId: race.id, coachId: coach.id },
       { name: 'Paying Team', raceId: race.id, coachId: coach.id },
+      { name: 'Claiming Team', raceId: race.id, coachId: coach.id },
     ])
     .returning();
-  const [targetTeamEra, payingTeamEra] = await db
+  const [targetTeamEra, payingTeamEra, claimingTeamEra] = await db
     .insert(teamEras)
     .values([
       { teamId: targetTeam.id, eraId: era.id },
       { teamId: payingTeam.id, eraId: era.id },
+      { teamId: claimingTeam.id, eraId: era.id },
     ])
     .returning();
   const [position] = await db
@@ -87,7 +89,11 @@ async function seedBountyFixtures(db: Db): Promise<BountyFixtures> {
     .insert(players)
     .values([
       { name: 'Target', teamEraId: targetTeamEra.id, positionId: position.id },
-      { name: 'Killer', teamEraId: payingTeamEra.id, positionId: position.id },
+      {
+        name: 'Killer',
+        teamEraId: claimingTeamEra.id,
+        positionId: position.id,
+      },
     ])
     .returning();
   const [group] = await db
@@ -122,7 +128,7 @@ async function seedBountyFixtures(db: Db): Promise<BountyFixtures> {
     externalSystemId: system.id,
     targetPlayerId: target.id,
     payingTeamEraId: payingTeamEra.id,
-    claimingTeamEraId: payingTeamEra.id,
+    claimingTeamEraId: claimingTeamEra.id,
     killerPlayerId: killer.id,
     matchId: match.id,
   };
@@ -186,6 +192,39 @@ describe('bounties (real Postgres)', () => {
       expect(second.bounty.id).toBe(first.bounty.id);
       expect(second.bounty.amount).toBe(75000);
       expect(second.bounty.reason).toBe('Killed our thrower');
+      expect(await db.select().from(bounties)).toHaveLength(1);
+    });
+
+    it('stores the paying and claiming team eras in their own columns', async () => {
+      expect(fixtures.claimingTeamEraId).not.toBe(fixtures.payingTeamEraId);
+      await service.upsert(newBounty());
+
+      const { bounty } = await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty.payingTeamEraId).toBe(fixtures.payingTeamEraId);
+      expect(bounty.claimingTeamEraId).toBe(fixtures.claimingTeamEraId);
+    });
+
+    it('resolves a bounty created with two external ids by the second', async () => {
+      const both = [
+        ...externalIds(),
+        { externalSystemId: fixtures.externalSystemId, externalId: 'bounty-2' },
+      ];
+      const first = await service.upsert({ ...newBounty(), externalIds: both });
+
+      const second = await service.upsert({
+        amount: 60000,
+        externalIds: [both[1]],
+      });
+
+      expect(second.created).toBe(false);
+      expect(second.bounty.id).toBe(first.bounty.id);
+      expect(second.bounty.amount).toBe(60000);
       expect(await db.select().from(bounties)).toHaveLength(1);
     });
 

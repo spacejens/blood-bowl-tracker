@@ -81,6 +81,21 @@ describe('UpsertBountySchema', () => {
     ).toBe(false);
   });
 
+  it('rejects an empty announcement message id', () => {
+    expect(
+      UpsertBountySchema.safeParse({ announcementMessageId: '', externalIds })
+        .success,
+    ).toBe(false);
+  });
+
+  it('accepts an explicit null announcement message id', () => {
+    const parsed = UpsertBountySchema.parse({
+      announcementMessageId: null,
+      externalIds,
+    });
+    expect(parsed.announcementMessageId).toBeNull();
+  });
+
   it('coerces settledAt and keeps explicit nulls', () => {
     const parsed = UpsertBountySchema.parse({
       outcome: 'claimed',

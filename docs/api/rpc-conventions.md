@@ -143,6 +143,9 @@ Matches, match events, trophy awards, SPP award values, advancement costs and ex
 deliberately have no resolve procedure: nothing references them by external
 id across files, phases or tools.
 
+Bounties expose `resolve` and `resolveBatch` on the standard routes, because
+the bounty import references them by external id.
+
 Players resolve for one caller in particular:
 `tools/import-manual`'s curated `batches/002-initial-cleanup/trophy-awards.json5`
 names the winner of a `manual`-kind trophy by the player's external id,

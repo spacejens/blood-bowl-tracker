@@ -100,6 +100,19 @@ describe('BountiesService', () => {
       });
     });
 
+    it('passes a null announcement message id through so the overlay can clear it', async () => {
+      const { chains } = await build(
+        [{ ownerId: 7, externalSystemId: 1, externalId: 'bounty-1' }],
+        [fakeBounty],
+      );
+
+      await service.upsert({ announcementMessageId: null, externalIds });
+
+      expect(firstCallArg(chains[1].set)).toEqual({
+        announcementMessageId: null,
+      });
+    });
+
     it('writes the whole settlement group when an outcome is supplied', async () => {
       const settledAt = new Date('2026-03-01T12:00:00Z');
       const { chains } = await build(

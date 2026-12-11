@@ -122,6 +122,28 @@ describe('BountiesQueriesService (real Postgres)', () => {
     await expect(queries.findByPlayer(otherPlayerId)).resolves.toEqual([]);
   });
 
+  it('orders bounties created at the same instant by id', async () => {
+    const createdAt = new Date('2020-02-01T00:00:00Z');
+    const inserted = [];
+    for (const reason of ['A', 'B', 'C']) {
+      const [row] = await db
+        .insert(bounties)
+        .values({
+          playerId: targetId,
+          payingTeamEraId: teamEraId,
+          amount: 100,
+          reason,
+          createdAt,
+        })
+        .returning();
+      inserted.push(row.id);
+    }
+
+    const found = await queries.findByPlayer(targetId);
+
+    expect(found.map((b) => b.id)).toEqual(inserted);
+  });
+
   it('reads one bounty by id', async () => {
     const [stored] = await db
       .insert(bounties)

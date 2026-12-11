@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { BountySettlementError } from '../bounties/bounty-settlement-error';
 import { ManualImportBatchContentMismatchError } from '../manual-import-batches/manual-import-batches.service';
 import { MatchCategoryMismatchError } from '../matches/matches.service';
 import {
@@ -37,6 +38,7 @@ const gameDataErrors: (new (message?: string) => GameDataError)[] = [
   ManualImportBatchContentMismatchError,
   TrophyAwardRecipientMismatchError,
   TrophyAwardCompetitionGroupMismatchError,
+  BountySettlementError,
 ];
 
 describe('GameDataError', () => {
