@@ -6,6 +6,7 @@ import { ImportRunSummaryService } from '@blood-bowl-tracker/import';
 import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
+import { BblBountiesImportService } from './bounties/bbl-bounties-import.service';
 import { BblCoachesImportService } from './coaches/bbl-coaches-import.service';
 import { BblCompetitionsImportService } from './competitions/bbl-competitions-import.service';
 import { BblErasImportService } from './eras/bbl-eras-import.service';
@@ -112,6 +113,22 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
       playerIdsByPid: playerOutcome.playerIdsByPid,
     });
 
+  // Bounties run after match events: a claimed bounty names its killer only
+  // when the deaths those events recorded prove who it was, and the
+  // players, team eras and matches every bounty links were all imported
+  // above. Bounties go through the same upsert as every other entity, which
+  // announces nothing.
+  const bountiesOutcome = await app
+    .get(BblBountiesImportService)
+    .importBounties({
+      teamsByCode: teamOutcome.teamsByCode,
+      erasByName: erasOutcome.erasByName,
+      playerIdsByPid: playerOutcome.playerIdsByPid,
+      eraIdsByPid: playerOutcome.eraIdsByPid,
+      importedMatchesByBblId: matchOutcome.importedMatchesByBblId,
+      deathsByMatchId: matchEventsOutcome.deathsByMatchId,
+    });
+
   // Runs after the match-events step because it depends on the spp_value
   // those events just wrote. BBL's own displayed career total (scraped by
   // the players step) is not stored directly — the server uses it to
@@ -194,6 +211,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
     positionSkillsOutcome.result,
     playerSkillsOutcome.result,
     matchEventsOutcome.result,
+    bountiesOutcome.result,
     sppAdjustmentsOutcome.result,
     lastingInjuryBackfillOutcome.result,
     matchOutcomesOutcome.result,

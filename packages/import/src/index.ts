@@ -1,6 +1,7 @@
 export { AdvancementCostsImportService } from './advancement-costs-import.service';
 export type { BatchBuffer } from './batch-buffer.service';
 export { DEFAULT_BATCH_CHUNK_SIZE } from './batch-buffer.service';
+export { BountiesImportService } from './bounties-import.service';
 export { CoachesImportService } from './coaches-import.service';
 export { CompetitionGroupsImportService } from './competition-groups-import.service';
 export { CompetitionsImportService } from './competitions-import.service';

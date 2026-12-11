@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AppModule } from './app.module';
+import { BblBountiesImportService } from './bounties/bbl-bounties-import.service';
 import { BblCoachesImportService } from './coaches/bbl-coaches-import.service';
 import { IMPORT_BBL_CONFIG_PATH } from './config/import-bbl-config.service';
 
@@ -43,6 +44,9 @@ describe('AppModule', () => {
 
     expect(moduleRef.get(BblCoachesImportService)).toBeInstanceOf(
       BblCoachesImportService,
+    );
+    expect(moduleRef.get(BblBountiesImportService)).toBeInstanceOf(
+      BblBountiesImportService,
     );
   });
 });

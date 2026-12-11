@@ -1,6 +1,7 @@
 import { ApiClientModule } from '@blood-bowl-tracker/api-client';
 import { DynamicModule, Module } from '@nestjs/common';
 
+import { BountiesModule } from './bounties/bounties.module';
 import { CoachesModule } from './coaches/coaches.module';
 import { CompetitionsModule } from './competitions/competitions.module';
 import { ImportBblConfigModule } from './config/import-bbl-config.module';
@@ -38,6 +39,7 @@ export class AppModule {
         CompetitionsModule,
         MatchesModule,
         MatchEventsModule,
+        BountiesModule,
         RacesModule,
         PlayersModule,
         PositionsModule,

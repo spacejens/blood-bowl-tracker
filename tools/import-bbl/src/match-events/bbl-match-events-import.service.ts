@@ -27,6 +27,18 @@ import {
   MatchEventCorrelationService,
 } from './match-event-correlation.service';
 
+/**
+ * One death an emitted event recorded: the victim (its consequence side)
+ * and whoever caused it (its acting side), null when the death was not
+ * correlated with an action or a side named no player. The bounties step
+ * reads these to tell whether a match proves who killed a bountied player.
+ */
+export interface BblMatchDeath {
+  victimPid: string | null;
+  causerPid: string | null;
+  causerTeamCode: string | null;
+}
+
 interface EmitEventsOptions {
   combined: CombinedOccurrences;
   matchId: number;
@@ -35,6 +47,7 @@ interface EmitEventsOptions {
   playerIdsByPid: Map<string, number>;
   errors: ImportError[];
   batch: BatchBuffer<UpsertMatchEvent>;
+  deathsByMatchId: Map<number, BblMatchDeath[]>;
 }
 
 interface ImportMatchEventsOptions {
@@ -88,16 +101,21 @@ export class BblMatchEventsImportService {
    * resolve to a team era, is recorded as an error and skipped without
    * affecting the rest. A pid with no imported id yields a null player
    * (recorded as a non-fatal error) but the event is still emitted, since the
-   * external id does not depend on the player. Idempotent.
+   * external id does not depend on the player. Also returns every death it
+   * emitted, keyed by database match id, for the bounties step. Idempotent.
    */
   async importMatchEvents({
     competitionsByBblId,
     teamsByCode,
     matchIdsByBblId,
     playerIdsByPid,
-  }: ImportMatchEventsOptions): Promise<{ result: ImportResult }> {
+  }: ImportMatchEventsOptions): Promise<{
+    result: ImportResult;
+    deathsByMatchId: Map<number, BblMatchDeath[]>;
+  }> {
     let imported = 0;
     const errors: ImportError[] = [];
+    const deathsByMatchId = new Map<number, BblMatchDeath[]>();
 
     const matchesByCompetitionId =
       await this.matchListReader.getMatchesByCompetitionId(errors);
@@ -190,6 +208,7 @@ export class BblMatchEventsImportService {
               playerIdsByPid,
               errors,
               batch,
+              deathsByMatchId,
             });
           } catch (error) {
             errors.push(
@@ -207,7 +226,10 @@ export class BblMatchEventsImportService {
       imported += await this.matchEventsImport.flushBatch(batch);
     }
 
-    return { result: this.importResults.result({ imported, errors }) };
+    return {
+      result: this.importResults.result({ imported, errors }),
+      deathsByMatchId,
+    };
   }
 
   /**
@@ -229,6 +251,7 @@ export class BblMatchEventsImportService {
       playerIdsByPid,
       errors,
       batch,
+      deathsByMatchId,
     } = options;
     const occurrenceCounters = new Map<string, number>();
     let imported = 0;
@@ -327,6 +350,15 @@ export class BblMatchEventsImportService {
         data.consequencePlayerId = consequencePlayerId;
       }
 
+      if (event.consequenceType === 'death') {
+        const deaths = deathsByMatchId.get(matchId) ?? [];
+        deaths.push({
+          victimPid: event.consequencePid ?? null,
+          causerPid: event.actingPid ?? null,
+          causerTeamCode: event.actingTeamCode ?? null,
+        });
+        deathsByMatchId.set(matchId, deaths);
+      }
       imported += await this.matchEventsImport.addToBatch(batch, data);
     }
 

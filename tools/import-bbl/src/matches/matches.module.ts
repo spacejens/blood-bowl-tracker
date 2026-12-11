@@ -5,6 +5,7 @@ import {
 import { Module } from '@nestjs/common';
 
 import { EraConfigModule } from '../eras/era-config.module';
+import { UpsertFieldNarrowingService } from '../shared/upsert-field-narrowing.service';
 import { SourceModule } from '../source/source.module';
 import { BblCompetitionTrophyReaderService } from './bbl-competition-trophy-reader.service';
 import { BblMatchDetailReaderService } from './bbl-match-detail-reader.service';
@@ -41,6 +42,7 @@ import { MatchTeamsPageParser } from './match-teams-page-parser';
     BblCompetitionTrophyReaderService,
     BblMatchOutcomesImportService,
     ConfigErrorMessageService,
+    UpsertFieldNarrowingService,
   ],
   exports: [
     MatchListPageParser,

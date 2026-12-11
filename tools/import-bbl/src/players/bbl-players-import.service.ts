@@ -96,6 +96,12 @@ export class BblPlayersImportService {
      * `packages/db/src/schema/trophy-awards.ts`).
      */
     teamEraIdsByPid: Map<string, number>;
+    /**
+     * The era each imported player was imported under, keyed by pid: the
+     * era of their team era. The bounties step reads it for the era a
+     * bounty on that player is paid in.
+     */
+    eraIdsByPid: Map<string, number>;
     positionsUsedByEra: Set<string>;
     scrapedSppByPlayerId: Map<number, BblScrapedSpp>;
     insertedPlayerIds: number[];
@@ -114,6 +120,7 @@ export class BblPlayersImportService {
     const errors: ImportError[] = [];
     const playerIdsByPid = new Map<string, number>();
     const teamEraIdsByPid = new Map<string, number>();
+    const eraIdsByPid = new Map<string, number>();
     const positionsUsedByEra = new Set<string>();
     // BBL's own displayed career total and unspent figure per imported
     // player, keyed by DB id. Inputs to the server's SPP adjustment sync;
@@ -142,6 +149,7 @@ export class BblPlayersImportService {
         result: this.importResults.result({ imported, errors }),
         playerIdsByPid,
         teamEraIdsByPid,
+        eraIdsByPid,
         positionsUsedByEra,
         scrapedSppByPlayerId,
         insertedPlayerIds,
@@ -419,6 +427,7 @@ export class BblPlayersImportService {
           imported += 1;
           playerIdsByPid.set(player.pid, upserted.id);
           teamEraIdsByPid.set(player.pid, teamEra.id);
+          eraIdsByPid.set(player.pid, eraId);
           positionsUsedByEra.add(`${positionId}:${eraId}`);
           scrapedSppByPlayerId.set(upserted.id, {
             scrapedTotal: player.sppTotal,
@@ -446,6 +455,7 @@ export class BblPlayersImportService {
       result: this.importResults.result({ imported, errors }),
       playerIdsByPid,
       teamEraIdsByPid,
+      eraIdsByPid,
       positionsUsedByEra,
       scrapedSppByPlayerId,
       insertedPlayerIds,

@@ -16,8 +16,8 @@ to reach a deployed api-server. A change here reaches all importers at once.
   error on stderr with exit code 1. [import-bbl](../import-bbl/index.md) and
   [import-tp](../import-tp/index.md) build their outcome with it, and print
   it from [cli-shared](../cli-shared/index.md)'s `runApp`.
-- **Entity import services** — coaches, teams, players, matches, trophies and
-  the rest, each calling api-client.
+- **Entity import services** — coaches, teams, players, matches, trophies,
+  bounties and the rest, each calling api-client.
 - **The shared upsert plumbing** (`createUpsertImportServiceBase`). For
   entities with exactly one upsert call, the import service is a declarative
   subclass supplying only the client resource it upserts through and the
