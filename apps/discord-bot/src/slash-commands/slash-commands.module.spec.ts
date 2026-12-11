@@ -12,6 +12,9 @@ import { PlayerDeepdiveService } from '../deepdive/facts/player-deepdive.service
 import { TrophyDeepdiveService } from '../deepdive/facts/trophy-deepdive.service';
 import { DiscordBotConfigModule } from '../discord-bot-config.module';
 import { AutocompleteChoiceLabelService } from './autocomplete-choice-label.service';
+import { AddBountyCommandService } from './bounty/add-bounty-command.service';
+import { EditBountyCommandService } from './bounty/edit-bounty-command.service';
+import { RemoveBountyCommandService } from './bounty/remove-bounty-command.service';
 import { DeepdiveCommandService } from './deepdive-command.service';
 import { InsightsCommandService } from './insights-command.service';
 import { SlashCommandsModule } from './slash-commands.module';
@@ -46,7 +49,7 @@ class StubTpConnectionModule {}
  * place in a unit test.
  */
 describe('SlashCommandsModule', () => {
-  it('resolves the insight and deepdive commands with their dependencies wired', async () => {
+  async function compileModule() {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
@@ -63,6 +66,11 @@ describe('SlashCommandsModule', () => {
       .overrideProvider(DB)
       .useValue(mockDb().db)
       .compile();
+    return moduleRef;
+  }
+
+  it('resolves the insight and deepdive commands with their dependencies wired', async () => {
+    const moduleRef = await compileModule();
 
     expect(moduleRef.get(InsightsCommandService)).toBeInstanceOf(
       InsightsCommandService,
@@ -81,6 +89,20 @@ describe('SlashCommandsModule', () => {
     );
     expect(moduleRef.get(AutocompleteChoiceLabelService)).toBeInstanceOf(
       AutocompleteChoiceLabelService,
+    );
+  });
+
+  it('resolves the bounty admin commands with their dependencies wired', async () => {
+    const moduleRef = await compileModule();
+
+    expect(moduleRef.get(AddBountyCommandService)).toBeInstanceOf(
+      AddBountyCommandService,
+    );
+    expect(moduleRef.get(EditBountyCommandService)).toBeInstanceOf(
+      EditBountyCommandService,
+    );
+    expect(moduleRef.get(RemoveBountyCommandService)).toBeInstanceOf(
+      RemoveBountyCommandService,
     );
   });
 });

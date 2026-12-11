@@ -34,6 +34,7 @@ import { UnspentSppLineService } from '../deepdive/facts/unspent-spp-line.servic
 import { InsightsModule } from '../insights/insights.module';
 import { AdminModule } from './admin/admin.module';
 import { AutocompleteChoiceLabelService } from './autocomplete-choice-label.service';
+import { BountyModule } from './bounty/bounty.module';
 import { DebugModule } from './debug/debug.module';
 import { DeepdiveAutocompleteService } from './deepdive-autocomplete.service';
 import { DeepdiveCommandService } from './deepdive-command.service';
@@ -57,6 +58,8 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // dependencies, including DiscordBotUsageModule.
   // AdminModule supplies the admin-role commands (/importtp) and their own
   // dependencies, including packages/import-tp-live.
+  // BountyModule supplies the admin-role bounty commands (/addbounty,
+  // /editbounty, /removebounty) and their own dependencies.
   // SlashCommandRegistryModule supplies the shared SlashCommandRegistryService
   // singleton that both this module's command services and DebugModule's
   // register against - see that module's doc comment for why it is pulled out
@@ -71,6 +74,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     SppModule,
     DebugModule,
     AdminModule,
+    BountyModule,
     SlashCommandRegistryModule,
   ],
   providers: [

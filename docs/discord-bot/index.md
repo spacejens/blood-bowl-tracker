@@ -115,7 +115,8 @@ Configuration is supplied through an environment file in the app directory.
      Server Settings > Roles > right-click the role > Copy Role ID.
    - `ADMIN_COMMAND_DISCORD_ROLE_ID` — optional, and unset by default. The id of a
      Discord server role whose members may run the league-administrator
-     slash commands ([`/importtp`](slash-commands/import-tp.md)). Independent
+     slash commands ([`/importtp`](slash-commands/import-tp.md) and the
+     [bounty commands](slash-commands/bounties.md)). Independent
      of `DEBUG_COMMAND_DISCORD_ROLE_ID`, and behaves the same way: left unset, those
      commands are open to everyone who can see them.
    - `RANDOM_INSIGHTS_CRON` — when the bot posts a scheduled random insight,
@@ -232,6 +233,7 @@ the button from the private reply. Messages the bot posts on its own (the
 startup message, the scheduled random insights and the
 [TP notification feed](tp-feed.md)'s lines) stay public. Apart from shared
 replies, the only public replies to an interaction are
+the [bounty commands](slash-commands/bounties.md)' success confirmations, and
 [`/importtp`](slash-commands/import-tp.md)'s progress and result messages
 once Discord no longer lets the bot update its private reply; see
 [discord-client](../discord-client/index.md#reply-visibility) and
@@ -266,6 +268,9 @@ once Discord no longer lets the bot update its private reply; see
 - [`/importtp`](slash-commands/import-tp.md) — league-administrator tooling:
   imports the TP competition, match, team or official team list a URL
   points to, right away, replying with a per-stage summary.
+- [`/addbounty`, `/editbounty` and `/removebounty`](slash-commands/bounties.md)
+  — league-administrator tooling: put a bounty on a player, change an active
+  bounty's amount or reason, or take back one recorded by mistake.
 
 ### Number formatting
 
