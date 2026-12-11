@@ -1,9 +1,10 @@
 import { EraEndEventsService } from '@blood-bowl-tracker/game-data';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Logger } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -44,6 +45,10 @@ describe('EraEndClockService', () => {
     service = moduleRef.get(EraEndClockService);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('registers a daily cron job and runs one tick immediately', async () => {
     service.start();
 
@@ -52,6 +57,7 @@ describe('EraEndClockService', () => {
     const job = registry.addCronJob.mock.calls[0][1];
     expect(job.isActive).toBe(true);
     expect(job.cronTime.source).toBe(ERA_END_CLOCK_CRON);
+    expect(job.cronTime.timeZone).toBe('UTC');
     void job.stop();
     await new Promise((resolve) => setImmediate(resolve));
     expect(eraEndEvents.publishEndedEras).toHaveBeenCalledTimes(1);
@@ -62,12 +68,22 @@ describe('EraEndClockService', () => {
     let insideClock = false;
     originContext.run.mockImplementation(async (origin, work) => {
       insideClock = origin === 'clock';
-      return work();
+      try {
+        return await work();
+      } finally {
+        insideClock = false;
+      }
+    });
+    let publishedInside: boolean | undefined;
+    eraEndEvents.publishEndedEras.mockImplementation(() => {
+      publishedInside = insideClock;
+      return Promise.resolve(0);
     });
 
     await service.tick();
 
-    expect(insideClock).toBe(true);
+    expect(publishedInside).toBe(true);
+    expect(insideClock).toBe(false);
     expect(eraEndEvents.publishEndedEras).toHaveBeenCalledWith('2026-12-12');
   });
 
@@ -90,11 +106,21 @@ describe('EraEndClockService', () => {
     );
   });
 
-  it('does not log an error when eras were published', async () => {
+  it('logs how many eras were published, without an error', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     eraEndEvents.publishEndedEras.mockResolvedValue(2);
 
     await service.tick();
 
+    expect(log).toHaveBeenCalledWith('Published era_ended for 2 era(s)');
     expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('logs nothing when no era was published', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+
+    await service.tick();
+
+    expect(log).not.toHaveBeenCalled();
   });
 });

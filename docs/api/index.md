@@ -50,6 +50,8 @@ origin of everything the request writes (see
 - It imports `packages/game-data` for persistence and `packages/api-contract`
   for the contract it implements; it has no direct dependency on
   `packages/db`.
+- It imports `packages/game-events`, to run each request inside the game event
+  origin its token fixes, and `packages/domain-enums`, for the origin values.
 - It also imports `packages/import-tp-live` to implement `tpRosters.import`,
   `tpMatches.import`, `tpCompetitions.import` and `tpOfficialTeams.import`
   (see [import-tp-live](../import-tp-live/index.md)).
