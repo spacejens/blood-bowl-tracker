@@ -90,6 +90,10 @@ triggers (the temporal-tables `versioning()` trigger and a
 (`packages/db/src/schema/history-completeness.spec.ts`) fails CI if a table
 is ever added without going through `historyTrackedTable()`.
 
+The game event outbox and its bookkeeping tables (`game_events`,
+`game_event_cursors`, `era_end_events`) are history-tracked like every other
+table.
+
 Writing to a history-tracked table must go through a plain `insert` or
 `update`, never `INSERT ... ON CONFLICT` — neither `DO UPDATE` nor
 `DO NOTHING`. `versioning()` is a `BEFORE INSERT` row trigger installed to
