@@ -1,0 +1,413 @@
+import { BBL_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/import';
+import { describe, expect, it } from 'vitest';
+
+import { era } from '../shared/curated-era.test-helpers';
+import {
+  activeCard,
+  BBL_SYSTEM_ID,
+  CANNED_PAGE_PARSE_ERROR,
+  CANNED_RESULT,
+  makeService,
+  MATCH_DB_ID,
+  MATCH_ERA_ID,
+  options,
+  paidCard,
+  PLAYER_ERA_ID,
+  resultArgs,
+} from './bbl-bounties-import.test-helpers';
+
+const bblId = (externalId: string) => [
+  { externalSystemId: BBL_SYSTEM_ID, externalId },
+];
+
+describe('BblBountiesImportService', () => {
+  describe('active-page bounties', () => {
+    it("imports a bounty as escaped on the end date of the player's ended era", async () => {
+      const { service, captured } = await makeService([[activeCard()]]);
+
+      await service.importBounties(options());
+
+      expect(captured).toEqual([
+        {
+          playerId: 9001,
+          payingTeamEraId: 501,
+          amount: 70000,
+          reason: 'Olaf need a good stomping!',
+          outcome: 'escaped_era_ended',
+          settledAt: new Date('2024-06-30'),
+          externalIds: bblId('4482-dri-1'),
+        },
+      ]);
+    });
+
+    it("leaves a bounty active when the player's era has no end date", async () => {
+      const { service, captured } = await makeService([[activeCard()]]);
+
+      await service.importBounties(
+        options({
+          erasByName: new Map([
+            ['Ongoing', era({ id: PLAYER_ERA_ID, endDate: null })],
+          ]),
+        }),
+      );
+
+      expect(captured).toHaveLength(1);
+      expect(captured[0].outcome).toBe('active');
+      expect('settledAt' in captured[0]).toBe(false);
+    });
+
+    it("looks the paying team era up in the player's era", async () => {
+      const { service, mocks } = await makeService([[activeCard()]]);
+      const opts = options();
+
+      await service.importBounties(opts);
+
+      expect(mocks.teamEra.resolve).toHaveBeenCalledWith(
+        {
+          teamCode: 'dri',
+          eraId: PLAYER_ERA_ID,
+          context: expect.objectContaining({
+            teamsByCode: opts.teamsByCode,
+          }) as unknown,
+        },
+        expect.any(Array),
+      );
+    });
+
+    it("skips a card and reports it when the player's era is unknown", async () => {
+      const { service, mocks, captured } = await makeService([[activeCard()]]);
+
+      await service.importBounties(options({ erasByName: new Map() }));
+
+      expect(captured).toEqual([]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        expect.objectContaining({
+          item: { pid: '4482' },
+          message: expect.stringMatching(/player 4482.*era/) as unknown,
+        }),
+      ]);
+    });
+  });
+
+  describe('paid-page bounties', () => {
+    it('imports each donation as claimed in its match, on the match date, by the collecting team era', async () => {
+      const { service, captured } = await makeService([[paidCard()]]);
+
+      await service.importBounties(options());
+
+      const settlement = {
+        outcome: 'claimed',
+        settledAt: new Date(Date.UTC(2015, 10, 20)),
+        claimingTeamEraId: 504,
+        claimingMatchId: MATCH_DB_ID,
+        claimingPlayerId: null,
+      };
+      expect(captured).toEqual([
+        {
+          playerId: 9002,
+          payingTeamEraId: 502,
+          amount: 50000,
+          reason: 'ORKS ONLY!',
+          ...settlement,
+          externalIds: bblId('27-vor-1'),
+        },
+        {
+          playerId: 9002,
+          payingTeamEraId: 503,
+          amount: 100000,
+          reason: 'Pension her.',
+          ...settlement,
+          externalIds: bblId('27-zhu-1'),
+        },
+      ]);
+    });
+
+    it("looks the collecting team era up in the match's era, and paying team eras in the player's", async () => {
+      const { service, mocks } = await makeService([[paidCard()]]);
+
+      await service.importBounties(options());
+
+      const asked = mocks.teamEra.resolve.mock.calls.map(([request]) => [
+        request.teamCode,
+        request.eraId,
+      ]);
+      expect(asked).toEqual(
+        expect.arrayContaining([
+          ['fro', MATCH_ERA_ID],
+          ['vor', PLAYER_ERA_ID],
+          ['zhu', PLAYER_ERA_ID],
+        ]),
+      );
+    });
+
+    it('names the killer when the match deaths prove one', async () => {
+      const { service, mocks, captured } = await makeService([[paidCard()]]);
+      mocks.killer.provenKillerPid.mockReturnValue('77');
+
+      await service.importBounties(options());
+
+      expect(mocks.killer.provenKillerPid).toHaveBeenCalledWith({
+        deaths: [{ victimPid: '27', causerPid: '77', causerTeamCode: 'fro' }],
+        victimPid: '27',
+        collectingTeamCode: 'fro',
+      });
+      expect(captured.map((b) => b.claimingPlayerId)).toEqual([9077, 9077]);
+    });
+
+    it('leaves the killer unknown when the proven killer was not imported', async () => {
+      const { service, mocks, captured } = await makeService([[paidCard()]]);
+      mocks.killer.provenKillerPid.mockReturnValue('88');
+
+      await service.importBounties(options());
+
+      expect(captured.map((b) => b.claimingPlayerId)).toEqual([null, null]);
+    });
+
+    it('asks for proof with no deaths when the match recorded none', async () => {
+      const { service, mocks } = await makeService([[paidCard()]]);
+
+      await service.importBounties(options({ deathsByMatchId: new Map() }));
+
+      expect(mocks.killer.provenKillerPid).toHaveBeenCalledWith(
+        expect.objectContaining({ deaths: [] }),
+      );
+    });
+
+    it('skips a card and reports it when its match was not imported', async () => {
+      const { service, mocks, captured } = await makeService([[paidCard()]]);
+
+      await service.importBounties(
+        options({ importedMatchesByBblId: new Map() }),
+      );
+
+      expect(captured).toEqual([]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        expect.objectContaining({
+          item: { pid: '27' },
+          message: expect.stringMatching(/player 27.*match 1034/) as unknown,
+        }),
+      ]);
+    });
+
+    it("skips a card and reports it when the collecting team has no team era in the match's era", async () => {
+      const { service, mocks, captured } = await makeService([[paidCard()]]);
+      mocks.teamEra.resolve.mockImplementation((request) =>
+        Promise.resolve(request.teamCode === 'fro' ? undefined : 600),
+      );
+
+      await service.importBounties(options());
+
+      expect(captured).toEqual([]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        expect.objectContaining({
+          item: { pid: '27' },
+          message: expect.stringMatching(/player 27.*"fro"/) as unknown,
+        }),
+      ]);
+    });
+  });
+
+  describe('donations', () => {
+    it('stores a donation without a reason with the placeholder reason', async () => {
+      const { service, captured } = await makeService([
+        [activeCard({ donations: [{ amount: 70000, teamCode: 'dri' }] })],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(captured[0].reason).toBe('...');
+    });
+
+    it("numbers each team's donations on a card in page order", async () => {
+      const { service, captured } = await makeService([
+        [
+          activeCard({
+            total: 60000,
+            donations: [
+              { amount: 10000, teamCode: 'dri', reason: 'a' },
+              { amount: 20000, teamCode: 'vor', reason: 'b' },
+              { amount: 30000, teamCode: 'dri', reason: 'c' },
+            ],
+          }),
+        ],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(captured.map((b) => b.externalIds[0].externalId)).toEqual([
+        '4482-dri-1',
+        '4482-vor-1',
+        '4482-dri-2',
+      ]);
+    });
+
+    it("skips a donation and reports it when the paying team has no team era in the player's era", async () => {
+      const { service, mocks, captured } = await makeService([[paidCard()]]);
+      mocks.teamEra.resolve.mockImplementation((request) =>
+        Promise.resolve(request.teamCode === 'zhu' ? undefined : 600),
+      );
+
+      await service.importBounties(options());
+
+      expect(captured.map((b) => b.externalIds[0].externalId)).toEqual([
+        '27-vor-1',
+      ]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        expect.objectContaining({
+          item: { pid: '27', team: 'zhu' },
+          message: expect.stringMatching(/"zhu".*player 27/) as unknown,
+        }),
+      ]);
+    });
+
+    it('skips a card with no donations and reports it naming the player', async () => {
+      const { service, mocks, captured } = await makeService([
+        [paidCard({ pid: '42', total: 50000, donations: [] })],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(captured).toEqual([]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        expect.objectContaining({
+          item: { pid: '42' },
+          message: expect.stringMatching(/player 42.*no donations/) as unknown,
+        }),
+      ]);
+    });
+
+    it('reports a card whose donations do not add up to its total, and imports them as listed', async () => {
+      const { service, mocks, captured } = await makeService([
+        [activeCard({ total: 90000 })],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(captured).toHaveLength(1);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        expect.objectContaining({
+          item: { pid: '4482' },
+          message: expect.stringMatching(/70000.*90000/) as unknown,
+        }),
+      ]);
+    });
+
+    it('skips a card and reports it when its player was not imported', async () => {
+      const { service, mocks, captured } = await makeService([
+        [activeCard({ pid: '5555' })],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(captured).toEqual([]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        expect.objectContaining({
+          item: { pid: '5555' },
+          message: expect.stringMatching(
+            /player 5555.*not imported/,
+          ) as unknown,
+        }),
+      ]);
+    });
+  });
+
+  describe('the run', () => {
+    it('sends identical payloads on a second run', async () => {
+      const { service, captured } = await makeService([
+        [activeCard()],
+        [paidCard()],
+      ]);
+
+      await service.importBounties(options());
+      const first = [...captured];
+      captured.length = 0;
+      await service.importBounties(options());
+
+      expect(captured).toEqual(first);
+      expect(first).toHaveLength(3);
+    });
+
+    it('sends every bounty through one batch, flushed once at the end, and counts what both imported', async () => {
+      const { service, mocks, batch } = await makeService([[paidCard()]]);
+      mocks.bountiesImport.addToBatch.mockResolvedValue(0);
+      mocks.bountiesImport.flushBatch.mockResolvedValue(2);
+
+      await service.importBounties(options());
+
+      const { imported, errors } = resultArgs(mocks.importResults);
+      expect(mocks.bountiesImport.createBatch).toHaveBeenCalledTimes(1);
+      expect(mocks.bountiesImport.createBatch).toHaveBeenCalledWith(errors);
+      expect(mocks.bountiesImport.flushBatch).toHaveBeenCalledTimes(1);
+      expect(mocks.bountiesImport.flushBatch).toHaveBeenCalledWith(batch);
+      expect(imported).toBe(2);
+    });
+
+    it('reads both bounty pages', async () => {
+      const { service, mocks, pages } = await makeService([
+        [activeCard()],
+        [paidCard()],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(mocks.sourceReader.pages).toHaveBeenCalledWith('bo');
+      expect(mocks.parser.parseBountyPage.mock.calls.map(([p]) => p)).toEqual(
+        pages,
+      );
+    });
+
+    it('records a page the parser cannot read and goes on with the next page', async () => {
+      const { service, mocks, captured, pages } = await makeService([
+        [activeCard()],
+        [paidCard()],
+      ]);
+      const failure = new Error('no player link');
+      mocks.parser.parseBountyPage.mockImplementationOnce(() => {
+        throw failure;
+      });
+
+      await service.importBounties(options());
+
+      expect(mocks.pageParseError.build).toHaveBeenCalledWith(
+        pages[0].params,
+        'bounty',
+        failure,
+      );
+      expect(resultArgs(mocks.importResults).errors).toEqual([
+        CANNED_PAGE_PARSE_ERROR,
+      ]);
+      expect(captured).toHaveLength(2);
+    });
+
+    it('flushes the batch even when sending a bounty throws', async () => {
+      const { service, mocks } = await makeService([[activeCard()]]);
+      mocks.bountiesImport.addToBatch.mockRejectedValue(new Error('boom'));
+
+      await expect(service.importBounties(options())).rejects.toThrow('boom');
+      expect(mocks.bountiesImport.flushBatch).toHaveBeenCalledTimes(1);
+    });
+
+    it('records the bootstrap failure and imports nothing when the external system cannot be upserted', async () => {
+      const { service, mocks } = await makeService([[activeCard()]]);
+      const error = {
+        item: { externalSystems: [BBL_EXTERNAL_SYSTEM_NAME] },
+        message: 'Failed to upsert external system: down',
+      };
+      mocks.bootstrap.bootstrap.mockResolvedValue({ ok: false, error });
+
+      await service.importBounties(options());
+
+      expect(resultArgs(mocks.importResults).errors).toEqual([error]);
+      expect(mocks.parser.parseBountyPage).not.toHaveBeenCalled();
+      expect(mocks.bountiesImport.createBatch).not.toHaveBeenCalled();
+    });
+
+    it('returns the ImportResult built by ImportResultService unchanged', async () => {
+      const { service } = await makeService([[activeCard()]]);
+
+      const { result } = await service.importBounties(options());
+
+      expect(result).toBe(CANNED_RESULT);
+    });
+  });
+});
