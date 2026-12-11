@@ -1,23 +1,10 @@
+import type { Bounty } from '@blood-bowl-tracker/api-contract';
 import type { Db } from '@blood-bowl-tracker/db';
 import { asc, bounties, DB, eq } from '@blood-bowl-tracker/db';
-import type { BountyOutcome } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 /** One bounty as the bot reads it: every stored column but the history ones. */
-export type BountyDetail = {
-  id: number;
-  playerId: number;
-  payingTeamEraId: number;
-  amount: number;
-  reason: string;
-  outcome: BountyOutcome;
-  settledAt: Date | null;
-  claimingTeamEraId: number | null;
-  claimingPlayerId: number | null;
-  claimingMatchId: number | null;
-  announcementMessageId: string | null;
-  createdAt: Date;
-};
+export type BountyDetail = Bounty;
 
 const BOUNTY_DETAIL_COLUMNS = {
   id: bounties.id,
