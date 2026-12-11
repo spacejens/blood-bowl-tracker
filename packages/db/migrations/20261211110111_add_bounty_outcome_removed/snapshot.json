@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c22abca3-d7b8-4735-887a-078e1b36319c",
+  "prevIds": [
+    "431a84e7-89f8-4ebb-8637-75c3b69efa55"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "game_data",
+        "bounty_outcome"
+      ],
+      "writes": [
+        "s|enum|game_data.bounty_outcome"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"game_data\",\"bounty_outcome\"]",
+      "set": {
+        "values": [
+          "active",
+          "claimed",
+          "escaped_retired",
+          "escaped_era_ended",
+          "removed"
+        ]
+      }
+    }
+  ]
+}

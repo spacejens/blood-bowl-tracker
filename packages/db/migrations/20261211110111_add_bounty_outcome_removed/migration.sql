@@ -1,0 +1,1 @@
+ALTER TYPE "game_data"."bounty_outcome" ADD VALUE 'removed';

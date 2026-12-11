@@ -362,6 +362,30 @@ describe('bounties (real Postgres)', () => {
         ...values,
       });
 
+    it('accepts a removed bounty with a settlement time and no claim', async () => {
+      await expect(
+        insertRaw({ outcome: 'removed', settledAt }),
+      ).resolves.toBeDefined();
+    });
+
+    it('rejects a removed bounty without a settlement time', async () => {
+      await expect(insertRaw({ outcome: 'removed' })).rejects.toMatchObject({
+        cause: { constraint_name: 'bounties_settled_at_iff_settled' },
+      });
+    });
+
+    it('rejects claiming columns on a removed bounty', async () => {
+      await expect(
+        insertRaw({
+          outcome: 'removed',
+          settledAt,
+          claimingTeamEraId: fixtures.claimingTeamEraId,
+        }),
+      ).rejects.toMatchObject({
+        cause: { constraint_name: 'bounties_claiming_only_when_claimed' },
+      });
+    });
+
     it('rejects a non-positive amount', async () => {
       await expect(insertRaw({ amount: 0 })).rejects.toMatchObject({
         cause: { constraint_name: 'bounties_amount_positive' },

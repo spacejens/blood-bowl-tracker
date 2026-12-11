@@ -50,6 +50,7 @@ describe('bounties', () => {
       'claimed',
       'escaped_retired',
       'escaped_era_ended',
+      'removed',
     ]);
   });
 

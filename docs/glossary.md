@@ -46,7 +46,7 @@ See [game-concepts/external-systems](game-concepts/external-systems/index.md).
 
 ### Bounty
 
-Gold a [team](#team) puts up for killing a named [player](#player) of another team. A bounty is active until it is claimed (the player is killed), or escapes because the player retired or their [era](#era) ended.
+Gold a [team](#team) puts up for killing a named [player](#player) of another team. A bounty is active until it is claimed (the player is killed), escapes because the player retired or their [era](#era) ended, or is removed by a league admin because it was recorded by mistake.
 
 See [game-concepts/bounties](game-concepts/bounties/index.md).
 
