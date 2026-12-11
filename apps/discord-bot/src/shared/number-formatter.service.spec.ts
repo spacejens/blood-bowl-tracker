@@ -60,4 +60,13 @@ describe('NumberFormatterService', () => {
       expect(service.decimal(n)).toBe(expected);
     });
   });
+
+  describe('gp', () => {
+    it.each([
+      [1, '1 gp'],
+      [150000, '150,000 gp'],
+    ])('renders %d as %s', (n, expected) => {
+      expect(service.gp(n)).toBe(expected);
+    });
+  });
 });
