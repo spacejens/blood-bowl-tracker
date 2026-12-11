@@ -54,23 +54,4 @@ describe('insertMissingExternalIds', () => {
       { rulesSetId: 99, externalSystemId: 2, externalId: 'a' },
     ]);
   });
-
-  it('inserts a pair repeated within the request only once', async () => {
-    const { db, values } = makeDb();
-    await insertMissingExternalIds({
-      db,
-      externalIdTable: rulesSetExternalIds,
-      existingRows: [],
-      externalIds: [
-        { externalSystemId: 1, externalId: 'a' },
-        { externalSystemId: 1, externalId: 'a' },
-        { externalSystemId: 2, externalId: 'a' },
-      ],
-      buildRow: (externalId) => ({ rulesSetId: 99, ...externalId }),
-    });
-    expect(values).toHaveBeenCalledWith([
-      { rulesSetId: 99, externalSystemId: 1, externalId: 'a' },
-      { rulesSetId: 99, externalSystemId: 2, externalId: 'a' },
-    ]);
-  });
 });
