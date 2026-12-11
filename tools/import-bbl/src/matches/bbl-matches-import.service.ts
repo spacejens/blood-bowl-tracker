@@ -11,11 +11,23 @@ import {
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
+import { UpsertFieldNarrowingService } from '../shared/upsert-field-narrowing.service';
 import { BblMatchDetailReaderService } from './bbl-match-detail-reader.service';
 import { BblMatchListReaderService } from './bbl-match-list-reader.service';
 import { MatchCategoryClassifierService } from './match-category-classifier.service';
 import { MatchCategoryConfigService } from './match-category-config.service';
 import { MatchMergeService } from './match-merge.service';
+
+/**
+ * What later steps need to know about one imported match: its database
+ * id, its played date (the merged pair's canonical date for a merged
+ * match) and the era of its competition.
+ */
+export interface BblImportedMatch {
+  matchId: number;
+  playedAt: Date;
+  eraId: number;
+}
 
 interface ResolveCategoryOptions {
   match: { bblId: string };
@@ -37,6 +49,7 @@ export class BblMatchesImportService {
     private readonly categoryClassifier: MatchCategoryClassifierService,
     private readonly categoryConfig: MatchCategoryConfigService,
     private readonly lookup: ReferenceLookupService,
+    private readonly upsertFieldNarrowing: UpsertFieldNarrowingService,
   ) {}
 
   /**
@@ -56,11 +69,13 @@ export class BblMatchesImportService {
     result: ImportResult;
     matchIdsByBblId: Map<string, number>;
     categoriesByBblId: Map<string, MatchCategory>;
+    importedMatchesByBblId: Map<string, BblImportedMatch>;
   }> {
     let imported = 0;
     const errors: ImportError[] = [];
     const matchIdsByBblId = new Map<string, number>();
     const categoriesByBblId = new Map<string, MatchCategory>();
+    const importedMatchesByBblId = new Map<string, BblImportedMatch>();
 
     const competitionIds = await this.lookup.lookupMap(
       'competition',
@@ -98,6 +113,7 @@ export class BblMatchesImportService {
       }
 
       const externalSystemId = competition.externalIds[0].externalSystemId;
+      const eraId = this.upsertFieldNarrowing.resolveDefiniteEraId(competition);
 
       for (const match of matches) {
         // A secondary pair member is folded into its primary's upsert below,
@@ -135,10 +151,11 @@ export class BblMatchesImportService {
           continue;
         }
 
+        const playedAt = merges.effectivePlayedAt(match.bblId, match.date);
         const upserted = await this.matchesImport.upsertMatchResult(
           {
             competitionId,
-            playedAt: merges.effectivePlayedAt(match.bblId, match.date),
+            playedAt,
             name: details.name,
             category,
             externalIds,
@@ -150,9 +167,12 @@ export class BblMatchesImportService {
           imported += 1;
           matchIdsByBblId.set(match.bblId, upserted.id);
           categoriesByBblId.set(match.bblId, category);
+          const importedMatch = { matchId: upserted.id, playedAt, eraId };
+          importedMatchesByBblId.set(match.bblId, importedMatch);
           if (partnerBblId !== undefined) {
             matchIdsByBblId.set(partnerBblId, upserted.id);
             categoriesByBblId.set(partnerBblId, category);
+            importedMatchesByBblId.set(partnerBblId, importedMatch);
           }
         }
       }
@@ -162,6 +182,7 @@ export class BblMatchesImportService {
       result: this.importResults.result({ imported, errors }),
       matchIdsByBblId,
       categoriesByBblId,
+      importedMatchesByBblId,
     };
   }
 

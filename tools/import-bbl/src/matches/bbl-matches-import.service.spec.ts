@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { mockKeyOf } from '../shared/reference-lookup-mock.test-helpers';
+import { UpsertFieldNarrowingService } from '../shared/upsert-field-narrowing.service';
 import { BblMatchDetailReaderService } from './bbl-match-detail-reader.service';
 import { BblMatchListReaderService } from './bbl-match-list-reader.service';
 import { BblMatchesImportService } from './bbl-matches-import.service';
@@ -147,6 +148,7 @@ async function makeService(
   const moduleRef = await Test.createTestingModule({
     providers: [
       BblMatchesImportService,
+      UpsertFieldNarrowingService,
       { provide: BblMatchListReaderService, useValue: matchListReader },
       { provide: MatchesImportService, useValue: matchesImport },
       { provide: MatchMergeService, useValue: matchMerge },
@@ -211,6 +213,32 @@ describe('BblMatchesImportService', () => {
         teamEraIds: [],
       },
       expect.any(Array),
+    );
+  });
+
+  it("returns each imported match's id, played date and competition era keyed by BBL match id", async () => {
+    const { service, mocks } = await makeService(
+      { '3': [match] },
+      { '89': detail('89', 'Match 3') },
+      new Map([['3', 42]]),
+    );
+    mocks.matchesImport.upsertMatchResult.mockResolvedValue({ id: 7 });
+
+    const { importedMatchesByBblId } = await service.importMatches(
+      new Map([['3', competition]]),
+    );
+
+    expect(importedMatchesByBblId).toEqual(
+      new Map([
+        [
+          '89',
+          {
+            matchId: 7,
+            playedAt: new Date(Date.UTC(2021, 8, 25)),
+            eraId: 200,
+          },
+        ],
+      ]),
     );
   });
 
@@ -289,12 +317,12 @@ describe('BblMatchesImportService', () => {
     );
     mocks.matchesImport.upsertMatchResult.mockResolvedValue(undefined);
 
-    const { matchIdsByBblId } = await service.importMatches(
-      new Map([['3', competition]]),
-    );
+    const { matchIdsByBblId, importedMatchesByBblId } =
+      await service.importMatches(new Map([['3', competition]]));
 
     expect(resultArgs(mocks.importResults).imported).toBe(0);
     expect(matchIdsByBblId.size).toBe(0);
+    expect(importedMatchesByBblId.size).toBe(0);
     expect(mocks.matchesImport.upsertMatchResult).toHaveBeenCalledTimes(1);
   });
 
@@ -326,17 +354,18 @@ describe('BblMatchesImportService', () => {
         bblId === '1061' || bblId === '1062' ? secondary.date : rawDate,
     });
 
-    const { matchIdsByBblId } = await service.importMatches(
-      new Map([
-        [
-          '32',
-          {
-            ...competition,
-            externalIds: [{ externalSystemId: 1, externalId: '32' }],
-          },
-        ],
-      ]),
-    );
+    const { matchIdsByBblId, importedMatchesByBblId } =
+      await service.importMatches(
+        new Map([
+          [
+            '32',
+            {
+              ...competition,
+              externalIds: [{ externalSystemId: 1, externalId: '32' }],
+            },
+          ],
+        ]),
+      );
 
     expect(resultArgs(mocks.importResults).imported).toBe(1);
     expect(resultArgs(mocks.importResults).errors).toEqual([]);
@@ -357,6 +386,13 @@ describe('BblMatchesImportService', () => {
     );
     expect(matchIdsByBblId.get('1061')).toBe(500);
     expect(matchIdsByBblId.get('1062')).toBe(500);
+    const merged = {
+      matchId: 500,
+      playedAt: new Date(Date.UTC(2016, 8, 24)),
+      eraId: 200,
+    };
+    expect(importedMatchesByBblId.get('1061')).toEqual(merged);
+    expect(importedMatchesByBblId.get('1062')).toEqual(merged);
   });
 
   it('imports both members of an unresolved pair independently, with a recorded error', async () => {
