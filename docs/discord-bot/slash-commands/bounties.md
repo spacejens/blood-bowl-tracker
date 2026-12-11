@@ -69,9 +69,11 @@ them.
 
 ## Announcements
 
-Each successful command then refreshes the player's announcement in the
-bounties channel. That refresh is the seam through which an announcement is
-brought in line with the player's bounties; it currently performs no action.
+Each successful command then replaces the player's announcement in the
+bounties channel, which lists all of their active bounties; removing the last
+one takes the announcement down. If Discord cannot update the announcement,
+the command still succeeds and its confirmation says so. See
+[Bounty announcements](../bounty-announcements.md).
 
 ## Retriggering
 

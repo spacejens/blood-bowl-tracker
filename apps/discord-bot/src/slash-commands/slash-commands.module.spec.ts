@@ -7,6 +7,7 @@ import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { BountyAnnouncementService } from '../bounty-announcements/bounty-announcement.service';
 import { CoachDeepdiveService } from '../deepdive/facts/coach-deepdive.service';
 import { PlayerDeepdiveService } from '../deepdive/facts/player-deepdive.service';
 import { TrophyDeepdiveService } from '../deepdive/facts/trophy-deepdive.service';
@@ -103,6 +104,9 @@ describe('SlashCommandsModule', () => {
     );
     expect(moduleRef.get(RemoveBountyCommandService)).toBeInstanceOf(
       RemoveBountyCommandService,
+    );
+    expect(moduleRef.get(BountyAnnouncementService)).toBeInstanceOf(
+      BountyAnnouncementService,
     );
   });
 });
