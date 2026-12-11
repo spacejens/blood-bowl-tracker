@@ -1,6 +1,8 @@
 import { contract } from '@blood-bowl-tracker/api-contract';
 import {
   AdvancementCostsService,
+  BountiesService,
+  BountyUpsertConflictError,
   CoachesService,
   CoachUpsertConflictError,
   CompetitionGroupsService,
@@ -105,6 +107,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
 @Injectable()
 export class RpcRouterFactoryService {
   constructor(
+    private readonly bountiesService: BountiesService,
     private readonly coachesService: CoachesService,
     private readonly externalSystemsService: ExternalSystemsService,
     private readonly leaguesService: LeaguesService,
@@ -343,6 +346,12 @@ export class RpcRouterFactoryService {
 
   build() {
     return {
+      bounties: this.buildStandardEntityRoutes({
+        procedures: contract.bounties,
+        service: this.bountiesService,
+        conflictError: BountyUpsertConflictError,
+        unwrap: (r) => ({ entity: r.bounty, created: r.created }),
+      }),
       coaches: this.buildStandardEntityRoutes({
         procedures: contract.coaches,
         service: this.coachesService,

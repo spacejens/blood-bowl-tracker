@@ -44,6 +44,12 @@ Shorthand for Blood Bowl League, the league-tracker site at [bbleague.net](https
 
 See [game-concepts/external-systems](game-concepts/external-systems/index.md).
 
+### Bounty
+
+Gold a [team](#team) puts up for killing a named [player](#player) of another team. A bounty is active until it is claimed (the player is killed), or escapes because the player retired or their [era](#era) ended.
+
+See [game-concepts/bounties](game-concepts/bounties/index.md).
+
 ### Coach
 
 The person who manages and controls a [team](#team), making decisions during [matches](#match) and between them (roster changes, treasury spending, etc.).

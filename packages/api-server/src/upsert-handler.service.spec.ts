@@ -1,5 +1,6 @@
 import {
   AdvancementCostValidationError,
+  BountySettlementError,
   CharacteristicFormatMismatchError,
   CompetitionEnrollmentError,
   KeywordValidationError,
@@ -129,6 +130,17 @@ describe('UpsertHandlerService', () => {
     ).rejects.toBeInstanceOf(BadRequestReply);
     expect(errors.BAD_REQUEST).toHaveBeenCalledWith({
       message: 'no such skill',
+    });
+  });
+
+  it('translates a bounty settlement error into a BAD_REQUEST reply', async () => {
+    await expect(
+      handler.run(errors, TestConflictError, () => {
+        throw new BountySettlementError('bad settlement');
+      }),
+    ).rejects.toBeInstanceOf(BadRequestReply);
+    expect(errors.BAD_REQUEST).toHaveBeenCalledWith({
+      message: 'bad settlement',
     });
   });
 
@@ -342,6 +354,16 @@ describe('UpsertHandlerService', () => {
         },
       ]),
     ).resolves.toEqual([{ success: false, error: 'no such skill' }]);
+  });
+
+  it('turns a bounty settlement error into that item failing', async () => {
+    await expect(
+      handler.runBatch(TestConflictError, [
+        () => {
+          throw new BountySettlementError('bad settlement');
+        },
+      ]),
+    ).resolves.toEqual([{ success: false, error: 'bad settlement' }]);
   });
 
   it('propagates an unknown error and abandons the remaining items', async () => {

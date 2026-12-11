@@ -1,0 +1,415 @@
+import type { Db } from '@blood-bowl-tracker/db';
+import {
+  bounties,
+  bountiesHistory,
+  coaches,
+  competitionGroups,
+  competitions,
+  DB,
+  eq,
+  eras,
+  externalSystems,
+  leagues,
+  matches,
+  players,
+  positions,
+  races,
+  teamEras,
+  teams,
+} from '@blood-bowl-tracker/db';
+import {
+  closeTestDb,
+  resetGameDataTables,
+} from '@blood-bowl-tracker/db/test-helpers';
+import { Test } from '@nestjs/testing';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { BountiesService } from '../src/bounties/bounties.service';
+import { BountySettlementService } from '../src/bounties/bounty-settlement.service';
+import { BountySettlementError } from '../src/bounties/bounty-settlement-error';
+import { MissingRequiredFieldError } from '../src/shared/missing-required-field-error';
+import { connectTestDb } from './e2e-database';
+
+interface BountyFixtures {
+  externalSystemId: number;
+  targetPlayerId: number;
+  payingTeamEraId: number;
+  claimingTeamEraId: number;
+  killerPlayerId: number;
+  matchId: number;
+}
+
+/**
+ * The rows a bounty points at, inserted in foreign-key order: a target
+ * player on one team, a second team that pays, and a third team that claims
+ * with a killer, plus a match the kill happened in.
+ */
+async function seedBountyFixtures(db: Db): Promise<BountyFixtures> {
+  const [system] = await db
+    .insert(externalSystems)
+    .values({ name: 'Test System', category: 'imported_data_source' })
+    .returning();
+  const [league] = await db
+    .insert(leagues)
+    .values({ name: 'Test League' })
+    .returning();
+  const [era] = await db
+    .insert(eras)
+    .values({ name: 'Test Era', leagueId: league.id, startDate: '2020-01-01' })
+    .returning();
+  const [coach] = await db
+    .insert(coaches)
+    .values({ name: 'Test Coach' })
+    .returning();
+  const [race] = await db
+    .insert(races)
+    .values({ name: 'Test Race' })
+    .returning();
+  const [targetTeam, payingTeam, claimingTeam] = await db
+    .insert(teams)
+    .values([
+      { name: 'Target Team', raceId: race.id, coachId: coach.id },
+      { name: 'Paying Team', raceId: race.id, coachId: coach.id },
+      { name: 'Claiming Team', raceId: race.id, coachId: coach.id },
+    ])
+    .returning();
+  const [targetTeamEra, payingTeamEra, claimingTeamEra] = await db
+    .insert(teamEras)
+    .values([
+      { teamId: targetTeam.id, eraId: era.id },
+      { teamId: payingTeam.id, eraId: era.id },
+      { teamId: claimingTeam.id, eraId: era.id },
+    ])
+    .returning();
+  const [position] = await db
+    .insert(positions)
+    .values({ name: 'Blitzer', isStarPlayer: false })
+    .returning();
+  const [target, killer] = await db
+    .insert(players)
+    .values([
+      { name: 'Target', teamEraId: targetTeamEra.id, positionId: position.id },
+      {
+        name: 'Killer',
+        teamEraId: claimingTeamEra.id,
+        positionId: position.id,
+      },
+    ])
+    .returning();
+  const [group] = await db
+    .insert(competitionGroups)
+    .values({
+      name: 'Major Season',
+      leagueId: league.id,
+      namePattern: '^Major Season\\s*\\d+$',
+    })
+    .returning();
+  const [competition] = await db
+    .insert(competitions)
+    .values({
+      name: 'Season 1',
+      type: 'season',
+      eraId: era.id,
+      competitionGroupId: group.id,
+      startDate: '2020-02-01',
+    })
+    .returning();
+  const [match] = await db
+    .insert(matches)
+    .values({
+      competitionId: competition.id,
+      playedAt: new Date('2020-02-10T18:00:00Z'),
+      name: 'Round 1',
+      category: 'normal',
+    })
+    .returning();
+
+  return {
+    externalSystemId: system.id,
+    targetPlayerId: target.id,
+    payingTeamEraId: payingTeamEra.id,
+    claimingTeamEraId: claimingTeamEra.id,
+    killerPlayerId: killer.id,
+    matchId: match.id,
+  };
+}
+
+describe('bounties (real Postgres)', () => {
+  let db: Db;
+  let service: BountiesService;
+  let fixtures: BountyFixtures;
+  const settledAt = new Date('2020-02-10T20:00:00Z');
+
+  const externalIds = () => [
+    { externalSystemId: fixtures.externalSystemId, externalId: 'bounty-1' },
+  ];
+  const newBounty = () => ({
+    playerId: fixtures.targetPlayerId,
+    payingTeamEraId: fixtures.payingTeamEraId,
+    amount: 50000,
+    reason: 'Killed our thrower',
+    externalIds: externalIds(),
+  });
+
+  beforeAll(async () => {
+    db = await connectTestDb();
+  });
+
+  afterAll(async () => {
+    await closeTestDb(db);
+  });
+
+  beforeEach(async () => {
+    await resetGameDataTables(db);
+    fixtures = await seedBountyFixtures(db);
+    // A real DB instead of mockDb() is the whole point of an e2e spec;
+    // BountySettlementService is pure, so it is real too.
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        BountiesService,
+        BountySettlementService,
+        { provide: DB, useValue: db },
+      ],
+    }).compile();
+    service = moduleRef.get(BountiesService);
+  });
+
+  describe('BountiesService.upsert', () => {
+    it('creates an active bounty, then updates it by external id', async () => {
+      const first = await service.upsert(newBounty());
+      expect(first.created).toBe(true);
+      expect(first.bounty).toMatchObject({
+        outcome: 'active',
+        settledAt: null,
+        amount: 50000,
+      });
+
+      const second = await service.upsert({
+        amount: 75000,
+        externalIds: externalIds(),
+      });
+      expect(second.created).toBe(false);
+      expect(second.bounty.id).toBe(first.bounty.id);
+      expect(second.bounty.amount).toBe(75000);
+      expect(second.bounty.reason).toBe('Killed our thrower');
+      expect(await db.select().from(bounties)).toHaveLength(1);
+    });
+
+    it('stores the paying and claiming team eras in their own columns', async () => {
+      expect(fixtures.claimingTeamEraId).not.toBe(fixtures.payingTeamEraId);
+      await service.upsert(newBounty());
+
+      const { bounty } = await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty.payingTeamEraId).toBe(fixtures.payingTeamEraId);
+      expect(bounty.claimingTeamEraId).toBe(fixtures.claimingTeamEraId);
+    });
+
+    it('resolves a bounty created with two external ids by the second', async () => {
+      const both = [
+        ...externalIds(),
+        { externalSystemId: fixtures.externalSystemId, externalId: 'bounty-2' },
+      ];
+      const first = await service.upsert({ ...newBounty(), externalIds: both });
+
+      const second = await service.upsert({
+        amount: 60000,
+        externalIds: [both[1]],
+      });
+
+      expect(second.created).toBe(false);
+      expect(second.bounty.id).toBe(first.bounty.id);
+      expect(second.bounty.amount).toBe(60000);
+      expect(await db.select().from(bounties)).toHaveLength(1);
+    });
+
+    it('records history for the create and the update', async () => {
+      await service.upsert(newBounty());
+      await service.upsert({ amount: 75000, externalIds: externalIds() });
+
+      expect(await db.select().from(bountiesHistory)).toHaveLength(2);
+    });
+
+    it('leaves the settlement alone on an upsert that does not name an outcome', async () => {
+      await service.upsert(newBounty());
+      await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        externalIds: externalIds(),
+      });
+
+      const { bounty } = await service.upsert({
+        announcementMessageId: '1234567890123456789',
+        externalIds: externalIds(),
+      });
+
+      expect(bounty).toMatchObject({
+        outcome: 'claimed',
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        announcementMessageId: '1234567890123456789',
+      });
+    });
+
+    it('settles a bounty as claimed with the killer and match', async () => {
+      await service.upsert(newBounty());
+
+      const { bounty } = await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingPlayerId: fixtures.killerPlayerId,
+        claimingMatchId: fixtures.matchId,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty).toMatchObject({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingPlayerId: fixtures.killerPlayerId,
+        claimingMatchId: fixtures.matchId,
+      });
+    });
+
+    it('clears the claim when a claimed bounty is re-settled as escaped', async () => {
+      await service.upsert(newBounty());
+      await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingPlayerId: fixtures.killerPlayerId,
+        externalIds: externalIds(),
+      });
+
+      const { bounty } = await service.upsert({
+        outcome: 'escaped_retired',
+        settledAt,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty).toMatchObject({
+        outcome: 'escaped_retired',
+        settledAt,
+        claimingTeamEraId: null,
+        claimingPlayerId: null,
+        claimingMatchId: null,
+      });
+    });
+
+    it('settles a bounty as escaped when the era ends', async () => {
+      await service.upsert(newBounty());
+
+      const { bounty } = await service.upsert({
+        outcome: 'escaped_era_ended',
+        settledAt,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty.outcome).toBe('escaped_era_ended');
+    });
+
+    it('rejects a claim without a claiming team era and leaves the row alone', async () => {
+      const { bounty } = await service.upsert(newBounty());
+
+      await expect(
+        service.upsert({
+          outcome: 'claimed',
+          settledAt,
+          claimingPlayerId: fixtures.killerPlayerId,
+          externalIds: externalIds(),
+        }),
+      ).rejects.toThrow(BountySettlementError);
+
+      const [stored] = await db
+        .select()
+        .from(bounties)
+        .where(eq(bounties.id, bounty.id));
+      expect(stored.outcome).toBe('active');
+    });
+
+    it('rejects a settled outcome without a settlement time', async () => {
+      await service.upsert(newBounty());
+
+      await expect(
+        service.upsert({
+          outcome: 'escaped_retired',
+          externalIds: externalIds(),
+        }),
+      ).rejects.toThrow(BountySettlementError);
+    });
+
+    it('rejects creating a bounty without its required fields', async () => {
+      await expect(
+        service.upsert({ amount: 100, externalIds: externalIds() }),
+      ).rejects.toThrow(MissingRequiredFieldError);
+      expect(await db.select().from(bounties)).toHaveLength(0);
+    });
+  });
+
+  describe('check constraints', () => {
+    const insertRaw = (values: Partial<typeof bounties.$inferInsert>) =>
+      db.insert(bounties).values({
+        playerId: fixtures.targetPlayerId,
+        payingTeamEraId: fixtures.payingTeamEraId,
+        amount: 100,
+        reason: 'Raw',
+        ...values,
+      });
+
+    it('rejects a non-positive amount', async () => {
+      await expect(insertRaw({ amount: 0 })).rejects.toMatchObject({
+        cause: { constraint_name: 'bounties_amount_positive' },
+      });
+    });
+
+    it('rejects an active bounty with a settlement time', async () => {
+      await expect(insertRaw({ settledAt })).rejects.toMatchObject({
+        cause: { constraint_name: 'bounties_settled_at_iff_settled' },
+      });
+    });
+
+    it('rejects a settled bounty without a settlement time', async () => {
+      await expect(
+        insertRaw({ outcome: 'escaped_retired' }),
+      ).rejects.toMatchObject({
+        cause: { constraint_name: 'bounties_settled_at_iff_settled' },
+      });
+    });
+
+    it('rejects claiming columns on a bounty that was not claimed', async () => {
+      await expect(
+        insertRaw({
+          outcome: 'escaped_retired',
+          settledAt,
+          claimingPlayerId: fixtures.killerPlayerId,
+        }),
+      ).rejects.toMatchObject({
+        cause: { constraint_name: 'bounties_claiming_only_when_claimed' },
+      });
+    });
+
+    it('rejects a claimed bounty without a claiming team era', async () => {
+      await expect(
+        insertRaw({ outcome: 'claimed', settledAt }),
+      ).rejects.toMatchObject({
+        cause: { constraint_name: 'bounties_claimed_has_team' },
+      });
+    });
+
+    it('accepts a claimed bounty with only its claiming team era', async () => {
+      await expect(
+        insertRaw({
+          outcome: 'claimed',
+          settledAt,
+          claimingTeamEraId: fixtures.claimingTeamEraId,
+        }),
+      ).resolves.toBeDefined();
+    });
+  });
+});

@@ -1,5 +1,6 @@
 import {
   AdvancementCostsService,
+  BountiesService,
   CoachesService,
   CompetitionGroupsService,
   CompetitionsService,
@@ -57,6 +58,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
  */
 export async function createRouterHarness() {
   const mocks = {
+    bountiesService: mock<BountiesService>(),
     coachesService: mock<CoachesService>(),
     externalSystemsService: mock<ExternalSystemsService>(),
     leaguesService: mock<LeaguesService>(),
@@ -102,6 +104,7 @@ export async function createRouterHarness() {
   const moduleRef = await Test.createTestingModule({
     providers: [
       RpcRouterFactoryService,
+      { provide: BountiesService, useValue: mocks.bountiesService },
       { provide: CoachesService, useValue: mocks.coachesService },
       {
         provide: ExternalSystemsService,

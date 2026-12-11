@@ -11,6 +11,7 @@ import {
   SyncAdvancementCostsResultSchema,
   SyncAdvancementCostsSchema,
 } from './schemas/advancement-cost';
+import { BountySchema, UpsertBountySchema } from './schemas/bounty';
 import { CoachSchema, UpsertCoachSchema } from './schemas/coach';
 import {
   CompetitionSchema,
@@ -139,6 +140,12 @@ import {
 } from './upsert-procedure';
 
 export const contract = {
+  bounties: {
+    upsert: upsertProcedure(UpsertBountySchema, BountySchema),
+    upsertBatch: batchUpsertProcedure(UpsertBountySchema, BountySchema),
+    resolve: resolveProcedure(),
+    resolveBatch: resolveBatchProcedure(),
+  },
   coaches: {
     upsert: upsertProcedure(UpsertCoachSchema, CoachSchema),
     upsertBatch: batchUpsertProcedure(UpsertCoachSchema, CoachSchema),

@@ -1,4 +1,5 @@
 export * from './advancement-kinds';
+export * from './bounties';
 export * from './competitions';
 export * from './discord-bot-usage';
 export * from './external-systems';

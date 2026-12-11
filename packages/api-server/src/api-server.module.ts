@@ -1,4 +1,5 @@
 import {
+  BountiesModule,
   CoachesModule,
   CompetitionGroupsModule,
   CompetitionsModule,
@@ -47,6 +48,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
 @Module({
   imports: [
     ConfigModule,
+    BountiesModule,
     CoachesModule,
     ExternalSystemsModule,
     LeaguesModule,

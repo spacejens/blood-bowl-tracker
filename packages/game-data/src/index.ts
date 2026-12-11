@@ -1,3 +1,9 @@
+export { BountiesModule } from './bounties/bounties.module';
+export {
+  BountiesService,
+  BountyUpsertConflictError,
+} from './bounties/bounties.service';
+export { BountySettlementError } from './bounties/bounty-settlement-error';
 export { CoachesModule } from './coaches/coaches.module';
 export {
   CoachesService,

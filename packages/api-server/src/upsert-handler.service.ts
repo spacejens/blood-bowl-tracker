@@ -1,4 +1,5 @@
 import {
+  BountySettlementError,
   CharacteristicFormatMismatchError,
   CompetitionEnrollmentError,
   ManualImportBatchContentMismatchError,
@@ -61,6 +62,8 @@ export type BatchUpsertItemResult<TEntity extends object> =
  * (`CompetitionEnrollmentError`: a team era from another era, a second team
  * of one coach, or an era change its enrolled team eras do not fit) is
  * payload feedback too, and also becomes BAD_REQUEST.
+ * A bounty whose settlement does not fit its outcome (`BountySettlementError`)
+ * is payload feedback too, and also becomes BAD_REQUEST.
  * Anything else propagates untouched.
  * {@link runWithoutConflict} is the same body minus the CONFLICT branch, for
  * an entity whose natural key is enforced by a database constraint.
@@ -105,6 +108,7 @@ export class UpsertHandlerService {
       return { ...entity, created };
     } catch (err) {
       if (
+        err instanceof BountySettlementError ||
         err instanceof MissingRequiredFieldError ||
         err instanceof CharacteristicFormatMismatchError ||
         err instanceof MatchCategoryMismatchError ||
@@ -184,7 +188,8 @@ export class UpsertHandlerService {
    * (`CompetitionEnrollmentError`), a trophy award whose player id does not
    * fit its trophy's recipient kind (`TrophyAwardRecipientMismatchError`), a
    * trophy award whose competition is in a different competition group than
-   * its trophy (`TrophyAwardCompetitionGroupMismatchError`)) becomes that
+   * its trophy (`TrophyAwardCompetitionGroupMismatchError`), a bounty whose
+   * settlement does not fit its outcome (`BountySettlementError`)) becomes that
    * item's `{success: false}` entry instead of a thrown contract error, so one
    * bad item never costs its siblings their upserts. Anything else still
    * propagates untouched and aborts the whole batch — an unexpected server
@@ -217,6 +222,7 @@ export class UpsertHandlerService {
           continue;
         }
         if (
+          err instanceof BountySettlementError ||
           err instanceof MissingRequiredFieldError ||
           err instanceof CharacteristicFormatMismatchError ||
           err instanceof MatchCategoryMismatchError ||

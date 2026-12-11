@@ -167,6 +167,7 @@ describe('createApiClient', () => {
     );
     expect(Object.keys(client).sort()).toEqual([
       'advancementCosts',
+      'bounties',
       'coaches',
       'competitionGroups',
       'competitions',

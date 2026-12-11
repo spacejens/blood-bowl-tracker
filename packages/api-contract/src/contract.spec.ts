@@ -19,6 +19,13 @@ function errorCodesOf(procedure: AnyContractProcedure): string[] {
 }
 
 describe('contract', () => {
+  it('defines bounties.upsert with the standard upsert error codes', () => {
+    expect(errorCodesOf(contract.bounties.upsert)).toEqual([
+      'CONFLICT',
+      'BAD_REQUEST',
+    ]);
+  });
+
   it('defines coaches.upsert with CONFLICT and BAD_REQUEST errors', () => {
     expect(errorCodesOf(contract.coaches.upsert)).toEqual([
       'CONFLICT',
@@ -120,6 +127,7 @@ describe('contract', () => {
 
   it('defines an upsertBatch for every entity router', () => {
     const routers = [
+      contract.bounties,
       contract.coaches,
       contract.leagues,
       contract.races,
@@ -334,6 +342,7 @@ describe('contract', () => {
 
 describe('resolve procedures', () => {
   const resolvable = [
+    'bounties',
     'coaches',
     'leagues',
     'races',

@@ -1,0 +1,1390 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "431a84e7-89f8-4ebb-8637-75c3b69efa55",
+  "prevIds": [
+    "fed18b79-7bd7-4f15-b623-43472d70a735"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "game_data",
+        "bounty_outcome"
+      ],
+      "writes": [
+        "s|enum|game_data.bounty_outcome",
+        "n|enum|game_data.bounty_outcome",
+        "e|enum|game_data.bounty_outcome",
+        "n|type|game_data.bounty_outcome"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties"
+      ],
+      "writes": [
+        "s|tbl|game_data.bounties",
+        "n|tbl|game_data.bounties",
+        "e|tbl|game_data.bounties",
+        "n|rel|game_data.bounties",
+        "n|type|game_data.bounties",
+        "n|rel|game_data.bounties_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data",
+        "n|enum|game_data.bounty_outcome"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties_history"
+      ],
+      "writes": [
+        "s|tbl|game_data.bounties_history",
+        "n|tbl|game_data.bounties_history",
+        "e|tbl|game_data.bounties_history",
+        "n|rel|game_data.bounties_history",
+        "n|type|game_data.bounties_history",
+        "n|rel|game_data.bounties_history_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties_external_ids"
+      ],
+      "writes": [
+        "s|tbl|game_data.bounties_external_ids",
+        "n|tbl|game_data.bounties_external_ids",
+        "e|tbl|game_data.bounties_external_ids",
+        "n|rel|game_data.bounties_external_ids",
+        "n|type|game_data.bounties_external_ids",
+        "n|rel|game_data.bounties_external_ids_pkey",
+        "n|rel|game_data.bounties_external_ids_external_system_id_external_id_unique"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties_external_ids_history"
+      ],
+      "writes": [
+        "s|tbl|game_data.bounties_external_ids_history",
+        "n|tbl|game_data.bounties_external_ids_history",
+        "e|tbl|game_data.bounties_external_ids_history",
+        "n|rel|game_data.bounties_external_ids_history",
+        "n|type|game_data.bounties_external_ids_history",
+        "n|rel|game_data.bounties_external_ids_history_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties.bounties_player_id_players_id_fkey",
+        "n|fk|game_data.bounties.bounties_player_id_players_id_fkey",
+        "e|fk|game_data.bounties.bounties_player_id_players_id_fkey",
+        "n|con|game_data.bounties.bounties_player_id_players_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|tbl|game_data.players",
+        "n|sch|game_data",
+        "n|col|game_data.bounties.player_id",
+        "n|col|game_data.players.id",
+        "e|uniqueness|game_data.players.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties.bounties_paying_team_era_id_team_eras_id_fkey",
+        "n|fk|game_data.bounties.bounties_paying_team_era_id_team_eras_id_fkey",
+        "e|fk|game_data.bounties.bounties_paying_team_era_id_team_eras_id_fkey",
+        "n|con|game_data.bounties.bounties_paying_team_era_id_team_eras_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|tbl|game_data.team_eras",
+        "n|sch|game_data",
+        "n|col|game_data.bounties.paying_team_era_id",
+        "n|col|game_data.team_eras.id",
+        "e|uniqueness|game_data.team_eras.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties.bounties_claiming_team_era_id_team_eras_id_fkey",
+        "n|fk|game_data.bounties.bounties_claiming_team_era_id_team_eras_id_fkey",
+        "e|fk|game_data.bounties.bounties_claiming_team_era_id_team_eras_id_fkey",
+        "n|con|game_data.bounties.bounties_claiming_team_era_id_team_eras_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|tbl|game_data.team_eras",
+        "n|sch|game_data",
+        "n|col|game_data.bounties.claiming_team_era_id",
+        "n|col|game_data.team_eras.id",
+        "e|uniqueness|game_data.team_eras.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties.bounties_claiming_player_id_players_id_fkey",
+        "n|fk|game_data.bounties.bounties_claiming_player_id_players_id_fkey",
+        "e|fk|game_data.bounties.bounties_claiming_player_id_players_id_fkey",
+        "n|con|game_data.bounties.bounties_claiming_player_id_players_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|tbl|game_data.players",
+        "n|sch|game_data",
+        "n|col|game_data.bounties.claiming_player_id",
+        "n|col|game_data.players.id",
+        "e|uniqueness|game_data.players.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties.bounties_claiming_match_id_matches_id_fkey",
+        "n|fk|game_data.bounties.bounties_claiming_match_id_matches_id_fkey",
+        "e|fk|game_data.bounties.bounties_claiming_match_id_matches_id_fkey",
+        "n|con|game_data.bounties.bounties_claiming_match_id_matches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|tbl|game_data.matches",
+        "n|sch|game_data",
+        "n|col|game_data.bounties.claiming_match_id",
+        "n|col|game_data.matches.id",
+        "e|uniqueness|game_data.matches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties_history"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties_history.bounties_history_id_bounties_id_fkey",
+        "n|fk|game_data.bounties_history.bounties_history_id_bounties_id_fkey",
+        "e|fk|game_data.bounties_history.bounties_history_id_bounties_id_fkey",
+        "n|con|game_data.bounties_history.bounties_history_id_bounties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties_history",
+        "n|sch|game_data",
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|col|game_data.bounties_history.id",
+        "n|col|game_data.bounties.id",
+        "e|uniqueness|game_data.bounties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties_external_ids"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties_external_ids.bounties_external_ids_bounty_id_bounties_id_fkey",
+        "n|fk|game_data.bounties_external_ids.bounties_external_ids_bounty_id_bounties_id_fkey",
+        "e|fk|game_data.bounties_external_ids.bounties_external_ids_bounty_id_bounties_id_fkey",
+        "n|con|game_data.bounties_external_ids.bounties_external_ids_bounty_id_bounties_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties_external_ids",
+        "n|sch|game_data",
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|col|game_data.bounties_external_ids.bounty_id",
+        "n|col|game_data.bounties.id",
+        "e|uniqueness|game_data.bounties.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties_external_ids"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties_external_ids.bounties_external_ids_gKLqZrJnQ12X_fkey",
+        "n|fk|game_data.bounties_external_ids.bounties_external_ids_gKLqZrJnQ12X_fkey",
+        "e|fk|game_data.bounties_external_ids.bounties_external_ids_gKLqZrJnQ12X_fkey",
+        "n|con|game_data.bounties_external_ids.bounties_external_ids_gKLqZrJnQ12X_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties_external_ids",
+        "n|sch|game_data",
+        "n|tbl|game_data.external_systems",
+        "n|sch|game_data",
+        "n|col|game_data.bounties_external_ids.external_system_id",
+        "n|col|game_data.external_systems.id",
+        "e|uniqueness|game_data.external_systems.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "bounties_external_ids_history"
+      ],
+      "writes": [
+        "s|fk|game_data.bounties_external_ids_history.bounties_external_ids_history_id_bounties_external_ids_id_fkey",
+        "n|fk|game_data.bounties_external_ids_history.bounties_external_ids_history_id_bounties_external_ids_id_fkey",
+        "e|fk|game_data.bounties_external_ids_history.bounties_external_ids_history_id_bounties_external_ids_id_fkey",
+        "n|con|game_data.bounties_external_ids_history.bounties_external_ids_history_id_bounties_external_ids_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties_external_ids_history",
+        "n|sch|game_data",
+        "n|tbl|game_data.bounties_external_ids",
+        "n|sch|game_data",
+        "n|col|game_data.bounties_external_ids_history.id",
+        "n|col|game_data.bounties_external_ids.id",
+        "e|uniqueness|game_data.bounties_external_ids.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "bounties",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "bounties_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "bounties_external_ids",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "bounties_external_ids_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "bounty_outcome",
+        "values": [
+          "active",
+          "claimed",
+          "escaped_retired",
+          "escaped_era_ended"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "player_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "paying_team_era_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "outcome",
+        "type": "bounty_outcome",
+        "typeSchema": "game_data",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "settled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "claiming_team_era_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "claiming_player_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "claiming_match_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "announcement_message_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "tstzrange(now(), null)",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "player_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "paying_team_era_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "outcome",
+        "type": "\"game_data\".\"bounty_outcome\"",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "settled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "claiming_team_era_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "claiming_player_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "claiming_match_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "announcement_message_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "bounty_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "external_system_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "external_id",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "tstzrange(now(), null)",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "bounty_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "external_system_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "external_id",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_player_id_players_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "player_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "players",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_paying_team_era_id_team_eras_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "paying_team_era_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "team_eras",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_claiming_team_era_id_team_eras_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "claiming_team_era_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "team_eras",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_claiming_player_id_players_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "claiming_player_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "players",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_claiming_match_id_matches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "claiming_match_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "matches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "bounties_history_id_bounties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "bounties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "bounties_external_ids_bounty_id_bounties_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "bounty_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "bounties",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "bounties_external_ids_gKLqZrJnQ12X_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "external_system_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "external_systems",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "bounties_external_ids_history_id_bounties_external_ids_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "bounties_external_ids",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "bounties_history_pkey",
+        "columns": [
+          "id",
+          "history_version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids_history",
+        "name": "bounties_external_ids_history_pkey",
+        "columns": [
+          "id",
+          "history_version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "bounties_external_ids_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_external_ids",
+        "name": "bounties_external_ids_external_system_id_external_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          "external_system_id",
+          "external_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_amount_positive",
+        "value": "\"amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_settled_at_iff_settled",
+        "value": "(\"outcome\" = 'active' AND \"settled_at\" IS NULL) OR (\"outcome\" <> 'active' AND \"settled_at\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_claiming_only_when_claimed",
+        "value": "\"outcome\" = 'claimed' OR (\"claiming_team_era_id\" IS NULL AND \"claiming_player_id\" IS NULL AND \"claiming_match_id\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "bounties_claimed_has_team",
+        "value": "\"outcome\" <> 'claimed' OR \"claiming_team_era_id\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
