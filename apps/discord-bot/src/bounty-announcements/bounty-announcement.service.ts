@@ -1,5 +1,6 @@
 import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
+import type { PlayerDetail } from '@blood-bowl-tracker/game-data-queries';
 import {
   BountiesQueriesService,
   PlayersQueriesService,
@@ -18,6 +19,12 @@ import { BountyAnnouncementMessageService } from './bounty-announcement-message.
  */
 export type BountyAnnouncementOutcome = 'updated' | 'not-configured' | 'failed';
 
+/** The announcement messages a refresh found and posted, as far as it got. */
+interface AnnouncementMessageIds {
+  previous?: string;
+  posted?: string;
+}
+
 /**
  * Keeps a player's announcement in the bounties channel in line with their
  * active bounties. Every bounty admin command calls `refresh` once its change
@@ -30,8 +37,14 @@ export type BountyAnnouncementOutcome = 'updated' | 'not-configured' | 'failed';
  *
  * Refreshes of one player run one at a time, so concurrent commands cannot
  * leave two announcements. The bot has a single active instance, so this is
- * in-process. A refresh never rejects: any failure is logged and reported as
- * `failed`, because the bounty change itself has already been stored.
+ * in-process. A refresh never rejects: any failure is logged, with the
+ * channel, player and message ids involved, and reported as `failed`,
+ * because the bounty change itself has already been stored.
+ *
+ * The player is looked up before anything changes, so a player that cannot
+ * be found leaves the announcement as it was. A new announcement whose id
+ * cannot be stored is deleted again, best-effort, since a message with no
+ * stored id would never be replaced or taken down.
  */
 @Injectable()
 export class BountyAnnouncementService {
@@ -74,34 +87,85 @@ export class BountyAnnouncementService {
     playerId: number;
   }): Promise<BountyAnnouncementOutcome> {
     const { channelId, playerId } = target;
+    const messages: AnnouncementMessageIds = {};
     try {
       const [active, current] = await Promise.all([
         this.bountiesQueries.findActiveByPlayer(playerId),
         this.bountiesQueries.findAnnouncementMessageId(playerId),
       ]);
+      messages.previous = current;
+      // Looked up before anything changes, so a missing player leaves the
+      // current announcement in place.
+      const player =
+        active.length > 0 ? await this.findPlayer(playerId) : undefined;
       if (current !== undefined) {
         await this.channelMessages.deleteMessage(channelId, current);
         await this.bounties.clearAnnouncementMessageId(playerId, current);
       }
-      if (active.length > 0) {
-        const player = await this.players.findById(playerId);
-        if (player === undefined) {
-          throw new Error(`No player has id ${playerId}`);
-        }
-        const messageId = await this.channelMessages.postMessage(
+      if (player !== undefined) {
+        messages.posted = await this.channelMessages.postMessage(
           channelId,
           this.message.build({ player, bounties: active }),
         );
-        await this.bounties.setAnnouncementMessageId(playerId, messageId);
+        await this.store({ channelId, playerId, messageId: messages.posted });
       }
       return 'updated';
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        `Failed to refresh the bounty announcement of player ${playerId}`,
+        `Failed to refresh the bounty announcement of player ${playerId} in channel ${channelId}${this.describe(messages)}`,
         error,
       );
       return 'failed';
     }
+  }
+
+  private async findPlayer(playerId: number): Promise<PlayerDetail> {
+    const player = await this.players.findById(playerId);
+    if (player === undefined) {
+      throw new Error(`No player has id ${playerId}`);
+    }
+    return player;
+  }
+
+  /**
+   * Stores the id of a just-posted announcement. Should that fail, the
+   * message is deleted again, best-effort, so the next refresh does not
+   * leave it behind next to a new one; the store's failure is rethrown
+   * either way.
+   */
+  private async store(posted: {
+    channelId: string;
+    playerId: number;
+    messageId: string;
+  }): Promise<void> {
+    const { channelId, playerId, messageId } = posted;
+    try {
+      await this.bounties.setAnnouncementMessageId(playerId, messageId);
+    } catch (error) {
+      await this.channelMessages
+        .deleteMessage(channelId, messageId)
+        .catch((cleanupError: unknown) =>
+          this.errorLog.logError(
+            this.logger,
+            `Failed to delete bounty announcement message ${messageId} in channel ${channelId} of player ${playerId}, whose id could not be stored; it stays posted until deleted by hand`,
+            cleanupError,
+          ),
+        );
+      throw error;
+    }
+  }
+
+  /** The message ids a refresh got to, for its failure log. */
+  private describe(messages: AnnouncementMessageIds): string {
+    const parts = [
+      ...(messages.previous === undefined
+        ? []
+        : [`previous message ${messages.previous}`]),
+      ...(messages.posted === undefined
+        ? []
+        : [`posted message ${messages.posted}`]),
+    ];
+    return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
   }
 }

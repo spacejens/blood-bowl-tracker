@@ -79,7 +79,12 @@ describe('BountyAnnouncementService', () => {
     await expect(service.refresh(2)).resolves.toBe('not-configured');
 
     expect(bountiesQueries.findActiveByPlayer).not.toHaveBeenCalled();
+    expect(bountiesQueries.findAnnouncementMessageId).not.toHaveBeenCalled();
+    expect(players.findById).not.toHaveBeenCalled();
+    expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
     expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
+    expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
   });
 
   it('posts the first announcement and stores its id', async () => {
@@ -146,11 +151,28 @@ describe('BountyAnnouncementService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to refresh the bounty announcement of player 2',
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111)',
       error,
     );
     expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
     expect(channelMessages.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('reports and logs a failure to forget the deleted message, posting nothing', async () => {
+    const error = new Error('connection lost');
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    bounties.clearAnnouncementMessageId.mockRejectedValue(error);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111)',
+      error,
+    );
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
   });
 
   it('reports and logs a failed post, storing no id', async () => {
@@ -161,17 +183,66 @@ describe('BountyAnnouncementService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to refresh the bounty announcement of player 2',
+      'Failed to refresh the bounty announcement of player 2 in channel 900',
       error,
     );
     expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
   });
 
-  it('reports a player that cannot be found', async () => {
+  it('deletes the new message when its id cannot be stored, so it is not orphaned', async () => {
+    const error = new Error('connection lost');
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    bounties.setAnnouncementMessageId.mockRejectedValue(error);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(channelMessages.deleteMessage).toHaveBeenNthCalledWith(
+      2,
+      '900',
+      '222',
+    );
+    expect(errorLog.logError).toHaveBeenCalledTimes(1);
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111, posted message 222)',
+      error,
+    );
+  });
+
+  it('logs both failures when the unstored new message cannot be deleted either', async () => {
+    const storeError = new Error('connection lost');
+    const cleanupError = new Error('Missing Permissions');
+    bounties.setAnnouncementMessageId.mockRejectedValue(storeError);
+    channelMessages.deleteMessage.mockRejectedValue(cleanupError);
+
+    await expect(service.refresh(2)).resolves.toBe('failed');
+
+    expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '222');
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to delete bounty announcement message 222 in channel 900 of player 2, whose id could not be stored; it stays posted until deleted by hand',
+      cleanupError,
+    );
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (posted message 222)',
+      storeError,
+    );
+  });
+
+  it('leaves the announcement alone when the player cannot be found', async () => {
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
     players.findById.mockResolvedValue(undefined);
 
     await expect(service.refresh(2)).resolves.toBe('failed');
 
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111)',
+      new Error('No player has id 2'),
+    );
+    expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
+    expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
     expect(channelMessages.postMessage).not.toHaveBeenCalled();
   });
 
