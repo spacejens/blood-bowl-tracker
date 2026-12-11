@@ -57,8 +57,21 @@ and order), so a re-run updates it in place.
 The paying team era is the paying team's team era in the bountied player's
 era. The collecting team era is the collecting team's team era in the era
 of the match the player was killed in. Both are looked up, never created:
-the importer reads a team's existing team eras and skips the bounty when
-the one it needs is missing.
+the importer reads a team's existing team eras and picks one of them.
+
+A team era in the wanted era always wins. Some BBL teams have no team era in
+that era (a team that paid for a bounty on a player from an era before its
+own, for example), so the importer falls back to another of the team's team
+eras:
+
+- If the team has exactly one team era, that one is used.
+- If it has several, the one whose era's start date is nearest the wanted
+  era's start date is used. On a tie, the earlier era wins.
+- If it has several and the start date of the wanted era or of one of the
+  team's eras is unknown, no team era can be picked, and the bounty is
+  skipped.
+
+A fallback is not reported as an error.
 
 ### Outcome
 
@@ -82,10 +95,11 @@ Each of these is recorded as an import error, and the import goes on:
 - A card whose player was not imported is skipped.
 - An active card whose player's era is missing from the eras map is
   skipped.
-- A paid card whose match was not imported, or whose collecting team has no
-  team era in the match's era, is skipped.
-- A donation whose paying team has no team era in the player's era is
-  skipped; the card's other donations are still imported.
+- A paid card whose match was not imported, or whose collecting team was not
+  imported or has no team era to pick (see [Team eras](#team-eras)), is
+  skipped.
+- A donation whose paying team was not imported or has no team era to pick
+  is skipped; the card's other donations are still imported.
 - A card whose donations do not add up to its total is reported, and its
   donations are imported as listed.
 

@@ -68,10 +68,23 @@ describe('BblBountiesImportService', () => {
           eraId: PLAYER_ERA_ID,
           context: expect.objectContaining({
             teamsByCode: opts.teamsByCode,
+            eraById: new Map([
+              [PLAYER_ERA_ID, opts.erasByName.get('Second era')],
+            ]),
           }) as unknown,
         },
         expect.any(Array),
       );
+    });
+
+    it("imports a donation with the fallback team era the lookup answers when the team has none in the player's era", async () => {
+      const { service, mocks, captured } = await makeService([[activeCard()]]);
+      mocks.teamEra.resolve.mockResolvedValue(777);
+
+      await service.importBounties(options());
+
+      expect(captured.map((b) => b.payingTeamEraId)).toEqual([777]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([]);
     });
 
     it("skips a card and reports it when the player's era is unknown", async () => {
@@ -189,7 +202,19 @@ describe('BblBountiesImportService', () => {
       ]);
     });
 
-    it("skips a card and reports it when the collecting team has no team era in the match's era", async () => {
+    it("claims with the fallback team era the lookup answers when the collecting team has none in the match's era", async () => {
+      const { service, mocks, captured } = await makeService([[paidCard()]]);
+      mocks.teamEra.resolve.mockImplementation((request) =>
+        Promise.resolve(request.teamCode === 'fro' ? 888 : 600),
+      );
+
+      await service.importBounties(options());
+
+      expect(captured.map((b) => b.claimingTeamEraId)).toEqual([888, 888]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([]);
+    });
+
+    it('skips a card and reports it when the collecting team has no team era to fall back to', async () => {
       const { service, mocks, captured } = await makeService([[paidCard()]]);
       mocks.teamEra.resolve.mockImplementation((request) =>
         Promise.resolve(request.teamCode === 'fro' ? undefined : 600),
@@ -241,7 +266,7 @@ describe('BblBountiesImportService', () => {
       ]);
     });
 
-    it("skips a donation and reports it when the paying team has no team era in the player's era", async () => {
+    it('skips a donation and reports it when the paying team has no team era to fall back to', async () => {
       const { service, mocks, captured } = await makeService([[paidCard()]]);
       mocks.teamEra.resolve.mockImplementation((request) =>
         Promise.resolve(request.teamCode === 'zhu' ? undefined : 600),

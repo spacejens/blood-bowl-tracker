@@ -34,7 +34,7 @@ const MISSING_REASON_PLACEHOLDER = '...';
 export interface ImportBblBountiesOptions {
   /** The teams step's payloads, re-sent to read each team's team eras. */
   teamsByCode: Map<string, UpsertTeam>;
-  /** The eras step's curated eras, for each era's end date. */
+  /** The eras step's curated eras, for each era's start and end dates. */
   erasByName: ReadonlyMap<string, Era>;
   playerIdsByPid: Map<string, number>;
   eraIdsByPid: Map<string, number>;
@@ -101,13 +101,14 @@ export class BblBountiesImportService {
     }
     const [bblSystemId] = bootstrap.ids;
 
+    const eraById = new Map(
+      [...options.erasByName.values()].map((era) => [era.id, era]),
+    );
     const run: RunContext = {
       options,
       bblSystemId,
-      eraById: new Map(
-        [...options.erasByName.values()].map((era) => [era.id, era]),
-      ),
-      teamEras: { teamsByCode: options.teamsByCode, cache: new Map() },
+      eraById,
+      teamEras: { teamsByCode: options.teamsByCode, eraById, cache: new Map() },
       batch: this.bountiesImport.createBatch(errors),
       errors,
     };
@@ -185,8 +186,8 @@ export class BblBountiesImportService {
             message:
               `Skipping the ${donation.amount} gp donation from team ` +
               `"${donation.teamCode}" on the bounty card for player ` +
-              `${card.pid}: the team was not imported or has no team era ` +
-              "in the player's era.",
+              `${card.pid}: the team was not imported, or has no team era ` +
+              "in the player's era and no unambiguous one to fall back to.",
           }),
         );
         continue;
@@ -245,8 +246,9 @@ export class BblBountiesImportService {
       this.skipCard(
         card,
         run,
-        `the collecting team "${collectingTeamCode}" was not imported or ` +
-          `has no team era in the era of match ${matchId}.`,
+        `the collecting team "${collectingTeamCode}" was not imported, or ` +
+          `has no team era in the era of match ${matchId} and no ` +
+          'unambiguous one to fall back to.',
       );
       return undefined;
     }
