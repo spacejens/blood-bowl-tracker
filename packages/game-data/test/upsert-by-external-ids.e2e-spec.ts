@@ -149,6 +149,42 @@ describe('upsertByExternalIds (real Postgres)', () => {
     expect(await db.select().from(erasHistory)).not.toHaveLength(0);
   });
 
+  it('hands the pre-update row to the afterUpsert hook when readPreviousRow is set', async () => {
+    const [existing] = await db
+      .insert(eras)
+      .values({
+        name: 'Old Name',
+        leagueId: fixtures.leagueId,
+        startDate: '2020-01-01',
+      })
+      .returning();
+    await db.insert(eraExternalIds).values({
+      eraId: existing.id,
+      externalSystemId: fixtures.externalSystemId,
+      externalId: 'era-1',
+    });
+    const seen: { rowName: string; previousName: string | undefined }[] = [];
+
+    await upsertByExternalIds({
+      ...eraUpsertOptions(
+        db,
+        {
+          name: 'New Name',
+          leagueId: fixtures.leagueId,
+          startDate: '2020-01-01',
+        },
+        [{ externalSystemId: fixtures.externalSystemId, externalId: 'era-1' }],
+      ),
+      readPreviousRow: true,
+      afterUpsert: (_tx, row, previous) => {
+        seen.push({ rowName: row.name, previousName: previous?.name });
+        return Promise.resolve();
+      },
+    });
+
+    expect(seen).toEqual([{ rowName: 'New Name', previousName: 'Old Name' }]);
+  });
+
   it('retries a real unique violation on the join table and rolls the entity back', async () => {
     // Two identical pairs in one call make insertMissingExternalIds issue a
     // single INSERT whose own two rows collide, so Postgres raises a genuine

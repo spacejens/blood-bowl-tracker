@@ -105,11 +105,23 @@ export interface UpsertByExternalIdsOptions<
    * the rest of the sequence — a caller needing atomicity therefore never has
    * to open its own outer transaction (which would have meant giving up the
    * retry, since retrying is only safe for a transaction this helper owns).
+   *
+   * Receives the written row and, when `readPreviousRow` is set and this
+   * upsert updated an existing row, that row as it stood before the update;
+   * `previous` is `undefined` in every other case.
    */
   afterUpsert?: (
     tx: DbOrTx,
     row: InferSelectModel<TEntityTable>,
+    previous: InferSelectModel<TEntityTable> | undefined,
   ) => Promise<void>;
+  /**
+   * When true and the upsert updates an existing row, that row is read
+   * `FOR UPDATE` before the write and handed to `afterUpsert` as `previous`,
+   * so a hook can react to what changed. Off by default: the extra locking
+   * read only runs for callers that ask for it.
+   */
+  readPreviousRow?: boolean;
 }
 
 /**
@@ -212,6 +224,19 @@ async function runUpsertAttempt<
     }
   }
 
+  // Read under a row lock, so an overlapping upsert of the same row waits
+  // and then sees this one's result as its own previous row.
+  const previous =
+    !created && opts.readPreviousRow === true
+      ? (
+          (await handle
+            .select()
+            .from(asBaseTable(opts.entityTable))
+            .where(eq(opts.entityIdColumn, ownerIds[0]))
+            .for('update')) as InferSelectModel<TEntityTable>[]
+        )[0]
+      : undefined;
+
   let rows: InferSelectModel<TEntityTable>[];
   if (created) {
     const insertValues = {
@@ -258,7 +283,7 @@ async function runUpsertAttempt<
     buildRow: (externalId) => opts.buildExternalIdRow(ownerId, externalId),
   });
 
-  await opts.afterUpsert?.(handle, row);
+  await opts.afterUpsert?.(handle, row, previous);
 
   return { row, created };
 }
