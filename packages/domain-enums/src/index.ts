@@ -3,6 +3,7 @@ export * from './bounties';
 export * from './competitions';
 export * from './discord-bot-usage';
 export * from './external-systems';
+export * from './game-events';
 export * from './keywords';
 export * from './match-events';
 export * from './matches';
