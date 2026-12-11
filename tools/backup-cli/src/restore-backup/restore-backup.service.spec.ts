@@ -11,6 +11,7 @@ import { DownloadBackupService } from '../download-backup/download-backup.servic
 import { PgRestoreService } from '../restore/pg-restore.service';
 import { TempDirService } from '../temp-dir/temp-dir.service';
 import { RestoredDatabaseQueryService } from '../verify-backup/restored-database-query.service';
+import { GameEventPositionRebaseService } from './game-event-position-rebase.service';
 import { LocalDatabaseWipeService } from './local-database-wipe.service';
 import { RestoreBackupService } from './restore-backup.service';
 
@@ -37,6 +38,7 @@ describe('RestoreBackupService', () => {
   let wipe: MockProxy<LocalDatabaseWipeService>;
   let pgRestore: MockProxy<PgRestoreService>;
   let query: MockProxy<RestoredDatabaseQueryService>;
+  let rebase: MockProxy<GameEventPositionRebaseService>;
 
   beforeEach(async () => {
     config = mock<BackupConfigService>();
@@ -47,6 +49,7 @@ describe('RestoreBackupService', () => {
     wipe = mock<LocalDatabaseWipeService>();
     pgRestore = mock<PgRestoreService>();
     query = mock<RestoredDatabaseQueryService>();
+    rebase = mock<GameEventPositionRebaseService>();
 
     config.getLocalDatabaseUrl.mockReturnValue(TARGET);
     redactor.mask.mockReturnValue(MASKED);
@@ -74,6 +77,7 @@ describe('RestoreBackupService', () => {
         { provide: LocalDatabaseWipeService, useValue: wipe },
         { provide: PgRestoreService, useValue: pgRestore },
         { provide: RestoredDatabaseQueryService, useValue: query },
+        { provide: GameEventPositionRebaseService, useValue: rebase },
       ],
     }).compile();
     service = moduleRef.get(RestoreBackupService);
@@ -118,6 +122,32 @@ describe('RestoreBackupService', () => {
     const restored = pgRestore.restore.mock.invocationCallOrder[0];
     expect(downloaded).toBeLessThan(wiped);
     expect(wiped).toBeLessThan(restored);
+  });
+
+  it('rebases the game event positions after restoring and before reading back', async () => {
+    await service.run({});
+
+    expect(rebase.rebase).toHaveBeenCalledWith(TARGET);
+    const restored = pgRestore.restore.mock.invocationCallOrder[0];
+    const rebased = rebase.rebase.mock.invocationCallOrder[0];
+    const read = query.appliedMigrations.mock.invocationCallOrder[0];
+    expect(restored).toBeLessThan(rebased);
+    expect(rebased).toBeLessThan(read);
+  });
+
+  it('says the data is in place but positions are not rebased when the rebase fails', async () => {
+    const cause = new Error('psql exited with code 1: boom');
+    rebase.rebase.mockRejectedValue(cause);
+
+    const error = await failure();
+
+    expect(error?.cause).toBe(cause);
+    expect(error?.message).toBe(
+      `Restored ${KEY} into ${MASKED}, but rebasing its game event positions to this cluster failed, ` +
+        'so the bot would skip new events; re-run restore to try again. ' +
+        'psql exited with code 1: boom',
+    );
+    expect(query.appliedMigrations).not.toHaveBeenCalled();
   });
 
   it('restores the named backup', async () => {

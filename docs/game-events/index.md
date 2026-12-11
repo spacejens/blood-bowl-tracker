@@ -121,7 +121,22 @@ Retention: an event may be deleted once every subscriber's cursor is at or
 past its `(tx_id, id)` position; it is then also below the horizon, since a
 cursor only ever moves onto delivered events. Anything after the lowest cursor
 must be kept, or a lagging subscriber would lose events. No pruning job exists
-yet; pruning is planned as separate work.
+yet; pruning is planned as separate work, and it must handle two cases. Cursor
+rows of subscribers removed from code would keep the minimum low forever, so it
+counts only registered subscribers or deletes such rows. A new subscriber
+starts at the greatest finished position, so after pruning it can no longer see
+deleted events: it must keep at least the newest finished event, or a new
+subscriber would replay events that lagging subscribers still need.
+
+Positions are cluster-bound: `tx_id` and `last_tx_id` are `xid8` values from
+one Postgres cluster's transaction counter. A dump copies them verbatim, and a
+different cluster's counter is lower, so restored cursors would sit above every
+new event and skip them silently. Restoring into another cluster therefore
+requires rebasing positions: `backup-cli restore` sets every `tx_id` and
+`last_tx_id` to `1` (see [backup-cli](../backup-cli/index.md)); restoring into
+the same cluster needs nothing. The dispatcher logs an error naming a
+subscriber, once per process, when its cursor is at or past the cluster's
+snapshot horizon (`pg_snapshot_xmax`), and still changes nothing.
 
 `GameEventDispatchModule.register({ imports, subscribers, poisonReporter })`
 hosts the dispatcher in an app and exports `GameEventDispatcherService`.

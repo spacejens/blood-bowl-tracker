@@ -12,6 +12,7 @@ import { PgRestoreService } from '../restore/pg-restore.service';
 import { TempDirService } from '../temp-dir/temp-dir.service';
 import { TableRowCounts } from '../verify-backup/backup-checks.service';
 import { RestoredDatabaseQueryService } from '../verify-backup/restored-database-query.service';
+import { GameEventPositionRebaseService } from './game-event-position-rebase.service';
 import { LocalDatabaseWipeService } from './local-database-wipe.service';
 
 export interface RestoreBackupRequest {
@@ -34,7 +35,9 @@ export interface RestoreBackupResult {
  * the wipe leaves an empty database, and the error says so. Migrations newer
  * than the backup are not applied here: whatever next connects through
  * `packages/db` applies them. What came back is reported, not judged; that
- * is `verify`'s job.
+ * is `verify`'s job. The target is always a different cluster from the one
+ * the dump came from, so the game event positions (cluster-bound `xid8`
+ * transaction ids) are rebased right after the restore.
  */
 @Injectable()
 export class RestoreBackupService {
@@ -47,6 +50,7 @@ export class RestoreBackupService {
     private readonly wipe: LocalDatabaseWipeService,
     private readonly pgRestore: PgRestoreService,
     private readonly query: RestoredDatabaseQueryService,
+    private readonly rebase: GameEventPositionRebaseService,
   ) {}
 
   async run(request: RestoreBackupRequest): Promise<RestoreBackupResult> {
@@ -73,6 +77,16 @@ export class RestoreBackupService {
         throw new Error(
           `Restoring ${key} into ${target} failed after the database was cleared, ` +
             'so it is now empty; re-run restore to try again. ' +
+            this.describe(error),
+          { cause: error },
+        );
+      }
+      try {
+        await this.rebase.rebase(databaseUrl);
+      } catch (error) {
+        throw new Error(
+          `Restored ${key} into ${target}, but rebasing its game event positions to this cluster failed, ` +
+            'so the bot would skip new events; re-run restore to try again. ' +
             this.describe(error),
           { cause: error },
         );

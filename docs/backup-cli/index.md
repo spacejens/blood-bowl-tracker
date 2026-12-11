@@ -121,6 +121,19 @@ Behaviors worth knowing:
 - The wipe and the restore are separate transactions: a restore that fails
   after the wipe leaves an empty database, and the error says so. Re-run
   `restore`. Errors name the target with its password masked.
+- Right after the restore, `restore` rebases the game event positions
+  (`GameEventPositionRebaseService`): `game_data.game_events.tx_id` and
+  `game_data.game_event_cursors.last_tx_id` are set to `1`. Those are `xid8`
+  transaction ids, which are only meaningful inside the Postgres cluster that
+  issued them, and the restore target is always another cluster, whose counter
+  starts low; without the rebase the bot would skip every new event and never
+  deliver the restored ones (see
+  [game-events](../game-events/index.md)). A backup that predates either table
+  is fine: each update runs only if its table exists. If the rebase fails, the
+  data stays restored and the error says to re-run `restore`.
+  `restore-production` does not rebase: it restores into the same Neon
+  cluster the dump came from, where the positions stay valid. `verify` does
+  not either, since no bot runs against its target.
 - `restore` applies no migrations and checks nothing: it reports the
   backup's applied-migration count and the key tables' row counts. Pending
   migrations are applied by whatever next connects through `packages/db`,
