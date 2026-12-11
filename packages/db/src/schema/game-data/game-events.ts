@@ -30,7 +30,7 @@ export const gameEventOriginEnum = gameData.enum(
  * oldest transaction still running, so every event of an older transaction
  * is final before any is delivered. `id` alone is not a safe order: serial
  * ids are drawn at insert, not at commit. `occurred_at` is the inserting
- * transaction's start time.
+ * transaction's start time. The database assigns `tx_id`; no caller sets it.
  *
  * `payload` is validated by the zod union in packages/game-events, on write
  * and again on read; its shape for a given `schema_version` is never edited
@@ -62,4 +62,9 @@ export const gameEvents = gameData.table(
 );
 
 export type GameEventRow = typeof gameEvents.$inferSelect;
-export type NewGameEventRow = typeof gameEvents.$inferInsert;
+/**
+ * An event row as a producer inserts it. `txId` is left out on purpose: the
+ * database assigns it, and a caller choosing it would break the horizon
+ * invariant.
+ */
+export type NewGameEventRow = Omit<typeof gameEvents.$inferInsert, 'txId'>;

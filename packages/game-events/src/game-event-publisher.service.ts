@@ -1,4 +1,4 @@
-import type { Db, DbOrTx } from '@blood-bowl-tracker/db';
+import type { Db, DbOrTx, NewGameEventRow } from '@blood-bowl-tracker/db';
 import { DB, gameEvents } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -30,11 +30,12 @@ export class GameEventPublisherService {
       throw new MissingGameEventOriginError(event.type);
     }
     const parsed = gameEventSchema.parse(event);
-    await (tx ?? this.db).insert(gameEvents).values({
+    const row: NewGameEventRow = {
       type: parsed.type,
       origin,
       schemaVersion: CURRENT_GAME_EVENT_SCHEMA_VERSION,
       payload: parsed.payload,
-    });
+    };
+    await (tx ?? this.db).insert(gameEvents).values(row);
   }
 }

@@ -289,6 +289,11 @@ describe('Game event dispatcher (real Postgres)', () => {
       });
     const first = await makeDispatcher([slow()]);
     const second = await makeDispatcher([slow()]);
+    // Spying keeps the real lock; it only records what each attempt returned.
+    const tryLock = vi.spyOn(
+      GameEventSubscriberLockService.prototype,
+      'tryLock',
+    );
     await first.pollAll();
     const ids = [
       await publishEra(1),
@@ -303,6 +308,13 @@ describe('Game event dispatcher (real Postgres)', () => {
 
     expect([...seen].sort((a, b) => a - b)).toEqual(ids);
     expect(maxInFlight).toBe(1);
+    const outcomes = await Promise.all(
+      tryLock.mock.results.map((result) => result.value as Promise<boolean>),
+    );
+    tryLock.mockRestore();
+    expect(outcomes.filter((locked) => !locked).length).toBeGreaterThanOrEqual(
+      1,
+    );
     expect(await cursorOf('recorder')).toEqual(await positionOf(ids[3]));
   });
 

@@ -146,6 +146,9 @@ export class PlayerFillService {
         .from(players)
         .where(eq(players.id, playerId))
         .for('update');
+      if (locked === undefined) {
+        throw new Error(`Player ${playerId} vanished while being filled`);
+      }
       await this.playerSkills.sync(
         { entries: syncEntries, characteristicPlayerIds: [playerId] },
         { keepUnspentSpp: true, tx },
@@ -162,7 +165,7 @@ export class PlayerFillService {
         })
         .where(eq(players.id, playerId));
       await this.statusEvents.publishIfChanged(
-        { playerId, from: locked?.status ?? null, to: data.status },
+        { playerId, from: locked.status, to: data.status },
         tx,
       );
       if (data.journeyman === true) {

@@ -56,12 +56,18 @@ interface Harness {
  * dependency-free decision services, passed real (CLAUDE.md, Testing
  * services); every other collaborator is mocked.
  */
+/** Passed as the locked status for a player whose row is gone under the lock. */
+const VANISHED = 'vanished';
+
 async function makeService(
   loaded: PlayerFillState | undefined,
   resolved?: PlayerSkillEntry[],
-  lockedStatus: PlayerStatus | null = loaded?.fields.status ?? null,
+  lockedStatus: PlayerStatus | null | typeof VANISHED = loaded?.fields.status ??
+    null,
 ): Promise<Harness> {
-  const db = mockDb([{ status: lockedStatus }]);
+  const db = mockDb(
+    lockedStatus === VANISHED ? [] : [{ status: lockedStatus }],
+  );
   const state = mock<PlayerFillStateService>();
   state.load.mockResolvedValue(loaded);
   const reads = mock<PlayerAdvancementReadsService>();
@@ -560,6 +566,19 @@ describe('PlayerFillService', () => {
       { playerId: 9, from: 'active', to: 'dead' },
       db.db,
     );
+  });
+
+  it('throws and publishes nothing when the player vanished before the lock', async () => {
+    const { service, statusEvents } = await makeService(
+      incomplete(),
+      undefined,
+      VANISHED,
+    );
+
+    await expect(service.fill({ ...fill, status: 'dead' })).rejects.toThrow(
+      'Player 9 vanished while being filled',
+    );
+    expect(statusEvents.publishIfChanged).not.toHaveBeenCalled();
   });
 
   it('publishes no status change for an unchanged fill', async () => {
