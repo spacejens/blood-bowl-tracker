@@ -14,15 +14,22 @@ and today records it through [discord-bot-usage](../discord-bot-usage/index.md).
 
 ## Reply visibility
 
-Every reply to an interaction is ephemeral: only the user who ran the
-command, clicked the button or chose from the select menu sees it. The
-dispatcher enforces this in one place, `InteractionReplyShapeService.toReply`,
-which adds `MessageFlags.Ephemeral` to every reply sent with
-`interaction.reply` and keeps any other flag the handler set (such as
-`SuppressEmbeds`). That covers command, button and select-menu replies, the
-access-denied refusal and the generic failure reply, so a handler needs no
-flag of its own. A deferred reply is made private when it is deferred, and
-editing it keeps that.
+Every reply to an interaction is ephemeral unless the command asks otherwise:
+only the user who ran the command, clicked the button or chose from the
+select menu sees it. The dispatcher enforces this in one place,
+`InteractionReplyShapeService.toReply`, which adds `MessageFlags.Ephemeral`
+to every reply sent with `interaction.reply` and keeps any other flag the
+handler set (such as `SuppressEmbeds`). That covers command, button and
+select-menu replies, the access-denied refusal and the generic failure reply,
+so a handler needs no flag of its own. A deferred reply is made private when
+it is deferred, and editing it keeps that.
+
+A command's reply can opt out by setting `publicReply: true` on its
+`CommandReplyOptions`: it is then posted visibly in the channel, with no
+share button since it is already public. The opt-in is per reply, so one
+command can confirm success publicly and still answer its errors privately.
+It is ignored when editing a deferred reply, whose visibility was fixed when
+it was deferred, and is never sent to Discord.
 
 A click on a button or select menu is answered with a new reply, never by
 updating the message it is on. A click on a public message, such as a

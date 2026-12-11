@@ -31,6 +31,13 @@ const EXPIRED_REPLY_ERROR_CODES: ReadonlySet<number | string> = new Set([
  */
 export interface CommandReplyOptions extends InteractionReplyOptions {
   channelReply?: string | InteractionReplyOptions;
+  /**
+   * Post this reply visibly in the channel rather than privately: `toReply`
+   * then adds no ephemeral flag and no share button. Per reply, so a command
+   * can confirm success publicly while answering its errors privately.
+   * Ignored when editing a deferred reply, and never sent to Discord.
+   */
+  publicReply?: boolean;
 }
 
 /** What a slash command's `execute` returns. */
@@ -41,6 +48,8 @@ export type CommandReply = string | CommandReplyOptions;
  * handler's reply for the way it is actually delivered, and recognises when
  * Discord no longer lets an interaction's reply be edited. Pure: its only collaborators are the pure
  * `ShareButtonService` and `ChannelPostPermissionService`.
+ *
+ * Replies are private unless a command's reply opts into `publicReply`.
  *
  * Every reply and every edit of a deferred reply also gets a "Share
  * publicly" button, in its own action row after the reply's own rows, so
@@ -64,12 +73,13 @@ export class InteractionReplyShapeService {
   }
 
   /**
-   * A reply reshaped for `interaction.reply`: always ephemeral, so only the
-   * user who ran the command, clicked the button or chose from the select
+   * A reply reshaped for `interaction.reply`: ephemeral unless it sets
+   * `publicReply`, so only the user who ran the command, clicked the button or chose from the select
    * menu sees it. `MessageFlags.Ephemeral` is combined with any flags the
    * reply already carries (such as `SuppressEmbeds`) rather than replacing
-   * them. The reply's `channelReply` is dropped: it is not a Discord field
-   * and is read only by the channel post. The share button is appended
+   * them. The reply's `channelReply` and `publicReply` are dropped: they are
+   * not Discord fields. A public reply gets no ephemeral flag and no share
+   * button. The share button is appended
    * where it applies (see the class comment).
    */
   toReply(
@@ -79,7 +89,10 @@ export class InteractionReplyShapeService {
     const reply: InteractionReplyOptions =
       typeof content === 'string'
         ? { content }
-        : this.withoutChannelReply(content);
+        : this.withoutCommandOnlyFields(content);
+    if (typeof content !== 'string' && content.publicReply === true) {
+      return reply;
+    }
     // `flags` is typed as a BitFieldResolvable (number, string or bitfield),
     // but every interaction reply in this codebase sets it to a plain numeric
     // combination of MessageFlags, so it is combined as a number. The array
@@ -173,6 +186,7 @@ export class InteractionReplyShapeService {
   ): boolean {
     return (
       typeof reply !== 'string' &&
+      reply.publicReply !== true &&
       this.wantsShare(interaction) &&
       (reply.components?.length ?? 0) >= MAX_ACTION_ROWS
     );
@@ -201,10 +215,14 @@ export class InteractionReplyShapeService {
     return this.postPermission.memberPermission(interaction) !== 'denied';
   }
 
-  private withoutChannelReply(
+  private withoutCommandOnlyFields(
     content: CommandReplyOptions,
   ): InteractionReplyOptions {
-    const { channelReply: _channelReply, ...reply } = content;
+    const {
+      channelReply: _channelReply,
+      publicReply: _publicReply,
+      ...reply
+    } = content;
     return reply;
   }
 }

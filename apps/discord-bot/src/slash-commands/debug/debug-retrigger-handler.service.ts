@@ -1,5 +1,6 @@
 import type { InteractionEventRow } from '@blood-bowl-tracker/discord-bot-usage';
 import { InteractionEventsQueryService } from '@blood-bowl-tracker/discord-bot-usage';
+import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
 import {
   CommandDeferralService,
   DiscordClientService,
@@ -44,7 +45,8 @@ import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
  * a debug action would serve no purpose. (The retrigger button click itself is still recorded like any
  * other button, since this is a normally-registered button handler.)
  *
- * The retriggered reply is returned as-is. The dispatcher sends it like any
+ * The retriggered reply is returned as-is, except that a command reply's
+ * `publicReply` opt-in is dropped, so a replay stays private. The dispatcher sends it like any
  * other button reply, ephemerally, so a replay is visible only to the
  * maintainer who clicked retrigger, whichever command, button or select menu
  * it replays.
@@ -176,7 +178,15 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
         },
       },
     } as unknown as ChatInputCommandInteraction;
-    return definition.execute(synthetic);
+    const reply = await definition.execute(synthetic);
+    // A replay is only ever shown to the maintainer who retriggered it, even
+    // when the command's own reply would have been public.
+    return typeof reply === 'string' ? reply : this.privately(reply);
+  }
+
+  private privately(reply: CommandReplyOptions): CommandReplyOptions {
+    const { publicReply: _publicReply, ...rest } = reply;
+    return rest;
   }
 
   private retriggerButton(
