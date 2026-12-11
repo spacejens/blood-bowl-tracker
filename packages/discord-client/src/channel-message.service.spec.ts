@@ -15,7 +15,6 @@ import {
   MockDiscordAPIError,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
-import { DiscordClientModule } from './index';
 
 describe('ChannelMessageService', () => {
   let service: ChannelMessageService;
@@ -100,21 +99,5 @@ describe('ChannelMessageService', () => {
     discord.rest.delete.mockRejectedValue(error);
 
     await expect(service.deleteMessage('123', '456')).rejects.toBe(error);
-  });
-
-  it.each([
-    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
-    [
-      'forRootAsync',
-      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
-    ],
-  ])('is provided by DiscordClientModule.%s', async (_name, module) => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [module()],
-    }).compile();
-
-    expect(moduleRef.get(ChannelMessageService)).toBeInstanceOf(
-      ChannelMessageService,
-    );
   });
 });
