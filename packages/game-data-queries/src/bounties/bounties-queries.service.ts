@@ -100,6 +100,18 @@ const SETTLED_BOUNTY_COLUMNS = {
   settlementMessageId: bounties.settlementMessageId,
 };
 
+/**
+ * One bounty as the player deepdive reads it: enough to total the active
+ * ones, find the latest settlement and link to either message.
+ */
+export interface DeepdiveBounty {
+  amount: number;
+  outcome: BountyOutcome;
+  settledAt: Date | null;
+  announcementMessageId: string | null;
+  settlementMessageId: string | null;
+}
+
 /** Who claimed a bounty, as a settlement message names them. */
 export interface BountyClaimant {
   teamId: number;
@@ -182,6 +194,30 @@ export class BountiesQueriesService {
       .orderBy(desc(bounties.id))
       .limit(1);
     return rows[0]?.announcementMessageId ?? undefined;
+  }
+
+  /**
+   * The player's active and settled bounties, oldest first by id, for the
+   * player deepdive's bounty line. A removed bounty was recorded by mistake,
+   * so it is left out.
+   */
+  findDeepdiveSummary(playerId: number): Promise<DeepdiveBounty[]> {
+    return this.db
+      .select({
+        amount: bounties.amount,
+        outcome: bounties.outcome,
+        settledAt: bounties.settledAt,
+        announcementMessageId: bounties.announcementMessageId,
+        settlementMessageId: bounties.settlementMessageId,
+      })
+      .from(bounties)
+      .where(
+        and(
+          eq(bounties.playerId, playerId),
+          inArray(bounties.outcome, ['active', ...SETTLED_BOUNTY_OUTCOMES]),
+        ),
+      )
+      .orderBy(asc(bounties.id));
   }
 
   /**

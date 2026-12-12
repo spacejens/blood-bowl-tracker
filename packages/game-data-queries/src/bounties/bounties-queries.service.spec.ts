@@ -191,6 +191,27 @@ describe('BountiesQueriesService', () => {
     });
   });
 
+  describe('findDeepdiveSummary', () => {
+    it("returns the player's active and settled bounties, leaving out removed ones", async () => {
+      const row = {
+        amount: 50000,
+        outcome: 'active',
+        settledAt: null,
+        announcementMessageId: '111',
+        settlementMessageId: null,
+      };
+      const { chains } = await build([row]);
+
+      await expect(service.findDeepdiveSummary(2)).resolves.toEqual([row]);
+      const where = firstCallArg(chains[0].where);
+      expect(extractAllFilterValues(where)).toEqual(
+        expect.arrayContaining([2, 'active', ...SETTLED_BOUNTY_OUTCOMES]),
+      );
+      expect(extractAllFilterValues(where)).not.toContain('removed');
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+    });
+  });
+
   const settled = {
     id: 7,
     amount: 50000,

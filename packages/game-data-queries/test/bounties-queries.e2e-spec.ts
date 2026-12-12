@@ -24,6 +24,9 @@ import { BountiesQueriesService } from '../src/bounties/bounties-queries.service
 import { LikePatternService } from '../src/shared/like-pattern.service';
 import { connectTestDb } from './e2e-database';
 
+/** A player id no inserted player has. */
+const NONEXISTENT_PLAYER_ID = 999_999_999;
+
 describe('BountiesQueriesService (real Postgres)', () => {
   let db: Db;
   let queries: BountiesQueriesService;
@@ -438,6 +441,39 @@ describe('BountiesQueriesService (real Postgres)', () => {
       await expect(queries.findBySettlementMessageId('999')).resolves.toEqual(
         [],
       );
+    });
+
+    it("reads the player's active and settled bounties for the deepdive, leaving out removed ones", async () => {
+      await insert({ amount: 50000, announcementMessageId: '800' });
+      await insert({
+        amount: 20000,
+        outcome: 'claimed',
+        settledAt: settledFirst,
+        claimingTeamEraId: teamEraId,
+        settlementMessageId: '901',
+      });
+      await insert({ outcome: 'removed', settledAt: settledFirst });
+      await insert({ playerId: otherPlayerId, amount: 999 });
+
+      await expect(queries.findDeepdiveSummary(targetId)).resolves.toEqual([
+        {
+          amount: 50000,
+          outcome: 'active',
+          settledAt: null,
+          announcementMessageId: '800',
+          settlementMessageId: null,
+        },
+        {
+          amount: 20000,
+          outcome: 'claimed',
+          settledAt: settledFirst,
+          announcementMessageId: null,
+          settlementMessageId: '901',
+        },
+      ]);
+      await expect(
+        queries.findDeepdiveSummary(NONEXISTENT_PLAYER_ID),
+      ).resolves.toEqual([]);
     });
 
     it('reads the players of one era to settle at an instant, once each and ascending', async () => {
