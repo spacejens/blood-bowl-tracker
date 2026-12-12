@@ -81,7 +81,7 @@ describe('BountySettlementSubscriberService', () => {
     ]);
   });
 
-  it('corrects a bounty that escaped when its era ended to claimed when the player is killed', async () => {
+  it('plans the settlement of a killed player to accept bounties that escaped when the era ended', async () => {
     const eraEndedAt = new Date('2026-12-01T00:00:00Z');
     bountiesQueries.findPlayerIdsToSettleInEra.mockResolvedValue([4]);
     await service.handle({
