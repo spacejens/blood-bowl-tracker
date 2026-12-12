@@ -147,17 +147,19 @@ the reply is not final after all, so a later progress update, `replace` or
 channel post still goes ahead. A channel post that failed while being sent
 stays final, since it may have arrived.
 
-## Posting and deleting channel messages
+## Posting, editing and deleting channel messages
 
 `ChannelMessageService` is for a message the bot keeps track of so it can
 take it down later, such as an announcement that is replaced whenever what it
 announces changes. `postMessage(channelId, body)` posts a raw message body and
-resolves to the posted message's id; `deleteMessage(channelId, messageId)`
-deletes it. A message that no longer exists, for example because someone
-deleted it by hand, counts as deleted; any other failure is passed to the
-caller.
+resolves to the posted message's id;
+`editMessage({ channelId, messageId }, body)` replaces its content in place
+and resolves to `edited`, or to `missing` when the message no longer exists;
+`deleteMessage(channelId, messageId)` deletes it. A message that no longer
+exists, for example because someone deleted it by hand, counts as deleted;
+any other failure is passed to the caller.
 
-Both go through Discord's REST API with one client per service, so they share
+All three go through Discord's REST API with one client per service, so they share
 its rate-limit tracking and never need the gateway session. Unlike
 `sendMessage`, the body is the raw REST shape, which is what a Components V2
 message is written in.
