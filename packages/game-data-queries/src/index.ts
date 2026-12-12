@@ -3,6 +3,7 @@ export type {
   ActivePlayerBounty,
   BountyClaimant,
   BountyDetail,
+  DeepdiveBounty,
   LabelledBounty,
   SettledPlayerBounty,
 } from './bounties/bounties-queries.service';
