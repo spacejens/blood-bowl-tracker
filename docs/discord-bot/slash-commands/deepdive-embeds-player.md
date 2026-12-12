@@ -71,7 +71,8 @@ as in `Bounty: 75,000 gp`, linked to the player's announcement in the
 bounties channel. Without active bounties it describes the player's most
 recent settlement instead: the total of the bounties settled together then,
 linked to the settlement message, and whether they were claimed, the player
-was killed, or the player escaped. A settlement line is shown only when it
+was killed, or the player escaped. When bounties settled together turned out
+differently, the line names no outcome. A settlement line is shown only when it
 can link to its message. Removed bounties never count, and a player with
 no active or settled bounties has no bounty line. See
 [the deepdive line](../bounty-announcements.md#deepdive) for when the links

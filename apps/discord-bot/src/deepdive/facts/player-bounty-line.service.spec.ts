@@ -111,6 +111,50 @@ describe('PlayerBountyLineService', () => {
     ).toBe(`Bounty settled: [25,000 gp](${LINK}/402) (claimed)`);
   });
 
+  it('names no outcome when the summed bounties settled differently', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({
+            amount: 20000,
+            outcome: 'claimed',
+            settledAt: LATE,
+            settlementMessageId: '402',
+          }),
+          bounty({
+            amount: 5000,
+            outcome: 'escaped_era_ended',
+            settledAt: LATE,
+            settlementMessageId: '403',
+          }),
+        ],
+        channel: CHANNEL,
+      }),
+    ).toBe(`Bounty settled: [25,000 gp](${LINK}/402)`);
+  });
+
+  it('keeps the shared label when both kinds of escape settled together', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({
+            amount: 20000,
+            outcome: 'escaped_retired',
+            settledAt: LATE,
+            settlementMessageId: '402',
+          }),
+          bounty({
+            amount: 5000,
+            outcome: 'escaped_era_ended',
+            settledAt: LATE,
+            settlementMessageId: '402',
+          }),
+        ],
+        channel: CHANNEL,
+      }),
+    ).toBe(`Bounty settled: [25,000 gp](${LINK}/402) (escaped)`);
+  });
+
   it('shows nothing for a settlement without a stored message', () => {
     expect(
       service.build({

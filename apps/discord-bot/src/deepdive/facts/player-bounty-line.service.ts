@@ -66,7 +66,13 @@ export class PlayerBountyLineService {
     if (latest.length === 0 || link === undefined) {
       return undefined;
     }
-    return `Bounty settled: [${this.total(latest)}](${link}) (${SETTLED_LABELS[latest[0].outcome]})`;
+    const labels = new Set(
+      latest.map((bounty) => SETTLED_LABELS[bounty.outcome]),
+    );
+    // Bounties settled at the same instant can still have settled differently,
+    // and then no single label would be true of the whole total.
+    const [label] = labels.size === 1 ? labels : [];
+    return `Bounty settled: [${this.total(latest)}](${link})${label === undefined ? '' : ` (${label})`}`;
   }
 
   private total(bounties: DeepdiveBounty[]): string {
