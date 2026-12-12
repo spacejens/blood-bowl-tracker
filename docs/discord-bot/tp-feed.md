@@ -8,8 +8,11 @@ can confirm by eye that they are being read correctly, and import what each
 one is about (see [What is imported](#what-is-imported)).
 
 Every notification the bot fully and successfully handles also gets a ✔️
-reaction in the source channel — whether it was interpreted and imported or
-deliberately ignored. A message without the checkmark was never fully
+reaction in the source channel. A notification the bot recognises but
+deliberately ignores gets a ✖️ instead, to show that nothing was done with it.
+A message that is not a TP notification at all, such as a human post, gets a
+❔ instead.
+A message without the checkmark was never fully
 handled: the bot was down when it arrived, posting its interpretation to the
 debug channel failed, its import had a real failure (see
 [What is imported](#what-is-imported)), TP scraping was disabled so it was
@@ -183,7 +186,7 @@ as failure lines saying the bot restarted before they ran. The bot gives
 these failure lines, and those of an import that finished during the wait,
 a few seconds to be posted before it disconnects from Discord. None of these
 gets a ✔️ reaction, so after a restart an admin re-runs `/importtp` on the
-link of every notification without a ✔️. A crash drops waiting imports with
+link of every notification with no reaction from the bot. A crash drops waiting imports with
 no failure line at all.
 
 ## When parts of the feed are off
@@ -198,7 +201,7 @@ While the bot's TP scraping switch is off, the bot still listens, parses
 notifications and echoes its interpretation to the debug channel, but imports
 nothing and sends no request to TP. Those notifications get no ✔️ reaction,
 since they were not imported; once scraping is back on, running `/importtp`
-on the link of each notification without a ✔️ brings them in. The teams of a
+on the link of each notification with no reaction from the bot brings them in. The teams of a
 start-of-match notification come in this way only once its match has
 finished, because `/importtp` imports a match only when it is completed.
 

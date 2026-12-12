@@ -81,13 +81,15 @@ export type TpFeedEvent =
 /**
  * The outcome of feeding one Discord message to the TP parser.
  *
- * The three statuses exist because the two uninteresting outcomes are not
- * equally uninteresting:
+ * The four statuses exist because the uninteresting outcomes are not equally
+ * uninteresting:
  *
- * - `ignored` — the message is not a TP notification at all, or it is a kind
- *   this feature recognises and deliberately leaves alone (match scheduled,
- *   registration confirmed, in-match events). Nothing is logged and
- *   nothing is posted.
+ * - `not-a-notification` — the message is not a TP notification at all (an
+ *   ordinary human post, or a webhook message with no embed). Nothing is
+ *   logged and nothing is posted.
+ * - `ignored` — a TP notification of a kind this feature recognises and
+ *   deliberately leaves alone (match scheduled, registration confirmed,
+ *   in-match events). Nothing is logged and nothing is posted.
  * - `unrecognized` — the message *looks* like a TP notification but matches
  *   no known kind, or matches one and then fails to parse a field. TP can
  *   change its message format without notice, so these are surfaced both in
@@ -96,6 +98,7 @@ export type TpFeedEvent =
  */
 export type TpFeedParseResult =
   | { status: 'event'; event: TpFeedEvent }
+  | { status: 'not-a-notification' }
   | { status: 'ignored' }
   | { status: 'unrecognized' };
 
