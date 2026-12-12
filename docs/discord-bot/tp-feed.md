@@ -10,8 +10,8 @@ one is about (see [What is imported](#what-is-imported)).
 Every notification the bot fully and successfully handles also gets a ✔️
 reaction in the source channel. A notification the bot recognises but
 deliberately ignores gets a ✖️ instead, to show that nothing was done with it.
-A message that is not a TP notification at all, such as a human post, keeps
-the ✔️.
+A message that is not a TP notification at all, such as a human post, gets a
+❔ instead.
 A message without the checkmark was never fully
 handled: the bot was down when it arrived, posting its interpretation to the
 debug channel failed, its import had a real failure (see

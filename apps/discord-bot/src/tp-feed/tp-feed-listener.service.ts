@@ -19,6 +19,12 @@ const PROCESSED_REACTION = '✔️';
 const IGNORED_REACTION = '✖️';
 
 /**
+ * Discord's `:grey_question:`, marking a source message that is not a TP
+ * notification at all, such as a human post.
+ */
+const NOT_A_NOTIFICATION_REACTION = '❔';
+
+/**
  * Wires the TP notification feed to Discord: watches the configured source
  * channel, parses each message, echoes a one-line interpretation to the
  * configured debug channel and imports what the notification is about through
@@ -37,9 +43,10 @@ const IGNORED_REACTION = '✖️';
  * simply read per message, after the debug echo.
  *
  * Every source message that is fully, successfully handled also gets a ✔️
- * reaction, and a notification the parser deliberately ignores gets a ✖️, so the source
- * channel itself shows at a glance which messages were handled, which were
- * skipped on purpose and, by omission, which were not: missed entirely (downtime,
+ * reaction, and a notification the parser deliberately ignores gets a ✖️ and
+ * one that is not a notification at all gets a ❔, so the source channel itself
+ * shows at a glance which messages were handled, which were skipped on
+ * purpose, which were never notifications and, by omission, which were not: missed entirely (downtime,
  * a crash, or a message that arrived before the bot was listening), not
  * understood (an unrecognized notification), not fully processed (a
  * failed debug-channel post), not imported (a real import failure), or not
@@ -111,8 +118,8 @@ export class TpFeedListenerService implements OnModuleInit {
    * event, its description was posted (or there is no debug channel), and its
    * import had no real failure. A TP notification the parser recognises but
    * deliberately ignores gets ✖️ instead, since nothing was done with it. A
-   * message that is not a TP notification at all, such as a human post, keeps
-   * the ✔️ it has always had, since there was nothing to handle. A failed
+   * message that is not a TP notification at all, such as a human post, gets
+   * ❔ instead. A failed
    * import is posted to the debug channel when there is one — once per
    * import, so a trophy announcement merged into an already-queued import
    * does not post that import's failure again; either way it withholds the
@@ -145,7 +152,7 @@ export class TpFeedListenerService implements OnModuleInit {
       return;
     }
     if (result.status === 'not-a-notification') {
-      await this.react(message, PROCESSED_REACTION);
+      await this.react(message, NOT_A_NOTIFICATION_REACTION);
       return;
     }
     const debugChannelId = this.config.getTpFeedDebugDiscordChannelId();

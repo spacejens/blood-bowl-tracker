@@ -26,6 +26,7 @@ const MESSAGE_URL =
   'https://discord.com/channels/900000000000000000/910000000000000000/930000000000000000';
 const PROCESSED_REACTION = '✔️';
 const IGNORED_REACTION = '✖️';
+const NOT_A_NOTIFICATION_REACTION = '❔';
 
 /**
  * A fake discord.js message. Pass a `react` mock to assert on, or to make
@@ -126,7 +127,7 @@ describe('TpFeedListenerService', () => {
     expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
   });
 
-  it('keeps reacting ✔️ to a message that is not a notification at all', async () => {
+  it('reacts ❔ to a message that is not a notification at all', async () => {
     const react = vi.fn();
     parser.parse.mockReturnValue({ status: 'not-a-notification' });
     service.onModuleInit();
@@ -135,7 +136,7 @@ describe('TpFeedListenerService', () => {
 
     expect(feedImport.enqueue).not.toHaveBeenCalled();
     expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(react).toHaveBeenCalledExactlyOnceWith(PROCESSED_REACTION);
+    expect(react).toHaveBeenCalledExactlyOnceWith(NOT_A_NOTIFICATION_REACTION);
   });
 
   it('ignores a message from any other channel without parsing or reacting', async () => {
