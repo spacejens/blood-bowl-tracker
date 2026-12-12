@@ -96,8 +96,8 @@ since the death rules accept that outcome as well: a player only ever plays
 in one era, so the death still belongs to it.
 
 A correction replaces every message that already announces one of the
-settled bounties with a new message, so the channel is notified of it, just
-as a changed wanted announcement is replaced. The new message is built from
+settled bounties with a new message, so the channel is notified of it however
+late the correction arrives. The new message is built from
 every bounty the old one announces, as they now stand, and its id is stored
 on exactly those bounties. Only then is the old message deleted, so a failure
 part way never loses the message. A failure to delete the old message is
@@ -122,16 +122,17 @@ announced, so a Discord failure never keeps a settlement from being stored.
 The event's `occurredAt` is the settlement instant. The announcer finds the
 player's bounties by that instant, so a retry after a failure posts what was
 not posted yet and replaces what was posted, which can replace a message a
-second time. An era's players are found as
-those with an active bounty in the era plus those already settled as escaped
-at that instant, so players settled before a failure are announced on the
-retry. A failure is logged, naming the channel, player and message ids, and
+second time. An era's players are found as those with an active bounty in the
+era plus those already settled as escaped at that instant, so players settled
+before a failure are announced on the retry. A failure is logged, naming the channel, player and message ids, and
 rethrown: the dispatcher retries the event a few times and then gives it up
 with a log line (see [dispatch](../game-events/index.md#dispatch)). An event
 given up this way leaves its settled players without a settlement message and
 with their wanted announcement still up, until a later change to the player
 settles or announces again. A crash between posting a message and storing its
-id can post it twice, which is accepted.
+id can post it twice, and a crash between storing the new id and deleting the
+old message leaves the old message posted until someone deletes it by hand.
+Both are accepted.
 
 The subscriber's cursor starts at the end of the event table, so events that
 finished before the subscriber's first poll are not replayed: bounties that
