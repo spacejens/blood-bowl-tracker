@@ -14,6 +14,7 @@ import {
   BountyLinesService,
   MAX_BOUNTY_TEXT_LENGTH,
 } from '../bounty-announcements/bounty-lines.service';
+import { BountyPayerService } from '../bounty-announcements/bounty-payer.service';
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -48,6 +49,7 @@ export interface BountySettlement {
 export class BountySettlementMessageService {
   constructor(
     private readonly lines: BountyLinesService,
+    private readonly payer: BountyPayerService,
     private readonly entityComponents: EntityComponentsService,
   ) {}
 
@@ -67,19 +69,12 @@ export class BountySettlementMessageService {
         label: claimant.player.name,
       });
     }
-    entries.push(
-      ...bounties.flatMap((bounty): EntityComponentEntry[] =>
-        bounty.payingTeamId === null || bounty.payingTeamName === null
-          ? []
-          : [
-              {
-                customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-                entityId: String(bounty.payingTeamId),
-                label: bounty.payingTeamName,
-              },
-            ],
-      ),
-    );
+    for (const bounty of bounties) {
+      const button = this.payer.teamButton(bounty);
+      if (button !== null) {
+        entries.push(button);
+      }
+    }
     if (claimant) {
       entries.push({
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,

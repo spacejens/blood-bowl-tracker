@@ -2,8 +2,8 @@
 
 How import-bbl reads BBL's two bounty pages and turns each recorded donation,
 or a card that records none, into a
-[bounty](../game-concepts/bounties/index.md). The step is `BountiesModule`; see [BountiesModule](index.md#bountiesmodule) for where it
-runs.
+[bounty](../game-concepts/bounties/index.md). The step is `BountiesModule`;
+see [BountiesModule](index.md#bountiesmodule) for where it runs.
 
 ## The pages
 
@@ -63,9 +63,10 @@ team code is `unknown`, so it cannot collide with a donation's id.
 ### Team eras
 
 The paying team era, when the card names a paying team, is the paying
-team's team era in the bountied player's era. The collecting team era is the collecting team's team era in the era
-of the match the player was killed in. Both are looked up, never created:
-the importer reads a team's existing team eras and picks one of them.
+team's team era in the bountied player's era. The collecting team era is the
+collecting team's team era in the era of the match the player was killed in.
+Both are looked up, never created: the importer reads a team's existing team
+eras and picks one of them.
 
 A team era in the wanted era always wins. Some BBL teams have no team era in
 that era (a team that paid for a bounty on a player from an era before its

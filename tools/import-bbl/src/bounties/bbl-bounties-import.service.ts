@@ -59,7 +59,6 @@ type BountySettlement = Pick<
   | 'claimingMatchId'
 >;
 
-/** State shared by every card of one run. */
 /** One card that is being imported, with what its bounties share. */
 interface CardTarget {
   card: BblBountyCard;
@@ -68,6 +67,7 @@ interface CardTarget {
   settlement: BountySettlement;
 }
 
+/** State shared by every card of one run. */
 interface RunContext {
   options: ImportBblBountiesOptions;
   bblSystemId: number;
@@ -95,11 +95,11 @@ export class BblBountiesImportService {
    * per recorded donation, keyed `<pid>-<payingTeamCode>-<n>` under the BBL
    * external system, `<n>` numbering that team's donations on the card from
    * 1. A card that lists no donations is one bounty for its total with no
-   * paying team, keyed `<pid>-unknown-1`. A paid card's bounties are claimed in its match by the collecting
-   * team; an active card's escape at the end of the player's era, or stay
-   * active while the era has no end date. Whatever cannot be linked to
-   * already-imported rows is skipped and recorded as an error. Idempotent,
-   * and silent: the upsert announces nothing.
+   * paying team, keyed `<pid>-unknown-1`. A paid card's bounties are claimed
+   * in its match by the collecting team; an active card's escape at the end of
+   * the player's era, or stay active while the era has no end date. Whatever
+   * cannot be linked to already-imported rows is skipped and recorded as an
+   * error. Idempotent, and silent: the upsert announces nothing.
    */
   async importBounties(
     options: ImportBblBountiesOptions,

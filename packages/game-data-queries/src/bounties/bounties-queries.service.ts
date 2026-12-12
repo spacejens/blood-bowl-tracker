@@ -141,8 +141,9 @@ export class BountiesQueriesService {
   }
 
   /**
-   * The player's active bounties with the team paying each, when known, oldest first
-   * (id breaks ties between bounties created in the same instant).
+   * The player's active bounties with the team paying each, when known,
+   * oldest first (id breaks ties between bounties created in the same
+   * instant).
    */
   findActiveByPlayer(playerId: number): Promise<ActivePlayerBounty[]> {
     return this.db
@@ -241,8 +242,9 @@ export class BountiesQueriesService {
 
   /**
    * The bounties of one player settled together at one instant, with the team
-   * paying each, when known, oldest first (id breaks ties). Only the outcomes a settlement
-   * message announces count: an admin removal is not one of them.
+   * paying each, when known, oldest first (id breaks ties). Only the outcomes
+   * a settlement message announces count: an admin removal is not one of
+   * them.
    */
   findSettledAt(key: {
     playerId: number;
@@ -265,9 +267,9 @@ export class BountiesQueriesService {
 
   /**
    * The bounties one settlement message announced, with the team paying
-   * each, when known, oldest first (id breaks ties). Only the outcomes a settlement
-   * message announces count, so a bounty removed after it was announced is
-   * left out.
+   * each, when known, oldest first (id breaks ties). Only the outcomes a
+   * settlement message announces count, so a bounty removed after it was
+   * announced is left out.
    */
   findBySettlementMessageId(messageId: string): Promise<SettledPlayerBounty[]> {
     return this.db

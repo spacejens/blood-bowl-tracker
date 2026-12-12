@@ -80,9 +80,8 @@ total, nobody mentioned), under an outcome-specific heading:
   with a line telling whether they retired or their era ended.
 
 The buttons open the deepdives of the player, the claiming player and team
-when known, and each known paying team. An unknown payer is named as in the wanted
-announcement. The message's id is stored on the bounties
-it announces.
+when known, and each known paying team. An unknown payer is named as in the
+wanted announcement. The message's id is stored on the bounties it announces.
 
 ### Corrections
 

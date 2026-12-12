@@ -6,16 +6,13 @@ import type {
 } from 'discord.js';
 import { ComponentType, MessageFlags } from 'discord.js';
 
-import {
-  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-  TEAM_BUTTON_CUSTOM_ID_PREFIX,
-} from '../deepdive/button-custom-ids';
-import type { EntityComponentEntry } from '../entity-components.service';
+import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
 import {
   BountyLinesService,
   MAX_BOUNTY_TEXT_LENGTH,
 } from './bounty-lines.service';
+import { BountyPayerService } from './bounty-payer.service';
 
 /** What one player's announcement shows. */
 export interface BountyAnnouncement {
@@ -41,6 +38,7 @@ export interface BountyAnnouncement {
 export class BountyAnnouncementMessageService {
   constructor(
     private readonly lines: BountyLinesService,
+    private readonly payer: BountyPayerService,
     private readonly entityComponents: EntityComponentsService,
   ) {}
 
@@ -52,17 +50,10 @@ export class BountyAnnouncementMessageService {
         entityId: String(player.id),
         label: player.name,
       },
-      ...bounties.flatMap((bounty): EntityComponentEntry[] =>
-        bounty.payingTeamId === null || bounty.payingTeamName === null
-          ? []
-          : [
-              {
-                customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-                entityId: String(bounty.payingTeamId),
-                label: bounty.payingTeamName,
-              },
-            ],
-      ),
+      ...bounties.flatMap((bounty) => {
+        const button = this.payer.teamButton(bounty);
+        return button === null ? [] : [button];
+      }),
     ]);
     const heading = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
     const total = this.lines.total(bounties, links.overflowNote);

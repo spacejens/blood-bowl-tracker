@@ -60,15 +60,15 @@ export interface PlayerBountySettlement {
 /**
  * Stores bounties, idempotently by external id. An imported bounty may have no
  * paying team (`payingTeamEraId` null); one an admin records through `create`
- * always has one. It records an outcome it is
- * given and checks that the settlement fits it; working out that a player was
- * killed, retired or outlived their era is not its job. It also records
- * bounties an admin enters by hand, which have no external id (`create`),
- * changes or removes an active one (`updateDetails`, `remove`), and keeps the
- * id of the player's announcement message in the bounties channel
- * (`setAnnouncementMessageId`, `clearAnnouncementMessageId`). It settles all
- * of a player's bounties at once (`settleForPlayer`) and keeps the id of the
- * message that announces the settlement (`setSettlementMessageId`).
+ * always has one. It records an outcome it is given and checks that the
+ * settlement fits it; working out that a player was killed, retired or
+ * outlived their era is not its job. It also records bounties an admin enters
+ * by hand, which have no external id (`create`), changes or removes an active
+ * one (`updateDetails`, `remove`), and keeps the id of the player's
+ * announcement message in the bounties channel (`setAnnouncementMessageId`,
+ * `clearAnnouncementMessageId`). It settles all of a player's bounties at once
+ * (`settleForPlayer`) and keeps the id of the message that announces the
+ * settlement (`setSettlementMessageId`).
  */
 @Injectable()
 export class BountiesService {

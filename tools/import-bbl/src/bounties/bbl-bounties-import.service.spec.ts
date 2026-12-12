@@ -404,6 +404,25 @@ describe('BblBountiesImportService', () => {
       expect(first).toHaveLength(3);
     });
 
+    it('sends an identical payer-less payload on a second run', async () => {
+      const { service, captured } = await makeService([
+        [activeCard({ total: 30000, donations: [] })],
+      ]);
+
+      await service.importBounties(options());
+      const first = [...captured];
+      captured.length = 0;
+      await service.importBounties(options());
+
+      expect(captured).toEqual(first);
+      expect(first).toEqual([
+        expect.objectContaining({
+          payingTeamEraId: null,
+          externalIds: bblId('4482-unknown-1'),
+        }),
+      ]);
+    });
+
     it('sends every bounty through one batch, flushed once at the end, and counts what both imported', async () => {
       const { service, mocks, batch } = await makeService([[paidCard()]]);
       mocks.bountiesImport.addToBatch.mockResolvedValue(0);

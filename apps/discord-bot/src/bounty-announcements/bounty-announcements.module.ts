@@ -19,7 +19,8 @@ import { BountyPayerService } from './bounty-payer.service';
  * and `DiscordBotConfigService` come from `@Global()` modules `AppModule`
  * registers. `ErrorLogService` is dependency-free and logs failed refreshes.
  *
- * `BountyPayerService` names a bounty's payer for every bounty message and command reply, so it is exported with the line formatting.
+ * `BountyPayerService` names a bounty's payer for every bounty message and
+ * command reply, so it is exported with the line formatting.
  */
 @Module({
   imports: [BountiesModule, BountiesQueriesModule, InsightsModule],

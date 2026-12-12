@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
+import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
+import type { EntityComponentEntry } from '../entity-components.service';
+
 const UNKNOWN_PAYER = 'a mysterious stranger';
 
 /**
@@ -14,5 +17,23 @@ export class BountyPayerService {
   /** The paying team's name, or "a mysterious stranger" when unknown. */
   name(payingTeamName: string | null): string {
     return payingTeamName ?? UNKNOWN_PAYER;
+  }
+
+  /**
+   * The deepdive button for the team paying a bounty, or null when the payer
+   * is unknown and there is no team to open.
+   */
+  teamButton(bounty: {
+    payingTeamId: number | null;
+    payingTeamName: string | null;
+  }): EntityComponentEntry | null {
+    if (bounty.payingTeamId === null || bounty.payingTeamName === null) {
+      return null;
+    }
+    return {
+      customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+      entityId: String(bounty.payingTeamId),
+      label: bounty.payingTeamName,
+    };
   }
 }
