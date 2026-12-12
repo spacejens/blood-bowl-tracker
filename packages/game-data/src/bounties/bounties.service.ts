@@ -58,7 +58,9 @@ export interface PlayerBountySettlement {
 }
 
 /**
- * Stores bounties, idempotently by external id. It records an outcome it is
+ * Stores bounties, idempotently by external id. An imported bounty may have no
+ * paying team (`payingTeamEraId` null); one an admin records through `create`
+ * always has one. It records an outcome it is
  * given and checks that the settlement fits it; working out that a player was
  * killed, retired or outlived their era is not its job. It also records
  * bounties an admin enters by hand, which have no external id (`create`),

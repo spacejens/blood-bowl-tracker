@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1bdfa80f-8aec-4d66-9752-216d344d5898",
+  "prevIds": [
+    "8d819b4d-da1a-4c3e-ab64-5657c2e218a8"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "bounties",
+        "paying_team_era_id"
+      ],
+      "writes": [
+        "s|colprop|game_data.bounties.paying_team_era_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data",
+        "n|col|game_data.bounties.paying_team_era_id"
+      ],
+      "sqlHash": "b2d1e52bc87d2669"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "bounties_history",
+        "paying_team_era_id"
+      ],
+      "writes": [
+        "s|colprop|game_data.bounties_history.paying_team_era_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties_history",
+        "n|sch|game_data",
+        "n|col|game_data.bounties_history.paying_team_era_id"
+      ],
+      "sqlHash": "4d0e550fdf5ccb5e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"game_data\",\"bounties\",\"paying_team_era_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"game_data\",\"bounties_history\",\"paying_team_era_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

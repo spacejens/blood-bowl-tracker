@@ -213,6 +213,25 @@ describe('bounties (real Postgres)', () => {
       expect(bounty.claimingTeamEraId).toBe(fixtures.claimingTeamEraId);
     });
 
+    it('stores a claimed bounty with no paying team', async () => {
+      const { bounty, created } = await service.upsert({
+        ...newBounty(),
+        payingTeamEraId: null,
+        reason: '...',
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingMatchId: fixtures.matchId,
+      });
+
+      expect(created).toBe(true);
+      expect(bounty).toMatchObject({
+        payingTeamEraId: null,
+        outcome: 'claimed',
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+      });
+    });
+
     it('resolves a bounty created with two external ids by the second', async () => {
       const both = [
         ...externalIds(),
