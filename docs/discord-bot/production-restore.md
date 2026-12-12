@@ -25,8 +25,8 @@ data the importers do not produce, such as the Discord bot's usage records.
 
 ## What gets replaced
 
-Only the application schemas, `game_data`, `discord_bot_usage`, `drizzle`
-and `public`; the restore recreates `public` empty before filling it from the
+Only the application schemas, `game_data`, `discord_bot_usage`,
+`game_events`, `drizzle` and `public`; the restore recreates `public` empty before filling it from the
 backup (an archive never lists `public` as a schema of its own). Neon's own schemas are never touched. Everything written
 to production after the backup was taken is lost; the safety backup keeps it
 recoverable.
@@ -135,7 +135,7 @@ statement such as `SELECT 1/0;`, and run it into a second database with:
 
 ```bash
 psql --dbname=<local-url> --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --single-transaction \
-  "--command=DROP SCHEMA IF EXISTS game_data CASCADE; DROP SCHEMA IF EXISTS discord_bot_usage CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" \
+  "--command=DROP SCHEMA IF EXISTS game_data CASCADE; DROP SCHEMA IF EXISTS discord_bot_usage CASCADE; DROP SCHEMA IF EXISTS game_events CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" \
   --file=restore.sql
 ```
 

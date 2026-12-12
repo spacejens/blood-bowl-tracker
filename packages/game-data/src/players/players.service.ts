@@ -24,6 +24,7 @@ import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
 import { PlayerCharacteristicsValidationService } from './player-characteristics-validation.service';
 import { PlayerLastingInjuryValidationService } from './player-lasting-injury-validation.service';
+import { PlayerStatusEventsService } from './player-status-events.service';
 
 export class PlayerUpsertConflictError extends UpsertConflictError {}
 
@@ -37,6 +38,7 @@ export class PlayersService {
     private readonly characteristicsValidation: PlayerCharacteristicsValidationService,
     private readonly lastingInjuryValidation: PlayerLastingInjuryValidationService,
     private readonly journeymen: JourneymanLonerService,
+    private readonly statusEvents: PlayerStatusEventsService,
   ) {}
 
   /**
@@ -87,6 +89,10 @@ export class PlayersService {
    * write commits but the retire then fails, the Loner stays until the
    * marker is set and cleared again. `unspentSpp` is already cleared on
    * every write, so the Loner change needs no further clear.
+   *
+   * A write that changes the stored status publishes `player_status_changed`
+   * in the same transaction (`PlayerStatusEventsService`), so a failed
+   * publish rolls the write back.
    */
   async upsert(
     data: UpsertPlayer,
@@ -155,6 +161,21 @@ export class PlayersService {
         playerId,
         ...externalId,
       }),
+      // Only a payload that says something about the status can change it,
+      // so only then is the previous row read and the event considered.
+      readPreviousRow: data.status !== undefined,
+      afterUpsert:
+        data.status === undefined
+          ? undefined
+          : (tx, row, previous) =>
+              this.statusEvents.publishIfChanged(
+                {
+                  playerId: row.id,
+                  from: previous?.status ?? null,
+                  to: row.status,
+                },
+                tx,
+              ),
     });
 
     // Each re-reads the stored marker under a lock on the player's row and
@@ -201,8 +222,9 @@ export class PlayersService {
    * external id makes a player a candidate, so inducement hires (whose ids
    * start with `star-`) and players the source never identified are left
    * alone. An empty `presentExternalIds` excludes nothing — callers decide
-   * whether an empty source listing may be trusted. Returns the number of rows
-   * updated.
+   * whether an empty source listing may be trusted. The previous statuses are
+   * read under a row lock so each player's change is published with what it
+   * replaced. Returns the number of rows updated.
    */
   async retireAbsentExternalPlayers(options: {
     teamEraId: number;
@@ -222,18 +244,39 @@ export class PlayersService {
             eq(playerExternalIds.externalSystemId, externalSystemId),
             inArray(playerExternalIds.externalId, [...presentExternalIds]),
           )})`;
-    const rows = await this.db
-      .update(players)
-      .set({ status: 'retired' })
-      .where(
-        and(
-          eq(players.teamEraId, teamEraId),
-          or(isNull(players.status), ne(players.status, 'dead')),
-          hasLineUpId,
-          hasPresentId,
-        ),
-      )
-      .returning({ id: players.id });
-    return rows.length;
+    return this.db.transaction(async (tx) => {
+      const candidates = await tx
+        .select({ id: players.id, status: players.status })
+        .from(players)
+        .where(
+          and(
+            eq(players.teamEraId, teamEraId),
+            or(isNull(players.status), ne(players.status, 'dead')),
+            hasLineUpId,
+            hasPresentId,
+          ),
+        )
+        .for('update');
+      if (candidates.length === 0) {
+        return 0;
+      }
+      const rows = await tx
+        .update(players)
+        .set({ status: 'retired' })
+        .where(
+          inArray(
+            players.id,
+            candidates.map((candidate) => candidate.id),
+          ),
+        )
+        .returning({ id: players.id });
+      for (const candidate of candidates) {
+        await this.statusEvents.publishIfChanged(
+          { playerId: candidate.id, from: candidate.status, to: 'retired' },
+          tx,
+        );
+      }
+      return rows.length;
+    });
   }
 }

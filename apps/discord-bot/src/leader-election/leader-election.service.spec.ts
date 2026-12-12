@@ -5,6 +5,8 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import { EraEndClockService } from '../game-events/era-end-clock.service';
+import { GameEventPollingService } from '../game-events/game-event-polling.service';
 import { RandomInsightsSchedulerService } from '../insights/random-insights-scheduler.service';
 import { SlashCommandRegistryService } from '../slash-commands/slash-command-registry.service';
 import { StartupNotifierService } from '../startup-notifier.service';
@@ -21,6 +23,8 @@ describe('LeaderElectionService', () => {
   let discordClient: MockProxy<DiscordClientService>;
   let commandRegistry: MockProxy<SlashCommandRegistryService>;
   let scheduler: MockProxy<RandomInsightsSchedulerService>;
+  let gameEventPolling: MockProxy<GameEventPollingService>;
+  let eraEndClock: MockProxy<EraEndClockService>;
   let startupNotifier: MockProxy<StartupNotifierService>;
   let sleep: MockProxy<SleepService>;
   let processExit: MockProxy<ProcessExitService>;
@@ -37,6 +41,8 @@ describe('LeaderElectionService', () => {
     commandRegistry = mock<SlashCommandRegistryService>();
     commandRegistry.flush.mockResolvedValue(undefined);
     scheduler = mock<RandomInsightsSchedulerService>();
+    gameEventPolling = mock<GameEventPollingService>();
+    eraEndClock = mock<EraEndClockService>();
     startupNotifier = mock<StartupNotifierService>();
     startupNotifier.postActiveStartupMessage.mockResolvedValue(undefined);
     startupNotifier.postStandbyStartupMessage.mockResolvedValue(undefined);
@@ -59,6 +65,8 @@ describe('LeaderElectionService', () => {
         { provide: DiscordClientService, useValue: discordClient },
         { provide: SlashCommandRegistryService, useValue: commandRegistry },
         { provide: RandomInsightsSchedulerService, useValue: scheduler },
+        { provide: GameEventPollingService, useValue: gameEventPolling },
+        { provide: EraEndClockService, useValue: eraEndClock },
         { provide: StartupNotifierService, useValue: startupNotifier },
         { provide: SleepService, useValue: sleep },
         { provide: ProcessExitService, useValue: processExit },
@@ -93,6 +101,23 @@ describe('LeaderElectionService', () => {
     expect(startupNotifier.postStandbyStartupMessage).not.toHaveBeenCalled();
   });
 
+  it('starts game event polling and the era-end clock after the cron scheduler once active', async () => {
+    const order: string[] = [];
+    scheduler.start.mockImplementation(() => {
+      order.push('cron');
+    });
+    gameEventPolling.start.mockImplementation(() => {
+      order.push('polling');
+    });
+    eraEndClock.start.mockImplementation(() => {
+      order.push('clock');
+    });
+
+    await service.run();
+
+    expect(order).toEqual(['cron', 'polling', 'clock']);
+  });
+
   it('announces standby once and retries after the interval', async () => {
     lock.tryAcquire.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
 
@@ -116,6 +141,8 @@ describe('LeaderElectionService', () => {
     // Exactly one connect: the successful second attempt, never the standby one.
     expect(discordClient.connect).toHaveBeenCalledTimes(1);
     expect(scheduler.start).toHaveBeenCalledTimes(1);
+    expect(gameEventPolling.start).toHaveBeenCalledTimes(1);
+    expect(eraEndClock.start).toHaveBeenCalledTimes(1);
   });
 
   it('releases the lock and retries when Discord login fails', async () => {

@@ -38,6 +38,7 @@ describe('BackupInspectionService', () => {
       'discord_bot_usage',
       'drizzle',
       'game_data',
+      'game_events',
     ]);
     parser.contents.mockReturnValue(CONTENTS);
     checks.checkMigrations.mockReturnValue([]);
@@ -82,7 +83,7 @@ describe('BackupInspectionService', () => {
 
     await expect(service.inspect(REQUEST)).rejects.toThrow(
       'The backup contains schemas outside the application schemas ' +
-        '(allowed: game_data, discord_bot_usage, drizzle, public): neon, zzz. ' +
+        '(allowed: game_data, discord_bot_usage, game_events, drizzle, public): neon, zzz. ' +
         'Refusing to restore it into production.',
     );
     expect(archive.extractData).not.toHaveBeenCalled();

@@ -56,3 +56,6 @@ export * from './game-data/trophies';
 export * from './game-data/trophy-award-rules';
 export * from './game-data/trophy-awards';
 export * from './game-data/trophy-external-ids';
+export * from './game-events/game-event-cursors';
+export * from './game-events/game-events';
+export * from './game-events/pg-schema';

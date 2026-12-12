@@ -10,6 +10,22 @@ function isPgTable(value: unknown): value is PgTable {
   return is(value, PgTable);
 }
 
+/**
+ * The only tables built without historyTrackedTable(), each with the reason
+ * (see docs/database.md "History tracking"). Adding a table here is a
+ * deliberate decision, never a way to silence this spec.
+ */
+const NOT_HISTORY_TRACKED = new Map<string, string>([
+  [
+    'game_events',
+    'append-only outbox: a row only ever gains its poison mark once, and old events must be prunable',
+  ],
+  [
+    'game_event_cursors',
+    'operational dispatcher state that changes on every delivered event',
+  ],
+]);
+
 describe('history tracking completeness', () => {
   const exportedTables = (Object.values(schema) as unknown[]).filter(isPgTable);
 
@@ -25,11 +41,25 @@ describe('history tracking completeness', () => {
       const isRegisteredHistory = historyRegistry.some(
         (entry) => entry.historyTableName === config.name,
       );
+      const isExempt = NOT_HISTORY_TRACKED.has(config.name);
 
       expect(
-        isRegisteredTracked || (isHistoryCompanion && isRegisteredHistory),
+        isRegisteredTracked ||
+          (isHistoryCompanion && isRegisteredHistory) ||
+          isExempt,
         `Table "${config.name}" is exported from schema/index.ts but was not built via historyTrackedTable()`,
       ).toBe(true);
+    }
+  });
+
+  it('every exempt table exists and is not also tracked', () => {
+    const names = exportedTables.map((table) => getTableConfig(table).name);
+    for (const name of NOT_HISTORY_TRACKED.keys()) {
+      expect(names, `exempt table "${name}" is not exported`).toContain(name);
+      expect(
+        historyRegistry.some((entry) => entry.tableName === name),
+        `exempt table "${name}" is also history-tracked`,
+      ).toBe(false);
     }
   });
 

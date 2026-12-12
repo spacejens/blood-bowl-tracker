@@ -5,6 +5,7 @@ import type {
 import { DB, players } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -14,6 +15,7 @@ import { JourneymanLonerService } from '../player-skills/journeyman-loner.servic
 import { PlayerAdvancementReadsService } from '../player-skills/player-advancement-reads.service';
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
 import { PlayerCharacteristicsValidationService } from '../players/player-characteristics-validation.service';
+import { PlayerStatusEventsService } from '../players/player-status-events.service';
 import { CharacteristicFormatMismatchError } from '../shared/characteristic-format-mismatch-error';
 import { IncompletePlayerFillError } from '../shared/incomplete-player-fill-error';
 import { SppTotalsService } from '../spp/spp-totals.service';
@@ -46,6 +48,7 @@ interface Harness {
   sppTotals: MockProxy<SppTotalsService>;
   loner: MockProxy<JourneymanLonerService>;
   reductions: MockProxy<PlayerFillReductionsService>;
+  statusEvents: MockProxy<PlayerStatusEventsService>;
 }
 
 /**
@@ -53,11 +56,18 @@ interface Harness {
  * dependency-free decision services, passed real (CLAUDE.md, Testing
  * services); every other collaborator is mocked.
  */
+/** Passed as the locked status for a player whose row is gone under the lock. */
+const VANISHED = 'vanished';
+
 async function makeService(
   loaded: PlayerFillState | undefined,
   resolved?: PlayerSkillEntry[],
+  lockedStatus: PlayerStatus | null | typeof VANISHED = loaded?.fields.status ??
+    null,
 ): Promise<Harness> {
-  const db = mockDb();
+  const db = mockDb(
+    lockedStatus === VANISHED ? [] : [{ status: lockedStatus }],
+  );
   const state = mock<PlayerFillStateService>();
   state.load.mockResolvedValue(loaded);
   const reads = mock<PlayerAdvancementReadsService>();
@@ -76,6 +86,8 @@ async function makeService(
   loner.ensureStartingLoner.mockResolvedValue(undefined);
   const reductions = mock<PlayerFillReductionsService>();
   reductions.derive.mockResolvedValue(NO_REDUCTIONS);
+  const statusEvents = mock<PlayerStatusEventsService>();
+  statusEvents.publishIfChanged.mockResolvedValue(undefined);
   const moduleRef = await Test.createTestingModule({
     providers: [
       PlayerFillService,
@@ -93,6 +105,7 @@ async function makeService(
       { provide: SppTotalsService, useValue: sppTotals },
       { provide: JourneymanLonerService, useValue: loner },
       { provide: PlayerFillReductionsService, useValue: reductions },
+      { provide: PlayerStatusEventsService, useValue: statusEvents },
     ],
   }).compile();
   return {
@@ -105,6 +118,7 @@ async function makeService(
     sppTotals,
     loner,
     reductions,
+    statusEvents,
   };
 }
 
@@ -506,7 +520,7 @@ describe('PlayerFillService', () => {
       { keepUnspentSpp: true, tx: db.db },
     );
     expect(db.db.update).toHaveBeenCalledWith(players);
-    expect(db.chains[0].set).toHaveBeenCalledWith({
+    expect(db.chains[1].set).toHaveBeenCalledWith({
       move: 6,
       strength: 3,
       agility: 3,
@@ -524,6 +538,57 @@ describe('PlayerFillService', () => {
     });
   });
 
+  it('publishes the status change in the same transaction as the write', async () => {
+    const { service, db, statusEvents } = await makeService(incomplete());
+
+    await service.fill({ ...fill, status: 'dead' });
+
+    expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
+      { playerId: 9, from: null, to: 'dead' },
+      db.db,
+    );
+  });
+
+  it('publishes the change from the status read under lock inside the transaction', async () => {
+    const { service, db, statusEvents } = await makeService(
+      incomplete(),
+      undefined,
+      'active',
+    );
+
+    await service.fill({ ...fill, status: 'dead' });
+
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(db.db.select).toHaveBeenCalledTimes(1);
+    expect(db.chains[0].from).toHaveBeenCalledWith(players);
+    expect(db.chains[0].for).toHaveBeenCalledWith('update');
+    expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
+      { playerId: 9, from: 'active', to: 'dead' },
+      db.db,
+    );
+  });
+
+  it('throws and publishes nothing when the player vanished before the lock', async () => {
+    const { service, statusEvents } = await makeService(
+      incomplete(),
+      undefined,
+      VANISHED,
+    );
+
+    await expect(service.fill({ ...fill, status: 'dead' })).rejects.toThrow(
+      'Player 9 vanished while being filled',
+    );
+    expect(statusEvents.publishIfChanged).not.toHaveBeenCalled();
+  });
+
+  it('publishes no status change for an unchanged fill', async () => {
+    const { service, statusEvents } = await makeService(complete);
+
+    await service.fill(fill);
+
+    expect(statusEvents.publishIfChanged).not.toHaveBeenCalled();
+  });
+
   it('clamps the SPP adjustment at 0', async () => {
     const { service, db, sppTotals } = await makeService(incomplete());
     sppTotals.totalsForPlayers.mockResolvedValue(new Map([[9, 12]]));
@@ -531,7 +596,7 @@ describe('PlayerFillService', () => {
     await service.fill(fill);
 
     expect(sppTotals.totalsForPlayers).toHaveBeenCalledWith([9]);
-    expect(db.chains[0].set).toHaveBeenCalledWith(
+    expect(db.chains[1].set).toHaveBeenCalledWith(
       expect.objectContaining({ sppAdjustment: 0 }),
     );
   });
@@ -544,7 +609,7 @@ describe('PlayerFillService', () => {
     await service.fill(fill);
 
     expect(sppTotals.totalsForPlayers).not.toHaveBeenCalled();
-    expect(db.chains[0].set).toHaveBeenCalledWith(
+    expect(db.chains[1].set).toHaveBeenCalledWith(
       expect.objectContaining({ sppAdjustment: 1 }),
     );
   });
@@ -571,7 +636,7 @@ describe('PlayerFillService', () => {
       line: fill.characteristics,
       increases: ['AV'],
     });
-    expect(db.chains[0].set).toHaveBeenCalledWith(
+    expect(db.chains[1].set).toHaveBeenCalledWith(
       expect.objectContaining({
         moveReductionCount: 0,
         armourReductionCount: 1,

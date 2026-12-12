@@ -25,6 +25,7 @@ import {
 } from './migrations/local-migrations.service';
 import { PruneBackupsService } from './prune-backups/prune-backups.service';
 import { PgRestoreService } from './restore/pg-restore.service';
+import { GameEventPositionRebaseService } from './restore-backup/game-event-position-rebase.service';
 import { LocalDatabaseWipeService } from './restore-backup/local-database-wipe.service';
 import { RestoreBackupService } from './restore-backup/restore-backup.service';
 import { BackupInspectionService } from './restore-production/backup-inspection.service';
@@ -61,6 +62,7 @@ import { VerifyBackupService } from './verify-backup/verify-backup.service';
     RestoredDatabaseQueryService,
     PgRestoreService,
     LocalDatabaseWipeService,
+    GameEventPositionRebaseService,
     VerifyBackupService,
     RestoreBackupService,
     ArchiveParserService,

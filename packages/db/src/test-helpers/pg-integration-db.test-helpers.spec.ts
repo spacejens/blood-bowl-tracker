@@ -18,16 +18,23 @@ function executedQueries(db: Db): SQL[] {
 }
 
 describe('resetGameDataTables', () => {
-  it('truncates every table the game_data catalog reports, in one statement', async () => {
-    const { db } = mockDb([{ tablename: 'leagues' }, { tablename: 'eras' }]);
+  it('truncates every game_data and game_events table the catalog reports, in one statement', async () => {
+    const { db } = mockDb([
+      { schemaname: 'game_data', tablename: 'leagues' },
+      { schemaname: 'game_data', tablename: 'eras' },
+      { schemaname: 'game_events', tablename: 'game_events' },
+    ]);
 
     await resetGameDataTables(db);
 
     const queries = executedQueries(db);
     expect(queries).toHaveLength(2);
+    expect(new PgDialect().sqlToQuery(queries[0]).sql).toContain(
+      "schemaname IN ('game_data', 'game_events')",
+    );
     expect(new PgDialect().sqlToQuery(queries[1]).sql).toBe(
-      'TRUNCATE TABLE "game_data"."leagues", "game_data"."eras" ' +
-        'RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE "game_data"."leagues", "game_data"."eras", ' +
+        '"game_events"."game_events" RESTART IDENTITY CASCADE',
     );
   });
 

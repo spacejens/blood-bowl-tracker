@@ -1,4 +1,4 @@
-import { date, integer, serial, varchar } from 'drizzle-orm/pg-core';
+import { boolean, date, integer, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { historyTrackedTable } from '../history';
 import { leagues } from './leagues';
@@ -15,6 +15,12 @@ const erasTable = historyTrackedTable({
       .notNull(),
     startDate: date('start_date').notNull(),
     endDate: date('end_date'),
+    /**
+     * Whether the `era_ended` game event has been published for this era.
+     * Set once, in the same transaction as the event, by `EraEndEventsService`
+     * in packages/game-data; no importer or API input writes it.
+     */
+    endEventPublished: boolean('end_event_published').notNull().default(false),
   },
 });
 

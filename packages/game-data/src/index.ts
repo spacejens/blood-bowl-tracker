@@ -29,6 +29,7 @@ export {
 } from './competitions/competitions.service';
 export { CuratedAdvancementOrderModule } from './curated-advancement-order/curated-advancement-order.module';
 export { CuratedAdvancementOrderService } from './curated-advancement-order/curated-advancement-order.service';
+export { EraEndEventsService } from './eras/era-end-events.service';
 export { ErasModule } from './eras/eras.module';
 export { ErasService, EraUpsertConflictError } from './eras/eras.service';
 export { ExternalSystemsModule } from './external-systems/external-systems.module';

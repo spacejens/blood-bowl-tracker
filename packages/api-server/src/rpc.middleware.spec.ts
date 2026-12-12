@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -49,6 +50,7 @@ describe('RpcMiddleware', () => {
   let middleware: RpcMiddleware;
   let auth: MockProxy<ApiTokenAuthService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let originContext: MockProxy<GameEventOriginContextService>;
   let rpcHandler: RpcHandlerMock;
   // Initialized here only so TypeScript infers the callable mock type;
   // reassigned fresh per test in beforeEach.
@@ -87,15 +89,19 @@ describe('RpcMiddleware', () => {
     next = vi.fn();
     auth = mock<ApiTokenAuthService>();
     errorLog = mock<ErrorLogService>();
+    originContext = mock<GameEventOriginContextService>();
+    originContext.run.mockImplementation((_origin, work) => work());
     auth.authenticate.mockReturnValue({
       authenticated: true,
       callerName: 'import-bbl',
+      origin: 'bbl-import',
     });
     const moduleRef = await Test.createTestingModule({
       providers: [
         RpcMiddleware,
         { provide: ApiTokenAuthService, useValue: auth },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: GameEventOriginContextService, useValue: originContext },
         {
           provide: RPC_ROUTER,
           useValue: {} as ReturnType<RpcRouterFactoryService['build']>,
@@ -128,6 +134,41 @@ describe('RpcMiddleware', () => {
       context: {},
     });
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it('runs the oRPC handler inside the origin context of the authenticated caller', async () => {
+    auth.authenticate.mockReturnValue({
+      authenticated: true,
+      callerName: 'import-tp',
+      origin: 'tp-import',
+    });
+    let insideRun = false;
+    originContext.run.mockImplementation(async (_origin, work) => {
+      insideRun = true;
+      try {
+        return await work();
+      } finally {
+        insideRun = false;
+      }
+    });
+    let handledInsideRun = false;
+    handle.mockImplementation(() => {
+      handledInsideRun = insideRun;
+      return Promise.resolve({ matched: true });
+    });
+    const req = {
+      method: 'POST',
+      url: '/rpc/coaches/upsert',
+      headers: { authorization: 'Bearer tp-secret' },
+    } as unknown as IncomingMessage;
+
+    await middleware.use(req, {} as ServerResponse, next);
+
+    expect(originContext.run).toHaveBeenCalledWith(
+      'tp-import',
+      expect.any(Function),
+    );
+    expect(handledInsideRun).toBe(true);
   });
 
   it('calls next() when the oRPC handler reports no match', async () => {
@@ -286,6 +327,7 @@ describe('RpcMiddleware', () => {
     await middleware.use(req, res, next);
 
     expect(handle).not.toHaveBeenCalled();
+    expect(originContext.run).not.toHaveBeenCalled();
     expect(next).not.toHaveBeenCalled();
     expect(res.statusCode).toBe(401);
     expect(res.setHeader).toHaveBeenCalledWith(

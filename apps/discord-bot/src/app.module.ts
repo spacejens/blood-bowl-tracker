@@ -1,6 +1,11 @@
 import { ApiServerModule } from '@blood-bowl-tracker/api-server';
 import { AdvisoryLockModule, DbModule } from '@blood-bowl-tracker/db';
 import { DiscordClientModule } from '@blood-bowl-tracker/discord-client';
+import { ErasModule } from '@blood-bowl-tracker/game-data';
+import {
+  GameEventDispatchModule,
+  GameEventsModule,
+} from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -11,11 +16,15 @@ import { AppService } from './app.service';
 import { DeploymentInfoService } from './deployment-info.service';
 import { DiscordBotConfigModule } from './discord-bot-config.module';
 import { DiscordBotConfigService } from './discord-bot-config.service';
+import { EraEndClockService } from './game-events/era-end-clock.service';
+import { GameEventPollingService } from './game-events/game-event-polling.service';
+import { GameEventsDebugReporterService } from './game-events/game-events-debug-reporter.service';
 import { InsightsModule } from './insights/insights.module';
 import { RandomInsightsSchedulerService } from './insights/random-insights-scheduler.service';
 import { LeaderElectionService } from './leader-election/leader-election.service';
 import { ProcessExitService } from './leader-election/process-exit.service';
 import { SleepService } from './leader-election/sleep.service';
+import { ClockService } from './shared/clock.service';
 import { ShutdownDrainService } from './shutdown-drain.service';
 import { SlashCommandsModule } from './slash-commands/slash-commands.module';
 import { StartupNotifierService } from './startup-notifier.service';
@@ -48,6 +57,13 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
         config.getAdminCommandDiscordRoleId(),
       inject: [DiscordBotConfigService],
     }),
+    ErasModule,
+    GameEventsModule,
+    GameEventDispatchModule.register({
+      imports: [],
+      subscribers: [],
+      poisonReporter: GameEventsDebugReporterService,
+    }),
     InsightsModule,
     SlashCommandsModule,
     TpFeedModule,
@@ -60,6 +76,9 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     DeploymentInfoService,
     StartupNotifierService,
     RandomInsightsSchedulerService,
+    GameEventPollingService,
+    EraEndClockService,
+    ClockService,
     ProcessExitService,
     SleepService,
     LeaderElectionService,

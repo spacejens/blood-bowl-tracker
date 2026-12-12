@@ -40,6 +40,7 @@ import {
   PlayersService,
   SkillValidationError,
 } from '@blood-bowl-tracker/game-data';
+import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import type { DynamicModule } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -184,7 +185,11 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   let reductionsRecord: PlayerFillReductionsRecordService;
   let playersService: PlayersService;
   let incomplete: IncompleteImportPlayersService;
+  let origin: GameEventOriginContextService;
   let seeded: Seed;
+
+  const fill = (data: FillIncompletePlayer) =>
+    origin.run('manual-import', () => service.fill(data));
 
   const entry = (
     overrides: Partial<FillIncompletePlayer> = {},
@@ -253,6 +258,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
       ],
     }).compile();
     service = moduleRef.get(PlayerFillService);
+    origin = moduleRef.get(GameEventOriginContextService);
     reductionsRecord = moduleRef.get(PlayerFillReductionsRecordService);
     playersService = moduleRef.get(PlayersService);
     incomplete = moduleRef.get(IncompleteImportPlayersService);
@@ -261,7 +267,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   it('fills the player in, so the incomplete query stops counting him', async () => {
     expect(await incomplete.findTeamsWithIncompletePlayers()).toHaveLength(1);
 
-    await expect(service.fill(entry())).resolves.toEqual({
+    await expect(fill(entry())).resolves.toEqual({
       playerId: seeded.playerId,
       outcome: 'filled',
     });
@@ -330,7 +336,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
       ],
     });
 
-    await expect(service.fill(mixed)).resolves.toEqual({
+    await expect(fill(mixed)).resolves.toEqual({
       playerId: seeded.playerId,
       outcome: 'filled',
     });
@@ -377,7 +383,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
     ]);
     const firstPlayer = await storedPlayer();
 
-    await expect(service.fill(mixed)).resolves.toEqual({
+    await expect(fill(mixed)).resolves.toEqual({
       playerId: seeded.playerId,
       outcome: 'unchanged',
     });
@@ -385,11 +391,11 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   });
 
   it('answers unchanged when the same entry is applied again', async () => {
-    await service.fill(entry());
+    await fill(entry());
     const firstPlayer = await storedPlayer();
     const firstRows = await storedRows();
 
-    await expect(service.fill(entry())).resolves.toEqual({
+    await expect(fill(entry())).resolves.toEqual({
       playerId: seeded.playerId,
       outcome: 'unchanged',
     });
@@ -399,7 +405,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   });
 
   it('keeps the filled status through an upsert that omits it', async () => {
-    await service.fill(entry());
+    await fill(entry());
 
     // The shape the bulk TP import sends for a player whose TP entry has no
     // status: no status, and the total deferred to the SPP sync.
@@ -417,11 +423,11 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   });
 
   it('refuses a different entry once the player is complete', async () => {
-    await service.fill(entry());
+    await fill(entry());
     const playerBefore = await storedPlayer();
     const rowsBefore = await storedRows();
 
-    await expect(service.fill(entry({ status: 'dead' }))).rejects.toThrow(
+    await expect(fill(entry({ status: 'dead' }))).rejects.toThrow(
       IncompletePlayerFillError,
     );
     expect(await storedPlayer()).toEqual(playerBefore);
@@ -436,16 +442,14 @@ describe('Filling in a missing TP player (real Postgres)', () => {
     const before = await storedPlayer();
     expect(before.move).toBe(5);
 
-    await expect(service.fill(entry())).rejects.toThrow(
-      IncompletePlayerFillError,
-    );
+    await expect(fill(entry())).rejects.toThrow(IncompletePlayerFillError);
     expect(await storedPlayer()).toEqual(before);
     expect(await storedRows()).toEqual([]);
   });
 
   it('refuses advancements the reported spend does not allow, writing nothing', async () => {
     const before = await storedPlayer();
-    await expect(service.fill(entry({ unspentSpp: 0 }))).rejects.toThrow(
+    await expect(fill(entry({ unspentSpp: 0 }))).rejects.toThrow(
       IncompletePlayerFillError,
     );
 
@@ -457,7 +461,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   it('refuses a skill listed both as starting and gained, writing nothing', async () => {
     const before = await storedPlayer();
     await expect(
-      service.fill(
+      fill(
         entry({
           startingSkills: [{ skillId: seeded.dodgeId, attributeValue: null }],
         }),
@@ -470,7 +474,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   it('refuses a missing PA under a rules set with Passing, writing nothing', async () => {
     const before = await storedPlayer();
     await expect(
-      service.fill(
+      fill(
         entry({
           characteristics: {
             move: 6,
@@ -499,7 +503,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
     });
 
   it('records the lasting reduction a fill leaves on the line', async () => {
-    await service.fill(reducedArmour());
+    await fill(reducedArmour());
 
     expect(await storedPlayer()).toMatchObject({
       armour: 8,
@@ -514,7 +518,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
   });
 
   it('records the reductions of a player filled without them, once', async () => {
-    await service.fill(reducedArmour());
+    await fill(reducedArmour());
     await db
       .update(players)
       .set({ armourReductionCount: 0 })

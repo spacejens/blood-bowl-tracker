@@ -1,0 +1,90 @@
+import { DB } from '@blood-bowl-tracker/db';
+import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { Global, Injectable, Module } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { describe, expect, it } from 'vitest';
+
+import { GameEventDispatchModule } from './game-event-dispatch.module';
+import { GameEventDispatcherService } from './game-event-dispatcher.service';
+import type {
+  GameEventSubscriber,
+  PoisonGameEvent,
+  PoisonGameEventReporter,
+} from './game-event-subscriber';
+import {
+  GAME_EVENT_SUBSCRIBERS,
+  POISON_GAME_EVENT_REPORTER,
+} from './game-event-subscriber';
+
+@Injectable()
+class FakeSubscriber implements GameEventSubscriber {
+  readonly name = 'fake';
+  readonly eventTypes = ['era_ended'] as const;
+  handle(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+@Injectable()
+class FakeReporter implements PoisonGameEventReporter {
+  report(_event: PoisonGameEvent): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+@Module({
+  providers: [FakeSubscriber, FakeReporter],
+  exports: [FakeSubscriber, FakeReporter],
+})
+class FakeHostModule {}
+
+@Global()
+@Module({
+  providers: [{ provide: DB, useValue: mockDb().db }],
+  exports: [DB],
+})
+class FakeDbModule {}
+
+describe('GameEventDispatchModule', () => {
+  it('wires the dispatcher with the listed subscribers and the reporter', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        FakeDbModule,
+        GameEventDispatchModule.register({
+          imports: [FakeHostModule],
+          subscribers: [FakeSubscriber],
+          poisonReporter: FakeReporter,
+        }),
+      ],
+    }).compile();
+
+    expect(moduleRef.get(GameEventDispatcherService)).toBeInstanceOf(
+      GameEventDispatcherService,
+    );
+    expect(moduleRef.get(GAME_EVENT_SUBSCRIBERS, { strict: false })).toEqual([
+      expect.any(FakeSubscriber),
+    ]);
+    expect(moduleRef.get(POISON_GAME_EVENT_REPORTER)).toBeInstanceOf(
+      FakeReporter,
+    );
+  });
+
+  it('wires the dispatcher without a reporter when none is given', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        FakeDbModule,
+        GameEventDispatchModule.register({
+          imports: [FakeHostModule],
+          subscribers: [FakeSubscriber],
+        }),
+      ],
+    }).compile();
+
+    expect(moduleRef.get(GameEventDispatcherService)).toBeInstanceOf(
+      GameEventDispatcherService,
+    );
+    expect(() => {
+      moduleRef.get(POISON_GAME_EVENT_REPORTER, { strict: false });
+    }).toThrow();
+  });
+});

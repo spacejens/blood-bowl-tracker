@@ -15,6 +15,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  GameEventOriginContextService,
+  GameEventPublisherService,
+} from '@blood-bowl-tracker/game-events';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -25,6 +29,7 @@ import { PlayerAdvancementSyncPlannerService } from '../src/player-skills/player
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
 import { PlayerCharacteristicsValidationService } from '../src/players/player-characteristics-validation.service';
 import { PlayerLastingInjuryValidationService } from '../src/players/player-lasting-injury-validation.service';
+import { PlayerStatusEventsService } from '../src/players/player-status-events.service';
 import { PlayersService } from '../src/players/players.service';
 import { CharacteristicFormatValidationService } from '../src/shared/characteristic-format-validation.service';
 import { connectTestDb } from './e2e-database';
@@ -74,6 +79,9 @@ describe('Recruiting a journeyman through player upserts and skill syncs (real P
         PlayerCharacteristicsValidationService,
         CharacteristicFormatValidationService,
         PlayerLastingInjuryValidationService,
+        PlayerStatusEventsService,
+        GameEventPublisherService,
+        GameEventOriginContextService,
         JourneymanLonerService,
         PaidAdvancementSlotsService,
         PlayerSkillsService,

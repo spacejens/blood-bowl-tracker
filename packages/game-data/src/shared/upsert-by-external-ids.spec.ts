@@ -23,10 +23,17 @@ function makeDb(opts: {
   reselectRows?: unknown[];
 }) {
   // Call 0 is resolveExistingByExternalIds' external-id lookup; call 1 (only
-  // issued on the all-fields-omitted path) re-reads the untouched entity row.
+  // issued on the all-fields-omitted path, or when the previous row is read)
+  // reads the entity row. The where result is awaitable and also offers `.for`
+  // so the locking read can be asserted.
   const selectResults = [opts.resolveRows, opts.reselectRows ?? []];
   let selectCall = 0;
-  const where = vi.fn(() => Promise.resolve(selectResults[selectCall++] ?? []));
+  const forLock = vi.fn();
+  const where = vi.fn(() => {
+    const result = selectResults[selectCall++] ?? [];
+    forLock.mockImplementation(() => Promise.resolve(result));
+    return Object.assign(Promise.resolve(result), { for: forLock });
+  });
   const from = vi.fn(() => ({ where }));
   const select = vi.fn(() => ({ from }));
 
@@ -49,7 +56,16 @@ function makeDb(opts: {
   handle.transaction = transaction;
 
   const db = handle as unknown as Db;
-  return { db, select, insert, insertValues, update, updateSet, transaction };
+  return {
+    db,
+    select,
+    insert,
+    insertValues,
+    update,
+    updateSet,
+    transaction,
+    forLock,
+  };
 }
 
 /**
@@ -445,11 +461,80 @@ describe('upsertByExternalIds', () => {
       // The handle the hook receives is the very one the transaction supplied,
       // so the hook's own writes commit or roll back with this upsert's.
       expect(afterUpsert).toHaveBeenCalledTimes(1);
-      expect(afterUpsert).toHaveBeenCalledWith(db, { id: 7, name: 'Foo' });
+      expect(afterUpsert).toHaveBeenCalledWith(
+        db,
+        { id: 7, name: 'Foo' },
+        undefined,
+      );
       // ...and it runs after the external-id insert, not before it.
       expect(insertValues.mock.invocationCallOrder[1]).toBeLessThan(
         afterUpsert.mock.invocationCallOrder[0],
       );
+    });
+
+    describe('readPreviousRow', () => {
+      it('hands the locked pre-update row to the hook on the update path', async () => {
+        const { db, select, forLock } = makeDb({
+          resolveRows: [{ ownerId: 5, externalSystemId: 1, externalId: 'a' }],
+          reselectRows: [{ id: 5, name: 'Old' }],
+          entityRow: { id: 5, name: 'Foo' },
+        });
+        const afterUpsert = vi.fn().mockResolvedValue(undefined);
+
+        await upsertByExternalIds({
+          ...baseOpts(db),
+          readPreviousRow: true,
+          afterUpsert,
+        });
+
+        expect(select).toHaveBeenCalledTimes(2);
+        expect(forLock).toHaveBeenCalledWith('update');
+        expect(afterUpsert).toHaveBeenCalledWith(
+          db,
+          { id: 5, name: 'Foo' },
+          { id: 5, name: 'Old' },
+        );
+      });
+
+      it('runs no extra select and passes undefined on the create path', async () => {
+        const { db, select, forLock } = makeDb({
+          resolveRows: [],
+          entityRow: { id: 7, name: 'Foo' },
+        });
+        const afterUpsert = vi.fn().mockResolvedValue(undefined);
+
+        await upsertByExternalIds({
+          ...baseOpts(db),
+          readPreviousRow: true,
+          afterUpsert,
+        });
+
+        expect(select).toHaveBeenCalledTimes(1);
+        expect(forLock).not.toHaveBeenCalled();
+        expect(afterUpsert).toHaveBeenCalledWith(
+          db,
+          { id: 7, name: 'Foo' },
+          undefined,
+        );
+      });
+
+      it('runs no extra select and passes undefined when the option is off', async () => {
+        const { db, select, forLock } = makeDb({
+          resolveRows: [{ ownerId: 5, externalSystemId: 1, externalId: 'a' }],
+          entityRow: { id: 5, name: 'Foo' },
+        });
+        const afterUpsert = vi.fn().mockResolvedValue(undefined);
+
+        await upsertByExternalIds({ ...baseOpts(db), afterUpsert });
+
+        expect(select).toHaveBeenCalledTimes(1);
+        expect(forLock).not.toHaveBeenCalled();
+        expect(afterUpsert).toHaveBeenCalledWith(
+          db,
+          { id: 5, name: 'Foo' },
+          undefined,
+        );
+      });
     });
 
     it('propagates a hook failure out of the transaction without retrying it', async () => {
@@ -493,7 +578,11 @@ describe('upsertByExternalIds', () => {
       // before the hook, so the hook ran exactly once — on the winning
       // attempt, against the row this upsert reconciled onto.
       expect(afterUpsert).toHaveBeenCalledTimes(1);
-      expect(afterUpsert).toHaveBeenCalledWith(db, { id: 5, name: 'Foo' });
+      expect(afterUpsert).toHaveBeenCalledWith(
+        db,
+        { id: 5, name: 'Foo' },
+        undefined,
+      );
     });
 
     it('re-runs the hook on every attempt when the hook itself loses the race', async () => {

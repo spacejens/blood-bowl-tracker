@@ -11,6 +11,7 @@ import { JourneymanLonerService } from '../player-skills/journeyman-loner.servic
 import { PlayerAdvancementReadsService } from '../player-skills/player-advancement-reads.service';
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
 import { PlayerCharacteristicsValidationService } from '../players/player-characteristics-validation.service';
+import { PlayerStatusEventsService } from '../players/player-status-events.service';
 import { CharacteristicFormatMismatchError } from '../shared/characteristic-format-mismatch-error';
 import { IncompletePlayerFillError } from '../shared/incomplete-player-fill-error';
 import { SppTotalsService } from '../spp/spp-totals.service';
@@ -44,9 +45,11 @@ import { PlayerFillStateService } from './player-fill-state.service';
  * kept), then the player's characteristics, SPP total, unspent SPP, status
  * and the five lasting stat-reduction counts PlayerFillReductionsService
  * derives from the entry's line and increases (his niggling injuries and
- * miss-next-game are not written). The SPP adjustment is computed the way
- * the TP sync does it, total minus the era-correct event sum
- * (SppTotalsService), clamped at 0, and only when none is stored.
+ * miss-next-game are not written), publishing the status change when the
+ * status differs from the stored one (PlayerStatusEventsService). The SPP
+ * adjustment is computed the way the TP sync does it, total minus the
+ * era-correct event sum (SppTotalsService), clamped at 0, and only when none
+ * is stored.
  *
  * An entry with `journeyman: true` is accepted only for a player whose
  * stored marker is set and whose position is basic (not a Big Guy), and
@@ -55,7 +58,10 @@ import { PlayerFillStateService } from './player-fill-state.service';
  * in the same transaction. Without it, the marker and Loner are not touched.
  *
  * The reads happen before the transaction, so a concurrent write between
- * them is not excluded; manual imports run one at a time.
+ * them is not excluded; manual imports run one at a time. The previous
+ * status, which the published status change starts from, is read again
+ * inside the transaction with the player row locked (`FOR UPDATE`), so a
+ * concurrent live import cannot make the event's `from` wrong.
  */
 @Injectable()
 export class PlayerFillService {
@@ -71,6 +77,7 @@ export class PlayerFillService {
     private readonly sppTotals: SppTotalsService,
     private readonly loner: JourneymanLonerService,
     private readonly reductions: PlayerFillReductionsService,
+    private readonly statusEvents: PlayerStatusEventsService,
   ) {}
 
   async fill(data: FillIncompletePlayer): Promise<FillIncompletePlayerResult> {
@@ -134,6 +141,14 @@ export class PlayerFillService {
       ),
     });
     await this.db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ status: players.status })
+        .from(players)
+        .where(eq(players.id, playerId))
+        .for('update');
+      if (locked === undefined) {
+        throw new Error(`Player ${playerId} vanished while being filled`);
+      }
       await this.playerSkills.sync(
         { entries: syncEntries, characteristicPlayerIds: [playerId] },
         { keepUnspentSpp: true, tx },
@@ -149,6 +164,10 @@ export class PlayerFillService {
           ...lastingReductions,
         })
         .where(eq(players.id, playerId));
+      await this.statusEvents.publishIfChanged(
+        { playerId, from: locked.status, to: data.status },
+        tx,
+      );
       if (data.journeyman === true) {
         await this.loner.ensureStartingLoner(playerId, { tx });
       }

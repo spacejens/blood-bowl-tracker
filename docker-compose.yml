@@ -62,7 +62,7 @@ services:
       - -p
       - blood_bowl
       - -schemas
-      - game_data,discord_bot_usage
+      - game_data,discord_bot_usage,game_events
     volumes:
       - ./docs/schemaspy-output:/output
       - ./tools/db-diagram/pgsql-count.properties:/config/pgsql-count.properties:ro

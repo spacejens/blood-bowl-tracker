@@ -3,6 +3,8 @@ import { DiscordClientService } from '@blood-bowl-tracker/discord-client';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 
+import { EraEndClockService } from '../game-events/era-end-clock.service';
+import { GameEventPollingService } from '../game-events/game-event-polling.service';
 import { RandomInsightsSchedulerService } from '../insights/random-insights-scheduler.service';
 import { SlashCommandRegistryService } from '../slash-commands/slash-command-registry.service';
 import { StartupNotifierService } from '../startup-notifier.service';
@@ -46,6 +48,8 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     private readonly discordClient: DiscordClientService,
     private readonly commandRegistry: SlashCommandRegistryService,
     private readonly scheduler: RandomInsightsSchedulerService,
+    private readonly gameEventPolling: GameEventPollingService,
+    private readonly eraEndClock: EraEndClockService,
     private readonly startupNotifier: StartupNotifierService,
     private readonly sleep: SleepService,
     private readonly processExit: ProcessExitService,
@@ -141,6 +145,8 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     try {
       await this.commandRegistry.flush();
       this.scheduler.start();
+      this.gameEventPolling.start();
+      this.eraEndClock.start();
       await this.startupNotifier.postActiveStartupMessage();
       this.logger.log('Now active');
       return true;

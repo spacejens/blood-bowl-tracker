@@ -10,8 +10,15 @@ API and the Discord bot share. It is used directly, in-process, by
 - **No network dependency.** It is pure business logic over `packages/db`, so
   any app can use it in-process without pulling in the network-transport
   layer. Its other workspace dependencies are `packages/api-contract`, for the
-  shared contract shapes (the `Upsert*` types), and `packages/domain-enums`,
-  for enum value types.
+  shared contract shapes (the `Upsert*` types), `packages/domain-enums`, for
+  enum value types, `packages/game-rules`, for the Blood Bowl rules shared with
+  client-side tools, and `packages/game-events`, for publishing game events.
+- **Game event origin.** The writers of player statuses, deaths (killing
+  match events) and era ends publish a game event in the same transaction as
+  the write (see [game-events](../game-events/index.md)). Every in-process
+  caller of such a writer must run inside a game event origin context
+  (`GameEventOriginContextService.run`); otherwise a write with an event to
+  publish throws `MissingGameEventOriginError` and rolls back.
 - **Server-side only.** Client-side tools never import it; they reach it
   through `packages/api-client` and the RPC API (see the
   [client/server boundary](../architecture.md#clientserver-boundary)).

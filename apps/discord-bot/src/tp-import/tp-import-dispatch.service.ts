@@ -1,4 +1,5 @@
 import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
+import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import type {
   TpImportProgressListener,
   TpLiveCompetitionImportResult,
@@ -87,6 +88,8 @@ export interface DispatchTpImportOptions {
  * completed match of it to be backfilled; a plain competition page backfills
  * matches only for a competition imported for the first time. A `matchTeams`
  * target imports only a match's two teams, whatever state the match is in.
+ *
+ * Game events published by an import carry the `tp-live` origin.
  */
 @Injectable()
 export class TpImportDispatchService {
@@ -96,9 +99,15 @@ export class TpImportDispatchService {
     private readonly matchTeamsImport: TpLiveMatchTeamsImportService,
     private readonly teamImport: TpLiveTeamImportService,
     private readonly officialTeamsImport: TpLiveOfficialTeamsImportService,
+    private readonly originContext: GameEventOriginContextService,
   ) {}
 
-  async dispatch({
+  /** Runs the import under the `tp-live` game event origin. */
+  dispatch(options: DispatchTpImportOptions): Promise<TpImportOutcome> {
+    return this.originContext.run('tp-live', () => this.route(options));
+  }
+
+  private async route({
     page,
     era,
     forceMatchBackfill,

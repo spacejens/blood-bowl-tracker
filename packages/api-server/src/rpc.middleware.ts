@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { NestMiddleware } from '@nestjs/common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -23,6 +24,7 @@ export class RpcMiddleware implements NestMiddleware {
     router: ReturnType<RpcRouterFactoryService['build']>,
     private readonly auth: ApiTokenAuthService,
     private readonly errorLog: ErrorLogService,
+    private readonly originContext: GameEventOriginContextService,
   ) {
     this.handler = new RPCHandler(router, {
       interceptors: [
@@ -75,7 +77,8 @@ export class RpcMiddleware implements NestMiddleware {
     // Authenticate before the oRPC handler sees the request: an unauthorized
     // caller must not be able to reach any procedure. The caller is unknown by
     // definition on failure, so only the method and path are logged.
-    if (!this.auth.authenticate(req.headers.authorization).authenticated) {
+    const auth = this.auth.authenticate(req.headers.authorization);
+    if (!auth.authenticated) {
       this.logger.warn(
         `Rejected unauthenticated RPC request ${req.method ?? 'UNKNOWN'} ${url}`,
       );
@@ -84,10 +87,11 @@ export class RpcMiddleware implements NestMiddleware {
       res.end(JSON.stringify({ error: 'Unauthorized' }));
       return;
     }
-    const { matched } = await this.handler.handle(req, res, {
-      prefix: RPC_PREFIX,
-      context: {},
-    });
+    // Every game event published while serving this request is attributed
+    // to the importer that sent it.
+    const { matched } = await this.originContext.run(auth.origin, () =>
+      this.handler.handle(req, res, { prefix: RPC_PREFIX, context: {} }),
+    );
     if (!matched) next();
   }
 }

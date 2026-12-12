@@ -89,24 +89,28 @@ export async function stopImporterStack(stack: ImporterStack): Promise<void> {
 }
 
 /**
- * Every game_data table, current and history, as each row's full JSON, sorted
- * so row order does not matter. Timestamps are included on purpose: an
- * unchanged re-run must not touch them either.
+ * Every game_data table, current and history, and every game_events table,
+ * as each row's full JSON, sorted so row order does not matter. A game_data
+ * table is keyed by its bare name, a game_events table by
+ * `game_events.<name>`. Timestamps are included on purpose: an unchanged
+ * re-run must not touch them either, nor publish any event.
  */
 export async function snapshotGameData(
   db: Db,
 ): Promise<Record<string, string[]>> {
-  const tables = await db.execute<{ table_name: string }>(
-    sql`select table_name from information_schema.tables
-        where table_schema = 'game_data' and table_type = 'BASE TABLE'
-        order by table_name`,
+  const tables = await db.execute<{ table_schema: string; table_name: string }>(
+    sql`select table_schema, table_name from information_schema.tables
+        where table_schema in ('game_data', 'game_events')
+          and table_type = 'BASE TABLE'
+        order by table_schema, table_name`,
   );
   const snapshot: Record<string, string[]> = {};
-  for (const { table_name: table } of tables) {
+  for (const { table_schema: schema, table_name: table } of tables) {
     const rows = await db.execute<{ row: string }>(
-      sql`select to_jsonb(t)::text as row from ${sql.identifier('game_data')}.${sql.identifier(table)} t`,
+      sql`select to_jsonb(t)::text as row from ${sql.identifier(schema)}.${sql.identifier(table)} t`,
     );
-    snapshot[table] = rows.map((r) => r.row).sort();
+    const key = schema === 'game_data' ? table : `${schema}.${table}`;
+    snapshot[key] = rows.map((r) => r.row).sort();
   }
   return snapshot;
 }

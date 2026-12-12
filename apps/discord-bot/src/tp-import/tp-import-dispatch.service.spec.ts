@@ -1,5 +1,6 @@
 import type { ImportResult } from '@blood-bowl-tracker/api-contract';
 import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
+import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import type {
   TpImportProgress,
   TpLiveCompetitionImportResult,
@@ -66,6 +67,7 @@ describe('TpImportDispatchService', () => {
   let matchTeamsImport: MockProxy<TpLiveMatchTeamsImportService>;
   let teamImport: MockProxy<TpLiveTeamImportService>;
   let officialTeamsImport: MockProxy<TpLiveOfficialTeamsImportService>;
+  let originContext: MockProxy<GameEventOriginContextService>;
 
   beforeEach(async () => {
     competitionImport = mock<TpLiveCompetitionImportService>();
@@ -73,6 +75,8 @@ describe('TpImportDispatchService', () => {
     matchTeamsImport = mock<TpLiveMatchTeamsImportService>();
     teamImport = mock<TpLiveTeamImportService>();
     officialTeamsImport = mock<TpLiveOfficialTeamsImportService>();
+    originContext = mock<GameEventOriginContextService>();
+    originContext.run.mockImplementation((_origin, work) => work());
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpImportDispatchService,
@@ -87,9 +91,37 @@ describe('TpImportDispatchService', () => {
           provide: TpLiveOfficialTeamsImportService,
           useValue: officialTeamsImport,
         },
+        { provide: GameEventOriginContextService, useValue: originContext },
       ],
     }).compile();
     service = moduleRef.get(TpImportDispatchService);
+  });
+
+  it('runs the import inside the tp-live game event origin', async () => {
+    let insideOrigin = false;
+    originContext.run.mockImplementation(async (_origin, work) => {
+      insideOrigin = true;
+      try {
+        return await work();
+      } finally {
+        insideOrigin = false;
+      }
+    });
+    let importedInside: boolean | undefined;
+    competitionImport.importCompetition.mockImplementation(() => {
+      importedInside = insideOrigin;
+      return Promise.resolve(COMPETITION_RESULT);
+    });
+
+    await service.dispatch({
+      page: { kind: 'competition', tournamentSlug: 's30' },
+    });
+
+    expect(originContext.run).toHaveBeenCalledWith(
+      'tp-live',
+      expect.any(Function),
+    );
+    expect(importedInside).toBe(true);
   });
 
   it('imports a competition page under the given era and the TP external system', async () => {

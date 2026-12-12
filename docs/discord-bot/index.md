@@ -162,6 +162,12 @@ Configuration is supplied through an environment file in the app directory.
      no bounty is announced. The bot needs **View Channel** and **Send
      Messages** there; deleting its own earlier announcements needs nothing
      more. See [Bounty announcements](bounty-announcements.md).
+   - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default.
+     The channel the bot posts poison game events to: a stored game event no
+     subscriber can parse, with its type, origin, reason and payload, once per
+     event. Left unset, such events are only logged. This is diagnostic output,
+     so it belongs in a maintainer channel; the bot needs **View Channel** and
+     **Send Messages** there. See [game events](../game-events/index.md).
    - `IMPORT_BBL_API_TOKEN`, `IMPORT_TP_API_TOKEN`, `IMPORT_MANUAL_API_TOKEN`
      — the bearer tokens the API accepts on `/rpc`, one per importer tool
      (`tools/import-bbl`, `tools/import-tp`, `tools/import-manual`). Any

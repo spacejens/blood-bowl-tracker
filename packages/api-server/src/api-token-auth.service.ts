@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 
+import type { GameEventOrigin } from '@blood-bowl-tracker/domain-enums';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -7,18 +8,37 @@ const BEARER_PREFIX = 'Bearer ';
 
 /**
  * The network callers allowed to reach `/rpc`, each with the env var carrying
- * its bearer token. Adding a fourth network caller (a new `tools/import-*`)
- * means adding a fourth entry here plus the matching env var.
+ * its bearer token and the game event origin attributed to everything it
+ * writes. Adding a fourth network caller (a new `tools/import-*`) means adding
+ * a fourth entry here plus the matching env var, and naming its game event
+ * origin.
  */
-const CALLERS: ReadonlyArray<{ callerName: string; envVar: string }> = [
-  { callerName: 'import-bbl', envVar: 'IMPORT_BBL_API_TOKEN' },
-  { callerName: 'import-tp', envVar: 'IMPORT_TP_API_TOKEN' },
-  { callerName: 'import-manual', envVar: 'IMPORT_MANUAL_API_TOKEN' },
+const CALLERS: ReadonlyArray<{
+  callerName: string;
+  envVar: string;
+  origin: GameEventOrigin;
+}> = [
+  {
+    callerName: 'import-bbl',
+    envVar: 'IMPORT_BBL_API_TOKEN',
+    origin: 'bbl-import',
+  },
+  {
+    callerName: 'import-tp',
+    envVar: 'IMPORT_TP_API_TOKEN',
+    origin: 'tp-import',
+  },
+  {
+    callerName: 'import-manual',
+    envVar: 'IMPORT_MANUAL_API_TOKEN',
+    origin: 'manual-import',
+  },
 ];
 
 /** Outcome of validating an `Authorization` header against the known tokens. */
 export type AuthenticationResult =
-  { authenticated: true; callerName: string } | { authenticated: false };
+  | { authenticated: true; callerName: string; origin: GameEventOrigin }
+  | { authenticated: false };
 
 /**
  * Validates the `Authorization: Bearer <token>` header on RPC requests against
@@ -31,13 +51,16 @@ export class ApiTokenAuthService {
 
   private readonly configured: ReadonlyArray<{
     callerName: string;
+    origin: GameEventOrigin;
     token: Buffer;
   }>;
 
   constructor(configService: ConfigService) {
-    this.configured = CALLERS.flatMap(({ callerName, envVar }) => {
+    this.configured = CALLERS.flatMap(({ callerName, envVar, origin }) => {
       const token = configService.get<string>(envVar);
-      return token ? [{ callerName, token: Buffer.from(token, 'utf8') }] : [];
+      return token
+        ? [{ callerName, origin, token: Buffer.from(token, 'utf8') }]
+        : [];
     });
     if (this.configured.length === 0) {
       this.logger.warn(
@@ -66,7 +89,11 @@ export class ApiTokenAuthService {
         presented.length === caller.token.length &&
         timingSafeEqual(presented, caller.token)
       ) {
-        return { authenticated: true, callerName: caller.callerName };
+        return {
+          authenticated: true,
+          callerName: caller.callerName,
+          origin: caller.origin,
+        };
       }
     }
     return { authenticated: false };
