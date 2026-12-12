@@ -12,7 +12,7 @@ export interface TeamInfo {
 
 /**
  * A successfully parsed TP notification, one union member per in-scope kind.
- * Recognised-but-ignored kinds (match scheduled, in-match events) and
+ * Recognised-but-ignored kinds (match scheduled, registration confirmed, in-match events) and
  * unrecognised shapes are not represented here: the parser reports those as
  * the `ignored` and `unrecognized` members of `TpFeedParseResult` instead.
  *
@@ -86,7 +86,8 @@ export type TpFeedEvent =
  *
  * - `ignored` — the message is not a TP notification at all, or it is a kind
  *   this feature recognises and deliberately leaves alone (match scheduled,
- *   in-match events). Nothing is logged and nothing is posted.
+ *   registration confirmed, in-match events). Nothing is logged and
+ *   nothing is posted.
  * - `unrecognized` — the message *looks* like a TP notification but matches
  *   no known kind, or matches one and then fails to parse a field. TP can
  *   change its message format without notice, so these are surfaced both in
