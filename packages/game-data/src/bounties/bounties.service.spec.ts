@@ -369,4 +369,142 @@ describe('BountiesService', () => {
       expect(filters).not.toContain('active');
     });
   });
+
+  describe('settleForPlayer', () => {
+    const settledAt = new Date('2026-02-01T10:00:00Z');
+    const claim = { teamEraId: 5, playerId: 6, matchId: 8 };
+
+    it('settles the player bounties with one of the listed outcomes', async () => {
+      const settled = { ...fakeBounty, outcome: 'escaped_retired' as const };
+      const { db, chains } = await build([settled]);
+
+      await expect(
+        service.settleForPlayer({
+          playerId: 2,
+          from: ['active', 'killed'],
+          outcome: 'escaped_retired',
+          claim: null,
+          settledAt,
+        }),
+      ).resolves.toEqual([settled]);
+
+      expect(chains).toHaveLength(1);
+      expect(db.update).toHaveBeenCalledWith(bounties);
+      expect(firstCallArg(chains[0].set)).toEqual({
+        outcome: 'escaped_retired',
+        settledAt,
+        claimingTeamEraId: null,
+        claimingPlayerId: null,
+        claimingMatchId: null,
+      });
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+        expect.arrayContaining([2, 'active', 'killed']),
+      );
+    });
+
+    it('writes the claim columns of a claimed settlement', async () => {
+      const { chains } = await build([fakeBounty]);
+
+      await service.settleForPlayer({
+        playerId: 2,
+        from: ['active'],
+        outcome: 'claimed',
+        claim,
+        settledAt,
+      });
+
+      expect(firstCallArg(chains[0].set)).toEqual({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: 5,
+        claimingPlayerId: 6,
+        claimingMatchId: 8,
+      });
+    });
+
+    it('writes null for a claim without player or match', async () => {
+      const { chains } = await build([fakeBounty]);
+
+      await service.settleForPlayer({
+        playerId: 2,
+        from: ['active'],
+        outcome: 'claimed',
+        claim: { teamEraId: 5, playerId: null, matchId: null },
+        settledAt,
+      });
+
+      expect(firstCallArg(chains[0].set)).toMatchObject({
+        claimingTeamEraId: 5,
+        claimingPlayerId: null,
+        claimingMatchId: null,
+      });
+    });
+
+    it('rejects a claimed settlement without a claim before querying', async () => {
+      const { db } = await build();
+
+      await expect(
+        service.settleForPlayer({
+          playerId: 2,
+          from: ['active'],
+          outcome: 'claimed',
+          claim: null,
+          settledAt,
+        }),
+      ).rejects.toThrow(BountySettlementError);
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a claim on an outcome that is not claimed before querying', async () => {
+      const { db } = await build();
+
+      await expect(
+        service.settleForPlayer({
+          playerId: 2,
+          from: ['active'],
+          outcome: 'killed',
+          claim,
+          settledAt,
+        }),
+      ).rejects.toThrow(BountySettlementError);
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it('settles nothing and does not query when no outcome is listed', async () => {
+      const { db } = await build();
+
+      await expect(
+        service.settleForPlayer({
+          playerId: 2,
+          from: [],
+          outcome: 'killed',
+          claim: null,
+          settledAt,
+        }),
+      ).resolves.toEqual([]);
+      expect(db.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setSettlementMessageId', () => {
+    it('stores the message id on every listed bounty', async () => {
+      const { db, chains } = await build([]);
+
+      await service.setSettlementMessageId([1, 2], 'm');
+
+      expect(db.update).toHaveBeenCalledWith(bounties);
+      expect(firstCallArg(chains[0].set)).toEqual({ settlementMessageId: 'm' });
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+        expect.arrayContaining([1, 2]),
+      );
+    });
+
+    it('does not query when no bounty is listed', async () => {
+      const { db } = await build();
+
+      await service.setSettlementMessageId([], 'm');
+
+      expect(db.update).not.toHaveBeenCalled();
+    });
+  });
 });
