@@ -37,4 +37,16 @@ describe('BountyPayerService', () => {
       service.teamButton({ payingTeamId: null, payingTeamName: null }),
     ).toBeNull();
   });
+
+  it('builds no team button when only the paying team name is missing', () => {
+    expect(
+      service.teamButton({ payingTeamId: 7, payingTeamName: null }),
+    ).toBeNull();
+  });
+
+  it('builds no team button when only the paying team id is missing', () => {
+    expect(
+      service.teamButton({ payingTeamId: null, payingTeamName: 'Reavers' }),
+    ).toBeNull();
+  });
 });
