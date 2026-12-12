@@ -37,7 +37,7 @@ const IGNORED_REACTION = '✖️';
  * simply read per message, after the debug echo.
  *
  * Every source message that is fully, successfully handled also gets a ✔️
- * reaction, and one the parser deliberately ignores gets a ✖️, so the source
+ * reaction, and a notification the parser deliberately ignores gets a ✖️, so the source
  * channel itself shows at a glance which messages were handled, which were
  * skipped on purpose and, by omission, which were not: missed entirely (downtime,
  * a crash, or a message that arrived before the bot was listening), not
@@ -109,8 +109,10 @@ export class TpFeedListenerService implements OnModuleInit {
    * The ✔️ reaction means the message was fully, successfully handled, so it
    * is added only when processing actually finished: the message parsed as an
    * event, its description was posted (or there is no debug channel), and its
-   * import had no real failure. A message the parser ignores gets ✖️ instead,
-   * since nothing was done with it. A failed
+   * import had no real failure. A TP notification the parser recognises but
+   * deliberately ignores gets ✖️ instead, since nothing was done with it. A
+   * message that is not a TP notification at all, such as a human post, keeps
+   * the ✔️ it has always had, since there was nothing to handle. A failed
    * import is posted to the debug channel when there is one — once per
    * import, so a trophy announcement merged into an already-queued import
    * does not post that import's failure again; either way it withholds the
@@ -140,6 +142,10 @@ export class TpFeedListenerService implements OnModuleInit {
     const result = this.parser.parse(message);
     if (result.status === 'ignored') {
       await this.react(message, IGNORED_REACTION);
+      return;
+    }
+    if (result.status === 'not-a-notification') {
+      await this.react(message, PROCESSED_REACTION);
       return;
     }
     const debugChannelId = this.config.getTpFeedDebugDiscordChannelId();

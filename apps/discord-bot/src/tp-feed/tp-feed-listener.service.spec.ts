@@ -126,6 +126,18 @@ describe('TpFeedListenerService', () => {
     expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
   });
 
+  it('keeps reacting ✔️ to a message that is not a notification at all', async () => {
+    const react = vi.fn();
+    parser.parse.mockReturnValue({ status: 'not-a-notification' });
+    service.onModuleInit();
+
+    await registeredHandler()(message(SOURCE_CHANNEL, react));
+
+    expect(feedImport.enqueue).not.toHaveBeenCalled();
+    expect(discordClient.sendMessage).not.toHaveBeenCalled();
+    expect(react).toHaveBeenCalledExactlyOnceWith(PROCESSED_REACTION);
+  });
+
   it('ignores a message from any other channel without parsing or reacting', async () => {
     const react = vi.fn();
     service.onModuleInit();
