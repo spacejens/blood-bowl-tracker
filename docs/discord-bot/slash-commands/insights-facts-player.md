@@ -60,6 +60,15 @@ how a fact path is chosen and which scope options apply.
   to the player; team-level trophies are never counted toward any player. A
   trophy award is not a match event, so a match category cannot scope this
   count.
+- `player.toplist.bounties.placed` — players ranked by the total gold of the
+  [bounties](../../game-concepts/bounties/index.md) placed on them. Every
+  bounty counts except a removed one.
+- `player.toplist.bounties.escaped` — players ranked by the total bounty gold
+  they escaped, by retiring or by outliving their era with the bounty
+  unclaimed. Both bounty toplists rank by gold, render amounts like
+  `150,000 gp`, and can be scoped by league and era but not by competition
+  or match category. There is no player toplist of bounties claimed, since
+  the recorded killers are not reliable enough.
 
 Each player listed by the `player.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that player's

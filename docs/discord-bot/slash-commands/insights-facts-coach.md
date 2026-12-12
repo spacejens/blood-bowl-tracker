@@ -107,6 +107,27 @@ how a fact path is chosen and which scope options apply.
   coach's teams, including player awards (MVP, most casualties, ...) won by
   one of their players, summed across all of the coach's teams. A trophy award
   is not a match event, so a match category cannot scope this count.
+- `coach.toplist.bounties.posted` — coaches ranked by the total gold their
+  teams have put up as [bounties](../../game-concepts/bounties/index.md),
+  summed across all of the coach's teams. Every bounty counts except a
+  removed one; a bounty with no known paying team counts toward nobody.
+- `coach.toplist.bounties.placed` — coaches ranked by the total bounty gold
+  placed on players of any of their teams. Every bounty counts except a
+  removed one, whether or not its paying team is known.
+- `coach.toplist.bounties.claimed` — coaches ranked by the total bounty gold
+  their teams collected by killing a player with a bounty on them. Only
+  claimed bounties count: a player who died with the killer unknown was
+  collected by nobody.
+- `coach.toplist.bounties.escaped` — coaches ranked by the total bounty gold
+  their players escaped, by retiring or by outliving their era with the
+  bounty unclaimed.
+
+The bounty toplists rank by gold, never by number of bounties, and show each
+total with a thousands separator and a `gp` suffix (e.g. `150,000 gp`). League
+and era scope them (the era of the player the bounty is on); a bounty is
+neither tied to a competition nor a match event, so competition and match
+category cannot.
+
 - `coach.toplist.timeBetweenMatches.longest.descending` — coaches ranked by the
   longest gap between two of their consecutive matches, longest first, shown in
   whole days. Coaches with fewer than two matches in scope are excluded (they

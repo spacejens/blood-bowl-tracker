@@ -132,6 +132,22 @@ how a fact path is chosen and which scope options apply.
 - `team.toplist.expensiveMistakes.biggest` — individual expensive-mistake events
   ranked by amount, each row showing the losing team and the ISO `YYYY-MM-DD`
   date of the match it occurred in. A team can appear more than once.
+- `team.toplist.bounties.posted` — teams ranked by the total gold they have
+  put up as [bounties](../../game-concepts/bounties/index.md). Every bounty
+  counts except a removed one; a bounty with no known paying team counts
+  toward nobody.
+- `team.toplist.bounties.placed` — teams ranked by the total bounty gold
+  placed on their players. Every bounty counts except a removed one, whether
+  or not its paying team is known.
+- `team.toplist.bounties.claimed` — teams ranked by the total bounty gold they
+  collected by killing a player with a bounty on them. Only claimed bounties
+  count: a player who died with the killer unknown was collected by nobody.
+- `team.toplist.bounties.escaped` — teams ranked by the total bounty gold
+  their players escaped, by retiring or by outliving their era with the
+  bounty unclaimed.
+- The bounty toplists rank by gold, never by number of bounties, render
+  amounts like `150,000 gp`, and can be scoped by league and era (the era of
+  the player the bounty is on), but not by competition or match category.
 - `team.toplist.sppInMatch` — teams ranked by the most star player points
   their players gained together in one single match. Sums the SPP of every
   event the team's players acted in within that match, so each entry is one
