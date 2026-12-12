@@ -285,19 +285,71 @@ describe('BblBountiesImportService', () => {
       ]);
     });
 
-    it('skips a card with no donations and reports it naming the player', async () => {
+    it('imports a paid card with no donations as one claimed bounty with no paying team', async () => {
       const { service, mocks, captured } = await makeService([
-        [paidCard({ pid: '42', total: 50000, donations: [] })],
+        [paidCard({ pid: '27', total: 50000, donations: [] })],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(captured).toEqual([
+        {
+          playerId: 9002,
+          payingTeamEraId: null,
+          amount: 50000,
+          reason: '...',
+          outcome: 'claimed',
+          settledAt: new Date(Date.UTC(2015, 10, 20)),
+          claimingTeamEraId: 504,
+          claimingMatchId: MATCH_DB_ID,
+          claimingPlayerId: null,
+          externalIds: bblId('27-unknown-1'),
+        },
+      ]);
+      expect(resultArgs(mocks.importResults).errors).toEqual([]);
+    });
+
+    it('settles an active card with no donations like any other active card', async () => {
+      const { service, captured } = await makeService([
+        [activeCard({ total: 30000, donations: [] })],
+      ]);
+
+      await service.importBounties(options());
+
+      expect(captured).toEqual([
+        expect.objectContaining({
+          playerId: 9001,
+          payingTeamEraId: null,
+          amount: 30000,
+          outcome: 'escaped_era_ended',
+          externalIds: bblId('4482-unknown-1'),
+        }),
+      ]);
+    });
+
+    it('looks up no paying team era for a card with no donations', async () => {
+      const { service, mocks } = await makeService([
+        [paidCard({ total: 50000, donations: [] })],
+      ]);
+
+      await service.importBounties(options());
+
+      const asked = mocks.teamEra.resolve.mock.calls.map(
+        ([request]) => request.teamCode,
+      );
+      expect(asked).toEqual(['fro']);
+    });
+
+    it('skips a card with no donations when its player was not imported', async () => {
+      const { service, mocks, captured } = await makeService([
+        [paidCard({ pid: '5555', total: 50000, donations: [] })],
       ]);
 
       await service.importBounties(options());
 
       expect(captured).toEqual([]);
       expect(resultArgs(mocks.importResults).errors).toEqual([
-        expect.objectContaining({
-          item: { pid: '42' },
-          message: expect.stringMatching(/player 42.*no donations/) as unknown,
-        }),
+        expect.objectContaining({ item: { pid: '5555' } }),
       ]);
     });
 
