@@ -263,7 +263,9 @@ export class BountiesQueriesService {
 
   /**
    * The bounties one settlement message announced, with the team paying
-   * each, oldest first (id breaks ties).
+   * each, oldest first (id breaks ties). Only the outcomes a settlement
+   * message announces count, so a bounty removed after it was announced is
+   * left out.
    */
   findBySettlementMessageId(messageId: string): Promise<SettledPlayerBounty[]> {
     return this.db
@@ -271,7 +273,12 @@ export class BountiesQueriesService {
       .from(bounties)
       .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(eq(bounties.settlementMessageId, messageId))
+      .where(
+        and(
+          eq(bounties.settlementMessageId, messageId),
+          inArray(bounties.outcome, [...SETTLED_BOUNTY_OUTCOMES]),
+        ),
+      )
       .orderBy(asc(bounties.createdAt), asc(bounties.id));
   }
 

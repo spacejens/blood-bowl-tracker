@@ -7,6 +7,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { SETTLED_BOUNTY_OUTCOMES } from '@blood-bowl-tracker/domain-enums';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -241,10 +242,10 @@ describe('BountiesQueriesService', () => {
         settled,
       ]);
       const where = firstCallArg(chains[0].where);
-      expect(extractFilterValues(where)).toBe('555');
-      expect(extractJoinColumns(where)).toEqual([
-        'bounties.settlement_message_id',
-      ]);
+      expect(extractAllFilterValues(where)).toEqual(
+        expect.arrayContaining(['555', ...SETTLED_BOUNTY_OUTCOMES]),
+      );
+      expect(extractAllFilterValues(where)).not.toContain('removed');
       expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
       expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
     });

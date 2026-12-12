@@ -425,6 +425,12 @@ describe('BountiesQueriesService (real Postgres)', () => {
         settlementMessageId: '902',
       });
 
+      await insert({
+        outcome: 'removed',
+        settledAt: settledFirst,
+        settlementMessageId: '901',
+      });
+
       const found = await queries.findBySettlementMessageId('901');
 
       expect(found.map((b) => b.id)).toEqual([mine.id]);
