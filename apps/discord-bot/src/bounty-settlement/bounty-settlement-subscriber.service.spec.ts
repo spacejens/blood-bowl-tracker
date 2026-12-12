@@ -1,0 +1,195 @@
+import { BountiesService } from '@blood-bowl-tracker/game-data';
+import { BountiesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import type { StoredGameEvent } from '@blood-bowl-tracker/game-events';
+import { Test } from '@nestjs/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
+
+import { BountySettlementAnnouncerService } from './bounty-settlement-announcer.service';
+import { BountySettlementRulesService } from './bounty-settlement-rules.service';
+import { BountySettlementSubscriberService } from './bounty-settlement-subscriber.service';
+
+const occurredAt = new Date('2026-12-11T06:00:00Z');
+
+describe('BountySettlementSubscriberService', () => {
+  let service: BountySettlementSubscriberService;
+  let bounties: MockProxy<BountiesService>;
+  let bountiesQueries: MockProxy<BountiesQueriesService>;
+  let announcer: MockProxy<BountySettlementAnnouncerService>;
+
+  beforeEach(async () => {
+    bounties = mock<BountiesService>();
+    bountiesQueries = mock<BountiesQueriesService>();
+    announcer = mock<BountySettlementAnnouncerService>();
+    bounties.settleForPlayer.mockResolvedValue([]);
+    announcer.announce.mockResolvedValue(undefined);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        BountySettlementSubscriberService,
+        BountySettlementRulesService,
+        { provide: BountiesService, useValue: bounties },
+        { provide: BountiesQueriesService, useValue: bountiesQueries },
+        { provide: BountySettlementAnnouncerService, useValue: announcer },
+      ],
+    }).compile();
+    service = moduleRef.get(BountySettlementSubscriberService);
+  });
+
+  it('subscribes to the events that settle bounties', () => {
+    expect(service.name).toBe('bounty-settlement');
+    expect(service.eventTypes).toEqual([
+      'player_status_changed',
+      'player_killed',
+      'era_ended',
+    ]);
+  });
+
+  it('settles a kill with its claim and announces it', async () => {
+    await service.handle({
+      id: 1,
+      origin: 'tp-live',
+      occurredAt,
+      type: 'player_killed',
+      payload: {
+        playerId: 4,
+        matchId: 9,
+        killerPlayerId: 6,
+        killerTeamEraId: 12,
+      },
+    });
+
+    expect(bounties.settleForPlayer.mock.calls).toEqual([
+      [
+        {
+          playerId: 4,
+          from: ['active', 'killed', 'escaped_retired'],
+          outcome: 'claimed',
+          claim: { teamEraId: 12, playerId: 6, matchId: 9 },
+          settledAt: occurredAt,
+        },
+      ],
+    ]);
+    expect(announcer.announce.mock.calls).toEqual([
+      [
+        {
+          playerId: 4,
+          settledAt: occurredAt,
+          silent: false,
+        },
+      ],
+    ]);
+  });
+
+  it('announces a settlement from a BBL import silently', async () => {
+    await service.handle({
+      id: 2,
+      origin: 'bbl-import',
+      occurredAt,
+      type: 'player_status_changed',
+      payload: { playerId: 4, from: 'active', to: 'retired' },
+    });
+
+    expect(bounties.settleForPlayer.mock.calls).toEqual([
+      [
+        {
+          playerId: 4,
+          from: ['active'],
+          outcome: 'escaped_retired',
+          claim: null,
+          settledAt: occurredAt,
+        },
+      ],
+    ]);
+    expect(announcer.announce.mock.calls).toEqual([
+      [
+        {
+          playerId: 4,
+          settledAt: occurredAt,
+          silent: true,
+        },
+      ],
+    ]);
+  });
+
+  it('settles and announces each player with active bounties in an ended era, in order', async () => {
+    bountiesQueries.findPlayerIdsWithActiveBountiesInEra.mockResolvedValue([
+      4, 7,
+    ]);
+    const calls: string[] = [];
+    bounties.settleForPlayer.mockImplementation(({ playerId }) => {
+      calls.push(`settle ${playerId}`);
+      return Promise.resolve([]);
+    });
+    announcer.announce.mockImplementation(({ playerId }) => {
+      calls.push(`announce ${playerId}`);
+      return Promise.resolve();
+    });
+
+    await service.handle({
+      id: 3,
+      origin: 'clock',
+      occurredAt,
+      type: 'era_ended',
+      payload: { eraId: 5 },
+    });
+
+    expect(
+      bountiesQueries.findPlayerIdsWithActiveBountiesInEra.mock.calls,
+    ).toEqual([[5]]);
+    expect(calls).toEqual(['settle 4', 'announce 4', 'settle 7', 'announce 7']);
+    expect(bounties.settleForPlayer).toHaveBeenCalledWith({
+      playerId: 7,
+      from: ['active'],
+      outcome: 'escaped_era_ended',
+      claim: null,
+      settledAt: occurredAt,
+    });
+    expect(announcer.announce).toHaveBeenCalledWith({
+      playerId: 7,
+      settledAt: occurredAt,
+      silent: false,
+    });
+  });
+
+  it('touches nothing for an event the rules ignore', async () => {
+    await service.handle({
+      id: 4,
+      origin: 'tp-live',
+      occurredAt,
+      type: 'player_status_changed',
+      payload: { playerId: 4, from: 'retired', to: 'active' },
+    });
+
+    expect(
+      bountiesQueries.findPlayerIdsWithActiveBountiesInEra,
+    ).not.toHaveBeenCalled();
+    expect(bounties.settleForPlayer).not.toHaveBeenCalled();
+    expect(announcer.announce).not.toHaveBeenCalled();
+  });
+
+  describe('failures', () => {
+    const killed: StoredGameEvent = {
+      id: 5,
+      origin: 'tp-live',
+      occurredAt,
+      type: 'player_killed',
+      payload: { playerId: 4, matchId: 9 },
+    };
+
+    it('rejects without announcing when settling fails', async () => {
+      const failure = new Error('settle failed');
+      bounties.settleForPlayer.mockRejectedValue(failure);
+
+      await expect(service.handle(killed)).rejects.toBe(failure);
+      expect(announcer.announce).not.toHaveBeenCalled();
+    });
+
+    it('rejects when announcing fails', async () => {
+      const failure = new Error('announce failed');
+      announcer.announce.mockRejectedValue(failure);
+
+      await expect(service.handle(killed)).rejects.toBe(failure);
+    });
+  });
+});

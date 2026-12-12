@@ -13,6 +13,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { BountySettlementModule } from './bounty-settlement/bounty-settlement.module';
+import { BountySettlementSubscriberService } from './bounty-settlement/bounty-settlement-subscriber.service';
 import { DeploymentInfoService } from './deployment-info.service';
 import { DiscordBotConfigModule } from './discord-bot-config.module';
 import { DiscordBotConfigService } from './discord-bot-config.service';
@@ -60,8 +62,8 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     ErasModule,
     GameEventsModule,
     GameEventDispatchModule.register({
-      imports: [],
-      subscribers: [],
+      imports: [BountySettlementModule],
+      subscribers: [BountySettlementSubscriberService],
       poisonReporter: GameEventsDebugReporterService,
     }),
     InsightsModule,
