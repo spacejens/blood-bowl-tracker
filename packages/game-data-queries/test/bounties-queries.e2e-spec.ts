@@ -353,4 +353,141 @@ describe('BountiesQueriesService (real Postgres)', () => {
       '444',
     );
   });
+
+  describe('settlement queries', () => {
+    const settledFirst = new Date('2020-03-01T00:00:00Z');
+    const settledSecond = new Date('2020-04-01T00:00:00Z');
+    const insert = (values: Partial<typeof bounties.$inferInsert>) =>
+      db
+        .insert(bounties)
+        .values({
+          playerId: targetId,
+          payingTeamEraId: teamEraId,
+          amount: 100,
+          reason: 'Bounty',
+          ...values,
+        })
+        .returning();
+
+    it('reads the bounties settled at one instant, oldest first, in settled outcomes only', async () => {
+      const [late] = await insert({
+        outcome: 'claimed',
+        settledAt: settledFirst,
+        createdAt: new Date('2020-02-02T00:00:00Z'),
+        claimingTeamEraId: teamEraId,
+        claimingPlayerId: otherPlayerId,
+        settlementMessageId: '900',
+      });
+      const [early] = await insert({
+        outcome: 'claimed',
+        settledAt: settledFirst,
+        createdAt: new Date('2020-02-01T00:00:00Z'),
+        claimingTeamEraId: teamEraId,
+        settlementMessageId: '900',
+      });
+      await insert({ outcome: 'killed', settledAt: settledSecond });
+      await insert({ outcome: 'removed', settledAt: settledFirst });
+      await insert({
+        playerId: otherPlayerId,
+        outcome: 'claimed',
+        settledAt: settledFirst,
+        claimingTeamEraId: teamEraId,
+      });
+
+      const found = await queries.findSettledAt({
+        playerId: targetId,
+        settledAt: settledFirst,
+      });
+
+      expect(found.map((b) => b.id)).toEqual([early.id, late.id]);
+      expect(found[1]).toEqual({
+        id: late.id,
+        amount: 100,
+        reason: 'Bounty',
+        payingTeamId: teamId,
+        payingTeamName: 'Test Team',
+        outcome: 'claimed',
+        claimingTeamEraId: teamEraId,
+        claimingPlayerId: otherPlayerId,
+        settlementMessageId: '900',
+      });
+    });
+
+    it('reads the bounties one settlement message announced', async () => {
+      const [mine] = await insert({
+        outcome: 'escaped_retired',
+        settledAt: settledFirst,
+        settlementMessageId: '901',
+      });
+      await insert({
+        outcome: 'escaped_retired',
+        settledAt: settledFirst,
+        settlementMessageId: '902',
+      });
+
+      const found = await queries.findBySettlementMessageId('901');
+
+      expect(found.map((b) => b.id)).toEqual([mine.id]);
+      expect(found[0].payingTeamName).toBe('Test Team');
+      await expect(queries.findBySettlementMessageId('999')).resolves.toEqual(
+        [],
+      );
+    });
+
+    it('reads the players with an active bounty in one era, once each and ascending', async () => {
+      const [otherEra] = await db
+        .insert(eras)
+        .values({
+          name: 'Other Era',
+          leagueId: (await db.select().from(eras))[0].leagueId,
+          startDate: '2021-01-01',
+        })
+        .returning();
+      const [otherTeamEra] = await db
+        .insert(teamEras)
+        .values({ teamId, eraId: otherEra.id })
+        .returning();
+      const [position] = await db.select().from(positions);
+      const [elsewhere] = await db
+        .insert(players)
+        .values({
+          name: 'Elsewhere',
+          teamEraId: otherTeamEra.id,
+          positionId: position.id,
+        })
+        .returning();
+      await insert({ playerId: otherPlayerId });
+      await insert({ playerId: targetId });
+      await insert({ playerId: targetId, reason: 'Second' });
+      await insert({ playerId: elsewhere.id, reason: 'Other era' });
+      await insert({
+        playerId: targetId,
+        outcome: 'removed',
+        settledAt: settledFirst,
+      });
+
+      await expect(
+        queries.findPlayerIdsWithActiveBountiesInEra(eraId),
+      ).resolves.toEqual([targetId, otherPlayerId].sort((a, b) => a - b));
+      await expect(
+        queries.findPlayerIdsWithActiveBountiesInEra(otherEra.id),
+      ).resolves.toEqual([elsewhere.id]);
+    });
+
+    it('names the claiming team, with the claiming player when given', async () => {
+      await expect(
+        queries.findClaimant({ teamEraId, playerId: otherPlayerId }),
+      ).resolves.toEqual({
+        teamId,
+        teamName: 'Test Team',
+        player: { id: otherPlayerId, name: 'Other' },
+      });
+      await expect(
+        queries.findClaimant({ teamEraId, playerId: null }),
+      ).resolves.toEqual({ teamId, teamName: 'Test Team', player: null });
+      await expect(
+        queries.findClaimant({ teamEraId: teamEraId + 1000, playerId: null }),
+      ).resolves.toBeUndefined();
+    });
+  });
 });
