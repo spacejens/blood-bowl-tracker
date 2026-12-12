@@ -112,7 +112,7 @@ describe('BountySettlementSubscriberService', () => {
     ]);
   });
 
-  it('settles and announces each player to settle in an ended era, in order', async () => {
+  it('settles every player to settle in an ended era before announcing them, in order', async () => {
     bountiesQueries.findPlayerIdsToSettleInEra.mockResolvedValue([4, 7]);
     const calls: string[] = [];
     bounties.settleForPlayer.mockImplementation(({ playerId }) => {
@@ -135,7 +135,7 @@ describe('BountySettlementSubscriberService', () => {
     expect(bountiesQueries.findPlayerIdsToSettleInEra.mock.calls).toEqual([
       [{ eraId: 5, settledAt: occurredAt }],
     ]);
-    expect(calls).toEqual(['settle 4', 'announce 4', 'settle 7', 'announce 7']);
+    expect(calls).toEqual(['settle 4', 'settle 7', 'announce 4', 'announce 7']);
     expect(bounties.settleForPlayer).toHaveBeenCalledWith({
       playerId: 7,
       from: ['active'],
@@ -201,6 +201,54 @@ describe('BountySettlementSubscriberService', () => {
       announcer.announce.mockRejectedValue(failure);
 
       await expect(service.handle(killed)).rejects.toBe(failure);
+    });
+
+    describe('in an ended era', () => {
+      const eraEnded: StoredGameEvent = {
+        id: 7,
+        origin: 'clock',
+        occurredAt,
+        type: 'era_ended',
+        payload: { eraId: 5 },
+      };
+      let calls: string[];
+
+      beforeEach(() => {
+        calls = [];
+        bountiesQueries.findPlayerIdsToSettleInEra.mockResolvedValue([1, 2, 3]);
+        bounties.settleForPlayer.mockImplementation(({ playerId }) => {
+          calls.push(`settle ${playerId}`);
+          return Promise.resolve([]);
+        });
+      });
+
+      it('still settles every player when announcing the first one fails', async () => {
+        const failure = new Error('announce failed');
+        announcer.announce.mockImplementation(({ playerId }) => {
+          calls.push(`announce ${playerId}`);
+          return Promise.reject(failure);
+        });
+
+        await expect(service.handle(eraEnded)).rejects.toBe(failure);
+        expect(calls).toEqual([
+          'settle 1',
+          'settle 2',
+          'settle 3',
+          'announce 1',
+        ]);
+      });
+
+      it('announces nobody when settling a player fails', async () => {
+        const failure = new Error('settle failed');
+        bounties.settleForPlayer.mockImplementation(({ playerId }) => {
+          calls.push(`settle ${playerId}`);
+          return playerId === 2 ? Promise.reject(failure) : Promise.resolve([]);
+        });
+
+        await expect(service.handle(eraEnded)).rejects.toBe(failure);
+        expect(calls).toEqual(['settle 1', 'settle 2']);
+        expect(announcer.announce).not.toHaveBeenCalled();
+      });
     });
 
     it('announces again a player of an ended era settled before a failed announcement', async () => {

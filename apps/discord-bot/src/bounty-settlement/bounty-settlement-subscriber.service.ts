@@ -14,16 +14,21 @@ import { BountySettlementRulesService } from './bounty-settlement-rules.service'
 /**
  * Settles bounties from game events and announces each settlement.
  *
- * Every player the event concerns is settled, then announced, one at a
- * time and in order. The settlement instant is the event's `occurredAt`.
+ * Every player the event concerns is settled first, one at a time and in
+ * order, and only then is each of them announced, again in order. Storing
+ * the settlements therefore never depends on Discord being reachable: when
+ * an announcement fails, every player of the event is already settled. The
+ * settlement instant is the event's `occurredAt`.
+ *
  * Any failure is rethrown, so the dispatcher redelivers the whole event.
- * A player target is settled again, which finds nothing left to settle,
- * and announced again: the announcer looks up the bounties settled at that
- * instant and posts whatever it had not posted yet. An era target is looked
- * up again as the era's players with an active bounty plus those whose
- * bounties were settled as escaped at that same instant, so players settled
- * before the failure are still in the list and are announced again the same
- * way. Settlements from a BBL import are stored without being announced.
+ * A redelivery settles every player again, which finds nothing left to
+ * settle for those already settled, and then announces every player again:
+ * the announcer looks up the bounties settled at that instant and posts
+ * whatever it had not posted yet. An era target is looked up again as the
+ * era's players with an active bounty plus those whose bounties were
+ * settled as escaped at that same instant, so players settled before the
+ * failure are still in the list. Settlements from a BBL import are stored
+ * without being announced.
  */
 @Injectable()
 export class BountySettlementSubscriberService implements GameEventSubscriber {
@@ -48,7 +53,8 @@ export class BountySettlementSubscriberService implements GameEventSubscriber {
     }
     const settledAt = event.occurredAt;
     const silent = event.origin === 'bbl-import';
-    for (const playerId of await this.playerIds(plan, settledAt)) {
+    const playerIds = await this.playerIds(plan, settledAt);
+    for (const playerId of playerIds) {
       await this.bounties.settleForPlayer({
         playerId,
         from: plan.from,
@@ -56,6 +62,8 @@ export class BountySettlementSubscriberService implements GameEventSubscriber {
         claim: plan.claim,
         settledAt,
       });
+    }
+    for (const playerId of playerIds) {
       await this.announcer.announce({ playerId, settledAt, silent });
     }
   }
