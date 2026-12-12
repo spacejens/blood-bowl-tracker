@@ -9,9 +9,10 @@ import { DISCORD_BOT_TOKEN } from './discord-client.service';
 
 /**
  * Posts a channel message the bot keeps track of, deletes it again, and looks
- * up which guild a channel is in, over Discord's REST API. One REST client per service instance, so every call
- * shares its rate-limit tracking; no gateway session is needed. The body is
- * the raw REST shape, which is what a Components V2 message is written in.
+ * up which guild a channel is in, over Discord's REST API. One REST client per
+ * service instance, so every call shares its rate-limit tracking; no gateway
+ * session is needed. The body is the raw REST shape, which is what a
+ * Components V2 message is written in.
  *
  * Errors propagate to the caller, except that deleting a message that no
  * longer exists (Discord's "Unknown Message") counts as deleted.

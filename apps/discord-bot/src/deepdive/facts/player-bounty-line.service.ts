@@ -51,7 +51,8 @@ export class PlayerBountyLineService {
       const amount = this.total(active);
       const link = this.link(
         channel,
-        active.find((bounty) => bounty.announcementMessageId !== null)
+        // The newest stored announcement is the live one.
+        active.findLast((bounty) => bounty.announcementMessageId !== null)
           ?.announcementMessageId,
       );
       return `Bounty: ${link === undefined ? amount : `[${amount}](${link})`}`;

@@ -10,11 +10,22 @@ import type { BountyChannel } from './player-bounty-line.service';
 import { PlayerBountyLineService } from './player-bounty-line.service';
 
 /**
+ * How long to wait for Discord's answer about the channel's guild. The reply
+ * has to land inside Discord's ~3 second window and the REST client alone
+ * waits far longer, so a slow answer is given up on early.
+ */
+const GUILD_LOOKUP_TIMEOUT_MS = 800;
+
+/** Stands in for a guild lookup that took too long. */
+const TIMED_OUT = null;
+
+/**
  * Gathers what the player deepdive's bounty line needs and builds it.
  *
  * The line is supplementary, like the unspent SPP line, so this never
  * rejects: a timed-out or failed bounty lookup is logged and leaves the line
- * out, and a failed guild lookup is logged and leaves the line unlinked.
+ * out, and a failed or timed-out guild lookup is logged and leaves the line
+ * unlinked.
  * Discord is asked for the bounties channel's guild only when the player has
  * a bounty to show.
  */
@@ -66,7 +77,19 @@ export class PlayerBountySectionService {
       return undefined;
     }
     try {
-      const guildId = await this.channelMessages.findGuildId(channelId);
+      const guildId = await this.databaseTimeout.run(
+        this.channelMessages.findGuildId(channelId),
+        TIMED_OUT,
+        GUILD_LOOKUP_TIMEOUT_MS,
+      );
+      if (guildId === TIMED_OUT) {
+        this.errorLog.logWarn(
+          this.logger,
+          `Failed to look up the guild of bounties channel ${channelId}`,
+          'timed out',
+        );
+        return undefined;
+      }
       return guildId === undefined ? undefined : { guildId, channelId };
     } catch (error) {
       this.errorLog.logError(

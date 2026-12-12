@@ -167,6 +167,73 @@ describe('PlayerBountyLineService', () => {
     ).toBeUndefined();
   });
 
+  it('links to the newest announcement when active bounties hold different ones', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({ announcementMessageId: '300' }),
+          bounty({ announcementMessageId: '301' }),
+        ],
+        channel: CHANNEL,
+      }),
+    ).toBe(`Bounty: [100,000 gp](${LINK}/301)`);
+  });
+
+  it('totals the whole latest settlement and links the stored message when only some carry one', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({ amount: 20000, outcome: 'claimed', settledAt: LATE }),
+          bounty({
+            amount: 5000,
+            outcome: 'claimed',
+            settledAt: LATE,
+            settlementMessageId: '402',
+          }),
+        ],
+        channel: CHANNEL,
+      }),
+    ).toBe(`Bounty settled: [25,000 gp](${LINK}/402) (claimed)`);
+  });
+
+  it('leaves a removed bounty out of the active total', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({ amount: 50000, announcementMessageId: '300' }),
+          bounty({
+            amount: 9000,
+            outcome: 'removed',
+            announcementMessageId: '301',
+          }),
+        ],
+        channel: CHANNEL,
+      }),
+    ).toBe(`Bounty: [50,000 gp](${LINK}/300)`);
+  });
+
+  it('leaves a removed bounty out of the latest settlement', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({
+            amount: 20000,
+            outcome: 'claimed',
+            settledAt: EARLY,
+            settlementMessageId: '401',
+          }),
+          bounty({
+            amount: 9000,
+            outcome: 'removed',
+            settledAt: LATE,
+            settlementMessageId: '402',
+          }),
+        ],
+        channel: CHANNEL,
+      }),
+    ).toBe(`Bounty settled: [20,000 gp](${LINK}/401) (claimed)`);
+  });
+
   it('shows nothing for a player without bounties', () => {
     expect(service.build({ bounties: [], channel: CHANNEL })).toBeUndefined();
   });

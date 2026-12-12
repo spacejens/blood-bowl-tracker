@@ -88,6 +88,8 @@ describe('PlayerBountySectionService', () => {
       bounties: [ACTIVE],
       channel: undefined,
     });
+    expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(errorLog.logWarn).not.toHaveBeenCalled();
   });
 
   it('builds without a channel when the channel is in no guild', async () => {
@@ -99,6 +101,31 @@ describe('PlayerBountySectionService', () => {
       bounties: [ACTIVE],
       channel: undefined,
     });
+    expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(errorLog.logWarn).not.toHaveBeenCalled();
+  });
+
+  it('builds without a channel and logs a warning when the guild lookup times out', async () => {
+    databaseTimeout.run.mockImplementationOnce(async (work) => work);
+    stubDatabaseTimeoutOnce(databaseTimeout);
+
+    await expect(service.build(7)).resolves.toBe('the bounty line');
+
+    expect(bountyLine.build).toHaveBeenCalledWith({
+      bounties: [ACTIVE],
+      channel: undefined,
+    });
+    expect(errorLog.logWarn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to look up the guild of bounties channel 200',
+      'timed out',
+    );
+    expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(databaseTimeout.run).toHaveBeenLastCalledWith(
+      expect.anything(),
+      null,
+      800,
+    );
   });
 
   it('builds without a channel and logs when the guild lookup fails', async () => {

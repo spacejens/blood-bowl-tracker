@@ -165,7 +165,9 @@ A link needs the bounties channel's server, which the bot asks Discord for
 once and then remembers until it restarts. Without a configured channel, a
 stored message id or that answer, the active total is shown without a link
 and a settlement is not shown at all, since its line only exists to lead to
-the message. A failed lookup is logged and tried again on the next deepdive.
+the message. A failed lookup is logged and tried again on the next deepdive,
+and a guild lookup that takes too long is treated as failed, so the amount
+shows without a link.
 The bot does not check that the message still exists, so a message someone
 deleted by hand leaves a link that leads nowhere. A failed or slow bounty
 lookup is logged and leaves the line out; the rest of the deepdive is

@@ -73,7 +73,7 @@ recent settlement instead: the total of the bounties settled together then,
 linked to the settlement message, and whether they were claimed, the player
 was killed, or the player escaped. A settlement line is shown only when it
 can link to its message. Removed bounties never count, and a player with
-none of the others has no bounty line. See
+no active or settled bounties has no bounty line. See
 [the deepdive line](../bounty-announcements.md#deepdive) for when the links
 are missing.
 

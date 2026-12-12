@@ -24,6 +24,9 @@ import { BountiesQueriesService } from '../src/bounties/bounties-queries.service
 import { LikePatternService } from '../src/shared/like-pattern.service';
 import { connectTestDb } from './e2e-database';
 
+/** A player id no inserted player has. */
+const NONEXISTENT_PLAYER_ID = 999_999_999;
+
 describe('BountiesQueriesService (real Postgres)', () => {
   let db: Db;
   let queries: BountiesQueriesService;
@@ -469,7 +472,7 @@ describe('BountiesQueriesService (real Postgres)', () => {
         },
       ]);
       await expect(
-        queries.findDeepdiveSummary(otherPlayerId + 1000),
+        queries.findDeepdiveSummary(NONEXISTENT_PLAYER_ID),
       ).resolves.toEqual([]);
     });
 
