@@ -6,6 +6,7 @@ import { Module } from '@nestjs/common';
 import { InsightsModule } from '../insights/insights.module';
 import { BountyAnnouncementService } from './bounty-announcement.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
+import { BountyLinesService } from './bounty-lines.service';
 
 /**
  * The bounties-channel announcement of each player's active bounties.
@@ -22,8 +23,9 @@ import { BountyAnnouncementMessageService } from './bounty-announcement-message.
   providers: [
     BountyAnnouncementService,
     BountyAnnouncementMessageService,
+    BountyLinesService,
     ErrorLogService,
   ],
-  exports: [BountyAnnouncementService],
+  exports: [BountyAnnouncementService, BountyLinesService],
 })
 export class BountyAnnouncementsModule {}

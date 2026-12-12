@@ -12,6 +12,7 @@ import { EntityComponentsService } from '../entity-components.service';
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import type { BountyAnnouncement } from './bounty-announcement-message.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
+import { BountyLinesService } from './bounty-lines.service';
 
 const PLAYER = {
   id: 2,
@@ -63,6 +64,7 @@ describe('BountyAnnouncementMessageService', () => {
         BountyAnnouncementMessageService,
         EntityComponentsService,
         NumberFormatterService,
+        BountyLinesService,
       ],
     }).compile();
     service = moduleRef.get(BountyAnnouncementMessageService);
@@ -108,12 +110,6 @@ describe('BountyAnnouncementMessageService', () => {
     ]);
   });
 
-  it('counts a single bounty in the singular', () => {
-    expect(texts(build([bounty({})]))[2]).toBe(
-      '**Total: 50,000 gp** from 1 bounty',
-    );
-  });
-
   it('links the player and each distinct paying team, once each', () => {
     const body = build([
       bounty({ id: 1, payingTeamId: 4 }),
@@ -127,36 +123,6 @@ describe('BountyAnnouncementMessageService', () => {
       `${TEAM_BUTTON_CUSTOM_ID_PREFIX}5`,
     ]);
   });
-
-  it('keeps reasons whole when everything fits', () => {
-    const reason = 'r'.repeat(1000);
-
-    expect(texts(build([bounty({ reason })]))[1]).toBe(
-      `- **50,000 gp** from Reavers: ${reason}`,
-    );
-  });
-
-  it.each([
-    { count: 5, length: 500 },
-    { count: 7, length: 250 },
-    { count: 13, length: 125 },
-  ])(
-    'cuts every reason to $length characters when $count long reasons do not fit at the longer lengths',
-    ({ count, length }) => {
-      const bounties = Array.from({ length: count }, (_, index) =>
-        bounty({ id: index + 1, reason: 'r'.repeat(1000) }),
-      );
-
-      const lines = texts(build(bounties))[1].split('\n');
-
-      expect(lines).toHaveLength(count);
-      for (const line of lines) {
-        expect(line).toBe(
-          `- **50,000 gp** from Reavers: ${'r'.repeat(length - 1)}…`,
-        );
-      }
-    },
-  );
 
   describe('at the edge of the length limit', () => {
     /** Four bounties whose last reason is `extra` characters past fitting exactly. */
@@ -188,65 +154,6 @@ describe('BountyAnnouncementMessageService', () => {
         `- **50,000 gp** from Reavers: ${'r'.repeat(499)}…`,
       );
     });
-  });
-
-  it('never cuts a character in two when shortening a reason', () => {
-    const reason = `${'r'.repeat(998)}${'😀'.repeat(11)}`;
-
-    const line = texts(build([bounty({ reason })]))[1];
-
-    expect(line).toBe(`- **50,000 gp** from Reavers: ${'r'.repeat(998)}…`);
-    expect(line).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
-  });
-
-  it('keeps a surrogate pair that ends just before the cut', () => {
-    const reason = `${'r'.repeat(997)}${'😀'.repeat(11)}`;
-
-    expect(texts(build([bounty({ reason })]))[1]).toBe(
-      `- **50,000 gp** from Reavers: ${'r'.repeat(997)}😀…`,
-    );
-  });
-
-  it('collapses whitespace in a reason so it cannot start new list lines', () => {
-    const reason = '  Killed our thrower\n- **1 gp** from Fakers:\t\tforged  ';
-
-    expect(texts(build([bounty({ reason })]))[1]).toBe(
-      '- **50,000 gp** from Reavers: Killed our thrower - **1 gp** from Fakers: forged',
-    );
-  });
-
-  it('measures a reason after collapsing its whitespace', () => {
-    const reason = `${'r'.repeat(500)}\n\n${'r'.repeat(499)}`;
-
-    expect(texts(build([bounty({ reason })]))[1]).toBe(
-      `- **50,000 gp** from Reavers: ${'r'.repeat(500)} ${'r'.repeat(499)}`,
-    );
-  });
-
-  it('collapses trailing bounties when even short reasons do not fit, keeping the total', () => {
-    const bounties = Array.from({ length: 40 }, (_, index) =>
-      bounty({ id: index + 1, amount: 1000, reason: 'r'.repeat(1000) }),
-    );
-
-    const [heading, list, total] = texts(build(bounties));
-    const lines = list.split('\n');
-    const kept = lines.slice(0, -1);
-    const more = /^…and (\d+) more\.$/.exec(lines[lines.length - 1]);
-
-    expect(more).not.toBeNull();
-    expect(kept.length + Number(more?.[1])).toBe(40);
-    for (const line of kept) {
-      expect(line).toBe(`- **1,000 gp** from Reavers: ${'r'.repeat(124)}…`);
-    }
-    expect(total).toBe('**Total: 40,000 gp** from 40 bounties');
-    expect(heading.length + list.length + total.length).toBeLessThanOrEqual(
-      3500,
-    );
-    // As many lines as fit: one more would not.
-    const oneMore = [...kept, lines[0], lines[lines.length - 1]].join('\n');
-    expect(heading.length + oneMore.length + total.length).toBeGreaterThan(
-      3500,
-    );
   });
 
   it('adds the overflow note when not every link fits', () => {

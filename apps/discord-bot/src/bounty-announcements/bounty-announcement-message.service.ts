@@ -12,7 +12,10 @@ import {
 } from '../deepdive/button-custom-ids';
 import type { EntityComponentEntry } from '../entity-components.service';
 import { EntityComponentsService } from '../entity-components.service';
-import { NumberFormatterService } from '../shared/number-formatter.service';
+import {
+  BountyLinesService,
+  MAX_BOUNTY_TEXT_LENGTH,
+} from './bounty-lines.service';
 
 /** What one player's announcement shows. */
 export interface BountyAnnouncement {
@@ -22,28 +25,14 @@ export interface BountyAnnouncement {
 }
 
 /**
- * The most text the message's text displays hold together: below Discord's
- * 4000-character limit for a Components V2 message, with headroom.
- */
-const MAX_TEXT_LENGTH = 3500;
-
-/** The lengths reasons are cut to, in turn, until every bounty line fits. */
-const REASON_LENGTHS = [1000, 500, 250, 125];
-
-/**
  * The bounties-channel announcement of one player's active bounties, as a
  * Components V2 message: a container with a heading naming the player, their
  * position and team, one line per bounty (amount, paying team, reason) and a
  * total; below it, deepdive buttons for the player and each paying team,
  * built by `EntityComponentsService` like every other drill-down.
  *
- * Each reason is put on one line, its whitespace collapsed, so it cannot
- * start list lines of its own; names and reasons are otherwise shown as
- * written, markdown included. Reasons are shortened to keep the text within
- * Discord's limit, never splitting a character; when even short reasons do
- * not fit, the last bounties collapse into one "…and N more." line, while
- * the total still counts them all. Nobody is mentioned, whatever a reason
- * says.
+ * The lines and total come from `BountyLinesService`, which fits them
+ * within Discord's limit. Nobody is mentioned, whatever a reason says.
  *
  * Pure formatting whose collaborators are a pure chain, so specs pass them
  * real.
@@ -51,7 +40,7 @@ const REASON_LENGTHS = [1000, 500, 250, 125];
 @Injectable()
 export class BountyAnnouncementMessageService {
   constructor(
-    private readonly numbers: NumberFormatterService,
+    private readonly lines: BountyLinesService,
     private readonly entityComponents: EntityComponentsService,
   ) {}
 
@@ -70,10 +59,10 @@ export class BountyAnnouncementMessageService {
       })),
     ]);
     const heading = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
-    const total = this.total(bounties, links.overflowNote);
-    const list = this.list(
+    const total = this.lines.total(bounties, links.overflowNote);
+    const list = this.lines.list(
       bounties,
-      MAX_TEXT_LENGTH - heading.length - total.length,
+      MAX_BOUNTY_TEXT_LENGTH - heading.length - total.length,
     );
     return {
       flags: MessageFlags.IsComponentsV2,
@@ -91,73 +80,5 @@ export class BountyAnnouncementMessageService {
         ...(links.components as APIMessageTopLevelComponent[]),
       ],
     };
-  }
-
-  private total(
-    bounties: ActivePlayerBounty[],
-    overflowNote: string | null,
-  ): string {
-    const sum = bounties.reduce((acc, bounty) => acc + bounty.amount, 0);
-    const line = `**Total: ${this.numbers.gp(sum)}** from ${this.numbers.counted(bounties.length, 'bounty', 'bounties')}`;
-    return overflowNote === null ? line : `${line}\n${overflowNote}`;
-  }
-
-  /** The bounty lines, fitted into `budget` characters. */
-  private list(bounties: ActivePlayerBounty[], budget: number): string {
-    for (const reasonLength of REASON_LENGTHS) {
-      const text = this.lines(bounties, reasonLength).join('\n');
-      if (text.length <= budget) {
-        return text;
-      }
-    }
-    const lines = this.lines(
-      bounties,
-      REASON_LENGTHS[REASON_LENGTHS.length - 1],
-    );
-    let kept = lines.length - 1;
-    while (kept > 0 && this.collapsed(lines, kept).length > budget) {
-      kept -= 1;
-    }
-    return this.collapsed(lines, kept);
-  }
-
-  private lines(
-    bounties: ActivePlayerBounty[],
-    reasonLength: number,
-  ): string[] {
-    return bounties.map(
-      (bounty) =>
-        `- **${this.numbers.gp(bounty.amount)}** from ${bounty.payingTeamName}: ${this.shorten(this.oneLine(bounty.reason), reasonLength)}`,
-    );
-  }
-
-  /** The first `kept` lines, then one line counting the rest. */
-  private collapsed(lines: string[], kept: number): string {
-    return [
-      ...lines.slice(0, kept),
-      `…and ${this.numbers.count(lines.length - kept)} more.`,
-    ].join('\n');
-  }
-
-  /** `text` with every run of whitespace, newlines included, as one space. */
-  private oneLine(text: string): string {
-    return text.replace(/\s+/g, ' ').trim();
-  }
-
-  /**
-   * `text` cut to `maxLength` UTF-16 units, ellipsis included, never
-   * splitting a surrogate pair: a cut that would keep only a pair's first
-   * half drops that half too.
-   */
-  private shorten(text: string, maxLength: number): string {
-    if (text.length <= maxLength) {
-      return text;
-    }
-    let end = maxLength - 1;
-    const last = text.charCodeAt(end - 1);
-    if (last >= 0xd800 && last <= 0xdbff) {
-      end -= 1;
-    }
-    return `${text.slice(0, end)}…`;
   }
 }
