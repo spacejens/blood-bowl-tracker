@@ -3,9 +3,11 @@ import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   extractAllFilterValues,
   extractFilterValues,
+  extractJoinColumns,
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { SETTLED_BOUNTY_OUTCOMES } from '@blood-bowl-tracker/domain-enums';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -186,6 +188,142 @@ describe('BountiesQueriesService', () => {
       await expect(
         service.findAnnouncementMessageId(2),
       ).resolves.toBeUndefined();
+    });
+  });
+
+  const settled = {
+    id: 7,
+    amount: 50000,
+    reason: 'Killed our thrower',
+    payingTeamId: 4,
+    payingTeamName: 'Reavers',
+    outcome: 'claimed',
+    claimingTeamEraId: 9,
+    claimingPlayerId: 3,
+    settlementMessageId: '555',
+  };
+
+  describe('findSettledAt', () => {
+    it("returns the player's bounties settled at that instant, in a settled outcome", async () => {
+      const settledAt = new Date('2026-02-01T10:00:00Z');
+      const { chains } = await build([settled]);
+
+      await expect(
+        service.findSettledAt({ playerId: 2, settledAt }),
+      ).resolves.toEqual([settled]);
+      const where = firstCallArg(chains[0].where);
+      expect(extractAllFilterValues(where)).toEqual(
+        expect.arrayContaining([
+          2,
+          settledAt,
+          'claimed',
+          'killed',
+          'escaped_retired',
+          'escaped_era_ended',
+        ]),
+      );
+      expect(extractJoinColumns(where)).toEqual(
+        expect.arrayContaining([
+          'bounties.player_id',
+          'bounties.settled_at',
+          'bounties.outcome',
+        ]),
+      );
+      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findBySettlementMessageId', () => {
+    it('returns the bounties settled by that message', async () => {
+      const { chains } = await build([settled]);
+
+      await expect(service.findBySettlementMessageId('555')).resolves.toEqual([
+        settled,
+      ]);
+      const where = firstCallArg(chains[0].where);
+      expect(extractAllFilterValues(where)).toEqual(
+        expect.arrayContaining(['555', ...SETTLED_BOUNTY_OUTCOMES]),
+      );
+      expect(extractAllFilterValues(where)).not.toContain('removed');
+      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findPlayerIdsToSettleInEra', () => {
+    it("returns the era's players with an active bounty or one its ending settled, joined through their team era", async () => {
+      const settledAt = new Date('2026-02-01T10:00:00Z');
+      const { chains } = await build([{ playerId: 2 }, { playerId: 5 }]);
+
+      await expect(
+        service.findPlayerIdsToSettleInEra({ eraId: 8, settledAt }),
+      ).resolves.toEqual([2, 5]);
+      const where = firstCallArg(chains[0].where);
+      expect(extractAllFilterValues(where)).toEqual(
+        expect.arrayContaining([8, 'active', 'escaped_era_ended', settledAt]),
+      );
+      expect(extractJoinColumns(where)).toEqual(
+        expect.arrayContaining([
+          'team_eras.era_id',
+          'bounties.outcome',
+          'bounties.settled_at',
+        ]),
+      );
+      expect(
+        chains[0].innerJoin.mock.calls.map((call: unknown[]) =>
+          extractJoinColumns(call[1]),
+        ),
+      ).toEqual([
+        ['players.id', 'bounties.player_id'],
+        ['team_eras.id', 'players.team_era_id'],
+      ]);
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findClaimant', () => {
+    it('names the claiming team and, when given, the claiming player', async () => {
+      const { chains } = await build(
+        [{ teamId: 4, teamName: 'Reavers' }],
+        [{ id: 3, name: 'Grim' }],
+      );
+
+      await expect(
+        service.findClaimant({ teamEraId: 9, playerId: 3 }),
+      ).resolves.toEqual({
+        teamId: 4,
+        teamName: 'Reavers',
+        player: { id: 3, name: 'Grim' },
+      });
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      expect(extractFilterValues(firstCallArg(chains[1].where))).toBe(3);
+    });
+
+    it('has no player and issues no second query when no player claimed', async () => {
+      const { chains } = await build([{ teamId: 4, teamName: 'Reavers' }]);
+
+      await expect(
+        service.findClaimant({ teamEraId: 9, playerId: null }),
+      ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player: null });
+      expect(chains).toHaveLength(1);
+    });
+
+    it('returns undefined when the team era is missing', async () => {
+      const { chains } = await build([]);
+
+      await expect(
+        service.findClaimant({ teamEraId: 9, playerId: 3 }),
+      ).resolves.toBeUndefined();
+      expect(chains).toHaveLength(1);
+    });
+
+    it('has no player when the claiming player row is missing', async () => {
+      await build([{ teamId: 4, teamName: 'Reavers' }], []);
+
+      await expect(
+        service.findClaimant({ teamEraId: 9, playerId: 3 }),
+      ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player: null });
     });
   });
 });

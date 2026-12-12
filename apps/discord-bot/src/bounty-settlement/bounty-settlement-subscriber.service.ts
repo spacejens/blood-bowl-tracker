@@ -1,0 +1,82 @@
+import type { GameEventType } from '@blood-bowl-tracker/domain-enums';
+import { BountiesService } from '@blood-bowl-tracker/game-data';
+import { BountiesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import type {
+  GameEventSubscriber,
+  StoredGameEvent,
+} from '@blood-bowl-tracker/game-events';
+import { Injectable } from '@nestjs/common';
+
+import { BountySettlementAnnouncerService } from './bounty-settlement-announcer.service';
+import type { BountySettlementPlan } from './bounty-settlement-rules.service';
+import { BountySettlementRulesService } from './bounty-settlement-rules.service';
+
+/**
+ * Settles bounties from game events and announces each settlement.
+ *
+ * Every player the event concerns is settled first, one at a time and in
+ * order, and only then is each of them announced, again in order. Storing
+ * the settlements therefore never depends on Discord being reachable: when
+ * an announcement fails, every player of the event is already settled. The
+ * settlement instant is the event's `occurredAt`.
+ *
+ * Any failure is rethrown, so the dispatcher redelivers the whole event.
+ * A redelivery settles every player again, which finds nothing left to
+ * settle for those already settled, and then announces every player again:
+ * the announcer looks up the bounties settled at that instant and posts
+ * whatever it had not posted yet. An era target is looked up again as the
+ * era's players with an active bounty plus those whose bounties were
+ * settled as escaped at that same instant, so players settled before the
+ * failure are still in the list. Settlements from a BBL import are stored
+ * without being announced.
+ */
+@Injectable()
+export class BountySettlementSubscriberService implements GameEventSubscriber {
+  readonly name = 'bounty-settlement';
+  readonly eventTypes: readonly GameEventType[] = [
+    'player_status_changed',
+    'player_killed',
+    'era_ended',
+  ];
+
+  constructor(
+    private readonly rules: BountySettlementRulesService,
+    private readonly bounties: BountiesService,
+    private readonly bountiesQueries: BountiesQueriesService,
+    private readonly announcer: BountySettlementAnnouncerService,
+  ) {}
+
+  async handle(event: StoredGameEvent): Promise<void> {
+    const plan = this.rules.plan(event);
+    if (plan === undefined) {
+      return;
+    }
+    const settledAt = event.occurredAt;
+    const silent = event.origin === 'bbl-import';
+    const playerIds = await this.playerIds(plan, settledAt);
+    for (const playerId of playerIds) {
+      await this.bounties.settleForPlayer({
+        playerId,
+        from: plan.from,
+        outcome: plan.outcome,
+        claim: plan.claim,
+        settledAt,
+      });
+    }
+    for (const playerId of playerIds) {
+      await this.announcer.announce({ playerId, settledAt, silent });
+    }
+  }
+
+  private async playerIds(
+    plan: BountySettlementPlan,
+    settledAt: Date,
+  ): Promise<number[]> {
+    return plan.target.kind === 'player'
+      ? [plan.target.playerId]
+      : this.bountiesQueries.findPlayerIdsToSettleInEra({
+          eraId: plan.target.eraId,
+          settledAt,
+        });
+  }
+}

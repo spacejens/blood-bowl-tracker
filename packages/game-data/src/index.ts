@@ -1,7 +1,9 @@
 export { BountiesModule } from './bounties/bounties.module';
 export type {
+  BountyClaim,
   BountyDetailChanges,
   NewBounty,
+  PlayerBountySettlement,
 } from './bounties/bounties.service';
 export {
   BountiesService,

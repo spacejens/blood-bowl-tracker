@@ -571,4 +571,101 @@ describe('bounties (real Postgres)', () => {
       expect(kept.id).toBeLessThan(removed.id);
     });
   });
+
+  describe('BountiesService settlement of a player', () => {
+    const adminBounty = () => ({
+      playerId: fixtures.targetPlayerId,
+      payingTeamEraId: fixtures.payingTeamEraId,
+      amount: 30000,
+      reason: 'Fouled our star',
+    });
+    const outcomes = async () =>
+      (await db.select().from(bounties).orderBy(bounties.id)).map(
+        (row) => row.outcome,
+      );
+
+    it('settles only the matching bounties, once, then corrects them to claimed', async () => {
+      const first = await service.create(adminBounty());
+      const second = await service.create(adminBounty());
+      const removed = await service.create(adminBounty());
+      await service.remove(removed.id);
+      await service.setSettlementMessageId([first.id, second.id], 'msg-1');
+
+      const escaped = await service.settleForPlayer({
+        playerId: fixtures.targetPlayerId,
+        from: ['active'],
+        outcome: 'escaped_retired',
+        claim: null,
+        settledAt,
+      });
+      expect(escaped.map((b) => b.id).sort()).toEqual([first.id, second.id]);
+      expect(await outcomes()).toEqual([
+        'escaped_retired',
+        'escaped_retired',
+        'removed',
+      ]);
+
+      await expect(
+        service.settleForPlayer({
+          playerId: fixtures.targetPlayerId,
+          from: ['active'],
+          outcome: 'escaped_retired',
+          claim: null,
+          settledAt,
+        }),
+      ).resolves.toEqual([]);
+
+      const claimed = await service.settleForPlayer({
+        playerId: fixtures.targetPlayerId,
+        from: ['active', 'killed', 'escaped_retired'],
+        outcome: 'claimed',
+        claim: {
+          teamEraId: fixtures.claimingTeamEraId,
+          playerId: fixtures.killerPlayerId,
+          matchId: fixtures.matchId,
+        },
+        settledAt,
+      });
+      expect(claimed).toHaveLength(2);
+      expect(claimed).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            outcome: 'claimed',
+            claimingTeamEraId: fixtures.claimingTeamEraId,
+            claimingPlayerId: fixtures.killerPlayerId,
+            claimingMatchId: fixtures.matchId,
+            settlementMessageId: 'msg-1',
+          }),
+        ]),
+      );
+      expect(await outcomes()).toEqual(['claimed', 'claimed', 'removed']);
+    });
+
+    it('stores the killed outcome through the check constraints', async () => {
+      await service.create(adminBounty());
+
+      const [killed] = await service.settleForPlayer({
+        playerId: fixtures.targetPlayerId,
+        from: ['active'],
+        outcome: 'killed',
+        claim: null,
+        settledAt,
+      });
+
+      expect(killed).toMatchObject({ outcome: 'killed', settledAt });
+    });
+
+    it('records the settlement message id on the listed bounties only', async () => {
+      const listed = await service.create(adminBounty());
+      const other = await service.create(adminBounty());
+
+      await service.setSettlementMessageId([listed.id], 'msg-2');
+
+      const rows = await db.select().from(bounties).orderBy(bounties.id);
+      expect(rows.map((r) => [r.id, r.settlementMessageId])).toEqual([
+        [listed.id, 'msg-2'],
+        [other.id, null],
+      ]);
+    });
+  });
 });

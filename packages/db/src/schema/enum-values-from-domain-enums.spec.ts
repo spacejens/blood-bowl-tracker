@@ -67,11 +67,13 @@ const isStringArray = (value: unknown): value is readonly string[] =>
  * String-array exports of domain-enums that are deliberately not db enums:
  * a curated subset of `ACTION_TYPES` that api-contract and game-data consume,
  * and the learnable subset of the skill categories that game-data validates
- * against; neither is stored in an enum column.
+ * against, and the bounty outcomes the settlement subscriber writes; none of
+ * them is stored in an enum column.
  */
 const NOT_DB_ENUMS: ReadonlySet<string> = new Set([
   'SPP_EARNING_ACTION_TYPES',
   'LEARNABLE_SKILL_CATEGORIES',
+  'SETTLED_BOUNTY_OUTCOMES',
 ]);
 
 /** Every export of `@blood-bowl-tracker/domain-enums` that is a string array. */

@@ -43,6 +43,8 @@ export const bountyOutcomeEnum = gameData.enum(
  * `announcement_message_id` is the Discord message in the bounties channel
  * that announces the player's bounties; every active bounty on one player
  * shares it. The channel comes from bot configuration and is not stored.
+ * `settlement_message_id` is the Discord message in the bounties channel
+ * announcing how the bounty was settled; bounties settled together share it.
  */
 const bountiesTable = historyTrackedTable({
   schema: gameData,
@@ -67,6 +69,7 @@ const bountiesTable = historyTrackedTable({
     ),
     claimingMatchId: integer('claiming_match_id').references(() => matches.id),
     announcementMessageId: varchar('announcement_message_id', { length: 32 }),
+    settlementMessageId: varchar('settlement_message_id', { length: 32 }),
   },
   extraConfig: (t) => ({
     amountPositive: check('bounties_amount_positive', sql`${t.amount} > 0`),

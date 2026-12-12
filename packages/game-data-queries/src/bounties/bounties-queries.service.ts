@@ -8,12 +8,15 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   isNotNull,
+  or,
   players,
   teamEras,
   teams,
 } from '@blood-bowl-tracker/db';
 import type { BountyOutcome } from '@blood-bowl-tracker/domain-enums';
+import { SETTLED_BOUNTY_OUTCOMES } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { LikePatternService } from '../shared/like-pattern.service';
@@ -70,6 +73,38 @@ export interface ActivePlayerBounty {
   reason: string;
   payingTeamId: number;
   payingTeamName: string;
+}
+
+/** One settled bounty as a settlement message shows it. */
+export interface SettledPlayerBounty {
+  id: number;
+  amount: number;
+  reason: string;
+  payingTeamId: number;
+  payingTeamName: string;
+  outcome: BountyOutcome;
+  claimingTeamEraId: number | null;
+  claimingPlayerId: number | null;
+  settlementMessageId: string | null;
+}
+
+const SETTLED_BOUNTY_COLUMNS = {
+  id: bounties.id,
+  amount: bounties.amount,
+  reason: bounties.reason,
+  payingTeamId: teams.id,
+  payingTeamName: teams.name,
+  outcome: bounties.outcome,
+  claimingTeamEraId: bounties.claimingTeamEraId,
+  claimingPlayerId: bounties.claimingPlayerId,
+  settlementMessageId: bounties.settlementMessageId,
+};
+
+/** Who claimed a bounty, as a settlement message names them. */
+export interface BountyClaimant {
+  teamId: number;
+  teamName: string;
+  player: { id: number; name: string } | null;
 }
 
 /**
@@ -200,5 +235,105 @@ export class BountiesQueriesService {
         and(eq(teamEras.teamId, key.teamId), eq(teamEras.eraId, key.eraId)),
       );
     return rows[0]?.id;
+  }
+
+  /**
+   * The bounties of one player settled together at one instant, with the team
+   * paying each, oldest first (id breaks ties). Only the outcomes a settlement
+   * message announces count: an admin removal is not one of them.
+   */
+  findSettledAt(key: {
+    playerId: number;
+    settledAt: Date;
+  }): Promise<SettledPlayerBounty[]> {
+    return this.db
+      .select(SETTLED_BOUNTY_COLUMNS)
+      .from(bounties)
+      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(
+        and(
+          eq(bounties.playerId, key.playerId),
+          eq(bounties.settledAt, key.settledAt),
+          inArray(bounties.outcome, [...SETTLED_BOUNTY_OUTCOMES]),
+        ),
+      )
+      .orderBy(asc(bounties.createdAt), asc(bounties.id));
+  }
+
+  /**
+   * The bounties one settlement message announced, with the team paying
+   * each, oldest first (id breaks ties). Only the outcomes a settlement
+   * message announces count, so a bounty removed after it was announced is
+   * left out.
+   */
+  findBySettlementMessageId(messageId: string): Promise<SettledPlayerBounty[]> {
+    return this.db
+      .select(SETTLED_BOUNTY_COLUMNS)
+      .from(bounties)
+      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(
+        and(
+          eq(bounties.settlementMessageId, messageId),
+          inArray(bounties.outcome, [...SETTLED_BOUNTY_OUTCOMES]),
+        ),
+      )
+      .orderBy(asc(bounties.createdAt), asc(bounties.id));
+  }
+
+  /**
+   * The ids, ascending, of the players of one era's team eras that an era
+   * ending at `settledAt` settles: those with an active bounty, and those
+   * with a bounty it already settled as escaped at that instant. The second
+   * group keeps the answer the same when the same era ending is handled
+   * again after some of its players were settled.
+   */
+  async findPlayerIdsToSettleInEra(key: {
+    eraId: number;
+    settledAt: Date;
+  }): Promise<number[]> {
+    const rows = await this.db
+      .selectDistinct({ playerId: bounties.playerId })
+      .from(bounties)
+      .innerJoin(players, eq(players.id, bounties.playerId))
+      .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
+      .where(
+        and(
+          eq(teamEras.eraId, key.eraId),
+          or(
+            eq(bounties.outcome, 'active'),
+            and(
+              eq(bounties.outcome, 'escaped_era_ended'),
+              eq(bounties.settledAt, key.settledAt),
+            ),
+          ),
+        ),
+      )
+      .orderBy(asc(bounties.playerId));
+    return rows.map((row) => row.playerId);
+  }
+
+  /**
+   * The team behind a claiming team era and, when one is given, the claiming
+   * player's name; `undefined` when the team era does not exist.
+   */
+  async findClaimant(claim: {
+    teamEraId: number;
+    playerId: number | null;
+  }): Promise<BountyClaimant | undefined> {
+    const teamRows = await this.db
+      .select({ teamId: teams.id, teamName: teams.name })
+      .from(teamEras)
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(eq(teamEras.id, claim.teamEraId));
+    const team = teamRows[0];
+    if (team === undefined) return undefined;
+    if (claim.playerId === null) return { ...team, player: null };
+    const playerRows = await this.db
+      .select({ id: players.id, name: players.name })
+      .from(players)
+      .where(eq(players.id, claim.playerId));
+    return { ...team, player: playerRows[0] ?? null };
   }
 }

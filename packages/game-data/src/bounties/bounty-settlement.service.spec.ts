@@ -107,7 +107,7 @@ describe('BountySettlementService', () => {
     });
   });
 
-  describe.each(['escaped_retired', 'escaped_era_ended'] as const)(
+  describe.each(['killed', 'escaped_retired', 'escaped_era_ended'] as const)(
     '%s',
     (outcome) => {
       it('writes the settlement time and clears the claiming ids', () => {

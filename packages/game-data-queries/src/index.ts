@@ -1,8 +1,10 @@
 export { BountiesQueriesModule } from './bounties/bounties-queries.module';
 export type {
   ActivePlayerBounty,
+  BountyClaimant,
   BountyDetail,
   LabelledBounty,
+  SettledPlayerBounty,
 } from './bounties/bounties-queries.service';
 export { BountiesQueriesService } from './bounties/bounties-queries.service';
 export type { CoachAverageDirection } from './coaches/coach-average-statistics.service';

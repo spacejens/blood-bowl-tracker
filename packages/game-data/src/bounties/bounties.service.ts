@@ -10,7 +10,12 @@ import {
   bountyExternalIds,
   DB,
   eq,
+  inArray,
 } from '@blood-bowl-tracker/db';
+import type {
+  BountyOutcome,
+  SettledBountyOutcome,
+} from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
@@ -34,6 +39,24 @@ export interface NewBounty {
 export type BountyDetailChanges =
   { amount: number; reason?: string } | { amount?: number; reason: string };
 
+/** The team era, and optionally the player and match, that claimed a bounty. */
+export interface BountyClaim {
+  teamEraId: number;
+  playerId: number | null;
+  matchId: number | null;
+}
+
+/** Settles every bounty of one player that is currently in one of `from`. */
+export interface PlayerBountySettlement {
+  playerId: number;
+  /** Only bounties with one of these outcomes are settled. */
+  from: readonly BountyOutcome[];
+  outcome: SettledBountyOutcome;
+  /** Required exactly when `outcome` is `claimed`. */
+  claim: BountyClaim | null;
+  settledAt: Date;
+}
+
 /**
  * Stores bounties, idempotently by external id. It records an outcome it is
  * given and checks that the settlement fits it; working out that a player was
@@ -41,7 +64,9 @@ export type BountyDetailChanges =
  * bounties an admin enters by hand, which have no external id (`create`),
  * changes or removes an active one (`updateDetails`, `remove`), and keeps the
  * id of the player's announcement message in the bounties channel
- * (`setAnnouncementMessageId`, `clearAnnouncementMessageId`).
+ * (`setAnnouncementMessageId`, `clearAnnouncementMessageId`). It settles all
+ * of a player's bounties at once (`settleForPlayer`) and keeps the id of the
+ * message that announces the settlement (`setSettlementMessageId`).
  */
 @Injectable()
 export class BountiesService {
@@ -207,6 +232,51 @@ export class BountiesService {
           eq(bounties.announcementMessageId, messageId),
         ),
       );
+  }
+
+  /**
+   * Settles the player's bounties that currently have one of `from`'s
+   * outcomes, all at once, and returns them as settled. Idempotent: a bounty
+   * already settled this way no longer matches `from` unless the caller lists
+   * its outcome there. Callers never list `claimed` or `removed`, so neither
+   * is ever changed. The settlement message id is left as it is, so a
+   * corrected bounty keeps pointing at the message to replace.
+   */
+  async settleForPlayer(settlement: PlayerBountySettlement): Promise<Bounty[]> {
+    const values = this.settlement.resolve({
+      outcome: settlement.outcome,
+      settledAt: settlement.settledAt,
+      claimingTeamEraId: settlement.claim?.teamEraId,
+      claimingPlayerId: settlement.claim?.playerId ?? undefined,
+      claimingMatchId: settlement.claim?.matchId ?? undefined,
+    });
+    if (settlement.from.length === 0) {
+      return [];
+    }
+    return this.db
+      .update(bounties)
+      .set(values)
+      .where(
+        and(
+          eq(bounties.playerId, settlement.playerId),
+          inArray(bounties.outcome, [...settlement.from]),
+        ),
+      )
+      .returning();
+  }
+
+  /** Records the settlement message every listed bounty is announced in. */
+  async setSettlementMessageId(
+    bountyIds: readonly number[],
+    messageId: string,
+  ): Promise<void> {
+    if (bountyIds.length === 0) {
+      return;
+    }
+    await this.db
+      .update(bounties)
+      .set({ settlementMessageId: messageId })
+      .where(inArray(bounties.id, [...bountyIds]));
   }
 
   /** Resolve one external-id pair to the bounty that already declares it. */

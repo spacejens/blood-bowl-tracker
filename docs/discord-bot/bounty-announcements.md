@@ -7,8 +7,9 @@ all of them.
 
 ## When an announcement changes
 
-Only the [bounty commands](slash-commands/bounties.md) drive announcements.
-After `/addbounty`, `/editbounty` or `/removebounty` stores its change, the
+The [bounty commands](slash-commands/bounties.md) drive the wanted
+announcement; game events settle bounties (see
+[Settlement messages](#settlement-messages)). After `/addbounty`, `/editbounty` or `/removebounty` stores its change, the
 player's announcement is replaced: the old message is deleted and a new one
 is posted with all of the player's remaining active bounties, so every change
 shows up as a new message at the bottom of the channel. Removing a player's
@@ -16,10 +17,10 @@ last active bounty deletes the announcement and posts nothing.
 
 Bounties imported from BBL are not announced on their own. An active
 imported bounty appears in its player's announcement once a command touches
-that player. Likewise, a BBL re-import that settles or changes imported
-bounties leaves announcements as they are: an announcement is only brought
-in line with the player's bounties when a bounty command touches that
-player.
+that player. When such a bounty is settled, the player's announcement is
+taken down like any other (see [Settlement messages](#settlement-messages)),
+but a BBL re-import that only changes active imported bounties leaves
+announcements as they are.
 
 Changes to the same player are applied one at a time, so two admins changing
 bounties on one player at once still leave exactly one announcement.
@@ -40,10 +41,108 @@ when a player has so many bounties that even shortened reasons do not fit,
 the last ones are summarised as "…and N more", and the total still counts
 them all.
 
+## Settlement messages
+
+The bot settles bounties from [game events](../game-events/index.md) with the
+`bounty-settlement` subscriber and announces each settlement in the same
+channel. The rules are in
+`apps/discord-bot/src/bounty-settlement/bounty-settlement-rules.service.ts`.
+Each event settles the bounties of its player (an era's end, those of every
+player with an active bounty in the era) that currently have one of the
+listed outcomes:
+
+| Event                                   | Settles bounties that are                          | To                |
+| --------------------------------------- | -------------------------------------------------- | ----------------- |
+| `player_killed` with a killer's team    | active, killed, escaped_retired, escaped_era_ended | claimed           |
+| `player_killed` without a killer's team | active, escaped_retired, escaped_era_ended         | killed            |
+| `player_status_changed` to dead         | active, escaped_retired, escaped_era_ended         | killed            |
+| `player_status_changed` to retired      | active                                             | escaped_retired   |
+| `era_ended`                             | active                                             | escaped_era_ended |
+
+A claimed bounty records the killer's team and, when known, the killing
+player and the match. The listed outcomes never include the target outcome,
+`claimed` or `removed`, so redelivering an event finds nothing left to
+settle, a claimed bounty never changes and a removed one is never revived.
+Other status changes settle nothing.
+
+### The message
+
+Settling bounties first takes down the player's wanted announcement, since
+none of their bounties is active any more. The settlement message then lists
+the bounties settled together, laid out like the wanted announcement (lines,
+total, nobody mentioned), under an outcome-specific heading:
+
+- claimed: "Bounties claimed", naming the claiming team and, when known, the
+  killing player. When the claimant cannot be found, the message says so.
+- killed: "Bounties claimed" with a line saying the player is dead and the
+  claimant is not yet known.
+- escaped_retired and escaped_era_ended: "escaped justice and disappeared",
+  with a line telling whether they retired or their era ended.
+
+The buttons open the deepdives of the player, the claiming player and team
+when known, and each paying team. The message's id is stored on the bounties
+it announces.
+
+### Corrections
+
+Data can arrive in either order, so a settlement can be corrected. A death
+known from a status change before its match is recorded settles the bounties
+as killed, with no claimant. When the match event arrives with the killer's
+team, the message is replaced by one saying claimed, naming the claimant.
+A retirement later corrected to a death settles as killed (or claimed) the
+same way, because the death rules accept escaped_retired. A death recorded
+after the player's era ended corrects the escaped_era_ended settlement too,
+since the death rules accept that outcome as well: a player only ever plays
+in one era, so the death still belongs to it.
+
+A correction replaces every message that already announces one of the
+settled bounties with a new message, so the channel is notified of it however
+late the correction arrives. The new message is built from
+every bounty the old one announces, as they now stand, and its id is stored
+on exactly those bounties. Only then is the old message deleted, so a failure
+part way never loses the message. A failure to delete the old message is
+logged and otherwise ignored, leaving it to be deleted by hand. A message
+someone deleted by hand is replaced like any other.
+
+A bounty first settled by a BBL import was never announced, so a later
+correction from an event that is not silent posts a fresh settlement message
+for it, since no message exists yet. A correction from a silent event (a BBL
+import) updates the bounty but never replaces a message already posted.
+
+### Silent settlements
+
+Settlements caused by a BBL import (origin `bbl-import`) are stored and take
+the wanted announcement down, but post no settlement message. With no
+bounties channel configured, nothing is posted either.
+
+### Retries
+
+Every player an event concerns is settled first, and only then is each one
+announced, so a Discord failure never keeps a settlement from being stored.
+The event's `occurredAt` is the settlement instant. The announcer finds the
+player's bounties by that instant, so a retry after a failure posts what was
+not posted yet and replaces what was posted, which can replace a message a
+second time. An era's players are found as those with an active bounty in the
+era plus those already settled as escaped at that instant, so players settled
+before a failure are announced on the retry. A failure is logged, naming the channel, player and message ids, and
+rethrown: the dispatcher retries the event a few times and then gives it up
+with a log line (see [dispatch](../game-events/index.md#dispatch)). An event
+given up this way leaves its settled players without a settlement message and
+with their wanted announcement still up, until a later change to the player
+settles or announces again. A crash between posting a message and storing its
+id can post it twice, and a crash between storing the new id and deleting the
+old message leaves the old message posted until someone deletes it by hand.
+Both are accepted.
+
+The subscriber's cursor starts at the end of the event table, so events that
+finished before the subscriber's first poll are not replayed: bounties that
+should have settled earlier are not settled retroactively.
+
 ## When Discord fails
 
 The bounty is stored before the announcement is touched, so a Discord
-failure never undoes or refuses a command. The failure is logged, with the
+failure never undoes or refuses a command. (Settlement failures are retried
+instead; see [Retries](#retries).) The failure is logged, with the
 channel, the player and the ids of the messages involved, and the command's
 confirmation says that the announcement could not be updated; the next
 change to that player's bounties replaces the announcement again. An
@@ -60,7 +159,7 @@ the log names the message, which then has to be deleted by hand.
 [Configure the application](index.md#4-configure-the-application)). Left
 unset, bounties are recorded but never announced. The bot needs **View
 Channel** and **Send Messages** in that channel; deleting its own earlier
-announcements needs no further permission.
+messages needs no further permission.
 
 Changing `BOUNTIES_DISCORD_CHANNEL_ID` leaves announcements already posted in
 the old channel in place. The next change to a player's bounties tries to
