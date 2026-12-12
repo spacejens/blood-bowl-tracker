@@ -24,12 +24,13 @@ const DRAW_DESCRIPTION_PATTERN = /^Draw\s+in\s+.+$/u;
  * Turns one TP (tourplay.net) webhook notification into a typed event.
  *
  * Deliberately total and non-throwing: every unparseable input still yields a
- * result. Two kinds of non-event are distinguished on purpose.
+ * result. Three kinds of non-event are distinguished on purpose.
  *
- * - `ignored`: the message is not a TP notification at all (an ordinary
- *   human post in the channel), or it is a TP notification of a kind this
- *   feature recognises and deliberately ignores (match scheduled, registration
- *   confirmed, in-match events). Warning about those would drown the log, and the listener stays
+ * - `not-a-notification`: the message is not a TP notification at all (an
+ *   ordinary human post in the channel, or a webhook message with no embed).
+ * - `ignored`: it is a TP notification of a kind this feature recognises and
+ *   deliberately ignores (match scheduled, registration confirmed, in-match
+ *   events). Warning about those would drown the log, and the listener stays
  *   silent about them too.
  * - `unrecognized`: the message *looks* like a TP notification but matches no
  *   known kind, or matches one and then fails to parse. TP can change its
@@ -47,7 +48,7 @@ export class TpFeedParserService {
   parse(message: Message): TpFeedParseResult {
     const embed = message.embeds.at(0);
     if (!message.webhookId || !embed) {
-      return { status: 'ignored' };
+      return { status: 'not-a-notification' };
     }
     const title = embed.title ?? '';
     const authorName = embed.author?.name ?? '';

@@ -267,16 +267,16 @@ describe('TpFeedParserService', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('ignores a non-webhook message without warning', () => {
+  it('reports a non-webhook message as not a notification, without warning', () => {
     expect(service.parse(nonWebhookMessage())).toEqual({
-      status: 'ignored',
+      status: 'not-a-notification',
     });
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('ignores a webhook message with no embeds without warning', () => {
+  it('reports a webhook message with no embeds as not a notification, without warning', () => {
     const message = { id: 'x', webhookId: 'w', embeds: [] } as never;
-    expect(service.parse(message)).toEqual({ status: 'ignored' });
+    expect(service.parse(message)).toEqual({ status: 'not-a-notification' });
     expect(warn).not.toHaveBeenCalled();
   });
 

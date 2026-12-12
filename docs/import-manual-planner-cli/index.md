@@ -168,7 +168,8 @@ collects evidence; it does not change any player.
   [parse-tp-feed](../parse-tp-feed/index.md) on every run. The bot's ✔️
   reaction is recorded as `botReacted`, but only as a hint: a missing
   reaction can also mean the bot was down, its import failed, or scraping was
-  off.
+  off. Notifications the bot deliberately ignores carry a ✖️ instead, so they
+  read as not reacted.
 - **Summary.** It prints the pages fetched, the messages seen, the new
   reports saved, the number of unparsed reports, whether the channel start
   was reached, and the failure that stopped it, if any. An empty first page

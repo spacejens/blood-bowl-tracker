@@ -25,6 +25,8 @@ const DEBUG_CHANNEL = '920000000000000000';
 const MESSAGE_URL =
   'https://discord.com/channels/900000000000000000/910000000000000000/930000000000000000';
 const PROCESSED_REACTION = '✔️';
+const IGNORED_REACTION = '✖️';
+const NOT_A_NOTIFICATION_REACTION = '❔';
 
 /**
  * A fake discord.js message. Pass a `react` mock to assert on, or to make
@@ -125,6 +127,18 @@ describe('TpFeedListenerService', () => {
     expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
   });
 
+  it('reacts ❔ to a message that is not a notification at all', async () => {
+    const react = vi.fn();
+    parser.parse.mockReturnValue({ status: 'not-a-notification' });
+    service.onModuleInit();
+
+    await registeredHandler()(message(SOURCE_CHANNEL, react));
+
+    expect(feedImport.enqueue).not.toHaveBeenCalled();
+    expect(discordClient.sendMessage).not.toHaveBeenCalled();
+    expect(react).toHaveBeenCalledExactlyOnceWith(NOT_A_NOTIFICATION_REACTION);
+  });
+
   it('ignores a message from any other channel without parsing or reacting', async () => {
     const react = vi.fn();
     service.onModuleInit();
@@ -136,7 +150,7 @@ describe('TpFeedListenerService', () => {
     expect(react).not.toHaveBeenCalled();
   });
 
-  it('posts nothing but still reacts when the parser ignores the message', async () => {
+  it('posts nothing and reacts ✖️ when the parser ignores the message', async () => {
     const react = vi.fn();
     parser.parse.mockReturnValue({ status: 'ignored' });
     service.onModuleInit();
@@ -148,7 +162,7 @@ describe('TpFeedListenerService', () => {
     expect(feedImport.enqueue).not.toHaveBeenCalled();
     expect(discordClient.sendMessage).not.toHaveBeenCalled();
     expect(config.getTpFeedDebugDiscordChannelId).not.toHaveBeenCalled();
-    expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
+    expect(react).toHaveBeenCalledExactlyOnceWith(IGNORED_REACTION);
   });
 
   it('posts an unrecognized notice linking to the original message, but does not react', async () => {
@@ -476,7 +490,7 @@ describe('TpFeedListenerService', () => {
       expect(react).not.toHaveBeenCalled();
     });
 
-    it('still reacts to a message the parser ignores', async () => {
+    it('reacts ✖️, not ✔️, to a message the parser ignores', async () => {
       const react = vi.fn();
       parser.parse.mockReturnValue({ status: 'ignored' });
       service.onModuleInit();
@@ -484,7 +498,7 @@ describe('TpFeedListenerService', () => {
       await registeredHandler()(message(SOURCE_CHANNEL, react));
 
       expect(feedImport.enqueue).not.toHaveBeenCalled();
-      expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
+      expect(react).toHaveBeenCalledExactlyOnceWith(IGNORED_REACTION);
     });
 
     it('still reports an unrecognized message to the debug channel, without reacting', async () => {
