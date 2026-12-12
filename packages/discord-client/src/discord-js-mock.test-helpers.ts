@@ -52,7 +52,6 @@ export interface MockClient {
 export interface MockRest {
   setToken: MockFn;
   post: MockFn;
-  patch: MockFn;
   delete: MockFn;
 }
 
@@ -104,7 +103,7 @@ export function installDiscordJsMocks(): DiscordJsMocks {
       user: { tag: 'test-bot#0001' },
     },
     channel: { isSendable: vi.fn(), send: vi.fn() },
-    rest: { setToken: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    rest: { setToken: vi.fn(), post: vi.fn(), delete: vi.fn() },
   };
   return installed;
 }

@@ -85,22 +85,29 @@ it announces.
 
 ### Corrections
 
-Data can arrive in either order, so a settlement is corrected in place. A
-death known from a status change before its match is recorded settles the
-bounties as killed, with no claimant. When the match event arrives with the
-killer's team, the same message is edited to claimed, naming the claimant.
+Data can arrive in either order, so a settlement can be corrected. A death
+known from a status change before its match is recorded settles the bounties
+as killed, with no claimant. When the match event arrives with the killer's
+team, the message is replaced by one saying claimed, naming the claimant.
 A retirement later corrected to a death settles as killed (or claimed) the
 same way, because the death rules accept escaped_retired. A death recorded
 after the player's era ended corrects the escaped_era_ended settlement too,
 since the death rules accept that outcome as well: a player only ever plays
-in one era, so the death still belongs to it. A correction edits
-every message that already announces one of the settled bounties and posts
-nothing new for them. A message someone deleted by hand is not posted again.
+in one era, so the death still belongs to it.
+
+A correction replaces every message that already announces one of the
+settled bounties with a new message, so the channel is notified of it, just
+as a changed wanted announcement is replaced. The new message is built from
+every bounty the old one announces, as they now stand, and its id is stored
+on exactly those bounties. Only then is the old message deleted, so a failure
+part way never loses the message. A failure to delete the old message is
+logged and otherwise ignored, leaving it to be deleted by hand. A message
+someone deleted by hand is replaced like any other.
 
 A bounty first settled by a BBL import was never announced, so a later
 correction from an event that is not silent posts a fresh settlement message
 for it, since no message exists yet. A correction from a silent event (a BBL
-import) updates the bounty but never edits a message already posted.
+import) updates the bounty but never replaces a message already posted.
 
 ### Silent settlements
 
@@ -114,7 +121,8 @@ Every player an event concerns is settled first, and only then is each one
 announced, so a Discord failure never keeps a settlement from being stored.
 The event's `occurredAt` is the settlement instant. The announcer finds the
 player's bounties by that instant, so a retry after a failure posts what was
-not posted yet and re-edits what was posted. An era's players are found as
+not posted yet and replaces what was posted, which can replace a message a
+second time. An era's players are found as
 those with an active bounty in the era plus those already settled as escaped
 at that instant, so players settled before a failure are announced on the
 retry. A failure is logged, naming the channel, player and message ids, and
@@ -149,8 +157,8 @@ the log names the message, which then has to be deleted by hand.
 `BOUNTIES_DISCORD_CHANNEL_ID` names the channel (see
 [Configure the application](index.md#4-configure-the-application)). Left
 unset, bounties are recorded but never announced. The bot needs **View
-Channel** and **Send Messages** in that channel; deleting and editing its
-own earlier messages needs no further permission.
+Channel** and **Send Messages** in that channel; deleting its own earlier
+messages needs no further permission.
 
 Changing `BOUNTIES_DISCORD_CHANNEL_ID` leaves announcements already posted in
 the old channel in place. The next change to a player's bounties tries to

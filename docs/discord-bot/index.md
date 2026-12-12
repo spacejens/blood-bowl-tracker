@@ -162,8 +162,8 @@ Configuration is supplied through an environment file in the app directory.
      message per settlement when a bounty is claimed or escapes (none when
      a BBL import caused the settlement). Left unset, no bounty is
      announced. The bot needs **View Channel** and **Send
-     Messages** there; deleting and editing its own earlier messages needs
-     nothing more. See [Bounty announcements](bounty-announcements.md).
+     Messages** there; deleting its own earlier messages needs nothing
+     more. See [Bounty announcements](bounty-announcements.md).
    - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default.
      The channel the bot posts poison game events to: a stored game event no
      subscriber can parse, with its type, origin, reason and payload, once per

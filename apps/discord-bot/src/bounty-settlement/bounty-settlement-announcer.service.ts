@@ -32,10 +32,11 @@ export interface SettledPlayer {
 interface AnnouncementRun {
   settled: SettledPlayer;
   channelId: string | undefined;
-  /** The settlement message posted by this run, once posted. */
-  posted?: string;
-  /** The settlement message this run is editing, once it edits one. */
-  edited?: string;
+  /**
+   * The settlement messages this run posted and set out to replace, in the
+   * order it did so, such as `posted message 222`.
+   */
+  steps: string[];
 }
 
 /** Where a settlement message goes and whose bounties it shows. */
@@ -54,17 +55,21 @@ interface AnnouncementTarget {
  * announces yet are posted in one new settlement message, whose id is
  * stored on exactly those bounties. Bounties a message already announces
  * were corrected (a killed player's claimant found, say): each such message
- * is rebuilt from every bounty it announces and edited in place. A message
- * deleted by hand is not posted again.
+ * is replaced, so the channel is notified of the correction. A new message
+ * is built from every bounty the old one announces and posted, its id is
+ * stored on exactly those bounties, and only then is the old message
+ * deleted, best-effort: a failure to delete it is logged and does not fail
+ * the announcement. Posting first and deleting last means a failure never
+ * loses the message. A message deleted by hand is replaced like any other.
  *
  * The bounties are found by the instant they were settled, so a run that
  * failed part way finds the same ones when retried and finishes the job:
- * bounties already posted hold their message's id, so they are edited
- * rather than posted twice, and an edit can be repeated. That is why any
- * Discord or storage failure is logged, with the channel, player and
- * message ids involved, and rethrown: the caller retries. A posted message
- * whose id cannot be stored is deleted again, best-effort, so the retry
- * does not leave it behind next to the new one.
+ * bounties already posted hold their message's id, so they are replaced
+ * rather than posted next to it. A retry can therefore replace a message a
+ * second time. That is why any Discord or storage failure is logged, with
+ * the channel, player and message ids involved, and rethrown: the caller
+ * retries. A posted message whose id cannot be stored is deleted again,
+ * best-effort, so the retry does not leave it behind next to the new one.
  */
 @Injectable()
 export class BountySettlementAnnouncerService {
@@ -85,6 +90,7 @@ export class BountySettlementAnnouncerService {
     const run: AnnouncementRun = {
       settled,
       channelId: this.config.getBountiesDiscordChannelId(),
+      steps: [],
     };
     try {
       await this.perform(run);
@@ -117,7 +123,7 @@ export class BountySettlementAnnouncerService {
     }
     const target = { run, channelId: run.channelId, player };
     await this.postFresh(target, pending);
-    await this.correctPosted(target, pending);
+    await this.replacePosted(target, pending);
   }
 
   private async takeDownWanted(playerId: number): Promise<void> {
@@ -148,34 +154,30 @@ export class BountySettlementAnnouncerService {
     const fresh = pending.filter(
       (bounty) => bounty.settlementMessageId === null,
     );
-    if (fresh.length === 0) {
-      return;
+    if (fresh.length > 0) {
+      await this.postAndStore(target, fresh);
     }
-    const body = await this.build(target.player, fresh);
-    const messageId = await this.channelMessages.postMessage(
-      target.channelId,
-      body,
-    );
-    target.run.posted = messageId;
-    await this.store(target, {
-      bountyIds: fresh.map((bounty) => bounty.id),
-      messageId,
-    });
   }
 
   /**
-   * Stores the id of a just-posted settlement message on the bounties it
-   * announces. Should that fail, the message is deleted again, best-effort,
-   * and the store's failure is rethrown either way.
+   * Posts a settlement message for `bounties` and stores its id on exactly
+   * those bounties, resolving to the id. Should the store fail, the message
+   * is deleted again, best-effort, and the store's failure is rethrown
+   * either way.
    */
-  private async store(
+  private async postAndStore(
     target: AnnouncementTarget,
-    posted: { bountyIds: number[]; messageId: string },
-  ): Promise<void> {
+    bounties: readonly SettledPlayerBounty[],
+  ): Promise<string> {
     const { run, channelId } = target;
-    const { bountyIds, messageId } = posted;
+    const body = await this.build(target.player, bounties);
+    const messageId = await this.channelMessages.postMessage(channelId, body);
+    run.steps.push(`posted message ${messageId}`);
     try {
-      await this.bounties.setSettlementMessageId(bountyIds, messageId);
+      await this.bounties.setSettlementMessageId(
+        bounties.map((bounty) => bounty.id),
+        messageId,
+      );
     } catch (error) {
       await this.channelMessages
         .deleteMessage(channelId, messageId)
@@ -188,10 +190,11 @@ export class BountySettlementAnnouncerService {
         );
       throw error;
     }
+    return messageId;
   }
 
-  /** Edits every message that already announces one of the settled bounties. */
-  private async correctPosted(
+  /** Replaces every message that already announces one of the settled bounties. */
+  private async replacePosted(
     target: AnnouncementTarget,
     pending: readonly SettledPlayerBounty[],
   ): Promise<void> {
@@ -201,31 +204,37 @@ export class BountySettlementAnnouncerService {
         .filter((id): id is string => id !== null),
     );
     for (const messageId of messageIds) {
-      await this.correct(target, messageId);
+      await this.replace(target, messageId);
     }
   }
 
-  /** Rebuilds one message from every bounty it announces and edits it in place. */
-  private async correct(
+  /**
+   * Replaces one message with a new one built from every bounty it
+   * announces. The old message is deleted only once the new one's id is
+   * stored, and a failure to delete it is logged rather than rethrown: a
+   * retry would replace the message yet again.
+   */
+  private async replace(
     target: AnnouncementTarget,
-    messageId: string,
+    oldMessageId: string,
   ): Promise<void> {
+    const { run, channelId } = target;
     const group =
-      await this.bountiesQueries.findBySettlementMessageId(messageId);
+      await this.bountiesQueries.findBySettlementMessageId(oldMessageId);
     if (group.length === 0) {
       return;
     }
-    const body = await this.build(target.player, group);
-    target.run.edited = messageId;
-    const result = await this.channelMessages.editMessage(
-      { channelId: target.channelId, messageId },
-      body,
-    );
-    if (result === 'missing') {
-      this.logger.log(
-        `Bounty settlement message ${messageId} in channel ${target.channelId} of player ${target.player.id} was deleted by hand, so its correction is not posted`,
+    run.steps.push(`replacing message ${oldMessageId}`);
+    const newMessageId = await this.postAndStore(target, group);
+    await this.channelMessages
+      .deleteMessage(channelId, oldMessageId)
+      .catch((deleteError: unknown) =>
+        this.errorLog.logError(
+          this.logger,
+          `Failed to delete bounty settlement message ${oldMessageId} in channel ${channelId} of player ${run.settled.playerId}, replaced by message ${newMessageId}; it stays posted until deleted by hand`,
+          deleteError,
+        ),
       );
-    }
   }
 
   /** The message for bounties settled together, whose first one tells how. */
@@ -277,10 +286,8 @@ export class BountySettlementAnnouncerService {
   private describe(run: AnnouncementRun): string {
     const channel =
       run.channelId === undefined ? '' : ` in channel ${run.channelId}`;
-    const parts = [
-      ...(run.posted === undefined ? [] : [`posted message ${run.posted}`]),
-      ...(run.edited === undefined ? [] : [`edited message ${run.edited}`]),
-    ];
-    return parts.length === 0 ? channel : `${channel} (${parts.join(', ')})`;
+    return run.steps.length === 0
+      ? channel
+      : `${channel} (${run.steps.join(', ')})`;
   }
 }

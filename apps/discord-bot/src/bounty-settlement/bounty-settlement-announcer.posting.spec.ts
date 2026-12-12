@@ -82,7 +82,7 @@ describe('BountySettlementAnnouncerService posting', () => {
     expect(h.announcements.refresh).toHaveBeenCalledWith(2);
     expect(h.players.findById).not.toHaveBeenCalled();
     expect(h.channelMessages.postMessage).not.toHaveBeenCalled();
-    expect(h.channelMessages.editMessage).not.toHaveBeenCalled();
+    expect(h.channelMessages.deleteMessage).not.toHaveBeenCalled();
   });
 
   it('posts nothing when no bounties channel is configured', async () => {
@@ -121,7 +121,7 @@ describe('BountySettlementAnnouncerService posting', () => {
     ];
     const posted = settledBounty({ id: 3, settlementMessageId: '111' });
     h.bountiesQueries.findSettledAt.mockResolvedValue([posted, ...fresh]);
-    h.bountiesQueries.findBySettlementMessageId.mockResolvedValue([posted]);
+    h.bountiesQueries.findBySettlementMessageId.mockResolvedValue([]);
     h.bountiesQueries.findClaimant.mockResolvedValue(CLAIMANT);
 
     await h.service.announce(SETTLED);

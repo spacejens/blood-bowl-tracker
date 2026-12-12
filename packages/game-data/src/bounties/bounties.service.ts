@@ -240,7 +240,7 @@ export class BountiesService {
    * already settled this way no longer matches `from` unless the caller lists
    * its outcome there. Callers never list `claimed` or `removed`, so neither
    * is ever changed. The settlement message id is left as it is, so a
-   * corrected bounty keeps pointing at the message to edit.
+   * corrected bounty keeps pointing at the message to replace.
    */
   async settleForPlayer(settlement: PlayerBountySettlement): Promise<Bounty[]> {
     const values = this.settlement.resolve({
