@@ -1,0 +1,170 @@
+import type { SettledPlayerBounty } from '@blood-bowl-tracker/game-data-queries';
+import { Test } from '@nestjs/testing';
+import { MessageFlags } from 'discord.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { BountyLinesService } from '../bounty-announcements/bounty-lines.service';
+import {
+  linkIds,
+  texts,
+} from '../bounty-announcements/bounty-message.test-helpers';
+import {
+  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+} from '../deepdive/button-custom-ids';
+import { EntityComponentsService } from '../entity-components.service';
+import { NumberFormatterService } from '../shared/number-formatter.service';
+import type { BountySettlement } from './bounty-settlement-message.service';
+import { BountySettlementMessageService } from './bounty-settlement-message.service';
+
+const PLAYER = {
+  id: 2,
+  name: 'Grim',
+  positionName: 'Blitzer',
+  teamName: 'Gouged Eyes',
+};
+
+function bounty(overrides: Partial<SettledPlayerBounty>): SettledPlayerBounty {
+  return {
+    id: 1,
+    amount: 50000,
+    reason: 'Killed our thrower',
+    payingTeamId: 4,
+    payingTeamName: 'Reavers',
+    outcome: 'claimed',
+    claimingTeamEraId: null,
+    claimingPlayerId: null,
+    settlementMessageId: null,
+    ...overrides,
+  };
+}
+
+describe('BountySettlementMessageService', () => {
+  let service: BountySettlementMessageService;
+
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        BountySettlementMessageService,
+        EntityComponentsService,
+        NumberFormatterService,
+        BountyLinesService,
+      ],
+    }).compile();
+    service = moduleRef.get(BountySettlementMessageService);
+  });
+
+  const build = (overrides: Partial<BountySettlement>) =>
+    service.build({
+      player: PLAYER,
+      outcome: 'claimed',
+      bounties: [bounty({})],
+      claimant: undefined,
+      ...overrides,
+    });
+
+  const LINES = [
+    '- **50,000 gp** from Reavers: Killed our thrower',
+    '**Total: 50,000 gp** from 1 bounty',
+  ];
+
+  it('names the claimant team and killer when claimed', () => {
+    const body = build({
+      claimant: {
+        teamId: 7,
+        teamName: 'Orc Crushers',
+        player: { id: 9, name: 'Bruk' },
+      },
+    });
+
+    expect(texts(body)).toEqual([
+      '## Bounties claimed: Grim\nBlitzer, Gouged Eyes\n' +
+        'Claimed by **Orc Crushers**, killed by Bruk.',
+      ...LINES,
+    ]);
+    expect(linkIds(body)).toEqual([
+      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
+      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}9`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    ]);
+  });
+
+  it('names only the claimant team when the killer is unknown', () => {
+    const body = build({
+      claimant: { teamId: 7, teamName: 'Orc Crushers', player: null },
+    });
+
+    expect(texts(body)[0]).toBe(
+      '## Bounties claimed: Grim\nBlitzer, Gouged Eyes\n' +
+        'Claimed by **Orc Crushers**.',
+    );
+    expect(linkIds(body)).toEqual([
+      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    ]);
+  });
+
+  it('says the claimant was not found when claimed without one', () => {
+    expect(texts(build({}))[0]).toBe(
+      '## Bounties claimed: Grim\nBlitzer, Gouged Eyes\n' +
+        'The claimant could not be found.',
+    );
+  });
+
+  it('says the claimant is not yet known when killed', () => {
+    const body = build({ outcome: 'killed' });
+
+    expect(texts(body)).toEqual([
+      '## Bounties claimed: Grim\nBlitzer, Gouged Eyes\n' +
+        'Grim is dead. The claimant is not yet known.',
+      ...LINES,
+    ]);
+    expect(linkIds(body)).toEqual([
+      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+    ]);
+  });
+
+  it('says the player retired when they escaped by retiring', () => {
+    expect(texts(build({ outcome: 'escaped_retired' }))[0]).toBe(
+      '## Grim escaped justice and disappeared\nBlitzer, Gouged Eyes\n' +
+        'Retired before anyone could claim the bounty.',
+    );
+  });
+
+  it('says the era ended when they escaped by the era ending', () => {
+    expect(texts(build({ outcome: 'escaped_era_ended' }))[0]).toBe(
+      '## Grim escaped justice and disappeared\nBlitzer, Gouged Eyes\n' +
+        'Their era ended with the bounty unclaimed.',
+    );
+  });
+
+  it('is a Components V2 message that mentions nobody', () => {
+    const body = build({});
+
+    expect(body.flags).toBe(MessageFlags.IsComponentsV2);
+    expect(body.allowed_mentions).toEqual({ parse: [] });
+    expect(body.content).toBeUndefined();
+  });
+
+  it('keeps a reason mentioning everyone as plain text', () => {
+    const body = build({
+      bounties: [bounty({ reason: '@everyone look out' })],
+    });
+
+    expect(texts(body)[1]).toContain('@everyone look out');
+    expect(body.allowed_mentions).toEqual({ parse: [] });
+  });
+
+  it('fits very long reasons in the length budget', () => {
+    const bounties = [1, 2, 3, 4, 5].map((id) =>
+      bounty({ id, reason: 'x'.repeat(5000) }),
+    );
+
+    const total = texts(build({ bounties })).join('').length;
+
+    expect(total).toBeLessThanOrEqual(3500);
+  });
+});

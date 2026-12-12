@@ -1,6 +1,5 @@
 import type { ActivePlayerBounty } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
-import type { RESTPostAPIChannelMessageJSONBody } from 'discord.js';
 import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -13,6 +12,8 @@ import { NumberFormatterService } from '../shared/number-formatter.service';
 import type { BountyAnnouncement } from './bounty-announcement-message.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 import { BountyLinesService } from './bounty-lines.service';
+import type { Component } from './bounty-message.test-helpers';
+import { linkIds, texts } from './bounty-message.test-helpers';
 
 const PLAYER = {
   id: 2,
@@ -30,29 +31,6 @@ function bounty(overrides: Partial<ActivePlayerBounty>): ActivePlayerBounty {
     payingTeamName: 'Reavers',
     ...overrides,
   };
-}
-
-interface Component {
-  type: ComponentType;
-  content?: string;
-  components?: Component[];
-  custom_id?: string;
-}
-
-/** The text displays inside the message's container, in order. */
-function texts(body: RESTPostAPIChannelMessageJSONBody): string[] {
-  const [container] = body.components as unknown as Component[];
-  return (container.components ?? [])
-    .filter((component) => component.type === ComponentType.TextDisplay)
-    .map((component) => component.content ?? '');
-}
-
-/** The custom ids of every button or select menu below the container. */
-function linkIds(body: RESTPostAPIChannelMessageJSONBody): string[] {
-  const [, ...rows] = body.components as unknown as Component[];
-  return rows.flatMap((row) =>
-    (row.components ?? []).map((component) => component.custom_id ?? ''),
-  );
 }
 
 describe('BountyAnnouncementMessageService', () => {
