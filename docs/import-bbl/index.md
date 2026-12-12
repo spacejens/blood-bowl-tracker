@@ -414,7 +414,8 @@ outcomes (see the note in the MatchesModule paragraph above).
 
 `BountyPageParser` reads the active and paid bounty pages (`p=bo` and
 `p=bo&l=p`). `BblBountiesImportService` upserts one bounty per recorded
-donation, linked to the bountied player, the paying and claiming team eras
+donation (or per card that records none, with no paying team), linked to the
+bountied player, the paying team era when known, the claiming team era
 and the claiming match, in batches through
 [import](../import/index.md)'s `BountiesImportService`. Runs right after
 match events: a claimed bounty names its killer only when the deaths those

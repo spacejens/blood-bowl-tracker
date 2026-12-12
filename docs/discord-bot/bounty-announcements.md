@@ -28,10 +28,10 @@ bounties on one player at once still leave exactly one announcement.
 ## The message
 
 - A heading naming the player, with their position and team.
-- One line per active bounty, oldest first: the amount, the paying team and
-  the reason.
+- One line per active bounty, oldest first: the amount, the paying team ("a
+  mysterious stranger" when nobody knows who paid) and the reason.
 - A total of all the player's active bounties.
-- Buttons to the deepdives of the player and of each paying team, as on
+- Buttons to the deepdives of the player and of each known paying team, as on
   insight and deepdive replies. A click is answered privately to whoever
   clicked.
 
@@ -80,7 +80,8 @@ total, nobody mentioned), under an outcome-specific heading:
   with a line telling whether they retired or their era ended.
 
 The buttons open the deepdives of the player, the claiming player and team
-when known, and each paying team. The message's id is stored on the bounties
+when known, and each known paying team. An unknown payer is named as in the wanted
+announcement. The message's id is stored on the bounties
 it announces.
 
 ### Corrections

@@ -2,7 +2,7 @@
 
 A [bounty](../../glossary.md#bounty) is gold a [team](../teams/index.md) puts up for killing one named [player](../players/index.md) of another team.
 
-- A bounty is paid by a [team era](../team-eras/index.md): the team as it plays in one era, like a player's own team.
+- A bounty is paid by a [team era](../team-eras/index.md): the team as it plays in one era, like a player's own team. Some imported bounties do not say who paid them; such a bounty has no paying team and is shown as coming from a mysterious stranger. A bounty an admin records always names its paying team.
 - A bounty names an amount of gold and a free-text reason.
 - A player can carry any number of bounties at once, from the same paying team or from different ones. Each is its own bounty with its own outcome.
 - Every active bounty on one player shares one announcement in the bounties channel. The channel itself is configured for the bot, not stored with the bounty.

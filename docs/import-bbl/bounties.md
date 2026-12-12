@@ -1,8 +1,8 @@
 # BBL bounties
 
-How import-bbl reads BBL's two bounty pages and turns each recorded donation
-into a [bounty](../game-concepts/bounties/index.md). The step is
-`BountiesModule`; see [BountiesModule](index.md#bountiesmodule) for where it
+How import-bbl reads BBL's two bounty pages and turns each recorded donation,
+or a card that records none, into a
+[bounty](../game-concepts/bounties/index.md). The step is `BountiesModule`; see [BountiesModule](index.md#bountiesmodule) for where it
 runs.
 
 ## The pages
@@ -30,7 +30,8 @@ Each page is a list of cards, one per bountied player. A card is an
 The reference mirror holds 11 active and 23 paid cards. On every card the
 donations add up to the total, except two paid cards (players 42 and 1804)
 whose donation table is empty. Six paid donations have no reason. No card
-lists two donations from the same team.
+lists two donations from the same team. Neither those two cards nor any
+other page in the mirror says who paid them or why.
 
 A card without this shape fails its whole page as a page-parse error: no
 player link, no readable total, no donations table, a donation with no
@@ -43,6 +44,10 @@ Each donation row is one bounty: its amount, its paying team and its reason.
 A donation with no reason is stored with the placeholder reason `...`,
 because a bounty's reason cannot be empty.
 
+A card whose donation table is empty is one bounty for the card's total,
+with no paying team and the placeholder reason `...`. Its outcome follows
+the same rules as any other card's.
+
 ### External id
 
 Each bounty is keyed under the BBL external system (`tloeg.bbleague.se`) by
@@ -52,10 +57,13 @@ comes only from page content, so it is stable between runs. An active
 bounty that later shows up on the paid page keeps its id (same player, team
 and order), so a re-run updates it in place.
 
+A card whose donation table is empty is keyed `<pid>-unknown-1`. No BBL
+team code is `unknown`, so it cannot collide with a donation's id.
+
 ### Team eras
 
-The paying team era is the paying team's team era in the bountied player's
-era. The collecting team era is the collecting team's team era in the era
+The paying team era, when the card names a paying team, is the paying
+team's team era in the bountied player's era. The collecting team era is the collecting team's team era in the era
 of the match the player was killed in. Both are looked up, never created:
 the importer reads a team's existing team eras and picks one of them.
 
@@ -91,7 +99,6 @@ A fallback is not reported as an error.
 
 Each of these is recorded as an import error, and the import goes on:
 
-- A card with no donation rows is skipped: no paying team is known.
 - A card whose player was not imported is skipped.
 - An active card whose player's era is missing from the eras map is
   skipped.
@@ -109,7 +116,7 @@ every other entity, which has no Discord side effects.
 ## Admin changes
 
 A re-import rewrites an imported bounty's amount, reason and settlement from
-the BBL pages when it processes that bounty's donation, so an admin's
+the BBL pages when it processes that bounty's donation or card, so an admin's
 `/editbounty` or `/removebounty` of such a bounty is undone by that import. A
 bounty whose donation the import skips is not rewritten. Bounties added with
 `/addbounty` have no external id and are left alone.
