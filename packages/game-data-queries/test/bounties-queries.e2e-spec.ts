@@ -456,10 +456,16 @@ describe('BountiesQueriesService (real Postgres)', () => {
           positionId: position.id,
         })
         .returning();
-      const [escapedEarlier, claimed, killed, removed] = await db
+      const [escapedNow, escapedEarlier, claimed, killed, removed] = await db
         .insert(players)
         .values(
-          ['Escaped earlier', 'Claimed', 'Killed', 'Removed'].map((name) => ({
+          [
+            'Escaped now',
+            'Escaped earlier',
+            'Claimed',
+            'Killed',
+            'Removed',
+          ].map((name) => ({
             name,
             teamEraId,
             positionId: position.id,
@@ -467,18 +473,19 @@ describe('BountiesQueriesService (real Postgres)', () => {
         )
         .returning();
       await insert({ playerId: otherPlayerId });
+      await insert({ playerId: targetId });
+      await insert({ playerId: targetId, reason: 'Second' });
       await insert({
-        playerId: targetId,
+        playerId: escapedNow.id,
         outcome: 'escaped_era_ended',
         settledAt: settledFirst,
       });
       await insert({
-        playerId: targetId,
+        playerId: escapedNow.id,
         reason: 'Second',
         outcome: 'escaped_era_ended',
         settledAt: settledFirst,
       });
-      await insert({ playerId: targetId, reason: 'Third' });
       await insert({
         playerId: escapedEarlier.id,
         outcome: 'escaped_era_ended',
@@ -504,7 +511,9 @@ describe('BountiesQueriesService (real Postgres)', () => {
 
       await expect(
         queries.findPlayerIdsToSettleInEra({ eraId, settledAt: settledFirst }),
-      ).resolves.toEqual([targetId, otherPlayerId].sort((a, b) => a - b));
+      ).resolves.toEqual(
+        [targetId, otherPlayerId, escapedNow.id].sort((a, b) => a - b),
+      );
       await expect(
         queries.findPlayerIdsToSettleInEra({
           eraId: otherEra.id,
