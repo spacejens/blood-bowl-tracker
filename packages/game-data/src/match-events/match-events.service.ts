@@ -48,9 +48,13 @@ export class MatchEventsService {
         teamEraId,
       ]),
     );
-    // Importers always send a death together with its consequence type, so
-    // only such a payload is checked for a new death.
-    const mayRecordDeath = data.consequenceType === 'death';
+    // A payload can record a death by naming its consequence type, or complete
+    // a stored death by supplying its victim alone. Either may be a new death,
+    // so either reads the previous row; a payload touching neither cannot.
+    const mayRecordDeath =
+      data.consequenceType === 'death' ||
+      (data.consequencePlayerId !== undefined &&
+        data.consequencePlayerId !== null);
 
     // Every field is passed through exactly as supplied: `undefined` means the
     // payload said nothing about that column and upsertByExternalIds strips it,

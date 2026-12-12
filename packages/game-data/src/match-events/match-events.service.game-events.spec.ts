@@ -91,6 +91,39 @@ describe('MatchEventsService game events', () => {
     );
   });
 
+  it('reads the previous row for a payload that only sets the victim', async () => {
+    const previous = { ...deathRow, consequencePlayerId: null };
+    const { chains } = await build(
+      [{ id: 100, teamEraId: 500 }],
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'e1' }],
+      [previous],
+      [deathRow],
+    );
+
+    await service.upsert({ ...base, consequencePlayerId: 5 });
+
+    expect(chains[2].for).toHaveBeenCalledWith('update');
+    expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
+      { row: deathRow, previous, killerTeamEraId: 500 },
+      expect.anything(),
+    );
+  });
+
+  it('does not read the previous row when the payload clears the victim', async () => {
+    const { chains } = await build(
+      [{ id: 100, teamEraId: 500 }],
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'e1' }],
+      [{ ...deathRow, consequencePlayerId: null }],
+    );
+
+    await service.upsert({ ...base, consequencePlayerId: null });
+
+    expect(chains.every((chain) => chain.for.mock.calls.length === 0)).toBe(
+      true,
+    );
+    expect(killedEvents.publishIfNewDeath).not.toHaveBeenCalled();
+  });
+
   it('neither reads the previous row nor publishes for a non-death upsert', async () => {
     const { chains } = await build(
       [{ id: 100, teamEraId: 500 }],

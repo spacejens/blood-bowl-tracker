@@ -21,9 +21,10 @@ const death = {
 describe('PlayerKilledEventsService', () => {
   let service: PlayerKilledEventsService;
   let publisher: MockProxy<GameEventPublisherService>;
-  const tx = mock<DbOrTx>();
+  let tx: MockProxy<DbOrTx>;
 
   beforeEach(async () => {
+    tx = mock<DbOrTx>();
     publisher = mock<GameEventPublisherService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -99,6 +100,19 @@ describe('PlayerKilledEventsService', () => {
       expect(publisher.publish).toHaveBeenCalledOnce();
     },
   );
+
+  it('publishes once when a stored death gains its victim', async () => {
+    await service.publishIfNewDeath(
+      {
+        row: death,
+        previous: { ...death, consequencePlayerId: null },
+        killerTeamEraId: 500,
+      },
+      tx,
+    );
+
+    expect(publisher.publish).toHaveBeenCalledOnce();
+  });
 
   it('does not publish a non-death consequence', async () => {
     await service.publishIfNewDeath(
