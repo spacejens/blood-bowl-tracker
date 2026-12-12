@@ -1,6 +1,8 @@
 import type { Db, SQL } from '@blood-bowl-tracker/db';
 import {
+  alias,
   and,
+  asc,
   bounties,
   coaches,
   DB,
@@ -59,6 +61,12 @@ const COUNTED_OUTCOMES: Record<BountyTotalKind, readonly BountyOutcome[]> = {
 };
 
 /**
+ * The team era a team or coach total is credited to, joined under this alias
+ * so it can differ from the player's team era that scopes the bounty.
+ */
+const attributedTeamEras = alias(teamEras, 'attributed_team_eras');
+
+/**
  * The team era each total is credited to: the paying one for posted (so a
  * bounty with no paying team counts toward nobody), the claiming one for
  * claimed, and the player's own for placed and escaped.
@@ -70,15 +78,19 @@ const ATTRIBUTED_TEAM_ERA_ID = {
   escaped: players.teamEraId,
 } as const;
 
+/** The gold of the counted bounties; 0 rather than null for no bounties. */
+const TOTAL_GOLD = sql<number>`coalesce(sum(${bounties.amount}), 0)::int`;
+
 /**
  * Bounty gold totals behind the `/insights` bounty toplists, ranked by gold,
- * never by number of bounties. Every query joins the bounty's player and the
- * team era its total is credited to; league and era are read off that team
- * era. The paying, claiming and player's team eras are all in the bounty's
- * era (a bounty is paid by a team era of the player's era and claimed in a
- * match of that era), so the era scope is the era of the player the bounty is
- * on whichever one is joined. Bounties are not match events, so competition
- * and match category are ignored.
+ * never by number of bounties, with ties broken by name and then id. A bounty
+ * belongs to the era of the player it is on, so every query reaches league
+ * and era through `bounties.playerId -> players.teamEraId -> team_eras.eraId
+ * -> eras.leagueId`, whichever team era its total is credited to: the paying
+ * or claiming team era can be in another era than the player's. Team and
+ * coach totals join the credited team era separately, as
+ * `attributed_team_eras`. Bounties are not match events, so competition and
+ * match category are ignored.
  */
 @Injectable()
 export class BountyToplistQueriesService {
@@ -124,7 +136,10 @@ export class BountyToplistQueriesService {
     return this.sumByPlayer('escaped', scope, limit);
   }
 
-  /** The counted outcomes, narrowed to a league and/or era when given. */
+  /**
+   * The counted outcomes, narrowed to a league and/or era when given. Both
+   * are read off the player's team era (`team_eras`) and its era (`eras`).
+   */
   private bountyFilter(
     kind: BountyTotalKind,
     scope: FactScope,
@@ -143,17 +158,20 @@ export class BountyToplistQueriesService {
     scope: FactScope,
     limit: number,
   ): Promise<BountyTeamTotal[]> {
-    const total = sql<number>`coalesce(sum(${bounties.amount}), 0)::int`;
     return this.db
-      .select({ teamId: teams.id, name: teams.name, count: total })
+      .select({ teamId: teams.id, name: teams.name, count: TOTAL_GOLD })
       .from(bounties)
       .innerJoin(players, eq(players.id, bounties.playerId))
-      .innerJoin(teamEras, eq(teamEras.id, ATTRIBUTED_TEAM_ERA_ID[kind]))
+      .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .innerJoin(
+        attributedTeamEras,
+        eq(attributedTeamEras.id, ATTRIBUTED_TEAM_ERA_ID[kind]),
+      )
+      .innerJoin(teams, eq(teams.id, attributedTeamEras.teamId))
       .where(this.bountyFilter(kind, scope))
       .groupBy(teams.id, teams.name)
-      .orderBy(desc(total))
+      .orderBy(desc(TOTAL_GOLD), asc(teams.name), asc(teams.id))
       .limit(limit);
   }
 
@@ -163,36 +181,39 @@ export class BountyToplistQueriesService {
     scope: FactScope,
     limit: number,
   ): Promise<BountyCoachTotal[]> {
-    const total = sql<number>`coalesce(sum(${bounties.amount}), 0)::int`;
     return this.db
-      .select({ coachId: coaches.id, name: coaches.name, count: total })
+      .select({ coachId: coaches.id, name: coaches.name, count: TOTAL_GOLD })
       .from(bounties)
       .innerJoin(players, eq(players.id, bounties.playerId))
-      .innerJoin(teamEras, eq(teamEras.id, ATTRIBUTED_TEAM_ERA_ID[kind]))
+      .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .innerJoin(
+        attributedTeamEras,
+        eq(attributedTeamEras.id, ATTRIBUTED_TEAM_ERA_ID[kind]),
+      )
+      .innerJoin(teams, eq(teams.id, attributedTeamEras.teamId))
       .innerJoin(coaches, eq(coaches.id, teams.coachId))
       .where(this.bountyFilter(kind, scope))
       .groupBy(coaches.id, coaches.name)
-      .orderBy(desc(total))
+      .orderBy(desc(TOTAL_GOLD), asc(coaches.name), asc(coaches.id))
       .limit(limit);
   }
 
+  /** Placed and escaped are both credited to the player's own team era. */
   private sumByPlayer(
     kind: 'placed' | 'escaped',
     scope: FactScope,
     limit: number,
   ): Promise<BountyPlayerTotal[]> {
-    const total = sql<number>`coalesce(sum(${bounties.amount}), 0)::int`;
     return this.db
-      .select({ playerId: players.id, name: players.name, count: total })
+      .select({ playerId: players.id, name: players.name, count: TOTAL_GOLD })
       .from(bounties)
       .innerJoin(players, eq(players.id, bounties.playerId))
-      .innerJoin(teamEras, eq(teamEras.id, ATTRIBUTED_TEAM_ERA_ID[kind]))
+      .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(this.bountyFilter(kind, scope))
       .groupBy(players.id, players.name)
-      .orderBy(desc(total))
+      .orderBy(desc(TOTAL_GOLD), asc(players.name), asc(players.id))
       .limit(limit);
   }
 }

@@ -107,6 +107,20 @@ how a fact path is chosen and which scope options apply.
   coach's teams, including player awards (MVP, most casualties, ...) won by
   one of their players, summed across all of the coach's teams. A trophy award
   is not a match event, so a match category cannot scope this count.
+- `coach.toplist.timeBetweenMatches.longest.descending` — coaches ranked by the
+  longest gap between two of their consecutive matches, longest first, shown in
+  whole days. Coaches with fewer than two matches in scope are excluded (they
+  have no gap).
+- `coach.toplist.timeBetweenMatches.longest.ascending` — the same longest-gap value,
+  ranked smallest first: the coaches whose longest break between matches is the
+  shortest, i.e. the most consistently active ones. Same exclusions as
+  above, plus a minimum of 5 matches in scope (unlike `.longest`),
+  so a coach with only a couple of closely-played matches can't dominate this
+  toplist.
+- `coach.toplist.timeBetweenMatches.average` — coaches ranked by the average gap
+  across all of their consecutive matches, smallest first, shown in whole days.
+  Same exclusions as above, plus the same minimum-5-matches floor
+  as `.longest.ascending`.
 - `coach.toplist.bounties.posted` — coaches ranked by the total gold their
   teams have put up as [bounties](../../game-concepts/bounties/index.md),
   summed across all of the coach's teams. Every bounty counts except a
@@ -122,26 +136,11 @@ how a fact path is chosen and which scope options apply.
   their players escaped, by retiring or by outliving their era with the
   bounty unclaimed.
 
-The bounty toplists rank by gold, never by number of bounties, and show each
-total with a thousands separator and a `gp` suffix (e.g. `150,000 gp`). League
-and era scope them (the era of the player the bounty is on); a bounty is
-neither tied to a competition nor a match event, so competition and match
-category cannot.
-
-- `coach.toplist.timeBetweenMatches.longest.descending` — coaches ranked by the
-  longest gap between two of their consecutive matches, longest first, shown in
-  whole days. Coaches with fewer than two matches in scope are excluded (they
-  have no gap).
-- `coach.toplist.timeBetweenMatches.longest.ascending` — the same longest-gap value,
-  ranked smallest first: the coaches whose longest break between matches is the
-  shortest, i.e. the most consistently active ones. Same exclusions as
-  above, plus a minimum of 5 matches in scope (unlike `.longest`),
-  so a coach with only a couple of closely-played matches can't dominate this
-  toplist.
-- `coach.toplist.timeBetweenMatches.average` — coaches ranked by the average gap
-  across all of their consecutive matches, smallest first, shown in whole days.
-  Same exclusions as above, plus the same minimum-5-matches floor
-  as `.longest.ascending`.
+The `coach.toplist.bounties.*` toplists rank by gold, never by number of
+bounties, and show each total with a thousands separator and a `gp` suffix
+(e.g. `150,000 gp`). League and era scope them (the era of the player the
+bounty is on); a bounty is neither tied to a competition nor a match event,
+so competition and match category cannot.
 
 Each coach listed by the `coach.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that coach's

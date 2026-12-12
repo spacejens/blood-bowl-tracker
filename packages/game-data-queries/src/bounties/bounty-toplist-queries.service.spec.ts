@@ -41,89 +41,108 @@ interface Case {
   method: Method;
   /** The select keys, which also name the grouping. */
   keys: string[];
-  /** The group-by columns. */
+  /** The group-by columns, which are also the order-by tiebreakers. */
   groupBy: [string, string];
-  /** The column the team era join (innerJoin #1) matches team_eras.id to. */
-  teamEraColumn: string;
-  innerJoins: number;
+  /** Every inner join's condition columns, in order. */
+  joins: string[][];
   outcomes: string[];
+}
+
+/** The player and its team era and era, which scope every query. */
+const PLAYER_SCOPE_JOINS = [
+  ['players.id', 'bounties.player_id'],
+  ['team_eras.id', 'players.team_era_id'],
+  ['eras.id', 'team_eras.era_id'],
+];
+
+/** The scope joins, then the credited team era and its team. */
+function teamJoins(attributedTeamEraColumn: string): string[][] {
+  return [
+    ...PLAYER_SCOPE_JOINS,
+    ['attributed_team_eras.id', attributedTeamEraColumn],
+    ['teams.id', 'attributed_team_eras.team_id'],
+  ];
+}
+
+/** The team joins plus the coach of the credited team. */
+function coachJoins(attributedTeamEraColumn: string): string[][] {
+  return [
+    ...teamJoins(attributedTeamEraColumn),
+    ['coaches.id', 'teams.coach_id'],
+  ];
 }
 
 const TEAM = {
   keys: ['teamId', 'name', 'count'],
   groupBy: ['teams.id', 'teams.name'] as [string, string],
-  innerJoins: 4,
 };
 const COACH = {
   keys: ['coachId', 'name', 'count'],
   groupBy: ['coaches.id', 'coaches.name'] as [string, string],
-  innerJoins: 5,
 };
 const PLAYER = {
   keys: ['playerId', 'name', 'count'],
   groupBy: ['players.id', 'players.name'] as [string, string],
-  innerJoins: 3,
+  joins: PLAYER_SCOPE_JOINS,
 };
 
 const cases: Case[] = [
   {
     method: 'sumBountiesPostedByTeam',
     ...TEAM,
-    teamEraColumn: 'bounties.paying_team_era_id',
+    joins: teamJoins('bounties.paying_team_era_id'),
     outcomes: NOT_REMOVED,
   },
   {
     method: 'sumBountiesPlacedByTeam',
     ...TEAM,
-    teamEraColumn: 'players.team_era_id',
+    joins: teamJoins('players.team_era_id'),
     outcomes: NOT_REMOVED,
   },
   {
     method: 'sumBountiesClaimedByTeam',
     ...TEAM,
-    teamEraColumn: 'bounties.claiming_team_era_id',
+    joins: teamJoins('bounties.claiming_team_era_id'),
     outcomes: ['claimed'],
   },
   {
     method: 'sumBountiesEscapedByTeam',
     ...TEAM,
-    teamEraColumn: 'players.team_era_id',
+    joins: teamJoins('players.team_era_id'),
     outcomes: ESCAPED,
   },
   {
     method: 'sumBountiesPostedByCoach',
     ...COACH,
-    teamEraColumn: 'bounties.paying_team_era_id',
+    joins: coachJoins('bounties.paying_team_era_id'),
     outcomes: NOT_REMOVED,
   },
   {
     method: 'sumBountiesPlacedByCoach',
     ...COACH,
-    teamEraColumn: 'players.team_era_id',
+    joins: coachJoins('players.team_era_id'),
     outcomes: NOT_REMOVED,
   },
   {
     method: 'sumBountiesClaimedByCoach',
     ...COACH,
-    teamEraColumn: 'bounties.claiming_team_era_id',
+    joins: coachJoins('bounties.claiming_team_era_id'),
     outcomes: ['claimed'],
   },
   {
     method: 'sumBountiesEscapedByCoach',
     ...COACH,
-    teamEraColumn: 'players.team_era_id',
+    joins: coachJoins('players.team_era_id'),
     outcomes: ESCAPED,
   },
   {
     method: 'sumBountiesPlacedByPlayer',
     ...PLAYER,
-    teamEraColumn: 'players.team_era_id',
     outcomes: NOT_REMOVED,
   },
   {
     method: 'sumBountiesEscapedByPlayer',
     ...PLAYER,
-    teamEraColumn: 'players.team_era_id',
     outcomes: ESCAPED,
   },
 ];
@@ -150,7 +169,7 @@ function run(
 
 describe.each(cases)(
   'BountyToplistQueriesService.$method',
-  ({ method, keys, groupBy, teamEraColumn, innerJoins, outcomes }) => {
+  ({ method, keys, groupBy, joins, outcomes }) => {
     it('returns the rows the query resolves to, limited to the fetch limit', async () => {
       const rows = [
         { [keys[0]]: 1, name: 'First', count: 150000 },
@@ -174,23 +193,38 @@ describe.each(cases)(
       expect(sqlText(selection.count)).toContain('::int');
     });
 
-    it('attributes each bounty through the right team era and groups by the ranked entity', async () => {
+    it('scopes through the player and credits each bounty through the right team era', async () => {
       const { service, chains } = await build([]);
       await run(service, method, FACT_SCOPE_ALL_TIME);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(innerJoins);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['players.id', 'bounties.player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['team_eras.id', teamEraColumn]);
+      const joinColumns = chains[0].innerJoin.mock.calls.map(
+        (call: unknown[]) => extractJoinColumns(call[1]),
+      );
+      expect(joinColumns).toEqual(joins);
+    });
+
+    it('groups by the ranked entity', async () => {
+      const { service, chains } = await build([]);
+      await run(service, method, FACT_SCOPE_ALL_TIME);
       expect(extractJoinColumns(firstCallArg(chains[0].groupBy, 0, 0))).toEqual(
         [groupBy[0]],
       );
       expect(extractJoinColumns(firstCallArg(chains[0].groupBy, 0, 1))).toEqual(
         [groupBy[1]],
       );
+    });
+
+    it('ranks by the gold total, breaking ties by name and then id', async () => {
+      const { service, chains } = await build([]);
+      await run(service, method, FACT_SCOPE_ALL_TIME);
       expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      const [total, byName, byId] = chains[0].orderBy.mock
+        .calls[0] as unknown[];
+      expect(sqlText(total)).toContain('coalesce(sum(');
+      expect(sqlText(total)).toContain(' desc');
+      expect(extractJoinColumns(byName)).toEqual([groupBy[1]]);
+      expect(sqlText(byName)).toContain(' asc');
+      expect(extractJoinColumns(byId)).toEqual([groupBy[0]]);
+      expect(sqlText(byId)).toContain(' asc');
     });
 
     it('counts only the outcomes this total covers when unscoped', async () => {
@@ -204,18 +238,22 @@ describe.each(cases)(
     it('filters by league when a leagueId is given', async () => {
       const { service, chains } = await build([]);
       await run(service, method, { leagueId: 9 });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        ...outcomes,
-        9,
+      const where = firstCallArg(chains[0].where);
+      expect(extractAllFilterValues(where)).toEqual([...outcomes, 9]);
+      expect(extractJoinColumns(where)).toEqual([
+        'bounties.outcome',
+        'eras.league_id',
       ]);
     });
 
     it('filters by era when an eraId is given', async () => {
       const { service, chains } = await build([]);
       await run(service, method, { eraId: 20 });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        ...outcomes,
-        20,
+      const where = firstCallArg(chains[0].where);
+      expect(extractAllFilterValues(where)).toEqual([...outcomes, 20]);
+      expect(extractJoinColumns(where)).toEqual([
+        'bounties.outcome',
+        'team_eras.era_id',
       ]);
     });
 
@@ -228,13 +266,3 @@ describe.each(cases)(
     });
   },
 );
-
-describe('BountyToplistQueriesService coach grouping', () => {
-  it('reaches the coach through the team', async () => {
-    const { service, chains } = await build([]);
-    await service.sumBountiesPostedByCoach(FACT_SCOPE_ALL_TIME, 21);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1))).toEqual(
-      ['coaches.id', 'teams.coach_id'],
-    );
-  });
-});

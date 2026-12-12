@@ -132,6 +132,16 @@ how a fact path is chosen and which scope options apply.
 - `team.toplist.expensiveMistakes.biggest` — individual expensive-mistake events
   ranked by amount, each row showing the losing team and the ISO `YYYY-MM-DD`
   date of the match it occurred in. A team can appear more than once.
+- `team.toplist.sppInMatch` — teams ranked by the most star player points
+  their players gained together in one single match. Sums the SPP of every
+  event the team's players acted in within that match, so each entry is one
+  team in one match, and a team with several outstanding matches appears
+  several times. Each entry names the team and the opposing team (every opposing team when
+  the match had several, as in a merged final), each with
+  its race and coach, followed by the match date, the match category, and
+  the competition with its era; the era is left out when the request is
+  scoped to one era. Star players' SPP is not counted, and a match in which
+  the team's players gained no SPP is never listed.
 - `team.toplist.bounties.posted` — teams ranked by the total gold they have
   put up as [bounties](../../game-concepts/bounties/index.md). Every bounty
   counts except a removed one; a bounty with no known paying team counts
@@ -145,19 +155,12 @@ how a fact path is chosen and which scope options apply.
 - `team.toplist.bounties.escaped` — teams ranked by the total bounty gold
   their players escaped, by retiring or by outliving their era with the
   bounty unclaimed.
-- The bounty toplists rank by gold, never by number of bounties, render
-  amounts like `150,000 gp`, and can be scoped by league and era (the era of
-  the player the bounty is on), but not by competition or match category.
-- `team.toplist.sppInMatch` — teams ranked by the most star player points
-  their players gained together in one single match. Sums the SPP of every
-  event the team's players acted in within that match, so each entry is one
-  team in one match, and a team with several outstanding matches appears
-  several times. Each entry names the team and the opposing team (every opposing team when
-  the match had several, as in a merged final), each with
-  its race and coach, followed by the match date, the match category, and
-  the competition with its era; the era is left out when the request is
-  scoped to one era. Star players' SPP is not counted, and a match in which
-  the team's players gained no SPP is never listed.
+
+The `team.toplist.bounties.*` toplists rank by gold, never by number of
+bounties, and show each total with a thousands separator and a `gp` suffix
+(e.g. `150,000 gp`). League and era scope them (the era of the player the
+bounty is on); a bounty is neither tied to a competition nor a match event,
+so competition and match category cannot.
 
 Each team listed by the `team.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that team's

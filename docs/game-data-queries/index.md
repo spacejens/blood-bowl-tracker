@@ -35,8 +35,8 @@ Statistics that grew into their own services keep their own names, such as
 `TeamsStatisticsService`, `TeamAverageStatisticsService`,
 `CoachAverageStatisticsService`, `PlayerDeathService`,
 `OnThisDateService`, `BountyToplistQueriesService` (bounty gold totals
-behind the `/insights` bounty toplists) and `SppInMatchService` (SPP gained per player, or per
-team, in a single match, see
+behind the `/insights` bounty toplists) and `SppInMatchService` (SPP gained
+per player, or per team, in a single match, see
 [star player points](../database/star-player-points.md)). `src/shared/` holds the read
 helpers only these queries use, such as `MatchEventCountsService`,
 `PerMatchAverageSqlService` and `LikePatternService`.

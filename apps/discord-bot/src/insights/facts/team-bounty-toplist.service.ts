@@ -74,7 +74,7 @@ export class TeamBountyToplistService {
     });
   }
 
-  /** No bounty toplist is scoped to a race or coach, so rows show both. */
+  /** Same context as every team toplist: race and coach. */
   private decorateTeamRows(rows: TeamBountyRow[]): Promise<TeamBountyRow[]> {
     return this.teamContext.attachSuffixes(rows, (row) => row.teamId, {
       includeRace: true,
