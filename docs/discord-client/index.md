@@ -162,7 +162,9 @@ any other failure is passed to the caller.
 All three go through Discord's REST API with one client per service, so they share
 its rate-limit tracking and never need the gateway session. Unlike
 `sendMessage`, the body is the raw REST shape, which is what a Components V2
-message is written in.
+message is written in. An edit's body is sent as-is, so a Components V2
+message must resend its `flags` on every edit and carry no `content` or
+`embeds`.
 
 ## Rules
 

@@ -48,8 +48,8 @@ The bot settles bounties from [game events](../game-events/index.md) with the
 channel. The rules are in
 `apps/discord-bot/src/bounty-settlement/bounty-settlement-rules.service.ts`.
 Each event settles the bounties of its player (an era's end, those of every
-player with a bounty in the era) that currently have one of the listed
-outcomes:
+player with an active bounty in the era) that currently have one of the
+listed outcomes:
 
 | Event                                   | Settles bounties that are                          | To                |
 | --------------------------------------- | -------------------------------------------------- | ----------------- |
@@ -97,6 +97,11 @@ in one era, so the death still belongs to it. A correction edits
 every message that already announces one of the settled bounties and posts
 nothing new for them. A message someone deleted by hand is not posted again.
 
+A bounty first settled by a BBL import was never announced, so a later
+correction from an event that is not silent posts a fresh settlement message
+for it, since no message exists yet. A correction from a silent event (a BBL
+import) updates the bounty but never edits a message already posted.
+
 ### Silent settlements
 
 Settlements caused by a BBL import (origin `bbl-import`) are stored and take
@@ -105,8 +110,9 @@ bounties channel configured, nothing is posted either.
 
 ### Retries
 
-The settlement is stored first and announced second, per player, using the
-event's `occurredAt` as the settlement instant. The announcer finds the
+Every player an event concerns is settled first, and only then is each one
+announced, so a Discord failure never keeps a settlement from being stored.
+The event's `occurredAt` is the settlement instant. The announcer finds the
 player's bounties by that instant, so a retry after a failure posts what was
 not posted yet and re-edits what was posted. An era's players are found as
 those with an active bounty in the era plus those already settled as escaped
@@ -117,9 +123,9 @@ with a log line (see [dispatch](../game-events/index.md#dispatch)). A crash
 between posting a message and storing its id can post it twice, which is
 accepted.
 
-The subscriber's cursor starts at the end of the event table, so events from
-before its first poll are never replayed: bounties that should have settled
-earlier are not settled retroactively.
+The subscriber's cursor starts at the end of the event table, so events that
+finished before the subscriber's first poll are not replayed: bounties that
+should have settled earlier are not settled retroactively.
 
 ## When Discord fails
 

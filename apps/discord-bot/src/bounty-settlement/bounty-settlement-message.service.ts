@@ -116,7 +116,7 @@ export class BountySettlementMessageService {
       case 'escaped_era_ended':
         return `## ${name} escaped justice and disappeared`;
       default:
-        return assertNever(settlement.outcome);
+        return this.assertNever(settlement.outcome);
     }
   }
 
@@ -137,11 +137,11 @@ export class BountySettlementMessageService {
       case 'escaped_era_ended':
         return 'Their era ended with the bounty unclaimed.';
       default:
-        return assertNever(settlement.outcome);
+        return this.assertNever(settlement.outcome);
     }
   }
-}
 
-function assertNever(value: never): never {
-  throw new Error(`Unexpected bounty outcome: ${String(value)}`);
+  private assertNever(value: never): never {
+    throw new Error(`Unexpected bounty outcome: ${String(value)}`);
+  }
 }

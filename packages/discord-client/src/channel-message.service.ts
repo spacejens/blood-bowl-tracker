@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  RESTPatchAPIChannelMessageJSONBody,
   RESTPostAPIChannelMessageJSONBody,
   RESTPostAPIChannelMessageResult,
 } from 'discord.js';
@@ -39,11 +40,13 @@ export class ChannelMessageService {
   /**
    * Replaces a posted message's content with `body`. A message deleted in
    * the meantime (Discord's "Unknown Message") reports `missing` rather than
-   * failing, so the caller decides whether that matters.
+   * failing, so the caller decides whether that matters. The body is sent
+   * as-is, so a Components V2 message must resend its `flags` on every edit
+   * and carry no `content` or `embeds`.
    */
   async editMessage(
     target: { channelId: string; messageId: string },
-    body: RESTPostAPIChannelMessageJSONBody,
+    body: RESTPatchAPIChannelMessageJSONBody,
   ): Promise<'edited' | 'missing'> {
     try {
       await this.rest.patch(
