@@ -186,7 +186,7 @@ as failure lines saying the bot restarted before they ran. The bot gives
 these failure lines, and those of an import that finished during the wait,
 a few seconds to be posted before it disconnects from Discord. None of these
 gets a ✔️ reaction, so after a restart an admin re-runs `/importtp` on the
-link of every notification without a ✔️. A crash drops waiting imports with
+link of every notification with no reaction. A crash drops waiting imports with
 no failure line at all.
 
 ## When parts of the feed are off
@@ -201,7 +201,7 @@ While the bot's TP scraping switch is off, the bot still listens, parses
 notifications and echoes its interpretation to the debug channel, but imports
 nothing and sends no request to TP. Those notifications get no ✔️ reaction,
 since they were not imported; once scraping is back on, running `/importtp`
-on the link of each notification without a ✔️ brings them in. The teams of a
+on the link of each notification with no reaction brings them in. The teams of a
 start-of-match notification come in this way only once its match has
 finished, because `/importtp` imports a match only when it is completed.
 
