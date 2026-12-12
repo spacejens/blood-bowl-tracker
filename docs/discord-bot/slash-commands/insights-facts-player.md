@@ -65,10 +65,14 @@ how a fact path is chosen and which scope options apply.
   bounty counts except a removed one.
 - `player.toplist.bounties.escaped` — players ranked by the total bounty gold
   they escaped, by retiring or by outliving their era with the bounty
-  unclaimed. Both bounty toplists rank by gold, render amounts like
-  `150,000 gp`, and can be scoped by league and era but not by competition
-  or match category. There is no player toplist of bounties claimed, since
-  the recorded killers are not reliable enough.
+  unclaimed.
+
+The `player.toplist.bounties.*` toplists rank by gold, never by number of
+bounties, and show each total with a thousands separator and a `gp` suffix
+(e.g. `150,000 gp`). League and era scope them (the era of the player the
+bounty is on); a bounty is neither tied to a competition nor a match event,
+so competition and match category cannot. There is no player toplist of
+bounties claimed, since the recorded killers are not reliable enough.
 
 Each player listed by the `player.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that player's
