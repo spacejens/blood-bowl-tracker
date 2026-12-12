@@ -440,6 +440,39 @@ describe('BountiesQueriesService (real Postgres)', () => {
       );
     });
 
+    it("reads the player's active and settled bounties for the deepdive, leaving out removed ones", async () => {
+      await insert({ amount: 50000, announcementMessageId: '800' });
+      await insert({
+        amount: 20000,
+        outcome: 'claimed',
+        settledAt: settledFirst,
+        claimingTeamEraId: teamEraId,
+        settlementMessageId: '901',
+      });
+      await insert({ outcome: 'removed', settledAt: settledFirst });
+      await insert({ playerId: otherPlayerId, amount: 999 });
+
+      await expect(queries.findDeepdiveSummary(targetId)).resolves.toEqual([
+        {
+          amount: 50000,
+          outcome: 'active',
+          settledAt: null,
+          announcementMessageId: '800',
+          settlementMessageId: null,
+        },
+        {
+          amount: 20000,
+          outcome: 'claimed',
+          settledAt: settledFirst,
+          announcementMessageId: null,
+          settlementMessageId: '901',
+        },
+      ]);
+      await expect(
+        queries.findDeepdiveSummary(otherPlayerId + 1000),
+      ).resolves.toEqual([]);
+    });
+
     it('reads the players of one era to settle at an instant, once each and ascending', async () => {
       const [otherEra] = await db
         .insert(eras)
