@@ -33,8 +33,10 @@ bulk imports.
 
 ## Tables
 
-`game_events` is the outbox and `game_event_cursors` holds each subscriber's
-position. Neither is history-tracked (see
+Both tables live in the `game_events` Postgres schema
+(`packages/db/src/schema/game-events/`), apart from `game_data`, as this
+package is apart from `packages/game-data`. `game_events` is the outbox and
+`game_event_cursors` holds each subscriber's position. Neither is history-tracked (see
 [database](../database.md#history-tracking)): an event row only ever gains
 its poison mark, and a cursor changes on every delivery.
 

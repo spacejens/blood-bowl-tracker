@@ -97,7 +97,10 @@ the game event outbox `game_events`, whose rows never change beyond a
 one-time poison mark and must be prunable once every subscriber is past them,
 and `game_event_cursors`, operational dispatcher state that changes on every
 delivered event. History of either would only add a write per event and keep
-rows that are meant to go. See [game-events](game-events/index.md).
+rows that are meant to go. Both live in their own `game_events` schema
+(`packages/db/src/schema/game-events/`), kept apart from `game_data` as
+`packages/game-events` is from `packages/game-data`. See
+[game-events](game-events/index.md).
 
 Writing to a history-tracked table must go through a plain `insert` or
 `update`, never `INSERT ... ON CONFLICT` — neither `DO UPDATE` nor

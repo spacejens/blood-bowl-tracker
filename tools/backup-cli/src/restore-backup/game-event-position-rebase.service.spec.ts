@@ -51,17 +51,17 @@ describe('GameEventPositionRebaseService', () => {
       [
         'DO $$',
         'BEGIN',
-        "  IF to_regclass('game_data.game_events') IS NOT NULL THEN",
-        "    UPDATE game_data.game_events SET tx_id = '1';",
+        "  IF to_regclass('game_events.game_events') IS NOT NULL THEN",
+        "    UPDATE game_events.game_events SET tx_id = '1';",
         '  END IF;',
-        "  IF to_regclass('game_data.game_event_cursors') IS NOT NULL THEN",
-        "    IF to_regclass('game_data.game_events') IS NOT NULL THEN",
-        '      UPDATE game_data.game_event_cursors',
+        "  IF to_regclass('game_events.game_event_cursors') IS NOT NULL THEN",
+        "    IF to_regclass('game_events.game_events') IS NOT NULL THEN",
+        '      UPDATE game_events.game_event_cursors',
         "        SET last_tx_id = '1',",
         '            last_event_id = COALESCE(',
-        '              (SELECT max(id) FROM game_data.game_events), 0);',
+        '              (SELECT max(id) FROM game_events.game_events), 0);',
         '    ELSE',
-        "      UPDATE game_data.game_event_cursors SET last_tx_id = '1', last_event_id = 0;",
+        "      UPDATE game_events.game_event_cursors SET last_tx_id = '1', last_event_id = 0;",
         '    END IF;',
         '  END IF;',
         'END $$;',
@@ -71,7 +71,7 @@ describe('GameEventPositionRebaseService', () => {
 
   it('puts cursors at event id 0 when there are no events or no events table', () => {
     expect(REBASE_GAME_EVENT_POSITIONS_SQL).toContain(
-      'COALESCE(\n              (SELECT max(id) FROM game_data.game_events), 0)',
+      'COALESCE(\n              (SELECT max(id) FROM game_events.game_events), 0)',
     );
     expect(REBASE_GAME_EVENT_POSITIONS_SQL).toContain(
       "SET last_tx_id = '1', last_event_id = 0;",

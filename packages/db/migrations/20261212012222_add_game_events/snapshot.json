@@ -2,84 +2,96 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "11acc0b3-e5e3-42ac-ac78-b5ec6c1c119f",
+  "id": "384ed965-59a0-4ea3-81ff-5c124c75c816",
   "prevIds": [
     "c22abca3-d7b8-4735-887a-078e1b36319c"
   ],
   "footprints": [
     {
-      "statementType": "create_enum",
+      "statementType": "create_schema",
       "statementTarget": [
-        "enum",
-        "game_data",
-        "game_event_origin"
-      ],
-      "writes": [
-        "s|enum|game_data.game_event_origin",
-        "n|enum|game_data.game_event_origin",
-        "e|enum|game_data.game_event_origin",
-        "n|type|game_data.game_event_origin"
-      ],
-      "reads": [
-        "n|sch|game_data"
-      ]
-    },
-    {
-      "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "game_data",
-        "game_event_type"
-      ],
-      "writes": [
-        "s|enum|game_data.game_event_type",
-        "n|enum|game_data.game_event_type",
-        "e|enum|game_data.game_event_type",
-        "n|type|game_data.game_event_type"
-      ],
-      "reads": [
-        "n|sch|game_data"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "game_data",
-        "game_event_cursors"
-      ],
-      "writes": [
-        "s|tbl|game_data.game_event_cursors",
-        "n|tbl|game_data.game_event_cursors",
-        "e|tbl|game_data.game_event_cursors",
-        "n|rel|game_data.game_event_cursors",
-        "n|type|game_data.game_event_cursors",
-        "n|rel|game_data.game_event_cursors_pkey",
-        "n|rel|game_data.game_event_cursors_subscriber_key"
-      ],
-      "reads": [
-        "n|sch|game_data"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "game_data",
+        "schema",
         "game_events"
       ],
       "writes": [
-        "s|tbl|game_data.game_events",
-        "n|tbl|game_data.game_events",
-        "e|tbl|game_data.game_events",
-        "n|rel|game_data.game_events",
-        "n|type|game_data.game_events",
-        "n|rel|game_data.game_events_pkey"
+        "s|sch|game_events",
+        "n|sch|game_events",
+        "e|sch|game_events"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "game_events",
+        "game_event_origin"
+      ],
+      "writes": [
+        "s|enum|game_events.game_event_origin",
+        "n|enum|game_events.game_event_origin",
+        "e|enum|game_events.game_event_origin",
+        "n|type|game_events.game_event_origin"
       ],
       "reads": [
-        "n|sch|game_data",
-        "n|enum|game_data.game_event_type",
-        "n|enum|game_data.game_event_origin"
+        "n|sch|game_events"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "game_events",
+        "game_event_type"
+      ],
+      "writes": [
+        "s|enum|game_events.game_event_type",
+        "n|enum|game_events.game_event_type",
+        "e|enum|game_events.game_event_type",
+        "n|type|game_events.game_event_type"
+      ],
+      "reads": [
+        "n|sch|game_events"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_events",
+        "game_event_cursors"
+      ],
+      "writes": [
+        "s|tbl|game_events.game_event_cursors",
+        "n|tbl|game_events.game_event_cursors",
+        "e|tbl|game_events.game_event_cursors",
+        "n|rel|game_events.game_event_cursors",
+        "n|type|game_events.game_event_cursors",
+        "n|rel|game_events.game_event_cursors_pkey",
+        "n|rel|game_events.game_event_cursors_subscriber_key"
+      ],
+      "reads": [
+        "n|sch|game_events"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_events",
+        "game_events"
+      ],
+      "writes": [
+        "s|tbl|game_events.game_events",
+        "n|tbl|game_events.game_events",
+        "e|tbl|game_events.game_events",
+        "n|rel|game_events.game_events",
+        "n|type|game_events.game_events",
+        "n|rel|game_events.game_events_pkey"
+      ],
+      "reads": [
+        "n|sch|game_events",
+        "n|enum|game_events.game_event_type",
+        "n|enum|game_events.game_event_origin"
       ]
     },
     {
@@ -122,21 +134,21 @@
       "statementType": "create_index",
       "statementTarget": [
         "index",
-        "game_data",
+        "game_events",
         "game_events",
         "game_events_tx_id_id_index"
       ],
       "writes": [
-        "s|idx|game_data.game_events_tx_id_id_index",
-        "n|idx|game_data.game_events_tx_id_id_index",
-        "e|idx|game_data.game_events_tx_id_id_index",
-        "n|rel|game_data.game_events_tx_id_id_index"
+        "s|idx|game_events.game_events_tx_id_id_index",
+        "n|idx|game_events.game_events_tx_id_id_index",
+        "e|idx|game_events.game_events_tx_id_id_index",
+        "n|rel|game_events.game_events_tx_id_id_index"
       ],
       "reads": [
-        "n|tbl|game_data.game_events",
-        "n|sch|game_data",
-        "n|col|game_data.game_events.tx_id",
-        "n|col|game_data.game_events.id"
+        "n|tbl|game_events.game_events",
+        "n|sch|game_events",
+        "n|col|game_events.game_events.tx_id",
+        "n|col|game_events.game_events.id"
       ]
     }
   ],
@@ -144,7 +156,14 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "name": "game_events",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
         "name": "game_event_cursors",
         "isRlsEnabled": false,
         "entityType": "tables"
@@ -153,7 +172,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "name": "game_events",
         "isRlsEnabled": false,
         "entityType": "tables"
@@ -162,7 +181,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "name": "game_event_origin",
         "values": [
           "bbl-import",
@@ -178,7 +197,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "name": "game_event_type",
         "values": [
           "player_status_changed",
@@ -223,7 +242,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_event_cursors",
         "name": "id",
         "type": "serial",
@@ -239,7 +258,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_event_cursors",
         "name": "subscriber",
         "type": "varchar(64)",
@@ -255,7 +274,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_event_cursors",
         "name": "last_tx_id",
         "type": "xid8",
@@ -271,7 +290,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_event_cursors",
         "name": "last_event_id",
         "type": "integer",
@@ -287,7 +306,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "id",
         "type": "serial",
@@ -303,11 +322,11 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "type",
         "type": "game_event_type",
-        "typeSchema": "game_data",
+        "typeSchema": "game_events",
         "notNull": true,
         "dimensions": 0,
         "default": null,
@@ -319,11 +338,11 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "origin",
         "type": "game_event_origin",
-        "typeSchema": "game_data",
+        "typeSchema": "game_events",
         "notNull": true,
         "dimensions": 0,
         "default": null,
@@ -335,7 +354,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "occurred_at",
         "type": "timestamp with time zone",
@@ -351,7 +370,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "schema_version",
         "type": "integer",
@@ -367,7 +386,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "payload",
         "type": "jsonb",
@@ -383,7 +402,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "poison_reported_at",
         "type": "timestamp with time zone",
@@ -399,7 +418,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "tx_id",
         "type": "xid8",
@@ -415,7 +434,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "game_events_tx_id_id_index",
         "nameExplicit": true,
@@ -445,7 +464,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_event_cursors",
         "name": "game_event_cursors_pkey",
         "columns": [
@@ -458,7 +477,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_events",
         "name": "game_events_pkey",
         "columns": [
@@ -471,7 +490,7 @@
     {
       "op": "create",
       "row": {
-        "schema": "game_data",
+        "schema": "game_events",
         "table": "game_event_cursors",
         "name": "game_event_cursors_subscriber_key",
         "nameExplicit": false,

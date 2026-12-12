@@ -2,7 +2,6 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
 import { historyRegistry } from '../history';
-import { eras } from './eras';
 import {
   GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH,
   gameEventCursors,
@@ -17,8 +16,8 @@ describe('game_events', () => {
   const config = getTableConfig(gameEvents);
   const column = (name: string) => config.columns.find((c) => c.name === name);
 
-  it('is named game_events in the game_data schema', () => {
-    expect(config.schema).toBe('game_data');
+  it('is named game_events in the game_events schema', () => {
+    expect(config.schema).toBe('game_events');
     expect(config.name).toBe('game_events');
   });
 
@@ -55,7 +54,9 @@ describe('game_events', () => {
     expect(column('history_version')).toBeUndefined();
   });
 
-  it('builds its enums from domain-enums', () => {
+  it('builds its enums from domain-enums, in the game_events schema', () => {
+    expect(gameEventTypeEnum.schema).toBe('game_events');
+    expect(gameEventOriginEnum.schema).toBe('game_events');
     expect(gameEventTypeEnum.enumValues).toEqual([
       'player_status_changed',
       'player_killed',
@@ -68,6 +69,11 @@ describe('game_events', () => {
 describe('game_event_cursors', () => {
   const config = getTableConfig(gameEventCursors);
   const column = (name: string) => config.columns.find((c) => c.name === name);
+
+  it('is named game_event_cursors in the game_events schema', () => {
+    expect(config.schema).toBe('game_events');
+    expect(config.name).toBe('game_event_cursors');
+  });
 
   it('keeps one last delivered (tx_id, id) position per subscriber', () => {
     expect(column('subscriber')?.notNull).toBe(true);
@@ -85,17 +91,5 @@ describe('game_event_cursors', () => {
       historyRegistry.some((entry) => entry.tableName === 'game_event_cursors'),
     ).toBe(false);
     expect(column('history_version')).toBeUndefined();
-  });
-});
-
-describe('eras end event flag', () => {
-  const column = getTableConfig(eras).columns.find(
-    (c) => c.name === 'end_event_published',
-  );
-
-  it('defaults to not published', () => {
-    expect(column?.getSQLType()).toBe('boolean');
-    expect(column?.notNull).toBe(true);
-    expect(column?.default).toBe(false);
   });
 });

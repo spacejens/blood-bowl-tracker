@@ -23,7 +23,7 @@ import { curatedPicks, runSourceStandIn } from './source-stand-in.test-helpers';
  * twice against one real Postgres, through the real api-server
  * served over HTTP and the real manual importer, and asserts that the
  * identical second run changes no row and adds no history row in any
- * game_data table. The second `apply 001-initial-seed` must apply nothing, and
+ * game_data table, and publishes no game event. The second `apply 001-initial-seed` must apply nothing, and
  * `manual_import_batches` (a game_data table, so part of the snapshot) gains
  * no row on the second run.
  *

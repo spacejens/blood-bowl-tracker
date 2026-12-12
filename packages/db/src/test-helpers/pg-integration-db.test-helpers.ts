@@ -78,8 +78,8 @@ export async function closeTestDb(db: Db): Promise<void> {
 }
 
 /**
- * Empty every table in the `game_data` schema, resetting each serial sequence,
- * so one e2e test's rows can never leak into the next.
+ * Empty every table in the `game_data` and `game_events` schemas, resetting
+ * each serial sequence, so one e2e test's rows can never leak into the next.
  *
  * The table list is read from the Postgres catalog rather than hand-maintained
  * so it cannot go stale as the schema grows; history tables are picked up
@@ -91,11 +91,12 @@ export async function closeTestDb(db: Db): Promise<void> {
  */
 export async function resetGameDataTables(db: Db): Promise<void> {
   const rows = (await db.execute(
-    sql`SELECT tablename FROM pg_tables WHERE schemaname = 'game_data'`,
-  )) as unknown as { tablename: string }[];
+    sql`SELECT schemaname, tablename FROM pg_tables WHERE schemaname IN ('game_data', 'game_events')`,
+  )) as unknown as { schemaname: string; tablename: string }[];
 
+  const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
   const tables = [...rows].map(
-    (row) => `"game_data"."${row.tablename.replaceAll('"', '""')}"`,
+    (row) => `${quote(row.schemaname)}.${quote(row.tablename)}`,
   );
   if (tables.length === 0) {
     return;

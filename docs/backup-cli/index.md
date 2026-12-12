@@ -122,8 +122,8 @@ Behaviors worth knowing:
   after the wipe leaves an empty database, and the error says so. Re-run
   `restore`. Errors name the target with its password masked.
 - Right after the restore, `restore` rebases the game event positions
-  (`GameEventPositionRebaseService`): every `game_data.game_events.tx_id` is
-  set to `1`, and every `game_data.game_event_cursors` row is moved to
+  (`GameEventPositionRebaseService`): every `game_events.game_events.tx_id` is
+  set to `1`, and every `game_events.game_event_cursors` row is moved to
   `last_tx_id` `1` and `last_event_id` the greatest restored event id (`0` when
   there are none). Those are `xid8` transaction ids, which are only meaningful
   inside the Postgres cluster that issued them, and the restore target is
@@ -160,8 +160,9 @@ Behaviors worth knowing:
   and `--confirm` cannot be combined.
 - `restore-production` downloads first, then inspects the archive without a
   database: it refuses a backup that creates any schema other than
-  `game_data`, `discord_bot_usage`, `drizzle` and `public` (an archive never
-  lists `public` as a schema, so in practice the first three), whose recorded
+  `game_data`, `discord_bot_usage`, `game_events`, `drizzle` and `public` (an
+  archive never lists `public` as a schema, so in practice the first four),
+  whose recorded
   migrations are not exactly the oldest N of this checkout's, or whose key
   tables are empty. It then connects to production, listing which key tables
   exist there, and counts their rows: a connection failure stops the run
@@ -173,7 +174,7 @@ Behaviors worth knowing:
 - A real run turns the archive into a SQL script
   (`pg_restore --no-owner --no-privileges --file=...`) and runs
   `psql --single-transaction --set=ON_ERROR_STOP=1` with the wipe of those
-  four schemas (recreating an empty `public`) followed by the script. The
+  five schemas (recreating an empty `public`) followed by the script. The
   wipe waits at most 60 seconds for each lock it needs
   (`SET LOCAL lock_timeout`, which applies per lock wait, not to the wipe as
   a whole), so a connection still holding one fails the run instead of

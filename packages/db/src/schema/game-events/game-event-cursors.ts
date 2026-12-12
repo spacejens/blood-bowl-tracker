@@ -1,7 +1,7 @@
 import { integer, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { xid8 } from '../xid8';
-import { gameData } from './pg-schema';
+import { gameEventsSchema } from './pg-schema';
 
 /** The longest game event subscriber name a cursor row can hold. */
 export const GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH = 64;
@@ -18,7 +18,7 @@ export const GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH = 64;
  * changes on every delivery. An event may be pruned once every cursor is at
  * or past its position.
  */
-export const gameEventCursors = gameData.table('game_event_cursors', {
+export const gameEventCursors = gameEventsSchema.table('game_event_cursors', {
   id: serial('id').primaryKey(),
   subscriber: varchar('subscriber', {
     length: GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH,

@@ -6,16 +6,16 @@ import { sql } from 'drizzle-orm';
 import { index, integer, jsonb, serial, timestamp } from 'drizzle-orm/pg-core';
 
 import { xid8 } from '../xid8';
-import { gameData } from './pg-schema';
+import { gameEventsSchema } from './pg-schema';
 
 /** See `GAME_EVENT_TYPES` in `@blood-bowl-tracker/domain-enums`. */
-export const gameEventTypeEnum = gameData.enum(
+export const gameEventTypeEnum = gameEventsSchema.enum(
   'game_event_type',
   GAME_EVENT_TYPES,
 );
 
 /** See `GAME_EVENT_ORIGINS` in `@blood-bowl-tracker/domain-enums`. */
-export const gameEventOriginEnum = gameData.enum(
+export const gameEventOriginEnum = gameEventsSchema.enum(
   'game_event_origin',
   GAME_EVENT_ORIGINS,
 );
@@ -42,7 +42,7 @@ export const gameEventOriginEnum = gameData.enum(
  * poison mark. An event may be deleted once every subscriber's cursor is at
  * or past its `(tx_id, id)` position; no pruning job exists yet.
  */
-export const gameEvents = gameData.table(
+export const gameEvents = gameEventsSchema.table(
   'game_events',
   {
     id: serial('id').primaryKey(),
