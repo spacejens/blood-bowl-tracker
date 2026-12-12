@@ -48,13 +48,21 @@ export class MatchEventsService {
         teamEraId,
       ]),
     );
-    // A payload can record a death by naming its consequence type, or complete
-    // a stored death by supplying its victim alone. Either may be a new death,
-    // so either reads the previous row; a payload touching neither cannot.
-    const mayRecordDeath =
+    // A payload can record a death by naming its consequence type, complete a
+    // stored death by supplying its victim alone, or correct a stored death's
+    // killer by supplying its acting player or team alone. Any of these may
+    // change what is known about a death, so each reads the previous row
+    // (under a row lock, one extra query per such update) and leaves the
+    // decision to publish to PlayerKilledEventsService, which publishes
+    // nothing for a row that is not a death or whose facts did not change.
+    // Acting fields are on most ordinary events too, so those also pay the
+    // read; a payload touching none of these fields cannot change a death.
+    const mayChangeDeath =
       data.consequenceType === 'death' ||
       (data.consequencePlayerId !== undefined &&
-        data.consequencePlayerId !== null);
+        data.consequencePlayerId !== null) ||
+      data.actingPlayerId !== undefined ||
+      data.actingTeamEraId !== undefined;
 
     // Every field is passed through exactly as supplied: `undefined` means the
     // payload said nothing about that column and upsertByExternalIds strips it,
@@ -104,8 +112,8 @@ export class MatchEventsService {
         matchEventId,
         ...externalId,
       }),
-      readPreviousRow: mayRecordDeath,
-      afterUpsert: mayRecordDeath
+      readPreviousRow: mayChangeDeath,
+      afterUpsert: mayChangeDeath
         ? (tx, row, previous) =>
             this.killedEvents.publishIfNewDeath(
               {

@@ -293,6 +293,84 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
     expect(await events()).toHaveLength(1);
   });
 
+  it('writes one player_killed event when a stored death gains its killer, and none when repeated', async () => {
+    const killerId = await addPlayer('Killer', '14', 'active');
+    const victimId = await addPlayer('Victim', '15', 'active');
+    const [group] = await db
+      .insert(competitionGroups)
+      .values({ name: 'Cups', leagueId, namePattern: '^Cup' })
+      .returning();
+    const [competition] = await db
+      .insert(competitions)
+      .values({
+        name: 'Cup 3',
+        type: 'cup',
+        eraId,
+        competitionGroupId: group.id,
+        startDate: '2020-01-01',
+      })
+      .returning();
+    const [match] = await db
+      .insert(matches)
+      .values({
+        competitionId: competition.id,
+        playedAt: new Date('2020-01-02'),
+        name: 'Match',
+        category: 'normal',
+      })
+      .returning();
+    await db.insert(matchTeams).values({ matchId: match.id, teamEraId });
+    const deathIds = [{ externalSystemId, externalId: 'event-3' }];
+    const touchdownIds = [{ externalSystemId, externalId: 'event-4' }];
+
+    await tpImport(() =>
+      matchEventsService.upsert({
+        matchId: match.id,
+        consequencePlayerId: victimId,
+        actionType: 'death',
+        consequenceType: 'death',
+        externalIds: deathIds,
+      }),
+    );
+    expect(await events()).toHaveLength(1);
+
+    const killerOnly = () =>
+      matchEventsService.upsert({
+        matchId: match.id,
+        actingTeamEraId: teamEraId,
+        actingPlayerId: killerId,
+        externalIds: deathIds,
+      });
+    await tpImport(killerOnly);
+
+    const rows = await events();
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toEqual(
+      expect.objectContaining({
+        type: 'player_killed',
+        payload: {
+          playerId: victimId,
+          matchId: match.id,
+          killerPlayerId: killerId,
+          killerTeamEraId: teamEraId,
+        },
+      }),
+    );
+
+    await tpImport(killerOnly);
+    await tpImport(() =>
+      matchEventsService.upsert({
+        matchId: match.id,
+        actingTeamEraId: teamEraId,
+        actingPlayerId: killerId,
+        actionType: 'touchdown',
+        externalIds: touchdownIds,
+      }),
+    );
+
+    expect(await events()).toHaveLength(2);
+  });
+
   it('writes one event per newly retired player and none for an already retired one', async () => {
     const activeId = await addPlayer('Active', '20', 'active');
     const unknownId = await addPlayer('Unknown', '21', null);

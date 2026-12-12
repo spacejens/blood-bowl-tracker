@@ -22,6 +22,10 @@ reading. Every event carries a schema version, `CURRENT_GAME_EVENT_SCHEMA_VERSIO
 | `player_killed`         | `playerId`, `matchId`, optional `killerPlayerId`, `killerTeamEraId` | `MatchEventsService`                                                                |
 | `era_ended`             | `eraId`                                                             | `EraEndEventsService`, run by the bot's era-end clock                               |
 
+`player_killed` is published when a match event write records a death, or
+gives a stored death its victim or a different killer, including an update
+that supplies only the killer. Re-sending a death unchanged publishes nothing.
+
 The list of types lives in `packages/domain-enums` as `GAME_EVENT_TYPES`, and
 the schema has exactly one member per type.
 

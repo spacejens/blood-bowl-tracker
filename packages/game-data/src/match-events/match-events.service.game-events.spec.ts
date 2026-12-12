@@ -109,6 +109,68 @@ describe('MatchEventsService game events', () => {
     );
   });
 
+  it('reads the previous row for a payload that only sets the killer player', async () => {
+    const previous = { ...deathRow, actingPlayerId: null };
+    const { chains } = await build(
+      [{ id: 100, teamEraId: 500 }],
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'e1' }],
+      [previous],
+      [deathRow],
+    );
+
+    await service.upsert({ ...base, actingPlayerId: 9 });
+
+    expect(chains[2].for).toHaveBeenCalledWith('update');
+    expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
+      { row: deathRow, previous, killerTeamEraId: 500 },
+      expect.anything(),
+    );
+  });
+
+  it('reads the previous row for a payload that only sets the killer team era', async () => {
+    const previous = { ...deathRow, actingMatchTeamId: null };
+    const { chains } = await build(
+      [{ id: 100, teamEraId: 500 }],
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'e1' }],
+      [previous],
+      [deathRow],
+    );
+
+    await service.upsert({ ...base, actingTeamEraId: 500 });
+
+    expect(chains[2].for).toHaveBeenCalledWith('update');
+    expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
+      { row: deathRow, previous, killerTeamEraId: 500 },
+      expect.anything(),
+    );
+  });
+
+  it('hands a non-death row with an acting player to the death check, which decides', async () => {
+    const touchdown = {
+      ...deathRow,
+      consequenceType: null,
+      consequencePlayerId: null,
+      actionType: 'touchdown',
+    };
+    await build(
+      [{ id: 100, teamEraId: 500 }],
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'e1' }],
+      [touchdown],
+      [touchdown],
+    );
+
+    await service.upsert({
+      ...base,
+      actingPlayerId: 9,
+      actionType: 'touchdown',
+    });
+
+    expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
+      { row: touchdown, previous: touchdown, killerTeamEraId: 500 },
+      expect.anything(),
+    );
+  });
+
   it('does not read the previous row when the payload clears the victim', async () => {
     const { chains } = await build(
       [{ id: 100, teamEraId: 500 }],
