@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
 import { NumberFormatterService } from '../shared/number-formatter.service';
+import { BountyPayerService } from './bounty-payer.service';
 
 /** The parts of a bounty that its message lines show. */
 export interface BountyLine {
   amount: number;
   reason: string;
-  payingTeamName: string;
+  /** Null when nobody knows who put the bounty up. */
+  payingTeamName: string | null;
 }
 
 /**
@@ -28,12 +30,15 @@ const REASON_LENGTHS = [1000, 500, 250, 125];
  * fit, the last bounties collapse into one "…and N more." line, while the
  * total still counts them all.
  *
- * Pure formatting whose only collaborator is a pure service, so specs pass
- * it real.
+ * Pure formatting whose collaborators are pure services, so specs pass
+ * them real.
  */
 @Injectable()
 export class BountyLinesService {
-  constructor(private readonly numbers: NumberFormatterService) {}
+  constructor(
+    private readonly numbers: NumberFormatterService,
+    private readonly payer: BountyPayerService,
+  ) {}
 
   total(bounties: readonly BountyLine[], overflowNote: string | null): string {
     const sum = bounties.reduce((acc, bounty) => acc + bounty.amount, 0);
@@ -66,7 +71,7 @@ export class BountyLinesService {
   ): string[] {
     return bounties.map(
       (bounty) =>
-        `- **${this.numbers.gp(bounty.amount)}** from ${bounty.payingTeamName}: ${this.shorten(this.oneLine(bounty.reason), reasonLength)}`,
+        `- **${this.numbers.gp(bounty.amount)}** from ${this.payer.name(bounty.payingTeamName)}: ${this.shorten(this.oneLine(bounty.reason), reasonLength)}`,
     );
   }
 

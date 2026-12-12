@@ -6,6 +6,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import type { AutocompleteInteraction } from 'discord.js';
 
+import { BountyPayerService } from '../../bounty-announcements/bounty-payer.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { AutocompleteChoice } from '../autocomplete-choice-label.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
@@ -28,6 +29,7 @@ export class BountyAutocompleteService {
     private readonly bountiesQueries: BountiesQueriesService,
     private readonly choiceLabels: AutocompleteChoiceLabelService,
     private readonly numbers: NumberFormatterService,
+    private readonly payer: BountyPayerService,
   ) {}
 
   async resolve(
@@ -58,7 +60,7 @@ export class BountyAutocompleteService {
         this.choiceLabels.choice(
           bounty.id,
           bounty.playerName,
-          ` (paid by ${bounty.payingTeamName}): ${this.numbers.gp(bounty.amount)}, ${bounty.reason}`,
+          ` (paid by ${this.payer.name(bounty.payingTeamName)}): ${this.numbers.gp(bounty.amount)}, ${bounty.reason}`,
         ),
       );
     }

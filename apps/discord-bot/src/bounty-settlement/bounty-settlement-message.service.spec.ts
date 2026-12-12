@@ -8,6 +8,7 @@ import {
   linkIds,
   texts,
 } from '../bounty-announcements/bounty-message.test-helpers';
+import { BountyPayerService } from '../bounty-announcements/bounty-payer.service';
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -49,6 +50,7 @@ describe('BountySettlementMessageService', () => {
         EntityComponentsService,
         NumberFormatterService,
         BountyLinesService,
+        BountyPayerService,
       ],
     }).compile();
     service = moduleRef.get(BountySettlementMessageService);
@@ -86,6 +88,21 @@ describe('BountySettlementMessageService', () => {
       `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
       `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}9`,
       `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    ]);
+  });
+
+  it('names an unknown payer a mysterious stranger and links no team for it', () => {
+    const body = build({
+      bounties: [bounty({ payingTeamId: null, payingTeamName: null })],
+      claimant: { teamId: 7, teamName: 'Orc Crushers', player: null },
+    });
+
+    expect(texts(body)[1]).toBe(
+      '- **50,000 gp** from a mysterious stranger: Killed our thrower',
+    );
+    expect(linkIds(body)).toEqual([
+      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
       `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
     ]);
   });

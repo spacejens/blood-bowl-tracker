@@ -28,7 +28,7 @@ export interface BountyAnnouncement {
  * The bounties-channel announcement of one player's active bounties, as a
  * Components V2 message: a container with a heading naming the player, their
  * position and team, one line per bounty (amount, paying team, reason) and a
- * total; below it, deepdive buttons for the player and each paying team,
+ * total; below it, deepdive buttons for the player and each known paying team,
  * built by `EntityComponentsService` like every other drill-down.
  *
  * The lines and total come from `BountyLinesService`, which fits them
@@ -52,11 +52,17 @@ export class BountyAnnouncementMessageService {
         entityId: String(player.id),
         label: player.name,
       },
-      ...bounties.map((bounty): EntityComponentEntry => ({
-        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-        entityId: String(bounty.payingTeamId),
-        label: bounty.payingTeamName,
-      })),
+      ...bounties.flatMap((bounty): EntityComponentEntry[] =>
+        bounty.payingTeamId === null || bounty.payingTeamName === null
+          ? []
+          : [
+              {
+                customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+                entityId: String(bounty.payingTeamId),
+                label: bounty.payingTeamName,
+              },
+            ],
+      ),
     ]);
     const heading = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
     const total = this.lines.total(bounties, links.overflowNote);

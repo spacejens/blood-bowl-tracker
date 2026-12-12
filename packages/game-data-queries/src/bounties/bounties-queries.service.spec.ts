@@ -110,6 +110,8 @@ describe('BountiesQueriesService', () => {
       expect(rawChunks(where)).toContain('G\\_%');
       expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
       expect(chains[0].limit).toHaveBeenCalledWith(25);
+      expect(chains[0].innerJoin).toHaveBeenCalledTimes(1);
+      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -119,6 +121,8 @@ describe('BountiesQueriesService', () => {
 
       await expect(service.findLabelledById(7)).resolves.toEqual(labelled);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(chains[0].innerJoin).toHaveBeenCalledTimes(1);
+      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
     });
 
     it('returns undefined when no bounty has that id', async () => {
@@ -165,8 +169,16 @@ describe('BountiesQueriesService', () => {
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
         expect.arrayContaining([2, 'active']),
       );
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].innerJoin).not.toHaveBeenCalled();
       expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns a bounty with no paying team, its team fields null', async () => {
+      const payerless = { ...active, payingTeamId: null, payingTeamName: null };
+      await build([payerless]);
+
+      await expect(service.findActiveByPlayer(2)).resolves.toEqual([payerless]);
     });
   });
 
@@ -229,7 +241,8 @@ describe('BountiesQueriesService', () => {
           'bounties.outcome',
         ]),
       );
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].innerJoin).not.toHaveBeenCalled();
       expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
     });
   });
@@ -246,7 +259,8 @@ describe('BountiesQueriesService', () => {
         expect.arrayContaining(['555', ...SETTLED_BOUNTY_OUTCOMES]),
       );
       expect(extractAllFilterValues(where)).not.toContain('removed');
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
+      expect(chains[0].innerJoin).not.toHaveBeenCalled();
       expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
     });
   });

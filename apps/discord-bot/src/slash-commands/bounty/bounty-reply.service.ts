@@ -4,6 +4,7 @@ import type { APIEmbedField, InteractionReplyOptions } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
 import type { BountyAnnouncementOutcome } from '../../bounty-announcements/bounty-announcement.service';
+import { BountyPayerService } from '../../bounty-announcements/bounty-payer.service';
 import {
   BOUNTY_ANNOUNCEMENT_FAILED_NOTE,
   BOUNTY_BLANK_REASON_MESSAGE,
@@ -22,7 +23,8 @@ import { NumberFormatterService } from '../../shared/number-formatter.service';
 /** What a confirmation shows of one bounty. */
 export interface BountySummary {
   playerName: string;
-  payingTeamName: string;
+  /** Null when nobody knows who put the bounty up. */
+  payingTeamName: string | null;
   amount: number;
   reason: string;
 }
@@ -66,12 +68,15 @@ const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
  * announcement could not be updated, the confirmation carries a footer
  * saying so.
  *
- * Pure formatting whose one collaborator is itself pure, so specs may pass
- * it real.
+ * Pure formatting whose collaborators are themselves pure, so specs may pass
+ * them real.
  */
 @Injectable()
 export class BountyReplyService {
-  constructor(private readonly numbers: NumberFormatterService) {}
+  constructor(
+    private readonly numbers: NumberFormatterService,
+    private readonly payer: BountyPayerService,
+  ) {}
 
   added(
     bounty: BountySummary,
@@ -134,7 +139,7 @@ export class BountyReplyService {
   private target(bounty: BountySummary): APIEmbedField[] {
     return [
       { name: 'Player', value: bounty.playerName },
-      { name: 'Paid by', value: bounty.payingTeamName },
+      { name: 'Paid by', value: this.payer.name(bounty.payingTeamName) },
     ];
   }
 
