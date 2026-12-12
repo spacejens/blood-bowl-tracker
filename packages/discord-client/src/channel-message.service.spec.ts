@@ -100,4 +100,47 @@ describe('ChannelMessageService', () => {
 
     await expect(service.deleteMessage('123', '456')).rejects.toBe(error);
   });
+
+  it('looks up the guild the channel belongs to', async () => {
+    discord.rest.get.mockResolvedValue({ id: '123', guild_id: '777' });
+
+    await expect(service.findGuildId('123')).resolves.toBe('777');
+
+    expect(Routes.channel).toHaveBeenCalledWith('123');
+    expect(discord.rest.get).toHaveBeenCalledWith('/fake/channels/123');
+  });
+
+  it('asks Discord once per channel and answers later calls from memory', async () => {
+    discord.rest.get
+      .mockResolvedValueOnce({ id: '123', guild_id: 'guild-a' })
+      .mockResolvedValueOnce({ id: '456', guild_id: 'guild-b' });
+
+    await service.findGuildId('123');
+    await expect(service.findGuildId('123')).resolves.toBe('guild-a');
+    await expect(service.findGuildId('456')).resolves.toBe('guild-b');
+
+    expect(discord.rest.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('resolves undefined for a channel outside any guild, and remembers it', async () => {
+    discord.rest.get.mockResolvedValue({ id: '123' });
+
+    await expect(service.findGuildId('123')).resolves.toBeUndefined();
+    await expect(service.findGuildId('123')).resolves.toBeUndefined();
+
+    expect(discord.rest.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('propagates a failed lookup and remembers nothing, so the next call retries', async () => {
+    discord.rest.get
+      .mockRejectedValueOnce(new Error('503 Service Unavailable'))
+      .mockResolvedValueOnce({ id: '123', guild_id: '777' });
+
+    await expect(service.findGuildId('123')).rejects.toThrow(
+      '503 Service Unavailable',
+    );
+    await expect(service.findGuildId('123')).resolves.toBe('777');
+
+    expect(discord.rest.get).toHaveBeenCalledTimes(2);
+  });
 });
