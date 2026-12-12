@@ -20,7 +20,7 @@ A bounty has exactly one outcome at a time:
 
 Every outcome other than active settles the bounty, and a settled bounty records when it was settled. A removed bounty is kept, not deleted, so the record of what was announced survives; like every settled bounty it no longer counts as active. Only a claimed bounty names a claimer.
 
-The bot settles active bounties automatically when a player dies, retires or their era ends, and corrects a settlement when later data contradicts it; see [settlement messages](../../discord-bot/bounty-announcements.md#settlement-messages). Each settlement is announced in the bounties channel, and the bounty keeps the id of that Discord message, shared by bounties settled together.
+The bot settles active bounties automatically when a player dies, retires or their era ends, and corrects a settlement when later data contradicts it, such as a death recorded after the player retired or their era ended; see [settlement messages](../../discord-bot/bounty-announcements.md#settlement-messages). Each settlement is announced in the bounties channel, and the bounty keeps the id of that Discord message, shared by bounties settled together.
 
 ## Managing bounties
 

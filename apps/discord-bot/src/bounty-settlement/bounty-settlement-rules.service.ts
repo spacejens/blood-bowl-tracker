@@ -19,7 +19,13 @@ export interface BountySettlementPlan {
   claim: BountyClaim | null;
 }
 
-/** Decides which bounty settlement, if any, a game event calls for. */
+/**
+ * Decides which bounty settlement, if any, a game event calls for.
+ *
+ * A death corrects a bounty that already escaped, whether its player
+ * retired or its era ended: a player only ever plays in one era, so a death
+ * recorded after the era's end still belongs to it.
+ */
 @Injectable()
 export class BountySettlementRulesService {
   plan(event: StoredGameEvent): BountySettlementPlan | undefined {
@@ -31,14 +37,14 @@ export class BountySettlementRulesService {
         if (killerTeamEraId === undefined) {
           return {
             target,
-            from: ['active', 'escaped_retired'],
+            from: ['active', 'escaped_retired', 'escaped_era_ended'],
             outcome: 'killed',
             claim: null,
           };
         }
         return {
           target,
-          from: ['active', 'killed', 'escaped_retired'],
+          from: ['active', 'killed', 'escaped_retired', 'escaped_era_ended'],
           outcome: 'claimed',
           claim: {
             teamEraId: killerTeamEraId,
@@ -55,7 +61,7 @@ export class BountySettlementRulesService {
         if (event.payload.to === 'dead') {
           return {
             target,
-            from: ['active', 'escaped_retired'],
+            from: ['active', 'escaped_retired', 'escaped_era_ended'],
             outcome: 'killed',
             claim: null,
           };

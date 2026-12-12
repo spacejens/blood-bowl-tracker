@@ -51,13 +51,13 @@ Each event settles the bounties of its player (an era's end, those of every
 player with a bounty in the era) that currently have one of the listed
 outcomes:
 
-| Event                                   | Settles bounties that are       | To                |
-| --------------------------------------- | ------------------------------- | ----------------- |
-| `player_killed` with a killer's team    | active, killed, escaped_retired | claimed           |
-| `player_killed` without a killer's team | active, escaped_retired         | killed            |
-| `player_status_changed` to dead         | active, escaped_retired         | killed            |
-| `player_status_changed` to retired      | active                          | escaped_retired   |
-| `era_ended`                             | active                          | escaped_era_ended |
+| Event                                   | Settles bounties that are                          | To                |
+| --------------------------------------- | -------------------------------------------------- | ----------------- |
+| `player_killed` with a killer's team    | active, killed, escaped_retired, escaped_era_ended | claimed           |
+| `player_killed` without a killer's team | active, escaped_retired, escaped_era_ended         | killed            |
+| `player_status_changed` to dead         | active, escaped_retired, escaped_era_ended         | killed            |
+| `player_status_changed` to retired      | active                                             | escaped_retired   |
+| `era_ended`                             | active                                             | escaped_era_ended |
 
 A claimed bounty records the killer's team and, when known, the killing
 player and the match. The listed outcomes never include the target outcome,
@@ -90,7 +90,10 @@ death known from a status change before its match is recorded settles the
 bounties as killed, with no claimant. When the match event arrives with the
 killer's team, the same message is edited to claimed, naming the claimant.
 A retirement later corrected to a death settles as killed (or claimed) the
-same way, because the death rules accept escaped_retired. A correction edits
+same way, because the death rules accept escaped_retired. A death recorded
+after the player's era ended corrects the escaped_era_ended settlement too,
+since the death rules accept that outcome as well: a player only ever plays
+in one era, so the death still belongs to it. A correction edits
 every message that already announces one of the settled bounties and posts
 nothing new for them. A message someone deleted by hand is not posted again.
 

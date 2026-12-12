@@ -63,7 +63,7 @@ describe('BountySettlementSubscriberService', () => {
       [
         {
           playerId: 4,
-          from: ['active', 'killed', 'escaped_retired'],
+          from: ['active', 'killed', 'escaped_retired', 'escaped_era_ended'],
           outcome: 'claimed',
           claim: { teamEraId: 12, playerId: 6, matchId: 9 },
           settledAt: occurredAt,
@@ -78,6 +78,37 @@ describe('BountySettlementSubscriberService', () => {
           silent: false,
         },
       ],
+    ]);
+  });
+
+  it('corrects a bounty that escaped when its era ended to claimed when the player is killed', async () => {
+    const eraEndedAt = new Date('2026-12-01T00:00:00Z');
+    bountiesQueries.findPlayerIdsToSettleInEra.mockResolvedValue([4]);
+    await service.handle({
+      id: 8,
+      origin: 'clock',
+      occurredAt: eraEndedAt,
+      type: 'era_ended',
+      payload: { eraId: 5 },
+    });
+
+    await service.handle({
+      id: 9,
+      origin: 'tp-live',
+      occurredAt,
+      type: 'player_killed',
+      payload: { playerId: 4, matchId: 9, killerTeamEraId: 12 },
+    });
+
+    const [escaped, claimed] = bounties.settleForPlayer.mock.calls.map(
+      ([request]) => request,
+    );
+    expect(escaped.outcome).toBe('escaped_era_ended');
+    expect(claimed.outcome).toBe('claimed');
+    expect(claimed.from).toContain(escaped.outcome);
+    expect(announcer.announce.mock.calls).toEqual([
+      [{ playerId: 4, settledAt: eraEndedAt, silent: false }],
+      [{ playerId: 4, settledAt: occurredAt, silent: false }],
     ]);
   });
 

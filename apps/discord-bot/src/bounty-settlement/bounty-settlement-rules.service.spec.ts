@@ -44,7 +44,7 @@ describe('BountySettlementRulesService', () => {
       }),
     ).toEqual({
       target: { kind: 'player', playerId: 4 },
-      from: ['active', 'killed', 'escaped_retired'],
+      from: ['active', 'killed', 'escaped_retired', 'escaped_era_ended'],
       outcome: 'claimed',
       claim: { teamEraId: 12, playerId: 6, matchId: 9 },
     });
@@ -69,7 +69,7 @@ describe('BountySettlementRulesService', () => {
       }),
     ).toEqual({
       target: { kind: 'player', playerId: 4 },
-      from: ['active', 'escaped_retired'],
+      from: ['active', 'escaped_retired', 'escaped_era_ended'],
       outcome: 'killed',
       claim: null,
     });
@@ -78,7 +78,7 @@ describe('BountySettlementRulesService', () => {
   it('marks a player who died as killed', () => {
     expect(service.plan(statusChanged('dead'))).toEqual({
       target: { kind: 'player', playerId: 4 },
-      from: ['active', 'escaped_retired'],
+      from: ['active', 'escaped_retired', 'escaped_era_ended'],
       outcome: 'killed',
       claim: null,
     });
@@ -100,6 +100,37 @@ describe('BountySettlementRulesService', () => {
   it('does nothing for a player becoming temporarily retired', () => {
     expect(service.plan(statusChanged('temporarily_retired'))).toBeUndefined();
   });
+
+  it.each<[string, StoredGameEvent]>([
+    [
+      'a kill by a known team era',
+      {
+        ...envelope,
+        type: 'player_killed',
+        payload: { playerId: 4, matchId: 9, killerTeamEraId: 12 },
+      },
+    ],
+    [
+      'a kill by an unknown team',
+      {
+        ...envelope,
+        type: 'player_killed',
+        payload: { playerId: 4, matchId: 9 },
+      },
+    ],
+    ['a player who died', statusChanged('dead')],
+    ['a retired player', statusChanged('retired')],
+    ['an ended era', { ...envelope, type: 'era_ended', payload: { eraId: 5 } }],
+  ])(
+    'never moves bounties from the target outcome, claimed or removed for %s',
+    (_, event) => {
+      const plan = service.plan(event);
+      expect(plan).toBeDefined();
+      expect(plan?.from).not.toContain(plan?.outcome);
+      expect(plan?.from).not.toContain('claimed');
+      expect(plan?.from).not.toContain('removed');
+    },
+  );
 
   it('marks the bounties of an ended era as escaped', () => {
     expect(
