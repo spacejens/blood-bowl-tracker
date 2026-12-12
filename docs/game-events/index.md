@@ -201,6 +201,12 @@ differs from its stored one.
 A change to an existing payload shape never edits it in place: add a schema
 version with an upgrade-on-read step, or add a new event type.
 
+## Subscribers
+
+| Name                | App                | Event types                                           | Notes                                                                                                                                                                                                                       |
+| ------------------- | ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bounty-settlement` | `apps/discord-bot` | `player_status_changed`, `player_killed`, `era_ended` | Settles bounties and announces them; idempotent on the bounty's outcome; stores but does not announce events of origin `bbl-import`. See [settlement messages](../discord-bot/bounty-announcements.md#settlement-messages). |
+
 ## Adding a subscriber
 
 A subscriber is an injectable service that implements `GameEventSubscriber`.

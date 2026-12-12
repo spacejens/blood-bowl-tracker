@@ -158,10 +158,11 @@ Configuration is supplied through an environment file in the app directory.
    - `BOUNTIES_DISCORD_CHANNEL_ID` — optional, and unset by default. The
      channel the bot announces bounties in, one message per player with
      active bounties, replaced whenever a
-     [bounty command](slash-commands/bounties.md) changes them. Left unset,
+     [bounty command](slash-commands/bounties.md) changes them, and one
+     message per settlement when a bounty is claimed or escapes. Left unset,
      no bounty is announced. The bot needs **View Channel** and **Send
-     Messages** there; deleting its own earlier announcements needs nothing
-     more. See [Bounty announcements](bounty-announcements.md).
+     Messages** there; deleting and editing its own earlier messages needs
+     nothing more. See [Bounty announcements](bounty-announcements.md).
    - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default.
      The channel the bot posts poison game events to: a stored game event no
      subscriber can parse, with its type, origin, reason and payload, once per
