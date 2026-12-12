@@ -65,25 +65,20 @@ describe('EraEndClockService', () => {
 
   it('publishes ended eras for the UTC date under the clock origin', async () => {
     clock.now.mockReturnValue(new Date('2026-12-11T23:30:00-05:00'));
-    let insideClock = false;
-    originContext.run.mockImplementation(async (origin, work) => {
-      insideClock = origin === 'clock';
-      try {
-        return await work();
-      } finally {
-        insideClock = false;
-      }
-    });
-    let publishedInside: boolean | undefined;
-    eraEndEvents.publishEndedEras.mockImplementation(() => {
-      publishedInside = insideClock;
-      return Promise.resolve(0);
+    let captured: (() => Promise<unknown>) | undefined;
+    originContext.run.mockImplementation((_origin, work) => {
+      captured = work;
+      return Promise.resolve(undefined);
     });
 
     await service.tick();
 
-    expect(publishedInside).toBe(true);
-    expect(insideClock).toBe(false);
+    expect(originContext.run).toHaveBeenCalledWith(
+      'clock',
+      expect.any(Function),
+    );
+    expect(eraEndEvents.publishEndedEras).not.toHaveBeenCalled();
+    await captured?.();
     expect(eraEndEvents.publishEndedEras).toHaveBeenCalledWith('2026-12-12');
   });
 
