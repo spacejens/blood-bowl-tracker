@@ -2,7 +2,7 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
 import { historyRegistry } from '../history';
-import { eraEndEvents } from './era-end-events';
+import { eras } from './eras';
 import {
   GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH,
   gameEventCursors,
@@ -88,18 +88,14 @@ describe('game_event_cursors', () => {
   });
 });
 
-describe('era_end_events', () => {
-  const config = getTableConfig(eraEndEvents);
-  const column = (name: string) => config.columns.find((c) => c.name === name);
+describe('eras end event flag', () => {
+  const column = getTableConfig(eras).columns.find(
+    (c) => c.name === 'end_event_published',
+  );
 
-  it('records each era at most once', () => {
-    expect(column('era_id')?.notNull).toBe(true);
-    expect(column('era_id')?.isUnique).toBe(true);
-  });
-
-  it('is history-tracked', () => {
-    expect(
-      historyRegistry.some((entry) => entry.tableName === 'era_end_events'),
-    ).toBe(true);
+  it('defaults to not published', () => {
+    expect(column?.getSQLType()).toBe('boolean');
+    expect(column?.notNull).toBe(true);
+    expect(column?.default).toBe(false);
   });
 });

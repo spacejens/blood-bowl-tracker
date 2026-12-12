@@ -16,7 +16,6 @@ export * from './game-data/competition-group-external-ids';
 export * from './game-data/competition-groups';
 export * from './game-data/competition-teams';
 export * from './game-data/competitions';
-export * from './game-data/era-end-events';
 export * from './game-data/era-rules-sets';
 export * from './game-data/eras';
 export * from './game-data/eras-external-ids';

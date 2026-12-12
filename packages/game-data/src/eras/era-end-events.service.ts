@@ -1,23 +1,15 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import {
-  and,
-  asc,
-  DB,
-  eraEndEvents,
-  eras,
-  getTableName,
-  isUniqueViolationOn,
-  lt,
-  sql,
-} from '@blood-bowl-tracker/db';
+import { and, DB, eq, eras, lt } from '@blood-bowl-tracker/db';
 import { GameEventPublisherService } from '@blood-bowl-tracker/game-events';
 import { Inject, Injectable } from '@nestjs/common';
 
 /**
- * Publishes `era_ended` once per era whose end date has passed. Each era's
- * bookkeeping row and its event are written in one transaction; the row's
- * unique era id makes a concurrent run's duplicate fail, and that era is
- * then skipped as already published.
+ * Publishes `era_ended` once per era whose end date has passed. One
+ * transaction sets `end_event_published` on every such era that does not
+ * have it yet and publishes an event for each era it set, so a flag and its
+ * event commit or roll back together. A concurrent run's update waits for
+ * this one's row locks, then finds the flags already set and publishes
+ * nothing.
  */
 @Injectable()
 export class EraEndEventsService {
@@ -30,41 +22,21 @@ export class EraEndEventsService {
    * Publish `era_ended` for every era ending before `today` (an ISO date)
    * that has none yet; returns how many this call published.
    */
-  async publishEndedEras(today: string): Promise<number> {
-    const ended = await this.db
-      .select({ id: eras.id })
-      .from(eras)
-      .where(
-        and(
-          lt(eras.endDate, today),
-          sql`not exists (select 1 from ${eraEndEvents} where ${eraEndEvents.eraId} = ${eras.id})`,
-        ),
-      )
-      .orderBy(asc(eras.id));
-    let published = 0;
-    for (const era of ended) {
-      if (await this.publishOne(era.id)) {
-        published += 1;
-      }
-    }
-    return published;
-  }
-
-  private async publishOne(eraId: number): Promise<boolean> {
-    try {
-      await this.db.transaction(async (tx) => {
-        await tx.insert(eraEndEvents).values({ eraId });
+  publishEndedEras(today: string): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const flagged = await tx
+        .update(eras)
+        .set({ endEventPublished: true })
+        .where(and(lt(eras.endDate, today), eq(eras.endEventPublished, false)))
+        .returning({ id: eras.id });
+      const eraIds = flagged.map((row) => row.id).sort((a, b) => a - b);
+      for (const eraId of eraIds) {
         await this.publisher.publish(
           { type: 'era_ended', payload: { eraId } },
           tx,
         );
-      });
-      return true;
-    } catch (error) {
-      if (isUniqueViolationOn(error, getTableName(eraEndEvents))) {
-        return false;
       }
-      throw error;
-    }
+      return eraIds.length;
+    });
   }
 }

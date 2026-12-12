@@ -33,12 +33,20 @@ bulk imports.
 
 ## Tables
 
-`game_events` is the outbox, `game_event_cursors` holds each subscriber's
-position, and `era_end_events` records era ends. `era_end_events` is
-history-tracked like every other table. `game_events` and
-`game_event_cursors` are deliberately not (see
+`game_events` is the outbox and `game_event_cursors` holds each subscriber's
+position. Neither is history-tracked (see
 [database](../database.md#history-tracking)): an event row only ever gains
 its poison mark, and a cursor changes on every delivery.
+
+An era's `end_event_published` flag records that its `era_ended` event was
+published. `EraEndEventsService` sets it with a plain update, in the same
+transaction as the event, on every era whose end date is before today and
+whose flag is still unset, and publishes an event for each era that update
+returned. A concurrent run's update waits for those row locks, then matches
+nothing, so each era's end is published once. No importer or API input writes
+the flag, so re-importing an era leaves it alone. Every era that had already
+ended when the flag was added starts unset, so the first run publishes
+`era_ended` for each of them.
 
 Each event records `tx_id`, the id of the transaction that inserted it
 (`xid8`, defaulting to `pg_current_xact_id()`), and `occurred_at`, that

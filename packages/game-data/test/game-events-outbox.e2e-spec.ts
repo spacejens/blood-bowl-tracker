@@ -338,4 +338,38 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
       }),
     ]);
   });
+
+  it('publishes one era_ended when two runs race, and records it on the era', async () => {
+    await db
+      .update(eras)
+      .set({ endDate: '2026-12-31' })
+      .where(eq(eras.id, eraId));
+
+    const counts = await originContext.run('clock', () =>
+      Promise.all([
+        eraEnds.publishEndedEras('2027-01-01'),
+        eraEnds.publishEndedEras('2027-01-01'),
+      ]),
+    );
+
+    expect(counts.sort()).toEqual([0, 1]);
+    expect(await events()).toHaveLength(1);
+    const [era] = await db.select().from(eras).where(eq(eras.id, eraId));
+    expect(era.endEventPublished).toBe(true);
+  });
+
+  it('leaves the era unflagged when its event cannot be published', async () => {
+    await db
+      .update(eras)
+      .set({ endDate: '2026-12-31' })
+      .where(eq(eras.id, eraId));
+
+    await expect(eraEnds.publishEndedEras('2027-01-01')).rejects.toThrow(
+      MissingGameEventOriginError,
+    );
+
+    const [era] = await db.select().from(eras).where(eq(eras.id, eraId));
+    expect(era.endEventPublished).toBe(false);
+    expect(await events()).toEqual([]);
+  });
 });

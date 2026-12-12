@@ -351,6 +351,7 @@ describe('RpcRouterFactoryService batch upserts', () => {
         endDate: '2023-06-10',
         createdAt: new Date('2026-01-01'),
         updatedAt: new Date('2026-01-01'),
+        endEventPublished: true,
         historyVersion: 1,
         historyPeriod: '["2026-01-01 00:00:00+00",)',
       },
