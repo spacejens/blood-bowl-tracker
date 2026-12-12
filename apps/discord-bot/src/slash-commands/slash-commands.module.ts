@@ -7,6 +7,7 @@ import {
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { BountyGuildWarmupService } from '../deepdive/facts/bounty-guild-warmup.service';
 import { CoachDeepdiveService } from '../deepdive/facts/coach-deepdive.service';
 import { CoachRecentTeamsSectionService } from '../deepdive/facts/coach-recent-teams-section.service';
 import { CoachTrophiesSectionService } from '../deepdive/facts/coach-trophies-section.service';
@@ -109,6 +110,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     PlayerKeywordsSectionService,
     PlayerStatusLineService,
     PlayerLastingInjuriesLineService,
+    BountyGuildWarmupService,
     PlayerBountyLineService,
     PlayerBountySectionService,
     CompetitionTypeLabelService,

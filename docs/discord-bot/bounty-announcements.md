@@ -162,7 +162,9 @@ when none is active, their most recent settlement, linked to its settlement
 message. Removed bounties never count.
 
 A link needs the bounties channel's server, which the bot asks Discord for
-once and then remembers until it restarts. Without a configured channel, a
+as soon as it has started and then remembers until it restarts. A failed
+lookup at startup is only logged; the first deepdive that needs the server
+asks again. Without a configured channel, a
 stored message id or that answer, the active total is shown without a link
 and a settlement is not shown at all, since its line only exists to lead to
 the message. A failed lookup is logged and tried again on the next deepdive,
