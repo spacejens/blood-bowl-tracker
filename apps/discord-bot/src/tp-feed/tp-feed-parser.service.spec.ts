@@ -16,6 +16,7 @@ import {
   matchStartMessage,
   newSkillMessage,
   nonWebhookMessage,
+  registrationConfirmedMessage,
   sampleMessage,
   temporarilyRetiredMessage,
   unrecognizedMessage,
@@ -247,6 +248,13 @@ describe('TpFeedParserService', () => {
 
   it('ignores a match scheduled notification without warning', () => {
     expect(service.parse(matchScheduledMessage())).toEqual({
+      status: 'ignored',
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('ignores a registration confirmed notification without warning', () => {
+    expect(service.parse(registrationConfirmedMessage())).toEqual({
       status: 'ignored',
     });
     expect(warn).not.toHaveBeenCalled();

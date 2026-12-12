@@ -28,8 +28,8 @@ const DRAW_DESCRIPTION_PATTERN = /^Draw\s+in\s+.+$/u;
  *
  * - `ignored`: the message is not a TP notification at all (an ordinary
  *   human post in the channel), or it is a TP notification of a kind this
- *   feature recognises and deliberately ignores (match scheduled, in-match
- *   events). Warning about those would drown the log, and the listener stays
+ *   feature recognises and deliberately ignores (match scheduled, registration
+ *   confirmed, in-match events). Warning about those would drown the log, and the listener stays
  *   silent about them too.
  * - `unrecognized`: the message *looks* like a TP notification but matches no
  *   known kind, or matches one and then fails to parse. TP can change its
@@ -67,7 +67,13 @@ export class TpFeedParserService {
     // author name of every in-match event (MVP, casualty, touchdown, ...),
     // which are distinguished only by icon and value text — none of which
     // this feature needs, since the whole category is out of scope.
-    if (title.includes('Match scheduled') || authorName === 'Match Event') {
+    // "Registration confirmed" is a coach registering for a competition: it
+    // names no team, roster or match, so there is nothing to import from it.
+    if (
+      title.includes('Match scheduled') ||
+      title.includes('Registration confirmed') ||
+      authorName === 'Match Event'
+    ) {
       return { status: 'ignored' };
     }
     if (authorName === TP_FEED_ADVANCEMENT_AUTHOR) {

@@ -281,3 +281,16 @@ export function nonWebhookMessage(): Message {
     embeds: [],
   } as unknown as Message;
 }
+
+/**
+ * Recognised but deliberately out of scope: a coach registering for a
+ * competition. It names no team, roster or match.
+ */
+export function registrationConfirmedMessage(): Message {
+  return sampleMessage({
+    title: ':tickets: Registration confirmed',
+    description: ':flag_se: **Tobias Gunhamn**',
+    url: 'https://tourplay.net/en/blood-bowl/tloeg-blood-bowl-league-sasong-32/players',
+    author: { name: 'tLoEG Blood Bowl League Säsong 32' },
+  });
+}
