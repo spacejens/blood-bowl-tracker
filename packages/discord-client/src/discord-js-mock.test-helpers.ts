@@ -52,6 +52,7 @@ export interface MockClient {
 export interface MockRest {
   setToken: MockFn;
   post: MockFn;
+  get: MockFn;
   delete: MockFn;
 }
 
@@ -103,7 +104,7 @@ export function installDiscordJsMocks(): DiscordJsMocks {
       user: { tag: 'test-bot#0001' },
     },
     channel: { isSendable: vi.fn(), send: vi.fn() },
-    rest: { setToken: vi.fn(), post: vi.fn(), delete: vi.fn() },
+    rest: { setToken: vi.fn(), post: vi.fn(), get: vi.fn(), delete: vi.fn() },
   };
   return installed;
 }
@@ -125,6 +126,7 @@ export function discordJsModuleMock(): Record<string, unknown> {
     // A distinguishable fake route, so tests can assert the right endpoint was
     // targeted without depending on discord-api-types' real route building.
     Routes: {
+      channel: vi.fn((id: string) => `/fake/channels/${id}`),
       channelMessages: vi.fn((id: string) => `/fake/channels/${id}/messages`),
       channelMessage: vi.fn(
         (channelId: string, messageId: string) =>

@@ -43,10 +43,12 @@ import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.t
 import { EventCountLinesService } from '../../shared/event-count-lines.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { PlayerRowButtonService } from '../player-row-button.service';
+import { PlayerBountySectionService } from './player-bounty-section.service';
 import { PlayerDeepdiveService } from './player-deepdive.service';
 import { PlayerKeywordsSectionService } from './player-keywords-section.service';
 import { PlayerKillerInfoFormatterService } from './player-killer-info-formatter.service';
 import { PlayerKillsSectionService } from './player-kills-section.service';
+import { PlayerLastingInjuriesLineService } from './player-lasting-injuries-line.service';
 import { PlayerSkillPricingService } from './player-skill-pricing.service';
 import { PlayerSkillsSectionService } from './player-skills-section.service';
 import { PlayerSppSectionService } from './player-spp-section.service';
@@ -62,8 +64,10 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * totals, and killer/Status line), `player-deepdive-kills.service.spec.ts`
  * (the Kills section) and `player-deepdive-status.spec.ts` (the `Status:`
  * line for every stored status, and kill/status conflicts) and
- * `player-deepdive-unspent-spp.spec.ts` (the `Unspent SPP:` line) to keep each file
- * under the repo's 1000-line spec ceiling — see `CLAUDE.md`'s "Maximum file size".
+ * `player-deepdive-unspent-spp.spec.ts` (the `Unspent SPP:` line) and
+ * `player-deepdive-bounty.spec.ts` (the bounty line) to keep each file
+ * under the repo's 1000-line spec ceiling — see `CLAUDE.md`'s "Maximum file
+ * size".
  *
  * `makeService` compiles `PlayerDeepdiveService` with its pure formatting
  * collaborators passed real: the chain `PlayerKillsSectionService` →
@@ -71,15 +75,17 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * `NumberFormatterService` a further link under `PlayerKillsSectionService`,
  * plus the dependency-free `EventCountLinesService`,
  * `CharacteristicDisplayFormattingService`, `PlayerSkillsSectionService`,
- * `PlayerKeywordsSectionService` and `PlayerStatusLineService`, plus the chain
- * `PlayerSppSectionService` → `UnspentSppLineService` (over
+ * `PlayerKeywordsSectionService`, `PlayerStatusLineService` and
+ * `PlayerLastingInjuriesLineService` (over `NumberFormatterService`), plus the
+ * chain `PlayerSppSectionService` → `UnspentSppLineService` (over
  * `NumberFormatterService`). This follows
  * `CLAUDE.md`'s "Testing services" carve-out for a pure chain inside an
  * otherwise-mocked subject: every collaborator with I/O or external state
  * (the game-data services, `DatabaseTimeoutService`,
  * `EntityComponentsService`, `ClockService` (stubbed at `TODAY`),
- * `PlayerStatusConflictReporterService`, `PlayerSkillPricingService` and
- * `ErrorLogService`) is a mock, built fresh per call.
+ * `PlayerStatusConflictReporterService`, `PlayerSkillPricingService`,
+ * `PlayerBountySectionService` and `ErrorLogService`) is a mock, built fresh
+ * per call.
  * `DateRangeFormatterService` is stubbed with a canned era label.
  */
 
@@ -206,6 +212,18 @@ export function makeSkillPricing(
 }
 
 /**
+ * A `PlayerBountySectionService` mock. Defaults to no line, so specs about
+ * other parts of the embed never see a bounty line.
+ */
+export function makeBountySection(
+  line: string | undefined = undefined,
+): MockProxy<PlayerBountySectionService> {
+  const bountySection = mock<PlayerBountySectionService>();
+  bountySection.build.mockResolvedValue(line);
+  return bountySection;
+}
+
+/**
  * A `PlayerStatusConflictReporterService` mock whose `report` resolves, as
  * the real one always does.
  */
@@ -233,6 +251,7 @@ export interface MakeServiceOptions {
   unspentSpp?: MockProxy<UnspentSppService>;
   skillPricing?: MockProxy<PlayerSkillPricingService>;
   advancementReads?: MockProxy<PlayerAdvancementReadsService>;
+  bountySection?: MockProxy<PlayerBountySectionService>;
 }
 
 /**
@@ -317,6 +336,7 @@ export async function makeService({
   unspentSpp = makeUnspentSpp(),
   skillPricing = makeSkillPricing(),
   advancementReads = makeAdvancementReads(),
+  bountySection = makeBountySection(),
 }: MakeServiceOptions): Promise<{
   service: PlayerDeepdiveService;
   entityComponents: MockProxy<EntityComponentsService>;
@@ -334,6 +354,7 @@ export async function makeService({
   unspentSpp: MockProxy<UnspentSppService>;
   skillPricing: MockProxy<PlayerSkillPricingService>;
   advancementReads: MockProxy<PlayerAdvancementReadsService>;
+  bountySection: MockProxy<PlayerBountySectionService>;
 }> {
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -351,6 +372,8 @@ export async function makeService({
       PlayerSkillsSectionService,
       PlayerKeywordsSectionService,
       PlayerStatusLineService,
+      // Pure, over NumberFormatterService: passed real for the same reason.
+      PlayerLastingInjuriesLineService,
       // A pure chain of its own: the total section and its unspent line,
       // both over NumberFormatterService.
       PlayerSppSectionService,
@@ -378,6 +401,7 @@ export async function makeService({
       { provide: UnspentSppService, useValue: unspentSpp },
       { provide: PlayerSkillPricingService, useValue: skillPricing },
       { provide: PlayerAdvancementReadsService, useValue: advancementReads },
+      { provide: PlayerBountySectionService, useValue: bountySection },
     ],
   }).compile();
   return {
@@ -397,6 +421,7 @@ export async function makeService({
     unspentSpp,
     skillPricing,
     advancementReads,
+    bountySection,
   };
 }
 

@@ -162,6 +162,12 @@ its rate-limit tracking and never need the gateway session. Unlike
 `sendMessage`, the body is the raw REST shape, which is what a Components V2
 message is written in.
 
+`findGuildId(channelId)` resolves the id of the guild a channel belongs to,
+for building a message link, or `undefined` for a channel outside any guild.
+It asks Discord once per channel and remembers a successful answer for as
+long as the bot runs; a failure is passed to the caller and not remembered,
+so the next call asks again.
+
 ## Rules
 
 - **No database or business-logic dependency.** Its workspace dependencies

@@ -6,6 +6,7 @@ A [bounty](../../glossary.md#bounty) is gold a [team](../teams/index.md) puts up
 - A bounty names an amount of gold and a free-text reason.
 - A player can carry any number of bounties at once, from the same paying team or from different ones. Each is its own bounty with its own outcome.
 - Every active bounty on one player shares one announcement in the bounties channel. The channel itself is configured for the bot, not stored with the bounty.
+- A player's deepdive shows the total of their active bounties or, once none is active, their most recent settlement; see [the deepdive line](../../discord-bot/bounty-announcements.md#deepdive).
 
 ## Outcomes
 

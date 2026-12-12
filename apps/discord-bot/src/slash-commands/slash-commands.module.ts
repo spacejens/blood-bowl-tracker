@@ -1,11 +1,13 @@
 import { SppModule } from '@blood-bowl-tracker/game-data';
 import {
+  BountiesQueriesModule,
   TrophiesQueriesModule,
   TrophyAwardsQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { BountyGuildWarmupService } from '../deepdive/facts/bounty-guild-warmup.service';
 import { CoachDeepdiveService } from '../deepdive/facts/coach-deepdive.service';
 import { CoachRecentTeamsSectionService } from '../deepdive/facts/coach-recent-teams-section.service';
 import { CoachTrophiesSectionService } from '../deepdive/facts/coach-trophies-section.service';
@@ -14,9 +16,12 @@ import { CompetitionGroupDeepdiveService } from '../deepdive/facts/competition-g
 import { CompetitionTypeLabelService } from '../deepdive/facts/competition-type-label.service';
 import { EraDeepdiveService } from '../deepdive/facts/era-deepdive.service';
 import { LeagueDeepdiveService } from '../deepdive/facts/league-deepdive.service';
+import { PlayerBountyLineService } from '../deepdive/facts/player-bounty-line.service';
+import { PlayerBountySectionService } from '../deepdive/facts/player-bounty-section.service';
 import { PlayerDeepdiveService } from '../deepdive/facts/player-deepdive.service';
 import { PlayerKeywordsSectionService } from '../deepdive/facts/player-keywords-section.service';
 import { PlayerKillsSectionService } from '../deepdive/facts/player-kills-section.service';
+import { PlayerLastingInjuriesLineService } from '../deepdive/facts/player-lasting-injuries-line.service';
 import { PlayerSkillPricingService } from '../deepdive/facts/player-skill-pricing.service';
 import { PlayerSkillsSectionService } from '../deepdive/facts/player-skills-section.service';
 import { PlayerSppSectionService } from '../deepdive/facts/player-spp-section.service';
@@ -45,11 +50,14 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
 
 @Module({
   // InsightsModule re-exports the game-data modules the other deepdives need;
-  // trophies (TrophiesQueriesModule), trophy awards (TrophyAwardsQueriesModule) and SPP (the player deepdive's unspent SPP and
-  // its era's advancement pricing model) are used only here, so they are
-  // imported directly rather than widening the insights surface. Competition groups
-  // arrive transitively through InsightsModule (it needs
-  // CompetitionGroupsQueriesService itself, for the competitionGroups.list fact).
+  // trophies (TrophiesQueriesModule), trophy awards
+  // (TrophyAwardsQueriesModule), bounties (BountiesQueriesModule, for the
+  // player deepdive's bounty line) and SPP (the player deepdive's unspent SPP
+  // and its era's advancement pricing model) are used only here, so they are
+  // imported directly rather than widening the insights surface. Competition
+  // groups arrive transitively through InsightsModule (it needs
+  // CompetitionGroupsQueriesService itself, for the competitionGroups.list
+  // fact).
   // PlayerRowButtonService and PlayerKillerInfoFormatterService also arrive
   // transitively through InsightsModule, which provides and exports both for
   // its own on-this-date insight, so neither is redeclared here.
@@ -71,6 +79,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     InsightsModule,
     TrophiesQueriesModule,
     TrophyAwardsQueriesModule,
+    BountiesQueriesModule,
     SppModule,
     DebugModule,
     AdminModule,
@@ -100,6 +109,10 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     PlayerSkillsSectionService,
     PlayerKeywordsSectionService,
     PlayerStatusLineService,
+    PlayerLastingInjuriesLineService,
+    BountyGuildWarmupService,
+    PlayerBountyLineService,
+    PlayerBountySectionService,
     CompetitionTypeLabelService,
     PlayerSppSectionService,
     UnspentSppLineService,
