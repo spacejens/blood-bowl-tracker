@@ -225,8 +225,10 @@ with a recorded error.
 From the active and paid bounty pages (`p=bo`, `p=bo&l=p`): one bounty per
 recorded donation, keyed by `<pid>-<payingTeamCode>-<n>` under the BBL
 external system (`tloeg.bbleague.se`), where `<n>` numbers that team's
-donations on the card from 1. Imported after players, matches and match
-events (all referenced). See [bounties.md](bounties.md).
+donations on the card from 1. A card with an empty donation table is one
+bounty for its total with no paying team, keyed `<pid>-unknown-1`. Imported
+after players, matches and match events (all referenced). See
+[bounties.md](bounties.md).
 
 ## Matching across systems
 

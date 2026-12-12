@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { BountyPayerService } from '../../bounty-announcements/bounty-payer.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -56,6 +57,7 @@ describe('BountyAutocompleteService', () => {
         { provide: BountiesQueriesService, useValue: bounties },
         { provide: AutocompleteChoiceLabelService, useValue: labels },
         { provide: NumberFormatterService, useValue: numbers },
+        BountyPayerService,
       ],
     }).compile();
     service = moduleRef.get(BountyAutocompleteService);
@@ -103,6 +105,22 @@ describe('BountyAutocompleteService', () => {
       7,
       'Grim',
       ' (paid by Reavers): 50,000 gp, Killed our thrower',
+    );
+  });
+
+  it('labels a bounty with no paying team as paid by a mysterious stranger', async () => {
+    bounties.searchActiveByPlayerNamePrefix.mockResolvedValue([
+      { ...BOUNTY, payingTeamName: null },
+    ]);
+    numbers.gp.mockReturnValue('50,000 gp');
+    labels.choice.mockReturnValue({ name: 'label', value: '7' });
+
+    await service.resolve(focused('bounty', 'Gr'));
+
+    expect(labels.choice).toHaveBeenCalledWith(
+      7,
+      'Grim',
+      ' (paid by a mysterious stranger): 50,000 gp, Killed our thrower',
     );
   });
 

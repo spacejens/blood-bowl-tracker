@@ -15,7 +15,8 @@ the change is being made, since storing it and updating the bounties-channel
 announcement can take a few seconds. The result then replaces that reply. A
 problem is answered privately, visible only to the admin, and nothing is
 changed. A success is confirmed with an embed showing what was recorded: the
-player, the paying team, the amount and the reason. When the bounties-channel
+player, the paying team ("a mysterious stranger" for an imported bounty with
+no known payer), the amount and the reason. When the bounties-channel
 announcement could not be updated, the confirmation ends with a note saying
 so. Like every reply to a command, it is private to the admin and, in a
 server channel, carries a **Share publicly** button that posts it to the
@@ -51,7 +52,8 @@ active bounties. They still cannot run the commands.
 
 - `bounty` (required): the bounty to change, picked from suggestions. Only
   active bounties are offered, searched by player name, each labelled with
-  the player, paying team, amount and reason.
+  the player, paying team ("a mysterious stranger" for an imported bounty with
+  no known payer), amount and reason.
 - `amount` (optional): the new amount, a whole number of at least 1.
 - `reason` (optional): the new reason, up to 1000 characters, not blank.
 

@@ -4,6 +4,7 @@ import type { APIEmbedField } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { BountyPayerService } from '../../bounty-announcements/bounty-payer.service';
 import {
   BOUNTY_ANNOUNCEMENT_FAILED_NOTE,
   BOUNTY_BLANK_REASON_MESSAGE,
@@ -40,9 +41,21 @@ describe('BountyReplyService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [BountyReplyService, NumberFormatterService],
+      providers: [
+        BountyReplyService,
+        NumberFormatterService,
+        BountyPayerService,
+      ],
     }).compile();
     service = moduleRef.get(BountyReplyService);
+  });
+
+  it('says a bounty with no paying team was paid by a mysterious stranger', () => {
+    expect(
+      fieldValues(
+        service.removed({ ...BOUNTY, payingTeamName: null }, 'updated'),
+      )['Paid by'],
+    ).toBe('a mysterious stranger');
   });
 
   it('confirms an added bounty with an embed of what was recorded', () => {

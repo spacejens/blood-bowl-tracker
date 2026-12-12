@@ -31,6 +31,13 @@ const BOUNTY_PAGE_TYPE = 'bo';
 /** A bounty's reason cannot be empty; BBL shows none for some donations. */
 const MISSING_REASON_PLACEHOLDER = '...';
 
+/**
+ * Stands in for the paying team code in the external id of a card that lists
+ * no donations. No BBL team has this code, so the id cannot collide with a
+ * donation's.
+ */
+const UNKNOWN_PAYER_CODE = 'unknown';
+
 export interface ImportBblBountiesOptions {
   /** The teams step's payloads, re-sent to read each team's team eras. */
   teamsByCode: Map<string, UpsertTeam>;
@@ -51,6 +58,14 @@ type BountySettlement = Pick<
   | 'claimingPlayerId'
   | 'claimingMatchId'
 >;
+
+/** One card that is being imported, with what its bounties share. */
+interface CardTarget {
+  card: BblBountyCard;
+  playerId: number;
+  eraId: number;
+  settlement: BountySettlement;
+}
 
 /** State shared by every card of one run. */
 interface RunContext {
@@ -79,11 +94,12 @@ export class BblBountiesImportService {
    * Import every bounty on BBL's active and paid bounty pages: one bounty
    * per recorded donation, keyed `<pid>-<payingTeamCode>-<n>` under the BBL
    * external system, `<n>` numbering that team's donations on the card from
-   * 1. A paid card's bounties are claimed in its match by the collecting
-   * team; an active card's escape at the end of the player's era, or stay
-   * active while the era has no end date. Whatever cannot be linked to
-   * already-imported rows is skipped and recorded as an error. Idempotent,
-   * and silent: the upsert announces nothing.
+   * 1. A card that lists no donations is one bounty for its total with no
+   * paying team, keyed `<pid>-unknown-1`. A paid card's bounties are claimed
+   * in its match by the collecting team; an active card's escape at the end of
+   * the player's era, or stay active while the era has no end date. Whatever
+   * cannot be linked to already-imported rows is skipped and recorded as an
+   * error. Idempotent, and silent: the upsert announces nothing.
    */
   async importBounties(
     options: ImportBblBountiesOptions,
@@ -138,25 +154,8 @@ export class BblBountiesImportService {
     card: BblBountyCard,
     run: RunContext,
   ): Promise<number> {
-    if (card.donations.length === 0) {
-      this.skipCard(
-        card,
-        run,
-        'it lists no donations, so no paying team is known.',
-      );
-      return 0;
-    }
-    const donated = card.donations.reduce((sum, d) => sum + d.amount, 0);
-    if (donated !== card.total) {
-      run.errors.push(
-        this.importResults.error({
-          item: { pid: card.pid },
-          message:
-            `The bounty card for player ${card.pid} lists donations of ` +
-            `${donated} gp but a total of ${card.total} gp; importing the ` +
-            'donations as listed.',
-        }),
-      );
+    if (card.donations.length > 0) {
+      this.checkTotal(card, run);
     }
 
     const playerId = run.options.playerIdsByPid.get(card.pid);
@@ -170,6 +169,56 @@ export class BblBountiesImportService {
       return 0;
     }
 
+    const target: CardTarget = { card, playerId, eraId, settlement };
+    return card.donations.length === 0
+      ? this.importUnknownPayer(target, run)
+      : this.importDonations(target, run);
+  }
+
+  /** Reports a card whose donations do not add up to its total. */
+  private checkTotal(card: BblBountyCard, run: RunContext): void {
+    const donated = card.donations.reduce((sum, d) => sum + d.amount, 0);
+    if (donated !== card.total) {
+      run.errors.push(
+        this.importResults.error({
+          item: { pid: card.pid },
+          message:
+            `The bounty card for player ${card.pid} lists donations of ` +
+            `${donated} gp but a total of ${card.total} gp; importing the ` +
+            'donations as listed.',
+        }),
+      );
+    }
+  }
+
+  /**
+   * A card that lists no donations: BBL shows its total but not who put it
+   * up, so it is one bounty for the total with no paying team.
+   */
+  private importUnknownPayer(
+    { card, playerId, settlement }: CardTarget,
+    run: RunContext,
+  ): Promise<number> {
+    return this.bountiesImport.addToBatch(run.batch, {
+      playerId,
+      payingTeamEraId: null,
+      amount: card.total,
+      reason: MISSING_REASON_PLACEHOLDER,
+      ...settlement,
+      externalIds: [
+        {
+          externalSystemId: run.bblSystemId,
+          externalId: `${card.pid}-${UNKNOWN_PAYER_CODE}-1`,
+        },
+      ],
+    });
+  }
+
+  /** One bounty per listed donation, from its paying team. */
+  private async importDonations(
+    { card, playerId, eraId, settlement }: CardTarget,
+    run: RunContext,
+  ): Promise<number> {
     let imported = 0;
     const ordinals = new Map<string, number>();
     for (const donation of card.donations) {

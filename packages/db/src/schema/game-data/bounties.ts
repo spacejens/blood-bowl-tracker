@@ -30,6 +30,10 @@ export const bountyOutcomeEnum = gameData.enum(
  * unique constraint on player and payer; an importer finds its own rows again
  * through `bounties_external_ids`.
  *
+ * The paying team era is null when it is not known who put the bounty up:
+ * some imported bounties name only an amount. A bounty an admin records
+ * always names its payer.
+ *
  * `amount` is a plain number of gold coins, so a later model of team gold is
  * not blocked by a money type chosen now.
  *
@@ -54,9 +58,9 @@ const bountiesTable = historyTrackedTable({
     playerId: integer('player_id')
       .references(() => players.id)
       .notNull(),
-    payingTeamEraId: integer('paying_team_era_id')
-      .references(() => teamEras.id)
-      .notNull(),
+    payingTeamEraId: integer('paying_team_era_id').references(
+      () => teamEras.id,
+    ),
     amount: integer('amount').notNull(),
     reason: text('reason').notNull(),
     outcome: bountyOutcomeEnum('outcome').notNull().default('active'),

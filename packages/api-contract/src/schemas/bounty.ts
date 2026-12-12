@@ -12,7 +12,7 @@ export const BountyOutcomeSchema = z.enum(BOUNTY_OUTCOMES);
 export const BountySchema = z.object({
   id: z.number(),
   playerId: z.number(),
-  payingTeamEraId: z.number(),
+  payingTeamEraId: z.number().nullable(),
   amount: z.number(),
   reason: z.string(),
   outcome: BountyOutcomeSchema,
@@ -25,9 +25,10 @@ export const BountySchema = z.object({
 });
 
 /**
- * `playerId`, `payingTeamEraId`, `amount` and `reason` are required to create
- * a bounty but optional here, so an update can overlay only what changed;
- * creating one without them is rejected as a missing required field.
+ * `playerId`, `amount` and `reason` are required to create a bounty but
+ * optional here, so an update can overlay only what changed; creating one
+ * without them is rejected as a missing required field. `payingTeamEraId` is
+ * `null` (or omitted on create) when it is not known who put the bounty up.
  * `announcementMessageId` follows the usual overlay convention: omitted leaves
  * it alone, `null` clears it.
  *
@@ -41,7 +42,7 @@ export const BountySchema = z.object({
  */
 export const UpsertBountySchema = z.object({
   playerId: z.number().int().optional(),
-  payingTeamEraId: z.number().int().optional(),
+  payingTeamEraId: z.number().int().nullable().optional(),
   amount: z.number().int().positive().optional(),
   reason: z.string().min(1).optional(),
   outcome: BountyOutcomeSchema.optional(),

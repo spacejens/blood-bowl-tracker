@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import type { BountyLine } from './bounty-lines.service';
 import { BountyLinesService } from './bounty-lines.service';
+import { BountyPayerService } from './bounty-payer.service';
 
 function bounty(overrides: Partial<BountyLine>): BountyLine {
   return {
@@ -21,7 +22,11 @@ describe('BountyLinesService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [BountyLinesService, NumberFormatterService],
+      providers: [
+        BountyLinesService,
+        NumberFormatterService,
+        BountyPayerService,
+      ],
     }).compile();
     service = moduleRef.get(BountyLinesService);
   });
@@ -50,6 +55,12 @@ describe('BountyLinesService', () => {
   });
 
   describe('list', () => {
+    it('says a bounty with no paying team is from a mysterious stranger', () => {
+      expect(service.list([bounty({ payingTeamName: null })], ROOMY)).toBe(
+        '- **50,000 gp** from a mysterious stranger: Killed our thrower',
+      );
+    });
+
     it('shows each bounty in the given order', () => {
       expect(
         service.list(

@@ -14,6 +14,7 @@ import { BountyAnnouncementMessageService } from './bounty-announcement-message.
 import { BountyLinesService } from './bounty-lines.service';
 import type { Component } from './bounty-message.test-helpers';
 import { linkIds, texts } from './bounty-message.test-helpers';
+import { BountyPayerService } from './bounty-payer.service';
 
 const PLAYER = {
   id: 2,
@@ -43,6 +44,7 @@ describe('BountyAnnouncementMessageService', () => {
         EntityComponentsService,
         NumberFormatterService,
         BountyLinesService,
+        BountyPayerService,
       ],
     }).compile();
     service = moduleRef.get(BountyAnnouncementMessageService);
@@ -50,6 +52,22 @@ describe('BountyAnnouncementMessageService', () => {
 
   const build = (bounties: ActivePlayerBounty[]) =>
     service.build({ player: PLAYER, bounties } satisfies BountyAnnouncement);
+
+  it('names an unknown payer a mysterious stranger and links no team for it', () => {
+    const body = build([
+      bounty({ id: 1, payingTeamId: null, payingTeamName: null }),
+      bounty({ id: 2, payingTeamId: 4 }),
+    ]);
+
+    expect(texts(body)[1]).toBe(
+      '- **50,000 gp** from a mysterious stranger: Killed our thrower\n' +
+        '- **50,000 gp** from Reavers: Killed our thrower',
+    );
+    expect(linkIds(body)).toEqual([
+      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+    ]);
+  });
 
   it('builds a Components V2 message that mentions nobody', () => {
     const body = build([bounty({})]);

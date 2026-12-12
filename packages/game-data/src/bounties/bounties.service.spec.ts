@@ -88,6 +88,44 @@ describe('BountiesService', () => {
       ]);
     });
 
+    it('creates a bounty with no paying team when the payload says it is unknown', async () => {
+      const payerless = { ...fakeBounty, payingTeamEraId: null };
+      const { chains } = await build([], [payerless], []);
+
+      await expect(
+        service.upsert({ ...newBounty, payingTeamEraId: null }),
+      ).resolves.toEqual({ bounty: payerless, created: true });
+      expect(firstCallArg(chains[1].values)).toEqual({
+        playerId: 2,
+        payingTeamEraId: null,
+        amount: 50000,
+        reason: 'Killed our thrower',
+      });
+    });
+
+    it('creates a bounty that omits its paying team rather than reporting it missing', async () => {
+      const { db, chains } = await build([], [fakeBounty], []);
+
+      const withoutPayer = {
+        playerId: newBounty.playerId,
+        amount: newBounty.amount,
+        reason: newBounty.reason,
+        externalIds: newBounty.externalIds,
+      };
+      await service.upsert(withoutPayer);
+
+      expect(db.insert).toHaveBeenCalledWith(bounties);
+      const inserted = firstCallArg(chains[1].values) as {
+        payingTeamEraId?: number | null;
+      };
+      expect(inserted.payingTeamEraId ?? null).toBeNull();
+      expect(inserted).toMatchObject({
+        playerId: newBounty.playerId,
+        amount: newBounty.amount,
+        reason: newBounty.reason,
+      });
+    });
+
     it('inserts an external-id pair repeated in the request only once', async () => {
       const { chains } = await build([], [fakeBounty], []);
 

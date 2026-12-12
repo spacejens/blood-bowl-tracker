@@ -292,6 +292,63 @@ describe('BountiesQueriesService (real Postgres)', () => {
     ]);
   });
 
+  it('keeps bounties with no paying team in every paying-team read', async () => {
+    const settledAt = new Date('2020-03-05T00:00:00Z');
+    const [active] = await db
+      .insert(bounties)
+      .values({
+        playerId: targetId,
+        payingTeamEraId: null,
+        amount: 50000,
+        reason: '...',
+      })
+      .returning();
+    const [settled] = await db
+      .insert(bounties)
+      .values({
+        playerId: otherPlayerId,
+        payingTeamEraId: null,
+        amount: 40000,
+        reason: '...',
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: teamEraId,
+        settlementMessageId: '777',
+      })
+      .returning();
+
+    await expect(queries.findActiveByPlayer(targetId)).resolves.toEqual([
+      {
+        id: active.id,
+        amount: 50000,
+        reason: '...',
+        payingTeamId: null,
+        payingTeamName: null,
+      },
+    ]);
+    await expect(queries.findLabelledById(active.id)).resolves.toMatchObject({
+      playerName: 'Target',
+      payingTeamName: null,
+    });
+    await expect(
+      queries.searchActiveByPlayerNamePrefix('Tar', 25),
+    ).resolves.toEqual([
+      expect.objectContaining({ id: active.id, payingTeamName: null }),
+    ]);
+    await expect(
+      queries.findSettledAt({ playerId: otherPlayerId, settledAt }),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        id: settled.id,
+        payingTeamId: null,
+        payingTeamName: null,
+      }),
+    ]);
+    await expect(queries.findBySettlementMessageId('777')).resolves.toEqual([
+      expect.objectContaining({ id: settled.id, payingTeamName: null }),
+    ]);
+  });
+
   it("reads the player's current announcement id, even from a settled bounty", async () => {
     await expect(
       queries.findAnnouncementMessageId(targetId),

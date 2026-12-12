@@ -14,7 +14,7 @@ describe('bounties', () => {
     expect(config.name).toBe('bounties');
   });
 
-  it.each(['player_id', 'paying_team_era_id', 'amount', 'reason', 'outcome'])(
+  it.each(['player_id', 'amount', 'reason', 'outcome'])(
     'requires %s',
     (name) => {
       expect(column(name)?.notNull).toBe(true);
@@ -22,6 +22,7 @@ describe('bounties', () => {
   );
 
   it.each([
+    'paying_team_era_id',
     'settled_at',
     'claiming_team_era_id',
     'claiming_player_id',
@@ -30,6 +31,13 @@ describe('bounties', () => {
     'settlement_message_id',
   ])('leaves %s nullable', (name) => {
     expect(column(name)?.notNull).toBe(false);
+  });
+
+  it('leaves paying_team_era_id nullable in the history table too', () => {
+    const historyColumn = getTableConfig(bountiesHistory).columns.find(
+      (c) => c.name === 'paying_team_era_id',
+    );
+    expect(historyColumn?.notNull).toBe(false);
   });
 
   it('defaults outcome to active', () => {

@@ -7,6 +7,7 @@ import { InsightsModule } from '../insights/insights.module';
 import { BountyAnnouncementService } from './bounty-announcement.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 import { BountyLinesService } from './bounty-lines.service';
+import { BountyPayerService } from './bounty-payer.service';
 
 /**
  * The bounties-channel announcement of each player's active bounties.
@@ -17,6 +18,9 @@ import { BountyLinesService } from './bounty-lines.service';
  * buttons and number formatting the message uses. `ChannelMessageService`
  * and `DiscordBotConfigService` come from `@Global()` modules `AppModule`
  * registers. `ErrorLogService` is dependency-free and logs failed refreshes.
+ *
+ * `BountyPayerService` names a bounty's payer for every bounty message and
+ * command reply, so it is exported with the line formatting.
  */
 @Module({
   imports: [BountiesModule, BountiesQueriesModule, InsightsModule],
@@ -24,8 +28,9 @@ import { BountyLinesService } from './bounty-lines.service';
     BountyAnnouncementService,
     BountyAnnouncementMessageService,
     BountyLinesService,
+    BountyPayerService,
     ErrorLogService,
   ],
-  exports: [BountyAnnouncementService, BountyLinesService],
+  exports: [BountyAnnouncementService, BountyLinesService, BountyPayerService],
 })
 export class BountyAnnouncementsModule {}

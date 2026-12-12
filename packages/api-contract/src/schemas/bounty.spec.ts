@@ -20,6 +20,12 @@ describe('BountySchema', () => {
     createdAt: '2026-01-01T00:00:00.000Z',
   };
 
+  it('accepts a bounty with no paying team', () => {
+    expect(BountySchema.parse({ ...row, payingTeamEraId: null })).toMatchObject(
+      { payingTeamEraId: null },
+    );
+  });
+
   it('accepts an active bounty and coerces createdAt', () => {
     const parsed = BountySchema.parse(row);
     expect(parsed.outcome).toBe('active');
@@ -47,6 +53,17 @@ describe('BountySchema', () => {
 });
 
 describe('UpsertBountySchema', () => {
+  it('accepts a new bounty with an explicit null paying team', () => {
+    const parsed = UpsertBountySchema.parse({
+      playerId: 2,
+      payingTeamEraId: null,
+      amount: 50000,
+      reason: '...',
+      externalIds,
+    });
+    expect(parsed.payingTeamEraId).toBeNull();
+  });
+
   it('accepts a full new bounty', () => {
     expect(
       UpsertBountySchema.safeParse({

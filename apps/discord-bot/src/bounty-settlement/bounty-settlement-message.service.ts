@@ -14,6 +14,7 @@ import {
   BountyLinesService,
   MAX_BOUNTY_TEXT_LENGTH,
 } from '../bounty-announcements/bounty-lines.service';
+import { BountyPayerService } from '../bounty-announcements/bounty-payer.service';
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -36,7 +37,7 @@ export interface BountySettlement {
  * as a Components V2 message laid out like the wanted announcement: a
  * container with a heading and a line on the outcome, the bounty lines and a
  * total; below it, deepdive buttons for the player, the claiming player and
- * team when known, and each paying team.
+ * team when known, and each known paying team.
  *
  * The lines and total come from `BountyLinesService`, which fits them
  * within Discord's limit. Nobody is mentioned, whatever a reason says.
@@ -48,6 +49,7 @@ export interface BountySettlement {
 export class BountySettlementMessageService {
   constructor(
     private readonly lines: BountyLinesService,
+    private readonly payer: BountyPayerService,
     private readonly entityComponents: EntityComponentsService,
   ) {}
 
@@ -67,13 +69,12 @@ export class BountySettlementMessageService {
         label: claimant.player.name,
       });
     }
-    entries.push(
-      ...bounties.map((bounty): EntityComponentEntry => ({
-        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-        entityId: String(bounty.payingTeamId),
-        label: bounty.payingTeamName,
-      })),
-    );
+    for (const bounty of bounties) {
+      const button = this.payer.teamButton(bounty);
+      if (button !== null) {
+        entries.push(button);
+      }
+    }
     if (claimant) {
       entries.push({
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,

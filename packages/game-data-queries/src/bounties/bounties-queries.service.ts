@@ -42,12 +42,13 @@ const BOUNTY_DETAIL_COLUMNS = {
 /**
  * One bounty with the names an admin recognises it by: its player and the
  * team paying it. What the bounty admin commands offer and confirm.
+ * `payingTeamName` is null when the bounty has no known paying team.
  */
 export interface LabelledBounty {
   id: number;
   playerId: number;
   playerName: string;
-  payingTeamName: string;
+  payingTeamName: string | null;
   amount: number;
   reason: string;
   outcome: BountyOutcome;
@@ -66,13 +67,14 @@ const LABELLED_BOUNTY_COLUMNS = {
 /**
  * One active bounty as the bounties-channel announcement shows it: what it
  * is worth, why, and the team paying it, whose id the announcement links to.
+ * Both team fields are null when nobody knows who put the bounty up.
  */
 export interface ActivePlayerBounty {
   id: number;
   amount: number;
   reason: string;
-  payingTeamId: number;
-  payingTeamName: string;
+  payingTeamId: number | null;
+  payingTeamName: string | null;
 }
 
 /** One settled bounty as a settlement message shows it. */
@@ -80,8 +82,8 @@ export interface SettledPlayerBounty {
   id: number;
   amount: number;
   reason: string;
-  payingTeamId: number;
-  payingTeamName: string;
+  payingTeamId: number | null;
+  payingTeamName: string | null;
   outcome: BountyOutcome;
   claimingTeamEraId: number | null;
   claimingPlayerId: number | null;
@@ -151,8 +153,9 @@ export class BountiesQueriesService {
   }
 
   /**
-   * The player's active bounties with the team paying each, oldest first
-   * (id breaks ties between bounties created in the same instant).
+   * The player's active bounties with the team paying each, when known,
+   * oldest first (id breaks ties between bounties created in the same
+   * instant).
    */
   findActiveByPlayer(playerId: number): Promise<ActivePlayerBounty[]> {
     return this.db
@@ -164,8 +167,8 @@ export class BountiesQueriesService {
         payingTeamName: teams.name,
       })
       .from(bounties)
-      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .leftJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .leftJoin(teams, eq(teams.id, teamEras.teamId))
       .where(
         and(eq(bounties.playerId, playerId), eq(bounties.outcome, 'active')),
       )
@@ -233,8 +236,8 @@ export class BountiesQueriesService {
       .select(LABELLED_BOUNTY_COLUMNS)
       .from(bounties)
       .innerJoin(players, eq(players.id, bounties.playerId))
-      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .leftJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .leftJoin(teams, eq(teams.id, teamEras.teamId))
       .where(
         and(
           eq(bounties.outcome, 'active'),
@@ -250,8 +253,8 @@ export class BountiesQueriesService {
       .select(LABELLED_BOUNTY_COLUMNS)
       .from(bounties)
       .innerJoin(players, eq(players.id, bounties.playerId))
-      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .leftJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .leftJoin(teams, eq(teams.id, teamEras.teamId))
       .where(eq(bounties.id, id));
     return rows[0];
   }
@@ -275,8 +278,9 @@ export class BountiesQueriesService {
 
   /**
    * The bounties of one player settled together at one instant, with the team
-   * paying each, oldest first (id breaks ties). Only the outcomes a settlement
-   * message announces count: an admin removal is not one of them.
+   * paying each, when known, oldest first (id breaks ties). Only the outcomes
+   * a settlement message announces count: an admin removal is not one of
+   * them.
    */
   findSettledAt(key: {
     playerId: number;
@@ -285,8 +289,8 @@ export class BountiesQueriesService {
     return this.db
       .select(SETTLED_BOUNTY_COLUMNS)
       .from(bounties)
-      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .leftJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .leftJoin(teams, eq(teams.id, teamEras.teamId))
       .where(
         and(
           eq(bounties.playerId, key.playerId),
@@ -299,16 +303,16 @@ export class BountiesQueriesService {
 
   /**
    * The bounties one settlement message announced, with the team paying
-   * each, oldest first (id breaks ties). Only the outcomes a settlement
-   * message announces count, so a bounty removed after it was announced is
-   * left out.
+   * each, when known, oldest first (id breaks ties). Only the outcomes a
+   * settlement message announces count, so a bounty removed after it was
+   * announced is left out.
    */
   findBySettlementMessageId(messageId: string): Promise<SettledPlayerBounty[]> {
     return this.db
       .select(SETTLED_BOUNTY_COLUMNS)
       .from(bounties)
-      .innerJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .leftJoin(teamEras, eq(teamEras.id, bounties.payingTeamEraId))
+      .leftJoin(teams, eq(teams.id, teamEras.teamId))
       .where(
         and(
           eq(bounties.settlementMessageId, messageId),
