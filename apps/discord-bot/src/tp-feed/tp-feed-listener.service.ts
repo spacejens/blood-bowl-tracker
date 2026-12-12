@@ -13,6 +13,12 @@ import { TpFeedParserService } from './tp-feed-parser.service';
 const PROCESSED_REACTION = '✔️';
 
 /**
+ * Discord's `:heavy_multiplication_x:`, marking a source message the parser
+ * recognised but deliberately ignores: nothing was done with it.
+ */
+const IGNORED_REACTION = '✖️';
+
+/**
  * Wires the TP notification feed to Discord: watches the configured source
  * channel, parses each message, echoes a one-line interpretation to the
  * configured debug channel and imports what the notification is about through
@@ -31,8 +37,9 @@ const PROCESSED_REACTION = '✔️';
  * simply read per message, after the debug echo.
  *
  * Every source message that is fully, successfully handled also gets a ✔️
- * reaction, so the source channel itself shows at a glance which messages
- * were handled and, by omission, which were not: missed entirely (downtime,
+ * reaction, and one the parser deliberately ignores gets a ✖️, so the source
+ * channel itself shows at a glance which messages were handled, which were
+ * skipped on purpose and, by omission, which were not: missed entirely (downtime,
  * a crash, or a message that arrived before the bot was listening), not
  * understood (an unrecognized notification), not fully processed (a
  * failed debug-channel post), not imported (a real import failure), or not
@@ -100,9 +107,10 @@ export class TpFeedListenerService implements OnModuleInit {
    * first and before any parsing work.
    *
    * The ✔️ reaction means the message was fully, successfully handled, so it
-   * is added only when processing actually finished: the parser ignored the
-   * message, or it parsed as an event, its description was posted (or there
-   * is no debug channel), and its import had no real failure. A failed
+   * is added only when processing actually finished: the message parsed as an
+   * event, its description was posted (or there is no debug channel), and its
+   * import had no real failure. A message the parser ignores gets ✖️ instead,
+   * since nothing was done with it. A failed
    * import is posted to the debug channel when there is one — once per
    * import, so a trophy announcement merged into an already-queued import
    * does not post that import's failure again; either way it withholds the
@@ -131,7 +139,7 @@ export class TpFeedListenerService implements OnModuleInit {
     }
     const result = this.parser.parse(message);
     if (result.status === 'ignored') {
-      await this.markProcessed(message);
+      await this.react(message, IGNORED_REACTION);
       return;
     }
     const debugChannelId = this.config.getTpFeedDebugDiscordChannelId();
@@ -179,7 +187,7 @@ export class TpFeedListenerService implements OnModuleInit {
       );
     }
     if (described && !importResult.failed) {
-      await this.markProcessed(message);
+      await this.react(message, PROCESSED_REACTION);
     }
   }
 
@@ -220,9 +228,9 @@ export class TpFeedListenerService implements OnModuleInit {
    * fetch is needed. A failure (missing permission, message already
    * deleted, API error) is logged and dropped, like a failed post.
    */
-  private async markProcessed(message: Message): Promise<void> {
+  private async react(message: Message, emoji: string): Promise<void> {
     try {
-      await message.react(PROCESSED_REACTION);
+      await message.react(emoji);
     } catch (error) {
       this.errorLog.logError(
         this.logger,
