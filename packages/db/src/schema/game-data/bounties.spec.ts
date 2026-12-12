@@ -27,6 +27,7 @@ describe('bounties', () => {
     'claiming_player_id',
     'claiming_match_id',
     'announcement_message_id',
+    'settlement_message_id',
   ])('leaves %s nullable', (name) => {
     expect(column(name)?.notNull).toBe(false);
   });
@@ -43,11 +44,16 @@ describe('bounties', () => {
     expect(column('announcement_message_id')?.getSQLType()).toBe('varchar(32)');
   });
 
+  it('stores the settlement message id as a varchar', () => {
+    expect(column('settlement_message_id')?.getSQLType()).toBe('varchar(32)');
+  });
+
   it('uses the shared domain-enums outcome list', () => {
     expect(bountyOutcomeEnum.enumName).toBe('bounty_outcome');
     expect(bountyOutcomeEnum.enumValues).toEqual([
       'active',
       'claimed',
+      'killed',
       'escaped_retired',
       'escaped_era_ended',
       'removed',

@@ -25,6 +25,7 @@ describe('bounties routes', () => {
     claimingPlayerId: null,
     claimingMatchId: null,
     announcementMessageId: null,
+    settlementMessageId: null,
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
     historyVersion: 1,

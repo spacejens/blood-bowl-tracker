@@ -1,0 +1,109 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8d819b4d-da1a-4c3e-ab64-5657c2e218a8",
+  "prevIds": [
+    "384ed965-59a0-4ea3-81ff-5c124c75c816"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "game_data",
+        "bounty_outcome"
+      ],
+      "writes": [
+        "s|enum|game_data.bounty_outcome"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "bounties",
+        "settlement_message_id"
+      ],
+      "writes": [
+        "s|col|game_data.bounties.settlement_message_id",
+        "n|col|game_data.bounties.settlement_message_id",
+        "e|col|game_data.bounties.settlement_message_id"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "bounties_history",
+        "settlement_message_id"
+      ],
+      "writes": [
+        "s|col|game_data.bounties_history.settlement_message_id",
+        "n|col|game_data.bounties_history.settlement_message_id",
+        "e|col|game_data.bounties_history.settlement_message_id"
+      ],
+      "reads": [
+        "n|tbl|game_data.bounties_history",
+        "n|sch|game_data"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties",
+        "name": "settlement_message_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "bounties_history",
+        "name": "settlement_message_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"game_data\",\"bounty_outcome\"]",
+      "set": {
+        "values": [
+          "active",
+          "claimed",
+          "killed",
+          "escaped_retired",
+          "escaped_era_ended",
+          "removed"
+        ]
+      }
+    }
+  ]
+}
