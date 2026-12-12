@@ -6,12 +6,14 @@ import { mock } from 'vitest-mock-extended';
 import { FactTreeFactoryService } from './fact-tree-factory.service';
 import { FactTreeNavigationService } from './fact-tree-navigation.service';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
+import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
 import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
+import { PlayerBountyToplistService } from './facts/player-bounty-toplist.service';
 import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
@@ -20,6 +22,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
 import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
 import { TrophiesListService } from './facts/trophies-list.service';
@@ -37,6 +40,9 @@ describe('FactTreeFactoryService', () => {
   let positionToplist: MockProxy<PositionToplistService>;
   let skillToplist: MockProxy<SkillToplistService>;
   let expensiveMistakes: MockProxy<ExpensiveMistakesToplistService>;
+  let coachBountyToplist: MockProxy<CoachBountyToplistService>;
+  let teamBountyToplist: MockProxy<TeamBountyToplistService>;
+  let playerBountyToplist: MockProxy<PlayerBountyToplistService>;
   let erasList: MockProxy<ErasListService>;
   let competitionGroupsList: MockProxy<CompetitionGroupsListService>;
   let statsSummary: MockProxy<StatsSummaryFactsService>;
@@ -57,6 +63,9 @@ describe('FactTreeFactoryService', () => {
     positionToplist = mock<PositionToplistService>();
     skillToplist = mock<SkillToplistService>();
     expensiveMistakes = mock<ExpensiveMistakesToplistService>();
+    coachBountyToplist = mock<CoachBountyToplistService>();
+    teamBountyToplist = mock<TeamBountyToplistService>();
+    playerBountyToplist = mock<PlayerBountyToplistService>();
     erasList = mock<ErasListService>();
     competitionGroupsList = mock<CompetitionGroupsListService>();
     statsSummary = mock<StatsSummaryFactsService>();
@@ -94,6 +103,9 @@ describe('FactTreeFactoryService', () => {
           provide: ExpensiveMistakesToplistService,
           useValue: expensiveMistakes,
         },
+        { provide: CoachBountyToplistService, useValue: coachBountyToplist },
+        { provide: TeamBountyToplistService, useValue: teamBountyToplist },
+        { provide: PlayerBountyToplistService, useValue: playerBountyToplist },
         { provide: ErasListService, useValue: erasList },
         {
           provide: CompetitionGroupsListService,
@@ -113,8 +125,8 @@ describe('FactTreeFactoryService', () => {
 
   it('build() returns the fully assembled fact tree', () => {
     const tree = factory.build();
-    // buildFactTree currently produces 126 leaves (see fact-tree.spec.ts).
-    expect(factTreeNavigation.collectLeaves(tree)).toHaveLength(126);
+    // buildFactTree currently produces 136 leaves (see fact-tree.spec.ts).
+    expect(factTreeNavigation.collectLeaves(tree)).toHaveLength(136);
   });
 
   it('wires its injected services into the tree so leaves call the right service', async () => {
@@ -193,5 +205,21 @@ describe('FactTreeFactoryService', () => {
       leaf as { resolve: (e?: number, c?: number) => Promise<unknown> }
     ).resolve();
     expect(skillToplist.resolveAny).toHaveBeenCalled();
+  });
+
+  it('threads the bounty toplist services into the tree so bounty leaves call them', async () => {
+    const tree = factory.build();
+    for (const [path, resolver] of [
+      ['coach.toplist.bounties.posted', coachBountyToplist.resolvePosted],
+      ['team.toplist.bounties.claimed', teamBountyToplist.resolveClaimed],
+      ['player.toplist.bounties.escaped', playerBountyToplist.resolveEscaped],
+    ] as const) {
+      const leaf = factTreeNavigation.resolvePath(tree, path);
+      expect(leaf).toBeDefined();
+      await (
+        leaf as { resolve: (e?: number, c?: number) => Promise<unknown> }
+      ).resolve();
+      expect(resolver).toHaveBeenCalled();
+    }
   });
 });

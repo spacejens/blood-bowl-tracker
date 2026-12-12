@@ -2,12 +2,14 @@ import { mock } from 'vitest-mock-extended';
 
 import type { FactTreeDeps } from './fact-tree.types';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
+import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
 import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
+import { PlayerBountyToplistService } from './facts/player-bounty-toplist.service';
 import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
@@ -16,6 +18,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
 import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
 import { TrophiesListService } from './facts/trophies-list.service';
@@ -328,6 +331,38 @@ export function stubFactTreeDeps(): FactTreeDeps {
     'dates by matches played ascending',
   );
 
+  const coachBountyToplist = mock<CoachBountyToplistService>();
+  coachBountyToplist.resolvePosted.mockResolvedValue(
+    'coach bounty gold posted',
+  );
+  coachBountyToplist.resolvePlaced.mockResolvedValue(
+    'coach bounty gold placed',
+  );
+  coachBountyToplist.resolveClaimed.mockResolvedValue(
+    'coach bounty gold claimed',
+  );
+  coachBountyToplist.resolveEscaped.mockResolvedValue(
+    'coach bounty gold escaped',
+  );
+
+  const teamBountyToplist = mock<TeamBountyToplistService>();
+  teamBountyToplist.resolvePosted.mockResolvedValue('team bounty gold posted');
+  teamBountyToplist.resolvePlaced.mockResolvedValue('team bounty gold placed');
+  teamBountyToplist.resolveClaimed.mockResolvedValue(
+    'team bounty gold claimed',
+  );
+  teamBountyToplist.resolveEscaped.mockResolvedValue(
+    'team bounty gold escaped',
+  );
+
+  const playerBountyToplist = mock<PlayerBountyToplistService>();
+  playerBountyToplist.resolvePlaced.mockResolvedValue(
+    'player bounty gold placed',
+  );
+  playerBountyToplist.resolveEscaped.mockResolvedValue(
+    'player bounty gold escaped',
+  );
+
   return {
     coachToplist,
     coachAverageToplist,
@@ -339,6 +374,9 @@ export function stubFactTreeDeps(): FactTreeDeps {
     positionToplist,
     skillToplist,
     expensiveMistakes,
+    coachBountyToplist,
+    teamBountyToplist,
+    playerBountyToplist,
     erasList,
     competitionGroupsList,
     statsSummary,

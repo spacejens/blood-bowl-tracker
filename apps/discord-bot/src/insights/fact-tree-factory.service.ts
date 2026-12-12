@@ -3,12 +3,14 @@ import { Injectable } from '@nestjs/common';
 import { buildFactTree } from './fact-tree';
 import type { FactNode } from './fact-tree.types';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
+import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
 import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
+import { PlayerBountyToplistService } from './facts/player-bounty-toplist.service';
 import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
@@ -17,6 +19,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
 import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
 import { TrophiesListService } from './facts/trophies-list.service';
@@ -41,6 +44,9 @@ export class FactTreeFactoryService {
     private readonly positionToplist: PositionToplistService,
     private readonly skillToplist: SkillToplistService,
     private readonly expensiveMistakes: ExpensiveMistakesToplistService,
+    private readonly coachBountyToplist: CoachBountyToplistService,
+    private readonly teamBountyToplist: TeamBountyToplistService,
+    private readonly playerBountyToplist: PlayerBountyToplistService,
     private readonly erasList: ErasListService,
     private readonly competitionGroupsList: CompetitionGroupsListService,
     private readonly statsSummary: StatsSummaryFactsService,
@@ -63,6 +69,9 @@ export class FactTreeFactoryService {
       positionToplist: this.positionToplist,
       skillToplist: this.skillToplist,
       expensiveMistakes: this.expensiveMistakes,
+      coachBountyToplist: this.coachBountyToplist,
+      teamBountyToplist: this.teamBountyToplist,
+      playerBountyToplist: this.playerBountyToplist,
       erasList: this.erasList,
       competitionGroupsList: this.competitionGroupsList,
       statsSummary: this.statsSummary,

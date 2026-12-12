@@ -6,6 +6,7 @@ import {
   PositionRulesSetsModule,
 } from '@blood-bowl-tracker/game-data';
 import {
+  BountyToplistQueriesModule,
   CharacteristicDisplayFormattingModule,
   CoachesQueriesModule,
   CompetitionGroupsQueriesModule,
@@ -45,6 +46,7 @@ import { FACT_TREE } from './fact-tree.token';
 import { FactTreeFactoryService } from './fact-tree-factory.service';
 import { FactTreeNavigationService } from './fact-tree-navigation.service';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
+import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
 import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import { DateToplistFactsService } from './facts/date-toplist.service';
@@ -53,6 +55,7 @@ import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-topl
 import { MatchCategoryLabelService } from './facts/match-category-label.service';
 import { OnThisDateFactsService } from './facts/on-this-date.service';
 import { OpponentListFormatterService } from './facts/opponent-list-formatter.service';
+import { PlayerBountyToplistService } from './facts/player-bounty-toplist.service';
 import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
@@ -61,6 +64,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
 import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
 import { ToplistFactoryService } from './facts/toplist-factory.service';
@@ -73,6 +77,7 @@ import { TeamContextService } from './team-context.service';
 
 // game-data and game-data-queries modules the insights and deepdives read through.
 const GAME_DATA_MODULES = [
+  BountyToplistQueriesModule,
   CoachesQueriesModule,
   CompetitionGroupsQueriesModule,
   CompetitionsModule,
@@ -132,6 +137,9 @@ const GAME_DATA_MODULES = [
     PlayerToplistService,
     MatchCategoryLabelService,
     ExpensiveMistakesToplistService,
+    CoachBountyToplistService,
+    TeamBountyToplistService,
+    PlayerBountyToplistService,
     OpponentListFormatterService,
     PlayerSppInMatchToplistService,
     TeamSppInMatchToplistService,

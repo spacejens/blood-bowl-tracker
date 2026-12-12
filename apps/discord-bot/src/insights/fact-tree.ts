@@ -438,6 +438,39 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             resolve: (scope) => deps.coachToplist.resolveTrophiesWon(scope),
           },
         },
+        // Ranked by gold, summed over every team the coach has coached. A
+        // bounty is neither tied to a competition nor a match event, so only
+        // league and era (the era of the player the bounty is on) scope it.
+        bounties: {
+          posted: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.coachBountyToplist.resolvePosted(scope),
+          },
+          placed: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.coachBountyToplist.resolvePlaced(scope),
+          },
+          claimed: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.coachBountyToplist.resolveClaimed(scope),
+          },
+          escaped: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.coachBountyToplist.resolveEscaped(scope),
+          },
+        },
         timeBetweenMatches: {
           longest: {
             descending: {
@@ -898,6 +931,39 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             resolve: (scope) => deps.expensiveMistakes.resolveBiggest(scope),
           },
         },
+        // Ranked by gold. A bounty is neither tied to a competition nor a
+        // match event, so only league and era (the era of the player the
+        // bounty is on) scope it.
+        bounties: {
+          posted: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.teamBountyToplist.resolvePosted(scope),
+          },
+          placed: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.teamBountyToplist.resolvePlaced(scope),
+          },
+          claimed: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.teamBountyToplist.resolveClaimed(scope),
+          },
+          escaped: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.teamBountyToplist.resolveEscaped(scope),
+          },
+        },
         sppInMatch: {
           // One entry per team and match: a team with several outstanding
           // matches appears several times.
@@ -1050,6 +1116,24 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             // match event, so there is no category dimension to scope by.
             supportsMatchCategory: false,
             resolve: (scope) => deps.playerToplist.resolveTrophiesWon(scope),
+          },
+        },
+        // Ranked by gold. No claimed toplist: the recorded killers are not
+        // reliable enough. No posted one: players post nothing.
+        bounties: {
+          placed: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.playerBountyToplist.resolvePlaced(scope),
+          },
+          escaped: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.playerBountyToplist.resolveEscaped(scope),
           },
         },
       },
