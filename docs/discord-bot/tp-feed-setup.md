@@ -29,7 +29,7 @@ Set to `false`, the bot still listens, parses notifications and echoes its
 interpretation to the debug channel, but imports nothing and sends no request
 to TP. Those notifications get no ✔️ reaction, since they were not imported;
 after switching it back to `true`, running `/importtp` on the link of each
-notification with no reaction brings them in.
+notification with no reaction from the bot brings them in.
 
 Copy both ids with Developer Mode enabled (User Settings > Advanced >
 Developer Mode), by right-clicking the channel and choosing **Copy Channel
