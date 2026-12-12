@@ -294,28 +294,31 @@ describe('Game event dispatcher (real Postgres)', () => {
       GameEventSubscriberLockService.prototype,
       'tryLock',
     );
-    await first.pollAll();
-    const ids = [
-      await publishEra(1),
-      await publishEra(2),
-      await publishEra(3),
-      await publishEra(4),
-    ];
+    try {
+      await first.pollAll();
+      const ids = [
+        await publishEra(1),
+        await publishEra(2),
+        await publishEra(3),
+        await publishEra(4),
+      ];
 
-    for (let round = 0; round < 3; round++) {
-      await Promise.all([first.pollAll(), second.pollAll()]);
+      for (let round = 0; round < 3; round++) {
+        await Promise.all([first.pollAll(), second.pollAll()]);
+      }
+
+      expect([...seen].sort((a, b) => a - b)).toEqual(ids);
+      expect(maxInFlight).toBe(1);
+      const outcomes = await Promise.all(
+        tryLock.mock.results.map((result) => result.value as Promise<boolean>),
+      );
+      expect(
+        outcomes.filter((locked) => !locked).length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(await cursorOf('recorder')).toEqual(await positionOf(ids[3]));
+    } finally {
+      tryLock.mockRestore();
     }
-
-    expect([...seen].sort((a, b) => a - b)).toEqual(ids);
-    expect(maxInFlight).toBe(1);
-    const outcomes = await Promise.all(
-      tryLock.mock.results.map((result) => result.value as Promise<boolean>),
-    );
-    tryLock.mockRestore();
-    expect(outcomes.filter((locked) => !locked).length).toBeGreaterThanOrEqual(
-      1,
-    );
-    expect(await cursorOf('recorder')).toEqual(await positionOf(ids[3]));
   });
 
   it('retries a failing handler, then gives up and moves the cursor past the event', async () => {

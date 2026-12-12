@@ -46,7 +46,7 @@ describe('GameEventPositionRebaseService', () => {
     });
   });
 
-  it('pins the exact statement: both tables set to tx id 1, each only when it exists', () => {
+  it('pins the exact statement: events at tx id 1, every cursor at the end of the events', () => {
     expect(REBASE_GAME_EVENT_POSITIONS_SQL).toBe(
       [
         'DO $$',
@@ -55,10 +55,26 @@ describe('GameEventPositionRebaseService', () => {
         "    UPDATE game_data.game_events SET tx_id = '1';",
         '  END IF;',
         "  IF to_regclass('game_data.game_event_cursors') IS NOT NULL THEN",
-        "    UPDATE game_data.game_event_cursors SET last_tx_id = '1';",
+        "    IF to_regclass('game_data.game_events') IS NOT NULL THEN",
+        '      UPDATE game_data.game_event_cursors',
+        "        SET last_tx_id = '1',",
+        '            last_event_id = COALESCE(',
+        '              (SELECT max(id) FROM game_data.game_events), 0);',
+        '    ELSE',
+        "      UPDATE game_data.game_event_cursors SET last_tx_id = '1', last_event_id = 0;",
+        '    END IF;',
         '  END IF;',
         'END $$;',
       ].join('\n'),
+    );
+  });
+
+  it('puts cursors at event id 0 when there are no events or no events table', () => {
+    expect(REBASE_GAME_EVENT_POSITIONS_SQL).toContain(
+      'COALESCE(\n              (SELECT max(id) FROM game_data.game_events), 0)',
+    );
+    expect(REBASE_GAME_EVENT_POSITIONS_SQL).toContain(
+      "SET last_tx_id = '1', last_event_id = 0;",
     );
   });
 

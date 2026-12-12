@@ -122,12 +122,16 @@ Behaviors worth knowing:
   after the wipe leaves an empty database, and the error says so. Re-run
   `restore`. Errors name the target with its password masked.
 - Right after the restore, `restore` rebases the game event positions
-  (`GameEventPositionRebaseService`): `game_data.game_events.tx_id` and
-  `game_data.game_event_cursors.last_tx_id` are set to `1`. Those are `xid8`
-  transaction ids, which are only meaningful inside the Postgres cluster that
-  issued them, and the restore target is always another cluster, whose counter
-  starts low; without the rebase the bot would skip every new event and never
-  deliver the restored ones (see
+  (`GameEventPositionRebaseService`): every `game_data.game_events.tx_id` is
+  set to `1`, and every `game_data.game_event_cursors` row is moved to
+  `last_tx_id` `1` and `last_event_id` the greatest restored event id (`0` when
+  there are none). Those are `xid8` transaction ids, which are only meaningful
+  inside the Postgres cluster that issued them, and the restore target is
+  always another cluster, whose counter starts low. Delivery order is
+  `(tx_id, id)`, which can differ from `id` order, so a shared `tx_id` could
+  not keep a cursor's place among the events; instead every restored event is
+  marked as delivered for every subscriber, so a local copy of production does
+  not replay old notifications, while later local events are delivered (see
   [game-events](../game-events/index.md)). A backup that predates either table
   is fine: each update runs only if its table exists. If the rebase fails, the
   data stays restored and the error says to re-run `restore`.

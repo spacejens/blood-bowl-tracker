@@ -129,12 +129,17 @@ deleted events: it must keep at least the newest finished event, or a new
 subscriber would replay events that lagging subscribers still need.
 
 Positions are cluster-bound: `tx_id` and `last_tx_id` are `xid8` values from
-one Postgres cluster's transaction counter. A dump copies them verbatim, and a
-different cluster's counter is lower, so restored cursors would sit above every
-new event and skip them silently. Restoring into another cluster therefore
-requires rebasing positions: `backup-cli restore` sets every `tx_id` and
-`last_tx_id` to `1` (see [backup-cli](../backup-cli/index.md)); restoring into
-the same cluster needs nothing. The dispatcher logs an error naming a
+one Postgres cluster's transaction counter. A dump copies them verbatim, and the
+counters of different clusters are unrelated (and usually lower), so restored
+cursors could sit above every new event and skip them silently. Restoring into
+another cluster therefore requires rebasing positions, and because delivery
+order is `(tx_id, id)`, which can differ from `id` order, a shared `tx_id`
+cannot preserve a cursor's place among the events. `backup-cli restore`
+instead sets every event's `tx_id` to `1` and moves every cursor to
+`(1, greatest event id)`: after a local restore every restored event counts as
+delivered for every subscriber, and only later local events are delivered (see
+[backup-cli](../backup-cli/index.md)). Restoring into the same cluster needs
+nothing. The dispatcher logs an error naming a
 subscriber, once per process, when its cursor is at or past the cluster's
 snapshot horizon (`pg_snapshot_xmax`), and still changes nothing.
 
