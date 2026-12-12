@@ -10,6 +10,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  or,
   players,
   teamEras,
   teams,
@@ -275,16 +276,33 @@ export class BountiesQueriesService {
   }
 
   /**
-   * The ids, ascending, of the players of one era's team eras who have an
-   * active bounty: the players an era ending lets escape.
+   * The ids, ascending, of the players of one era's team eras that an era
+   * ending at `settledAt` settles: those with an active bounty, and those
+   * with a bounty it already settled as escaped at that instant. The second
+   * group keeps the answer the same when the same era ending is handled
+   * again after some of its players were settled.
    */
-  async findPlayerIdsWithActiveBountiesInEra(eraId: number): Promise<number[]> {
+  async findPlayerIdsToSettleInEra(key: {
+    eraId: number;
+    settledAt: Date;
+  }): Promise<number[]> {
     const rows = await this.db
       .selectDistinct({ playerId: bounties.playerId })
       .from(bounties)
       .innerJoin(players, eq(players.id, bounties.playerId))
       .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
-      .where(and(eq(teamEras.eraId, eraId), eq(bounties.outcome, 'active')))
+      .where(
+        and(
+          eq(teamEras.eraId, key.eraId),
+          or(
+            eq(bounties.outcome, 'active'),
+            and(
+              eq(bounties.outcome, 'escaped_era_ended'),
+              eq(bounties.settledAt, key.settledAt),
+            ),
+          ),
+        ),
+      )
       .orderBy(asc(bounties.playerId));
     return rows.map((row) => row.playerId);
   }

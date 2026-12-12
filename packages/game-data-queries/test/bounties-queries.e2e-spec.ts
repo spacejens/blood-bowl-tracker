@@ -434,7 +434,7 @@ describe('BountiesQueriesService (real Postgres)', () => {
       );
     });
 
-    it('reads the players with an active bounty in one era, once each and ascending', async () => {
+    it('reads the players of one era to settle at an instant, once each and ascending', async () => {
       const [otherEra] = await db
         .insert(eras)
         .values({
@@ -456,21 +456,60 @@ describe('BountiesQueriesService (real Postgres)', () => {
           positionId: position.id,
         })
         .returning();
+      const [escapedEarlier, claimed, killed, removed] = await db
+        .insert(players)
+        .values(
+          ['Escaped earlier', 'Claimed', 'Killed', 'Removed'].map((name) => ({
+            name,
+            teamEraId,
+            positionId: position.id,
+          })),
+        )
+        .returning();
       await insert({ playerId: otherPlayerId });
-      await insert({ playerId: targetId });
-      await insert({ playerId: targetId, reason: 'Second' });
-      await insert({ playerId: elsewhere.id, reason: 'Other era' });
       await insert({
         playerId: targetId,
+        outcome: 'escaped_era_ended',
+        settledAt: settledFirst,
+      });
+      await insert({
+        playerId: targetId,
+        reason: 'Second',
+        outcome: 'escaped_era_ended',
+        settledAt: settledFirst,
+      });
+      await insert({ playerId: targetId, reason: 'Third' });
+      await insert({
+        playerId: escapedEarlier.id,
+        outcome: 'escaped_era_ended',
+        settledAt: settledSecond,
+      });
+      await insert({
+        playerId: claimed.id,
+        outcome: 'claimed',
+        settledAt: settledFirst,
+        claimingTeamEraId: teamEraId,
+      });
+      await insert({
+        playerId: killed.id,
+        outcome: 'killed',
+        settledAt: settledFirst,
+      });
+      await insert({
+        playerId: removed.id,
         outcome: 'removed',
         settledAt: settledFirst,
       });
+      await insert({ playerId: elsewhere.id, reason: 'Other era' });
 
       await expect(
-        queries.findPlayerIdsWithActiveBountiesInEra(eraId),
+        queries.findPlayerIdsToSettleInEra({ eraId, settledAt: settledFirst }),
       ).resolves.toEqual([targetId, otherPlayerId].sort((a, b) => a - b));
       await expect(
-        queries.findPlayerIdsWithActiveBountiesInEra(otherEra.id),
+        queries.findPlayerIdsToSettleInEra({
+          eraId: otherEra.id,
+          settledAt: settledFirst,
+        }),
       ).resolves.toEqual([elsewhere.id]);
     });
 

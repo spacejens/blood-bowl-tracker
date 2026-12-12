@@ -15,12 +15,15 @@ import { BountySettlementRulesService } from './bounty-settlement-rules.service'
  * Settles bounties from game events and announces each settlement.
  *
  * Every player the event concerns is settled, then announced, one at a
- * time and in order. The settlement instant is the event's `occurredAt`, so
- * a redelivered event settles nothing new and the announcer finds the same
- * bounties again. Any failure is rethrown, so the dispatcher retries the
- * whole event: players already settled are left as they are, and the
- * announcer finishes what it had not posted yet. Settlements from a BBL
- * import are stored without being announced.
+ * time and in order. The settlement instant is the event's `occurredAt`.
+ * Any failure is rethrown, so the dispatcher redelivers the whole event.
+ * A player target is settled again, which finds nothing left to settle,
+ * and announced again: the announcer looks up the bounties settled at that
+ * instant and posts whatever it had not posted yet. An era target is looked
+ * up again as the era's players with an active bounty plus those whose
+ * bounties were settled as escaped at that same instant, so players settled
+ * before the failure are still in the list and are announced again the same
+ * way. Settlements from a BBL import are stored without being announced.
  */
 @Injectable()
 export class BountySettlementSubscriberService implements GameEventSubscriber {
@@ -45,7 +48,7 @@ export class BountySettlementSubscriberService implements GameEventSubscriber {
     }
     const settledAt = event.occurredAt;
     const silent = event.origin === 'bbl-import';
-    for (const playerId of await this.playerIds(plan)) {
+    for (const playerId of await this.playerIds(plan, settledAt)) {
       await this.bounties.settleForPlayer({
         playerId,
         from: plan.from,
@@ -57,11 +60,15 @@ export class BountySettlementSubscriberService implements GameEventSubscriber {
     }
   }
 
-  private async playerIds(plan: BountySettlementPlan): Promise<number[]> {
+  private async playerIds(
+    plan: BountySettlementPlan,
+    settledAt: Date,
+  ): Promise<number[]> {
     return plan.target.kind === 'player'
       ? [plan.target.playerId]
-      : this.bountiesQueries.findPlayerIdsWithActiveBountiesInEra(
-          plan.target.eraId,
-        );
+      : this.bountiesQueries.findPlayerIdsToSettleInEra({
+          eraId: plan.target.eraId,
+          settledAt,
+        });
   }
 }

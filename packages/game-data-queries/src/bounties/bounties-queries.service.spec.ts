@@ -250,18 +250,25 @@ describe('BountiesQueriesService', () => {
     });
   });
 
-  describe('findPlayerIdsWithActiveBountiesInEra', () => {
-    it("returns the era's players with an active bounty, joined through their team era", async () => {
+  describe('findPlayerIdsToSettleInEra', () => {
+    it("returns the era's players with an active bounty or one its ending settled, joined through their team era", async () => {
+      const settledAt = new Date('2026-02-01T10:00:00Z');
       const { chains } = await build([{ playerId: 2 }, { playerId: 5 }]);
 
       await expect(
-        service.findPlayerIdsWithActiveBountiesInEra(8),
+        service.findPlayerIdsToSettleInEra({ eraId: 8, settledAt }),
       ).resolves.toEqual([2, 5]);
       const where = firstCallArg(chains[0].where);
       expect(extractAllFilterValues(where)).toEqual(
-        expect.arrayContaining([8, 'active']),
+        expect.arrayContaining([8, 'active', 'escaped_era_ended', settledAt]),
       );
-      expect(extractJoinColumns(where)).toContain('team_eras.era_id');
+      expect(extractJoinColumns(where)).toEqual(
+        expect.arrayContaining([
+          'team_eras.era_id',
+          'bounties.outcome',
+          'bounties.settled_at',
+        ]),
+      );
       expect(
         chains[0].innerJoin.mock.calls.map((call: unknown[]) =>
           extractJoinColumns(call[1]),
