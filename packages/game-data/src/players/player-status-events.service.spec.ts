@@ -10,9 +10,10 @@ import { PlayerStatusEventsService } from './player-status-events.service';
 describe('PlayerStatusEventsService', () => {
   let service: PlayerStatusEventsService;
   let publisher: MockProxy<GameEventPublisherService>;
-  const tx = mock<DbOrTx>();
+  let tx: MockProxy<DbOrTx>;
 
   beforeEach(async () => {
+    tx = mock<DbOrTx>();
     publisher = mock<GameEventPublisherService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
