@@ -30,10 +30,13 @@ Seven notification kinds are recognised and interpreted:
 - Player temporarily retired
 - Competition trophy announcement (`:trophy:  Award <trophy>!`)
 
-Two more are recognised and deliberately ignored, because they are out of
-scope: match-scheduled notifications, and the in-match event notifications
-(touchdown, casualty, MVP, foul, and so on) that all share a generic
-`Match Event` embed author.
+Three more are recognised and deliberately ignored, because they are out of
+scope or there is nothing to import from them: match-scheduled
+notifications; registration-confirmed notifications, which only name the
+competition and the registered coach, while TP still hides the registered
+teams and the competition's start date is not yet known; and the in-match
+event notifications (touchdown, casualty, MVP, foul, and so on) that all
+share a generic `Match Event` embed author.
 
 New skill/characteristic notifications, and the player line of hire, fire
 and temporary retirement notifications, are read by the shared
