@@ -66,6 +66,7 @@ import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
   TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
+import { PlayerBountySectionService } from './player-bounty-section.service';
 import { PlayerKeywordsSectionService } from './player-keywords-section.service';
 import { PlayerKillerInfoFormatterService } from './player-killer-info-formatter.service';
 import { PlayerKillsSectionService } from './player-kills-section.service';
@@ -152,6 +153,7 @@ export class PlayerDeepdiveService {
     private readonly skillPricing: PlayerSkillPricingService,
     private readonly advancementReads: PlayerAdvancementReadsService,
     private readonly lastingInjuries: PlayerLastingInjuriesLineService,
+    private readonly bountySection: PlayerBountySectionService,
   ) {}
 
   async resolve(playerId: number): Promise<string | InteractionReplyOptions> {
@@ -336,6 +338,10 @@ export class PlayerDeepdiveService {
       skillRows,
     );
 
+    // After every other query, like the ones above. Never fails the
+    // deepdive: the section logs its own failures and then has no line.
+    const bountyLine = await this.bountySection.build(playerId);
+
     // Omitted entirely when no rules set applies to the player's era: there
     // is then no way to know how to write the values, and a wrongly
     // formatted stat line would read as fact.
@@ -373,6 +379,7 @@ export class PlayerDeepdiveService {
       `Race: ${player.raceName}`,
       `Position: ${player.positionName}${player.isJourneyman ? ` (${JOURNEYMAN_BADGE})` : ''}`,
       this.buildStatusLine(player, killer),
+      ...(bountyLine === undefined ? [] : [bountyLine]),
       ...(conditionLines.length === 0 ? [] : ['', ...conditionLines]),
     ];
 

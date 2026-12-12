@@ -1,5 +1,6 @@
 import { SppModule } from '@blood-bowl-tracker/game-data';
 import {
+  BountiesQueriesModule,
   TrophiesQueriesModule,
   TrophyAwardsQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
@@ -14,6 +15,8 @@ import { CompetitionGroupDeepdiveService } from '../deepdive/facts/competition-g
 import { CompetitionTypeLabelService } from '../deepdive/facts/competition-type-label.service';
 import { EraDeepdiveService } from '../deepdive/facts/era-deepdive.service';
 import { LeagueDeepdiveService } from '../deepdive/facts/league-deepdive.service';
+import { PlayerBountyLineService } from '../deepdive/facts/player-bounty-line.service';
+import { PlayerBountySectionService } from '../deepdive/facts/player-bounty-section.service';
 import { PlayerDeepdiveService } from '../deepdive/facts/player-deepdive.service';
 import { PlayerKeywordsSectionService } from '../deepdive/facts/player-keywords-section.service';
 import { PlayerKillsSectionService } from '../deepdive/facts/player-kills-section.service';
@@ -46,7 +49,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
 
 @Module({
   // InsightsModule re-exports the game-data modules the other deepdives need;
-  // trophies (TrophiesQueriesModule), trophy awards (TrophyAwardsQueriesModule) and SPP (the player deepdive's unspent SPP and
+  // trophies (TrophiesQueriesModule), trophy awards (TrophyAwardsQueriesModule), bounties (BountiesQueriesModule, for the player deepdive's bounty line) and SPP (the player deepdive's unspent SPP and
   // its era's advancement pricing model) are used only here, so they are
   // imported directly rather than widening the insights surface. Competition groups
   // arrive transitively through InsightsModule (it needs
@@ -72,6 +75,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     InsightsModule,
     TrophiesQueriesModule,
     TrophyAwardsQueriesModule,
+    BountiesQueriesModule,
     SppModule,
     DebugModule,
     AdminModule,
@@ -102,6 +106,8 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     PlayerKeywordsSectionService,
     PlayerStatusLineService,
     PlayerLastingInjuriesLineService,
+    PlayerBountyLineService,
+    PlayerBountySectionService,
     CompetitionTypeLabelService,
     PlayerSppSectionService,
     UnspentSppLineService,
