@@ -47,6 +47,7 @@ import { PlayerDeepdiveService } from './player-deepdive.service';
 import { PlayerKeywordsSectionService } from './player-keywords-section.service';
 import { PlayerKillerInfoFormatterService } from './player-killer-info-formatter.service';
 import { PlayerKillsSectionService } from './player-kills-section.service';
+import { PlayerLastingInjuriesLineService } from './player-lasting-injuries-line.service';
 import { PlayerSkillPricingService } from './player-skill-pricing.service';
 import { PlayerSkillsSectionService } from './player-skills-section.service';
 import { PlayerSppSectionService } from './player-spp-section.service';
@@ -71,7 +72,8 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * `NumberFormatterService` a further link under `PlayerKillsSectionService`,
  * plus the dependency-free `EventCountLinesService`,
  * `CharacteristicDisplayFormattingService`, `PlayerSkillsSectionService`,
- * `PlayerKeywordsSectionService` and `PlayerStatusLineService`, plus the chain
+ * `PlayerKeywordsSectionService`, `PlayerStatusLineService` and
+ * `PlayerLastingInjuriesLineService` (over `NumberFormatterService`), plus the chain
  * `PlayerSppSectionService` → `UnspentSppLineService` (over
  * `NumberFormatterService`). This follows
  * `CLAUDE.md`'s "Testing services" carve-out for a pure chain inside an
@@ -351,6 +353,8 @@ export async function makeService({
       PlayerSkillsSectionService,
       PlayerKeywordsSectionService,
       PlayerStatusLineService,
+      // Pure, over NumberFormatterService: passed real for the same reason.
+      PlayerLastingInjuriesLineService,
       // A pure chain of its own: the total section and its unspent line,
       // both over NumberFormatterService.
       PlayerSppSectionService,

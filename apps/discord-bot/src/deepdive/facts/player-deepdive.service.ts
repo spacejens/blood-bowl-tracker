@@ -1,5 +1,4 @@
 import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
-import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import type {
   PlayerCharacteristicAdvancementRow,
   PlayerSkillRow,
@@ -70,12 +69,12 @@ import {
 import { PlayerKeywordsSectionService } from './player-keywords-section.service';
 import { PlayerKillerInfoFormatterService } from './player-killer-info-formatter.service';
 import { PlayerKillsSectionService } from './player-kills-section.service';
+import { PlayerLastingInjuriesLineService } from './player-lasting-injuries-line.service';
 import { PlayerSkillPricingService } from './player-skill-pricing.service';
 import { PlayerSkillsSectionService } from './player-skills-section.service';
 import { PlayerSppSectionService } from './player-spp-section.service';
 import { PlayerStatusConflictReporterService } from './player-status-conflict-reporter.service';
 import { PlayerStatusLineService } from './player-status-line.service';
-import { REDUCTION_FIELDS } from './reduction-fields';
 
 /**
  * Most honors listed in one player embed. Deliberately its own constant rather
@@ -152,6 +151,7 @@ export class PlayerDeepdiveService {
     private readonly unspentSpp: UnspentSppService,
     private readonly skillPricing: PlayerSkillPricingService,
     private readonly advancementReads: PlayerAdvancementReadsService,
+    private readonly lastingInjuries: PlayerLastingInjuriesLineService,
   ) {}
 
   async resolve(playerId: number): Promise<string | InteractionReplyOptions> {
@@ -343,7 +343,7 @@ export class PlayerDeepdiveService {
       characteristicsContext === undefined
         ? undefined
         : this.buildCharacteristicsLine(player, characteristicsContext);
-    const lastingInjuriesLine = this.buildLastingInjuriesLine(player);
+    const lastingInjuriesLine = this.lastingInjuries.build(player);
     // These describe the player's current condition rather than their
     // identity, so they share one blank-line separator from the header lines
     // above — emitted if any is present, since the characteristics line is
@@ -645,43 +645,6 @@ export class PlayerDeepdiveService {
       `AV ${this.formatCharacteristic(player.armour, context.armourFormat, baseline?.armour)}`,
     ];
     return `Characteristics: ${fields.join(' ')}`;
-  }
-
-  /**
-   * `Lasting injuries: Miss next game, 1 niggling injury, ST -1` — what is
-   * currently outstanding for the player, not what they have ever suffered.
-   * Under newer rules sets these heal, so this is live state; the career
-   * tally is a separate fact the event counts below already cover.
-   *
-   * `undefined` — the whole line omitted — for a player with no active
-   * lasting injury. Unlike the characteristics line, which is omitted because
-   * it cannot be written correctly, this is omitted because "no injuries" is
-   * the overwhelmingly common case and a "none" line on every healthy player
-   * would be noise.
-   */
-  private buildLastingInjuriesLine(player: PlayerDetail): string | undefined {
-    const parts: string[] = [];
-    if (player.missNextGame) {
-      parts.push('Miss next game');
-    }
-    if (player.nigglingInjuryCount > 0) {
-      parts.push(
-        this.numbers.counted(
-          player.nigglingInjuryCount,
-          'niggling injury',
-          'niggling injuries',
-        ),
-      );
-    }
-    for (const label of PLAYER_CHARACTERISTICS) {
-      const count = player[REDUCTION_FIELDS[label]];
-      if (count > 0) {
-        parts.push(`${label} -${count}`);
-      }
-    }
-    return parts.length === 0
-      ? undefined
-      : `Lasting injuries: ${parts.join(', ')}`;
   }
 
   /** One characteristic: its formatted value plus its baseline marker. */

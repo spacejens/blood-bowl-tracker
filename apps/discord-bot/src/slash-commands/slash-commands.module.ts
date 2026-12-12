@@ -17,6 +17,7 @@ import { LeagueDeepdiveService } from '../deepdive/facts/league-deepdive.service
 import { PlayerDeepdiveService } from '../deepdive/facts/player-deepdive.service';
 import { PlayerKeywordsSectionService } from '../deepdive/facts/player-keywords-section.service';
 import { PlayerKillsSectionService } from '../deepdive/facts/player-kills-section.service';
+import { PlayerLastingInjuriesLineService } from '../deepdive/facts/player-lasting-injuries-line.service';
 import { PlayerSkillPricingService } from '../deepdive/facts/player-skill-pricing.service';
 import { PlayerSkillsSectionService } from '../deepdive/facts/player-skills-section.service';
 import { PlayerSppSectionService } from '../deepdive/facts/player-spp-section.service';
@@ -100,6 +101,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     PlayerSkillsSectionService,
     PlayerKeywordsSectionService,
     PlayerStatusLineService,
+    PlayerLastingInjuriesLineService,
     CompetitionTypeLabelService,
     PlayerSppSectionService,
     UnspentSppLineService,
