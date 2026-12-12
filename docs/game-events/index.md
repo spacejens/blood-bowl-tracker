@@ -190,7 +190,8 @@ version with an upgrade-on-read step, or add a new event type.
 ## Adding a subscriber
 
 A subscriber is an injectable service that implements `GameEventSubscriber`.
-It gets its own cursor, so it sees every event once, independent of others.
+It gets its own cursor, so it tracks its own position independently of other
+subscribers.
 
 1. Give it a `name` that is unique across every app sharing the database, and
    the `eventTypes` it wants (at least one).
