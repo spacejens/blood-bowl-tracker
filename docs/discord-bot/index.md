@@ -159,8 +159,9 @@ Configuration is supplied through an environment file in the app directory.
      channel the bot announces bounties in, one message per player with
      active bounties, replaced whenever a
      [bounty command](slash-commands/bounties.md) changes them, and one
-     message per settlement when a bounty is claimed or escapes. Left unset,
-     no bounty is announced. The bot needs **View Channel** and **Send
+     message per settlement when a bounty is claimed or escapes (none when
+     a BBL import caused the settlement). Left unset, no bounty is
+     announced. The bot needs **View Channel** and **Send
      Messages** there; deleting and editing its own earlier messages needs
      nothing more. See [Bounty announcements](bounty-announcements.md).
    - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default.
