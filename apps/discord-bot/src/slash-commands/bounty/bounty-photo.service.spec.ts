@@ -71,9 +71,18 @@ describe('BountyPhotoService', () => {
       return controller.signal;
     });
     try {
-      fetchMock.mockReturnValue(new Promise(() => undefined));
+      fetchMock.mockImplementation(
+        (_url: string, init: { signal: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener('abort', () =>
+              reject(
+                new DOMException('The operation timed out', 'TimeoutError'),
+              ),
+            );
+          }),
+      );
 
-      void service.download(attachment({}));
+      const result = service.download(attachment({}));
       await vi.advanceTimersByTimeAsync(0);
       const init = fetchMock.mock.calls[0]?.[1] as { signal: AbortSignal };
 
@@ -81,6 +90,7 @@ describe('BountyPhotoService', () => {
       expect(init.signal.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
       expect(init.signal.aborted).toBe(true);
+      await expect(result).resolves.toEqual({ error: 'photoDownloadFailed' });
     } finally {
       vi.useRealTimers();
     }
