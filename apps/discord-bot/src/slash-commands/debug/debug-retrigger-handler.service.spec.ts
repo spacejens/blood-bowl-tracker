@@ -230,6 +230,28 @@ describe('DebugRetriggerHandlerService', () => {
     expect(synthetic.options.getUser('missing')).toBeNull();
   });
 
+  it('offers getAttachment on the synthetic command interaction, which never has one', async () => {
+    events.findById.mockResolvedValue(
+      eventRow({
+        kind: 'command',
+        parameters: [{ key: 'photo', value: '123456' }],
+      }),
+    );
+    const execute = vi.fn().mockResolvedValue('ok');
+    registry.findByName.mockReturnValue({
+      name: 'addbounty',
+      description: 'd',
+      execute,
+    });
+
+    await service.handle(click('11'));
+
+    const synthetic = execute.mock.calls[0][0] as {
+      options: { getAttachment: (name: string) => unknown };
+    };
+    expect(synthetic.options.getAttachment('photo')).toBeNull();
+  });
+
   it('defers the real button interaction the way the command asks, before running execute', async () => {
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'importtp' }),

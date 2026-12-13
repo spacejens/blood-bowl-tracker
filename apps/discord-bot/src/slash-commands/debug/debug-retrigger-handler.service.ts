@@ -166,6 +166,8 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
           const id = optionsByName.get(name);
           return id == null ? null : ({ id } as User);
         },
+        // An attachment's file is not recorded, so a retrigger never has one.
+        getAttachment: () => null,
         getInteger: (name: string) => {
           const value = optionsByName.get(name);
           if (value == null) {
