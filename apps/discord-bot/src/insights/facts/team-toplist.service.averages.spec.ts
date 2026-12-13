@@ -44,7 +44,8 @@ interface AverageCase {
     | 'averageLastingInjuriesCausedByTeam'
     | 'averageLastingInjuriesSufferedByTeam'
     | 'averageDeathsCausedByTeam'
-    | 'averageDeathsSufferedByTeam';
+    | 'averageDeathsSufferedByTeam'
+    | 'averageMatchEventsByTeam';
   direction: TeamAverageDirection;
   resolve: (service: TeamToplistService, scope: FactScope) => Promise<unknown>;
   expectedTitle: string;
@@ -227,6 +228,21 @@ const cases: AverageCase[] = [
     resolve: (service, scope) =>
       service.resolveAverageDeathsSufferedAscending(scope),
     expectedTitle: 'Teams by average deaths suffered per match (lowest first)',
+  },
+  {
+    resolverName: 'resolveEventfulMatchesDescending',
+    method: 'averageMatchEventsByTeam',
+    direction: 'desc',
+    resolve: (service, scope) =>
+      service.resolveEventfulMatchesDescending(scope),
+    expectedTitle: 'Teams by average match events per match (highest first)',
+  },
+  {
+    resolverName: 'resolveEventfulMatchesAscending',
+    method: 'averageMatchEventsByTeam',
+    direction: 'asc',
+    resolve: (service, scope) => service.resolveEventfulMatchesAscending(scope),
+    expectedTitle: 'Teams by average match events per match (lowest first)',
   },
 ];
 

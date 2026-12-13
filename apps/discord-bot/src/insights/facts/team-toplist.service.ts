@@ -74,7 +74,8 @@ type TeamAverageMethod =
   | 'averageLastingInjuriesCausedByTeam'
   | 'averageLastingInjuriesSufferedByTeam'
   | 'averageDeathsCausedByTeam'
-  | 'averageDeathsSufferedByTeam';
+  | 'averageDeathsSufferedByTeam'
+  | 'averageMatchEventsByTeam';
 
 @Injectable()
 export class TeamToplistService {
@@ -566,6 +567,28 @@ export class TeamToplistService {
     return this.resolveAverageToplist({
       measure: 'deaths suffered',
       method: 'averageDeathsSufferedByTeam',
+      scope,
+      direction: 'asc',
+    });
+  }
+
+  resolveEventfulMatchesDescending(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
+    return this.resolveAverageToplist({
+      measure: 'match events',
+      method: 'averageMatchEventsByTeam',
+      scope,
+      direction: 'desc',
+    });
+  }
+
+  resolveEventfulMatchesAscending(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
+    return this.resolveAverageToplist({
+      measure: 'match events',
+      method: 'averageMatchEventsByTeam',
       scope,
       direction: 'asc',
     });
