@@ -16,6 +16,7 @@ import { TpCompetitionGroupMatcherService } from './tp-competition-group-matcher
 import { TpCompetitionGroupPrecedentService } from './tp-competition-group-precedent.service';
 import { TpCompetitionImportService } from './tp-competition-import.service';
 import { TpCompetitionParticipantsService } from './tp-competition-participants.service';
+import { TpCompetitionSlugLookupService } from './tp-competition-slug-lookup.service';
 import { TpCompetitionSpanService } from './tp-competition-span.service';
 import { TpCompetitionTrophyAwardsService } from './tp-competition-trophy-awards.service';
 import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
@@ -27,7 +28,8 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
  * ImportTpLiveModule imports it for the live imports. The importing app
  * provides packages/db's `DB`. The participants and trophy-awards services
  * are exported too, for a live match import that created a competition to
- * link its registered teams and record its awards.
+ * link its registered teams and record its awards. The slug lookup is
+ * exported for the live competition import's `onlyIfNew` check.
  */
 @Module({
   imports: [
@@ -50,12 +52,14 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
     TpCompetitionGroupMatcherService,
     TpCompetitionGroupPrecedentService,
     TpAwardTeamEraService,
+    TpCompetitionSlugLookupService,
   ],
   exports: [
     TpCompetitionImportService,
     TpCompetitionUpsertService,
     TpCompetitionParticipantsService,
     TpCompetitionTrophyAwardsService,
+    TpCompetitionSlugLookupService,
   ],
 })
 export class TpCompetitionModule {}

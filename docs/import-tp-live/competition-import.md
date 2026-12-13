@@ -26,6 +26,11 @@ const result = await tpLiveCompetitionImportService.importCompetition({
 - `externalSystemName`: required. The name TP's external system is registered under, passed to every team import and the competition import. Callers pass `TP_EXTERNAL_SYSTEM_NAME` from `packages/domain-enums`, the name the bulk import registers TP data under.
 - `session`: optional. A `packages/scrape-tp` session to fetch through, so every request of the import is paced as one visit. A fresh session is started when omitted.
 - `forceMatchBackfill`: optional, default false. Backfill every completed match of the competition even when it was already imported (see stage 7 below).
+- `onlyIfNew`: optional, default false. Import only a competition never imported before.
+  - The competition's slug is looked up first among its TP external ids (`TpCompetitionSlugLookupService`); when it is found, nothing is fetched from TP and the result has `skipped: 'already-imported'`.
+  - A competition imported before slugs were recorded is not found this way and is imported again, which is harmless.
+  - When the competition is new but TP lists no registered teams yet, so its era cannot be resolved, the result has `skipped: 'deferred'` instead of counting as a failure; a later call can import it. Teams that disagree on an era, or a failed inscriptions fetch, are still failures.
+  - The TP feed's news notification uses it.
   - `/importtp` sets it for a competition's scores page.
   - The TP feed's trophy announcement uses it too.
   - The feed's retry of an import whose match backfill a TP block interrupted uses it too: that block's `TpBlockedError` has `backfillInterrupted` set, which a block met before step 7 does not.
@@ -35,6 +40,11 @@ const result = await tpLiveCompetitionImportService.importCompetition({
 
 The import runs these stages in order. Each is reported in the result even
 when an earlier one fails:
+
+With `onlyIfNew`, a slug lookup runs before stage 1 and ends the import with
+`skipped: 'already-imported'` when the competition is stored. A new
+competition whose stage 2 listed no registered teams ends after stage 3 with
+`skipped: 'deferred'`.
 
 1. **Fetch the tournament and every phase/round fixture list**, the same way
    a live match import does. This gives the competition's name and TP id,
