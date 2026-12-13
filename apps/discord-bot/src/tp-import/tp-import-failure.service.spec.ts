@@ -1,5 +1,8 @@
 import type { ImportResult } from '@blood-bowl-tracker/api-contract';
-import type { TpLiveTeamImportResult } from '@blood-bowl-tracker/import-tp-live';
+import type {
+  TpLiveCompetitionImportResult,
+  TpLiveTeamImportResult,
+} from '@blood-bowl-tracker/import-tp-live';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -44,6 +47,45 @@ describe('TpImportFailureService', () => {
   });
 
   describe('assess', () => {
+    const skippedCompetition = (
+      skipped: 'already-imported' | 'deferred',
+    ): TpLiveCompetitionImportResult => ({
+      competition:
+        skipped === 'deferred'
+          ? failedWith('Could not resolve an era for competition s31')
+          : imported(0),
+      teams: [],
+      participation: imported(0),
+      trophyAwards: imported(0),
+      extraTrophyAwards: imported(0),
+      sppAdjustments: imported(0),
+      era: undefined,
+      skipped,
+    });
+
+    it.each([
+      ['already-imported', 'Already imported: nothing to do'],
+      ['deferred', 'Deferred: no teams are registered yet'],
+    ] as const)(
+      'assesses a competition import skipped as %s as completed, with no errors',
+      (skipped, note) => {
+        const result = service.assess({
+          kind: 'competition',
+          tournamentSlug: 's31',
+          result: skippedCompetition(skipped),
+        });
+
+        expect(result).toEqual({
+          subject: 'competition s31',
+          status: 'completed',
+          notes: [note],
+          rows: [],
+          errors: [],
+        });
+        expect(service.isRealFailure(result)).toBe(false);
+      },
+    );
+
     it('assesses a clean team import as completed, with its rows and era', () => {
       expect(
         service.assess({

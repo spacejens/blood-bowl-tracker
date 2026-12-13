@@ -25,11 +25,14 @@ type ImportableTpPage = Exclude<TpPageClassification, { kind: 'unknown' }>;
  * What to import: a classified TP page, or — for a caller that knows a
  * match is only starting, such as the TP feed — just that match's two
  * teams, which a match page itself cannot express because importing a
- * match page imports the (completed) match.
+ * match page imports the (completed) match; or a competition to import only
+ * if it was never imported, for a caller that learns a competition was
+ * announced, such as the TP feed's news post.
  */
 export type TpImportTarget =
   | ImportableTpPage
-  | { kind: 'matchTeams'; tournamentSlug: string; matchId: string };
+  | { kind: 'matchTeams'; tournamentSlug: string; matchId: string }
+  | { kind: 'newCompetition'; tournamentSlug: string };
 
 /** What importing one TP page did, with the ids that identify the page. */
 export type TpImportOutcome =
@@ -87,7 +90,9 @@ export interface DispatchTpImportOptions {
  * A competition's scores page imports that competition and forces every
  * completed match of it to be backfilled; a plain competition page backfills
  * matches only for a competition imported for the first time. A `matchTeams`
- * target imports only a match's two teams, whatever state the match is in.
+ * target imports only a match's two teams, whatever state the match is in. A
+ * `newCompetition` target imports a competition page only if that competition
+ * was never imported (`onlyIfNew`).
  *
  * Game events published by an import carry the `tp-live` origin.
  */
@@ -125,6 +130,22 @@ export class TpImportDispatchService {
             externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
             forceMatchBackfill:
               page.kind === 'competitionScores' || forceMatchBackfill === true,
+            onProgress,
+          }),
+        };
+      case 'newCompetition':
+        return {
+          kind: 'competition',
+          tournamentSlug: page.tournamentSlug,
+          result: await this.competitionImport.importCompetition({
+            tournamentSlug: page.tournamentSlug,
+            era,
+            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
+            // A forced backfill is a retry after a TP block interrupted this
+            // import's own backfill: the competition exists now, created by
+            // that attempt, so "only if new" would wrongly skip it.
+            onlyIfNew: forceMatchBackfill !== true,
+            forceMatchBackfill: forceMatchBackfill === true,
             onProgress,
           }),
         };
