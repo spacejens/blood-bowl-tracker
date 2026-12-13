@@ -14,6 +14,14 @@ describe('DateRangeFormatterService', () => {
   });
 
   describe('format', () => {
+    it('renders a competition that has not started (null start date) as "not started"', () => {
+      expect(service.format(null, null)).toBe('not started');
+    });
+
+    it('renders "not started" for a null start date even when an end date is set', () => {
+      expect(service.format(null, '2024-03-16')).toBe('not started');
+    });
+
     it('renders a multi-day range as "start – end"', () => {
       expect(service.format('2021-09-01', '2023-06-10')).toBe(
         '2021-09-01 – 2023-06-10',
@@ -36,6 +44,12 @@ describe('DateRangeFormatterService', () => {
   });
 
   describe('formatNamed', () => {
+    it('names an unstarted competition as "<name> (not started)"', () => {
+      expect(service.formatNamed('Season 31', null, null)).toBe(
+        'Season 31 (not started)',
+      );
+    });
+
     it('names a closed range as "<name> (<start> – <end>)"', () => {
       expect(service.formatNamed('BB2016', '2016-01-01', '2019-12-31')).toBe(
         'BB2016 (2016-01-01 – 2019-12-31)',

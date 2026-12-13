@@ -42,7 +42,7 @@ type CompetitionHeader = {
   eraEndDate: string | null;
   competitionGroupId: number;
   competitionGroupName: string;
-  startDate: string;
+  startDate: string | null;
   endDate: string | null;
 };
 type ParticipatingTeam = { id: number; name: string };
