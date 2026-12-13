@@ -202,6 +202,61 @@ describe('ChannelMessageService', () => {
 
       await expect(service.readPhoto('123', '456')).rejects.toBe(error);
     });
+
+    it('rejects when the body fails after the headers arrive', async () => {
+      discord.rest.get.mockResolvedValue(
+        message([
+          {
+            filename: 'wanted.png',
+            content_type: 'image/png',
+            url: 'https://cdn/wanted.png',
+          },
+        ]),
+      );
+      const error = new TypeError('terminated');
+      fetchMock.mockResolvedValue({
+        ok: true,
+        arrayBuffer: () => Promise.reject(error),
+      });
+
+      await expect(service.readPhoto('123', '456')).rejects.toBe(error);
+    });
+
+    it('aborts the download at the 15 second deadline', async () => {
+      vi.useFakeTimers();
+      // Node's own AbortSignal.timeout ignores fake timers, so it is stood in
+      // for by one scheduled on them.
+      vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(), ms);
+        return controller.signal;
+      });
+      try {
+        discord.rest.get.mockResolvedValue(
+          message([
+            {
+              filename: 'wanted.png',
+              content_type: 'image/png',
+              url: 'https://cdn/wanted.png',
+            },
+          ]),
+        );
+        fetchMock.mockReturnValue(new Promise(() => undefined));
+
+        const pending = service.readPhoto('123', '456');
+        void pending.catch(() => undefined);
+        await vi.advanceTimersByTimeAsync(0);
+        const init = fetchMock.mock.calls[0]?.[1] as { signal: AbortSignal };
+
+        await vi.advanceTimersByTimeAsync(14_999);
+        expect(init.signal.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(init.signal.aborted).toBe(true);
+      } finally {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+      }
+    });
   });
 
   it('propagates a failed post', async () => {

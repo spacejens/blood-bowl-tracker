@@ -49,6 +49,43 @@ describe('BountyPhotoService', () => {
     });
   });
 
+  it('reports a download whose body fails after the headers arrive', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      arrayBuffer: () => Promise.reject(new TypeError('terminated')),
+    });
+
+    await expect(service.download(attachment({}))).resolves.toEqual({
+      error: 'photoDownloadFailed',
+    });
+  });
+
+  it('aborts the download at the 15 second deadline', async () => {
+    vi.useFakeTimers();
+    // Node's own AbortSignal.timeout ignores fake timers, so it is stood in
+    // for by one scheduled on them.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), ms);
+      return controller.signal;
+    });
+    try {
+      fetchMock.mockReturnValue(new Promise(() => undefined));
+
+      void service.download(attachment({}));
+      await vi.advanceTimersByTimeAsync(0);
+      const init = fetchMock.mock.calls[0]?.[1] as { signal: AbortSignal };
+
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(init.signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(init.signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ['image/png', 'wanted.png'],
     ['image/jpeg', 'wanted.jpg'],
