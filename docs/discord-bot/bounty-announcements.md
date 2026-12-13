@@ -93,11 +93,11 @@ Settling bounties reads the photo of the player's wanted announcement, posts
 the settlement messages with it, and only then takes the wanted announcement
 down, since none of their bounties is active any more. A photo that cannot be
 read is logged and the messages are posted without one; it never holds up a
-settlement. A message replaced by a correction takes its photo from the
-wanted announcement, or, when that is gone, from the message it replaces.
-The settlement message lists
-the bounties settled together, laid out like the wanted announcement (lines,
-total, nobody mentioned), under an outcome-specific heading:
+settlement. A message replaced by a correction keeps the photo of the
+message it replaces, and falls back to the wanted announcement's photo when
+that message has none. The settlement message lists the bounties settled
+together, laid out like the wanted announcement (lines, total, nobody
+mentioned), under an outcome-specific heading:
 
 - claimed: "Bounties claimed", naming the claiming team and, when known, the
   killing player. When the claimant cannot be found, the message says so.
@@ -163,10 +163,10 @@ the player settles or announces again. A failure before the settlement
 message was posted leaves the player without one and with the wanted
 announcement still up. A failure while taking the wanted announcement down,
 which happens after the settlement message was posted, leaves both the
-settlement message and the wanted announcement visible. A crash between posting a message and storing its
-id can post it twice, and a crash between storing the new id and deleting the
-old message leaves the old message posted until someone deletes it by hand.
-Both are accepted.
+settlement message and the wanted announcement visible. A crash between
+posting a message and storing its id can post it twice, and a crash between
+storing the new id and deleting the old message leaves the old message posted
+until someone deletes it by hand. Both are accepted.
 
 The subscriber's cursor starts at the end of the event table, so events that
 finished before the subscriber's first poll are not replayed: bounties that
