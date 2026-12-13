@@ -125,7 +125,8 @@ export class TpCompetitionUpsertService {
   ) {}
 
   /**
-   * Upserts a TP tournament as a competition, keyed by its TP id.
+   * Upserts a TP tournament as a competition, keyed by its TP id, and records
+   * its slug as a second TP external id.
    *
    * A brand-new competition is classified by matching its raw TP name
    * against the curated competition groups' name patterns: exactly one match
@@ -181,8 +182,12 @@ export class TpCompetitionUpsertService {
       return undefined;
     }
     const tpSystemId = tpSystem.system.id;
+    // The numeric id identifies the competition; the slug is a second id in
+    // the same system, so a feed notification linking only the competition's
+    // page can look it up. The two never collide: a slug is never numeric.
     const externalIds = [
       { externalSystemId: tpSystemId, externalId: String(tournament.id) },
+      { externalSystemId: tpSystemId, externalId: tournament.slug },
     ];
     const competitionRef = await this.competitions.resolve({
       externalSystemId: tpSystemId,

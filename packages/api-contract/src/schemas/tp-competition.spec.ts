@@ -7,7 +7,7 @@ import {
 } from './tp-competition';
 
 const input = {
-  tournament: { id: 18442, name: 'Säsong 30' },
+  tournament: { id: 18442, name: 'Säsong 30', slug: 'tloegbbl-sasong-30' },
   playedDates: ['2026-01-10T00:00:00.000Z'],
   era: 'Fourth era',
   participantRosterIds: ['163386', 'bdc37d92-e867-4968-b3aa-ced1ff984414'],
@@ -96,18 +96,28 @@ describe('TpCompetitionImportResultSchema', () => {
 });
 
 describe('TpCompetitionTournamentSchema', () => {
-  it('accepts a tournament id and name', () => {
+  it('requires the tournament slug', () => {
     expect(
-      TpCompetitionTournamentSchema.parse({ id: 18442, name: 'Säsong 30' }),
-    ).toEqual({ id: 18442, name: 'Säsong 30' });
+      TpCompetitionTournamentSchema.safeParse({ id: 18442, name: 'Säsong 30' })
+        .success,
+    ).toBe(false);
+    expect(
+      TpCompetitionTournamentSchema.parse({
+        id: 18442,
+        name: 'Säsong 30',
+        slug: 'tloegbbl-sasong-30',
+      }),
+    ).toEqual({ id: 18442, name: 'Säsong 30', slug: 'tloegbbl-sasong-30' });
   });
 
   it('rejects an empty name or a non-integer id', () => {
     expect(
-      TpCompetitionTournamentSchema.safeParse({ id: 1, name: '' }).success,
+      TpCompetitionTournamentSchema.safeParse({ id: 1, name: '', slug: 's' })
+        .success,
     ).toBe(false);
     expect(
-      TpCompetitionTournamentSchema.safeParse({ id: 1.5, name: 'x' }).success,
+      TpCompetitionTournamentSchema.safeParse({ id: 1.5, name: 'x', slug: 's' })
+        .success,
     ).toBe(false);
   });
 });

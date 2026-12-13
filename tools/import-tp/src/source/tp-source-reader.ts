@@ -44,12 +44,22 @@ export class TpSourceReader {
   ) {}
 
   /**
+   * The slug of a base tournament file `tournament_<slug>.json` (the one
+   * with no subpage); undefined for any other file.
+   */
+  baseTournamentSlug(filename: string): string | undefined {
+    const kind = this.names.classify(filename);
+    return kind.kind === 'tournament' && kind.subpage === null
+      ? kind.slug
+      : undefined;
+  }
+
+  /**
    * True for a base tournament file `tournament_<slug>.json`, the one with
    * no subpage. Shared by the eras and competitions importers.
    */
   isBaseTournamentFile(filename: string): boolean {
-    const kind = this.names.classify(filename);
-    return kind.kind === 'tournament' && kind.subpage === null;
+    return this.baseTournamentSlug(filename) !== undefined;
   }
 
   /**

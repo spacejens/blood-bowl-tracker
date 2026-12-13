@@ -231,7 +231,7 @@ describe('TpLiveCompetitionImportService', () => {
       inscriptionTeams: INSCRIPTION_TEAMS,
     });
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
-      tournament: { id: 18442, name: 'Säsong 30' },
+      tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
       playedDates: BRACKET.playedDates,
       era: 'Fourth era',
       participantRosterIds: ['163386', '179769'],

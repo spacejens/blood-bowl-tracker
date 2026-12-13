@@ -19,7 +19,7 @@ describe('RpcRouterFactoryService tpCompetitions router', () => {
     const awards = [{ id: 24112, awardType: 1, rosterId: '179769' }];
 
     const result = await call(harness.router.tpCompetitions.import, {
-      tournament: { id: 18442, name: 'Säsong 30' },
+      tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
       playedDates: ['2026-01-10T00:00:00.000Z'],
       era: 'Fourth era',
       participantRosterIds: ['179769'],
@@ -31,7 +31,7 @@ describe('RpcRouterFactoryService tpCompetitions router', () => {
     expect(
       harness.mocks.tpCompetitionImportService.importCompetition,
     ).toHaveBeenCalledWith({
-      tournament: { id: 18442, name: 'Säsong 30' },
+      tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
       playedDates: [new Date('2026-01-10T00:00:00.000Z')],
       era: 'Fourth era',
       participantRosterIds: ['179769'],

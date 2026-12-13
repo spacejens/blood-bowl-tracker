@@ -26,6 +26,7 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
 const TOURNAMENT: TpCompetitionTournament = {
   id: 18442,
   name: 'tLoEGBBL Säsong 30',
+  slug: 'tloegbbl-sasong-30',
 };
 const DATES = [new Date('2026-01-10'), new Date('2026-06-20')];
 
@@ -122,6 +123,23 @@ describe('TpCompetitionUpsertService', () => {
       errors,
     });
 
+  it('upserts the competition under both its TP id and its slug, resolving it by the TP id', async () => {
+    await upsert();
+
+    expect(competitions.resolve).toHaveBeenCalledWith({
+      externalSystemId: 1,
+      externalId: '18442',
+    });
+    expect(competitions.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          { externalSystemId: 1, externalId: '18442' },
+          { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+        ],
+      }),
+    );
+  });
+
   it('creates a new, unfinished competition under its matched group, with the derived name, era, type and start date, and no end date', async () => {
     await expect(upsert()).resolves.toEqual(upsertedCompetition());
     expect(externalSystems.upsert).toHaveBeenCalledWith({
@@ -143,7 +161,10 @@ describe('TpCompetitionUpsertService', () => {
       startDate: '2026-01-10',
       endDate: null,
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -285,7 +306,10 @@ describe('TpCompetitionUpsertService', () => {
     expect(classifier.sharedTypeOfCompetitionGroup).not.toHaveBeenCalled();
     expect(competitions.upsert).toHaveBeenCalledWith({
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -315,7 +339,10 @@ describe('TpCompetitionUpsertService', () => {
       startDate: '2026-01-10',
       endDate: '2026-06-20',
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -345,7 +372,10 @@ describe('TpCompetitionUpsertService', () => {
       startDate: '2026-01-10',
       endDate: null,
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -451,7 +481,10 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.upsert).toHaveBeenCalledWith({
       endDate: null,
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -467,7 +500,10 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.findById).not.toHaveBeenCalled();
     expect(competitions.upsert).toHaveBeenCalledWith({
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -487,7 +523,10 @@ describe('TpCompetitionUpsertService', () => {
       eraId: 40,
       startDate: '2026-01-10',
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -498,7 +537,10 @@ describe('TpCompetitionUpsertService', () => {
     await expect(overlay([])).resolves.toEqual(upsertedCompetition());
     expect(competitions.upsert).toHaveBeenCalledWith({
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(competitions.upsert.mock.calls[0]?.[0]).not.toHaveProperty(
       'endDate',
@@ -627,7 +669,10 @@ describe('TpCompetitionUpsertService', () => {
       type: 'season',
       eraId: 40,
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -659,7 +704,10 @@ describe('TpCompetitionUpsertService', () => {
       eraId: 40,
       startDate: '2026-01-10',
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(classifier.classifyNew).not.toHaveBeenCalled();
   });
@@ -678,7 +726,10 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.findById).not.toHaveBeenCalled();
     expect(competitions.upsert).toHaveBeenCalledWith({
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
   });
 

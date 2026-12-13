@@ -237,7 +237,7 @@ describe('TpLiveMatchImportService', () => {
       session,
     });
     expect(competitionUpsert.upsertCompetition).toHaveBeenCalledWith({
-      tournament: BRACKET.tournament,
+      tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
       playedDates: BRACKET.playedDates,
       era: 'Fourth era',
       externalSystemName: EXTERNAL_SYSTEM_NAME,
@@ -761,7 +761,7 @@ describe('TpLiveMatchImportService', () => {
       const result = await importMatch();
 
       expect(competitionUpsert.upsertCompetition).toHaveBeenLastCalledWith({
-        tournament: BRACKET.tournament,
+        tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
         playedDates: BRACKET.playedDates,
         era: 'Fourth era',
         externalSystemName: EXTERNAL_SYSTEM_NAME,

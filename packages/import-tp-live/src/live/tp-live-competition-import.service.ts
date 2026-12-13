@@ -217,6 +217,7 @@ export class TpLiveCompetitionImportService {
         tournament: {
           id: bracket.tournament.id,
           name: bracket.tournament.name,
+          slug: tournamentSlug,
         },
         playedDates: bracket.playedDates,
         era: competitionEra,

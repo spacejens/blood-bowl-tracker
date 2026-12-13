@@ -129,7 +129,7 @@ already-fetched, already-parsed input.
 
 ### Competition
 
-- **Competition**: upserted by its TP id.
+- **Competition**: upserted by its TP id, with its tournament slug recorded as a second TP external id (so the TP feed can tell whether a competition was imported without asking TP). Running `tools/import-tp` again adds the slug to competitions imported before it was recorded.
   - **New competition**
     - A new competition gets its era by name, and its type and start date from its matches' dates.
     - With no dated match yet (a competition announced before play starts) it is created with no start or end date and the type its group shares; if the group shares no type it is skipped with an error saying the type cannot be determined without dated matches.
