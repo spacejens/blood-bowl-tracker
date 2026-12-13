@@ -56,7 +56,7 @@ an earlier one fails:
    competition's group, name and preferred type come from matching its raw
    name against the curated groups' name patterns; one matching no group, or
    several, is not created. An already-imported competition keeps its stored
-   name — TP's raw name never overwrites it. This is the
+   name — TP's raw name never overwrites it, and its other fields too, unless its start date is still null, which is then set from the fixture lists' dates. This is the
    competition import's own upsert stage (see
    [competition-import.md](competition-import.md)); a match import does not
    link the competition's other teams or record its awards.

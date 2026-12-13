@@ -273,11 +273,14 @@ describe('TpCompetitionUpsertService', () => {
 
   it('leaves name, era, type, dates and group untouched when the competition is already imported', async () => {
     competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(
+      storedCompetition('2026-01-10', null),
+    );
 
     await expect(upsert()).resolves.toEqual(upsertedCompetition());
     expect(eras.resolve).not.toHaveBeenCalled();
     expect(span.derive).not.toHaveBeenCalled();
-    expect(competitions.findById).not.toHaveBeenCalled();
+    expect(competitions.findById).toHaveBeenCalledWith(12);
     expect(classifier.classifyNew).not.toHaveBeenCalled();
     expect(classifier.sharedTypeOfCompetitionGroup).not.toHaveBeenCalled();
     expect(competitions.upsert).toHaveBeenCalledWith({
@@ -599,20 +602,84 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.upsert).not.toHaveBeenCalled();
   });
 
-  it('records one error when no fixture is dated', async () => {
-    // A competition not yet stored has no stored dates to fall back on.
+  it('creates a new competition with no dates, typed by its group, when no fixture is dated', async () => {
+    span.derive.mockReturnValue(undefined);
+    classifier.classifyNew.mockResolvedValue({
+      kind: 'classified',
+      competitionGroupId: 7,
+      name: 'Major Season 31',
+      type: 'season',
+    });
+
+    await expect(
+      service.upsertCompetition({
+        tournament: TOURNAMENT,
+        playedDates: [],
+        era: 'Fourth era',
+        externalSystemName: 'TP',
+        overlayExisting: true,
+        errors,
+      }),
+    ).resolves.toEqual(upsertedCompetition());
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      name: 'Major Season 31',
+      competitionGroupId: 7,
+      type: 'season',
+      eraId: 40,
+      teamEraIds: [],
+      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+    });
+    expect(errors).toEqual([]);
+  });
+
+  it('records one error, and upserts nothing, when no fixture is dated and the group shares no type', async () => {
     span.derive.mockReturnValue(undefined);
 
     await expect(upsert()).resolves.toBeUndefined();
-    expect(competitions.findById).not.toHaveBeenCalled();
-    expect(classifier.classifyNew).not.toHaveBeenCalled();
+    expect(competitions.upsert).not.toHaveBeenCalled();
     expect(errors).toEqual([
       {
         item: { competition: 18442 },
         message:
-          'Skipping competition "tLoEGBBL Säsong 30": no dated matches found.',
+          'Skipping competition "tLoEGBBL Säsong 30": cannot determine type without dated matches (its competition group shares no type).',
       },
     ]);
+  });
+
+  it('sets the start date of a stored competition that has none from its dated matches, without an overlay', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+
+    await upsert();
+
+    expect(competitions.findById).toHaveBeenCalledWith(12);
+    expect(span.derive).toHaveBeenCalledWith(DATES);
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      type: 'season',
+      eraId: 40,
+      startDate: '2026-01-10',
+      teamEraIds: [],
+      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+    });
+    expect(classifier.classifyNew).not.toHaveBeenCalled();
+  });
+
+  it('leaves a stored competition with no start date alone when the call has no dated matches', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+
+    await service.upsertCompetition({
+      tournament: TOURNAMENT,
+      playedDates: [],
+      era: 'Fourth era',
+      externalSystemName: 'TP',
+      errors,
+    });
+
+    expect(competitions.findById).not.toHaveBeenCalled();
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      teamEraIds: [],
+      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+    });
   });
 
   it('records one error when the upsert fails', async () => {

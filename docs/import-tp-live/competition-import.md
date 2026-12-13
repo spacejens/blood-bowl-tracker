@@ -132,6 +132,7 @@ already-fetched, already-parsed input.
 - **Competition**: upserted by its TP id.
   - **New competition**
     - A new competition gets its era by name, and its type and start date from its matches' dates.
+    - With no dated match yet (a competition announced before play starts) it is created with no start or end date and the type its group shares; if the group shares no type it is skipped with an error saying the type cannot be determined without dated matches.
   - **End date**
     - Its end date is written only once the competition is finished, meaning the call's awards are non-empty: the latest played date, or a later stored end date.
     - Until then a new competition's end date is null, and an overlay resets a stored end date to null, even when the call has no new match dates, so a competition stored with an end date but no awards is corrected by its next full import.
@@ -142,6 +143,7 @@ already-fetched, already-parsed input.
   - **Overlay**
     - An already-imported competition has its era, type and start date overwritten (and its end date, when finished) from this call's data.
     - With no new match dates only the end date reset applies.
+    - A stored competition whose start date is still null gets its era, type and dates derived from the call's dated matches even without an overlay, so a live match import sets the start date from the first imported match.
     - The competition's stored name is kept (TP's raw name never overwrites it) and its external id kept in sync (a live match import's own upsert leaves the stored era, type and dates alone).
   - **Group**
     - A new competition's group is found by matching its raw TP name against every curated group's `namePattern` (see [docs/import-manual](../import-manual/index.md#competition-groups)); exactly one match gives it:
