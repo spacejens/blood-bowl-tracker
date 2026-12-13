@@ -83,7 +83,7 @@ in batch 001, not set here.
   its type. `startDate`/`endDate` are only consulted when that
   competition has no dated matches at all to derive them from (one that
   does have matches always uses those instead); `startDate` is then
-  required, since every imported competition needs one — a match-less
+  required, since BBL never imports a competition without one — a match-less
   override with no `startDate` is skipped with a recorded import error.
 - `teams` (optional) — `teamCodeOverrides`, an optional array of team
   codes whose players are pinned to this era regardless of pid, for

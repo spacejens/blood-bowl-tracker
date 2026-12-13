@@ -64,9 +64,6 @@ export class TpFeedParserService {
     if (title.startsWith(':trophy:') && title.includes('Award')) {
       return this.parseCompetitionTrophy(embed, message.id);
     }
-    if (title.startsWith(':loudspeaker:')) {
-      return this.parseCompetitionNews(embed, message.id);
-    }
     // Recognised, deliberately out of scope. "Match Event" is the shared
     // author name of every in-match event (MVP, casualty, touchdown, ...),
     // which are distinguished only by icon and value text — none of which
@@ -79,6 +76,9 @@ export class TpFeedParserService {
       authorName === 'Match Event'
     ) {
       return { status: 'ignored' };
+    }
+    if (title.startsWith(':loudspeaker:')) {
+      return this.parseCompetitionNews(embed, message.id);
     }
     if (authorName === TP_FEED_ADVANCEMENT_AUTHOR) {
       return this.parseNewSkillOrCharacteristic(embed, message.id);

@@ -231,7 +231,8 @@ export class TpCompetitionSourcesService {
     errors,
   }: ValidateGroupOptions): TpCompetitionSource | undefined {
     const location = `${group.era}/${group.competition}`;
-    if (group.tournamentContent === undefined || group.slug === undefined) {
+    // The slug and the content are always assigned together.
+    if (group.slug === undefined) {
       errors.push(
         this.importResults.error({
           item: { era: group.era, competition: group.competition },

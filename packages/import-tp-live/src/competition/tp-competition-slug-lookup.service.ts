@@ -28,6 +28,8 @@ export class TpCompetitionSlugLookupService {
     tournamentSlug,
     externalSystemName,
   }: IsCompetitionImportedOptions): Promise<boolean> {
+    // Upserting the system is intentional: the import creates the same row
+    // anyway, and ExternalSystemsService has no lookup that does not create.
     const { system } = await this.externalSystems.upsert({
       name: externalSystemName,
       category: 'imported_data_source',

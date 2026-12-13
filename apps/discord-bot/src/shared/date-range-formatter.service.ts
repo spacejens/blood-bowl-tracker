@@ -5,9 +5,10 @@ import { Injectable } from '@nestjs/common';
  * for a closed range, `2021-09-01 – present` for an ongoing one (`endDate`
  * null), and a bare `2024-03-16` when the range is a single day (a one-day
  * cup), or `not started` when the start date is null (a competition announced
- * before its first match). Shared by every renderer that shows a date span (era, competition,
- * coach and team) so the three cases are decided in exactly one place. Dates are already ISO `YYYY-MM-DD` strings
- * coming out of drizzle's `date` columns, so no parsing is involved.
+ * before its first match). Shared by every renderer that shows a date span
+ * (era, competition, coach and team) so the three cases are decided in
+ * exactly one place. Dates are already ISO `YYYY-MM-DD` strings coming out of
+ * drizzle's `date` columns, so no parsing is involved.
  */
 @Injectable()
 export class DateRangeFormatterService {

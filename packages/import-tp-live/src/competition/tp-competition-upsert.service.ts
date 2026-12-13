@@ -151,7 +151,8 @@ export class TpCompetitionUpsertService {
    * `overlayExisting`, a stored competition with a start date keeps every
    * field.
    *
-   * A stored competition is read back whenever the call has dated matches.
+   * A stored competition is read back once whenever it exists and the call
+   * has dated matches, so a null start date can be filled in.
    * One whose start date is still null has its era, type and dates derived
    * from them even without `overlayExisting`, so its start date is set from
    * its first match. A new competition with no dated match is created with
@@ -184,7 +185,8 @@ export class TpCompetitionUpsertService {
     const tpSystemId = tpSystem.system.id;
     // The numeric id identifies the competition; the slug is a second id in
     // the same system, so a feed notification linking only the competition's
-    // page can look it up. The two never collide: a slug is never numeric.
+    // page can look it up. TP slugs are not purely numeric, so a slug cannot
+    // equal a numeric tournament id.
     const externalIds = [
       { externalSystemId: tpSystemId, externalId: String(tournament.id) },
       { externalSystemId: tpSystemId, externalId: tournament.slug },

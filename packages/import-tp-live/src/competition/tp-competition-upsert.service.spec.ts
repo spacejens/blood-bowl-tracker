@@ -712,6 +712,43 @@ describe('TpCompetitionUpsertService', () => {
     expect(classifier.classifyNew).not.toHaveBeenCalled();
   });
 
+  it('also writes the end date of a stored competition with no start date when it is finished', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+
+    await upsert({ finished: true });
+
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      type: 'season',
+      eraId: 40,
+      startDate: '2026-01-10',
+      endDate: '2026-06-20',
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
+  });
+
+  it('writes no end date for a stored competition with no start date that is known unfinished', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+
+    await upsert({ finished: false });
+
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      type: 'season',
+      eraId: 40,
+      startDate: '2026-01-10',
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
+  });
+
   it('leaves a stored competition with no start date alone when the call has no dated matches', async () => {
     competitions.resolve.mockResolvedValue({ found: true, id: 12 });
 

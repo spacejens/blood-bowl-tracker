@@ -97,6 +97,9 @@ A news post is a signal too, but only for a competition never imported
 before: its import first looks the competition's slug up in the database
 and does nothing, without contacting TP, when it is already there, so
 general news about a running competition never triggers a heavy import.
+This holds once the competition's slug is stored as an external id:
+competitions imported before that gain it when `tools/import-tp` runs, and
+until then the first news post for such a competition imports it once more.
 A new competition is imported with its registered teams before any match
 is played, with no start date until its first match is imported. When TP
 lists no registered teams yet, the import is deferred, not failed: the post

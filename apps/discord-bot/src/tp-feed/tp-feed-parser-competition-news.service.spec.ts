@@ -57,6 +57,17 @@ describe('TpFeedParserService competition news', () => {
     });
   });
 
+  it('ignores a loudspeaker post of an ignored shape rather than importing it', () => {
+    expect(
+      service.parse(
+        sampleMessage({
+          title: ':loudspeaker:  Registration confirmed',
+          url: 'https://tourplay.net/en/blood-bowl/s31/news',
+        }),
+      ),
+    ).toEqual({ status: 'ignored' });
+  });
+
   it.each([
     ['no link', undefined],
     ['an empty link', ''],
