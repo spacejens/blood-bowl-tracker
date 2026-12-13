@@ -151,13 +151,21 @@ stays final, since it may have arrived.
 
 `ChannelMessageService` is for a message the bot keeps track of so it can
 take it down later, such as an announcement that is replaced whenever what it
-announces changes. `postMessage(channelId, body)` posts a raw message body and
-resolves to the posted message's id; `deleteMessage(channelId, messageId)`
-deletes it. A message that no longer exists, for example because someone
-deleted it by hand, counts as deleted; any other failure is passed to the
-caller.
+announces changes. `postMessage(channelId, body, photo?)` posts a raw message
+body and resolves to the posted message's id. Given a `photo` (a file name and
+its bytes), the message is uploaded with that photo as its only file, which a
+Components V2 body shows as `attachment://<name>`.
+`deleteMessage(channelId, messageId)` deletes it. A message that no longer
+exists, for example because someone deleted it by hand, counts as deleted;
+any other failure is passed to the caller.
 
-Both go through Discord's REST API with one client per service, so they share
+`readPhoto(channelId, messageId)` downloads the first image attachment of a
+message, so a replacement message can upload the same photo again. It
+resolves `undefined` when the message no longer exists or has no image
+attachment; any other Discord error, or a download that fails, is passed to
+the caller. Reading a message needs **Read Message History** in its channel.
+
+All of these go through Discord's REST API with one client per service, so they share
 its rate-limit tracking and never need the gateway session. Unlike
 `sendMessage`, the body is the raw REST shape, which is what a Components V2
 message is written in.

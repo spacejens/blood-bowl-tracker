@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('discord.js', async () =>
@@ -36,6 +37,7 @@ describe('ChannelMessageService', () => {
 
   afterEach(() => {
     resetDiscordJsMocks();
+    vi.unstubAllGlobals();
   });
 
   it('builds one REST client with the bot token and reuses it', async () => {
@@ -60,6 +62,144 @@ describe('ChannelMessageService', () => {
       '/fake/channels/123/messages',
       { body },
     );
+  });
+
+  it('uploads a photo with the message as its first file', async () => {
+    discord.rest.post.mockResolvedValue({ id: '999' });
+    const body = { content: 'hello' };
+    const data = Buffer.from('png-bytes');
+
+    await expect(
+      service.postMessage('123', body, { name: 'wanted.png', data }),
+    ).resolves.toBe('999');
+
+    expect(discord.rest.post).toHaveBeenCalledWith(
+      '/fake/channels/123/messages',
+      {
+        body: {
+          content: 'hello',
+          attachments: [{ id: 0, filename: 'wanted.png' }],
+        },
+        files: [{ name: 'wanted.png', data }],
+      },
+    );
+  });
+
+  describe('readPhoto', () => {
+    let fetchMock: Mock;
+
+    beforeEach(() => {
+      fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+    });
+
+    const message = (attachments: object[]) => ({ id: '456', attachments });
+
+    it('downloads the first image attachment of the message', async () => {
+      discord.rest.get.mockResolvedValue(
+        message([
+          {
+            filename: 'notes.txt',
+            content_type: 'text/plain',
+            url: 'https://cdn/notes.txt',
+          },
+          {
+            filename: 'wanted.png',
+            content_type: 'image/png',
+            url: 'https://cdn/wanted.png',
+          },
+          {
+            filename: 'other.jpg',
+            content_type: 'image/jpeg',
+            url: 'https://cdn/other.jpg',
+          },
+        ]),
+      );
+      fetchMock.mockResolvedValue(
+        new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
+      );
+
+      const photo = await service.readPhoto('123', '456');
+
+      expect(Routes.channelMessage).toHaveBeenCalledWith('123', '456');
+      expect(discord.rest.get).toHaveBeenCalledWith(
+        '/fake/channels/123/messages/456',
+      );
+      expect(fetchMock).toHaveBeenCalledWith('https://cdn/wanted.png');
+      expect(photo).toEqual({
+        name: 'wanted.png',
+        data: Buffer.from([1, 2, 3]),
+      });
+    });
+
+    it('resolves undefined for a message without an image attachment', async () => {
+      discord.rest.get.mockResolvedValue(
+        message([
+          {
+            filename: 'notes.txt',
+            content_type: 'text/plain',
+            url: 'https://cdn/notes.txt',
+          },
+          { filename: 'unknown', url: 'https://cdn/unknown' },
+        ]),
+      );
+
+      await expect(service.readPhoto('123', '456')).resolves.toBeUndefined();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('resolves undefined for a message with no attachments', async () => {
+      discord.rest.get.mockResolvedValue(message([]));
+
+      await expect(service.readPhoto('123', '456')).resolves.toBeUndefined();
+    });
+
+    it('resolves undefined for a message that no longer exists', async () => {
+      discord.rest.get.mockRejectedValue(new MockDiscordAPIError(10008));
+
+      await expect(service.readPhoto('123', '456')).resolves.toBeUndefined();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('propagates any other Discord error', async () => {
+      const error = new MockDiscordAPIError(50001);
+      discord.rest.get.mockRejectedValue(error);
+
+      await expect(service.readPhoto('123', '456')).rejects.toBe(error);
+    });
+
+    it('rejects a download that does not answer OK', async () => {
+      discord.rest.get.mockResolvedValue(
+        message([
+          {
+            filename: 'wanted.png',
+            content_type: 'image/png',
+            url: 'https://cdn/wanted.png',
+          },
+        ]),
+      );
+      fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+
+      await expect(service.readPhoto('123', '456')).rejects.toThrow(
+        'Downloading attachment wanted.png of message 456 in channel 123 failed with status 404',
+      );
+    });
+
+    it('propagates a failed download', async () => {
+      discord.rest.get.mockResolvedValue(
+        message([
+          {
+            filename: 'wanted.png',
+            content_type: 'image/png',
+            url: 'https://cdn/wanted.png',
+          },
+        ]),
+      );
+      const error = new TypeError('fetch failed');
+      fetchMock.mockRejectedValue(error);
+
+      await expect(service.readPhoto('123', '456')).rejects.toBe(error);
+    });
   });
 
   it('propagates a failed post', async () => {
