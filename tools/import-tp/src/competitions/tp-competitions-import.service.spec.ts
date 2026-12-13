@@ -60,7 +60,7 @@ function source(tpId: number, competition: string): TpCompetitionSource {
     },
     era: 'Fourth era',
     competition,
-    slug: competition,
+    slug: `slug-of-${competition}`,
     eraId: 600,
   };
 }
@@ -147,7 +147,11 @@ describe('TpCompetitionsImportService', () => {
     client.tpCompetitions.import.mockResolvedValue(IMPORTED);
     await options.upsert();
     expect(client.tpCompetitions.import).toHaveBeenCalledWith({
-      tournament: { id: 18442, name: 'Competition 18442', slug: 'sasong-30' },
+      tournament: {
+        id: 18442,
+        name: 'Competition 18442',
+        slug: 'slug-of-sasong-30',
+      },
       playedDates: [new Date('2026-01-10'), new Date('2026-06-20')],
       era: 'Fourth era',
       participantRosterIds: ['163386', '179769'],
