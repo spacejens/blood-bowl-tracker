@@ -15,6 +15,7 @@ import {
 import type {
   ActionType,
   ConsequenceType,
+  EventType,
   MatchCategory,
 } from '@blood-bowl-tracker/domain-enums';
 
@@ -29,13 +30,16 @@ export interface LeagueFixture {
 /**
  * One event recorded on a side: an action it took (`actionType`, keyed on the
  * acting side) and/or a consequence (`consequenceType`, keyed on the
- * consequence side). The consequence lands on the recording side unless
- * `victimSide` names another side by its index in `PlayMatchesOptions.sides`,
- * which is how one row records a foul by one side injuring the other.
+ * consequence side), or an actor-less event (`eventType`, e.g. a weather
+ * roll) that records no side at all. The consequence lands on the recording
+ * side unless `victimSide` names another side by its index in
+ * `PlayMatchesOptions.sides`, which is how one row records a foul by one side
+ * injuring the other.
  */
 export interface SideEvent {
   actionType?: ActionType;
   consequenceType?: ConsequenceType;
+  eventType?: EventType;
   victimSide?: number;
 }
 
@@ -169,6 +173,7 @@ export async function playMatches(
             ? undefined
             : matchTeamIds[event.victimSide ?? index],
         consequenceType: event.consequenceType,
+        eventType: event.eventType,
       })),
     );
     if (events.length > 0) {

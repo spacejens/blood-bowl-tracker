@@ -7,7 +7,8 @@ top lists (see the
 Teams and coaches both have average touchdowns scored and conceded,
 casualties caused and suffered, serious injuries caused and suffered,
 lasting injuries caused and suffered, and deaths caused and suffered, per
-match.
+match. Teams also have average match events per match, a measure of how
+eventful their matches are.
 
 Every such average is the same query, shaped by one input: the **per-side
 value** summed for each match side counted. The query divides that sum by
@@ -51,9 +52,18 @@ the parts they share live in
     does not count;
   - deaths suffered: death consequences, however the player died, fouls
     included.
+- **Match events** (teams only) — the total number of match events recorded
+  for the side's match, whichever side each event belongs to and whatever its
+  kind: actions, consequences, and events with neither, such as a weather
+  roll. Every side of a match gets the same value, so the average measures
+  how eventful the team's matches are, not how the team itself played. The
+  events are counted once per match and joined on the side's match; a team
+  has one side per match, so each match counts once, even a merged
+  multi-team match.
 
 A match where the team (or, for a coach, none of the coach's teams) recorded
-no such event counts as zero, so it still counts towards the matches played.
+no such event counts as zero, so it still counts towards the matches played. Likewise a match with no
+recorded events at all counts as zero match events.
 
 A new average adds only its per-side value (and, for event counts, which
 events feed it); the division, floor, rounding, ordering and scope stay

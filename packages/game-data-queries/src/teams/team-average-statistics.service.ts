@@ -247,6 +247,24 @@ export class TeamAverageStatisticsService {
     });
   }
 
+  /**
+   * How eventful the team's matches are: every match event of each match,
+   * whichever side it belongs to and whatever its kind, per match. Measures
+   * the matches rather than the team's own play.
+   */
+  averageMatchEventsByTeam(
+    scope: FactScope,
+    direction: TeamAverageDirection,
+    limit: number,
+  ): Promise<TeamAverageRow[]> {
+    return this.averagePerMatchByTeam({
+      ...this.perMatchAverage.matchEventsOfMatch(),
+      direction,
+      scope,
+      limit,
+    });
+  }
+
   private averagePerMatchByTeam(
     options: AveragePerMatchByTeamOptions,
   ): Promise<TeamAverageRow[]> {
