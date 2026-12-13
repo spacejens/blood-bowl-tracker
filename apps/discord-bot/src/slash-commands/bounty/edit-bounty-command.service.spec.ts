@@ -249,6 +249,30 @@ describe('EditBountyCommandService', () => {
       });
     });
 
+    it('rechecks a photo-only edit after the download and refreshes while the bounty is active', async () => {
+      await service.execute(interaction({ photo: ATTACHMENT }));
+
+      expect(lookup.find).toHaveBeenCalledTimes(2);
+      expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
+        lookup.find.mock.invocationCallOrder[1],
+      );
+      expect(announcements.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a photo-only edit of a bounty that settled during the download', async () => {
+      lookup.find
+        .mockResolvedValueOnce({ bounty: BOUNTY })
+        .mockResolvedValueOnce({ error: 'bountyNotActive' });
+
+      await expect(
+        service.execute(interaction({ photo: ATTACHMENT })),
+      ).resolves.toBe(ERROR);
+
+      expect(reply.error).toHaveBeenCalledWith('bountyNotActive');
+      expect(announcements.refresh).not.toHaveBeenCalled();
+      expect(reply.edited).not.toHaveBeenCalled();
+    });
+
     it.each(['photoNotImage', 'photoDownloadFailed'] as const)(
       'refuses an unusable photo (%s), changing nothing',
       async (kind) => {

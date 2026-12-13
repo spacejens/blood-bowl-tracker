@@ -6,6 +6,7 @@ import type {
 } from '@blood-bowl-tracker/discord-client';
 import type { BountyDetailChanges } from '@blood-bowl-tracker/game-data';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
+import type { LabelledBounty } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType } from 'discord.js';
@@ -32,7 +33,8 @@ import { BountyReplyService } from './bounty-reply.service';
  *
  * A new photo replaces the one on the player's wanted announcement; it is
  * checked and downloaded before anything changes. A photo alone changes no
- * bounty detail and only replaces the announcement.
+ * bounty detail and only replaces the announcement, once it has checked
+ * again, after the download, that the bounty is still active.
  */
 @Injectable()
 export class EditBountyCommandService implements OnModuleInit {
@@ -102,9 +104,8 @@ export class EditBountyCommandService implements OnModuleInit {
     if (reason === '') {
       return this.reply.error('blankReason');
     }
-    const found = await this.lookup.find(
-      interaction.options.getString('bounty', true),
-    );
+    const bountyOption = interaction.options.getString('bounty', true);
+    const found = await this.lookup.find(bountyOption);
     if ('error' in found) {
       return this.reply.error(found.error);
     }
@@ -116,7 +117,7 @@ export class EditBountyCommandService implements OnModuleInit {
     const updated:
       { amount: number; reason: string } | { error: BountyErrorKind } =
       amount === null && reason === undefined
-        ? found.bounty
+        ? await this.recheckActive(bountyOption, found.bounty)
         : await this.updateDetails(found.bounty.id, {
             ...(amount === null ? {} : { amount }),
             ...(reason === undefined ? {} : { reason }),
@@ -137,6 +138,19 @@ export class EditBountyCommandService implements OnModuleInit {
       },
       announcement,
     });
+  }
+
+  /**
+   * For a photo-only edit, which stores no detail: the bounty as it still
+   * is after the photo download, or `bountyNotActive` when it settled
+   * meanwhile, like the detail edits answer.
+   */
+  private async recheckActive(
+    bountyOption: string,
+    bounty: LabelledBounty,
+  ): Promise<LabelledBounty | { error: BountyErrorKind }> {
+    const current = await this.lookup.find(bountyOption);
+    return 'error' in current ? current : bounty;
   }
 
   /**
