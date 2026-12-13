@@ -37,12 +37,15 @@ bulk imports.
 
 ## Tables
 
-Both tables live in the `game_events` Postgres schema
+All three tables live in the `game_events` Postgres schema
 (`packages/db/src/schema/game-events/`), apart from `game_data`, as this
-package is apart from `packages/game-data`. `game_events` is the outbox and
-`game_event_cursors` holds each subscriber's position. Neither is history-tracked (see
+package is apart from `packages/game-data`. `game_events` is the outbox,
+`game_event_cursors` holds each subscriber's position, and
+`game_event_give_ups` records the deliveries subscribers gave up on (see
+[Given-up deliveries](#given-up-deliveries)). None is history-tracked (see
 [database](../database.md#history-tracking)): an event row only ever gains
-its poison mark, and a cursor changes on every delivery.
+its poison mark, a cursor changes on every delivery, and a give-up goes away
+with its event.
 
 An era's `end_event_published` flag records that its `era_ended` event was
 published. `EraEndEventsService` sets it with a plain update, in the same
@@ -123,9 +126,12 @@ cursor's position, cheap at the current volume.
 A handler that throws is retried on later polls with a backoff counted in polls
 (`RETRY_BACKOFF_POLLS`), and the subscriber's cursor stays put meanwhile. After
 `MAX_HANDLER_ATTEMPTS` failures the dispatcher logs an error naming the
-subscriber and the event id, and moves the cursor past the event. Retry state
-is in memory and per machine, so a restart starts the count again. If the
-cursor advance after a give-up fails, the event gets a fresh set of attempts.
+subscriber and the event id, records a give-up (see
+[Given-up deliveries](#given-up-deliveries)), and moves the cursor past the
+event, all in the event's transaction. Retry state is in memory and per
+machine, so a restart starts the count again. If recording the give-up or the
+cursor advance fails, the transaction rolls back and the event gets a fresh set
+of attempts.
 
 A subscriber that lists no event types, a subscriber name that is empty or
 longer than the cursor's `subscriber` column (64 characters), or two
@@ -135,12 +141,16 @@ Retention: an event may be deleted once every subscriber's cursor is at or
 past its `(tx_id, id)` position; it is then also below the horizon, since a
 cursor only ever moves onto delivered events. Anything after the lowest cursor
 must be kept, or a lagging subscriber would lose events. No pruning job exists
-yet; pruning is planned as separate work, and it must handle two cases. Cursor
+yet; pruning is planned as separate work, and it must handle three cases. Cursor
 rows of subscribers removed from code would keep the minimum low forever, so it
 counts only registered subscribers or deletes such rows. A new subscriber
 starts at the greatest finished position, so after pruning it can no longer see
 deleted events: it must keep at least the newest finished event, or a new
 subscriber would replay events that lagging subscribers still need.
+An event with a give-up row cannot be deleted at all (see
+[Given-up deliveries](#given-up-deliveries)), so pruning must keep every event
+with an unresolved give-up, and to delete an event whose give-ups are all
+resolved, delete those give-up rows first, in the same transaction.
 
 Positions are cluster-bound: `tx_id` and `last_tx_id` are `xid8` values from
 one Postgres cluster's transaction counter. A dump copies them verbatim, and the
@@ -158,8 +168,33 @@ subscriber, once per process, when its cursor is at or past the cluster's
 snapshot horizon (`pg_snapshot_xmax`), and still changes nothing.
 
 `GameEventDispatchModule.register({ imports, subscribers, poisonReporter })`
-hosts the dispatcher in an app and exports `GameEventDispatcherService`.
+hosts the dispatcher in an app and exports `GameEventDispatcherService` and
+`GameEventGiveUpService`.
 `poisonReporter` is optional; without one, poison events are only logged.
+
+## Given-up deliveries
+
+When the dispatcher gives up on an event for a subscriber, it writes a row to
+`game_event_give_ups` through `GameEventGiveUpService.record`, in the same
+transaction that moves the cursor past the event. The row names the
+subscriber and the event, and holds the number of attempts
+(`MAX_HANDLER_ATTEMPTS`) and the last error's message, cut to
+`GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH` (2000) characters, without its stack.
+There is at most one row per subscriber and event: a repeated give-up, for
+example after a replay rewinds the cursor, leaves the existing row as it is. The error log line is still written. Poison events never produce a
+give-up; they are handled on the event itself (see
+[Poison events](#poison-events)).
+
+A give-up stays open until `GameEventGiveUpService.resolve(id, resolution)`
+marks it `retried` or `dismissed` (`GAME_EVENT_GIVE_UP_RESOLUTIONS` in
+`packages/domain-enums`). That sets `resolved_at` and `resolution` together;
+resolving an unknown or already resolved give-up changes nothing and returns
+false. `listUnresolved()` returns the open give-ups, oldest first. Nothing
+replays a given-up delivery or resolves a give-up yet.
+
+The row's `event_id` references the event with `ON DELETE RESTRICT`, so the
+database refuses to delete an event that still has a give-up row (see
+Retention under [Dispatch](#dispatch)).
 
 ## Poison events
 

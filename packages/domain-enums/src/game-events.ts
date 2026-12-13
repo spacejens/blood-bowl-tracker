@@ -31,3 +31,15 @@ export const GAME_EVENT_ORIGINS = [
 ] as const;
 
 export type GameEventOrigin = (typeof GAME_EVENT_ORIGINS)[number];
+
+/**
+ * How a recorded give-up (a delivery the dispatcher stopped retrying) was
+ * settled:
+ *
+ * - `retried` — the event was delivered to the subscriber again.
+ * - `dismissed` — it was decided the delivery is not needed.
+ */
+export const GAME_EVENT_GIVE_UP_RESOLUTIONS = ['retried', 'dismissed'] as const;
+
+export type GameEventGiveUpResolution =
+  (typeof GAME_EVENT_GIVE_UP_RESOLUTIONS)[number];

@@ -1,0 +1,324 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c65dd9af-1c96-4ca8-89e8-121f2e66e3d5",
+  "prevIds": [
+    "1bdfa80f-8aec-4d66-9752-216d344d5898"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "game_events",
+        "game_event_give_up_resolution"
+      ],
+      "writes": [
+        "s|enum|game_events.game_event_give_up_resolution",
+        "n|enum|game_events.game_event_give_up_resolution",
+        "e|enum|game_events.game_event_give_up_resolution",
+        "n|type|game_events.game_event_give_up_resolution"
+      ],
+      "reads": [
+        "n|sch|game_events"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_events",
+        "game_event_give_ups"
+      ],
+      "writes": [
+        "s|tbl|game_events.game_event_give_ups",
+        "n|tbl|game_events.game_event_give_ups",
+        "e|tbl|game_events.game_event_give_ups",
+        "n|rel|game_events.game_event_give_ups",
+        "n|type|game_events.game_event_give_ups",
+        "n|rel|game_events.game_event_give_ups_pkey",
+        "n|rel|game_events.game_event_give_ups_subscriber_event_id_unique"
+      ],
+      "reads": [
+        "n|sch|game_events",
+        "n|enum|game_events.game_event_give_up_resolution"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "game_events",
+        "game_event_give_ups",
+        "game_event_give_ups_event_id_index"
+      ],
+      "writes": [
+        "s|idx|game_events.game_event_give_ups_event_id_index",
+        "n|idx|game_events.game_event_give_ups_event_id_index",
+        "e|idx|game_events.game_event_give_ups_event_id_index",
+        "n|rel|game_events.game_event_give_ups_event_id_index"
+      ],
+      "reads": [
+        "n|tbl|game_events.game_event_give_ups",
+        "n|sch|game_events",
+        "n|col|game_events.game_event_give_ups.event_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_events",
+        "game_event_give_ups"
+      ],
+      "writes": [
+        "s|fk|game_events.game_event_give_ups.game_event_give_ups_event_id_game_events_id_fkey",
+        "n|fk|game_events.game_event_give_ups.game_event_give_ups_event_id_game_events_id_fkey",
+        "e|fk|game_events.game_event_give_ups.game_event_give_ups_event_id_game_events_id_fkey",
+        "n|con|game_events.game_event_give_ups.game_event_give_ups_event_id_game_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_events.game_event_give_ups",
+        "n|sch|game_events",
+        "n|tbl|game_events.game_events",
+        "n|sch|game_events",
+        "n|col|game_events.game_event_give_ups.event_id",
+        "n|col|game_events.game_events.id",
+        "e|uniqueness|game_events.game_events.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "name": "game_event_give_ups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "name": "game_event_give_up_resolution",
+        "values": [
+          "retried",
+          "dismissed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "subscriber",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "event_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "last_error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "given_up_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "resolved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "resolution",
+        "type": "game_event_give_up_resolution",
+        "typeSchema": "game_events",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "game_event_give_ups_event_id_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "game_event_give_ups_event_id_game_events_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "game_events",
+        "tableTo": "game_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "game_event_give_ups_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "game_event_give_ups_subscriber_event_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          "subscriber",
+          "event_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_events",
+        "table": "game_event_give_ups",
+        "name": "game_event_give_ups_resolved_together",
+        "value": "(\"resolved_at\" IS NULL) = (\"resolution\" IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

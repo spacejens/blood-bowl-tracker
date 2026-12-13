@@ -10,6 +10,7 @@ import { Module } from '@nestjs/common';
 import { GameEventsModule } from '../game-events.module';
 import { GameEventCursorService } from './game-event-cursor.service';
 import { GameEventDispatcherService } from './game-event-dispatcher.service';
+import { GameEventGiveUpService } from './game-event-give-up.service';
 import { GameEventReaderService } from './game-event-reader.service';
 import { GameEventRetryStateService } from './game-event-retry-state.service';
 import type {
@@ -35,7 +36,8 @@ export interface GameEventDispatchOptions {
  * Hosts the dispatcher in an app. The app lists its subscribers, which the
  * imported modules must export, and optionally the reporter that hears about
  * poison events. Needs packages/db's `DB` from the app's `@Global()`
- * `DbModule`.
+ * `DbModule`. Also exports GameEventGiveUpService, for tooling that lists and
+ * resolves given-up deliveries.
  */
 @Module({})
 export class GameEventDispatchModule {
@@ -59,6 +61,7 @@ export class GameEventDispatchModule {
         GameEventCursorService,
         GameEventReaderService,
         GameEventRetryStateService,
+        GameEventGiveUpService,
         PoisonGameEventService,
         ErrorLogService,
         ...reporterProviders,
@@ -68,7 +71,7 @@ export class GameEventDispatchModule {
           inject: options.subscribers,
         },
       ],
-      exports: [GameEventDispatcherService],
+      exports: [GameEventDispatcherService, GameEventGiveUpService],
     };
   }
 }

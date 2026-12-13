@@ -24,6 +24,10 @@ const NOT_HISTORY_TRACKED = new Map<string, string>([
     'game_event_cursors',
     'operational dispatcher state that changes on every delivered event',
   ],
+  [
+    'game_event_give_ups',
+    'operational dispatcher record of dropped deliveries; a resolved row is deleted before its event is pruned',
+  ],
 ]);
 
 describe('history tracking completeness', () => {
