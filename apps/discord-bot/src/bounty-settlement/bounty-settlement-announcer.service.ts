@@ -285,12 +285,11 @@ export class BountySettlementAnnouncerService {
     run.steps.push(`replacing message ${oldMessageId}`);
     // Read before the old message is deleted, which loses its attachment.
     const photo =
-      target.photo ??
       (await this.readPhoto({
         channelId,
         playerId: run.settled.playerId,
         messageId: oldMessageId,
-      }));
+      })) ?? target.photo;
     const newMessageId = await this.postAndStore({ ...target, photo }, group);
     await this.channelMessages
       .deleteMessage(channelId, oldMessageId)

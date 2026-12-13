@@ -62,17 +62,35 @@ describe('BountySettlementAnnouncerService photos', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('copies the wanted photo into a replaced message without reading the old one', async () => {
+  it('keeps the old settlement photo when a correction finds both it and a wanted photo', async () => {
     const posted = settledBounty({ id: 3, settlementMessageId: '111' });
     h.bountiesQueries.findSettledAt.mockResolvedValue([posted]);
     h.bountiesQueries.findBySettlementMessageId.mockResolvedValue([posted]);
     h.bountiesQueries.findAnnouncementMessageId.mockResolvedValue('500');
-    h.channelMessages.readPhoto.mockResolvedValue(PHOTO);
+    h.channelMessages.readPhoto.mockImplementation((_channel, messageId) =>
+      Promise.resolve(messageId === '111' ? OLD_PHOTO : PHOTO),
+    );
 
     await h.service.announce(SETTLED);
 
-    expect(h.channelMessages.readPhoto).toHaveBeenCalledTimes(1);
-    expect(h.channelMessages.readPhoto).toHaveBeenCalledWith('900', '500');
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
+      '900',
+      BODY,
+      OLD_PHOTO,
+    );
+  });
+
+  it('falls back to the wanted photo when the old settlement message has none', async () => {
+    const posted = settledBounty({ id: 3, settlementMessageId: '111' });
+    h.bountiesQueries.findSettledAt.mockResolvedValue([posted]);
+    h.bountiesQueries.findBySettlementMessageId.mockResolvedValue([posted]);
+    h.bountiesQueries.findAnnouncementMessageId.mockResolvedValue('500');
+    h.channelMessages.readPhoto.mockImplementation((_channel, messageId) =>
+      Promise.resolve(messageId === '111' ? undefined : PHOTO),
+    );
+
+    await h.service.announce(SETTLED);
+
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
       '900',
       BODY,
