@@ -4,13 +4,18 @@ import { Injectable } from '@nestjs/common';
  * Renders an entity's date span for Discord embeds: `2021-09-01 – 2023-06-10`
  * for a closed range, `2021-09-01 – present` for an ongoing one (`endDate`
  * null), and a bare `2024-03-16` when the range is a single day (a one-day
- * cup). Shared by every renderer that shows a date span (era, competition,
- * coach and team) so the three cases are decided in exactly one place. Dates are already ISO `YYYY-MM-DD` strings
- * coming out of drizzle's `date` columns, so no parsing is involved.
+ * cup), or `not started` when the start date is null (a competition announced
+ * before its first match). Shared by every renderer that shows a date span
+ * (era, competition, coach and team) so the three cases are decided in
+ * exactly one place. Dates are already ISO `YYYY-MM-DD` strings coming out of
+ * drizzle's `date` columns, so no parsing is involved.
  */
 @Injectable()
 export class DateRangeFormatterService {
-  format(startDate: string, endDate: string | null): string {
+  format(startDate: string | null, endDate: string | null): string {
+    if (startDate === null) {
+      return 'not started';
+    }
     if (endDate === null) {
       return `${startDate} – present`;
     }
@@ -26,7 +31,11 @@ export class DateRangeFormatterService {
    * an era or competition name alongside its dates, so the `<name> (<range>)`
    * shape is decided in exactly one place.
    */
-  formatNamed(name: string, startDate: string, endDate: string | null): string {
+  formatNamed(
+    name: string,
+    startDate: string | null,
+    endDate: string | null,
+  ): string {
     return `${name} (${this.format(startDate, endDate)})`;
   }
 }

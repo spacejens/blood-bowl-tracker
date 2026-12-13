@@ -358,6 +358,30 @@ describe('TpSourceReader', () => {
   });
 });
 
+describe('baseTournamentSlug', () => {
+  it('returns the slug of a base tournament file', async () => {
+    const { reader } = await makeReader([]);
+
+    expect(reader.baseTournamentSlug('tournament_chaos-cup-8.json')).toBe(
+      'chaos-cup-8',
+    );
+  });
+
+  it('returns undefined for a tournament subpage file', async () => {
+    const { reader } = await makeReader([]);
+
+    expect(
+      reader.baseTournamentSlug('tournament_chaos-cup-8_news.json'),
+    ).toBeUndefined();
+  });
+
+  it('returns undefined for a file of another kind', async () => {
+    const { reader } = await makeReader([]);
+
+    expect(reader.baseTournamentSlug('match_1.json')).toBeUndefined();
+  });
+});
+
 describe('isBaseTournamentFile', () => {
   it('accepts a base tournament file with a hyphenated slug', async () => {
     const { reader } = await makeReader([]);

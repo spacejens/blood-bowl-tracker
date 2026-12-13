@@ -90,7 +90,7 @@ export class CompetitionsQueriesService {
         eraEndDate: string | null;
         competitionGroupId: number;
         competitionGroupName: string;
-        startDate: string;
+        startDate: string | null;
         endDate: string | null;
       }
     | undefined
@@ -138,7 +138,7 @@ export class CompetitionsQueriesService {
       id: number;
       name: string;
       type: CompetitionType;
-      startDate: string;
+      startDate: string | null;
       endDate: string | null;
     }[]
   > {
@@ -186,7 +186,7 @@ export class CompetitionsQueriesService {
       /** The era's own span (`null` end = ongoing), for the section heading. */
       eraStartDate: string;
       eraEndDate: string | null;
-      startDate: string;
+      startDate: string | null;
       endDate: string | null;
     }[]
   > {
@@ -223,7 +223,7 @@ export class CompetitionsQueriesService {
       id: number;
       name: string;
       eraId: number;
-      startDate: string;
+      startDate: string | null;
       endDate: string | null;
     }[]
   > {
@@ -251,7 +251,7 @@ export class CompetitionsQueriesService {
       id: number;
       name: string;
       leagueName: string;
-      startDate: string;
+      startDate: string | null;
       endDate: string | null;
     }[]
   > {

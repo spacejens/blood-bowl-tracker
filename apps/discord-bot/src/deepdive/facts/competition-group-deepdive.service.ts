@@ -41,7 +41,7 @@ type GroupCompetition = {
   eraName: string;
   eraStartDate: string;
   eraEndDate: string | null;
-  startDate: string;
+  startDate: string | null;
   endDate: string | null;
 };
 

@@ -26,10 +26,14 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
 const TOURNAMENT: TpCompetitionTournament = {
   id: 18442,
   name: 'tLoEGBBL Säsong 30',
+  slug: 'tloegbbl-sasong-30',
 };
 const DATES = [new Date('2026-01-10'), new Date('2026-06-20')];
 
-const storedCompetition = (startDate: string, endDate: string | null) => ({
+const storedCompetition = (
+  startDate: string | null,
+  endDate: string | null,
+) => ({
   id: 12,
   name: 'Major Season 30',
   type: 'season' as const,
@@ -119,6 +123,23 @@ describe('TpCompetitionUpsertService', () => {
       errors,
     });
 
+  it('upserts the competition under both its TP id and its slug, resolving it by the TP id', async () => {
+    await upsert();
+
+    expect(competitions.resolve).toHaveBeenCalledWith({
+      externalSystemId: 1,
+      externalId: '18442',
+    });
+    expect(competitions.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalIds: [
+          { externalSystemId: 1, externalId: '18442' },
+          { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+        ],
+      }),
+    );
+  });
+
   it('creates a new, unfinished competition under its matched group, with the derived name, era, type and start date, and no end date', async () => {
     await expect(upsert()).resolves.toEqual(upsertedCompetition());
     expect(externalSystems.upsert).toHaveBeenCalledWith({
@@ -140,7 +161,10 @@ describe('TpCompetitionUpsertService', () => {
       startDate: '2026-01-10',
       endDate: null,
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -270,16 +294,22 @@ describe('TpCompetitionUpsertService', () => {
 
   it('leaves name, era, type, dates and group untouched when the competition is already imported', async () => {
     competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(
+      storedCompetition('2026-01-10', null),
+    );
 
     await expect(upsert()).resolves.toEqual(upsertedCompetition());
     expect(eras.resolve).not.toHaveBeenCalled();
     expect(span.derive).not.toHaveBeenCalled();
-    expect(competitions.findById).not.toHaveBeenCalled();
+    expect(competitions.findById).toHaveBeenCalledWith(12);
     expect(classifier.classifyNew).not.toHaveBeenCalled();
     expect(classifier.sharedTypeOfCompetitionGroup).not.toHaveBeenCalled();
     expect(competitions.upsert).toHaveBeenCalledWith({
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -309,7 +339,10 @@ describe('TpCompetitionUpsertService', () => {
       startDate: '2026-01-10',
       endDate: '2026-06-20',
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -339,7 +372,10 @@ describe('TpCompetitionUpsertService', () => {
       startDate: '2026-01-10',
       endDate: null,
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -362,6 +398,17 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ startDate: '2025-12-20', endDate: null }),
     );
+  });
+
+  it('widens from the played dates alone when the stored competition has no start date yet', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+    const played = [new Date('2026-02-01')];
+
+    await overlay(played);
+
+    expect(span.derive).toHaveBeenCalledWith(played);
+    expect(errors).toEqual([]);
   });
 
   it('writes the derived end date when overlaying a finished competition stored with no end date', async () => {
@@ -434,7 +481,10 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.upsert).toHaveBeenCalledWith({
       endDate: null,
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -450,7 +500,10 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.findById).not.toHaveBeenCalled();
     expect(competitions.upsert).toHaveBeenCalledWith({
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -470,7 +523,10 @@ describe('TpCompetitionUpsertService', () => {
       eraId: 40,
       startDate: '2026-01-10',
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(errors).toEqual([]);
   });
@@ -481,7 +537,10 @@ describe('TpCompetitionUpsertService', () => {
     await expect(overlay([])).resolves.toEqual(upsertedCompetition());
     expect(competitions.upsert).toHaveBeenCalledWith({
       teamEraIds: [],
-      externalIds: [{ externalSystemId: 1, externalId: '18442' }],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
     });
     expect(competitions.upsert.mock.calls[0]?.[0]).not.toHaveProperty(
       'endDate',
@@ -585,20 +644,130 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.upsert).not.toHaveBeenCalled();
   });
 
-  it('records one error when no fixture is dated', async () => {
-    // A competition not yet stored has no stored dates to fall back on.
+  it('creates a new competition with no dates, typed by its group, when no fixture is dated', async () => {
+    span.derive.mockReturnValue(undefined);
+    classifier.classifyNew.mockResolvedValue({
+      kind: 'classified',
+      competitionGroupId: 7,
+      name: 'Major Season 31',
+      type: 'season',
+    });
+
+    await expect(
+      service.upsertCompetition({
+        tournament: TOURNAMENT,
+        playedDates: [],
+        era: 'Fourth era',
+        externalSystemName: 'TP',
+        overlayExisting: true,
+        errors,
+      }),
+    ).resolves.toEqual(upsertedCompetition());
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      name: 'Major Season 31',
+      competitionGroupId: 7,
+      type: 'season',
+      eraId: 40,
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
+    expect(errors).toEqual([]);
+  });
+
+  it('records one error, and upserts nothing, when no fixture is dated and the group shares no type', async () => {
     span.derive.mockReturnValue(undefined);
 
     await expect(upsert()).resolves.toBeUndefined();
-    expect(competitions.findById).not.toHaveBeenCalled();
-    expect(classifier.classifyNew).not.toHaveBeenCalled();
+    expect(competitions.upsert).not.toHaveBeenCalled();
     expect(errors).toEqual([
       {
         item: { competition: 18442 },
         message:
-          'Skipping competition "tLoEGBBL Säsong 30": no dated matches found.',
+          'Skipping competition "tLoEGBBL Säsong 30": cannot determine type without dated matches (its competition group shares no type).',
       },
     ]);
+  });
+
+  it('sets the start date of a stored competition that has none from its dated matches, without an overlay', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+
+    await upsert();
+
+    expect(competitions.findById).toHaveBeenCalledWith(12);
+    expect(span.derive).toHaveBeenCalledWith(DATES);
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      type: 'season',
+      eraId: 40,
+      startDate: '2026-01-10',
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
+    expect(classifier.classifyNew).not.toHaveBeenCalled();
+  });
+
+  it('also writes the end date of a stored competition with no start date when it is finished', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+
+    await upsert({ finished: true });
+
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      type: 'season',
+      eraId: 40,
+      startDate: '2026-01-10',
+      endDate: '2026-06-20',
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
+  });
+
+  it('writes no end date for a stored competition with no start date that is known unfinished', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+
+    await upsert({ finished: false });
+
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      type: 'season',
+      eraId: 40,
+      startDate: '2026-01-10',
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
+  });
+
+  it('leaves a stored competition with no start date alone when the call has no dated matches', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+
+    await service.upsertCompetition({
+      tournament: TOURNAMENT,
+      playedDates: [],
+      era: 'Fourth era',
+      externalSystemName: 'TP',
+      errors,
+    });
+
+    expect(competitions.findById).not.toHaveBeenCalled();
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
   });
 
   it('records one error when the upsert fails', async () => {

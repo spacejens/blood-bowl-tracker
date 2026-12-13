@@ -29,9 +29,20 @@ const result = await tpLiveCompetitionImportService.importCompetition({
   - `/importtp` sets it for a competition's scores page.
   - The TP feed's trophy announcement uses it too.
   - The feed's retry of an import whose match backfill a TP block interrupted uses it too: that block's `TpBlockedError` has `backfillInterrupted` set, which a block met before step 7 does not.
+- `onlyIfNew`: optional, default false. Import only a competition not yet imported with its teams.
+  - The competition's slug is looked up first among its TP external ids (`TpCompetitionSlugLookupService`); when it is found and the competition has teams, nothing is fetched from TP and the result has `skipped: 'already-imported'`. The lookup reads only the database.
+  - A competition whose slug is stored but that has no teams yet is imported like a new one: its registered teams are fetched, its era resolved from them, and the stored competition is overlaid.
+  - A competition imported before slugs were recorded has no slug to find and is imported again, which is harmless.
+  - When TP lists no registered teams yet, so its era cannot be resolved, the result has `skipped: 'deferred'` instead of counting as a failure; a later call can import it. Teams that disagree on an era, or a failed inscriptions fetch, are still failures.
+  - The TP feed's news notification uses it.
 - `onProgress`: optional. Told how far the import has got, as `{ stage, done, total }`: stage `teams` while the registered teams are imported, then stage `matches` while the completed matches are backfilled (only when that backfill runs). Each stage reports once with `done: 0` when it starts and again after each team or match, failed ones included. `/importtp` uses it to show progress; the TP feed and `tools/import-tp` pass none.
 
 ### Stages
+
+With `onlyIfNew`, a slug lookup runs before stage 1 and ends the import with
+`skipped: 'already-imported'` when the competition is stored and has teams. A
+competition that is new or has no teams yet, and whose stage 2 listed no
+registered teams, ends after stage 3 with `skipped: 'deferred'`.
 
 The import runs these stages in order. Each is reported in the result even
 when an earlier one fails:
@@ -129,9 +140,10 @@ already-fetched, already-parsed input.
 
 ### Competition
 
-- **Competition**: upserted by its TP id.
+- **Competition**: upserted by its TP id, with its tournament slug recorded as a second TP external id (so the TP feed can tell whether a competition was imported without asking TP). Running `tools/import-tp` again adds the slug to competitions imported before it was recorded.
   - **New competition**
     - A new competition gets its era by name, and its type and start date from its matches' dates.
+    - With no dated match yet (a competition announced before play starts) it is created with no start or end date and the type its group shares; if the group shares no type it is skipped with an error saying the type cannot be determined without dated matches.
   - **End date**
     - Its end date is written only once the competition is finished, meaning the call's awards are non-empty: the latest played date, or a later stored end date.
     - Until then a new competition's end date is null, and an overlay resets a stored end date to null, even when the call has no new match dates, so a competition stored with an end date but no awards is corrected by its next full import.
@@ -142,6 +154,7 @@ already-fetched, already-parsed input.
   - **Overlay**
     - An already-imported competition has its era, type and start date overwritten (and its end date, when finished) from this call's data.
     - With no new match dates only the end date reset applies.
+    - A stored competition whose start date is still null gets its era, type and dates derived from the call's dated matches even without an overlay, so a live match import sets the start date from the first imported match.
     - The competition's stored name is kept (TP's raw name never overwrites it) and its external id kept in sync (a live match import's own upsert leaves the stored era, type and dates alone).
   - **Group**
     - A new competition's group is found by matching its raw TP name against every curated group's `namePattern` (see [docs/import-manual](../import-manual/index.md#competition-groups)); exactly one match gives it:
@@ -209,21 +222,24 @@ Neither entry point throws for an import problem. Every failure is one
 as `TpBlockedError` and which stops it at once, mid-backfill included (see
 [Failures in the index](index.md#failures)).
 
-| Failure                                                                                                                             | Reported in                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Tournament or fixture-list request/parse failure; live only                                                                         | `competition`; nothing else is attempted              |
-| Unknown era, no dated matches, a new competition matching no curated group's name pattern or several, or competition upsert failure | `competition`                                         |
-| Inscriptions request/parse failure; live only                                                                                       | `participation`; no team is imported or linked        |
-| Team import failure; live only                                                                                                      | that team's entry in `teams`, as for a team import    |
-| No era given, and the teams' eras disagree or none resolved one; live only                                                          | `competition`; no participation or awards imported    |
-| Registered team not imported, or with no team era in the competition's era                                                          | `participation`; the other teams are still linked     |
-| Team-link failure, including an enrollment-rule rejection                                                                           | `participation`; no award is recorded                 |
-| Awards request/parse failure; live only                                                                                             | `trophyAwards`; the competition imports with none     |
-| Competition group not in the curated catalog                                                                                        | `trophyAwards`                                        |
-| Award for a team that is not a linked participant                                                                                   | `trophyAwards`                                        |
-| Looking up an award's team fails                                                                                                    | `trophyAwards`; the other awards are still recorded   |
-| Unresolvable trophy key                                                                                                             | `trophyAwards`, once per key; further rows summarized |
-| Trophy award upsert failure                                                                                                         | `trophyAwards`                                        |
-| A backfilled match's fetch, team import or write fails; live only                                                                   | `matchesBackfill`; the other matches still import     |
-| Computing the extra trophy awards fails; live only                                                                                  | `extraTrophyAwards`; TP's own awards stay recorded    |
-| The match backfill reported errors other than star player hire errors, so the extra trophy awards are skipped; live only            | `extraTrophyAwards`; nothing awarded                  |
+| Failure                                                                                                                                                                               | Reported in                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Tournament or fixture-list request/parse failure; live only                                                                                                                           | `competition`; nothing else is attempted              |
+| Unknown era, a new competition with no dated matches whose group shares no type, a new competition matching no curated group's name pattern or several, or competition upsert failure | `competition`                                         |
+| Inscriptions request/parse failure; live only                                                                                                                                         | `participation`; no team is imported or linked        |
+| Team import failure; live only                                                                                                                                                        | that team's entry in `teams`, as for a team import    |
+| No era given, and the teams' eras disagree or none resolved one; live only                                                                                                            | `competition`; no participation or awards imported    |
+| Registered team not imported, or with no team era in the competition's era                                                                                                            | `participation`; the other teams are still linked     |
+| Team-link failure, including an enrollment-rule rejection                                                                                                                             | `participation`; no award is recorded                 |
+| Awards request/parse failure; live only                                                                                                                                               | `trophyAwards`; the competition imports with none     |
+| Competition group not in the curated catalog                                                                                                                                          | `trophyAwards`                                        |
+| Award for a team that is not a linked participant                                                                                                                                     | `trophyAwards`                                        |
+| Looking up an award's team fails                                                                                                                                                      | `trophyAwards`; the other awards are still recorded   |
+| Unresolvable trophy key                                                                                                                                                               | `trophyAwards`, once per key; further rows summarized |
+| Trophy award upsert failure                                                                                                                                                           | `trophyAwards`                                        |
+| A backfilled match's fetch, team import or write fails; live only                                                                                                                     | `matchesBackfill`; the other matches still import     |
+| Computing the extra trophy awards fails; live only                                                                                                                                    | `extraTrophyAwards`; TP's own awards stay recorded    |
+| The match backfill reported errors other than star player hire errors, so the extra trophy awards are skipped; live only                                                              | `extraTrophyAwards`; nothing awarded                  |
+
+A `skipped` result (`already-imported` or `deferred`, see `onlyIfNew`) is not a
+failure: it carries no `ImportError`.

@@ -9,6 +9,7 @@ import {
   eras,
   players,
   positions,
+  sql,
   teamEras,
   teams,
   trophies,
@@ -27,7 +28,7 @@ import { Inject, Injectable } from '@nestjs/common';
  */
 export type TrophyRecipient = {
   competitionName: string;
-  competitionStartDate: string;
+  competitionStartDate: string | null;
   eraId: number;
   eraName: string;
   /**
@@ -102,7 +103,7 @@ export type TeamHonor = {
   trophyId: number;
   trophyName: string;
   competitionName: string;
-  competitionStartDate: string;
+  competitionStartDate: string | null;
   eraId: number;
   eraName: string;
   /**
@@ -152,7 +153,7 @@ export type PlayerHonor = {
   trophyName: string;
   competitionId: number;
   competitionName: string;
-  competitionStartDate: string;
+  competitionStartDate: string | null;
 };
 
 /**
@@ -174,10 +175,11 @@ export class TrophyAwardsQueriesService {
    * `players` is left-joined because a team trophy's award row carries no
    * player at all; `team_eras` is only a stepping stone to the team's id and
    * name, since the deepdive links to the team, not the era. `eras` is joined
-   * through the competition so each recipient row knows which era it belongs to,
-   * which is what lets the deepdive head one section per era. Ordering by
-   * `eras.startDate` before `competitions.startDate` (both descending) is what
-   * guarantees every recipient of one era stays adjacent in the result — the
+   * through the competition so each recipient row knows which era it belongs
+   * to, which is what lets the deepdive head one section per era. Ordering by
+   * `eras.startDate` before `competitions.startDate` (both descending, a
+   * competition with no start date yet first via `NULLS FIRST` and counted as
+   * the newest) is what guarantees every recipient of one era stays adjacent in the result — the
    * deepdive's era-section grouping relies on that adjacency, and while real
    * eras never overlap in time (so ordering by competition date alone would
    * already produce the same result), sorting on the era's own date first
@@ -222,7 +224,7 @@ export class TrophyAwardsQueriesService {
         .orderBy(
           desc(eras.startDate),
           desc(eras.id),
-          desc(competitions.startDate),
+          sql`${competitions.startDate} desc nulls first`,
         )
         .limit(limit)
     );
@@ -341,7 +343,7 @@ export class TrophyAwardsQueriesService {
         .orderBy(
           desc(eras.startDate),
           desc(eras.id),
-          desc(competitions.startDate),
+          sql`${competitions.startDate} desc nulls first`,
           desc(competitions.id),
           asc(trophies.sortOrder),
           asc(trophies.name),
@@ -418,7 +420,7 @@ export class TrophyAwardsQueriesService {
         .orderBy(
           desc(eras.startDate),
           desc(eras.id),
-          desc(competitions.startDate),
+          sql`${competitions.startDate} desc nulls first`,
           desc(competitions.id),
           asc(trophies.sortOrder),
           asc(trophies.name),
@@ -452,8 +454,9 @@ export class TrophyAwardsQueriesService {
    * changes teams, so there is nothing to group or resolve beyond the
    * competition itself.
    *
-   * Ordered by `competitions.startDate` descending, then `competitions.id`
-   * descending (`startDate` carries no uniqueness constraint, and the id keeps
+   * Ordered by `competitions.startDate` descending (a competition with no
+   * start date yet first via `NULLS FIRST`, counted as the newest), then
+   * `competitions.id` descending (`startDate` carries no uniqueness constraint, and the id keeps
    * one competition's honors contiguous). Within a competition, honors follow
    * the trophies' curated sort order, then trophy name, with `trophies.id` as
    * the final tiebreaker for full determinism (a player could in principle win
@@ -474,7 +477,7 @@ export class TrophyAwardsQueriesService {
       .innerJoin(competitions, eq(competitions.id, trophyAwards.competitionId))
       .where(eq(trophyAwards.playerId, playerId))
       .orderBy(
-        desc(competitions.startDate),
+        sql`${competitions.startDate} desc nulls first`,
         desc(competitions.id),
         asc(trophies.sortOrder),
         asc(trophies.name),

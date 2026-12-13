@@ -77,6 +77,9 @@ export class TpFeedParserService {
     ) {
       return { status: 'ignored' };
     }
+    if (title.startsWith(':loudspeaker:')) {
+      return this.parseCompetitionNews(embed, message.id);
+    }
     if (authorName === TP_FEED_ADVANCEMENT_AUTHOR) {
       return this.parseNewSkillOrCharacteristic(embed, message.id);
     }
@@ -153,6 +156,21 @@ export class TpFeedParserService {
     messageId: string,
   ): TpFeedParseResult {
     const kind = 'competition-trophy';
+    const link = embed.url;
+    if (!link) return this.parseFailure(kind, 'url', messageId);
+    return { status: 'event', event: { kind, link } };
+  }
+
+  /**
+   * `:loudspeaker:  <headline>`: only the link matters. The headline, the
+   * author (the competition), the footer (the poster) and the text are not
+   * read, because the post only triggers importing a new competition.
+   */
+  private parseCompetitionNews(
+    embed: Embed,
+    messageId: string,
+  ): TpFeedParseResult {
+    const kind = 'competition-news';
     const link = embed.url;
     if (!link) return this.parseFailure(kind, 'url', messageId);
     return { status: 'event', event: { kind, link } };

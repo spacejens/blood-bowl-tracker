@@ -169,13 +169,13 @@ from the catalog fails for that row.
 - **TpCompetitionSourcesService** — scans every competition found under the
   era directories once, up front, writing nothing. A competition is one
   `<era>/<competition>` subdirectory. Its base `tournament_<slug>.json` gives
-  the name and TP id, its `match_*.json` files are parsed (for their dates
-  and for the match-snapshot pass), and its era is the
-  directory's own era, resolved to its database id with no date-range
-  matching (unlike BBL). A directory missing a base tournament file, with an
-  unparsable one, with no dated matches, or whose era has no known id is
-  skipped with a recorded error. Returns `competitionsByTpId` and
-  `matchesByCompetitionTpId`.
+  the name, TP id and slug (both ids become TP external ids), its
+  `match_*.json` files are parsed (for their dates and for the match-snapshot
+  pass), and its era is the directory's own era, resolved to its database id
+  with no date-range matching (unlike BBL). A directory missing a base
+  tournament file, with an unparsable one, with no dated matches, or whose
+  era has no known id is skipped with a recorded error. Returns
+  `competitionsByTpId` and `matchesByCompetitionTpId`.
 - **TpCoachesImportService** — upserts every coach registered to a competition,
   read from each competition's inscriptions file(s) (either name form) via
   `InscriptionsParserService` from `packages/parse-tp`. Coaches are deduped
@@ -348,7 +348,7 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
   overwrite.
 - **TpCompetitionsImportService** — imports each collected competition in one
   `tpCompetitions.import` call, after the roster import. The call sends the
-  tournament's id and name, its matches' dates, the era directory's name, the
+  tournament's id, name and slug, its matches' dates, the era directory's name, the
   roster ids of the roster files under its directory (every registered team,
   whether or not it played), and its parsed awards. The server upserts the
   competition, links those teams (`competition_teams`) and records its team

@@ -51,7 +51,7 @@ export class TpCompetitionsImportService {
 
   /**
    * Imports every collected competition through `tpCompetitions.import`,
-   * one call each. Each call sends the tournament's TP id and name, every
+   * one call each. Each call sends the tournament's TP id, name and slug, every
    * parsed match's date, the era directory's name, the roster ids of the
    * roster files under the competition's directory (every registered team,
    * whether or not it played), and the directory's parsed awards. The
@@ -83,7 +83,11 @@ export class TpCompetitionsImportService {
       const outcome = await this.importRunner.recordUpsertResult({
         upsert: () =>
           this.client.tpCompetitions.import({
-            tournament: { id: tpId, name: source.tournament.name },
+            tournament: {
+              id: tpId,
+              name: source.tournament.name,
+              slug: source.slug,
+            },
             playedDates: (matchesByCompetitionTpId.get(tpId) ?? []).map(
               (match) => match.playedDate,
             ),

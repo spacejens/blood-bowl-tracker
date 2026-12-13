@@ -7,6 +7,7 @@ export type {
 } from './live/tp-import-progress';
 export type {
   TpLiveCompetitionImportResult,
+  TpLiveCompetitionImportSkip,
   TpLiveCompetitionTeamResult,
 } from './live/tp-live-competition-import.service';
 export { TpLiveCompetitionImportService } from './live/tp-live-competition-import.service';
