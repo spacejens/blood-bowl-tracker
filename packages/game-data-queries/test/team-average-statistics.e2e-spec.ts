@@ -912,6 +912,46 @@ describe('TeamAverageStatisticsService (real Postgres)', () => {
       expect(await topAverage({ category: 'season_final' })).toBe(3);
     });
 
+    it('scopes the match events average without leaking out-of-scope matches', async () => {
+      // R Team plays five normal matches with two events each in the first
+      // league and five season final matches with six events each in the
+      // second; the P and Q teams seeded above have no events at all.
+      const rId = await seedTeam(db, 'R Team');
+      const sId = await seedTeam(db, 'S Team');
+      for (const { fixture, category, events } of [
+        { fixture: first, category: 'normal', events: 2 },
+        { fixture: second, category: 'season_final', events: 6 },
+      ] as const) {
+        await playMatches(db, {
+          count: 5,
+          competitionId: fixture.competitionId,
+          category,
+          sides: [
+            {
+              teamEraId: await joinEra(db, rId, fixture.eraId),
+              score: 0,
+              events: Array.from({ length: events }, () => ({
+                actionType: 'touchdown' as const,
+              })),
+            },
+            { teamEraId: await joinEra(db, sId, fixture.eraId), score: 0 },
+          ],
+        });
+      }
+
+      const topAverageIn = async (scope: FactScope) =>
+        namesAndAverages(
+          await service.averageMatchEventsByTeam(scope, 'desc', 1),
+        );
+      expect(await topAverageIn(FACT_SCOPE_ALL_TIME)).toEqual([['R Team', 4]]);
+      expect(await topAverageIn({ category: 'season_final' })).toEqual([
+        ['R Team', 6],
+      ]);
+      expect(await topAverageIn({ eraId: first.eraId })).toEqual([
+        ['R Team', 2],
+      ]);
+    });
+
     it('ignores a competition scope', async () => {
       expect(await topAverage({ competitionId: first.competitionId })).toBe(2);
     });

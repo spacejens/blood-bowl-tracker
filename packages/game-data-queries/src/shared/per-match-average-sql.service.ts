@@ -105,8 +105,10 @@ export class PerMatchAverageSqlService {
    * pre-aggregated derived table (one scan of `match_events`, one row per
    * match with any event) joined on the side's match, rather than a
    * correlated count per side: `match_events.match_id` is not indexed. A
-   * match without events gets no row there and contributes zero. A team
-   * has one side per match, so summing per team counts each match once.
+   * match without events gets no row there and contributes zero. A match
+   * belongs to one era and `match_teams` is unique per (match, team era),
+   * so each team has exactly one side per match and summing per team
+   * counts each match once.
    */
   matchEventsOfMatch(): PerSideEventCount {
     return {
