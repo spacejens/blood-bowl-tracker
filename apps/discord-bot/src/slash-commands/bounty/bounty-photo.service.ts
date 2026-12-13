@@ -5,19 +5,26 @@ import type { Attachment } from 'discord.js';
 import { MAX_BOUNTY_PHOTO_BYTES } from './bounty-limits';
 import type { BountyErrorKind } from './bounty-reply.service';
 
-/** A file extension a photo may keep: a dot and a few letters or digits. */
-const EXTENSION = /\.[a-z0-9]{1,5}$/i;
-const CONTENT_SUBTYPE = /^image\/([a-z0-9]{1,5})$/i;
+/** The image types Discord renders inline, with the extension each gets. */
+const PHOTO_EXTENSIONS: Readonly<Record<string, string>> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+};
+
+/** How long a photo download may take before it is given up. */
+const DOWNLOAD_TIMEOUT_MS = 15_000;
 
 /**
  * Checks and downloads the photo an admin attaches to `/addbounty` or
  * `/editbounty`, before anything is stored, so an unusable photo leaves
- * nothing changed. A photo must be an image (content type `image/*`) of at
- * most `MAX_BOUNTY_PHOTO_BYTES`. It is renamed `wanted.<ext>`, keeping the
- * uploaded file's extension (or one taken from the content type), so the
- * announcement can refer to it as `attachment://wanted.<ext>` whatever the
- * original name held. A failed download is logged and reported, never
- * thrown.
+ * nothing changed. A photo must be a PNG, JPEG, GIF or WebP image (the
+ * types Discord renders inline) of at most `MAX_BOUNTY_PHOTO_BYTES`. It is
+ * renamed `wanted.<ext>`, with the extension taken from the content type
+ * and never from the uploaded file's name, so the announcement can refer to
+ * it as `attachment://wanted.<ext>` and Discord recognises it as an image.
+ * A failed download is logged and reported, never thrown.
  */
 @Injectable()
 export class BountyPhotoService {
@@ -26,43 +33,36 @@ export class BountyPhotoService {
   async download(
     attachment: Attachment,
   ): Promise<{ photo: MessagePhoto } | { error: BountyErrorKind }> {
-    if (
-      attachment.contentType?.startsWith('image/') !== true ||
-      attachment.size > MAX_BOUNTY_PHOTO_BYTES
-    ) {
+    const extension = this.extension(attachment.contentType);
+    if (extension === undefined || attachment.size > MAX_BOUNTY_PHOTO_BYTES) {
       return { error: 'photoNotImage' };
     }
     try {
-      const response = await fetch(attachment.url);
+      const response = await fetch(attachment.url, {
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      });
       if (!response.ok) {
         this.logger.warn(
-          `Downloading bounty photo ${attachment.url} failed: status ${response.status}`,
+          `Downloading bounty photo ${attachment.name} failed: status ${response.status}`,
         );
         return { error: 'photoDownloadFailed' };
       }
       return {
         photo: {
-          name: this.fileName(attachment),
+          name: `wanted.${extension}`,
           data: Buffer.from(await response.arrayBuffer()),
         },
       };
     } catch (error) {
       this.logger.warn(
-        `Downloading bounty photo ${attachment.url} failed: ${error instanceof Error ? error.message : String(error)}`,
+        `Downloading bounty photo ${attachment.name} failed: ${error instanceof Error ? error.message : String(error)}`,
       );
       return { error: 'photoDownloadFailed' };
     }
   }
 
-  private fileName(attachment: Attachment): string {
-    const extension =
-      EXTENSION.exec(attachment.name)?.[0] ??
-      this.subtypeExtension(attachment.contentType);
-    return `wanted${extension.toLowerCase()}`;
-  }
-
-  private subtypeExtension(contentType: string | null): string {
-    const subtype = CONTENT_SUBTYPE.exec(contentType ?? '')?.[1];
-    return subtype === undefined ? '' : `.${subtype}`;
+  private extension(contentType: string | null): string | undefined {
+    const mediaType = contentType?.split(';')[0]?.trim().toLowerCase();
+    return mediaType === undefined ? undefined : PHOTO_EXTENSIONS[mediaType];
   }
 }

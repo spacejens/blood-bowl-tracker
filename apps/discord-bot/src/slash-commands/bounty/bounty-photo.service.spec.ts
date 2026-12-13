@@ -36,7 +36,7 @@ describe('BountyPhotoService', () => {
     vi.restoreAllMocks();
   });
 
-  it('downloads an image and names it after the wanted post, keeping its extension', async () => {
+  it('downloads an image and names it after the wanted post', async () => {
     fetchMock.mockResolvedValue(
       new Response(new Uint8Array([1, 2]), { status: 200 }),
     );
@@ -44,40 +44,47 @@ describe('BountyPhotoService', () => {
     await expect(service.download(attachment({}))).resolves.toEqual({
       photo: { name: 'wanted.png', data: Buffer.from([1, 2]) },
     });
-    expect(fetchMock).toHaveBeenCalledWith('https://cdn/grim.png');
-  });
-
-  it('takes the extension from the content type when the name has none', async () => {
-    fetchMock.mockResolvedValue(
-      new Response(new Uint8Array([1]), { status: 200 }),
-    );
-
-    const result = await service.download(
-      attachment({ name: 'grim', contentType: 'image/jpeg' }),
-    );
-
-    expect(result).toEqual({
-      photo: { name: 'wanted.jpeg', data: Buffer.from([1]) },
+    expect(fetchMock).toHaveBeenCalledWith('https://cdn/grim.png', {
+      signal: expect.any(AbortSignal) as AbortSignal,
     });
   });
 
-  it('names the photo without an extension when neither gives one', async () => {
+  it.each([
+    ['image/png', 'wanted.png'],
+    ['image/jpeg', 'wanted.jpg'],
+    ['image/gif', 'wanted.gif'],
+    ['image/webp', 'wanted.webp'],
+    ['IMAGE/JPEG', 'wanted.jpg'],
+    ['image/png; charset=binary', 'wanted.png'],
+  ])('accepts %s and names it %s', async (contentType, name) => {
+    fetchMock.mockResolvedValue(
+      new Response(new Uint8Array([1]), { status: 200 }),
+    );
+
+    const result = await service.download(attachment({ contentType }));
+
+    expect(result).toEqual({ photo: { name, data: Buffer.from([1]) } });
+  });
+
+  it('takes the extension from the content type, not the file name', async () => {
     fetchMock.mockResolvedValue(
       new Response(new Uint8Array([1]), { status: 200 }),
     );
 
     const result = await service.download(
-      attachment({ name: 'grim', contentType: 'image/svg+xml' }),
+      attachment({ name: 'grim.final', contentType: 'image/png' }),
     );
 
     expect(result).toEqual({
-      photo: { name: 'wanted', data: Buffer.from([1]) },
+      photo: { name: 'wanted.png', data: Buffer.from([1]) },
     });
   });
 
   it.each([
     ['a non-image', { contentType: 'application/pdf' }],
     ['an attachment of unknown type', { contentType: null }],
+    ['an SVG image', { contentType: 'image/svg+xml' }],
+    ['a HEIC image', { contentType: 'image/heic' }],
   ])('refuses %s without downloading it', async (_, fields) => {
     await expect(service.download(attachment(fields))).resolves.toEqual({
       error: 'photoNotImage',
@@ -111,7 +118,7 @@ describe('BountyPhotoService', () => {
       error: 'photoDownloadFailed',
     });
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
-      'Downloading bounty photo https://cdn/grim.png failed: status 404',
+      'Downloading bounty photo Grim on the pitch.PNG failed: status 404',
     );
   });
 
@@ -122,7 +129,7 @@ describe('BountyPhotoService', () => {
       error: 'photoDownloadFailed',
     });
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
-      'Downloading bounty photo https://cdn/grim.png failed: fetch failed',
+      'Downloading bounty photo Grim on the pitch.PNG failed: fetch failed',
     );
   });
 
@@ -133,7 +140,7 @@ describe('BountyPhotoService', () => {
       error: 'photoDownloadFailed',
     });
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
-      'Downloading bounty photo https://cdn/grim.png failed: boom',
+      'Downloading bounty photo Grim on the pitch.PNG failed: boom',
     );
   });
 });

@@ -66,11 +66,10 @@ interface AnnouncementTarget {
  *
  * Bounties a message already announces were corrected (a killed player's
  * claimant found, say): each such message is replaced, so the channel is
- * notified of the correction. A new message
- * is built from every bounty the old one announces and posted, its id is
- * stored on exactly those bounties, and only then is the old message
- * deleted, best-effort: a failure to delete it is logged and does not fail
- * the announcement. Posting first and deleting last means a failure never
+ * notified of the correction. A new message is built from every bounty the
+ * old one announces and posted, its id is stored on exactly those bounties,
+ * and only then is the old message deleted, best-effort: a failure to delete
+ * it is logged and does not fail the announcement. Posting first and deleting last means a failure never
  * loses the message. A message deleted by hand is replaced like any other.
  *
  * The bounties are found by the instant they were settled, so a run that

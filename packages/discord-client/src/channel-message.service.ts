@@ -8,6 +8,9 @@ import { DiscordAPIError, REST, RESTJSONErrorCodes, Routes } from 'discord.js';
 
 import { DISCORD_BOT_TOKEN } from './discord-client.service';
 
+/** How long a photo download may take before it is given up. */
+const PHOTO_DOWNLOAD_TIMEOUT_MS = 15_000;
+
 /**
  * An image uploaded with a message, or read back from one. A Components V2
  * message shows it by referring to `attachment://<name>`.
@@ -93,7 +96,9 @@ export class ChannelMessageService {
     if (image === undefined) {
       return undefined;
     }
-    const response = await fetch(image.url);
+    const response = await fetch(image.url, {
+      signal: AbortSignal.timeout(PHOTO_DOWNLOAD_TIMEOUT_MS),
+    });
     if (!response.ok) {
       throw new Error(
         `Downloading attachment ${image.filename} of message ${messageId} in channel ${channelId} failed with status ${response.status}`,

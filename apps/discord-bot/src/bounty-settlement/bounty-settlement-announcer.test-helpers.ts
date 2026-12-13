@@ -76,8 +76,8 @@ export interface AnnouncerHarness {
 /**
  * The announcer with every collaborator mocked, stubbed for the common case:
  * a bounties channel `900`, the player found, no wanted announcement or
- * photo, the wanted announcement taken down, nothing settled until a test says so, and every Discord call and
- * store succeeding.
+ * photo, the wanted announcement taken down, nothing settled until a test
+ * says so, and every Discord call and store succeeding.
  */
 export async function createAnnouncerHarness(): Promise<AnnouncerHarness> {
   const harness = {

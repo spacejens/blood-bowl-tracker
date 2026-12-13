@@ -52,7 +52,11 @@ it again with the new one. A command that attaches a new photo uses that
 one instead. If the old message is gone or has no photo, the new
 announcement is posted without one. If the photo cannot be read, nothing is
 deleted or posted: the old announcement and its photo stay, and the command
-says the announcement could not be updated. Taking the last announcement
+says the announcement could not be updated. If posting the replacement fails
+after the old message was deleted, the photo is gone with the old message,
+the command reports that the announcement could not be updated, and an admin
+restores the photo by attaching it with `/editbounty` (or `/addbounty`).
+Taking the last announcement
 down reads no photo.
 
 Settlement messages carry the same photo (see [The message](#the-message-1)
@@ -148,10 +152,10 @@ player's bounties by that instant, so a retry after a failure posts what was
 not posted yet and replaces what was posted, which can replace a message a
 second time. A wanted announcement that cannot be taken down fails the run
 after its messages were posted; the retry replaces them, finding the wanted
-photo still in place. An era's players are found as those with an active bounty in the
-era plus those already settled as escaped at that instant, so players settled
-before a failure are announced on the retry. A failure is logged, naming the channel, player and message ids, and
-rethrown: the dispatcher retries the event a few times and then gives it up
+photo still in place. An era's players are found as those with an active
+bounty in the era plus those already settled as escaped at that instant, so
+players settled before a failure are announced on the retry. A failure is
+logged, naming the channel, player and message ids, and rethrown: the dispatcher retries the event a few times and then gives it up
 with a log line (see [dispatch](../game-events/index.md#dispatch)). An event
 given up this way leaves its settled players without a settlement message and
 with their wanted announcement still up, until a later change to the player

@@ -352,7 +352,7 @@ export const BOUNTY_NOTHING_TO_EDIT_MESSAGE =
 export const BOUNTY_PHOTO_REQUIRED_MESSAGE =
   "Attach a photo of the player: it is shown on the player's wanted announcement.";
 export const BOUNTY_PHOTO_NOT_IMAGE_MESSAGE =
-  'The photo must be an image of at most 8 MB.';
+  'The photo must be a PNG, JPEG, GIF or WebP image of at most 8 MB.';
 export const BOUNTY_PHOTO_DOWNLOAD_FAILED_MESSAGE =
   'The photo could not be downloaded from Discord. Try again.';
 

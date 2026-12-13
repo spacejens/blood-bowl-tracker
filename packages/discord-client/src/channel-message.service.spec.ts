@@ -125,7 +125,9 @@ describe('ChannelMessageService', () => {
       expect(discord.rest.get).toHaveBeenCalledWith(
         '/fake/channels/123/messages/456',
       );
-      expect(fetchMock).toHaveBeenCalledWith('https://cdn/wanted.png');
+      expect(fetchMock).toHaveBeenCalledWith('https://cdn/wanted.png', {
+        signal: expect.any(AbortSignal) as AbortSignal,
+      });
       expect(photo).toEqual({
         name: 'wanted.png',
         data: Buffer.from([1, 2, 3]),

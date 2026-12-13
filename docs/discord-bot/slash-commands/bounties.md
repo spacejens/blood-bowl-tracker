@@ -35,7 +35,7 @@ channel (see [Slash commands](../index.md#slash-commands)).
 - `photo` (optional attachment): a photo of the player, shown on their
   wanted announcement. It is required when the player has no announcement
   yet (their first active bounty) and a bounties channel is configured;
-  otherwise it replaces the current photo.
+  for an announced player it replaces the current photo.
 
 The bounty is refused when the player is dead or retired (a temporarily
 retired player, or one whose status is unknown, can still get one), when the
@@ -84,7 +84,7 @@ them.
 
 ## Photos
 
-A photo must be an image of at most 8 MB. It is checked and downloaded
+A photo must be a PNG, JPEG, GIF or WebP image of at most 8 MB. It is checked and downloaded
 before anything is stored, so a missing, unusable or undownloadable photo is
 answered privately and nothing changes. The photo is kept only on the
 announcement message in Discord, and carried over to each new announcement

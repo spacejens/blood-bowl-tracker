@@ -37,9 +37,9 @@ export interface BountySettlement {
 /**
  * The bounties-channel message telling how a player's bounties were settled,
  * as a Components V2 message laid out like the wanted announcement: a
- * container with a heading and a line on the outcome, the player's photo when the message is uploaded with
- * one, the bounty lines and a
- * total; below it, deepdive buttons for the player, the claiming player and
+ * container with a heading and a line on the outcome, the player's photo
+ * when the message is uploaded with one, the bounty lines and a total;
+ * below it, deepdive buttons for the player, the claiming player and
  * team when known, and each known paying team.
  *
  * The lines and total come from `BountyLinesService`, which fits them

@@ -27,9 +27,8 @@ export interface BountyAnnouncement {
  * The bounties-channel announcement of one player's active bounties, as a
  * Components V2 message: a container with a heading naming the player, their
  * position and team, the player's photo when the message is uploaded with
- * one, one line per bounty (amount, paying team, reason) and a
- * total; below it, deepdive buttons for the player and each known paying team,
- * built by `EntityComponentsService` like every other drill-down.
+ * one, one line per bounty (amount, paying team, reason) and a total; below
+ * it, deepdive buttons for the player and each known paying team, built by `EntityComponentsService` like every other drill-down.
  *
  * The lines and total come from `BountyLinesService`, which fits them
  * within Discord's limit. Nobody is mentioned, whatever a reason says.

@@ -22,13 +22,13 @@ import { BountyReplyService } from './bounty-reply.service';
 
 /**
  * The `/editbounty` admin command: changes an active bounty's amount,
- * reason and/or the player's photo, leaving everything else alone. Restricted to the deployment's
- * `admin` role, and deferred like `/addbounty`, since updating the
- * bounties-channel announcement can outlast Discord's 3-second
- * acknowledgement window: the `deferredMessage` shows at once, and the
- * confirmation showing old and new, or an error with nothing changed,
- * replaces it. The confirmation notes when the bounties-channel announcement
- * could not be updated.
+ * reason and/or the player's photo, leaving everything else alone.
+ * Restricted to the deployment's `admin` role, and deferred like
+ * `/addbounty`, since updating the bounties-channel announcement can outlast
+ * Discord's 3-second acknowledgement window: the `deferredMessage` shows at
+ * once, and the confirmation showing old and new, or an error with nothing
+ * changed, replaces it. The confirmation notes when the bounties-channel
+ * announcement could not be updated.
  *
  * A new photo replaces the one on the player's wanted announcement; it is
  * checked and downloaded before anything changes. A photo alone changes no
@@ -108,10 +108,10 @@ export class EditBountyCommandService implements OnModuleInit {
     if ('error' in found) {
       return this.reply.error(found.error);
     }
-    const photo: { photo?: MessagePhoto } | { error: BountyErrorKind } =
+    const photoResult: { photo?: MessagePhoto } | { error: BountyErrorKind } =
       attachment === null ? {} : await this.photos.download(attachment);
-    if ('error' in photo) {
-      return this.reply.error(photo.error);
+    if ('error' in photoResult) {
+      return this.reply.error(photoResult.error);
     }
     const updated:
       { amount: number; reason: string } | { error: BountyErrorKind } =
@@ -126,7 +126,7 @@ export class EditBountyCommandService implements OnModuleInit {
     }
     const announcement = await this.announcements.refresh(
       found.bounty.playerId,
-      { photo: photo.photo },
+      { photo: photoResult.photo },
     );
     return this.reply.edited({
       before: found.bounty,
