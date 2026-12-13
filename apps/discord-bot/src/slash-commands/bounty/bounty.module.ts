@@ -10,6 +10,7 @@ import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { AddBountyCommandService } from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
 import { BountyOptionIdService } from './bounty-option-id.service';
+import { BountyPhotoService } from './bounty-photo.service';
 import { BountyReplyService } from './bounty-reply.service';
 import { EditBountyCommandService } from './edit-bounty-command.service';
 import { RemoveBountyCommandService } from './remove-bounty-command.service';
@@ -41,6 +42,7 @@ import { RemoveBountyCommandService } from './remove-bounty-command.service';
     ActiveBountyLookupService,
     BountyAutocompleteService,
     BountyOptionIdService,
+    BountyPhotoService,
     BountyReplyService,
     AutocompleteChoiceLabelService,
   ],

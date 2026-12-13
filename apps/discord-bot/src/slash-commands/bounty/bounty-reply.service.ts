@@ -13,6 +13,9 @@ import {
   BOUNTY_NOT_ACTIVE_MESSAGE,
   BOUNTY_NOT_FOUND_MESSAGE,
   BOUNTY_NOTHING_TO_EDIT_MESSAGE,
+  BOUNTY_PHOTO_DOWNLOAD_FAILED_MESSAGE,
+  BOUNTY_PHOTO_NOT_IMAGE_MESSAGE,
+  BOUNTY_PHOTO_REQUIRED_MESSAGE,
   BOUNTY_PLAYER_GONE_MESSAGE,
   BOUNTY_PLAYER_NOT_FOUND_MESSAGE,
   BOUNTY_SAME_TEAM_MESSAGE,
@@ -40,7 +43,10 @@ export type BountyErrorKind =
   | 'blankReason'
   | 'bountyNotFound'
   | 'bountyNotActive'
-  | 'nothingToEdit';
+  | 'nothingToEdit'
+  | 'photoRequired'
+  | 'photoNotImage'
+  | 'photoDownloadFailed';
 
 /** Discord's limit on one embed field's value. */
 const MAX_FIELD_VALUE_LENGTH = 1024;
@@ -56,6 +62,9 @@ const ERROR_MESSAGES: Record<BountyErrorKind, string> = {
   bountyNotFound: BOUNTY_NOT_FOUND_MESSAGE,
   bountyNotActive: BOUNTY_NOT_ACTIVE_MESSAGE,
   nothingToEdit: BOUNTY_NOTHING_TO_EDIT_MESSAGE,
+  photoRequired: BOUNTY_PHOTO_REQUIRED_MESSAGE,
+  photoNotImage: BOUNTY_PHOTO_NOT_IMAGE_MESSAGE,
+  photoDownloadFailed: BOUNTY_PHOTO_DOWNLOAD_FAILED_MESSAGE,
 };
 
 /**

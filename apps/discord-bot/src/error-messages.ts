@@ -348,7 +348,13 @@ export const BOUNTY_NOT_FOUND_MESSAGE =
 export const BOUNTY_NOT_ACTIVE_MESSAGE =
   'That bounty is no longer active, so it cannot be changed or removed.';
 export const BOUNTY_NOTHING_TO_EDIT_MESSAGE =
-  'Give a new amount, a new reason, or both.';
+  'Give a new amount, a new reason or a new photo.';
+export const BOUNTY_PHOTO_REQUIRED_MESSAGE =
+  "Attach a photo of the player: it is shown on the player's wanted announcement.";
+export const BOUNTY_PHOTO_NOT_IMAGE_MESSAGE =
+  'The photo must be an image of at most 8 MB.';
+export const BOUNTY_PHOTO_DOWNLOAD_FAILED_MESSAGE =
+  'The photo could not be downloaded from Discord. Try again.';
 
 // Shown while a bounty command stores its change and updates the
 // bounties-channel announcement; the confirmation or error replaces it.
