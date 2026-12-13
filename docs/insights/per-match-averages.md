@@ -62,8 +62,8 @@ the parts they share live in
   multi-team match.
 
 A match where the team (or, for a coach, none of the coach's teams) recorded
-no such event counts as zero, so it still counts towards the matches played. Likewise a match with no
-recorded events at all counts as zero match events.
+no such event counts as zero, so it still counts towards the matches played.
+Likewise a match with no recorded events at all counts as zero match events.
 
 A new average adds only its per-side value (and, for event counts, which
 events feed it); the division, floor, rounding, ordering and scope stay

@@ -17,10 +17,10 @@ beforeEach(async () => {
 });
 
 describe('buildFactTree', () => {
-  it('exposes exactly one hundred and thirty-six leaf facts', () => {
+  it('exposes exactly one hundred and thirty-eight leaf facts', () => {
     expect(
       factTreeNavigation.collectLeaves(buildFactTree(stubFactTreeDeps())),
-    ).toHaveLength(136);
+    ).toHaveLength(138);
   });
 
   it('wires coach.toplist.matches.played to CoachToplistService.resolveMatchesPlayed', async () => {
@@ -140,6 +140,16 @@ describe('buildFactTree', () => {
     ['team.toplist.matches.won', 'teamToplist', 'resolveMatchesWon'],
     ['team.toplist.matches.lost', 'teamToplist', 'resolveMatchesLost'],
     ['team.toplist.matches.drawn', 'teamToplist', 'resolveMatchesDrawn'],
+    [
+      'team.toplist.matches.eventful.descending',
+      'teamToplist',
+      'resolveEventfulMatchesDescending',
+    ],
+    [
+      'team.toplist.matches.eventful.ascending',
+      'teamToplist',
+      'resolveEventfulMatchesAscending',
+    ],
     [
       'team.toplist.touchdowns.average.scored.descending',
       'teamToplist',

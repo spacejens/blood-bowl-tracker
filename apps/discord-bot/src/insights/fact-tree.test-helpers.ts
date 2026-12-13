@@ -139,6 +139,12 @@ export function stubFactTreeDeps(): FactTreeDeps {
   teamToplist.resolveMatchesWon.mockResolvedValue('team matches won');
   teamToplist.resolveMatchesLost.mockResolvedValue('team matches lost');
   teamToplist.resolveMatchesDrawn.mockResolvedValue('team matches drawn');
+  teamToplist.resolveEventfulMatchesDescending.mockResolvedValue(
+    'team eventful matches, highest first',
+  );
+  teamToplist.resolveEventfulMatchesAscending.mockResolvedValue(
+    'team eventful matches, lowest first',
+  );
   teamToplist.resolveCompetitionsPlayed.mockResolvedValue(
     'team competitions played',
   );
