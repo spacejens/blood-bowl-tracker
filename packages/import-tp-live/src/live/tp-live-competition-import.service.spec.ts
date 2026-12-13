@@ -17,6 +17,7 @@ import { mock } from 'vitest-mock-extended';
 
 import type { TpCoreCompetitionImportResult } from '../competition/tp-competition-import.service';
 import { TpCompetitionImportService } from '../competition/tp-competition-import.service';
+import { TpCompetitionSlugLookupService } from '../competition/tp-competition-slug-lookup.service';
 import { bracketMatch } from '../match/tp-match.test-helpers';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
@@ -141,6 +142,7 @@ describe('TpLiveCompetitionImportService', () => {
   let matchesBackfill: MockProxy<TpCompetitionMatchesBackfillService>;
   let extraTrophyAwards: MockProxy<TpExtraTrophyAwardsService>;
   let sppAdjustments: MockProxy<TpLiveSppAdjustmentsService>;
+  let slugLookup: MockProxy<TpCompetitionSlugLookupService>;
 
   beforeEach(async () => {
     fetcher = mock<TpFetcherService>();
@@ -168,6 +170,7 @@ describe('TpLiveCompetitionImportService', () => {
     extraTrophyAwards.skippedForBackfillErrors.mockReturnValue(SKIPPED);
     sppAdjustments = mock<TpLiveSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(SETTLED);
+    slugLookup = mock<TpCompetitionSlugLookupService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpLiveCompetitionImportService,
@@ -186,6 +189,7 @@ describe('TpLiveCompetitionImportService', () => {
         },
         { provide: TpExtraTrophyAwardsService, useValue: extraTrophyAwards },
         { provide: TpLiveSppAdjustmentsService, useValue: sppAdjustments },
+        { provide: TpCompetitionSlugLookupService, useValue: slugLookup },
       ],
     }).compile();
     service = moduleRef.get(TpLiveCompetitionImportService);
@@ -211,6 +215,7 @@ describe('TpLiveCompetitionImportService', () => {
       sppAdjustments: SETTLED,
       era: 'Fourth era',
     });
+    expect(slugLookup.isImportedWithTeams).not.toHaveBeenCalled();
     expect(bracketFetch.fetchBracket).toHaveBeenCalledWith({
       tournamentSlug: 's30',
       errors: [],
@@ -231,7 +236,7 @@ describe('TpLiveCompetitionImportService', () => {
       inscriptionTeams: INSCRIPTION_TEAMS,
     });
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
-      tournament: { id: 18442, name: 'Säsong 30' },
+      tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
       playedDates: BRACKET.playedDates,
       era: 'Fourth era',
       participantRosterIds: ['163386', '179769'],

@@ -219,13 +219,13 @@ const CompetitionEntrySchema = z.object({
   name: z.string().min(1).optional(),
   type: z.enum(COMPETITION_TYPES).optional(),
   era: ExternalRefSchema.optional(),
-  // competitions.start_date is NOT NULL with no default, so an entry that
-  // creates a competition row -- which is exactly what
-  // data/batches/001-initial-seed/competitions.json5 does, ahead of the BBL and
-  // TP importers -- has to supply one. Both stay optional, and
-  // endDate nullable, for the same overlay reason every other field here is:
-  // a rename-only entry says nothing about dates and leaves the stored ones
-  // alone.
+  // Both dates stay optional, and endDate nullable, for the same overlay
+  // reason every other field here is: a rename-only entry says nothing about
+  // dates and leaves the stored ones alone. An entry that creates a
+  // competition row (as data/batches/001-initial-seed/competitions.json5
+  // does, ahead of the BBL and TP importers) normally supplies a startDate;
+  // the column is nullable only for a competition announced before its first
+  // match.
   startDate: IsoDate.optional(),
   endDate: IsoDate.nullable().optional(),
   // An explicit external-id pair naming the competition group, in the same

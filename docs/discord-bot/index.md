@@ -309,6 +309,8 @@ The same concept is shown the same way in every reply:
   `DateRangeFormatterService`
   (`apps/discord-bot/src/shared/date-range-formatter.service.ts`):
   `2021-09-01 – 2023-06-10`, `2021-09-01 – present` for an ongoing range,
+  `not started` for a competition with no start date yet (announced before
+  its first match),
   and a single `2024-03-16` when both ends fall on the same day.
 - **Points in time** (the startup message's commit time, TP back-off
   deadlines) use Discord's timestamp markup, `<t:N:f>` with `N` in epoch

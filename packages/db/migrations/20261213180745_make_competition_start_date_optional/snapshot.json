@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9e721994-b785-4e87-9fb2-edd851fb9aef",
+  "prevIds": [
+    "1bdfa80f-8aec-4d66-9752-216d344d5898"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competitions",
+        "start_date"
+      ],
+      "writes": [
+        "s|colprop|game_data.competitions.start_date.notNull"
+      ],
+      "reads": [
+        "n|tbl|game_data.competitions",
+        "n|sch|game_data",
+        "n|col|game_data.competitions.start_date"
+      ],
+      "sqlHash": "9565f6f6be05f03a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competitions_history",
+        "start_date"
+      ],
+      "writes": [
+        "s|colprop|game_data.competitions_history.start_date.notNull"
+      ],
+      "reads": [
+        "n|tbl|game_data.competitions_history",
+        "n|sch|game_data",
+        "n|col|game_data.competitions_history.start_date"
+      ],
+      "sqlHash": "9bc3ccda266ff84b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"game_data\",\"competitions\",\"start_date\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"game_data\",\"competitions_history\",\"start_date\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

@@ -51,8 +51,9 @@ export const TP_FEED_NOT_RUN_HEADLINE =
  * skill, hire, fire or temporary retirement one, and, for a competition
  * trophy announcement, the whole competition as its scores page (forcing
  * every completed match to be backfilled, so the extra trophies computed
- * from match events see them all) — through the same dispatch `/importtp`
- * uses.
+ * from match events see them all), and, for a competition news post, the
+ * competition only if it was never imported (a `newCompetition` target) —
+ * through the same dispatch `/importtp` uses.
  *
  * Imports run strictly one at a time, in the order they were enqueued, each
  * after {@link TP_FEED_IMPORT_DELAY_MS}, so a burst of notifications never
@@ -60,12 +61,13 @@ export const TP_FEED_NOT_RUN_HEADLINE =
  * job starts when the previous one settles, and a job never rejects, so a
  * failure never stops the jobs behind it.
  *
- * Trophy announcements for one competition arrive in a burst. While one is
- * queued and has not yet finished its import delay, a further one for the
- * same tournament is not queued again; it shares the queued job's result,
- * marked `alreadyReported` when it is a failure, so the burst's failure is
- * reported once, by the announcement that queued the job. No other kind is
- * merged.
+ * Trophy announcements for one competition arrive in a burst, and news
+ * posts for one competition can too. While one is queued and has not yet
+ * finished its import delay, a further one of the same kind for the same
+ * tournament is not queued again; it shares the queued job's result, marked
+ * `alreadyReported` when it is a failure, so the burst's failure is
+ * reported once, by the notification that queued the job. A news post never
+ * merges with a trophy announcement, and no other kind is merged.
  *
  * When TP blocks requests (`TpBlockedError`, including `TpRateLimitedError`:
  * TP's 429 after scrape-tp's own pauses), the job waits until the
@@ -104,7 +106,7 @@ export class TpFeedImportService {
    * again: while it is set, jobs fail fast instead of waiting out blocks.
    */
   private gaveUpOn: TpBlockedError | undefined;
-  private readonly queuedTrophyJobs = new Map<
+  private readonly queuedMergeableJobs = new Map<
     string,
     Promise<TpFeedImportResult>
   >();
@@ -129,7 +131,9 @@ export class TpFeedImportService {
   enqueue(event: TpFeedEvent): Promise<TpFeedImportResult> {
     const mergeKey = this.mergeKey(event);
     const queued =
-      mergeKey === undefined ? undefined : this.queuedTrophyJobs.get(mergeKey);
+      mergeKey === undefined
+        ? undefined
+        : this.queuedMergeableJobs.get(mergeKey);
     if (queued !== undefined) {
       return queued.then((result) =>
         result.failed ? { ...result, alreadyReported: true } : result,
@@ -137,7 +141,7 @@ export class TpFeedImportService {
     }
     const job = this.tail.then(() => this.run(event, mergeKey));
     if (mergeKey !== undefined) {
-      this.queuedTrophyJobs.set(mergeKey, job);
+      this.queuedMergeableJobs.set(mergeKey, job);
     }
     this.tail = job.catch(() => undefined);
     return job;
@@ -170,7 +174,7 @@ export class TpFeedImportService {
     });
     if (registration === undefined) {
       if (mergeKey !== undefined) {
-        this.queuedTrophyJobs.delete(mergeKey);
+        this.queuedMergeableJobs.delete(mergeKey);
       }
       return this.finish(event, {
         failed: true,
@@ -248,7 +252,7 @@ export class TpFeedImportService {
           // From here the import reads TP afresh (or, if the delay failed,
           // never runs), so a later announcement is no longer covered by it
           // and must queue its own run.
-          this.queuedTrophyJobs.delete(mergeKey);
+          this.queuedMergeableJobs.delete(mergeKey);
         }
       }
       const target = this.target(event);
@@ -406,6 +410,10 @@ export class TpFeedImportService {
         return page.kind === 'competition'
           ? { kind: 'competitionScores', tournamentSlug: page.tournamentSlug }
           : undefined;
+      case 'competition-news':
+        return page.kind === 'competition'
+          ? { kind: 'newCompetition', tournamentSlug: page.tournamentSlug }
+          : undefined;
       case 'new-skill-or-characteristic':
       case 'hired':
       case 'fired':
@@ -420,6 +428,7 @@ export class TpFeedImportService {
       case 'match-end':
         return 'match';
       case 'competition-trophy':
+      case 'competition-news':
         return 'competition';
       case 'new-skill-or-characteristic':
       case 'hired':
@@ -430,19 +439,27 @@ export class TpFeedImportService {
   }
 
   /**
-   * The key that merges queued trophy announcements: the tournament slug of
-   * a trophy announcement's competition page. TP posts one announcement per
-   * trophy, all at once, and one import of the competition covers them all.
-   * Undefined for every other kind, and for a link that is not a
-   * competition page (that one fails on its own when it runs).
+   * The key that merges queued imports of one competition: a trophy
+   * announcement's or a news post's tournament slug, prefixed by its kind so
+   * the two kinds never merge into each other (they import differently).
+   * TP posts one announcement per trophy, all at once, and one import of the
+   * competition covers them all; repeated news posts likewise need one
+   * "import if new". Undefined for every other kind, and for a link that is
+   * not a competition page (that one fails on its own when it runs).
    */
   private mergeKey(event: TpFeedEvent): string | undefined {
-    if (event.kind !== 'competition-trophy') {
+    if (
+      event.kind !== 'competition-trophy' &&
+      event.kind !== 'competition-news'
+    ) {
       return undefined;
     }
+    const prefix = event.kind === 'competition-trophy' ? 'trophy' : 'news';
     try {
       const page = this.classify(event.link);
-      return page.kind === 'competition' ? page.tournamentSlug : undefined;
+      return page.kind === 'competition'
+        ? `${prefix}:${page.tournamentSlug}`
+        : undefined;
     } catch {
       return undefined;
     }

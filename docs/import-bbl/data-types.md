@@ -133,8 +133,7 @@ unique across the league. A player's era is resolved first by each era's
 eras with `autoAssignByPlayerId: true`; an era with `autoAssignByPlayerId:
 false` is reached only through `teamCodeOverrides`/`playerIdOverrides`. Its
 team era and position are resolved to local ids from the teams and
-positions imports. A
-player whose era is resolved by neither an override nor a configured era
+positions imports. A player whose era is resolved by neither an override nor a configured era
 range, whose team code was not imported, or whose position cannot be
 resolved is skipped with a recorded error.
 
@@ -178,8 +177,9 @@ but its `startDate`/`endDate` still come from its own matches when it has
 any, falling back to that override entry's configured dates only when it
 has none. `startDate`/`endDate` (`YYYY-MM-DD`) are set on every imported
 competition from the earliest/latest date among its matches (or, for a
-match-less override, from its `competitions.overrides` entry). A
-competition with no dated matches, no configured override dates, and no
+match-less override, from its `competitions.overrides` entry); the database
+allows a null start date for a TP competition not started yet, but BBL never
+writes one. A competition with no dated matches, no configured override dates, and no
 applicable override at all, or whose earliest date is outside every
 configured era, is skipped with a recorded error. The `p=cp` pages are out
 of scope (generic content pages, not reliably competitions).

@@ -23,6 +23,8 @@ export interface TpCompetitionSource {
   era: string;
   /** The competition directory's name. */
   competition: string;
+  /** The tournament's slug, from its base tournament file's name. */
+  slug: string;
   /** The era's database id. */
   eraId: number;
 }
@@ -44,6 +46,7 @@ interface CompetitionGroup {
   era: string;
   competition: string;
   tournamentContent?: unknown;
+  slug?: string;
   matches: TpMatch[];
 }
 
@@ -164,11 +167,13 @@ export class TpCompetitionSourcesService {
           competition: file.competition,
           matches: [],
         };
-        if (
-          file.type === 'tournament' &&
-          this.sourceReader.isBaseTournamentFile(file.filename)
-        ) {
+        const slug =
+          file.type === 'tournament'
+            ? this.sourceReader.baseTournamentSlug(file.filename)
+            : undefined;
+        if (slug !== undefined) {
           group.tournamentContent = file.content;
+          group.slug = slug;
         } else if (file.type === 'match') {
           this.addMatch({
             group,
@@ -226,7 +231,8 @@ export class TpCompetitionSourcesService {
     errors,
   }: ValidateGroupOptions): TpCompetitionSource | undefined {
     const location = `${group.era}/${group.competition}`;
-    if (group.tournamentContent === undefined) {
+    // The slug and the content are always assigned together.
+    if (group.slug === undefined) {
       errors.push(
         this.importResults.error({
           item: { era: group.era, competition: group.competition },
@@ -287,6 +293,7 @@ export class TpCompetitionSourcesService {
       tournament,
       era: group.era,
       competition: group.competition,
+      slug: group.slug,
       eraId,
     };
   }

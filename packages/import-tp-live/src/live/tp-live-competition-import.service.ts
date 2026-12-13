@@ -11,6 +11,7 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { TpCompetitionImportService } from '../competition/tp-competition-import.service';
+import { TpCompetitionSlugLookupService } from '../competition/tp-competition-slug-lookup.service';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpBracketFetchService } from './tp-bracket-fetch.service';
 import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-backfill.service';
@@ -51,7 +52,23 @@ export interface ImportLiveCompetitionOptions {
    * then, when the match backfill runs, its matches (stage `matches`).
    */
   onProgress?: TpImportProgressListener;
+  /**
+   * Import only a competition never imported before. The competition's slug
+   * is looked up first (a TP external id of every TP-imported competition);
+   * when found, nothing is fetched or imported and the result is `skipped:
+   * 'already-imported'`. When it is new but the import can only stop because
+   * TP lists no registered teams yet to resolve its era from, the result is
+   * `skipped: 'deferred'`: a later call can import it once teams register.
+   */
+  onlyIfNew?: boolean;
 }
+
+/**
+ * Why an `onlyIfNew` import did nothing: the competition was already
+ * imported, or it is new but has no registered teams yet, so its era cannot
+ * be resolved and the import is left for a later call. Neither is a failure.
+ */
+export type TpLiveCompetitionImportSkip = 'already-imported' | 'deferred';
 
 /** What one live competition import did, one result per stage. */
 export interface TpLiveCompetitionImportResult {
@@ -89,6 +106,8 @@ export interface TpLiveCompetitionImportResult {
    * `forceMatchBackfill` was set, and the competition itself was imported.
    */
   matchesBackfill?: ImportResult;
+  /** Set only when an `onlyIfNew` import did nothing on purpose (see TpLiveCompetitionImportSkip). */
+  skipped?: TpLiveCompetitionImportSkip;
 }
 
 @Injectable()
@@ -103,6 +122,7 @@ export class TpLiveCompetitionImportService {
     private readonly extraTrophyAwards: TpExtraTrophyAwardsService,
     private readonly importResults: ImportResultService,
     private readonly sppAdjustmentsSync: TpLiveSppAdjustmentsService,
+    private readonly slugLookup: TpCompetitionSlugLookupService,
   ) {}
 
   /**
@@ -143,6 +163,14 @@ export class TpLiveCompetitionImportService {
    * leaves the competition's finished state unknown, so its stored end date
    * is left as stored.
    *
+   * With `onlyIfNew`, the competition's slug is looked up first and an
+   * already imported competition returns `skipped: 'already-imported'`
+   * before any TP request. A new competition whose inscriptions fetch
+   * succeeded but listed no registered teams, so no era can be resolved,
+   * returns its usual no-era result plus `skipped: 'deferred'`; disagreeing
+   * eras, teams resolving no era and a failed inscriptions fetch stay
+   * failures.
+   *
    * Each call keeps its own fetch notes (`TpFetchNotes`) for its whole run,
    * so a roster or match page is fetched from TP once per run even though
    * the match backfill re-imports every team per match; the notes are
@@ -155,10 +183,20 @@ export class TpLiveCompetitionImportService {
     session,
     forceMatchBackfill = false,
     onProgress,
+    onlyIfNew = false,
   }: ImportLiveCompetitionOptions): Promise<TpLiveCompetitionImportResult> {
     const teams: TpLiveCompetitionTeamResult[] = [];
     let backfilling = false;
     try {
+      if (
+        onlyIfNew &&
+        (await this.slugLookup.isImportedWithTeams({
+          tournamentSlug,
+          externalSystemName,
+        }))
+      ) {
+        return { ...this.nothingImported(), skipped: 'already-imported' };
+      }
       const visit = session ?? this.fetcher.createSession();
       const notes = new TpFetchNotes();
       const competitionErrors: ImportError[] = [];
@@ -191,6 +229,10 @@ export class TpLiveCompetitionImportService {
         era ??
         this.agreedEra({ tournamentSlug, teams, errors: competitionErrors });
       if (competitionEra === undefined) {
+        // Only "no registered teams at all" defers: TP has not opened the
+        // competition's teams yet. Disagreeing eras or a failed inscriptions
+        // fetch stay real failures.
+        const deferred = onlyIfNew && registered.rosterIds?.length === 0;
         return {
           ...this.nothingImported(),
           competition: this.failed(competitionErrors),
@@ -199,6 +241,7 @@ export class TpLiveCompetitionImportService {
             imported: 0,
             errors: participationErrors,
           }),
+          ...(deferred ? { skipped: 'deferred' as const } : {}),
         };
       }
 
@@ -217,6 +260,7 @@ export class TpLiveCompetitionImportService {
         tournament: {
           id: bracket.tournament.id,
           name: bracket.tournament.name,
+          slug: tournamentSlug,
         },
         playedDates: bracket.playedDates,
         era: competitionEra,

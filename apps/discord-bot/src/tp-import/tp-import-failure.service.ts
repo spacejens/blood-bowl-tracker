@@ -4,6 +4,7 @@ import type {
 } from '@blood-bowl-tracker/api-contract';
 import type {
   TpLiveCompetitionImportResult,
+  TpLiveCompetitionImportSkip,
   TpLiveCompetitionTeamResult,
   TpLiveMatchImportResult,
   TpLiveMatchTeamsImportResult,
@@ -73,6 +74,12 @@ const OFFICIAL_TEAMS_WRITE_STAGES = [
   label: string;
 }[];
 
+/** What an import that did nothing on purpose says about itself. */
+const SKIP_NOTES = {
+  'already-imported': 'Already imported: nothing to do',
+  deferred: 'Deferred: no teams are registered yet',
+} as const satisfies Record<TpLiveCompetitionImportSkip, string>;
+
 /**
  * Judges a TP import outcome, the one place that decides what counts as a
  * failure, so every consumer (`/importtp`'s reply, the TP feed) agrees. A
@@ -80,6 +87,10 @@ const OFFICIAL_TEAMS_WRITE_STAGES = [
  * errors rather than throw, so partial success is normal and is
  * `completedWithErrors`. Only the primary stage importing nothing (the
  * competition, the match, the team, or every rules set) is `failed`.
+ *
+ * A competition import that skipped on purpose (`skipped`: already imported,
+ * or deferred until teams register) is `completed` with a note and no errors:
+ * neither is a failure.
  *
  * Any real failure — `failed` or `completedWithErrors` — is worth a
  * maintainer's attention; `isRealFailure` is that rule.
@@ -137,6 +148,15 @@ export class TpImportFailureService {
     tournamentSlug: string,
     result: TpLiveCompetitionImportResult,
   ): Summary {
+    if (result.skipped !== undefined) {
+      return {
+        subject: `competition ${tournamentSlug}`,
+        failed: false,
+        notes: [SKIP_NOTES[result.skipped]],
+        rows: [],
+        errors: [],
+      };
+    }
     const head = this.stages([
       { label: 'Competition', result: result.competition },
     ]);

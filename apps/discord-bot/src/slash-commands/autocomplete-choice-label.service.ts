@@ -16,7 +16,7 @@ export interface DatedScopeRow {
   id: number;
   name: string;
   leagueName: string;
-  startDate: string;
+  startDate: string | null;
   endDate: string | null;
 }
 

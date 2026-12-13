@@ -19,10 +19,15 @@ import { Injectable } from '@nestjs/common';
 import { TpCompetitionClassifierService } from './tp-competition-classifier.service';
 import { TpCompetitionSpanService } from './tp-competition-span.service';
 
-/** Options for {@link TpCompetitionUpsertService.datesToDerive}. */
-interface DatesToDeriveOptions {
-  competitionRef: ResolveResult;
-  playedDates: Date[];
+/** A stored competition's own dates, as read back by id. */
+interface StoredCompetitionDates {
+  startDate: string | null;
+  endDate: string | null;
+}
+
+/** Options for {@link TpCompetitionUpsertService.storedDates}. */
+interface StoredDatesOptions {
+  competitionId: number;
   tournament: TpCompetitionTournament;
   errors: ImportError[];
 }
@@ -120,7 +125,8 @@ export class TpCompetitionUpsertService {
   ) {}
 
   /**
-   * Upserts a TP tournament as a competition, keyed by its TP id.
+   * Upserts a TP tournament as a competition, keyed by its TP id, and records
+   * its slug as a second TP external id.
    *
    * A brand-new competition is classified by matching its raw TP name
    * against the curated competition groups' name patterns: exactly one match
@@ -142,12 +148,17 @@ export class TpCompetitionUpsertService {
    * when unknown. When `overlayExisting` is set with no new match dates, era,
    * type and start date are left as stored, and the end date is reset to null
    * when known unfinished, otherwise left as stored. Without
-   * `overlayExisting`, a stored competition's fields are all left as stored.
+   * `overlayExisting`, a stored competition with a start date keeps every
+   * field.
    *
-   * A new competition with no dated match fails; an already-stored one never
-   * does, since a call with no new matches for it never has to derive
-   * anything. Resolves the stored competition once upserted; each failure
-   * records one error and resolves undefined.
+   * A stored competition is read back once whenever it exists and the call
+   * has dated matches, so a null start date can be filled in.
+   * One whose start date is still null has its era, type and dates derived
+   * from them even without `overlayExisting`, so its start date is set from
+   * its first match. A new competition with no dated match is created with
+   * no start or end date and the type its group shares, or skipped with an
+   * error when the group shares none. Resolves the stored competition once
+   * upserted; each failure records one error and resolves undefined.
    */
   async upsertCompetition({
     tournament,
@@ -172,20 +183,38 @@ export class TpCompetitionUpsertService {
       return undefined;
     }
     const tpSystemId = tpSystem.system.id;
+    // The numeric id identifies the competition; the slug is a second id in
+    // the same system, so a feed notification linking only the competition's
+    // page can look it up. TP slugs are not purely numeric, so a slug cannot
+    // equal a numeric tournament id.
     const externalIds = [
       { externalSystemId: tpSystemId, externalId: String(tournament.id) },
+      { externalSystemId: tpSystemId, externalId: tournament.slug },
     ];
     const competitionRef = await this.competitions.resolve({
       externalSystemId: tpSystemId,
       externalId: String(tournament.id),
     });
 
+    let stored: StoredCompetitionDates | undefined;
+    if (competitionRef.found && playedDates.length > 0) {
+      stored = await this.storedDates({
+        competitionId: competitionRef.id,
+        tournament,
+        errors,
+      });
+      if (stored === undefined) {
+        return undefined;
+      }
+    }
+
     let fields: Pick<
       UpsertCompetition,
       'name' | 'competitionGroupId' | 'type' | 'eraId' | 'startDate' | 'endDate'
     > = {};
     const derivesFields =
-      !competitionRef.found || (overlayExisting && playedDates.length > 0);
+      !competitionRef.found ||
+      (stored !== undefined && (overlayExisting || stored.startDate === null));
     if (derivesFields) {
       const eraRef = await this.eras.resolve({
         externalSystemId: tpSystemId,
@@ -200,25 +229,11 @@ export class TpCompetitionUpsertService {
         );
         return undefined;
       }
-      const dates = await this.datesToDerive({
-        competitionRef,
-        playedDates,
-        tournament,
-        errors,
-      });
-      if (dates === undefined) {
-        return undefined;
-      }
-      const span = this.span.derive(dates);
-      if (span === undefined) {
-        errors.push(
-          this.importResults.error({
-            item: { competition: tournament.id },
-            message: `Skipping competition "${tournament.name}": no dated matches found.`,
-          }),
-        );
-        return undefined;
-      }
+      // A stored start or end date still null is absent, never the epoch.
+      const storedDates = [stored?.startDate, stored?.endDate].flatMap(
+        (date) => (date === null || date === undefined ? [] : [new Date(date)]),
+      );
+      const span = this.span.derive([...playedDates, ...storedDates]);
       const group = await this.groupFields({
         competitionRef,
         tournament,
@@ -227,18 +242,33 @@ export class TpCompetitionUpsertService {
       if (group === undefined) {
         return undefined;
       }
-      fields = {
-        ...group.identity,
-        type: group.type ?? span.type,
-        eraId: eraRef.id,
-        startDate: span.startDate,
-        ...this.endDateField({
-          finished,
-          isNew: !competitionRef.found,
-          overlaid: overlayExisting,
-          endDate: span.endDate,
-        }),
-      };
+      if (span === undefined) {
+        // Only a new competition reaches here: a stored one derives only
+        // with played dates. It is created with no dates, typed by its group.
+        if (group.type === undefined) {
+          errors.push(
+            this.importResults.error({
+              item: { competition: tournament.id },
+              message: `Skipping competition "${tournament.name}": cannot determine type without dated matches (its competition group shares no type).`,
+            }),
+          );
+          return undefined;
+        }
+        fields = { ...group.identity, type: group.type, eraId: eraRef.id };
+      } else {
+        fields = {
+          ...group.identity,
+          type: group.type ?? span.type,
+          eraId: eraRef.id,
+          startDate: span.startDate,
+          ...this.endDateField({
+            finished,
+            isNew: !competitionRef.found,
+            overlaid: overlayExisting,
+            endDate: span.endDate,
+          }),
+        };
+      }
     } else if (overlayExisting && finished === false) {
       // Nothing to derive from, so an overlay of a known-unfinished
       // competition writes only the end date reset. A finished overlay with no
@@ -362,49 +392,33 @@ export class TpCompetitionUpsertService {
   }
 
   /**
-   * The dates a competition's type and span are derived from, called only
-   * when there are new dated matches to derive from (or the competition is
-   * new): this call's played dates, plus an already-stored competition's
-   * own start and end dates, so an overlay only ever widens the stored
-   * range. Undefined when the competition was just resolved as existing but
-   * its row cannot be read back, or that read fails outright — either way
-   * the caller treats it as a failure and skips the competition, rather than
-   * silently deriving from the played dates alone (which could shrink the
-   * stored range or reclassify its type) or letting the read's rejection
-   * propagate and abort the rest of the import. Records one error either
+   * A stored competition's own dates, read back by id. Undefined when the
+   * competition was just resolved as existing but its row cannot be read
+   * back, or that read fails outright: either way the caller skips the
+   * competition rather than deriving from the played dates alone (which
+   * could shrink the stored range or reclassify its type) or letting the
+   * read's rejection abort the rest of the import. Records one error either
    * way, so this is the only place that reports a read failure.
    */
-  private async datesToDerive({
-    competitionRef,
-    playedDates,
+  private async storedDates({
+    competitionId,
     tournament,
     errors,
-  }: DatesToDeriveOptions): Promise<Date[] | undefined> {
-    if (!competitionRef.found) {
-      return playedDates;
-    }
-    const existing = await this.recorder.record({
+  }: StoredDatesOptions): Promise<StoredCompetitionDates | undefined> {
+    return this.recorder.record({
       run: async () => {
-        const row = await this.competitions.findById(competitionRef.id);
+        const row = await this.competitions.findById(competitionId);
         if (row === undefined) {
           throw new Error(
             'stored competition could not be read back after being resolved.',
           );
         }
-        return row;
+        return { startDate: row.startDate, endDate: row.endDate };
       },
       item: { competition: tournament.id },
       errors,
       buildErrorMessage: (error) =>
         `Skipping competition "${tournament.name}": ${this.recorder.messageOf(error)}`,
     });
-    if (existing === undefined) {
-      return undefined;
-    }
-    return [
-      ...playedDates,
-      new Date(existing.startDate),
-      ...(existing.endDate === null ? [] : [new Date(existing.endDate)]),
-    ];
   }
 }

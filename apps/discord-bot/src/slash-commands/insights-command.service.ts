@@ -52,7 +52,7 @@ export interface ResolvedScope {
   competition?: {
     id: number;
     name: string;
-    startDate: string;
+    startDate: string | null;
     endDate: string | null;
   };
   matchCategory?: { value: MatchCategory; label: string };
@@ -425,7 +425,7 @@ export class InsightsCommandService implements OnModuleInit {
 
   private buildDatedLabel(scope: {
     name: string;
-    startDate: string;
+    startDate: string | null;
     endDate: string | null;
   }): string {
     return this.dateRangeFormatter.formatNamed(

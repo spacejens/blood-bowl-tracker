@@ -140,13 +140,19 @@ describe('CompetitionsService', () => {
       });
     });
 
-    it('throws MissingRequiredFieldError when creating a competition with no startDate', async () => {
-      const { db } = await build([]);
+    it('creates a competition with no startDate, leaving the column null', async () => {
+      const { db, chains } = await build([], [fakeCompetition]);
 
-      await expect(
-        service.upsert({ ...createData, startDate: undefined }),
-      ).rejects.toThrow(MissingRequiredFieldError);
-      expect(db.insert).not.toHaveBeenCalled();
+      await service.upsert({ ...createData, startDate: undefined });
+
+      expect(db.insert).toHaveBeenCalledWith(competitions);
+      expect(firstCallArg(chains[1].values)).toStrictEqual({
+        name: 'Major Season 24',
+        type: 'season',
+        eraId: 20,
+        endDate: '2024-06-30',
+        competitionGroupId: 3,
+      });
     });
 
     it('throws MissingRequiredFieldError when creating a competition with no competitionGroupId', async () => {
@@ -389,6 +395,22 @@ describe('CompetitionsService', () => {
       await build([]);
 
       await expect(service.findGroupIdById(999)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('hasTeams', () => {
+    it('is true when the competition has a team row', async () => {
+      const { chains } = await build([{ id: 5 }]);
+
+      await expect(service.hasTeams(12)).resolves.toBe(true);
+      expect(chains[0].from).toHaveBeenCalledWith(competitionTeams);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(12);
+    });
+
+    it('is false when the competition has no team rows', async () => {
+      await build([]);
+
+      await expect(service.hasTeams(12)).resolves.toBe(false);
     });
   });
 });

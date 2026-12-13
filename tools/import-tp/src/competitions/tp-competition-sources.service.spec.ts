@@ -115,13 +115,13 @@ async function makeService({
       throw scanError;
     }
   });
-  const baseFiles = new Set([
-    'tournament_sasong-30.json',
-    'tournament_sasong-30-copy.json',
-    'tournament_chaos-cup.json',
+  const baseSlugs = new Map([
+    ['tournament_sasong-30.json', 'sasong-30'],
+    ['tournament_sasong-30-copy.json', 'sasong-30-copy'],
+    ['tournament_chaos-cup.json', 'chaos-cup'],
   ]);
-  sourceReader.isBaseTournamentFile.mockImplementation((filename) =>
-    baseFiles.has(filename),
+  sourceReader.baseTournamentSlug.mockImplementation((filename) =>
+    baseSlugs.get(filename),
   );
   const tournamentParser = mock<TournamentParserService>();
   tournamentParser.parse.mockImplementation(
@@ -203,6 +203,7 @@ describe('TpCompetitionSourcesService', () => {
             tournament: TOURNAMENT,
             era: ERA,
             competition: 'sasong-30',
+            slug: 'sasong-30',
             eraId: 600,
           },
         ],

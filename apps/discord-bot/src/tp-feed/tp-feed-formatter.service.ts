@@ -53,6 +53,8 @@ export class TpFeedFormatterService {
         return `Temporarily retired: #${event.playerNumber} ${event.playerName} (${event.position}) of ${event.teamName} — ${event.link}`;
       case 'competition-trophy':
         return `Competition trophy announced — ${event.link}`;
+      case 'competition-news':
+        return `Competition news posted — ${event.link}`;
     }
   }
 

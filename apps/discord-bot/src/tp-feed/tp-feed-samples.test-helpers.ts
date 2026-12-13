@@ -289,8 +289,23 @@ export function nonWebhookMessage(): Message {
 export function registrationConfirmedMessage(): Message {
   return sampleMessage({
     title: ':tickets: Registration confirmed',
-    description: ':flag_se: **Tobias Gunhamn**',
+    description: ':flag_se: **Example Organiser**',
     url: 'https://tourplay.net/en/blood-bowl/tloeg-blood-bowl-league-sasong-32/players',
     author: { name: 'tLoEG Blood Bowl League Säsong 32' },
+  });
+}
+
+/**
+ * A competition news post. The title after the loudspeaker is the post's
+ * headline; the author is the competition, the url its news page, the
+ * footer the poster and the description the post's free text.
+ */
+export function competitionNewsMessage(): Message {
+  return sampleMessage({
+    title: ':loudspeaker:  Spelschema Säsong 31',
+    author: { name: 'tLoEG Blood Bowl League Säsong 31' },
+    url: 'https://tourplay.net/en/blood-bowl/tloeg-blood-bowl-league-sasong-31/news',
+    description: 'Period 1: v28-29\r\nPeriod 2: v30-31\r\nSlutspel: 5/12',
+    footer: { text: 'Example Organiser' },
   });
 }

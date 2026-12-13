@@ -21,9 +21,10 @@ export class CompetitionsProcessor {
    * the entry, while an omitted
    * one passes `competitionGroupId: undefined` through. `startDate`/`endDate`
    * pass straight through for the same reason: an entry that creates the
-   * competition row (as batch 001 does) must supply a
-   * startDate because the column is NOT NULL, while a rename-only entry
-   * omits both and leaves the stored dates alone.
+   * competition row (as batch 001 does) normally supplies a
+   * startDate (the column is nullable only for a competition not started
+   * yet), while a rename-only entry omits both and leaves the stored dates
+   * alone.
    * `teamEraIds` is always `[]`: manual data never declares competition/team
    * links, and the API's team-era sync is additive (it never removes existing
    * links), so an empty list leaves the competition's imported teams untouched.

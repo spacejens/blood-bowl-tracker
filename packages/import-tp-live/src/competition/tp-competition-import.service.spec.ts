@@ -23,7 +23,7 @@ const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
 const AWARD: TpCompetitionAward = { id: 1, awardType: 1, rosterId: '163386' };
 const OPTIONS: ImportCompetitionOptions = {
-  tournament: { id: COMPETITION_TP_ID, name: 'Säsong 30' },
+  tournament: { id: COMPETITION_TP_ID, name: 'Säsong 30', slug: 's30' },
   playedDates: [new Date('2026-01-10')],
   era: 'Fourth era',
   participantRosterIds: ['163386'],

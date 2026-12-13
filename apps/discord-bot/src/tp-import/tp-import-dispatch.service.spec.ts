@@ -160,6 +160,41 @@ describe('TpImportDispatchService', () => {
     });
   });
 
+  it('imports a new competition only if it was never imported', async () => {
+    competitionImport.importCompetition.mockResolvedValue(COMPETITION_RESULT);
+
+    await expect(
+      service.dispatch({
+        page: { kind: 'newCompetition', tournamentSlug: 's31' },
+      }),
+    ).resolves.toEqual({
+      kind: 'competition',
+      tournamentSlug: 's31',
+      result: COMPETITION_RESULT,
+    });
+    expect(competitionImport.importCompetition).toHaveBeenCalledWith({
+      tournamentSlug: 's31',
+      era: undefined,
+      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
+      onlyIfNew: true,
+      forceMatchBackfill: false,
+      onProgress: undefined,
+    });
+  });
+
+  it('drops onlyIfNew when a new competition import must redo its interrupted backfill', async () => {
+    competitionImport.importCompetition.mockResolvedValue(COMPETITION_RESULT);
+
+    await service.dispatch({
+      page: { kind: 'newCompetition', tournamentSlug: 's31' },
+      forceMatchBackfill: true,
+    });
+
+    expect(competitionImport.importCompetition).toHaveBeenCalledWith(
+      expect.objectContaining({ onlyIfNew: false, forceMatchBackfill: true }),
+    );
+  });
+
   it("imports a competition's scores page as that competition, forcing its matches to be backfilled", async () => {
     competitionImport.importCompetition.mockResolvedValue(COMPETITION_RESULT);
 

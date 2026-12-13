@@ -7,6 +7,13 @@ import { TpIdSchema } from './tp-id';
 export const TpCompetitionTournamentSchema = z.object({
   id: z.number().int(),
   name: z.string().min(1),
+  /**
+   * The tournament as named in TP's frontend URLs. Stored as a second TP
+   * external id of the competition, next to the numeric id, so a TP feed
+   * notification that only links the competition can tell whether it was
+   * imported without asking TP.
+   */
+  slug: z.string().min(1),
 });
 
 /**
@@ -49,7 +56,7 @@ export const TpCompetitionAwardSchema = z.object({
 
 /** Input of `tpCompetitions.import`. */
 export const ImportTpCompetitionSchema = z.object({
-  /** The tournament's TP id and name. */
+  /** The tournament's TP id, name and slug. */
   tournament: TpCompetitionTournamentSchema,
   /** Every dated match's date across the competition; ISO strings on the wire. */
   playedDates: z.array(z.coerce.date()),

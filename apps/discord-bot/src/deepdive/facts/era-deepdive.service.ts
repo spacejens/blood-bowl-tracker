@@ -36,7 +36,7 @@ type Competition = {
   id: number;
   name: string;
   type: CompetitionType;
-  startDate: string;
+  startDate: string | null;
   endDate: string | null;
 };
 

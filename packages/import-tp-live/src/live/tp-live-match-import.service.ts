@@ -213,7 +213,11 @@ export class TpLiveMatchImportService {
         bracket === undefined
           ? undefined
           : await this.competitionUpsert.upsertCompetition({
-              tournament: bracket.tournament,
+              tournament: {
+                id: bracket.tournament.id,
+                name: bracket.tournament.name,
+                slug: tournamentSlug,
+              },
               playedDates: bracket.playedDates,
               era: ready.era,
               externalSystemName,
@@ -342,7 +346,11 @@ export class TpLiveMatchImportService {
     // The return value is intentionally ignored: a failed re-upsert records
     // its error in `errors`, and the extras need only the competition's id.
     await this.competitionUpsert.upsertCompetition({
-      tournament: bracket.tournament,
+      tournament: {
+        id: bracket.tournament.id,
+        name: bracket.tournament.name,
+        slug: tournamentSlug,
+      },
       playedDates: bracket.playedDates,
       era,
       externalSystemName,
