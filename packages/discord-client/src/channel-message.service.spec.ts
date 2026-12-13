@@ -134,6 +134,126 @@ describe('ChannelMessageService', () => {
       });
     });
 
+    describe('on a Components V2 message, where Discord lists no attachments', () => {
+      const photoMedia = {
+        url: 'https://cdn.discordapp.com/attachments/1/2/wanted.png?ex=abc&hm=def',
+        proxy_url: 'https://media.discordapp.net/attachments/1/2/wanted.png',
+        content_type: 'image/png',
+        attachment_id: '2',
+      };
+      const v2Message = (components: object[]) => ({
+        id: '456',
+        attachments: [],
+        components,
+      });
+
+      it('downloads the image of a media gallery inside a container', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([
+            {
+              type: 17,
+              components: [
+                { type: 10, content: '## Wanted' },
+                { type: 12, items: [{ media: photoMedia }] },
+              ],
+            },
+            { type: 1, components: [{ type: 2, label: 'Karcheres' }] },
+          ]),
+        );
+        fetchMock.mockResolvedValue(
+          new Response(new Uint8Array([4, 5]), { status: 200 }),
+        );
+
+        const photo = await service.readPhoto('123', '456');
+
+        expect(fetchMock).toHaveBeenCalledWith(photoMedia.url, {
+          signal: expect.any(AbortSignal) as AbortSignal,
+        });
+        expect(photo).toEqual({
+          name: 'wanted.png',
+          data: Buffer.from([4, 5]),
+        });
+      });
+
+      it('downloads the image of a top-level media gallery', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([{ type: 12, items: [{ media: photoMedia }] }]),
+        );
+        fetchMock.mockResolvedValue(
+          new Response(new Uint8Array([6]), { status: 200 }),
+        );
+
+        await expect(service.readPhoto('123', '456')).resolves.toEqual({
+          name: 'wanted.png',
+          data: Buffer.from([6]),
+        });
+      });
+
+      it('names the photo after its content type when the URL has no usable file name', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([
+            {
+              type: 12,
+              items: [
+                {
+                  media: {
+                    url: 'https://cdn.discordapp.com/',
+                    content_type: 'image/webp',
+                  },
+                },
+              ],
+            },
+          ]),
+        );
+        fetchMock.mockResolvedValue(
+          new Response(new Uint8Array([7]), { status: 200 }),
+        );
+
+        await expect(service.readPhoto('123', '456')).resolves.toEqual({
+          name: 'photo.webp',
+          data: Buffer.from([7]),
+        });
+      });
+
+      it('skips gallery media that is not an image', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([
+            {
+              type: 17,
+              components: [
+                {
+                  type: 12,
+                  items: [
+                    {
+                      media: {
+                        url: 'https://cdn/clip.mp4',
+                        content_type: 'video/mp4',
+                      },
+                    },
+                    { media: { url: 'https://cdn/unknown' } },
+                  ],
+                },
+              ],
+            },
+          ]),
+        );
+
+        await expect(service.readPhoto('123', '456')).resolves.toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
+      });
+
+      it('resolves undefined for a message with components but no gallery', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([
+            { type: 17, components: [{ type: 10, content: 'No photo' }] },
+          ]),
+        );
+
+        await expect(service.readPhoto('123', '456')).resolves.toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
+      });
+    });
+
     it('resolves undefined for a message without an image attachment', async () => {
       discord.rest.get.mockResolvedValue(
         message([
@@ -183,7 +303,7 @@ describe('ChannelMessageService', () => {
       fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
 
       await expect(service.readPhoto('123', '456')).rejects.toThrow(
-        'Downloading attachment wanted.png of message 456 in channel 123 failed with status 404',
+        'Downloading photo wanted.png of message 456 in channel 123 failed with status 404',
       );
     });
 

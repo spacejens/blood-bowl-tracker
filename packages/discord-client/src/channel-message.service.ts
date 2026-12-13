@@ -11,6 +11,31 @@ import { DISCORD_BOT_TOKEN } from './discord-client.service';
 /** How long a photo download may take before it is given up. */
 const PHOTO_DOWNLOAD_TIMEOUT_MS = 15_000;
 
+/** The Components V2 component type of a media gallery. */
+const MEDIA_GALLERY_COMPONENT_TYPE = 12;
+
+/** The part of a gallery item's media this service reads. */
+interface GalleryMedia {
+  url: string;
+  content_type?: string | null;
+}
+
+/**
+ * A message component as far as the photo search looks: containers and rows
+ * nest further components, a media gallery lists items.
+ */
+interface ComponentNode {
+  type: number;
+  components?: readonly ComponentNode[];
+  items?: readonly { media?: GalleryMedia }[];
+}
+
+/** Where a message's photo is downloaded from, and the name it is given. */
+interface PhotoSource {
+  url: string;
+  name: string;
+}
+
 /**
  * An image uploaded with a message, or read back from one. A Components V2
  * message shows it by referring to `attachment://<name>`.
@@ -70,10 +95,10 @@ export class ChannelMessageService {
   }
 
   /**
-   * The message's first image attachment (content type `image/*`),
-   * downloaded. Resolves `undefined` when the message no longer exists or
-   * has no image attachment. Any other Discord error, and a download that
-   * fails or does not answer OK, rejects.
+   * The message's first image (content type `image/*`), downloaded: an
+   * attachment, or an image in a Components V2 media gallery. Resolves
+   * `undefined` when the message no longer exists or has no image. Any other
+   * Discord error, and a download that fails or does not answer OK, rejects.
    */
   async readPhoto(
     channelId: string,
@@ -90,9 +115,7 @@ export class ChannelMessageService {
       }
       throw error;
     }
-    const image = message.attachments.find(
-      (attachment) => attachment.content_type?.startsWith('image/') === true,
-    );
+    const image = this.findPhotoSource(message);
     if (image === undefined) {
       return undefined;
     }
@@ -101,13 +124,64 @@ export class ChannelMessageService {
     });
     if (!response.ok) {
       throw new Error(
-        `Downloading attachment ${image.filename} of message ${messageId} in channel ${channelId} failed with status ${response.status}`,
+        `Downloading photo ${image.name} of message ${messageId} in channel ${channelId} failed with status ${response.status}`,
       );
     }
     return {
-      name: image.filename,
+      name: image.name,
       data: Buffer.from(await response.arrayBuffer()),
     };
+  }
+
+  /**
+   * Where a message's first image can be downloaded: an image attachment, or,
+   * on a Components V2 message, whose uploaded files Discord does not list as
+   * attachments, the first image in a media gallery.
+   */
+  private findPhotoSource(message: APIMessage): PhotoSource | undefined {
+    const attachment = message.attachments.find(
+      (candidate) => candidate.content_type?.startsWith('image/') === true,
+    );
+    if (attachment !== undefined) {
+      return { url: attachment.url, name: attachment.filename };
+    }
+    return this.findGalleryPhoto(message.components ?? []);
+  }
+
+  private findGalleryPhoto(
+    components: readonly ComponentNode[],
+  ): PhotoSource | undefined {
+    for (const component of components) {
+      if (component.type === MEDIA_GALLERY_COMPONENT_TYPE) {
+        const media = (component.items ?? []).find(
+          (item) => item.media?.content_type?.startsWith('image/') === true,
+        )?.media;
+        if (media !== undefined) {
+          return { url: media.url, name: this.photoName(media) };
+        }
+      }
+      const nested = this.findGalleryPhoto(component.components ?? []);
+      if (nested !== undefined) {
+        return nested;
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * The file name a gallery photo was uploaded under, which is the last
+   * segment of its URL, or `photo.<subtype>` from its content type when the
+   * URL has none.
+   */
+  private photoName(media: GalleryMedia): string {
+    const fileName = new URL(media.url).pathname
+      .split('/')
+      .filter((segment) => segment !== '')
+      .pop();
+    if (fileName?.includes('.') === true) {
+      return decodeURIComponent(fileName);
+    }
+    return `photo.${media.content_type?.split('/')[1] ?? 'png'}`;
   }
 
   /**

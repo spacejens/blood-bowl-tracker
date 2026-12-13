@@ -159,11 +159,16 @@ Components V2 body shows as `attachment://<name>`.
 exists, for example because someone deleted it by hand, counts as deleted;
 any other failure is passed to the caller.
 
-`readPhoto(channelId, messageId)` downloads the first image attachment of a
-message, so a replacement message can upload the same photo again. It
-resolves `undefined` when the message no longer exists or has no image
-attachment; any other Discord error, or a download that fails, is passed to
-the caller. Reading a message needs **Read Message History** in its channel.
+`readPhoto(channelId, messageId)` downloads the first image of a message, so
+a replacement message can upload the same photo again. Discord lists no
+attachments on a Components V2 message: a photo uploaded with one is only in
+its media gallery, so the image is taken from an image attachment or, failing
+that, from the first image in a media gallery, however deeply nested in the
+message's components. A gallery photo is named after the last segment of its
+URL, or `photo.<subtype>` when the URL has none. It resolves `undefined` when
+the message no longer exists or has no image; any other Discord error, or a
+download that fails, is passed to the caller. Reading a message needs **Read
+Message History** in its channel.
 
 All of these go through Discord's REST API with one client per service, so they share
 its rate-limit tracking and never need the gateway session. Unlike
