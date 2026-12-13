@@ -1,8 +1,9 @@
-import type { Db } from '@blood-bowl-tracker/db';
+import type { Db, GameEventGiveUp } from '@blood-bowl-tracker/db';
 import {
   DB,
   eq,
   gameEventCursors,
+  gameEventGiveUps,
   gameEvents,
   sql,
 } from '@blood-bowl-tracker/db';
@@ -21,6 +22,7 @@ import {
   GAME_EVENT_SUBSCRIBERS,
   GameEventCursorService,
   GameEventDispatcherService,
+  GameEventGiveUpService,
   GameEventParserService,
   GameEventReaderService,
   GameEventRetryStateService,
@@ -95,6 +97,7 @@ describe('Game event dispatcher (real Postgres)', () => {
         GameEventCursorService,
         GameEventReaderService,
         GameEventRetryStateService,
+        GameEventGiveUpService,
         GameEventParserService,
         PoisonGameEventService,
         ErrorLogService,
@@ -350,6 +353,69 @@ describe('Game event dispatcher (real Postgres)', () => {
     await dispatcher.pollAll();
     expect(handledIds(failing).at(-1)).toBe(next);
     expect(await cursorOf('failing')).toEqual(await positionOf(next));
+  });
+
+  it('records one give-up for an event a subscriber gave up on, and keeps that event from being deleted', async () => {
+    const failing = recorder('failing', {
+      handle: vi.fn<Handle>().mockRejectedValue(new Error('boom')),
+    });
+    const dispatcher = await makeDispatcher([failing]);
+    await dispatcher.pollAll();
+    const stuck = await publishEra(2);
+
+    for (let poll = 0; poll < 40; poll++) {
+      if ((await cursorOf('failing'))?.eventId === stuck) {
+        break;
+      }
+      await dispatcher.pollAll();
+    }
+
+    expect(await cursorOf('failing')).toEqual(await positionOf(stuck));
+    expect(await db.select().from(gameEventGiveUps)).toEqual([
+      expect.objectContaining<Partial<GameEventGiveUp>>({
+        subscriber: 'failing',
+        eventId: stuck,
+        attempts: MAX_HANDLER_ATTEMPTS,
+        lastError: 'boom',
+        resolvedAt: null,
+        resolution: null,
+      }),
+    ]);
+    const deletion: unknown = await db
+      .delete(gameEvents)
+      .where(eq(gameEvents.id, stuck))
+      .then(
+        () => 'deleted',
+        (error: unknown) => error,
+      );
+    expect(deletion).toMatchObject({ cause: { code: '23001' } });
+  });
+
+  it('ignores a repeated give-up and resolves a give-up only once', async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [GameEventGiveUpService, { provide: DB, useValue: db }],
+    }).compile();
+    const giveUps = moduleRef.get(GameEventGiveUpService);
+    const eventId = await publishEra(1);
+    const giveUp = {
+      subscriber: 'failing',
+      eventId,
+      attempts: MAX_HANDLER_ATTEMPTS,
+      error: new Error('boom'),
+    };
+
+    await giveUps.record(db, giveUp);
+    await giveUps.record(db, { ...giveUp, error: new Error('again') });
+
+    const open = await giveUps.listUnresolved();
+    expect(open).toHaveLength(1);
+    expect(open[0].lastError).toBe('boom');
+    expect(await giveUps.resolve(open[0].id, 'dismissed')).toBe(true);
+    expect(await giveUps.resolve(open[0].id, 'retried')).toBe(false);
+    expect(await giveUps.listUnresolved()).toEqual([]);
+    const [resolved] = await db.select().from(gameEventGiveUps);
+    expect(resolved.resolution).toBe('dismissed');
+    expect(resolved.resolvedAt).toBeInstanceOf(Date);
   });
 
   it('does not deliver past an event whose transaction is still open', async () => {

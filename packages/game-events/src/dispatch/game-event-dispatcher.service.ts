@@ -1,4 +1,4 @@
-import type { Db } from '@blood-bowl-tracker/db';
+import type { Db, DbOrTx } from '@blood-bowl-tracker/db';
 import {
   DB,
   GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH,
@@ -9,6 +9,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { GameEventParserService } from '../game-event-parser.service';
 import type { StoredGameEvent } from '../game-event-schema';
 import { GameEventCursorService } from './game-event-cursor.service';
+import { GameEventGiveUpService } from './game-event-give-up.service';
 import { GameEventReaderService } from './game-event-reader.service';
 import {
   GameEventRetryStateService,
@@ -49,8 +50,10 @@ type Step = 'delivered' | 'idle';
  * open transaction, and the handler needs its own connection too, so the
  * number of concurrent subscribers must stay well below the pool size.
  *
- * Retry state is in memory and per machine. If the cursor advance fails after
- * a give-up, the event gets a fresh set of attempts on the next poll.
+ * Retry state is in memory and per machine. A give-up is recorded in
+ * game_event_give_ups in the same transaction that moves the cursor; if
+ * recording it or the cursor advance fails, the event gets a fresh set of
+ * attempts on the next poll.
  */
 @Injectable()
 export class GameEventDispatcherService {
@@ -67,6 +70,7 @@ export class GameEventDispatcherService {
     private readonly parser: GameEventParserService,
     private readonly poison: PoisonGameEventService,
     private readonly retries: GameEventRetryStateService,
+    private readonly giveUps: GameEventGiveUpService,
     private readonly errorLog: ErrorLogService,
   ) {
     const names = new Set<string>();
@@ -134,7 +138,7 @@ export class GameEventDispatcherService {
         const parsed = this.parser.parse(row);
         if (!parsed.ok) {
           await this.poison.handle(tx, { row, reason: parsed.reason });
-        } else if (!(await this.deliver(subscriber, parsed.event))) {
+        } else if (!(await this.deliver(tx, subscriber, parsed.event))) {
           return 'idle';
         }
         await this.cursors.advance(tx, subscriber.name, {
@@ -153,33 +157,47 @@ export class GameEventDispatcherService {
     }
   }
 
-  /** True when the cursor may move past the event: handled, or given up on. */
+  /**
+   * True when the cursor may move past the event: handled, or given up on.
+   * A give-up is recorded in `tx`, so it commits with the cursor advance; if
+   * recording fails, the transaction rolls back and the event gets a fresh
+   * set of attempts.
+   */
   private async deliver(
+    tx: DbOrTx,
     subscriber: GameEventSubscriber,
     event: StoredGameEvent,
   ): Promise<boolean> {
     if (this.retries.shouldWait(subscriber.name, event.id)) {
       return false;
     }
+    let failure: unknown;
     try {
       await subscriber.handle(event);
       this.retries.clear(subscriber.name);
       return true;
     } catch (error) {
-      if (this.retries.recordFailure(subscriber.name, event.id) === 'retry') {
-        this.errorLog.logWarn(
-          this.logger,
-          `Subscriber ${subscriber.name} failed on game event ${event.id}; retrying`,
-          error,
-        );
-        return false;
-      }
-      this.errorLog.logError(
-        this.logger,
-        `Subscriber ${subscriber.name} gave up on game event ${event.id} after ${MAX_HANDLER_ATTEMPTS} attempts`,
-        error,
-      );
-      return true;
+      failure = error;
     }
+    if (this.retries.recordFailure(subscriber.name, event.id) === 'retry') {
+      this.errorLog.logWarn(
+        this.logger,
+        `Subscriber ${subscriber.name} failed on game event ${event.id}; retrying`,
+        failure,
+      );
+      return false;
+    }
+    this.errorLog.logError(
+      this.logger,
+      `Subscriber ${subscriber.name} gave up on game event ${event.id} after ${MAX_HANDLER_ATTEMPTS} attempts`,
+      failure,
+    );
+    await this.giveUps.record(tx, {
+      subscriber: subscriber.name,
+      eventId: event.id,
+      attempts: MAX_HANDLER_ATTEMPTS,
+      error: failure,
+    });
+    return true;
   }
 }
