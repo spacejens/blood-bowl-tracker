@@ -155,11 +155,15 @@ after its messages were posted; the retry replaces them, finding the wanted
 photo still in place. An era's players are found as those with an active
 bounty in the era plus those already settled as escaped at that instant, so
 players settled before a failure are announced on the retry. A failure is
-logged, naming the channel, player and message ids, and rethrown: the dispatcher retries the event a few times and then gives it up
-with a log line (see [dispatch](../game-events/index.md#dispatch)). An event
-given up this way leaves its settled players without a settlement message and
-with their wanted announcement still up, until a later change to the player
-settles or announces again. A crash between posting a message and storing its
+logged, naming the channel, player and message ids, and rethrown: the
+dispatcher retries the event a few times and then gives it up with a log line
+(see [dispatch](../game-events/index.md#dispatch)). An event given up this
+way leaves its settled players in one of two states, until a later change to
+the player settles or announces again. A failure before the settlement
+message was posted leaves the player without one and with the wanted
+announcement still up. A failure while taking the wanted announcement down,
+which happens after the settlement message was posted, leaves both the
+settlement message and the wanted announcement visible. A crash between posting a message and storing its
 id can post it twice, and a crash between storing the new id and deleting the
 old message leaves the old message posted until someone deletes it by hand.
 Both are accepted.
