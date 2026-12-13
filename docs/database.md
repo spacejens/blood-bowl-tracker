@@ -91,13 +91,15 @@ triggers (the temporal-tables `versioning()` trigger and a
 is ever added without going through `historyTrackedTable()` and without an
 entry in its exemption list.
 
-Two tables are deliberately exempt, and are declared with a plain
+Three tables are deliberately exempt, and are declared with a plain
 `<schema>.table(...)` and listed with their reasons in the completeness spec:
 the game event outbox `game_events`, whose rows never change beyond a
-one-time poison mark and must be prunable once every subscriber is past them,
-and `game_event_cursors`, operational dispatcher state that changes on every
-delivered event. History of either would only add a write per event and keep
-rows that are meant to go. Both live in their own `game_events` schema
+one-time poison mark and must be prunable once every subscriber is past them;
+`game_event_cursors`, operational dispatcher state that changes on every
+delivered event; and `game_event_give_ups`, the dispatcher's record of
+deliveries a subscriber gave up on, which goes away with its event. History of
+any of them would only add writes and keep rows that are meant to go. All
+three live in their own `game_events` schema
 (`packages/db/src/schema/game-events/`), kept apart from `game_data` as
 `packages/game-events` is from `packages/game-data`. See
 [game-events](game-events/index.md).
