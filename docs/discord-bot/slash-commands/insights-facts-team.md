@@ -142,6 +142,25 @@ how a fact path is chosen and which scope options apply.
   the competition with its era; the era is left out when the request is
   scoped to one era. Star players' SPP is not counted, and a match in which
   the team's players gained no SPP is never listed.
+- `team.toplist.bounties.posted` — teams ranked by the total gold they have
+  put up as [bounties](../../game-concepts/bounties/index.md). Every bounty
+  counts except a removed one; a bounty with no known paying team counts
+  toward nobody.
+- `team.toplist.bounties.placed` — teams ranked by the total bounty gold
+  placed on their players. Every bounty counts except a removed one, whether
+  or not its paying team is known.
+- `team.toplist.bounties.claimed` — teams ranked by the total bounty gold they
+  collected by killing a player with a bounty on them. Only claimed bounties
+  count: a player who died with the killer unknown was collected by nobody.
+- `team.toplist.bounties.escaped` — teams ranked by the total bounty gold
+  their players escaped, by retiring or by outliving their era with the
+  bounty unclaimed.
+
+The `team.toplist.bounties.*` toplists rank by gold, never by number of
+bounties, and show each total with a thousands separator and a `gp` suffix
+(e.g. `150,000 gp`). League and era scope them (the era of the player the
+bounty is on); a bounty is neither tied to a competition nor a match event,
+so competition and match category cannot.
 
 Each team listed by the `team.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that team's

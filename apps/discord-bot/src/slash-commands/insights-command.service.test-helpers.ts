@@ -22,6 +22,7 @@ import { FACT_TREE } from '../insights/fact-tree.token';
 import type { FactNode } from '../insights/fact-tree.types';
 import { FactTreeNavigationService } from '../insights/fact-tree-navigation.service';
 import { CoachAverageToplistService } from '../insights/facts/coach-average-toplist.service';
+import { CoachBountyToplistService } from '../insights/facts/coach-bounty-toplist.service';
 import { CoachToplistService } from '../insights/facts/coach-toplist.service';
 import { CompetitionGroupsListService } from '../insights/facts/competition-groups-list.service';
 import { DateToplistFactsService } from '../insights/facts/date-toplist.service';
@@ -29,6 +30,7 @@ import { ErasListService } from '../insights/facts/eras-list.service';
 import { ExpensiveMistakesToplistService } from '../insights/facts/expensive-mistakes-toplist.service';
 import { MatchCategoryLabelService } from '../insights/facts/match-category-label.service';
 import { OnThisDateFactsService } from '../insights/facts/on-this-date.service';
+import { PlayerBountyToplistService } from '../insights/facts/player-bounty-toplist.service';
 import { PlayerSppInMatchToplistService } from '../insights/facts/player-spp-in-match-toplist.service';
 import { PlayerToplistService } from '../insights/facts/player-toplist.service';
 import { PositionToplistService } from '../insights/facts/position-toplist.service';
@@ -37,6 +39,7 @@ import { SkillToplistService } from '../insights/facts/skill-toplist.service';
 import { StarPlayerToplistService } from '../insights/facts/star-player-toplist.service';
 import { StarPlayersListService } from '../insights/facts/star-players-list.service';
 import { StatsSummaryFactsService } from '../insights/facts/stats-summary.service';
+import { TeamBountyToplistService } from '../insights/facts/team-bounty-toplist.service';
 import { TeamSppInMatchToplistService } from '../insights/facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from '../insights/facts/team-toplist.service';
 import { TrophiesListService } from '../insights/facts/trophies-list.service';
@@ -81,6 +84,9 @@ export interface FactTreeMocks {
   positionToplist: MockProxy<PositionToplistService>;
   skillToplist: MockProxy<SkillToplistService>;
   expensiveMistakes: MockProxy<ExpensiveMistakesToplistService>;
+  coachBountyToplist: MockProxy<CoachBountyToplistService>;
+  teamBountyToplist: MockProxy<TeamBountyToplistService>;
+  playerBountyToplist: MockProxy<PlayerBountyToplistService>;
   erasList: MockProxy<ErasListService>;
   competitionGroupsList: MockProxy<CompetitionGroupsListService>;
   statsSummary: MockProxy<StatsSummaryFactsService>;
@@ -290,6 +296,9 @@ function makeFactTreeMocks(): FactTreeMocks {
       '1. Reikland Reavers — 15 SPP',
     ),
   );
+  const coachBountyToplist = mock<CoachBountyToplistService>();
+  const teamBountyToplist = mock<TeamBountyToplistService>();
+  const playerBountyToplist = mock<PlayerBountyToplistService>();
   const expensiveMistakes = mock<ExpensiveMistakesToplistService>();
   expensiveMistakes.resolveTotal.mockResolvedValue(
     sampleEmbedReply('Teams by expensive mistakes', '1. 40 grinders — 150000'),
@@ -358,6 +367,9 @@ function makeFactTreeMocks(): FactTreeMocks {
     positionToplist,
     skillToplist,
     expensiveMistakes,
+    coachBountyToplist,
+    teamBountyToplist,
+    playerBountyToplist,
     erasList,
     competitionGroupsList,
     statsSummary,

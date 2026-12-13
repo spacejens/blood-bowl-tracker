@@ -8,6 +8,13 @@ export type {
   SettledPlayerBounty,
 } from './bounties/bounties-queries.service';
 export { BountiesQueriesService } from './bounties/bounties-queries.service';
+export { BountyToplistQueriesModule } from './bounties/bounty-toplist-queries.module';
+export type {
+  BountyCoachTotal,
+  BountyPlayerTotal,
+  BountyTeamTotal,
+} from './bounties/bounty-toplist-queries.service';
+export { BountyToplistQueriesService } from './bounties/bounty-toplist-queries.service';
 export type { CoachAverageDirection } from './coaches/coach-average-statistics.service';
 export { CoachAverageStatisticsService } from './coaches/coach-average-statistics.service';
 export { CoachesQueriesModule } from './coaches/coaches-queries.module';

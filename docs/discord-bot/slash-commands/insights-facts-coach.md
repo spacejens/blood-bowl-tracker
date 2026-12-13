@@ -121,6 +121,26 @@ how a fact path is chosen and which scope options apply.
   across all of their consecutive matches, smallest first, shown in whole days.
   Same exclusions as above, plus the same minimum-5-matches floor
   as `.longest.ascending`.
+- `coach.toplist.bounties.posted` — coaches ranked by the total gold their
+  teams have put up as [bounties](../../game-concepts/bounties/index.md),
+  summed across all of the coach's teams. Every bounty counts except a
+  removed one; a bounty with no known paying team counts toward nobody.
+- `coach.toplist.bounties.placed` — coaches ranked by the total bounty gold
+  placed on players of any of their teams. Every bounty counts except a
+  removed one, whether or not its paying team is known.
+- `coach.toplist.bounties.claimed` — coaches ranked by the total bounty gold
+  their teams collected by killing a player with a bounty on them. Only
+  claimed bounties count: a player who died with the killer unknown was
+  collected by nobody.
+- `coach.toplist.bounties.escaped` — coaches ranked by the total bounty gold
+  their players escaped, by retiring or by outliving their era with the
+  bounty unclaimed.
+
+The `coach.toplist.bounties.*` toplists rank by gold, never by number of
+bounties, and show each total with a thousands separator and a `gp` suffix
+(e.g. `150,000 gp`). League and era scope them (the era of the player the
+bounty is on); a bounty is neither tied to a competition nor a match event,
+so competition and match category cannot.
 
 Each coach listed by the `coach.toplist.*` facts above also gets a
 button, in the same order as the list, that opens that coach's

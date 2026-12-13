@@ -47,9 +47,10 @@ support the scope in play is skipped, and asking for it by name replies with a
 per-scope refusal message. Exact per-fact scope support is declared on each
 fact in `apps/discord-bot/src/insights/fact-tree.ts`. Facts whose values are
 not derived from matches or match events (counts of teams, rostered players,
-skills, eras, trophies, competition groups, star player hires) cannot take a
-match category. Facts that count competitions played, or that total match-event
-points per player, can, because those values do come from matches (see below).
+skills, eras, trophies, bounties, competition groups, star player hires) cannot
+take a match category. Facts that count competitions played, or that total
+match-event points per player, can, because those values do come from matches
+(see below).
 `stats` is excluded deliberately: only two of the counts it reports have a
 category at all, so a category-scoped `stats` would mix scoped and all-time
 numbers.

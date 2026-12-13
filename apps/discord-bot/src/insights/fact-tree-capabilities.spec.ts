@@ -314,7 +314,7 @@ describe('buildFactTree competition capabilities', () => {
 });
 
 describe('buildFactTree match category capabilities', () => {
-  it('excludes exactly the twenty leaves that are not scoped to matches', () => {
+  it('excludes exactly the thirty leaves that are not scoped to matches', () => {
     const tree = buildFactTree(stubFactTreeDeps());
     const unsupported = factTreeNavigation
       .collectLeaves(tree)
@@ -327,6 +327,18 @@ describe('buildFactTree match category capabilities', () => {
         factTreeNavigation.resolvePath(tree, 'team.toplist.eras.active'),
         factTreeNavigation.resolvePath(tree, 'team.toplist.trophies.won'),
         factTreeNavigation.resolvePath(tree, 'player.toplist.trophies.won'),
+        ...[
+          'coach.toplist.bounties.posted',
+          'coach.toplist.bounties.placed',
+          'coach.toplist.bounties.claimed',
+          'coach.toplist.bounties.escaped',
+          'team.toplist.bounties.posted',
+          'team.toplist.bounties.placed',
+          'team.toplist.bounties.claimed',
+          'team.toplist.bounties.escaped',
+          'player.toplist.bounties.placed',
+          'player.toplist.bounties.escaped',
+        ].map((path) => factTreeNavigation.resolvePath(tree, path)),
         factTreeNavigation.resolvePath(tree, 'race.toplist.teams.descending'),
         factTreeNavigation.resolvePath(tree, 'race.toplist.teams.ascending'),
         factTreeNavigation.resolvePath(tree, 'position.toplist.players'),
@@ -355,7 +367,7 @@ describe('buildFactTree match category capabilities', () => {
         ),
       ]),
     );
-    expect(unsupported).toHaveLength(20);
+    expect(unsupported).toHaveLength(30);
   });
 
   it('supports the match category on every other leaf', () => {

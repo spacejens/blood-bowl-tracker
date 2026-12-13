@@ -9,6 +9,7 @@ import { FACT_TREE } from './fact-tree.token';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
 import { TrophiesListService } from './facts/trophies-list.service';
 import { InsightsModule } from './insights.module';
 import { LeaderboardService } from './leaderboard.service';
@@ -48,6 +49,9 @@ describe('InsightsModule', () => {
     );
     expect(moduleRef.get(CoachAverageToplistService)).toBeInstanceOf(
       CoachAverageToplistService,
+    );
+    expect(moduleRef.get(TeamBountyToplistService)).toBeInstanceOf(
+      TeamBountyToplistService,
     );
     expect(moduleRef.get(StatsSummaryFactsService)).toBeInstanceOf(
       StatsSummaryFactsService,

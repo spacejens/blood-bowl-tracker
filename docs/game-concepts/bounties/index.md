@@ -7,6 +7,7 @@ A [bounty](../../glossary.md#bounty) is gold a [team](../teams/index.md) puts up
 - A player can carry any number of bounties at once, from the same paying team or from different ones. Each is its own bounty with its own outcome.
 - Every active bounty on one player shares one announcement in the bounties channel. The channel itself is configured for the bot, not stored with the bounty.
 - A player's deepdive shows the total of their active bounties or, once none is active, their most recent settlement; see [the deepdive line](../../discord-bot/bounty-announcements.md#deepdive).
+- `/insights` ranks coaches, teams and players by the bounty gold they posted, had placed on their players, claimed and escaped; see the [coach](../../discord-bot/slash-commands/insights-facts-coach.md), [team](../../discord-bot/slash-commands/insights-facts-team.md) and [player](../../discord-bot/slash-commands/insights-facts-player.md) facts.
 
 ## Outcomes
 
