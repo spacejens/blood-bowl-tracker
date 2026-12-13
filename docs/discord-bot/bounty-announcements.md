@@ -28,6 +28,8 @@ bounties on one player at once still leave exactly one announcement.
 ## The message
 
 - A heading naming the player, with their position and team.
+- A photo of the player, under the heading. The admin attaches it to
+  `/addbounty` or `/editbounty` (see [Bounty commands](slash-commands/bounties.md)).
 - One line per active bounty, oldest first: the amount, the paying team ("a
   mysterious stranger" when nobody knows who paid) and the reason.
 - A total of all the player's active bounties.
@@ -40,6 +42,22 @@ Long reasons are shortened to keep the message within Discord's length limit;
 when a player has so many bounties that even shortened reasons do not fit,
 the last ones are summarised as "…and N more", and the total still counts
 them all.
+
+## The photo
+
+The photo is stored nowhere but on the Discord message: the bot keeps no
+copy. Since every change replaces the announcement with a new message, the
+bot reads the photo back from the old message before deleting it and uploads
+it again with the new one. A command that attaches a new photo uses that
+one instead. If the old message is gone or has no photo, the new
+announcement is posted without one. If the photo cannot be read, nothing is
+deleted or posted: the old announcement and its photo stay, and the command
+says the announcement could not be updated. Taking the last announcement
+down reads no photo.
+
+Settlement messages carry the same photo (see [The message](#the-message-1)
+under settlement messages). Bounties imported from BBL that were never
+announced have no photo, so their settlement messages have none either.
 
 ## Settlement messages
 
@@ -67,8 +85,13 @@ Other status changes settle nothing.
 
 ### The message
 
-Settling bounties first takes down the player's wanted announcement, since
-none of their bounties is active any more. The settlement message then lists
+Settling bounties reads the photo of the player's wanted announcement, posts
+the settlement messages with it, and only then takes the wanted announcement
+down, since none of their bounties is active any more. A photo that cannot be
+read is logged and the messages are posted without one; it never holds up a
+settlement. A message replaced by a correction takes its photo from the
+wanted announcement, or, when that is gone, from the message it replaces.
+The settlement message lists
 the bounties settled together, laid out like the wanted announcement (lines,
 total, nobody mentioned), under an outcome-specific heading:
 
@@ -113,7 +136,8 @@ import) updates the bounty but never replaces a message already posted.
 
 Settlements caused by a BBL import (origin `bbl-import`) are stored and take
 the wanted announcement down, but post no settlement message. With no
-bounties channel configured, nothing is posted either.
+bounties channel configured, nothing is posted either. No photo is read or
+copied.
 
 ### Retries
 
@@ -122,7 +146,9 @@ announced, so a Discord failure never keeps a settlement from being stored.
 The event's `occurredAt` is the settlement instant. The announcer finds the
 player's bounties by that instant, so a retry after a failure posts what was
 not posted yet and replaces what was posted, which can replace a message a
-second time. An era's players are found as those with an active bounty in the
+second time. A wanted announcement that cannot be taken down fails the run
+after its messages were posted; the retry replaces them, finding the wanted
+photo still in place. An era's players are found as those with an active bounty in the
 era plus those already settled as escaped at that instant, so players settled
 before a failure are announced on the retry. A failure is logged, naming the channel, player and message ids, and
 rethrown: the dispatcher retries the event a few times and then gives it up
@@ -181,8 +207,10 @@ unaffected.
 `BOUNTIES_DISCORD_CHANNEL_ID` names the channel (see
 [Configure the application](index.md#4-configure-the-application)). Left
 unset, bounties are recorded but never announced. The bot needs **View
-Channel** and **Send Messages** in that channel; deleting its own earlier
-messages needs no further permission.
+Channel**, **Send Messages**, **Attach Files** (to upload the photo) and
+**Read Message History** (to read the photo back from the message it
+replaces) in that channel; deleting its own earlier messages needs no further
+permission.
 
 Changing `BOUNTIES_DISCORD_CHANNEL_ID` leaves announcements already posted in
 the old channel in place. The next change to a player's bounties tries to

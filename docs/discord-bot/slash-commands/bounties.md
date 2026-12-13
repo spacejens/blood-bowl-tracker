@@ -32,6 +32,10 @@ channel (see [Slash commands](../index.md#slash-commands)).
 - `amount` (required): the bounty in gold coins, a whole number of at least 1.
 - `reason` (required): why the bounty is put up, up to 1000 characters; it
   cannot be blank.
+- `photo` (optional attachment): a photo of the player, shown on their
+  wanted announcement. It is required when the player has no announcement
+  yet (their first active bounty) and a bounties channel is configured;
+  otherwise it replaces the current photo.
 
 The bounty is refused when the player is dead or retired (a temporarily
 retired player, or one whose status is unknown, can still get one), when the
@@ -56,8 +60,12 @@ active bounties. They still cannot run the commands.
   no known payer), amount and reason.
 - `amount` (optional): the new amount, a whole number of at least 1.
 - `reason` (optional): the new reason, up to 1000 characters, not blank.
+- `photo` (optional attachment): a new photo of the player, replacing the
+  one on their wanted announcement.
 
-At least one of `amount` and `reason` must be given. Only an active bounty
+At least one of `amount`, `reason` and `photo` must be given; a photo alone
+changes nothing about the bounty and only replaces the announcement's photo.
+Only an active bounty
 can be edited; everything but the amount and reason stays as it was. The
 confirmation shows a changed amount as old → new, and a changed reason as the
 old and the new one.
@@ -74,6 +82,16 @@ Bounties imported from BBL carry external ids, and a BBL re-import rewrites
 their amount, reason and settlement, which undoes admin edits and removals of
 them.
 
+## Photos
+
+A photo must be an image of at most 8 MB. It is checked and downloaded
+before anything is stored, so a missing, unusable or undownloadable photo is
+answered privately and nothing changes. The photo is kept only on the
+announcement message in Discord, and carried over to each new announcement
+and settlement message (see
+[Bounty announcements](../bounty-announcements.md#the-photo)).
+`/removebounty` takes no photo; the remaining announcement keeps its photo.
+
 ## Announcements
 
 Each successful command then replaces the player's announcement in the
@@ -85,5 +103,7 @@ the command still succeeds and its confirmation says so. See
 ## Retriggering
 
 A `/debuginteractions` retrigger runs the command again for real: retriggering
-an `/addbounty` adds another bounty. It is acknowledged the same way, and its
+an `/addbounty` adds another bounty. A retriggered command has no attachment,
+so retriggering an `/addbounty` for a player without an announcement is
+refused for lack of a photo. It is acknowledged the same way, and its
 reply goes only to the maintainer who retriggered it, never to the channel.
