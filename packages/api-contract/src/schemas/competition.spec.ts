@@ -37,8 +37,8 @@ describe('competition schemas', () => {
     expect(parsed.endDate).toBeNull();
   });
 
-  it('CompetitionSchema rejects a null startDate', () => {
-    const result = CompetitionSchema.safeParse({
+  it('CompetitionSchema parses a competition that has not started (null startDate)', () => {
+    const parsed = CompetitionSchema.parse({
       id: 1,
       name: 'Major Season 24',
       type: 'season',
@@ -46,10 +46,10 @@ describe('competition schemas', () => {
       teamEraIds: [],
       startDate: null,
       endDate: null,
+      competitionGroupId: 3,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toContain('startDate');
+    expect(parsed.startDate).toBeNull();
   });
 
   it('UpsertCompetitionSchema accepts valid ISO dates', () => {
@@ -99,7 +99,7 @@ describe('competition schemas', () => {
     expect(omitted.startDate).toBeUndefined();
   });
 
-  it('UpsertCompetitionSchema rejects an explicit null startDate — a competition always has a start date', () => {
+  it('UpsertCompetitionSchema rejects an explicit null startDate: a start date is never cleared', () => {
     const result = UpsertCompetitionSchema.safeParse({
       startDate: null,
       externalIds: [{ externalSystemId: 1, externalId: '73' }],

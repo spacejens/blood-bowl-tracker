@@ -372,7 +372,9 @@ export class TpCompetitionUpsertService {
    * silently deriving from the played dates alone (which could shrink the
    * stored range or reclassify its type) or letting the read's rejection
    * propagate and abort the rest of the import. Records one error either
-   * way, so this is the only place that reports a read failure.
+   * way, so this is the only place that reports a read failure. A stored
+   * start date that is still null (a competition created before any dated
+   * match) is absent, never the epoch.
    */
   private async datesToDerive({
     competitionRef,
@@ -403,7 +405,7 @@ export class TpCompetitionUpsertService {
     }
     return [
       ...playedDates,
-      new Date(existing.startDate),
+      ...(existing.startDate === null ? [] : [new Date(existing.startDate)]),
       ...(existing.endDate === null ? [] : [new Date(existing.endDate)]),
     ];
   }

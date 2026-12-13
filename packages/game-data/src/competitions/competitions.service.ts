@@ -126,8 +126,8 @@ export class CompetitionsService {
         name: string;
         type: CompetitionType;
         eraId: number;
-        /** Its own span (`null` end = ongoing), for the insights scope suffix. */
-        startDate: string;
+        /** Its own span (null start = not started yet, null end = ongoing), for the insights scope suffix. */
+        startDate: string | null;
         endDate: string | null;
       }
     | undefined

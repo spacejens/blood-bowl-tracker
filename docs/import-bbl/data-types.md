@@ -178,7 +178,9 @@ but its `startDate`/`endDate` still come from its own matches when it has
 any, falling back to that override entry's configured dates only when it
 has none. `startDate`/`endDate` (`YYYY-MM-DD`) are set on every imported
 competition from the earliest/latest date among its matches (or, for a
-match-less override, from its `competitions.overrides` entry). A
+match-less override, from its `competitions.overrides` entry); the database
+allows a null start date for a TP competition not started yet, but BBL never
+writes one. A
 competition with no dated matches, no configured override dates, and no
 applicable override at all, or whose earliest date is outside every
 configured era, is skipped with a recorded error. The `p=cp` pages are out

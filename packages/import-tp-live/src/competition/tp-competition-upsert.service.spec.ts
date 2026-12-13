@@ -29,7 +29,10 @@ const TOURNAMENT: TpCompetitionTournament = {
 };
 const DATES = [new Date('2026-01-10'), new Date('2026-06-20')];
 
-const storedCompetition = (startDate: string, endDate: string | null) => ({
+const storedCompetition = (
+  startDate: string | null,
+  endDate: string | null,
+) => ({
   id: 12,
   name: 'Major Season 30',
   type: 'season' as const,
@@ -362,6 +365,17 @@ describe('TpCompetitionUpsertService', () => {
     expect(competitions.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ startDate: '2025-12-20', endDate: null }),
     );
+  });
+
+  it('widens from the played dates alone when the stored competition has no start date yet', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(storedCompetition(null, null));
+    const played = [new Date('2026-02-01')];
+
+    await overlay(played);
+
+    expect(span.derive).toHaveBeenCalledWith(played);
+    expect(errors).toEqual([]);
   });
 
   it('writes the derived end date when overlaying a finished competition stored with no end date', async () => {

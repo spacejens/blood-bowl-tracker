@@ -37,7 +37,10 @@ const competitionsTable = historyTrackedTable({
     competitionGroupId: integer('competition_group_id')
       .references(() => competitionGroups.id)
       .notNull(),
-    startDate: date('start_date').notNull(),
+    // Null until the competition's first dated match is imported: a
+    // competition TP announces before any match is played has no reliable
+    // start date yet.
+    startDate: date('start_date'),
     endDate: date('end_date'),
   },
 });
