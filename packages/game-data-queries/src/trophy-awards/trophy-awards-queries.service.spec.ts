@@ -128,6 +128,11 @@ describe('TrophyAwardsQueriesService', () => {
         ['eras.id', 'desc'],
         ['competitions.start_date', 'desc'],
       ]);
+
+      // An unstarted competition (null start date) counts as the newest.
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(
+        'desc nulls first',
+      );
     });
 
     it('joins through competitions, eras, team eras and teams, and left-joins players and positions', async () => {
@@ -494,6 +499,11 @@ describe('TrophyAwardsQueriesService', () => {
         ['trophies.sort_order', 'asc'],
         ['trophies.name', 'asc'],
       ]);
+
+      // An unstarted competition (null start date) counts as the newest.
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(
+        'desc nulls first',
+      );
     });
 
     it("selects the era's own date range alongside its name", async () => {
@@ -657,6 +667,11 @@ describe('TrophyAwardsQueriesService', () => {
         ['trophies.id', 'desc'],
         ['trophy_awards.id', 'desc'],
       ]);
+
+      // An unstarted competition (null start date) counts as the newest.
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(
+        'desc nulls first',
+      );
     });
 
     it('selects the winning team alongside the honor and era columns', async () => {
@@ -803,6 +818,11 @@ describe('TrophyAwardsQueriesService', () => {
         ['trophies.name', 'asc'],
         ['trophies.id', 'desc'],
       ]);
+
+      // An unstarted competition (null start date) counts as the newest.
+      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(
+        'desc nulls first',
+      );
     });
 
     it('passes the caller-supplied limit through unchanged', async () => {
