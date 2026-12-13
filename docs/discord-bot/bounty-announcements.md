@@ -165,9 +165,10 @@ A link needs the bounties channel's server, which the bot asks Discord for
 as soon as it has started and then remembers until it restarts. A failed
 lookup at startup is only logged; the first deepdive that needs the server
 asks again. Without a configured channel, a
-stored message id or that answer, the active total is shown without a link
-and a settlement is not shown at all, since its line only exists to lead to
-the message. A failed lookup is logged and tried again on the next deepdive,
+stored message id or that answer, the line is shown without a link: this is
+the case for a settlement imported from BBL that the bot never announced. A
+BBL correction keeps any message id already stored, so that line can stay
+linked. A failed lookup is logged and tried again on the next deepdive,
 and a guild lookup that takes too long is treated as failed, so the amount
 shows without a link.
 The bot does not check that the message still exists, so a message someone
