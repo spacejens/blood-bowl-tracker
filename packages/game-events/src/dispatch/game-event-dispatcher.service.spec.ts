@@ -87,6 +87,7 @@ describe('GameEventDispatcherService', () => {
     expect(h.poison.handle).toHaveBeenCalledWith(h.tx, { row, reason: 'bad' });
     expect(h.cursors.advance).toHaveBeenCalledWith(h.tx, 'a', positionAt(5));
     expect(sub.handle).not.toHaveBeenCalled();
+    expect(h.giveUps.record).not.toHaveBeenCalled();
   });
 
   it('does not deliver or advance while the retry backoff says wait', async () => {

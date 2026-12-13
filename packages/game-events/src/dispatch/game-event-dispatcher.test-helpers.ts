@@ -11,6 +11,7 @@ import { GameEventParserService } from '../game-event-parser.service';
 import type { StoredGameEvent } from '../game-event-schema';
 import { GameEventCursorService } from './game-event-cursor.service';
 import { GameEventDispatcherService } from './game-event-dispatcher.service';
+import { GameEventGiveUpService } from './game-event-give-up.service';
 import type { GameEventPosition } from './game-event-position';
 import { START_OF_GAME_EVENTS } from './game-event-position';
 import { GameEventReaderService } from './game-event-reader.service';
@@ -61,6 +62,7 @@ export interface DispatcherHarness {
   parser: MockProxy<GameEventParserService>;
   poison: MockProxy<PoisonGameEventService>;
   retries: MockProxy<GameEventRetryStateService>;
+  giveUps: MockProxy<GameEventGiveUpService>;
   errorLog: MockProxy<ErrorLogService>;
 }
 
@@ -75,6 +77,7 @@ export async function makeDispatcher(
   const parser = mock<GameEventParserService>();
   const poison = mock<PoisonGameEventService>();
   const retries = mock<GameEventRetryStateService>();
+  const giveUps = mock<GameEventGiveUpService>();
   const errorLog = mock<ErrorLogService>();
   locks.tryLock.mockResolvedValue(true);
   cursors.read.mockResolvedValue(START_OF_GAME_EVENTS);
@@ -90,6 +93,7 @@ export async function makeDispatcher(
       { provide: GameEventParserService, useValue: parser },
       { provide: PoisonGameEventService, useValue: poison },
       { provide: GameEventRetryStateService, useValue: retries },
+      { provide: GameEventGiveUpService, useValue: giveUps },
       { provide: ErrorLogService, useValue: errorLog },
     ],
   }).compile();
@@ -103,6 +107,7 @@ export async function makeDispatcher(
     parser,
     poison,
     retries,
+    giveUps,
     errorLog,
   };
 }

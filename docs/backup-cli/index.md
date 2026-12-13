@@ -132,7 +132,9 @@ Behaviors worth knowing:
   not keep a cursor's place among the events; instead every restored event is
   marked as delivered for every subscriber, so a local copy of production does
   not replay old notifications, while later local events are delivered (see
-  [game-events](../game-events/index.md)). A backup that predates either table
+  [game-events](../game-events/index.md)).
+  `game_events.game_event_give_ups` needs no rebase: it refers to events by
+  id, which the dump keeps. A backup that predates either table
   is fine: each update runs only if its table exists. If the rebase fails, the
   data stays restored and the error says to re-run `restore`.
   `restore-production` does not rebase: it restores into the same Neon
