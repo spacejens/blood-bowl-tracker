@@ -190,7 +190,7 @@ export class TpLiveCompetitionImportService {
     try {
       if (
         onlyIfNew &&
-        (await this.slugLookup.isImported({
+        (await this.slugLookup.isImportedWithTeams({
           tournamentSlug,
           externalSystemName,
         }))

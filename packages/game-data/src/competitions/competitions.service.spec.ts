@@ -397,4 +397,20 @@ describe('CompetitionsService', () => {
       await expect(service.findGroupIdById(999)).resolves.toBeUndefined();
     });
   });
+
+  describe('hasTeams', () => {
+    it('is true when the competition has a team row', async () => {
+      const { chains } = await build([{ id: 5 }]);
+
+      await expect(service.hasTeams(12)).resolves.toBe(true);
+      expect(chains[0].from).toHaveBeenCalledWith(competitionTeams);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(12);
+    });
+
+    it('is false when the competition has no team rows', async () => {
+      await build([]);
+
+      await expect(service.hasTeams(12)).resolves.toBe(false);
+    });
+  });
 });

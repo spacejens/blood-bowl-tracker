@@ -32,12 +32,16 @@ describe('TpCompetitionSlugLookupService', () => {
     service = moduleRef.get(TpCompetitionSlugLookupService);
   });
 
-  it('is true when the slug resolves to a stored competition', async () => {
-    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+  const lookup = {
+    tournamentSlug: 's31',
+    externalSystemName: 'TP',
+  };
 
-    await expect(
-      service.isImported({ tournamentSlug: 's31', externalSystemName: 'TP' }),
-    ).resolves.toBe(true);
+  it('is true when the slug resolves to a competition that has teams', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.hasTeams.mockResolvedValue(true);
+
+    await expect(service.isImportedWithTeams(lookup)).resolves.toBe(true);
     expect(externalSystems.upsert).toHaveBeenCalledWith({
       name: 'TP',
       category: 'imported_data_source',
@@ -46,13 +50,20 @@ describe('TpCompetitionSlugLookupService', () => {
       externalSystemId: 1,
       externalId: 's31',
     });
+    expect(competitions.hasTeams).toHaveBeenCalledWith(12);
   });
 
-  it('is false when no competition declares the slug', async () => {
+  it('is false when the slug resolves to a competition without teams', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.hasTeams.mockResolvedValue(false);
+
+    await expect(service.isImportedWithTeams(lookup)).resolves.toBe(false);
+  });
+
+  it('is false, without asking for teams, when no competition declares the slug', async () => {
     competitions.resolve.mockResolvedValue({ found: false });
 
-    await expect(
-      service.isImported({ tournamentSlug: 's31', externalSystemName: 'TP' }),
-    ).resolves.toBe(false);
+    await expect(service.isImportedWithTeams(lookup)).resolves.toBe(false);
+    expect(competitions.hasTeams).not.toHaveBeenCalled();
   });
 });

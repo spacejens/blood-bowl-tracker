@@ -80,7 +80,7 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
     sppAdjustments = mock<TpLiveSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(nothing);
     slugLookup = mock<TpCompetitionSlugLookupService>();
-    slugLookup.isImported.mockResolvedValue(false);
+    slugLookup.isImportedWithTeams.mockResolvedValue(false);
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpLiveCompetitionImportService,
@@ -115,8 +115,8 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
       onlyIfNew: true,
     });
 
-  it('reports an already imported competition as skipped, without any TP request', async () => {
-    slugLookup.isImported.mockResolvedValue(true);
+  it('reports a competition already imported with teams as skipped, without any TP request', async () => {
+    slugLookup.isImportedWithTeams.mockResolvedValue(true);
 
     await expect(importIfNew()).resolves.toEqual({
       competition: nothing,
@@ -128,7 +128,7 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
       era: undefined,
       skipped: 'already-imported',
     });
-    expect(slugLookup.isImported).toHaveBeenCalledWith({
+    expect(slugLookup.isImportedWithTeams).toHaveBeenCalledWith({
       tournamentSlug: 's31',
       externalSystemName: 'TP',
     });
@@ -202,7 +202,30 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
     });
 
     expect(result.skipped).toBeUndefined();
-    expect(slugLookup.isImported).not.toHaveBeenCalled();
+    expect(slugLookup.isImportedWithTeams).not.toHaveBeenCalled();
+  });
+
+  it('runs the normal import for a competition that is stored but has no teams yet', async () => {
+    slugLookup.isImportedWithTeams.mockResolvedValue(false);
+    participantsBackfill.importRegisteredTeams.mockResolvedValue({
+      rosterIds: ['1'],
+      inscriptionTeams: [],
+      teams: [{ rosterId: '1', ...teamWithEra('Fourth era') }],
+      errors: [],
+    });
+    competitionImport.importCompetition.mockResolvedValue({
+      competition: one,
+      participation: one,
+      trophyAwards: nothing,
+      competitionCreated: false,
+      competitionId: 13,
+    });
+
+    const result = await importIfNew();
+
+    expect(result.skipped).toBeUndefined();
+    expect(bracketFetch.fetchBracket).toHaveBeenCalled();
+    expect(competitionImport.importCompetition).toHaveBeenCalled();
   });
 
   it('runs the normal import for a competition never imported', async () => {
@@ -233,7 +256,7 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
   });
 
   it('turns a failed lookup into an unexpected-error result instead of rejecting', async () => {
-    slugLookup.isImported.mockRejectedValue(new Error('db down'));
+    slugLookup.isImportedWithTeams.mockRejectedValue(new Error('db down'));
 
     const result = await importIfNew();
 

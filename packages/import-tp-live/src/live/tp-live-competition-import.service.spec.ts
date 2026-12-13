@@ -215,7 +215,7 @@ describe('TpLiveCompetitionImportService', () => {
       sppAdjustments: SETTLED,
       era: 'Fourth era',
     });
-    expect(slugLookup.isImported).not.toHaveBeenCalled();
+    expect(slugLookup.isImportedWithTeams).not.toHaveBeenCalled();
     expect(bracketFetch.fetchBracket).toHaveBeenCalledWith({
       tournamentSlug: 's30',
       errors: [],

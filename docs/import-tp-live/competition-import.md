@@ -29,19 +29,20 @@ const result = await tpLiveCompetitionImportService.importCompetition({
   - `/importtp` sets it for a competition's scores page.
   - The TP feed's trophy announcement uses it too.
   - The feed's retry of an import whose match backfill a TP block interrupted uses it too: that block's `TpBlockedError` has `backfillInterrupted` set, which a block met before step 7 does not.
-- `onlyIfNew`: optional, default false. Import only a competition never imported before.
-  - The competition's slug is looked up first among its TP external ids (`TpCompetitionSlugLookupService`); when it is found, nothing is fetched from TP and the result has `skipped: 'already-imported'`.
-  - A competition imported before slugs were recorded is not found this way and is imported again, which is harmless.
-  - When the competition is new but TP lists no registered teams yet, so its era cannot be resolved, the result has `skipped: 'deferred'` instead of counting as a failure; a later call can import it. Teams that disagree on an era, or a failed inscriptions fetch, are still failures.
+- `onlyIfNew`: optional, default false. Import only a competition not yet imported with its teams.
+  - The competition's slug is looked up first among its TP external ids (`TpCompetitionSlugLookupService`); when it is found and the competition has teams, nothing is fetched from TP and the result has `skipped: 'already-imported'`. The lookup reads only the database.
+  - A competition whose slug is stored but that has no teams yet is imported like a new one: its registered teams are fetched, its era resolved from them, and the stored competition is overlaid.
+  - A competition imported before slugs were recorded has no slug to find and is imported again, which is harmless.
+  - When TP lists no registered teams yet, so its era cannot be resolved, the result has `skipped: 'deferred'` instead of counting as a failure; a later call can import it. Teams that disagree on an era, or a failed inscriptions fetch, are still failures.
   - The TP feed's news notification uses it.
 - `onProgress`: optional. Told how far the import has got, as `{ stage, done, total }`: stage `teams` while the registered teams are imported, then stage `matches` while the completed matches are backfilled (only when that backfill runs). Each stage reports once with `done: 0` when it starts and again after each team or match, failed ones included. `/importtp` uses it to show progress; the TP feed and `tools/import-tp` pass none.
 
 ### Stages
 
 With `onlyIfNew`, a slug lookup runs before stage 1 and ends the import with
-`skipped: 'already-imported'` when the competition is stored. A new
-competition whose stage 2 listed no registered teams ends after stage 3 with
-`skipped: 'deferred'`.
+`skipped: 'already-imported'` when the competition is stored and has teams. A
+competition that is new or has no teams yet, and whose stage 2 listed no
+registered teams, ends after stage 3 with `skipped: 'deferred'`.
 
 The import runs these stages in order. Each is reported in the result even
 when an earlier one fails:

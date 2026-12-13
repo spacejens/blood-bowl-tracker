@@ -98,6 +98,20 @@ export class CompetitionsService {
     });
   }
 
+  /**
+   * Whether the competition has at least one team row. TP competition import
+   * uses it to tell a competition whose teams were imported from one that is
+   * stored but still waits for its registered teams.
+   */
+  async hasTeams(competitionId: number): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: competitionTeams.id })
+      .from(competitionTeams)
+      .where(eq(competitionTeams.competitionId, competitionId))
+      .limit(1);
+    return rows.length > 0;
+  }
+
   private async syncTeamEras(
     competitionId: number,
     teamEraIds: number[],

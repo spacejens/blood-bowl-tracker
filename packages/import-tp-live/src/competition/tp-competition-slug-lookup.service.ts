@@ -4,7 +4,7 @@ import {
 } from '@blood-bowl-tracker/game-data';
 import { Injectable } from '@nestjs/common';
 
-/** Options for {@link TpCompetitionSlugLookupService.isImported}. */
+/** Options for {@link TpCompetitionSlugLookupService.isImportedWithTeams}. */
 export interface IsCompetitionImportedOptions {
   /** The tournament, as named in TP's frontend URLs. */
   tournamentSlug: string;
@@ -13,9 +13,10 @@ export interface IsCompetitionImportedOptions {
 }
 
 /**
- * Tells whether a TP competition was already imported, by its slug: the
- * second TP external id every TP competition import records. Reads only the
- * database, never TP.
+ * Tells whether a TP competition was already imported with its teams: its
+ * slug (the second TP external id every TP competition import records) is
+ * stored and the competition has teams. A competition stored without teams
+ * still waits for its registered teams. Reads only the database, never TP.
  */
 @Injectable()
 export class TpCompetitionSlugLookupService {
@@ -24,7 +25,7 @@ export class TpCompetitionSlugLookupService {
     private readonly competitions: CompetitionsService,
   ) {}
 
-  async isImported({
+  async isImportedWithTeams({
     tournamentSlug,
     externalSystemName,
   }: IsCompetitionImportedOptions): Promise<boolean> {
@@ -38,6 +39,8 @@ export class TpCompetitionSlugLookupService {
       externalSystemId: system.id,
       externalId: tournamentSlug,
     });
-    return competition.found;
+    return (
+      competition.found && (await this.competitions.hasTeams(competition.id))
+    );
   }
 }
