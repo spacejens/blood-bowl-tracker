@@ -61,6 +61,20 @@ describe('GameEventGiveUpService', () => {
       });
     });
 
+    it('drops NUL characters, which a Postgres text column cannot store', async () => {
+      const service = await makeService();
+      const { db: tx, chains } = mockDb();
+
+      await service.record(tx, {
+        ...giveUp,
+        error: new Error('bad\u0000 byte\u0000'),
+      });
+
+      expect(firstCallArg(chains[0].values)).toMatchObject({
+        lastError: 'bad byte',
+      });
+    });
+
     it('truncates a long error message', async () => {
       const service = await makeService();
       const { db: tx, chains } = mockDb();

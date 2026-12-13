@@ -84,9 +84,13 @@ export class GameEventGiveUpService {
       .orderBy(asc(gameEventGiveUps.givenUpAt), asc(gameEventGiveUps.id));
   }
 
-  /** The error's message, cut to the limit without splitting a character. */
+  /**
+   * The error's message without NUL characters (a Postgres text column cannot
+   * store them), cut to the limit without splitting a character.
+   */
   private lastError(error: unknown): string {
     const message = error instanceof Error ? error.message : String(error);
-    return [...message].slice(0, GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH).join('');
+    const storable = message.replaceAll('\u0000', '');
+    return [...storable].slice(0, GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH).join('');
   }
 }
