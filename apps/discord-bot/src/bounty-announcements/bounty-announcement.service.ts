@@ -1,3 +1,4 @@
+import type { MessagePhoto } from '@blood-bowl-tracker/discord-client';
 import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { PlayerDetail } from '@blood-bowl-tracker/game-data-queries';
@@ -19,6 +20,12 @@ import { BountyAnnouncementMessageService } from './bounty-announcement-message.
  */
 export type BountyAnnouncementOutcome = 'updated' | 'not-configured' | 'failed';
 
+/** What a refresh is given besides the player. */
+export interface BountyRefreshOptions {
+  /** A new photo for the announcement, replacing the current one. */
+  photo?: MessagePhoto;
+}
+
 /** The announcement messages a refresh found and posted, as far as it got. */
 interface AnnouncementMessageIds {
   previous?: string;
@@ -34,6 +41,15 @@ interface AnnouncementMessageIds {
  * active bounties remain, a new one listing all of them is posted and its id
  * stored on them. The deleted message's id is forgotten on every bounty of
  * the player still holding it, so the only id left is the live one.
+ *
+ * The new announcement carries a photo of the player. A command may hand
+ * one in; otherwise the photo of the announcement being replaced is read
+ * back and uploaded again, since a deleted message's attachment is lost and
+ * the photo is stored nowhere else. When that message is gone or has no
+ * photo, the new one is posted without. Should reading it fail, nothing is
+ * deleted or posted and the refresh is `failed`, so the old announcement
+ * and its photo stay for the next refresh. Taking the announcement down
+ * reads no photo.
  *
  * Refreshes of one player run one at a time, so concurrent commands cannot
  * leave two announcements. The bot has a single active instance, so this is
@@ -64,7 +80,10 @@ export class BountyAnnouncementService {
     private readonly errorLog: ErrorLogService,
   ) {}
 
-  refresh(playerId: number): Promise<BountyAnnouncementOutcome> {
+  refresh(
+    playerId: number,
+    options: BountyRefreshOptions = {},
+  ): Promise<BountyAnnouncementOutcome> {
     const channelId = this.config.getBountiesDiscordChannelId();
     if (channelId === undefined) {
       return Promise.resolve('not-configured');
@@ -72,7 +91,9 @@ export class BountyAnnouncementService {
     const previous =
       this.running.get(playerId) ??
       Promise.resolve<BountyAnnouncementOutcome>('updated');
-    const run = previous.then(() => this.replace({ channelId, playerId }));
+    const run = previous.then(() =>
+      this.replace({ channelId, playerId, photo: options.photo }),
+    );
     this.running.set(playerId, run);
     void run.finally(() => {
       if (this.running.get(playerId) === run) {
@@ -85,6 +106,7 @@ export class BountyAnnouncementService {
   private async replace(target: {
     channelId: string;
     playerId: number;
+    photo: MessagePhoto | undefined;
   }): Promise<BountyAnnouncementOutcome> {
     const { channelId, playerId } = target;
     const messages: AnnouncementMessageIds = {};
@@ -98,6 +120,11 @@ export class BountyAnnouncementService {
       // current announcement in place.
       const player =
         active.length > 0 ? await this.findPlayer(playerId) : undefined;
+      // Read before the old message is deleted, which loses its attachment.
+      const photo =
+        player === undefined
+          ? undefined
+          : (target.photo ?? (await this.readPhoto(channelId, current)));
       if (current !== undefined) {
         await this.channelMessages.deleteMessage(channelId, current);
         await this.bounties.clearAnnouncementMessageId(playerId, current);
@@ -105,7 +132,12 @@ export class BountyAnnouncementService {
       if (player !== undefined) {
         messages.posted = await this.channelMessages.postMessage(
           channelId,
-          this.message.build({ player, bounties: active }),
+          this.message.build({
+            player,
+            bounties: active,
+            photoName: photo?.name,
+          }),
+          photo,
         );
         await this.store({ channelId, playerId, messageId: messages.posted });
       }
@@ -118,6 +150,16 @@ export class BountyAnnouncementService {
       );
       return 'failed';
     }
+  }
+
+  /** The photo of the announcement being replaced, if there is one. */
+  private readPhoto(
+    channelId: string,
+    messageId: string | undefined,
+  ): Promise<MessagePhoto | undefined> {
+    return messageId === undefined
+      ? Promise.resolve(undefined)
+      : this.channelMessages.readPhoto(channelId, messageId);
   }
 
   private async findPlayer(playerId: number): Promise<PlayerDetail> {
