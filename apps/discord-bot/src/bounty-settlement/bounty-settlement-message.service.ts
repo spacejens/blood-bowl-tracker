@@ -30,12 +30,15 @@ export interface BountySettlement {
   bounties: readonly SettledPlayerBounty[];
   /** Named when the outcome is `claimed` and the claimant was found. */
   claimant: BountyClaimant | undefined;
+  /** The file name of the photo uploaded with the message, if any. */
+  photoName?: string;
 }
 
 /**
  * The bounties-channel message telling how a player's bounties were settled,
  * as a Components V2 message laid out like the wanted announcement: a
- * container with a heading and a line on the outcome, the bounty lines and a
+ * container with a heading and a line on the outcome, the player's photo when the message is uploaded with
+ * one, the bounty lines and a
  * total; below it, deepdive buttons for the player, the claiming player and
  * team when known, and each known paying team.
  *
@@ -54,7 +57,7 @@ export class BountySettlementMessageService {
   ) {}
 
   build(settlement: BountySettlement): RESTPostAPIChannelMessageJSONBody {
-    const { player, bounties, claimant } = settlement;
+    const { player, bounties, claimant, photoName } = settlement;
     const entries: EntityComponentEntry[] = [
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -97,6 +100,14 @@ export class BountySettlementMessageService {
           type: ComponentType.Container,
           components: [
             { type: ComponentType.TextDisplay, content: heading },
+            ...(photoName === undefined
+              ? []
+              : [
+                  {
+                    type: ComponentType.MediaGallery as const,
+                    items: [{ media: { url: `attachment://${photoName}` } }],
+                  },
+                ]),
             { type: ComponentType.Separator },
             { type: ComponentType.TextDisplay, content: list },
             { type: ComponentType.TextDisplay, content: total },
