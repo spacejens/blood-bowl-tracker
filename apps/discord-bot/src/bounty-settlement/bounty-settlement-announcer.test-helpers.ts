@@ -1,3 +1,4 @@
+import type { MessagePhoto } from '@blood-bowl-tracker/discord-client';
 import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type {
@@ -38,6 +39,11 @@ export const MESSAGE_PLAYER = {
 
 export const BODY: RESTPostAPIChannelMessageJSONBody = { content: 'built' };
 
+export const PHOTO: MessagePhoto = {
+  name: 'wanted.png',
+  data: Buffer.from('png'),
+};
+
 /** A settled bounty of the player; fields override the claimed defaults. */
 export function settledBounty(
   fields: Partial<SettledPlayerBounty> & { id: number },
@@ -69,8 +75,8 @@ export interface AnnouncerHarness {
 
 /**
  * The announcer with every collaborator mocked, stubbed for the common case:
- * a bounties channel `900`, the player found, the wanted announcement taken
- * down, nothing settled until a test says so, and every Discord call and
+ * a bounties channel `900`, the player found, no wanted announcement or
+ * photo, the wanted announcement taken down, nothing settled until a test says so, and every Discord call and
  * store succeeding.
  */
 export async function createAnnouncerHarness(): Promise<AnnouncerHarness> {
@@ -105,6 +111,10 @@ export async function createAnnouncerHarness(): Promise<AnnouncerHarness> {
   harness.channelMessages.postMessage.mockResolvedValue('222');
   harness.channelMessages.deleteMessage.mockResolvedValue(undefined);
   harness.bounties.setSettlementMessageId.mockResolvedValue(undefined);
+  harness.bountiesQueries.findAnnouncementMessageId.mockResolvedValue(
+    undefined,
+  );
+  harness.channelMessages.readPhoto.mockResolvedValue(undefined);
   return {
     ...harness,
     service: moduleRef.get(BountySettlementAnnouncerService),

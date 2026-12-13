@@ -40,7 +40,7 @@ describe('BountySettlementAnnouncerService posting', () => {
     expect(h.channelMessages.postMessage).not.toHaveBeenCalled();
   });
 
-  it('takes down the wanted announcement before posting', async () => {
+  it('takes down the wanted announcement after posting', async () => {
     h.bountiesQueries.findSettledAt.mockResolvedValue([
       settledBounty({ id: 7 }),
     ]);
@@ -49,12 +49,12 @@ describe('BountySettlementAnnouncerService posting', () => {
     await h.service.announce(SETTLED);
 
     expect(h.announcements.refresh).toHaveBeenCalledWith(2);
-    expect(h.announcements.refresh.mock.invocationCallOrder[0]).toBeLessThan(
-      h.channelMessages.postMessage.mock.invocationCallOrder[0],
+    expect(h.announcements.refresh.mock.invocationCallOrder[0]).toBeGreaterThan(
+      h.bounties.setSettlementMessageId.mock.invocationCallOrder[0],
     );
   });
 
-  it('rejects and posts nothing when the wanted announcement cannot be taken down', async () => {
+  it('rejects after posting when the wanted announcement cannot be taken down', async () => {
     h.bountiesQueries.findSettledAt.mockResolvedValue([
       settledBounty({ id: 7 }),
     ]);
@@ -64,10 +64,11 @@ describe('BountySettlementAnnouncerService posting', () => {
       'Failed to take down the wanted announcement of player 2',
     );
 
-    expect(h.channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(h.channelMessages.postMessage).toHaveBeenCalledTimes(1);
+    expect(h.bounties.setSettlementMessageId).toHaveBeenCalledWith([7], '222');
     expect(h.errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to announce the bounty settlement of player 2 in channel 900',
+      'Failed to announce the bounty settlement of player 2 in channel 900 (posted message 222)',
       expect.any(Error),
     );
   });
@@ -112,6 +113,7 @@ describe('BountySettlementAnnouncerService posting', () => {
       'No player has id 2, so the settlement of their bounties is not announced',
     );
     expect(h.channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(h.announcements.refresh).toHaveBeenCalledWith(2);
   });
 
   it('posts fresh claimed bounties with the claimant and stores the id on exactly those', async () => {
@@ -137,7 +139,11 @@ describe('BountySettlementAnnouncerService posting', () => {
       claimant: CLAIMANT,
     });
     expect(h.channelMessages.postMessage).toHaveBeenCalledTimes(1);
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
+      '900',
+      BODY,
+      undefined,
+    );
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledTimes(1);
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledWith(
       [7, 8],
@@ -168,7 +174,11 @@ describe('BountySettlementAnnouncerService posting', () => {
     expect(h.message.build).toHaveBeenCalledWith(
       expect.objectContaining({ claimant: undefined }),
     );
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
+      '900',
+      BODY,
+      undefined,
+    );
   });
 
   it('looks up no claimant for an escape', async () => {
