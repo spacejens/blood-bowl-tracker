@@ -168,7 +168,8 @@ subscriber, once per process, when its cursor is at or past the cluster's
 snapshot horizon (`pg_snapshot_xmax`), and still changes nothing.
 
 `GameEventDispatchModule.register({ imports, subscribers, poisonReporter })`
-hosts the dispatcher in an app and exports `GameEventDispatcherService` and `GameEventGiveUpService`.
+hosts the dispatcher in an app and exports `GameEventDispatcherService` and
+`GameEventGiveUpService`.
 `poisonReporter` is optional; without one, poison events are only logged.
 
 ## Given-up deliveries
@@ -180,8 +181,7 @@ subscriber and the event, and holds the number of attempts
 (`MAX_HANDLER_ATTEMPTS`) and the last error's message, cut to
 `GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH` (2000) characters, without its stack.
 There is at most one row per subscriber and event: a repeated give-up, for
-example after a restart re-delivers the event, leaves the existing row as it
-is. The error log line is still written. Poison events never produce a
+example after a replay rewinds the cursor, leaves the existing row as it is. The error log line is still written. Poison events never produce a
 give-up; they are handled on the event itself (see
 [Poison events](#poison-events)).
 

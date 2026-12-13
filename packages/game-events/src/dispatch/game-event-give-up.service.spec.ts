@@ -1,5 +1,5 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, gameEventGiveUps } from '@blood-bowl-tracker/db';
+import { asc, DB, gameEventGiveUps } from '@blood-bowl-tracker/db';
 import {
   extractAllFilterValues,
   firstCallArg,
@@ -144,7 +144,10 @@ describe('GameEventGiveUpService', () => {
 
       expect(chains[0].from).toHaveBeenCalledWith(gameEventGiveUps);
       expect(sqlText(firstCallArg(chains[0].where))).toContain('is null');
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(chains[0].orderBy).toHaveBeenCalledWith(
+        asc(gameEventGiveUps.givenUpAt),
+        asc(gameEventGiveUps.id),
+      );
     });
   });
 });
