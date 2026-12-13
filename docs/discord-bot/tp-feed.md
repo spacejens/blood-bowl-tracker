@@ -23,7 +23,7 @@ posts successfully.
 
 ## What is parsed
 
-Seven notification kinds are recognised and interpreted:
+Eight notification kinds are recognised and interpreted:
 
 - Start of match
 - End of match (draw and win, with the score), e.g. `Match ended: A won 2-1 vs B` or `Match ended: A drew 1-1 vs B` (home team first for a draw)
@@ -32,6 +32,7 @@ Seven notification kinds are recognised and interpreted:
 - Player fired
 - Player temporarily retired
 - Competition trophy announcement (`:trophy:  Award <trophy>!`)
+- Competition news post (`:loudspeaker:  <headline>`)
 
 Three more are recognised and deliberately ignored, because they are out of
 scope or there is nothing to import from them: match-scheduled
@@ -65,12 +66,13 @@ heads-up that there is detail worth reading.
 Each interpreted notification also triggers an import, through the same
 in-process import code [`/importtp`](slash-commands/import-tp.md) uses:
 
-| Notification                                                       | Import                                                                                                                                 |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| End of match                                                       | the match, as `/importtp` imports a match page                                                                                         |
-| Start of match                                                     | both participating teams (not the match itself)                                                                                        |
-| New skill/characteristic, player hired, fired, temporarily retired | the affected team, from its roster page link                                                                                           |
-| Competition trophy announcement                                    | the whole competition, as `/importtp` imports its scores page: every completed match, TP's awards, and the trophies TP does not record |
+| Notification                                                       | Import                                                                                                                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| End of match                                                       | the match, as `/importtp` imports a match page                                                                                                                                 |
+| Start of match                                                     | both participating teams (not the match itself)                                                                                                                                |
+| New skill/characteristic, player hired, fired, temporarily retired | the affected team, from its roster page link                                                                                                                                   |
+| Competition trophy announcement                                    | the whole competition, as `/importtp` imports its scores page: every completed match, TP's awards, and the trophies TP does not record                                         |
+| Competition news post                                              | the competition, its registered teams and their players, as `/importtp` imports a competition page, but only the first time: nothing when the competition was already imported |
 
 A team import records each player's current status, so the import triggered
 by a player-temporarily-retired notification records that player as
@@ -90,6 +92,17 @@ starts a further import, which merges any later ones the same way. When that
 import fails, its failure is posted to the debug channel once, not once per
 merged announcement, though none of the merged announcements gets the ✔️
 reaction. Each import is a full, paced backfill of the competition.
+
+A news post is a signal too, but only for a competition never imported
+before: its import first looks the competition's slug up in the database
+and does nothing, without contacting TP, when it is already there, so
+general news about a running competition never triggers a heavy import.
+A new competition is imported with its registered teams before any match
+is played, with no start date until its first match is imported. When TP
+lists no registered teams yet, the import is deferred, not failed: the post
+still gets the ✔️ reaction, and a later notification can import it. News
+posts for one competition that arrive together are merged into one import,
+as trophy announcements are (but never with a trophy announcement).
 
 Ignored and unrecognised notifications import nothing.
 

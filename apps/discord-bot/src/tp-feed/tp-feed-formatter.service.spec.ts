@@ -235,6 +235,17 @@ describe('TpFeedFormatterService', () => {
     ).toBe('Competition trophy announced — https://tp/s30/awards');
   });
 
+  it('formats a competition news post', () => {
+    expect(
+      service.format({
+        kind: 'competition-news',
+        link: 'https://tourplay.net/en/blood-bowl/s31/news',
+      }),
+    ).toBe(
+      'Competition news posted — https://tourplay.net/en/blood-bowl/s31/news',
+    );
+  });
+
   it('formats an unrecognized notification as a link back to the message', () => {
     expect(
       service.formatUnrecognized(

@@ -64,6 +64,9 @@ export class TpFeedParserService {
     if (title.startsWith(':trophy:') && title.includes('Award')) {
       return this.parseCompetitionTrophy(embed, message.id);
     }
+    if (title.startsWith(':loudspeaker:')) {
+      return this.parseCompetitionNews(embed, message.id);
+    }
     // Recognised, deliberately out of scope. "Match Event" is the shared
     // author name of every in-match event (MVP, casualty, touchdown, ...),
     // which are distinguished only by icon and value text — none of which
@@ -153,6 +156,21 @@ export class TpFeedParserService {
     messageId: string,
   ): TpFeedParseResult {
     const kind = 'competition-trophy';
+    const link = embed.url;
+    if (!link) return this.parseFailure(kind, 'url', messageId);
+    return { status: 'event', event: { kind, link } };
+  }
+
+  /**
+   * `:loudspeaker:  <headline>`: only the link matters. The headline, the
+   * author (the competition), the footer (the poster) and the text are not
+   * read, because the post only triggers importing a new competition.
+   */
+  private parseCompetitionNews(
+    embed: Embed,
+    messageId: string,
+  ): TpFeedParseResult {
+    const kind = 'competition-news';
     const link = embed.url;
     if (!link) return this.parseFailure(kind, 'url', messageId);
     return { status: 'event', event: { kind, link } };

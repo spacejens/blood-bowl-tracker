@@ -19,7 +19,8 @@ export interface TeamInfo {
  * `link` is the match page (the embed's top-level `url`) for start and end,
  * the roster page (the embed's `author.url`) for skill, hire, fire and
  * temporary retirement, and the competition's awards page (the embed's
- * top-level `url`) for a trophy announcement.
+ * top-level `url`) for a trophy announcement, and the competition's news
+ * page (the embed's top-level `url`) for a news post.
  */
 export type TpFeedEvent =
   | { kind: 'match-start'; home: TeamInfo; away: TeamInfo; link: string }
@@ -75,6 +76,15 @@ export type TpFeedEvent =
        * awards, so nothing about the specific trophy is parsed.
        */
       kind: 'competition-trophy';
+      link: string;
+    }
+  | {
+      /**
+       * A news post on a competition's TP page. Its presence is the whole
+       * signal: it imports the competition the first time it is announced,
+       * so neither the headline nor the post's text is parsed.
+       */
+      kind: 'competition-news';
       link: string;
     };
 
