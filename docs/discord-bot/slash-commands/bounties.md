@@ -104,6 +104,7 @@ the command still succeeds and its confirmation says so. See
 
 A `/debuginteractions` retrigger runs the command again for real: retriggering
 an `/addbounty` adds another bounty. A retriggered command has no attachment,
-so retriggering an `/addbounty` for a player without an announcement is
-refused for lack of a photo. It is acknowledged the same way, and its
+so retriggering an `/addbounty` is refused for lack of a photo when a
+bounties channel is configured and the player has no announcement; without a
+configured channel it accepts a player without an announcement or photo. It is acknowledged the same way, and its
 reply goes only to the maintainer who retriggered it, never to the channel.
