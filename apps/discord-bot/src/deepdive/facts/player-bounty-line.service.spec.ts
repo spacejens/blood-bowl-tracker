@@ -155,25 +155,66 @@ describe('PlayerBountyLineService', () => {
     ).toBe(`Bounty settled: [25,000 gp](${LINK}/402) (escaped)`);
   });
 
-  it('shows nothing for a settlement without a stored message', () => {
+  it('shows a settlement unlinked without a stored message', () => {
     expect(
       service.build({
         bounties: [bounty({ outcome: 'claimed', settledAt: LATE })],
         channel: CHANNEL,
       }),
-    ).toBeUndefined();
+    ).toBe('Bounty settled: 50,000 gp (claimed)');
   });
 
-  it('shows nothing for a settlement without a channel', () => {
+  it('shows a settlement unlinked without a channel', () => {
     expect(
       service.build({
         bounties: [
           bounty({
-            outcome: 'claimed',
+            outcome: 'killed',
             settledAt: LATE,
             settlementMessageId: '400',
           }),
         ],
+        channel: undefined,
+      }),
+    ).toBe('Bounty settled: 50,000 gp (killed)');
+  });
+
+  it('names no outcome on an unlinked settlement whose bounties settled differently', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({ amount: 20000, outcome: 'claimed', settledAt: LATE }),
+          bounty({
+            amount: 5000,
+            outcome: 'escaped_retired',
+            settledAt: LATE,
+          }),
+        ],
+        channel: CHANNEL,
+      }),
+    ).toBe('Bounty settled: 25,000 gp');
+  });
+
+  it('shows only the most recent unlinked settlement', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({ amount: 10000, outcome: 'killed', settledAt: EARLY }),
+          bounty({
+            amount: 30000,
+            outcome: 'escaped_era_ended',
+            settledAt: LATE,
+          }),
+        ],
+        channel: undefined,
+      }),
+    ).toBe('Bounty settled: 30,000 gp (escaped)');
+  });
+
+  it('shows nothing for removed bounties without a stored message', () => {
+    expect(
+      service.build({
+        bounties: [bounty({ outcome: 'removed', settledAt: LATE })],
         channel: undefined,
       }),
     ).toBeUndefined();

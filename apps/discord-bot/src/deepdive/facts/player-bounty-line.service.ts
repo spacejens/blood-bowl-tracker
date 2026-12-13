@@ -37,9 +37,9 @@ type SettledDeepdiveBounty = DeepdiveBounty & {
  * The player deepdive's bounty line. Active bounties win: their total,
  * linked to the player's announcement when there is one to link to.
  * Otherwise the player's most recent settlement (the settled bounties
- * sharing the latest settlement time), shown only when it links to its
- * settlement message, since the line exists to lead there. A removed bounty
- * never counts. `undefined` means no line.
+ * sharing the latest settlement time), linked to its settlement message when
+ * there is one to link to. A removed bounty never counts. `undefined` means
+ * no line.
  */
 @Injectable()
 export class PlayerBountyLineService {
@@ -48,31 +48,35 @@ export class PlayerBountyLineService {
   build({ bounties, channel }: PlayerBountyLineInput): string | undefined {
     const active = bounties.filter((bounty) => bounty.outcome === 'active');
     if (active.length > 0) {
-      const amount = this.total(active);
       const link = this.link(
         channel,
         // The newest stored announcement is the live one.
         active.findLast((bounty) => bounty.announcementMessageId !== null)
           ?.announcementMessageId,
       );
-      return `Bounty: ${link === undefined ? amount : `[${amount}](${link})`}`;
+      return `Bounty: ${this.linked(this.total(active), link)}`;
     }
     const latest = this.latestSettlement(bounties);
+    if (latest.length === 0) {
+      return undefined;
+    }
     const link = this.link(
       channel,
       latest.find((bounty) => bounty.settlementMessageId !== null)
         ?.settlementMessageId,
     );
-    if (latest.length === 0 || link === undefined) {
-      return undefined;
-    }
     const labels = new Set(
       latest.map((bounty) => SETTLED_LABELS[bounty.outcome]),
     );
     // Bounties settled at the same instant can still have settled differently,
     // and then no single label would be true of the whole total.
     const [label] = labels.size === 1 ? labels : [];
-    return `Bounty settled: [${this.total(latest)}](${link})${label === undefined ? '' : ` (${label})`}`;
+    return `Bounty settled: ${this.linked(this.total(latest), link)}${label === undefined ? '' : ` (${label})`}`;
+  }
+
+  /** The amount as a Markdown link when there is one, else as plain text. */
+  private linked(amount: string, link: string | undefined): string {
+    return link === undefined ? amount : `[${amount}](${link})`;
   }
 
   private total(bounties: DeepdiveBounty[]): string {
