@@ -1,6 +1,7 @@
 import type { Bounty } from '@blood-bowl-tracker/db';
 import type {
   CommandReply,
+  MessagePhoto,
   SlashCommandDefinition,
 } from '@blood-bowl-tracker/discord-client';
 import type { BountyDetailChanges } from '@blood-bowl-tracker/game-data';
@@ -15,17 +16,23 @@ import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
 import { MAX_BOUNTY_AMOUNT, MAX_BOUNTY_REASON_LENGTH } from './bounty-limits';
+import { BountyPhotoService } from './bounty-photo.service';
+import type { BountyErrorKind } from './bounty-reply.service';
 import { BountyReplyService } from './bounty-reply.service';
 
 /**
- * The `/editbounty` admin command: changes an active bounty's amount and/or
- * reason, leaving everything else alone. Restricted to the deployment's
+ * The `/editbounty` admin command: changes an active bounty's amount,
+ * reason and/or the player's photo, leaving everything else alone. Restricted to the deployment's
  * `admin` role, and deferred like `/addbounty`, since updating the
  * bounties-channel announcement can outlast Discord's 3-second
  * acknowledgement window: the `deferredMessage` shows at once, and the
  * confirmation showing old and new, or an error with nothing changed,
  * replaces it. The confirmation notes when the bounties-channel announcement
  * could not be updated.
+ *
+ * A new photo replaces the one on the player's wanted announcement; it is
+ * checked and downloaded before anything changes. A photo alone changes no
+ * bounty detail and only replaces the announcement.
  */
 @Injectable()
 export class EditBountyCommandService implements OnModuleInit {
@@ -36,6 +43,7 @@ export class EditBountyCommandService implements OnModuleInit {
     private readonly announcements: BountyAnnouncementService,
     private readonly reply: BountyReplyService,
     private readonly autocomplete: BountyAutocompleteService,
+    private readonly photos: BountyPhotoService,
   ) {}
 
   onModuleInit(): void {
@@ -45,7 +53,7 @@ export class EditBountyCommandService implements OnModuleInit {
   buildCommand(): SlashCommandDefinition {
     return {
       name: 'editbounty',
-      description: "Admin: Change an active bounty's amount or reason",
+      description: "Admin: Change an active bounty's amount, reason or photo",
       restrictedRole: 'admin',
       deferEphemeral: true,
       deferredMessage: BOUNTY_EDIT_DEFERRED_MESSAGE,
@@ -70,6 +78,12 @@ export class EditBountyCommandService implements OnModuleInit {
           type: ApplicationCommandOptionType.String,
           maxLength: MAX_BOUNTY_REASON_LENGTH,
         },
+        {
+          name: 'photo',
+          description:
+            'A new photo of the player for the wanted post (optional)',
+          type: ApplicationCommandOptionType.Attachment,
+        },
       ],
       execute: (interaction) => this.execute(interaction),
       autocomplete: (interaction) => this.autocomplete.resolve(interaction),
@@ -81,7 +95,8 @@ export class EditBountyCommandService implements OnModuleInit {
   ): Promise<CommandReply> {
     const amount = interaction.options.getInteger('amount');
     const reason = interaction.options.getString('reason')?.trim();
-    if (amount === null && reason === undefined) {
+    const attachment = interaction.options.getAttachment('photo');
+    if (amount === null && reason === undefined && attachment === null) {
       return this.reply.error('nothingToEdit');
     }
     if (reason === '') {
@@ -93,22 +108,25 @@ export class EditBountyCommandService implements OnModuleInit {
     if ('error' in found) {
       return this.reply.error(found.error);
     }
-    const changes = {
-      ...(amount === null ? {} : { amount }),
-      ...(reason === undefined ? {} : { reason }),
-    } as BountyDetailChanges;
-    let updated: Bounty;
-    try {
-      updated = await this.bounties.updateDetails(found.bounty.id, changes);
-    } catch (error) {
-      const kind = this.lookup.errorKindOf(error);
-      if (kind === undefined) {
-        throw error;
-      }
-      return this.reply.error(kind);
+    const photo: { photo?: MessagePhoto } | { error: BountyErrorKind } =
+      attachment === null ? {} : await this.photos.download(attachment);
+    if ('error' in photo) {
+      return this.reply.error(photo.error);
+    }
+    const updated:
+      { amount: number; reason: string } | { error: BountyErrorKind } =
+      amount === null && reason === undefined
+        ? found.bounty
+        : await this.updateDetails(found.bounty.id, {
+            ...(amount === null ? {} : { amount }),
+            ...(reason === undefined ? {} : { reason }),
+          } as BountyDetailChanges);
+    if ('error' in updated) {
+      return this.reply.error(updated.error);
     }
     const announcement = await this.announcements.refresh(
       found.bounty.playerId,
+      { photo: photo.photo },
     );
     return this.reply.edited({
       before: found.bounty,
@@ -119,5 +137,24 @@ export class EditBountyCommandService implements OnModuleInit {
       },
       announcement,
     });
+  }
+
+  /**
+   * Stores the changed details, answering a bounty settled since it was
+   * looked up with the lookup's error kind; any other failure propagates.
+   */
+  private async updateDetails(
+    bountyId: number,
+    changes: BountyDetailChanges,
+  ): Promise<Bounty | { error: BountyErrorKind }> {
+    try {
+      return await this.bounties.updateDetails(bountyId, changes);
+    } catch (error) {
+      const kind = this.lookup.errorKindOf(error);
+      if (kind === undefined) {
+        throw error;
+      }
+      return { error: kind };
+    }
   }
 }
