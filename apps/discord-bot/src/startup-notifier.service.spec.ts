@@ -131,4 +131,28 @@ describe('StartupNotifierService', () => {
       expect(errorLog.logError).not.toHaveBeenCalled();
     });
   });
+
+  describe('configuration problems', () => {
+    it('posts the problem to the startup channel, naming the setting as code', async () => {
+      await service.postConfigurationProblem(
+        'BOUNTIES_DISCORD_CHANNEL_ID',
+        'channel 123 cannot be found.',
+      );
+
+      expect(discordClient.sendMessage.mock.calls).toEqual([
+        [
+          '42',
+          'Configuration problem with `BOUNTIES_DISCORD_CHANNEL_ID`: channel 123 cannot be found.',
+        ],
+      ]);
+    });
+
+    it('propagates a failure to post', async () => {
+      discordClient.sendMessage.mockRejectedValue(new Error('gateway down'));
+
+      await expect(
+        service.postConfigurationProblem('SETTING', 'detail'),
+      ).rejects.toThrow('gateway down');
+    });
+  });
 });

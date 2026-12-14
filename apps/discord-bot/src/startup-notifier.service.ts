@@ -6,7 +6,8 @@ import { DeploymentInfoService } from './deployment-info.service';
 import { DiscordBotConfigService } from './discord-bot-config.service';
 
 /**
- * Posts the boot announcement. Which method runs depends on leader election,
+ * Posts the boot announcement, and any configuration problem found while
+ * becoming active. Which method runs depends on leader election,
  * so this service deliberately has no lifecycle hook of its own.
  */
 @Injectable()
@@ -32,6 +33,26 @@ export class StartupNotifierService {
       this.deploymentInfo.describe('active'),
     );
     this.logger.log(`Posted active startup message to channel ${channelId}`);
+  }
+
+  /**
+   * Reports a configuration problem the active machine found at startup to
+   * the startup channel, through the gateway client, so whoever watches
+   * startups sees which setting to fix. The setting is shown as code. Errors
+   * propagate; the caller decides whether a failed post matters.
+   */
+  async postConfigurationProblem(
+    setting: string,
+    detail: string,
+  ): Promise<void> {
+    const channelId = this.config.getStartupMessageDiscordChannelId();
+    await this.discordClient.sendMessage(
+      channelId,
+      `Configuration problem with \`${setting}\`: ${detail}`,
+    );
+    this.logger.log(
+      `Posted a configuration problem with ${setting} to channel ${channelId}`,
+    );
   }
 
   /**
