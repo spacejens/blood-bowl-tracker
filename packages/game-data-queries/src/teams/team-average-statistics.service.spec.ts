@@ -64,6 +64,7 @@ describe('TeamAverageStatisticsService', () => {
     'averageLastingInjuriesSufferedByTeam',
     'averageDeathsCausedByTeam',
     'averageDeathsSufferedByTeam',
+    'averageMatchEventsByTeam',
   ] as const)('%s', (method) => {
     it('returns the rows the query resolves to', async () => {
       const rows = [
@@ -323,5 +324,31 @@ describe('TeamAverageStatisticsService', () => {
       ...CASUALTY_CAUSED_TYPES,
       ...LASTING_INJURY_SUFFERED_TYPES,
     ]);
+  });
+
+  it('averageMatchEventsByTeam counts every event of the side’s match, whatever its side or kind', async () => {
+    const { db, chains } = await build([]);
+    await service.averageMatchEventsByTeam(FACT_SCOPE_ALL_TIME, 'desc', 21);
+    const average = selectedAverage(db);
+    expect(sqlText(average)).toContain(
+      'round(sum(coalesce(match_event_counts.event_count, 0))::numeric',
+    );
+    expect(extractJoinColumns(average)).toEqual(['matches.id']);
+
+    expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
+    const derivedTable = firstCallArg(chains[0].leftJoin, 0, 0);
+    // Grouped by match with no `where`: no side or type filter at all.
+    expect(sqlText(derivedTable)).toBe(
+      '(select  as match_id, count(*) as event_count from  group by ) as match_event_counts',
+    );
+    expect(extractJoinColumns(derivedTable)).toEqual([
+      'match_events.match_id',
+      'match_events.match_id',
+    ]);
+    expect(extractAllFilterValues(derivedTable)).toEqual([]);
+
+    const on = firstCallArg(chains[0].leftJoin, 0, 1);
+    expect(sqlText(on)).toBe('match_event_counts.match_id = ');
+    expect(extractJoinColumns(on)).toEqual(['match_teams.match_id']);
   });
 });

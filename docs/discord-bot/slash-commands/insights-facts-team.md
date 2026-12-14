@@ -11,6 +11,17 @@ how a fact path is chosen and which scope options apply.
   most-losses-first, as its own leaderboard.
 - `team.toplist.matches.drawn` — teams ranked by number of drawn matches
   (matches with no recorded winner).
+- `team.toplist.matches.eventful.descending` — teams ranked by the average
+  number of match events per match played, most eventful first. Every
+  recorded event of the match counts, whichever side it belongs to and
+  whatever its kind (actions, consequences, weather rolls and so on), so it
+  measures how eventful the team's matches are rather than how the team
+  played. Like every team per-match average it is shown to two decimals
+  (`3.42 per match`), ranks only teams with at least 5 matches in scope and
+  takes the league, era and match-category scopes but not competition. See
+  [Per-match averages](../../insights/per-match-averages.md).
+- `team.toplist.matches.eventful.ascending` — the same average, least
+  eventful first. Same 5-match floor and scopes.
 - `team.toplist.competitions.played` — teams ranked by number of distinct
   competitions entered.
 - `team.toplist.eras.active` — teams ranked by number of distinct eras they
@@ -26,7 +37,8 @@ how a fact path is chosen and which scope options apply.
   scored. Counts touchdown events credited to the team.
 - `team.toplist.touchdowns.average.scored.descending` — teams ranked by
   average touchdowns scored per match, highest first. Every team per-match
-  average fact (`team.toplist.*.average.*`) is shown to two decimals
+  average fact (`team.toplist.*.average.*` and
+  `team.toplist.matches.eventful.*`) is shown to two decimals
   (`3.42 per match`) and ranks only teams with at least 5 matches in scope,
   so one lucky match cannot top the list. They take the league, era and
   match-category scopes but not competition, like matches played. See

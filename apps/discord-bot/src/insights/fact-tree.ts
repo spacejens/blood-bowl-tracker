@@ -532,6 +532,28 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsMatchCategory: true,
             resolve: (scope) => deps.teamToplist.resolveMatchesDrawn(scope),
           },
+          // How eventful the team's matches are: every match event of each
+          // match, averaged per match over teams with at least five matches
+          // in scope. Like the other per-match averages it takes league, era
+          // and category but not competition.
+          eventful: {
+            descending: {
+              supportsLeague: true,
+              supportsEra: true,
+              supportsCompetition: false,
+              supportsMatchCategory: true,
+              resolve: (scope) =>
+                deps.teamToplist.resolveEventfulMatchesDescending(scope),
+            },
+            ascending: {
+              supportsLeague: true,
+              supportsEra: true,
+              supportsCompetition: false,
+              supportsMatchCategory: true,
+              resolve: (scope) =>
+                deps.teamToplist.resolveEventfulMatchesAscending(scope),
+            },
+          },
         },
         competitions: {
           played: {
