@@ -19,6 +19,7 @@ needs it.
 | `resolve-main-root` | Locate the main checkout from a worktree |
 | `check-main-stray` | Find uncommitted files and unpushed commits left in the main checkout |
 | `check-drift` | Find gitignored config that differs between a worktree and the main checkout |
+| `list-stale-plans` | List the specs and plans in `docs/plans` and `docs/superpowers` with the state of the issue or PR each belongs to, so `local-hygiene` can offer finished ones for deletion |
 | `check-dependency-dashboard` | Answer whether gh-shaped issue JSON on stdin is Renovate's standing Dependency Dashboard issue, so skills refuse to treat it as work |
 | `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with |
 | `capture-coderabbit-comment` | Record every distinct body CodeRabbit's comments on a PR go through while a review pass runs, with a layout report per body, so skill rules about its rolling comment can be checked against real data |
@@ -225,6 +226,28 @@ node tools/dev-workflow-cli/dist/main.js capture-coderabbit-comment <pr-number> 
 ```
 
 The JSON prints only when the capture ends. Polling can miss a body that lasts less than one interval.
+
+### `list-stale-plans` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js list-stale-plans
+```
+
+Read-only. Scans every file under the main checkout's `docs/plans` and `docs/superpowers`, recursively, whether it runs in a worktree or the main checkout: a worktree's `docs/plans` is a symlink to the main checkout's, so the main checkout holds all of them. A file is tied to an issue or PR by `issue-<N>-` or `pr-<N>-` in its file name. Each number is looked up once, through `gh api repos/{owner}/{repo}/issues/<N>`, which answers for issues and PRs alike; up to eight lookups run at once.
+
+```json
+{
+  "obsolete": [{ "path": "/abs/main/docs/plans/issue-12-x-plan.md", "number": 12, "kind": "pr", "state": "merged" }],
+  "open": [{ "path": "/abs/main/docs/plans/issue-15-y-spec.md", "number": 15, "kind": "issue" }],
+  "untied": [{ "path": "/abs/main/docs/plans/2026-08-30-z-design.md", "reason": "no issue or PR number in the file name" }]
+}
+```
+
+- `path` is absolute and points into the main checkout, ready for a plain `rm`.
+- `obsolete` holds files of a closed issue or a merged or closed PR (`state` is `closed` or `merged`).
+- A failed lookup puts its files in `untied`, with the error as `reason`, never in `obsolete`, so a `gh` outage cannot get the plan of live work deleted.
+
+Deleting stays with the caller, `local-hygiene`.
 
 ## Development
 

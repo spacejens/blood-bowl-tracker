@@ -9,6 +9,8 @@ import { CheckDependencyDashboardService } from './check-dependency-dashboard/ch
 import { CheckDriftService } from './check-drift/check-drift.service';
 import { DriftDiffRedactionService } from './check-drift/drift-diff-redaction.service';
 import { CheckMainStrayService } from './check-main-stray/check-main-stray.service';
+import { GithubItemStateService } from './list-stale-plans/github-item-state.service';
+import { ListStalePlansService } from './list-stale-plans/list-stale-plans.service';
 import { DiffHunkMembershipService } from './post-review-questions/diff-hunk-membership.service';
 import { PostReviewQuestionsService } from './post-review-questions/post-review-questions.service';
 import { PostReviewQuestionsArgsService } from './post-review-questions/post-review-questions-args.service';
@@ -40,6 +42,8 @@ import { WaitForPrReviewResultsService } from './wait-for-pr-review/wait-for-pr-
     CheckDependencyDashboardService,
     CheckDriftService,
     DriftDiffRedactionService,
+    GithubItemStateService,
+    ListStalePlansService,
     DiffHunkMembershipService,
     ReviewLockStateService,
     ReviewLockService,

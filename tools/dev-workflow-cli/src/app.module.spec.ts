@@ -15,6 +15,8 @@ import { CheckDependencyDashboardService } from './check-dependency-dashboard/ch
 import { CheckDriftService } from './check-drift/check-drift.service';
 import { DriftDiffRedactionService } from './check-drift/drift-diff-redaction.service';
 import { CheckMainStrayService } from './check-main-stray/check-main-stray.service';
+import { GithubItemStateService } from './list-stale-plans/github-item-state.service';
+import { ListStalePlansService } from './list-stale-plans/list-stale-plans.service';
 import { DiffHunkMembershipService } from './post-review-questions/diff-hunk-membership.service';
 import { PostReviewQuestionsService } from './post-review-questions/post-review-questions.service';
 import { PostReviewQuestionsArgsService } from './post-review-questions/post-review-questions-args.service';
@@ -63,6 +65,12 @@ describe('AppModule', () => {
     expect(moduleRef.get(CheckDriftService)).toBeInstanceOf(CheckDriftService);
     expect(moduleRef.get(DriftDiffRedactionService)).toBeInstanceOf(
       DriftDiffRedactionService,
+    );
+    expect(moduleRef.get(GithubItemStateService)).toBeInstanceOf(
+      GithubItemStateService,
+    );
+    expect(moduleRef.get(ListStalePlansService)).toBeInstanceOf(
+      ListStalePlansService,
     );
     expect(moduleRef.get(DiffHunkMembershipService)).toBeInstanceOf(
       DiffHunkMembershipService,
