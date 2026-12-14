@@ -77,12 +77,12 @@ export class PlayerBountySectionService {
       return undefined;
     }
     try {
-      const guildId = await this.databaseTimeout.run(
-        this.channelMessages.findGuildId(channelId),
+      const channel = await this.databaseTimeout.run(
+        this.channelMessages.findChannel(channelId),
         TIMED_OUT,
         GUILD_LOOKUP_TIMEOUT_MS,
       );
-      if (guildId === TIMED_OUT) {
+      if (channel === TIMED_OUT) {
         this.errorLog.logWarn(
           this.logger,
           `Failed to look up the guild of bounties channel ${channelId}`,
@@ -90,7 +90,10 @@ export class PlayerBountySectionService {
         );
         return undefined;
       }
-      return guildId === undefined ? undefined : { guildId, channelId };
+      const { guildId, holdsPosts } = channel;
+      return guildId === undefined
+        ? undefined
+        : { guildId, channelId, holdsPosts };
     } catch (error) {
       this.errorLog.logError(
         this.logger,

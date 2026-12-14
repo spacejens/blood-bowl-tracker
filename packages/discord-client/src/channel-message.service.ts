@@ -1,10 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  APIMessage,
-  RESTPostAPIChannelMessageJSONBody,
-  RESTPostAPIChannelMessageResult,
+import type { APIMessage, RESTPostAPIChannelMessageJSONBody } from 'discord.js';
+import {
+  ChannelType,
+  DiscordAPIError,
+  REST,
+  RESTJSONErrorCodes,
+  Routes,
 } from 'discord.js';
-import { DiscordAPIError, REST, RESTJSONErrorCodes, Routes } from 'discord.js';
 
 import { DISCORD_BOT_TOKEN } from './discord-client.service';
 
@@ -16,6 +18,19 @@ const MEDIA_GALLERY_COMPONENT_TYPE = 12;
 
 /** The file extensions of the image formats a bounty photo may have. */
 const IMAGE_FILE_EXTENSION = /\.(png|jpe?g|gif|webp)$/i;
+
+/** Discord's limit on the length of a thread's name, and so a post's title. */
+const MAX_POST_TITLE_LENGTH = 100;
+
+/** What the service remembers about a channel once Discord has described it. */
+export interface ChannelInfo {
+  guildId: string | undefined;
+  /**
+   * Whether the channel is a forum or media channel, which holds posts
+   * (threads) rather than messages.
+   */
+  holdsPosts: boolean;
+}
 
 /** The part of a gallery item's media this service reads. */
 interface GalleryMedia {
@@ -48,6 +63,20 @@ export interface MessagePhoto {
   data: Buffer;
 }
 
+/** What a message is posted with besides its body. */
+export interface PostMessageOptions {
+  /**
+   * Uploaded as the message's only file, which the body can show as
+   * `attachment://<photo.name>`.
+   */
+  photo?: MessagePhoto;
+  /**
+   * The post's title, needed in a forum or media channel and ignored in any
+   * other; cut to Discord's 100-character limit.
+   */
+  title?: string;
+}
+
 /**
  * Posts a channel message the bot keeps track of, deletes it again, reads
  * its photo back, and looks up which guild a channel is in, over Discord's
@@ -55,65 +84,97 @@ export interface MessagePhoto {
  * rate-limit tracking; no gateway session is needed. The body is the raw
  * REST shape, which is what a Components V2 message is written in.
  *
+ * The bot's messages may live in a text channel or in a forum or media
+ * channel. In the latter, each message is the starter message of its own post,
+ * whose thread has the message's id, so the id identifies both.
+ *
  * Errors propagate to the caller, except that a message that no longer
- * exists (Discord's "Unknown Message") counts as deleted, and as having no
+ * exists (Discord's "Unknown Message"), or a post that no longer exists
+ * (its thread is an "Unknown Channel"), counts as deleted, and as having no
  * photo.
  */
 @Injectable()
 export class ChannelMessageService {
   private readonly rest: REST;
 
-  /** Guild ids by channel id, kept for the service's lifetime once known. */
-  private readonly guildIds = new Map<string, string | undefined>();
+  /** What Discord said about each channel, kept for the service's lifetime once known. */
+  private readonly channels = new Map<string, ChannelInfo>();
 
   constructor(@Inject(DISCORD_BOT_TOKEN) token: string) {
     this.rest = new REST({ version: '10' }).setToken(token);
   }
 
   /**
-   * Posts `body` to the channel and resolves to the posted message's id.
-   * With a `photo`, the message is uploaded with the photo as its only file,
-   * which the body can show as `attachment://<photo.name>`.
+   * Posts `body` to the channel and resolves to the posted message's id. In
+   * a forum or media channel the body starts a new post titled
+   * `options.title`, and the id is the post's (its thread's, which its
+   * starter message shares). With a photo, the message is uploaded with the
+   * photo as its only file.
    */
   async postMessage(
     channelId: string,
     body: RESTPostAPIChannelMessageJSONBody,
-    photo?: MessagePhoto,
+    options: PostMessageOptions = {},
   ): Promise<string> {
-    const request =
+    const { photo, title } = options;
+    const message =
       photo === undefined
-        ? { body }
-        : {
-            body: {
-              ...body,
-              attachments: [{ id: 0, filename: photo.name }],
-            },
-            files: [{ name: photo.name, data: photo.data }],
-          };
-    const message = (await this.rest.post(
-      Routes.channelMessages(channelId),
-      request,
-    )) as RESTPostAPIChannelMessageResult;
-    return message.id;
+        ? body
+        : { ...body, attachments: [{ id: 0, filename: photo.name }] };
+    const channel = await this.findChannel(channelId);
+    const [route, payload]: [`/${string}`, object] = channel.holdsPosts
+      ? [
+          Routes.threads(channelId),
+          { name: this.postTitle(channelId, title), message },
+        ]
+      : [Routes.channelMessages(channelId), message];
+    const files =
+      photo === undefined
+        ? {}
+        : { files: [{ name: photo.name, data: photo.data }] };
+    const created = (await this.rest.post(route, {
+      body: payload,
+      ...files,
+    })) as { id: string };
+    return created.id;
+  }
+
+  /** The title a post is started with, within Discord's limit. */
+  private postTitle(channelId: string, title: string | undefined): string {
+    if (title === undefined) {
+      throw new Error(
+        `Posting in forum or media channel ${channelId} needs a title`,
+      );
+    }
+    // Cut by whole characters, so an emoji is never split in half.
+    const characters = Array.from(title);
+    return characters.length <= MAX_POST_TITLE_LENGTH
+      ? title
+      : `${characters.slice(0, MAX_POST_TITLE_LENGTH - 1).join('')}…`;
   }
 
   /**
    * The message's first image (content type `image/*`), downloaded: an
    * attachment, or an image in a Components V2 media gallery. Resolves
-   * `undefined` when the message no longer exists or has no image. Any other
-   * Discord error, and a download that fails or does not answer OK, rejects.
+   * `undefined` when the message (or, in a forum or media channel, its post)
+   * no longer exists or has no image. Any other Discord error, and a download
+   * that fails or does not answer OK, rejects.
    */
   async readPhoto(
     channelId: string,
     messageId: string,
   ): Promise<MessagePhoto | undefined> {
+    const channel = await this.findChannel(channelId);
+    // A post's starter message lives in the post's own thread, under the
+    // post's id.
+    const location = channel.holdsPosts ? messageId : channelId;
     let message: APIMessage;
     try {
       message = (await this.rest.get(
-        Routes.channelMessage(channelId, messageId),
+        Routes.channelMessage(location, messageId),
       )) as APIMessage;
     } catch (error) {
-      if (this.isUnknownMessage(error)) {
+      if (this.isGone(error, channel)) {
         return undefined;
       }
       throw error;
@@ -211,31 +272,65 @@ export class ChannelMessageService {
    * asks again.
    */
   async findGuildId(channelId: string): Promise<string | undefined> {
-    if (this.guildIds.has(channelId)) {
-      return this.guildIds.get(channelId);
+    return (await this.findChannel(channelId)).guildId;
+  }
+
+  /**
+   * The channel's guild and whether it holds posts, asked of Discord the
+   * first time any call needs it and remembered once answered, which
+   * `findGuildId` and every post, delete and read share. A failure
+   * propagates and is not remembered.
+   */
+  async findChannel(channelId: string): Promise<ChannelInfo> {
+    const known = this.channels.get(channelId);
+    if (known !== undefined) {
+      return known;
     }
     const channel = (await this.rest.get(Routes.channel(channelId))) as {
       guild_id?: string;
+      type?: ChannelType;
     };
-    this.guildIds.set(channelId, channel.guild_id);
-    return channel.guild_id;
+    const info: ChannelInfo = {
+      guildId: channel.guild_id,
+      holdsPosts:
+        channel.type === ChannelType.GuildForum ||
+        channel.type === ChannelType.GuildMedia,
+    };
+    this.channels.set(channelId, info);
+    return info;
   }
 
+  /**
+   * Deletes the message, or in a forum or media channel the post (thread)
+   * it starts. One that no longer exists counts as deleted.
+   */
   async deleteMessage(channelId: string, messageId: string): Promise<void> {
+    const channel = await this.findChannel(channelId);
+    const route = channel.holdsPosts
+      ? Routes.channel(messageId)
+      : Routes.channelMessage(channelId, messageId);
     try {
-      await this.rest.delete(Routes.channelMessage(channelId, messageId));
+      await this.rest.delete(route);
     } catch (error) {
-      if (this.isUnknownMessage(error)) {
+      if (this.isGone(error, channel)) {
         return;
       }
       throw error;
     }
   }
 
-  private isUnknownMessage(error: unknown): boolean {
+  /**
+   * Whether a Discord error means the message no longer exists: "Unknown
+   * Message", or, in a channel of posts, "Unknown Channel" for the post's
+   * thread.
+   */
+  private isGone(error: unknown, channel: ChannelInfo): boolean {
+    if (!(error instanceof DiscordAPIError)) {
+      return false;
+    }
     return (
-      error instanceof DiscordAPIError &&
-      error.code === RESTJSONErrorCodes.UnknownMessage
+      error.code === RESTJSONErrorCodes.UnknownMessage ||
+      (channel.holdsPosts && error.code === RESTJSONErrorCodes.UnknownChannel)
     );
   }
 }

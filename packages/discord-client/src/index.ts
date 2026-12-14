@@ -1,4 +1,8 @@
-export type { MessagePhoto } from './channel-message.service';
+export type {
+  ChannelInfo,
+  MessagePhoto,
+  PostMessageOptions,
+} from './channel-message.service';
 export { ChannelMessageService } from './channel-message.service';
 export { CommandDeferralService } from './command-deferral.service';
 export { DiscordClientModule } from './discord-client.module';

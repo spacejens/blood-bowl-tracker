@@ -196,4 +196,8 @@ describe('BountyAnnouncementMessageService', () => {
   it('shows no photo without a photo name', () => {
     expect(mediaUrls(build([bounty({})]))).toEqual([]);
   });
+
+  it('titles a forum post after the wanted player', () => {
+    expect(service.postTitle('Grim')).toBe('Wanted: Grim');
+  });
 });

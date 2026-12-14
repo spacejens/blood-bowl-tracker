@@ -77,7 +77,10 @@ but with the dev application's and dev server's values:
   `webhookId` and the parser ignores it, the same as it would in production.
 - `BOUNTIES_DISCORD_CHANNEL_ID`, if set at all — a channel id from the dev
   server, so bounties recorded while testing locally are never announced in
-  the production server.
+  the production server. The dev server's channel may be a forum channel,
+  which is how forum posting is tested locally (including whether Discord
+  accepts the Components V2 starter message); the bot then needs **Manage
+  Threads** there.
 - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID`, if set at all — a channel id from
   the dev server, so poison game events met while testing locally are never
   posted in the production server.

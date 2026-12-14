@@ -40,7 +40,10 @@ describe('PlayerBountySectionService', () => {
     config = mock<DiscordBotConfigService>();
     config.getBountiesDiscordChannelId.mockReturnValue('200');
     channelMessages = mock<ChannelMessageService>();
-    channelMessages.findGuildId.mockResolvedValue('100');
+    channelMessages.findChannel.mockResolvedValue({
+      guildId: '100',
+      holdsPosts: false,
+    });
     bountyLine = mock<PlayerBountyLineService>();
     bountyLine.build.mockReturnValue('the bounty line');
     errorLog = mock<ErrorLogService>();
@@ -62,10 +65,24 @@ describe('PlayerBountySectionService', () => {
     await expect(service.build(7)).resolves.toBe('the bounty line');
 
     expect(bountiesQueries.findDeepdiveSummary).toHaveBeenCalledWith(7);
-    expect(channelMessages.findGuildId).toHaveBeenCalledWith('200');
+    expect(channelMessages.findChannel).toHaveBeenCalledWith('200');
     expect(bountyLine.build).toHaveBeenCalledWith({
       bounties: [ACTIVE],
-      channel: { guildId: '100', channelId: '200' },
+      channel: { guildId: '100', channelId: '200', holdsPosts: false },
+    });
+  });
+
+  it('builds a channel that holds posts when the bounties channel is a forum', async () => {
+    channelMessages.findChannel.mockResolvedValue({
+      guildId: '100',
+      holdsPosts: true,
+    });
+
+    await service.build(7);
+
+    expect(bountyLine.build).toHaveBeenCalledWith({
+      bounties: [ACTIVE],
+      channel: { guildId: '100', channelId: '200', holdsPosts: true },
     });
   });
 
@@ -74,7 +91,7 @@ describe('PlayerBountySectionService', () => {
 
     await expect(service.build(7)).resolves.toBeUndefined();
 
-    expect(channelMessages.findGuildId).not.toHaveBeenCalled();
+    expect(channelMessages.findChannel).not.toHaveBeenCalled();
     expect(bountyLine.build).not.toHaveBeenCalled();
   });
 
@@ -83,7 +100,7 @@ describe('PlayerBountySectionService', () => {
 
     await service.build(7);
 
-    expect(channelMessages.findGuildId).not.toHaveBeenCalled();
+    expect(channelMessages.findChannel).not.toHaveBeenCalled();
     expect(bountyLine.build).toHaveBeenCalledWith({
       bounties: [ACTIVE],
       channel: undefined,
@@ -93,7 +110,10 @@ describe('PlayerBountySectionService', () => {
   });
 
   it('builds without a channel when the channel is in no guild', async () => {
-    channelMessages.findGuildId.mockResolvedValue(undefined);
+    channelMessages.findChannel.mockResolvedValue({
+      guildId: undefined,
+      holdsPosts: false,
+    });
 
     await service.build(7);
 
@@ -130,7 +150,7 @@ describe('PlayerBountySectionService', () => {
 
   it('builds without a channel and logs when the guild lookup fails', async () => {
     const failure = new Error('503 Service Unavailable');
-    channelMessages.findGuildId.mockRejectedValue(failure);
+    channelMessages.findChannel.mockRejectedValue(failure);
 
     await expect(service.build(7)).resolves.toBe('the bounty line');
 

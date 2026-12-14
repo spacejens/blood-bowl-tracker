@@ -12,6 +12,11 @@ import { NumberFormatterService } from '../../shared/number-formatter.service';
 export interface BountyChannel {
   guildId: string;
   channelId: string;
+  /**
+   * Whether the channel is a forum or media channel, where a message's id is
+   * its post's thread id and the link goes to the post, not into the channel.
+   */
+  holdsPosts: boolean;
 }
 
 export interface PlayerBountyLineInput {
@@ -96,7 +101,10 @@ export class PlayerBountyLineService {
     ) {
       return undefined;
     }
-    return `https://discord.com/channels/${channel.guildId}/${channel.channelId}/${messageId}`;
+    const { guildId, channelId, holdsPosts } = channel;
+    return holdsPosts
+      ? `https://discord.com/channels/${guildId}/${messageId}`
+      : `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
   }
 
   /** The settled bounties sharing the latest settlement time. */

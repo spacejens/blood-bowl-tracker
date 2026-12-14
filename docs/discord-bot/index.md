@@ -160,10 +160,13 @@ Configuration is supplied through an environment file in the app directory.
      active bounties, replaced whenever a
      [bounty command](slash-commands/bounties.md) changes them, and one
      message per settlement when a bounty is claimed or escapes (none when
-     a BBL import caused the settlement). Left unset, no bounty is
-     announced. The bot needs **View Channel**, **Send
-     Messages**, **Attach Files** and **Read Message History** there;
-     deleting its own earlier messages needs nothing more. See [Bounty announcements](bounty-announcements.md).
+     a BBL import caused the settlement). The channel may be a text or a
+     forum channel (a forum gets one post per message). Left unset, no bounty
+     is announced. The bot needs **View Channel**, **Send Messages**,
+     **Attach Files** and **Read Message History** there; deleting its own
+     earlier messages needs nothing more in a text channel. In a forum it also
+     needs **Create Posts** and **Manage Threads**. See
+     [Bounty announcements](bounty-announcements.md).
    - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default.
      The channel the bot posts poison game events to: a stored game event no
      subscriber can parse, with its type, origin, reason and payload, once per

@@ -132,6 +132,7 @@ export function discordJsModuleMock(): Record<string, unknown> {
         (channelId: string, messageId: string) =>
           `/fake/channels/${channelId}/messages/${messageId}`,
       ),
+      threads: vi.fn((id: string) => `/fake/channels/${id}/threads`),
     },
     GatewayIntentBits: { Guilds: 1, GuildMessages: 512, MessageContent: 32768 },
     // Real discord-api-types values, so assertions can compare against the
@@ -140,6 +141,12 @@ export function discordJsModuleMock(): Record<string, unknown> {
     ApplicationIntegrationType: { GuildInstall: 0, UserInstall: 1 },
     MessageFlags: { Ephemeral: 64 },
     ComponentType: { ActionRow: 1, Button: 2 },
+    ChannelType: {
+      GuildText: 0,
+      GuildAnnouncement: 5,
+      GuildForum: 15,
+      GuildMedia: 16,
+    },
     ButtonStyle: { Secondary: 2 },
     PermissionFlagsBits: {
       SendMessages: 2048n,
@@ -148,6 +155,7 @@ export function discordJsModuleMock(): Record<string, unknown> {
     DiscordAPIError: MockDiscordAPIError,
     RESTJSONErrorCodes: {
       MissingAccess: 50001,
+      UnknownChannel: 10003,
       UnknownMessage: 10008,
       UnknownWebhook: 10015,
       MissingPermissions: 50013,
