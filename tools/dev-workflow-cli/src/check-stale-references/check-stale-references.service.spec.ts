@@ -15,6 +15,7 @@ describe('CheckStaleReferencesService', () => {
   let service: CheckStaleReferencesService;
   let gitRoots: MockProxy<GitRootsService>;
   let known: MockProxy<KnownReferencesService>;
+  let extractor: MockProxy<ReferenceExtractorService>;
   let root: string;
 
   const write = (relative: string, content: string): void => {
@@ -31,6 +32,8 @@ describe('CheckStaleReferencesService', () => {
       worktreeRoot: root,
       isWorktree: true,
     });
+    extractor = mock<ReferenceExtractorService>();
+    extractor.extract.mockReturnValue([]);
     known = mock<KnownReferencesService>();
     known.load.mockReturnValue({
       scripts: new Set(['verify']),
@@ -40,7 +43,7 @@ describe('CheckStaleReferencesService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         CheckStaleReferencesService,
-        ReferenceExtractorService,
+        { provide: ReferenceExtractorService, useValue: extractor },
         { provide: GitRootsService, useValue: gitRoots },
         { provide: KnownReferencesService, useValue: known },
       ],
@@ -54,15 +57,15 @@ describe('CheckStaleReferencesService', () => {
 
   it('flags missing paths, unknown scripts and unknown workspaces with file and line', async () => {
     write('docs/real.md', '# real\n');
-    write(
-      'CLAUDE.md',
-      [
-        'Read `docs/real.md`.',
-        'Run `pnpm verify` then `pnpm nonexistent`.',
-        'Use `@blood-bowl-tracker/db` and `@blood-bowl-tracker/gone`.',
-        'See `docs/missing.md`.',
-      ].join('\n'),
-    );
+    write('CLAUDE.md', 'claude text');
+    extractor.extract.mockReturnValue([
+      { line: 1, reference: 'docs/real.md', kind: 'path' },
+      { line: 2, reference: 'verify', kind: 'script' },
+      { line: 2, reference: 'nonexistent', kind: 'script' },
+      { line: 3, reference: '@blood-bowl-tracker/db', kind: 'workspace' },
+      { line: 3, reference: '@blood-bowl-tracker/gone', kind: 'workspace' },
+      { line: 4, reference: 'docs/missing.md', kind: 'path' },
+    ]);
 
     await expect(service.run()).resolves.toEqual({
       findings: [
@@ -89,10 +92,13 @@ describe('CheckStaleReferencesService', () => {
   });
 
   it('scans each skill SKILL.md in name order after CLAUDE.md, skipping folders without one', async () => {
-    write('CLAUDE.md', '`docs/claude-missing.md`');
-    write('.claude/skills/beta/SKILL.md', '`docs/b-missing.md`');
-    write('.claude/skills/alpha/SKILL.md', '`docs/a-missing.md`');
+    write('CLAUDE.md', 'claude text');
+    write('.claude/skills/beta/SKILL.md', 'beta text');
+    write('.claude/skills/alpha/SKILL.md', 'alpha text');
     mkdirSync(join(root, '.claude/skills/gamma'), { recursive: true });
+    extractor.extract.mockImplementation((text) => [
+      { line: 1, reference: `docs/${text}-missing.md`, kind: 'path' },
+    ]);
 
     const { findings } = await service.run();
 
@@ -100,6 +106,11 @@ describe('CheckStaleReferencesService', () => {
       'CLAUDE.md',
       '.claude/skills/alpha/SKILL.md',
       '.claude/skills/beta/SKILL.md',
+    ]);
+    expect(extractor.extract.mock.calls.map(([text]) => text)).toEqual([
+      'claude text',
+      'alpha text',
+      'beta text',
     ]);
   });
 
