@@ -2,7 +2,7 @@
 
 Development in this project is structured by a set of Claude Code skills — see the subsections below for what each one does.
 
-Most skills isolate their work in its own git worktree and converge on a pull request, so human review and merge always happen outside the Claude workflow and every change is visible on GitHub before it lands. The exceptions are skills that produce no working-tree change to isolate or merge: `write-issue` and `codebase-review`, whose only output is GitHub issues rather than a code or doc change, and `deploy-local` and `deploy-production`, which operate a running deployment (local or production) rather than change the repository.
+Most skills isolate their work in its own git worktree and converge on a pull request, so human review and merge always happen outside the Claude workflow and every change is visible on GitHub before it lands. The exceptions are skills that produce no working-tree change to isolate or merge: `write-issue` and `codebase-review`, whose only output is GitHub issues rather than a code or doc change, and `deploy-local` and `deploy-production`, which operate a running deployment (local or production) rather than change the repository. `local-hygiene` sits in between: it always works in its own worktree, but opens a PR only when its cleanup committed something.
 
 Each skill's own `SKILL.md` under `.claude/skills/` is the source of truth for its exact phase-by-phase behavior — this document only orients you to which skill to reach for and how they fit together. A change that makes a skill stale updates it in the same PR; see [Keeping skills current](#keeping-skills-current).
 
@@ -22,7 +22,7 @@ Processes reviewer feedback on an already-open PR (`/handle-pr-reviews`, or `/ha
 
 ## code-hygiene
 
-Runs a fixed set of code cleanup checks — Node version updates, unused dependency/dead code removal, a security audit, workspace version consistency, obsolete or risky `pnpm-workspace.yaml` overrides and release-age exclusions, circular dependency detection, the browser identification the TP scraper presents, lint, and format — and opens a PR with the results (`/code-hygiene`). Unlike `implement`, there's no specification or planning step: the checks and their order are fixed. Run this periodically, or whenever the codebase needs a cleanup pass, independent of feature work.
+Runs a fixed set of code cleanup checks — Node version updates, unused dependency/dead code removal, a security audit, workspace version consistency, obsolete or risky `pnpm-workspace.yaml` overrides and release-age exclusions, circular dependency detection, the browser identification the TP scraper presents, lint, and format — and opens a PR with the results (`/code-hygiene`). Unlike `implement`, there's no specification or planning step: the checks and their order are fixed. Run this periodically, or whenever the codebase needs a cleanup pass, independent of feature work. Its counterpart for the developer's machine rather than the repository is [`local-hygiene`](#local-hygiene).
 
 ### Dependency and action updates
 
@@ -31,6 +31,21 @@ Runs a fixed set of code cleanup checks — Node version updates, unused depende
 - Every action in `.github/workflows/` is pinned to a full commit SHA, with its version as a trailing comment; Renovate keeps those pins current.
 - Action updates always wait for a human to merge them.
 - `pnpm lint` fails on any action not pinned this way (see [workflow-lint](workflow-lint/index.md)).
+
+## local-hygiene
+
+Cleans up the developer's local environment around the repository (`/local-hygiene`), so stale state does not mislead later Claude sessions or waste disk space. Like `code-hygiene` it has no specification or planning step: it walks a fixed list of areas in a fixed order.
+
+1. Specs and plans in `docs/plans` and `docs/superpowers` whose issue or PR is finished.
+2. Auto-memories: obsolete ones are deleted, and ones useful to every developer are moved into `CLAUDE.md`, a skill or `docs/`.
+3. Worktrees and local branches whose PR merged or closed.
+4. Docker containers, volumes and images left behind by worktrees that no longer exist.
+5. Gitignored config drift, reported only.
+6. nvm Node versions other than the pinned one, and the pnpm store.
+7. Paths, scripts and workspace names in the skills and `CLAUDE.md` that no longer exist.
+8. Stray untracked and ignored scratch files.
+
+Every area shows its findings in full and asks before deleting anything, since local state cannot be recovered from git; leaving an item is always an option. The `tools/dev-workflow-cli` subcommands `list-stale-plans`, `list-stale-worktrees` and `check-stale-references` gather the findings for areas 1, 3 and 7 (see [dev-workflow-cli](dev-workflow-cli/index.md)). Only migrating a memory and fixing a stale reference change committed files; when either happened, the run ends in a PR like `code-hygiene`'s, and otherwise it ends with a summary and no PR. Run it whenever the machine feels cluttered; it complements `wrap-up`, which cleans up after one finished piece of work.
 
 ## finish-renovate-pr
 
@@ -199,10 +214,11 @@ A typical cycle:
 5. The PR merges.
 6. `wrap-up` verifies the merge and cleans up local state.
 
-`code-hygiene` and `codebase-review` both run on their own schedule, whenever a developer chooses, unrelated to any specific feature PR:
+`code-hygiene`, `codebase-review` and `local-hygiene` run on their own schedule, whenever a developer chooses, unrelated to any specific feature PR:
 
 - `code-hygiene` keeps the Node version current and the codebase free of dead code and lint/format drift.
 - `codebase-review` files issues for the convention and documentation drift that no tool can fix on its own.
+- `local-hygiene` clears stale local state (old plans, memories, worktrees, Docker leftovers) that `wrap-up` did not get to.
 
 Renovate's own dependency PRs run on a third track, outside all of these:
 
