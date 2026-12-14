@@ -283,7 +283,7 @@ node tools/dev-workflow-cli/dist/main.js check-stale-references
 
 Read-only. Scans `CLAUDE.md` and every `.claude/skills/<name>/SKILL.md` in the checkout it runs in, reading only code: backtick spans, and whole lines inside fenced blocks. It checks three kinds of reference:
 
-- `path`: a repo-relative path starting `apps/`, `packages/`, `tools/`, `docs/` or `.claude/` that does not exist. Globs, placeholders such as `<name>` or `...`, build output and local data (`dist`, `data`, `node_modules`, `coverage`), `.env*` files, and gitignored locations (`docs/plans`, `docs/superpowers`, the config files in `packages/cli-shared/src/gitignored-files.ts`, and similar) are never flagged, since a checkout may lack them.
+- `path`: a repo-relative path starting `apps/`, `packages/`, `tools/`, `docs/` or `.claude/` that does not exist. Globs, placeholders such as `<name>` or `...`, build output and local data (`dist`, `data`, `node_modules`, `coverage`), `.env*` files, and gitignored locations (`docs/plans`, `docs/superpowers`, `docs/schemaspy-output`, the `output/` directories of the `review-*` tools, and the config files in `packages/cli-shared/src/gitignored-files.ts`) are never flagged, since a checkout may lack them.
 - `script`: `pnpm <script>` or `pnpm run <script>` naming no script in the root `package.json`. pnpm's own commands (`install`, `exec`, `dlx` and the like) and `pnpm --filter ...` calls are not checked.
 - `workspace`: `@blood-bowl-tracker/<name>` naming no workspace package.
 
