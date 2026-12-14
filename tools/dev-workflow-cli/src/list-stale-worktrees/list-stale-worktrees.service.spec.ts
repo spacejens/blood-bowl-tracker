@@ -6,24 +6,36 @@ import { mock, MockProxy } from 'vitest-mock-extended';
 import { GitBranchFactsService } from './git-branch-facts.service';
 import { ListStaleWorktreesService } from './list-stale-worktrees.service';
 import { StaleWorktreeClassifierService } from './stale-worktree-classifier.service';
-import { WorktreePorcelainParserService } from './worktree-porcelain-parser.service';
+import {
+  WorktreeListEntry,
+  WorktreePorcelainParserService,
+} from './worktree-porcelain-parser.service';
 
 const DONE = '/repo/.claude/worktrees/done';
 
-const block = (...lines: string[]): string => `${lines.join('\n')}\n\n`;
-const BASE_PORCELAIN =
-  block('worktree /repo', 'HEAD aaa', 'branch refs/heads/main') +
-  block(
-    'worktree /repo/.claude/worktrees/current',
-    'HEAD bbb',
-    'branch refs/heads/worktree-current',
-  ) +
-  block(`worktree ${DONE}`, 'HEAD ccc', 'branch refs/heads/worktree-done');
+const entry = (
+  path: string,
+  branch: string | null,
+  overrides: Partial<WorktreeListEntry> = {},
+): WorktreeListEntry => ({
+  path,
+  branch,
+  prunable: false,
+  locked: null,
+  ...overrides,
+});
+
+const BASE_ENTRIES: readonly WorktreeListEntry[] = [
+  entry('/repo', 'main'),
+  entry('/repo/.claude/worktrees/current', 'worktree-current'),
+  entry(DONE, 'worktree-done'),
+];
 
 describe('ListStaleWorktreesService', () => {
   let service: ListStaleWorktreesService;
   let gitRoots: MockProxy<GitRootsService>;
   let facts: MockProxy<GitBranchFactsService>;
+  let parser: MockProxy<WorktreePorcelainParserService>;
 
   beforeEach(async () => {
     gitRoots = mock<GitRootsService>();
@@ -34,7 +46,9 @@ describe('ListStaleWorktreesService', () => {
     });
     facts = mock<GitBranchFactsService>();
     facts.fetchOrigin.mockResolvedValue(undefined);
-    facts.worktreePorcelain.mockResolvedValue(BASE_PORCELAIN);
+    facts.worktreePorcelain.mockResolvedValue('porcelain output');
+    parser = mock<WorktreePorcelainParserService>();
+    parser.parse.mockReturnValue(BASE_ENTRIES);
     facts.localBranches.mockResolvedValue([
       'main',
       'worktree-current',
@@ -47,8 +61,8 @@ describe('ListStaleWorktreesService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ListStaleWorktreesService,
-        WorktreePorcelainParserService,
         StaleWorktreeClassifierService,
+        { provide: WorktreePorcelainParserService, useValue: parser },
         { provide: GitRootsService, useValue: gitRoots },
         { provide: GitBranchFactsService, useValue: facts },
       ],
@@ -62,6 +76,7 @@ describe('ListStaleWorktreesService', () => {
     expect(facts.fetchOrigin.mock.invocationCallOrder[0]).toBeLessThan(
       facts.worktreePorcelain.mock.invocationCallOrder[0],
     );
+    expect(parser.parse).toHaveBeenCalledWith('porcelain output');
   });
 
   it('propagates a failed fetch without reading anything else', async () => {
@@ -149,15 +164,12 @@ describe('ListStaleWorktreesService', () => {
   });
 
   it('reports a prunable worktree without running git or gh against it', async () => {
-    facts.worktreePorcelain.mockResolvedValue(
-      BASE_PORCELAIN +
-        block(
-          'worktree /repo/.claude/worktrees/gone',
-          'HEAD ddd',
-          'branch refs/heads/worktree-gone',
-          'prunable gitdir file points to non-existent location',
-        ),
-    );
+    parser.parse.mockReturnValue([
+      ...BASE_ENTRIES,
+      entry('/repo/.claude/worktrees/gone', 'worktree-gone', {
+        prunable: true,
+      }),
+    ]);
 
     const result = await service.run();
 
@@ -182,15 +194,12 @@ describe('ListStaleWorktreesService', () => {
   });
 
   it('keeps a locked worktree even when it is clean with no PR', async () => {
-    facts.worktreePorcelain.mockResolvedValue(
-      BASE_PORCELAIN +
-        block(
-          'worktree /repo/.claude/worktrees/live',
-          'HEAD fff',
-          'branch refs/heads/worktree-live',
-          'locked claude agent (pid 7)',
-        ),
-    );
+    parser.parse.mockReturnValue([
+      ...BASE_ENTRIES,
+      entry('/repo/.claude/worktrees/live', 'worktree-live', {
+        locked: 'claude agent (pid 7)',
+      }),
+    ]);
     facts.localBranches.mockResolvedValue(['main', 'worktree-live']);
 
     const result = await service.run();
@@ -208,10 +217,10 @@ describe('ListStaleWorktreesService', () => {
   });
 
   it('reports a detached worktree with its dirty state', async () => {
-    facts.worktreePorcelain.mockResolvedValue(
-      BASE_PORCELAIN +
-        block('worktree /repo/.claude/worktrees/probe', 'HEAD eee', 'detached'),
-    );
+    parser.parse.mockReturnValue([
+      ...BASE_ENTRIES,
+      entry('/repo/.claude/worktrees/probe', null),
+    ]);
     facts.isDirty.mockImplementation((path) =>
       Promise.resolve(path === '/repo/.claude/worktrees/probe'),
     );
