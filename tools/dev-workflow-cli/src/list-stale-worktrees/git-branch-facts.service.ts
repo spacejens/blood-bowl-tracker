@@ -42,7 +42,7 @@ export class GitBranchFactsService {
   async localBranches(): Promise<readonly string[]> {
     const stdout = await this.required(
       'git',
-      ['for-each-ref', '--format=%(refname:short)', 'refs/heads'],
+      ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads'],
       COMMAND_TIMEOUT_MS,
     );
     return stdout

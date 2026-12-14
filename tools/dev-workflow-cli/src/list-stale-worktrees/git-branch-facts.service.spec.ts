@@ -71,9 +71,19 @@ describe('GitBranchFactsService', () => {
     ]);
     expect(processRunner.run).toHaveBeenCalledWith(
       'git',
-      ['for-each-ref', '--format=%(refname:short)', 'refs/heads'],
+      ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads'],
       60_000,
     );
+  });
+
+  it('asks git for names without the refs/heads/ namespace, so a tag of the same name cannot turn one into heads/<name>', async () => {
+    printed('v1\n');
+
+    await service.localBranches();
+
+    const [, args] = processRunner.run.mock.calls[0];
+    expect(args).toContain('--format=%(refname:lstrip=2)');
+    expect(args).not.toContain('--format=%(refname:short)');
   });
 
   describe('pullRequestFor', () => {
