@@ -10,8 +10,10 @@ import { GivenUpEventsButtonsService } from './given-up-events-buttons.service';
 import { GivenUpEventsFormatterService } from './given-up-events-formatter.service';
 
 /**
- * How many open give-ups one reply lists. Two buttons each, five to a row,
+ * The most open give-ups one reply lists. Two buttons each, five to a row,
  * gives four rows, inside Discord's 5-row limit; pagination is out of scope.
+ * Fewer are listed when their rows would not fit the embed description whole;
+ * the rows listed, their buttons and the "not shown" count always agree.
  */
 export const MAX_LISTED_GIVE_UPS = 10;
 
@@ -56,11 +58,13 @@ export class GivenUpEventsCommandService implements OnModuleInit {
         flags: MessageFlags.Ephemeral,
       };
     }
-    const shown = open.slice(0, MAX_LISTED_GIVE_UPS);
+    const { shown, description } = this.formatter.select(
+      open.slice(0, MAX_LISTED_GIVE_UPS),
+    );
     const hidden = open.length - shown.length;
     const embed: APIEmbed = {
       title: GIVEN_UP_EVENTS_TITLE,
-      description: this.formatter.describe(shown),
+      description,
     };
     if (hidden > 0) {
       embed.footer = {

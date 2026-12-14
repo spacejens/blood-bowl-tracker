@@ -43,14 +43,14 @@ describe('GivenUpEventsFormatterService', () => {
   });
 
   it('describes a give-up on two lines', () => {
-    expect(service.describe([giveUp()])).toBe(
+    expect(service.select([giveUp()]).description).toBe(
       `1. \`bounty-settlement\` gave up on \`player_killed\` event 12 (tp-import, <t:${occurredUnix}:f>)\n` +
         `Given up <t:${givenUpUnix}:f> after 4 attempts: boom`,
     );
   });
 
   it('numbers the rows and separates them with a blank line', () => {
-    const description = service.describe([
+    const { description } = service.select([
       giveUp(),
       giveUp({ id: 8, eventId: 13 }),
     ]);
@@ -62,14 +62,15 @@ describe('GivenUpEventsFormatterService', () => {
 
   it('puts a multi-line error on one line', () => {
     expect(
-      service.describe([giveUp({ lastError: 'first\n  second\tthird ' })]),
+      service.select([giveUp({ lastError: 'first\n  second\tthird ' })])
+        .description,
     ).toContain('attempts: first second third');
   });
 
   it('keeps an error exactly at the limit whole', () => {
     const exact = 'x'.repeat(MAX_GIVE_UP_ROW_ERROR_LENGTH);
 
-    expect(service.describe([giveUp({ lastError: exact })])).toMatch(
+    expect(service.select([giveUp({ lastError: exact })]).description).toMatch(
       new RegExp(`attempts: x{${MAX_GIVE_UP_ROW_ERROR_LENGTH}}$`),
     );
   });
@@ -78,18 +79,47 @@ describe('GivenUpEventsFormatterService', () => {
     const prefix = 'x'.repeat(MAX_GIVE_UP_ROW_ERROR_LENGTH - 2);
 
     expect(
-      service.describe([giveUp({ lastError: `${prefix}😀😀😀` })]),
+      service.select([giveUp({ lastError: `${prefix}😀😀😀` })]).description,
     ).toMatch(new RegExp(`attempts: ${prefix}😀…$`, 'u'));
   });
 
-  it('truncates the whole description to the embed limit as a safety net', () => {
-    const rows = Array.from({ length: 10 }, (_, index) =>
-      giveUp({ id: index, subscriber: 's'.repeat(1000) }),
+  it('shows every row when they all fit', () => {
+    const giveUps = [giveUp(), giveUp({ id: 8, eventId: 13 })];
+
+    expect(service.select(giveUps).shown).toEqual(giveUps);
+  });
+
+  it('keeps only the leading rows that fit whole, never cutting a row', () => {
+    const emoji = '😀'.repeat(MAX_GIVE_UP_ROW_ERROR_LENGTH);
+    const giveUps = Array.from({ length: 10 }, (_, index) =>
+      giveUp({ id: index + 1, eventId: index + 1, lastError: emoji }),
     );
 
-    const description = service.describe(rows);
+    const { shown, description } = service.select(giveUps);
 
-    expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
-    expect(description.endsWith('…')).toBe(true);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.length).toBeLessThan(10);
+    expect(shown).toEqual(giveUps.slice(0, shown.length));
+    expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+    expect(description.split('\n\n')).toHaveLength(shown.length);
+    expect(description.endsWith(emoji)).toBe(true);
+    // One more row would not have fitted.
+    expect(
+      service.select(giveUps.slice(0, shown.length + 1)).shown,
+    ).toHaveLength(shown.length);
+  });
+
+  it('shortens the error of a first row that alone exceeds the limit', () => {
+    const { shown, description } = service.select([
+      giveUp({
+        subscriber: 's'.repeat(3700),
+        lastError: '😀'.repeat(MAX_GIVE_UP_ROW_ERROR_LENGTH),
+      }),
+      giveUp({ id: 8 }),
+    ]);
+
+    expect(shown.map((entry) => entry.id)).toEqual([7]);
+    expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+    expect(description).toMatch(/attempts: 😀{1,199}…$/u);
   });
 });

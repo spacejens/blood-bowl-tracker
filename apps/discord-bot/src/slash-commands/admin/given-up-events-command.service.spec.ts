@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { GIVEN_UP_EVENTS_NONE_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { GIVE_UP_REPLAY_CUSTOM_ID_PREFIX } from './admin-custom-ids';
@@ -126,6 +127,37 @@ describe('GivenUpEventsCommandService', () => {
     expect(reply.components).toHaveLength(4);
     expect(JSON.stringify(reply.components)).not.toContain(
       `${GIVE_UP_REPLAY_CUSTOM_ID_PREFIX}11"`,
+    );
+  });
+
+  it('shows only whole rows with exactly their buttons and counts the rest', async () => {
+    const long = '😀'.repeat(200);
+    giveUps.listUnresolved.mockResolvedValue(
+      Array.from({ length: MAX_LISTED_GIVE_UPS }, (_, i) => ({
+        ...giveUp(i + 1),
+        lastError: long,
+      })),
+    );
+
+    const reply = await service.execute();
+
+    const embed = embedOf(reply);
+    const description = embed.description ?? '';
+    const displayed = description.split('\n\n').length;
+    expect(displayed).toBeGreaterThan(0);
+    expect(displayed).toBeLessThan(MAX_LISTED_GIVE_UPS);
+    expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+    expect(description.split('\n\n').every((row) => row.endsWith(long))).toBe(
+      true,
+    );
+    const ids = [
+      ...JSON.stringify(reply.components).matchAll(
+        new RegExp(`${GIVE_UP_REPLAY_CUSTOM_ID_PREFIX}(\\d+)`, 'g'),
+      ),
+    ].map((match) => Number(match[1]));
+    expect(ids).toEqual(Array.from({ length: displayed }, (_, i) => i + 1));
+    expect(embed.footer?.text).toBe(
+      `${MAX_LISTED_GIVE_UPS - displayed} more not shown. Resolve some and run /givenupevents again.`,
     );
   });
 

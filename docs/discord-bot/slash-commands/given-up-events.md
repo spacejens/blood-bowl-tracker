@@ -29,10 +29,13 @@ plain message "No unresolved give-ups.", with no embed and no buttons.
 Otherwise one embed lists up to 10 open give-ups, oldest first. Each row
 shows its number, the subscriber, the event type and id, where the event came
 from and when it happened, when it was given up and after how many attempts,
-and the last error, shortened so that ten rows fit in one embed. When more
-than 10 are open, the footer says how many are not shown; resolving some and
-running the command again shows the rest. There is no paging and no view of
-already resolved give-ups.
+and the last error, shortened to a fixed length. Rows are listed whole, in
+order, as long as they fit the embed's size limit, so long errors can leave
+fewer than 10 rows; a row is never cut off, and a row listed always has its
+buttons. When any open give-ups are not listed, whether beyond 10 or because
+their rows did not fit, the footer says how many; resolving some and running
+the command again shows the rest. There is no paging and no view of already
+resolved give-ups.
 
 Under the embed, each row has a **Replay** and a **Dismiss** button carrying
 its number: first the Replay buttons, then the Dismiss buttons, five to an
