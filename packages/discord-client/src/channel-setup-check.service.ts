@@ -100,7 +100,7 @@ export class ChannelSetupCheckService {
   }
 
   private describeType(type: ChannelType): string {
-    return CHANNEL_TYPE_LABELS.get(type) ?? `channel type ${type}`;
+    return CHANNEL_TYPE_LABELS.get(type) ?? `channel of unknown type ${type}`;
   }
 
   /** The channel, or `null` when Discord says the bot cannot reach it. */

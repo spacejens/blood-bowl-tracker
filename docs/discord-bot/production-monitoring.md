@@ -12,8 +12,7 @@ on both machines, one machine logging `Acquired the leader lock; becoming
 active`, that machine logging in to Discord's gateway and posting the active
 startup message to `STARTUP_MESSAGE_DISCORD_CHANNEL_ID`, then logging that the
 bounties channel is set up correctly (when `BOUNTIES_DISCORD_CHANNEL_ID` is
-set), and the other logging
-`Another machine holds the leader lock; standing by`. The standby machine
+set), and the other logging `Another machine holds the leader lock; standing by`. The standby machine
 also posts a standby message, unless `STANDBY_STARTUP_MESSAGE_ENABLED=false`
 suppresses it (see [Production topology](production-topology.md)) — in that
 case the standby log line is still the signal to look for, and the absence

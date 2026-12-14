@@ -256,9 +256,9 @@ announcement, forum or media channel (a voice channel or a category, for
 example), or one where the bot lacks any of the permissions above, is
 reported twice:
 
-- an error in the log, starting `Configuration problem with
-BOUNTIES_DISCORD_CHANNEL_ID:`, naming the channel id and what is wrong:
-  the channel's actual type, or the missing permissions;
+- an error in the log, naming the channel id and what is wrong (the
+  channel's actual type, or the missing permissions), starting
+  `Configuration problem with BOUNTIES_DISCORD_CHANNEL_ID:`;
 - the same text posted in the `STARTUP_MESSAGE_DISCORD_CHANNEL_ID` channel.
 
 The bot keeps running either way, and the bounty commands behave as

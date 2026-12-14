@@ -153,9 +153,10 @@ export class LeaderElectionService implements OnApplicationBootstrap {
       this.eraEndClock.start();
       this.gameEventPruningClock.start();
       await this.startupNotifier.postActiveStartupMessage();
-      // Never rejects, so a misconfigured bounties channel is reported
-      // without failing startup.
-      await this.bountiesChannelCheck.check();
+      // Not awaited: it makes several REST calls and never rejects, so a
+      // misconfigured bounties channel is reported without delaying or
+      // failing startup.
+      void this.bountiesChannelCheck.check();
       this.logger.log('Now active');
       return true;
     } catch (error) {

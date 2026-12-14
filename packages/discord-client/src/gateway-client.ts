@@ -1,9 +1,8 @@
 import { Client, GatewayIntentBits } from 'discord.js';
 
 /**
- * The DI token of the one discord.js gateway `Client` the package's services
- * share: `DiscordClientService` logs it in and dispatches its events, and
- * `ChannelSetupCheckService` reads channels and permissions from it.
+ * The DI token of the one gateway `Client` the package's services share; only
+ * `DiscordClientService.connect()` logs it in.
  */
 export const DISCORD_GATEWAY_CLIENT = Symbol('DISCORD_GATEWAY_CLIENT');
 

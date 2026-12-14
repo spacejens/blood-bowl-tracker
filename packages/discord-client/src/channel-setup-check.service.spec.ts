@@ -155,7 +155,7 @@ describe('ChannelSetupCheckService', () => {
     [ChannelType.PrivateThread, 'thread'],
     [ChannelType.AnnouncementThread, 'thread'],
     [ChannelType.DM, 'direct message'],
-    [ChannelType.GuildDirectory, 'channel type 14'],
+    [ChannelType.GuildDirectory, 'channel of unknown type 14'],
   ])('reports channel type %s as unsupported', async (type, name) => {
     client.channels.fetch.mockResolvedValue({ type } as unknown as Channel);
 

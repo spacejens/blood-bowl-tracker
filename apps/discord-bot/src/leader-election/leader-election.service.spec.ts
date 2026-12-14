@@ -126,6 +126,15 @@ describe('LeaderElectionService', () => {
     expect(startupNotifier.postStandbyStartupMessage).not.toHaveBeenCalled();
   });
 
+  it('does not wait for the bounties channel check before finishing startup', async () => {
+    bountiesChannelCheck.check.mockReturnValue(new Promise(() => undefined));
+
+    await service.run();
+
+    expect(bountiesChannelCheck.check).toHaveBeenCalledTimes(1);
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
   it('starts game event polling, the era-end clock and pruning after the cron scheduler once active', async () => {
     const order: string[] = [];
     scheduler.start.mockImplementation(() => {

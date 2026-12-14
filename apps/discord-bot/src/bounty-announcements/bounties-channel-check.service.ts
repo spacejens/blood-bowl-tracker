@@ -123,11 +123,6 @@ export class BountiesChannelCheckService {
     }
   }
 
-  /** The fallback label names a raw type number, which reads as "of", not "a". */
-  private describeKind(type: string): string {
-    return type.startsWith('channel type') ? `is of ${type}` : `is a ${type}`;
-  }
-
   private describe(
     channelId: string,
     result: Exclude<ChannelSetupResult, { status: 'ok' }>,
@@ -136,7 +131,7 @@ export class BountiesChannelCheckService {
       case 'not-found':
         return `channel ${channelId} cannot be found, or the bot cannot see it. Check the channel id, and give the bot View Channel there.`;
       case 'unsupported-type':
-        return `channel ${channelId} ${this.describeKind(result.type)}. Use a text, announcement, forum or media channel.`;
+        return `channel ${channelId} is a ${result.type}. Use a text, announcement, forum or media channel.`;
       case 'missing-permissions':
         return `channel ${channelId} (${result.type}) lacks permissions the bot needs: ${result.missing.join(', ')}. Grant them to the bot in that channel.`;
     }
