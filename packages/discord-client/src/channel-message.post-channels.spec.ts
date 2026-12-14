@@ -122,6 +122,21 @@ describe('ChannelMessageService in a forum or media channel', () => {
       );
     });
 
+    it('never splits an emoji when cutting a longer title', async () => {
+      discord.rest.get.mockResolvedValueOnce(FORUM);
+      discord.rest.post.mockResolvedValue({ id: '555' });
+
+      await service.postMessage('123', BODY, {
+        title: `${'x'.repeat(98)}😀😀😀`,
+      });
+
+      const name = `${'x'.repeat(98)}😀…`;
+      expect(discord.rest.post).toHaveBeenCalledWith(
+        '/fake/channels/123/threads',
+        { body: { name, message: BODY } },
+      );
+    });
+
     it('rejects a post without a title and posts nothing', async () => {
       discord.rest.get.mockResolvedValueOnce(FORUM);
 

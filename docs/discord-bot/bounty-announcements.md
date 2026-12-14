@@ -215,10 +215,12 @@ unaffected.
 ## Forum channels
 
 The bounties channel may be a text channel or a forum (or media) channel. In a
-forum, each announcement is a post instead of a message, titled "Wanted: _player_"; it is deleted and posted again on every change, exactly like a
+forum, each announcement is a post instead of a message, titled "Wanted:
+_player_"; it is deleted and posted again on every change, exactly like a
 message, and taking the announcement down deletes the post.
 
-Each settlement message is a separate new post titled "Bounties claimed: _player_" or "Escaped justice: _player_", not a reply in the player's wanted
+Each settlement message is a separate new post titled "Bounties claimed:
+_player_" or "Escaped justice: _player_", not a reply in the player's wanted
 post, because deleting the wanted post on settlement would delete its replies
 with it.
 

@@ -146,17 +146,19 @@ export class ChannelMessageService {
         `Posting in forum or media channel ${channelId} needs a title`,
       );
     }
-    return title.length <= MAX_POST_TITLE_LENGTH
+    // Cut by whole characters, so an emoji is never split in half.
+    const characters = Array.from(title);
+    return characters.length <= MAX_POST_TITLE_LENGTH
       ? title
-      : `${title.slice(0, MAX_POST_TITLE_LENGTH - 1)}…`;
+      : `${characters.slice(0, MAX_POST_TITLE_LENGTH - 1).join('')}…`;
   }
 
   /**
    * The message's first image (content type `image/*`), downloaded: an
    * attachment, or an image in a Components V2 media gallery. Resolves
    * `undefined` when the message (or, in a forum or media channel, its post)
-   * no longer exists or has no image. Any other
-   * Discord error, and a download that fails or does not answer OK, rejects.
+   * no longer exists or has no image. Any other Discord error, and a download
+   * that fails or does not answer OK, rejects.
    */
   async readPhoto(
     channelId: string,
