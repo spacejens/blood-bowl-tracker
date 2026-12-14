@@ -33,7 +33,7 @@ Like `code-hygiene`, this skill reuses `implement`'s phases instead of repeating
 ### Setup — differences from implement's ad-hoc mode
 
 - Skip the text-description and branch-name derivation steps. The kind label is always `development`.
-- **REQUIRED SUB-SKILL:** Use `superpowers:using-git-worktrees` to create the worktree, exactly as implement's Setup does. The branch slug is always `local-hygiene-{YYYY-MM-DD}` with today's date, with no confirmation prompt, so `EnterWorktree` creates the branch `worktree-local-hygiene-{YYYY-MM-DD}`. Do not rename it.
+- **REQUIRED SUB-SKILL:** Use `superpowers:using-git-worktrees` to create the worktree, exactly as implement's Setup does. The branch slug is always `local-hygiene-{YYYY-MM-DD}` with today's date, with no confirmation prompt, so `EnterWorktree` creates the branch `worktree-local-hygiene-{YYYY-MM-DD}`. Do not rename it. If that branch or worktree already exists (an earlier run the same day), add a numeric suffix, for example `local-hygiene-{YYYY-MM-DD}-2`.
 - Run implement's install, build and `sync-gitignored` steps unchanged. The build is what makes the `tools/dev-workflow-cli` subcommands below available.
 - Print a status line with the worktree path and branch, then start Area 1.
 
@@ -95,14 +95,14 @@ Then:
 node tools/dev-workflow-cli/dist/main.js list-stale-worktrees
 ```
 
-It fetches `origin`, ties every other worktree and local branch to its PR, and prints `removable`, `needsDecision` and `kept` entries, each with `branch`, `worktreePath`, `pullRequest`, `dirty`, `commitsNotOnMain`, `unpushedCommits` and a `reason`. It never lists the current worktree, the main checkout or their branches. See [dev-workflow-cli's `list-stale-worktrees` usage](../../../docs/dev-workflow-cli/index.md#list-stale-worktrees-usage).
+It fetches `origin`, ties every other worktree and local branch to its PR, and prints `removable`, `needsDecision` and `kept` entries, each with `branch`, `worktreePath`, `missingDirectory`, `locked`, `pullRequest`, `dirty`, `commitsNotOnMain`, `unpushedCommits` and a `reason`. A locked worktree belongs to a live Claude Code session and is always reported as `kept`. It never lists the current worktree, the main checkout or their branches. See [dev-workflow-cli's `list-stale-worktrees` usage](../../../docs/dev-workflow-cli/index.md#list-stale-worktrees-usage).
 
-1. Mention the `kept` entries and leave them.
+1. Mention the `kept` entries and leave them. Never unlock a worktree, and never retry a failed removal with `git worktree remove -f -f` or `git worktree unlock`: if any removal command in this area fails, report the error and leave that entry.
 2. List the `removable` entries (worktree path, branch, PR and its state), then ask: remove them all, choose which, or leave them. An entry with no PR may be a worktree another session has just created and not yet committed to, so list those separately and ask about them per entry, saying so. A `removable` worktree can still hold gitignored files (local config, data), which the clean check does not see. For each confirmed entry:
    - If it has a `worktreePath`: `git worktree remove <worktree-path>`.
    - Then the branch, checked against `origin/main` exactly as `wrap-up`'s branch-deletion step does: `git merge-base --is-ancestor <branch> origin/main`, and only on exit 0, `git branch -D <branch>`. If the check fails, report it and leave the branch.
 3. For each `needsDecision` entry, show its reason and the facts behind it, and ask **per entry**: leave it, or remove it anyway. Say plainly what removing loses (uncommitted changes, commits that exist nowhere else). Only on an explicit "remove anyway":
-   - For a missing worktree directory: `git worktree prune`.
+   - For a missing worktree directory: `git worktree prune`. It clears the record of every missing worktree directory, not only this one, so say so, and run it once, after all such entries are decided. The facts of such an entry are unknown, since there is no directory to inspect; say that instead of showing zeros.
    - Otherwise, when there is a worktree, `git worktree remove --force <worktree-path>`; then, when there is a branch, `git branch -D <branch>`.
 4. Never check out, pull or fast-forward local `main`, and never touch the current worktree or the main checkout.
 
@@ -117,10 +117,10 @@ Scope is this project only: the fixed-name `postgres` and `discord-bot` containe
    docker images --filter "reference=*-discord-bot" --format '{{.Repository}}\t{{.ID}}\t{{.Size}}'
    ```
 2. Work out the live projects: the project name of every checkout in `git worktree list --porcelain`, the main checkout included, as it stands after Area 3.
-3. The candidates are:
-   - every **exited** fixed-name container, with its project. Removing one of a live project loses only the stopped container; its volume stays.
-   - every volume whose project is not live. Say for each which database it holds: the local database of a checkout that no longer exists.
-   - every image whose `<project>` prefix is not a live project.
+3. A project that is not live counts as this repository's only when the branch `worktree-<project>` exists or existed: `git for-each-ref refs/heads/worktree-<project>` finds it locally, and `gh pr list --head worktree-<project> --state all` finds a PR for it (a project's name is its worktree directory's basename, and `EnterWorktree` names the branch `worktree-` plus that). The filters above match any Compose project on the machine, because `postgres_data` is a common volume name, so never offer a project this check cannot tie to this repository: list it separately as "unrecognized project, probably not this repository" and leave it alone. The candidates are:
+   - every **exited** fixed-name container whose project is live or recognized. Removing one of a live project loses only the stopped container; its volume stays.
+   - every volume whose project is recognized and not live. Say for each which database it holds: the local database of a checkout that no longer exists.
+   - every image whose `<project>` prefix is recognized and not a live project.
 
    A running container is never a candidate, and nothing else of a live project is either. The main checkout's volume holds the long-lived local database and is therefore never offered.
 4. Show the list and ask which to remove. Remove the confirmed items in this order, so nothing is still in use when its turn comes: `docker rm <container>`, then `docker volume rm <volume>`, then `docker rmi <image>`.
@@ -135,7 +135,7 @@ Never run `docker system prune`, `docker volume prune` or `docker image prune`.
 cd <worktree-path> && node <this-worktree-path>/tools/dev-workflow-cli/dist/main.js check-drift
 ```
 
-Report each worktree's `drifted` diffs and `worktreeOnly` paths, as `wrap-up` describes them. This area is report-only: resolving drift is the developer's decision, made in that worktree (for example through `wrap-up` when its work is finished). Ask nothing.
+Worktree isolation will probably refuse running it in a worktree other than this one; in that case print the command and ask the developer to run it, per the confirmation rule. Report each worktree's `drifted` diffs and `worktreeOnly` paths, as `wrap-up` describes them. This area is report-only: resolving drift is the developer's decision, made in that worktree (for example through `wrap-up` when its work is finished). Ask nothing.
 
 ### Area 6: Node versions and the pnpm store
 
@@ -145,7 +145,7 @@ Run `nvm` in this session only, never in a dispatched subagent.
    ```bash
    source ~/.nvm/nvm.sh && nvm ls --no-colors
    ```
-2. List every installed version that does not match `.nvmrc`, noting that other projects on this machine may still use them, and ask which to uninstall. For each confirmed version, run `source ~/.nvm/nvm.sh && nvm uninstall <version>`. Never offer the pinned version or the active one.
+2. List every installed version that does not match `.nvmrc`, noting that other projects on this machine may still use them, and ask which to uninstall. For each confirmed version, run `source ~/.nvm/nvm.sh && nvm uninstall <version>`. Never offer the pinned version, the active one, the `default` alias's version, or a version that the `.nvmrc` of another worktree still present pins.
 3. Show where the pnpm store is and how big it is:
    ```bash
    pnpm store path
@@ -179,10 +179,10 @@ Take the `??` (untracked) and `!!` (ignored) entries, leaving out these known lo
 - build output and dependencies: `node_modules/`, `dist/`, `build/`, `coverage`, `*.tsbuildinfo`
 - `docs/plans`, `docs/superpowers/` (Area 1 covers them) and `.superpowers/`
 - data directories: every `tools/<name>/data`
-- the gitignored config files listed in `packages/cli-shared/src/gitignored-files.ts`, and every `.env` file
+- the gitignored config files listed in `packages/cli-shared/src/gitignored-files.ts`, and every `.env*` file
 - local Claude state: `.claude/worktrees/`, `.claude/review-lock/`, `.claude/settings.local.json`
 
-List generated reports (`tools/<review-tool>/output/`, `docs/schemaspy-output/`, mutation-testing `reports/mutation/` and `.stryker-tmp/`) as their own group, marked as regenerable. List everything else with its size and ask which to delete. Delete the confirmed entries by exact path: `rm` for a file, `rm -r` for an entry the porcelain output shows as a directory (with a trailing `/`).
+List generated reports (`tools/<review-tool>/output/`, `docs/schemaspy-output/`, mutation-testing `reports/mutation/` and `.stryker-tmp/`) as their own group, marked as regenerable. List every untracked (`??`) entry of the main checkout as its own group, saying it may be stray work from a session (`wrap-up` treats it that way) rather than scratch. List everything else with its size and ask which to delete. Porcelain paths are relative to the checkout they came from, so delete a main-checkout entry as `<main-root>/<path>`. Delete the confirmed entries by exact path: `rm` for a file, `rm -r` for an entry the porcelain output shows as a directory (with a trailing `/`). The `git -C <main-root>` command above is probably refused by worktree isolation; use the confirmation rule's fallback and have the developer run it.
 
 ## Ending the run
 
