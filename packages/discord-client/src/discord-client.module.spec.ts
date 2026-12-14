@@ -6,6 +6,7 @@ vi.mock('discord.js', async () =>
 );
 
 import { ChannelMessageService } from './channel-message.service';
+import { ChannelSetupCheckService } from './channel-setup-check.service';
 import {
   installDiscordJsMocks,
   resetDiscordJsMocks,
@@ -36,6 +37,22 @@ describe('DiscordClientModule', () => {
 
     expect(moduleRef.get(ChannelMessageService)).toBeInstanceOf(
       ChannelMessageService,
+    );
+  });
+
+  it.each([
+    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
+    [
+      'forRootAsync',
+      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
+    ],
+  ])('provides ChannelSetupCheckService via %s', async (_name, module) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [module()],
+    }).compile();
+
+    expect(moduleRef.get(ChannelSetupCheckService)).toBeInstanceOf(
+      ChannelSetupCheckService,
     );
   });
 

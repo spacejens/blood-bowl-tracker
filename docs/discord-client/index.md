@@ -198,6 +198,31 @@ It asks Discord once per channel and remembers a successful answer for as
 long as the bot runs; a failure is passed to the caller and not remembered,
 so the next call asks again.
 
+## Checking a channel's setup
+
+`ChannelSetupCheckService.check(channelId, required)` tells whether the bot
+can post in a configured channel. It resolves to one of:
+
+- `ok`, with the channel's type;
+- `not-found`: Discord knows no such channel, the bot cannot see it, or the
+  id is not a valid channel id;
+- `unsupported-type`: the channel is not a text, announcement, forum or
+  media channel, with its type (such as `GuildVoice` or `GuildCategory`);
+- `missing-permissions`: the bot lacks some of the required permissions in
+  the channel, with their names.
+
+The caller passes the permissions it needs twice over: once for a text or
+announcement channel and once for a forum or media channel, each as a flag
+and the name to report it by. The package so stays free of knowing what the
+channel is for. The bot's permissions are worked out from its own member in
+the channel's guild, channel overrides included. Any other failure is passed
+to the caller.
+
+The check reads through the gateway session, so it only works on the active
+machine after `connect()`. It shares the one discord.js `Client` with
+`DiscordClientService`: the module builds it with `createGatewayClient()`
+and provides it under `DISCORD_GATEWAY_CLIENT`.
+
 ## Rules
 
 - **No database or business-logic dependency.** Its workspace dependencies
