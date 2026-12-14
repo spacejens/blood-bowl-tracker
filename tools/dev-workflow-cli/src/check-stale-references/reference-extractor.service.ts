@@ -92,7 +92,7 @@ const PNPM_BUILTINS = new Set([
 const SCRIPT = /(?:^|[^\w@/.-])pnpm\s+(?:run\s+)?([a-z][\w:.-]*)/g;
 const WORKSPACE = /@blood-bowl-tracker\/([a-z0-9][a-z0-9-]*)/g;
 const BACKTICK_SPAN = /`([^`]+)`/g;
-const FENCE = /^\s*(```|~~~)/;
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
 const TOKEN_SEPARATORS = /[\s=(),'"]+/;
 
 /**
@@ -106,15 +106,23 @@ const TOKEN_SEPARATORS = /[\s=(),'"]+/;
 export class ReferenceExtractorService {
   extract(text: string): readonly ExtractedReference[] {
     const references: ExtractedReference[] = [];
-    let inFence = false;
+    let openFence: string | null = null;
     text.split('\n').forEach((content, index) => {
-      if (FENCE.test(content)) {
-        inFence = !inFence;
-        return;
+      const fence = FENCE.exec(content);
+      if (fence) {
+        if (openFence === null) {
+          openFence = fence[1];
+          return;
+        }
+        if (this.closesFence(openFence, fence[1], fence[2])) {
+          openFence = null;
+          return;
+        }
       }
-      const code = inFence
-        ? [content]
-        : [...content.matchAll(BACKTICK_SPAN)].map((match) => match[1]);
+      const code =
+        openFence !== null
+          ? [content]
+          : [...content.matchAll(BACKTICK_SPAN)].map((match) => match[1]);
       const seen = new Set<string>();
       for (const candidate of code.flatMap((span) => this.candidatesIn(span))) {
         const key = `${candidate.kind}\u0000${candidate.reference}`;
@@ -126,6 +134,13 @@ export class ReferenceExtractorService {
       }
     });
     return references;
+  }
+
+  /** CommonMark: same character, at least as long, nothing but whitespace after. */
+  private closesFence(open: string, run: string, rest: string): boolean {
+    return (
+      run[0] === open[0] && run.length >= open.length && rest.trim() === ''
+    );
   }
 
   private candidatesIn(code: string): readonly Candidate[] {

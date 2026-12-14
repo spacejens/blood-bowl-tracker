@@ -49,6 +49,46 @@ describe('ReferenceExtractorService', () => {
     ]);
   });
 
+  describe('fence closing', () => {
+    it('does not close a tilde fence on a backtick fence line', () => {
+      const text = ['~~~', '```', 'cat docs/a.md', '~~~', '`docs/b.md`'].join(
+        '\n',
+      );
+
+      expect(service.extract(text)).toEqual([
+        { line: 3, reference: 'docs/a.md', kind: 'path' },
+        { line: 5, reference: 'docs/b.md', kind: 'path' },
+      ]);
+    });
+
+    it('does not close on a shorter fence', () => {
+      const text = ['````', '```', 'cat docs/a.md', '````'].join('\n');
+
+      expect(service.extract(text)).toEqual([
+        { line: 3, reference: 'docs/a.md', kind: 'path' },
+      ]);
+    });
+
+    it('does not close on a fence followed by text', () => {
+      const text = ['```', '``` bash', 'cat docs/a.md', '```'].join('\n');
+
+      expect(service.extract(text)).toEqual([
+        { line: 3, reference: 'docs/a.md', kind: 'path' },
+      ]);
+    });
+
+    it('closes on a longer fence, even with trailing whitespace', () => {
+      const text = ['```', 'cat docs/a.md', '````  ', 'prose `docs/b.md`'].join(
+        '\n',
+      );
+
+      expect(service.extract(text)).toEqual([
+        { line: 2, reference: 'docs/a.md', kind: 'path' },
+        { line: 4, reference: 'docs/b.md', kind: 'path' },
+      ]);
+    });
+  });
+
   it('ignores prose outside backticks and fences', () => {
     expect(
       service.extract('Edit packages/db/src/db.ts and run pnpm verify'),
