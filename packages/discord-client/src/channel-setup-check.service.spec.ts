@@ -147,6 +147,18 @@ describe('ChannelSetupCheckService', () => {
     expect(permissionsFor).toHaveBeenCalledWith(BOT_MEMBER);
   });
 
+  it("passes on a failure to fetch the bot's own member", async () => {
+    const error = new Error('member fetch failed');
+    const { fetchMe } = stubGuildChannel(
+      ChannelType.GuildText,
+      [VIEW.flag, SEND.flag, ATTACH.flag],
+      false,
+    );
+    fetchMe.mockRejectedValue(error);
+
+    await expect(service.check('123', REQUIRED)).rejects.toBe(error);
+  });
+
   it.each([
     [ChannelType.GuildVoice, 'voice channel'],
     [ChannelType.GuildCategory, 'category'],
