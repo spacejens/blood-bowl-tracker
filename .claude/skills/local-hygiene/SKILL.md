@@ -170,8 +170,8 @@ It prints `findings`, each with `file`, `line`, `reference` and `kind`: a backti
 List the untracked and ignored files in this worktree and in the main checkout (its path is `mainRoot` from `node tools/dev-workflow-cli/dist/main.js resolve-main-root`):
 
 ```bash
-git status --porcelain --ignored
-git -C <main-root> status --porcelain --ignored
+git status --porcelain --ignored --untracked-files=all
+git -C <main-root> status --porcelain --ignored --untracked-files=all
 ```
 
 Take the `??` (untracked) and `!!` (ignored) entries, leaving out these known locations:
@@ -182,7 +182,7 @@ Take the `??` (untracked) and `!!` (ignored) entries, leaving out these known lo
 - the gitignored config files listed in `packages/cli-shared/src/gitignored-files.ts`, and every `.env*` file
 - local Claude state: `.claude/worktrees/`, `.claude/review-lock/`, `.claude/settings.local.json`
 
-List generated reports (`tools/<review-tool>/output/`, `docs/schemaspy-output/`, mutation-testing `reports/mutation/` and `.stryker-tmp/`) as their own group, marked as regenerable. List every untracked (`??`) entry of the main checkout as its own group, saying it may be stray work from a session (`wrap-up` treats it that way) rather than scratch. List everything else with its size and ask which to delete. Porcelain paths are relative to the checkout they came from, so delete a main-checkout entry as `<main-root>/<path>`. Delete the confirmed entries by exact path: `rm` for a file, `rm -r` for an entry the porcelain output shows as a directory (with a trailing `/`). The `git -C <main-root>` command above is probably refused by worktree isolation; use the confirmation rule's fallback and have the developer run it.
+List generated reports (`tools/<review-tool>/output/`, `docs/schemaspy-output/`, mutation-testing `reports/mutation/` and `.stryker-tmp/`) as their own group, marked as regenerable. List every untracked (`??`) entry of the main checkout as its own group, saying it may be stray work from a session (`wrap-up` treats it that way) rather than scratch. List everything else with its size and ask which to delete. Porcelain paths are relative to the checkout they came from, so delete a main-checkout entry as `<main-root>/<path>`. `--untracked-files=all` makes git list every file instead of summarizing an untracked directory as one entry, so the exclusions below apply to the individual files. An ignored (`!!`) entry can still be a whole directory (with a trailing `/`); before offering one, list its contents and apply the exclusions to them, and never offer a directory that contains an excluded path. Show the final deletion set before asking. Delete the confirmed entries by exact path: `rm` for a file, `rm -r` only for a directory that passed that check. The `git -C <main-root>` command above is probably refused by worktree isolation; use the confirmation rule's fallback and have the developer run it.
 
 ## Ending the run
 
