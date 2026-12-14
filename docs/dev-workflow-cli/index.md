@@ -19,6 +19,9 @@ needs it.
 | `resolve-main-root` | Locate the main checkout from a worktree |
 | `check-main-stray` | Find uncommitted files and unpushed commits left in the main checkout |
 | `check-drift` | Find gitignored config that differs between a worktree and the main checkout |
+| `list-stale-plans` | List the specs and plans in `docs/plans` and `docs/superpowers` with the state of the issue or PR each belongs to, so `local-hygiene` can offer finished ones for deletion |
+| `list-stale-worktrees` | List the other worktrees and local branches with their PR state, and whether each can be removed without losing work |
+| `check-stale-references` | Find paths, root pnpm scripts and workspace names in the skills and `CLAUDE.md` that no longer exist |
 | `check-dependency-dashboard` | Answer whether gh-shaped issue JSON on stdin is Renovate's standing Dependency Dashboard issue, so skills refuse to treat it as work |
 | `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with |
 | `capture-coderabbit-comment` | Record every distinct body CodeRabbit's comments on a PR go through while a review pass runs, with a layout report per body, so skill rules about its rolling comment can be checked against real data |
@@ -225,6 +228,70 @@ node tools/dev-workflow-cli/dist/main.js capture-coderabbit-comment <pr-number> 
 ```
 
 The JSON prints only when the capture ends. Polling can miss a body that lasts less than one interval.
+
+### `list-stale-plans` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js list-stale-plans
+```
+
+Read-only. Scans every file under the main checkout's `docs/plans` and `docs/superpowers`, recursively, whether it runs in a worktree or the main checkout: a worktree's `docs/plans` is a symlink to the main checkout's, so the main checkout holds all of them. A file is tied to an issue or PR by `issue-<N>` or `pr-<N>` (case-insensitive, at the start of the file name or after a character that is not a letter or digit) in its file name; the number need not be followed by a dash. Each number is looked up once, through `gh api repos/{owner}/{repo}/issues/<N>`, which answers for issues and PRs alike; up to eight lookups run at once.
+
+```json
+{
+  "obsolete": [{ "path": "/abs/main/docs/plans/issue-12-x-plan.md", "number": 12, "kind": "issue", "state": "closed" }],
+  "open": [{ "path": "/abs/main/docs/plans/issue-15-y-spec.md", "number": 15, "kind": "issue" }],
+  "untied": [{ "path": "/abs/main/docs/plans/2026-08-30-z-design.md", "reason": "no issue or PR number in the file name" }]
+}
+```
+
+- `path` is absolute and points into the main checkout, ready for a plain `rm`.
+- `obsolete` holds files of a closed issue or a merged or closed PR (`state` is `closed` or `merged`).
+- A failed lookup puts its files in `untied`, with the error as `reason`, never in `obsolete`, so a `gh` outage cannot get the plan of live work deleted.
+
+Deleting stays with the caller, `local-hygiene`.
+
+### `list-stale-worktrees` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js list-stale-worktrees
+```
+
+Runs `git fetch --prune origin` first, so `origin/main` and the remote branches are current; that is its only write, and it touches remote-tracking refs only. It then reads `git worktree list --porcelain` and the local branches, leaving out the main checkout, the worktree it runs in, the branches those two have checked out, and `main`. Each remaining worktree or branch is tied to its newest PR with `gh pr list --head <branch> --state all`.
+
+Every entry has `branch`, `worktreePath` (`null` for a branch with no worktree), `missingDirectory`, `locked` (git's lock reason, an empty string for a lock without a reason, or `null` when unlocked), `pullRequest` (`{ "number", "state" }` with state `OPEN`, `CLOSED` or `MERGED`, or `null`), `dirty` (uncommitted or untracked changes; gitignored files do not count), `commitsNotOnMain` (commits not reachable from `origin/main`), `unpushedCommits` (commits not on `origin/<branch>`, or all of `commitsNotOnMain` when there is no such branch) and `reason`. They are sorted into three lists:
+
+- `removable`: nothing would be lost. The tree is clean and every commit is in `origin/main`, whether the PR merged, closed, or never existed.
+- `needsDecision`: removing could lose work, or the entry is odd. A dirty tree, commits not in `origin/main` after a merged or closed PR, unpushed commits without a PR, a detached HEAD, or a worktree whose directory is gone.
+- `kept`: a locked worktree (Claude Code locks the worktree of every live session; this is checked first, so a locked worktree is never `removable`), an open PR, or pushed commits without a PR.
+
+```json
+{
+  "removable": [{ "branch": "worktree-issue-12-x", "worktreePath": "/abs/repo/.claude/worktrees/issue-12-x", "missingDirectory": false, "locked": null, "pullRequest": { "number": 13, "state": "MERGED" }, "dirty": false, "commitsNotOnMain": 0, "unpushedCommits": 0, "reason": "PR #13 merged and the branch is contained in origin/main" }],
+  "needsDecision": [],
+  "kept": []
+}
+```
+
+Removal stays with the caller, `local-hygiene`.
+
+### `check-stale-references` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js check-stale-references
+```
+
+Read-only. Scans `CLAUDE.md` and every `.claude/skills/<name>/SKILL.md` in the checkout it runs in, reading only code: backtick spans, and whole lines inside fenced blocks. It checks three kinds of reference:
+
+- `path`: a repo-relative path starting `apps/`, `packages/`, `tools/`, `docs/` or `.claude/` that does not exist. Globs, placeholders such as `<name>` or `...`, build output and local data (`dist`, `data`, `node_modules`, `coverage`), `.env*` files, and gitignored locations (`docs/plans`, `docs/superpowers`, `docs/schemaspy-output`, the `output/` directories of the `review-*` tools, and the config files in `packages/cli-shared/src/gitignored-files.ts`) are never flagged, since a checkout may lack them.
+- `script`: `pnpm <script>` or `pnpm run <script>` naming no script in the root `package.json`. pnpm's own commands (`install`, `exec`, `dlx` and the like) and `pnpm --filter ...` calls are not checked.
+- `workspace`: `@blood-bowl-tracker/<name>` naming no workspace package.
+
+```json
+{ "findings": [{ "file": ".claude/skills/wrap-up/SKILL.md", "line": 42, "reference": "tools/old-cli/src/main.ts", "kind": "path" }] }
+```
+
+`file` is repo-relative and `line` 1-based. It is a heuristic and false positives are expected: the caller, `local-hygiene`, verifies every finding by hand before fixing it.
 
 ## Development
 

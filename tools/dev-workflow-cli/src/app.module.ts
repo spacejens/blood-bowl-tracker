@@ -9,6 +9,15 @@ import { CheckDependencyDashboardService } from './check-dependency-dashboard/ch
 import { CheckDriftService } from './check-drift/check-drift.service';
 import { DriftDiffRedactionService } from './check-drift/drift-diff-redaction.service';
 import { CheckMainStrayService } from './check-main-stray/check-main-stray.service';
+import { CheckStaleReferencesService } from './check-stale-references/check-stale-references.service';
+import { KnownReferencesService } from './check-stale-references/known-references.service';
+import { ReferenceExtractorService } from './check-stale-references/reference-extractor.service';
+import { GithubItemStateService } from './list-stale-plans/github-item-state.service';
+import { ListStalePlansService } from './list-stale-plans/list-stale-plans.service';
+import { GitBranchFactsService } from './list-stale-worktrees/git-branch-facts.service';
+import { ListStaleWorktreesService } from './list-stale-worktrees/list-stale-worktrees.service';
+import { StaleWorktreeClassifierService } from './list-stale-worktrees/stale-worktree-classifier.service';
+import { WorktreePorcelainParserService } from './list-stale-worktrees/worktree-porcelain-parser.service';
 import { DiffHunkMembershipService } from './post-review-questions/diff-hunk-membership.service';
 import { PostReviewQuestionsService } from './post-review-questions/post-review-questions.service';
 import { PostReviewQuestionsArgsService } from './post-review-questions/post-review-questions-args.service';
@@ -40,6 +49,15 @@ import { WaitForPrReviewResultsService } from './wait-for-pr-review/wait-for-pr-
     CheckDependencyDashboardService,
     CheckDriftService,
     DriftDiffRedactionService,
+    CheckStaleReferencesService,
+    KnownReferencesService,
+    ReferenceExtractorService,
+    GithubItemStateService,
+    ListStalePlansService,
+    GitBranchFactsService,
+    ListStaleWorktreesService,
+    StaleWorktreeClassifierService,
+    WorktreePorcelainParserService,
     DiffHunkMembershipService,
     ReviewLockStateService,
     ReviewLockService,
