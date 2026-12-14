@@ -202,7 +202,7 @@ When a step's logic doesn't reduce to one plain command, put it behind **one** c
    ```
 
    It prints `{"written": "...", "bytes": N}` on success. If `dist/main.js` is missing, build it first with `pnpm --filter @blood-bowl-tracker/fs-utils-cli run build`. Note the exact saved filename — Phase 3 needs it. Then verify the save actually went through: run `test -s "<worktree-path>/docs/plans/<spec-filename>.md"` (checks the file exists AND is non-empty). If that check fails, the save did not go through — do not proceed to the next step as if it succeeded; investigate and re-save instead.
-4. **Pause** — ask the developer to review the written spec via `AskUserQuestion`, offering two genuine options: "Approve, move to planning" (proceed to Phase 3) and "Revise the spec" (return to `superpowers:brainstorming` to make changes, then ask again). Per this project's `AskUserQuestion` convention (`CLAUDE.md`), do not add an explicit free-text or chat option — both are provided automatically.
+4. **Pause** — ask the developer to review the written spec in plain text, not via `AskUserQuestion` (see the draft-approval exception in `CLAUDE.md`'s "Developer prompts" section). End the turn with the spec's saved path (`docs/plans/<spec-filename>.md`) and its full text as the turn's only content: no tool call in that turn, and no text earlier in it. Close the same message with a plain-text ask: reply to approve it and move to planning, or say what to change. An approval proceeds to Phase 3. Anything else is a revision request: return to `superpowers:brainstorming` to make the changes, re-save the spec with the `write-file` CLI as in step 3, then show the revised spec and its path in full again the same way.
 
 ---
 
