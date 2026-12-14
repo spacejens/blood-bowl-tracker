@@ -80,6 +80,7 @@ describe('ListStaleWorktreesService', () => {
           branch: 'worktree-done',
           worktreePath: DONE,
           missingDirectory: false,
+          locked: null,
           pullRequest: { number: 5, state: 'MERGED' },
           dirty: false,
           commitsNotOnMain: 0,
@@ -110,6 +111,7 @@ describe('ListStaleWorktreesService', () => {
       branch: 'old-branch',
       worktreePath: null,
       missingDirectory: false,
+      locked: null,
       pullRequest: null,
       dirty: false,
       commitsNotOnMain: 0,
@@ -121,7 +123,9 @@ describe('ListStaleWorktreesService', () => {
 
   it('counts every commit not on main as unpushed when the branch has no remote', async () => {
     facts.countCommits.mockImplementation((range) =>
-      Promise.resolve(range === 'origin/main..worktree-done' ? 2 : undefined),
+      Promise.resolve(
+        range === 'origin/main..refs/heads/worktree-done' ? 2 : undefined,
+      ),
     );
 
     const result = await service.run();
@@ -140,7 +144,7 @@ describe('ListStaleWorktreesService', () => {
     facts.countCommits.mockResolvedValue(undefined);
 
     await expect(service.run()).rejects.toThrow(
-      'git rev-list --count origin/main..worktree-done failed; is origin/main fetched?',
+      'git rev-list --count origin/main..refs/heads/worktree-done failed; is origin/main fetched?',
     );
   });
 
@@ -162,6 +166,7 @@ describe('ListStaleWorktreesService', () => {
         branch: 'worktree-gone',
         worktreePath: '/repo/.claude/worktrees/gone',
         missingDirectory: true,
+        locked: null,
         pullRequest: null,
         dirty: false,
         commitsNotOnMain: 0,
@@ -173,6 +178,32 @@ describe('ListStaleWorktreesService', () => {
     expect(facts.pullRequestFor).not.toHaveBeenCalledWith('worktree-gone');
     expect(facts.isDirty).not.toHaveBeenCalledWith(
       '/repo/.claude/worktrees/gone',
+    );
+  });
+
+  it('keeps a locked worktree even when it is clean with no PR', async () => {
+    facts.worktreePorcelain.mockResolvedValue(
+      BASE_PORCELAIN +
+        block(
+          'worktree /repo/.claude/worktrees/live',
+          'HEAD fff',
+          'branch refs/heads/worktree-live',
+          'locked claude agent (pid 7)',
+        ),
+    );
+    facts.localBranches.mockResolvedValue(['main', 'worktree-live']);
+
+    const result = await service.run();
+
+    expect(result.kept).toEqual([
+      expect.objectContaining({
+        branch: 'worktree-live',
+        locked: 'claude agent (pid 7)',
+        reason: 'locked: claude agent (pid 7)',
+      }),
+    ]);
+    expect(result.removable.map(({ branch }) => branch)).not.toContain(
+      'worktree-live',
     );
   });
 
@@ -192,6 +223,7 @@ describe('ListStaleWorktreesService', () => {
         branch: null,
         worktreePath: '/repo/.claude/worktrees/probe',
         missingDirectory: false,
+        locked: null,
         pullRequest: null,
         dirty: true,
         commitsNotOnMain: 0,

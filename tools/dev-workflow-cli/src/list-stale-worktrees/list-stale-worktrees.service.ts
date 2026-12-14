@@ -17,6 +17,7 @@ interface Candidate {
   readonly branch: string | null;
   readonly worktreePath: string | null;
   readonly missingDirectory: boolean;
+  readonly locked: string | null;
 }
 
 /**
@@ -62,10 +63,11 @@ export class ListStaleWorktreesService {
     );
     const fromWorktrees = worktrees
       .filter(({ path }) => !skipped.has(path))
-      .map(({ path, branch, prunable }) => ({
+      .map(({ path, branch, prunable, locked }) => ({
         branch,
         worktreePath: path,
         missingDirectory: prunable,
+        locked,
       }));
     const branchOnly = (await this.facts.localBranches())
       .filter((branch) => branch !== MAIN_BRANCH && !checkedOut.has(branch))
@@ -73,6 +75,7 @@ export class ListStaleWorktreesService {
         branch,
         worktreePath: null,
         missingDirectory: false,
+        locked: null,
       }));
     return [...fromWorktrees, ...branchOnly];
   }
@@ -99,17 +102,17 @@ export class ListStaleWorktreesService {
 
     const pullRequest = await this.facts.pullRequestFor(branch);
     const commitsNotOnMain = await this.facts.countCommits(
-      `origin/main..${branch}`,
+      `origin/main..refs/heads/${branch}`,
     );
     if (commitsNotOnMain === undefined) {
       throw new Error(
-        `git rev-list --count origin/main..${branch} failed; is origin/main fetched?`,
+        `git rev-list --count origin/main..refs/heads/${branch} failed; is origin/main fetched?`,
       );
     }
     // No `origin/<branch>` (never pushed, or deleted after merge): every
     // commit not on main is then also unpushed.
     const unpushed = await this.facts.countCommits(
-      `origin/${branch}..${branch}`,
+      `refs/remotes/origin/${branch}..refs/heads/${branch}`,
     );
     return {
       ...candidate,

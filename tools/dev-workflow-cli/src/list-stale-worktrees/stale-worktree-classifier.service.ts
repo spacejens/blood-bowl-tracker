@@ -9,12 +9,18 @@ import {
 /**
  * Decides whether a worktree or branch can be removed safely. `removable`
  * means nothing would be lost: a clean tree and no commits outside
- * `origin/main`. Anything that could lose work is `needsDecision`, and an
+ * `origin/main`. A locked worktree (a live session) is always `kept`. Anything that could lose work is `needsDecision`, and an
  * open PR or pushed work without a PR is `kept`. Pure.
  */
 @Injectable()
 export class StaleWorktreeClassifierService {
   classify(facts: BranchFacts): StaleWorktreeClassification {
+    if (facts.locked !== null) {
+      return {
+        bucket: 'kept',
+        reason: facts.locked === '' ? 'locked' : `locked: ${facts.locked}`,
+      };
+    }
     if (facts.missingDirectory) {
       return this.needsDecision(
         'the worktree directory no longer exists; git worktree prune clears it',

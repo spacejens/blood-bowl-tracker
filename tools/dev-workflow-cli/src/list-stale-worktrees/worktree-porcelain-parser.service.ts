@@ -5,10 +5,13 @@ export interface WorktreeListEntry {
   /** Short branch name; null for a detached HEAD. */
   readonly branch: string | null;
   readonly prunable: boolean;
+  /** Lock reason; an empty string for a lock without one; null if unlocked. */
+  readonly locked: string | null;
 }
 
 const WORKTREE = 'worktree ';
 const BRANCH = 'branch ';
+const LOCKED = 'locked';
 
 /** Parses `git worktree list --porcelain` output. Pure. */
 @Injectable()
@@ -24,6 +27,9 @@ export class WorktreePorcelainParserService {
       if (pathLine === undefined) {
         continue;
       }
+      const lockedLine = lines.find(
+        (line) => line === LOCKED || line.startsWith(`${LOCKED} `),
+      );
       const branchLine = lines.find((line) => line.startsWith(BRANCH));
       entries.push({
         path: pathLine.slice(WORKTREE.length),
@@ -34,6 +40,10 @@ export class WorktreePorcelainParserService {
         prunable: lines.some(
           (line) => line === 'prunable' || line.startsWith('prunable '),
         ),
+        locked:
+          lockedLine === undefined
+            ? null
+            : lockedLine.slice(LOCKED.length).trim(),
       });
     }
     return entries;

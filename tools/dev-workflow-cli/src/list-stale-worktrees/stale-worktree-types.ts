@@ -12,6 +12,12 @@ export interface BranchFacts {
   readonly worktreePath: string | null;
   /** git reports the worktree's directory as gone (`prunable`). */
   readonly missingDirectory: boolean;
+  /**
+   * git's lock on the worktree (Claude Code locks every worktree with a live
+   * session). null when unlocked; the lock reason when locked, which is an
+   * empty string when the lock has no reason.
+   */
+  readonly locked: string | null;
   readonly pullRequest: PullRequestRef | null;
   /** The worktree has uncommitted or untracked changes. */
   readonly dirty: boolean;

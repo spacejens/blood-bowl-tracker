@@ -11,6 +11,7 @@ const base: BranchFacts = {
   branch: 'b',
   worktreePath: '/wt/b',
   missingDirectory: false,
+  locked: null,
   pullRequest: null,
   dirty: false,
   commitsNotOnMain: 0,
@@ -31,6 +32,21 @@ describe('StaleWorktreeClassifierService', () => {
   });
 
   it.each<[string, Partial<BranchFacts>, StaleWorktreeClassification]>([
+    [
+      'a locked worktree, even when clean with no PR',
+      { locked: 'claude agent (pid 7)' },
+      { bucket: 'kept', reason: 'locked: claude agent (pid 7)' },
+    ],
+    [
+      'a locked worktree without a reason, even with a merged PR',
+      { locked: '', pullRequest: merged },
+      { bucket: 'kept', reason: 'locked' },
+    ],
+    [
+      'a locked worktree whose directory is missing',
+      { locked: 'x', missingDirectory: true },
+      { bucket: 'kept', reason: 'locked: x' },
+    ],
     [
       'a missing worktree directory',
       { missingDirectory: true, pullRequest: merged },

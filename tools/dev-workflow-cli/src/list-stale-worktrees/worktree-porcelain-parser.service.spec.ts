@@ -26,18 +26,19 @@ describe('WorktreePorcelainParserService', () => {
     ].join('\n');
 
     expect(service.parse(stdout)).toEqual([
-      { path: '/repo', branch: 'main', prunable: false },
+      { path: '/repo', branch: 'main', prunable: false, locked: null },
       {
         path: '/repo/.claude/worktrees/x',
         branch: 'worktree-x',
         prunable: false,
+        locked: null,
       },
     ]);
   });
 
   it('reports a detached HEAD as a null branch', () => {
     expect(service.parse('worktree /repo/wt\nHEAD ccc\ndetached\n')).toEqual([
-      { path: '/repo/wt', branch: null, prunable: false },
+      { path: '/repo/wt', branch: null, prunable: false, locked: null },
     ]);
   });
 
@@ -55,8 +56,37 @@ describe('WorktreePorcelainParserService', () => {
     ].join('\n');
 
     expect(service.parse(stdout)).toEqual([
-      { path: '/repo/gone', branch: 'gone', prunable: true },
-      { path: '/repo/gone2', branch: 'gone2', prunable: true },
+      { path: '/repo/gone', branch: 'gone', prunable: true, locked: null },
+      { path: '/repo/gone2', branch: 'gone2', prunable: true, locked: null },
+    ]);
+  });
+
+  it('reports a lock with its reason, a lock without one, and no lock', () => {
+    const stdout = [
+      'worktree /repo/a',
+      'HEAD 111',
+      'branch refs/heads/a',
+      'locked claude agent agent-1 (pid 42)',
+      '',
+      'worktree /repo/b',
+      'HEAD 222',
+      'branch refs/heads/b',
+      'locked',
+      '',
+      'worktree /repo/c',
+      'HEAD 333',
+      'branch refs/heads/c',
+    ].join('\n');
+
+    expect(service.parse(stdout)).toEqual([
+      {
+        path: '/repo/a',
+        branch: 'a',
+        prunable: false,
+        locked: 'claude agent agent-1 (pid 42)',
+      },
+      { path: '/repo/b', branch: 'b', prunable: false, locked: '' },
+      { path: '/repo/c', branch: 'c', prunable: false, locked: null },
     ]);
   });
 

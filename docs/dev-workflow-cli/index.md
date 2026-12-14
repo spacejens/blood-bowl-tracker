@@ -235,11 +235,11 @@ The JSON prints only when the capture ends. Polling can miss a body that lasts l
 node tools/dev-workflow-cli/dist/main.js list-stale-plans
 ```
 
-Read-only. Scans every file under the main checkout's `docs/plans` and `docs/superpowers`, recursively, whether it runs in a worktree or the main checkout: a worktree's `docs/plans` is a symlink to the main checkout's, so the main checkout holds all of them. A file is tied to an issue or PR by `issue-<N>-` or `pr-<N>-` in its file name. Each number is looked up once, through `gh api repos/{owner}/{repo}/issues/<N>`, which answers for issues and PRs alike; up to eight lookups run at once.
+Read-only. Scans every file under the main checkout's `docs/plans` and `docs/superpowers`, recursively, whether it runs in a worktree or the main checkout: a worktree's `docs/plans` is a symlink to the main checkout's, so the main checkout holds all of them. A file is tied to an issue or PR by `issue-<N>` or `pr-<N>` (case-insensitive, at the start of the file name or after a character that is not a letter or digit) in its file name; the number need not be followed by a dash. Each number is looked up once, through `gh api repos/{owner}/{repo}/issues/<N>`, which answers for issues and PRs alike; up to eight lookups run at once.
 
 ```json
 {
-  "obsolete": [{ "path": "/abs/main/docs/plans/issue-12-x-plan.md", "number": 12, "kind": "pr", "state": "merged" }],
+  "obsolete": [{ "path": "/abs/main/docs/plans/issue-12-x-plan.md", "number": 12, "kind": "issue", "state": "closed" }],
   "open": [{ "path": "/abs/main/docs/plans/issue-15-y-spec.md", "number": 15, "kind": "issue" }],
   "untied": [{ "path": "/abs/main/docs/plans/2026-08-30-z-design.md", "reason": "no issue or PR number in the file name" }]
 }
@@ -259,15 +259,15 @@ node tools/dev-workflow-cli/dist/main.js list-stale-worktrees
 
 Runs `git fetch --prune origin` first, so `origin/main` and the remote branches are current; that is its only write, and it touches remote-tracking refs only. It then reads `git worktree list --porcelain` and the local branches, leaving out the main checkout, the worktree it runs in, the branches those two have checked out, and `main`. Each remaining worktree or branch is tied to its newest PR with `gh pr list --head <branch> --state all`.
 
-Every entry has `branch`, `worktreePath` (`null` for a branch with no worktree), `missingDirectory`, `pullRequest` (`{ "number", "state" }` with state `OPEN`, `CLOSED` or `MERGED`, or `null`), `dirty`, `commitsNotOnMain` (commits not reachable from `origin/main`), `unpushedCommits` (commits not on `origin/<branch>`, or all of `commitsNotOnMain` when there is no such branch) and `reason`. They are sorted into three lists:
+Every entry has `branch`, `worktreePath` (`null` for a branch with no worktree), `missingDirectory`, `locked` (git's lock reason, an empty string for a lock without a reason, or `null` when unlocked), `pullRequest` (`{ "number", "state" }` with state `OPEN`, `CLOSED` or `MERGED`, or `null`), `dirty` (uncommitted or untracked changes; gitignored files do not count), `commitsNotOnMain` (commits not reachable from `origin/main`), `unpushedCommits` (commits not on `origin/<branch>`, or all of `commitsNotOnMain` when there is no such branch) and `reason`. They are sorted into three lists:
 
 - `removable`: nothing would be lost. The tree is clean and every commit is in `origin/main`, whether the PR merged, closed, or never existed.
 - `needsDecision`: removing could lose work, or the entry is odd. A dirty tree, commits not in `origin/main` after a merged or closed PR, unpushed commits without a PR, a detached HEAD, or a worktree whose directory is gone.
-- `kept`: an open PR, or pushed commits without a PR.
+- `kept`: a locked worktree (Claude Code locks the worktree of every live session; this is checked first, so a locked worktree is never `removable`), an open PR, or pushed commits without a PR.
 
 ```json
 {
-  "removable": [{ "branch": "worktree-issue-12-x", "worktreePath": "/abs/repo/.claude/worktrees/issue-12-x", "missingDirectory": false, "pullRequest": { "number": 13, "state": "MERGED" }, "dirty": false, "commitsNotOnMain": 0, "unpushedCommits": 0, "reason": "PR #13 merged and the branch is contained in origin/main" }],
+  "removable": [{ "branch": "worktree-issue-12-x", "worktreePath": "/abs/repo/.claude/worktrees/issue-12-x", "missingDirectory": false, "locked": null, "pullRequest": { "number": 13, "state": "MERGED" }, "dirty": false, "commitsNotOnMain": 0, "unpushedCommits": 0, "reason": "PR #13 merged and the branch is contained in origin/main" }],
   "needsDecision": [],
   "kept": []
 }
