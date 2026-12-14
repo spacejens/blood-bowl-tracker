@@ -208,7 +208,7 @@ describe('GameEventReplayService', () => {
     });
   });
 
-  it('propagates a failure to resolve, so the transaction rolls back', async () => {
+  it('propagates a failure to resolve', async () => {
     const { service, giveUps } = await makeService();
     giveUps.resolve.mockRejectedValue(new Error('update failed'));
 

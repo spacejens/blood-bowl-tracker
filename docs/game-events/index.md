@@ -196,15 +196,16 @@ subscriber and the event, and holds the number of attempts
 (`MAX_HANDLER_ATTEMPTS`) and the last error's message, cut to
 `GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH` (2000) characters, without its stack.
 There is at most one row per subscriber and event: a repeated give-up, for
-example after a replay rewinds the cursor, leaves the existing row as it is. The error log line is still written. Poison events never produce a
-give-up; they are handled on the event itself (see
+example after a cursor is rewound by hand, leaves the existing row as it is.
+The error log line is still written. Poison events never produce a give-up; they are handled on the event itself (see
 [Poison events](#poison-events)).
 
 A give-up stays open until `GameEventGiveUpService.resolve(id, resolution)`
 marks it `retried` or `dismissed` (`GAME_EVENT_GIVE_UP_RESOLUTIONS` in
 `packages/domain-enums`). That sets `resolved_at` and `resolution` together;
 resolving an unknown or already resolved give-up changes nothing and returns
-false. `listUnresolved()` returns the open give-ups, oldest first, each with
+`undefined`; otherwise it returns the resolved give-up's id, subscriber and
+event id. `listUnresolved()` returns the open give-ups, oldest first, each with
 its event's type, origin and time.
 
 `GameEventReplayService.replay(id)` delivers a given-up event again to the

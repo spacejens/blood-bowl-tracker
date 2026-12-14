@@ -46,8 +46,9 @@ export interface UnresolvedGameEventGiveUp extends GameEventGiveUp {
 /**
  * The durable record of deliveries a subscriber gave up on
  * (`game_events.game_event_give_ups`). The dispatcher records a give-up in
- * the transaction that moves the cursor past the event. `GameEventReplayService` and the Discord bot's `/givenupevents` command list
- * the open give-ups and resolve each one, once, as retried or dismissed.
+ * the transaction that moves the cursor past the event. Admin tooling lists
+ * the open give-ups, and resolves each one, once, as retried or dismissed;
+ * `GameEventReplayService` resolves one as retried by delivering it again.
  */
 @Injectable()
 export class GameEventGiveUpService {
