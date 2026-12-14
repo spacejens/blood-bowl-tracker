@@ -369,3 +369,7 @@ export const BOUNTY_REMOVE_DEFERRED_MESSAGE =
 // announcement could not be updated after the change was stored.
 export const BOUNTY_ANNOUNCEMENT_FAILED_NOTE =
   'The bounty change is saved, but its announcement in the bounties channel could not be updated.';
+
+// --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
+// Deliberately plain rather than in-universe: this is administrator tooling.
+export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';
