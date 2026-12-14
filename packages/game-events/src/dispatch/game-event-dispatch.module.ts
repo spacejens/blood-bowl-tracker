@@ -11,6 +11,7 @@ import { GameEventsModule } from '../game-events.module';
 import { GameEventCursorService } from './game-event-cursor.service';
 import { GameEventDispatcherService } from './game-event-dispatcher.service';
 import { GameEventGiveUpService } from './game-event-give-up.service';
+import { GameEventPrunerService } from './game-event-pruner.service';
 import { GameEventReaderService } from './game-event-reader.service';
 import { GameEventRetryStateService } from './game-event-retry-state.service';
 import type {
@@ -37,7 +38,8 @@ export interface GameEventDispatchOptions {
  * imported modules must export, and optionally the reporter that hears about
  * poison events. Needs packages/db's `DB` from the app's `@Global()`
  * `DbModule`. Also exports GameEventGiveUpService, for tooling that lists and
- * resolves given-up deliveries.
+ * resolves given-up deliveries, and GameEventPrunerService, which the app runs
+ * on its own schedule to delete events no registered subscriber still needs.
  */
 @Module({})
 export class GameEventDispatchModule {
@@ -62,6 +64,7 @@ export class GameEventDispatchModule {
         GameEventReaderService,
         GameEventRetryStateService,
         GameEventGiveUpService,
+        GameEventPrunerService,
         PoisonGameEventService,
         ErrorLogService,
         ...reporterProviders,
@@ -71,7 +74,11 @@ export class GameEventDispatchModule {
           inject: options.subscribers,
         },
       ],
-      exports: [GameEventDispatcherService, GameEventGiveUpService],
+      exports: [
+        GameEventDispatcherService,
+        GameEventGiveUpService,
+        GameEventPrunerService,
+      ],
     };
   }
 }

@@ -140,17 +140,29 @@ subscribers with the same name, fail the app at startup.
 Retention: an event may be deleted once every subscriber's cursor is at or
 past its `(tx_id, id)` position; it is then also below the horizon, since a
 cursor only ever moves onto delivered events. Anything after the lowest cursor
-must be kept, or a lagging subscriber would lose events. No pruning job exists
-yet; pruning is planned as separate work, and it must handle three cases. Cursor
-rows of subscribers removed from code would keep the minimum low forever, so it
-counts only registered subscribers or deletes such rows. A new subscriber
-starts at the greatest finished position, so after pruning it can no longer see
-deleted events: it must keep at least the newest finished event, or a new
-subscriber would replay events that lagging subscribers still need.
-An event with a give-up row cannot be deleted at all (see
-[Given-up deliveries](#given-up-deliveries)), so pruning must keep every event
-with an unresolved give-up, and to delete an event whose give-ups are all
-resolved, delete those give-up rows first, in the same transaction.
+must be kept, or a lagging subscriber would lose events.
+`GameEventPrunerService.prune()` deletes such events and returns how many it
+deleted. Its cut-off is the lowest cursor among the app's registered
+subscribers: cursor rows of subscribers removed from code are ignored, and
+while any registered subscriber has no cursor yet, or none is registered, it
+deletes nothing. It counts only its own app's subscribers, so an app that
+prunes must register every subscriber sharing the database. Below the
+cut-off it keeps:
+
+- events at or above the horizon;
+- events younger than `GAME_EVENT_RETENTION_DAYS` (30) days, by
+  `occurred_at`;
+- poison events, for troubleshooting (see [Poison events](#poison-events));
+- events with an unresolved give-up (see
+  [Given-up deliveries](#given-up-deliveries));
+- the newest event below the horizon, where a new subscriber starts, so a new
+  subscriber never replays events that lagging subscribers still need.
+
+It deletes in batches of `PRUNE_BATCH_SIZE` (1000) events in `(tx_id, id)`
+order, each in its own transaction, until a batch deletes fewer. A batch first
+deletes the resolved give-ups of its events, then the events. A give-up
+recorded concurrently makes the delete fail on the restricting foreign key;
+the batch rolls back, the error propagates, and the next run retries.
 
 Positions are cluster-bound: `tx_id` and `last_tx_id` are `xid8` values from
 one Postgres cluster's transaction counter. A dump copies them verbatim, and the
@@ -168,8 +180,8 @@ subscriber, once per process, when its cursor is at or past the cluster's
 snapshot horizon (`pg_snapshot_xmax`), and still changes nothing.
 
 `GameEventDispatchModule.register({ imports, subscribers, poisonReporter })`
-hosts the dispatcher in an app and exports `GameEventDispatcherService` and
-`GameEventGiveUpService`.
+hosts the dispatcher in an app and exports `GameEventDispatcherService`,
+`GameEventGiveUpService` and `GameEventPrunerService`.
 `poisonReporter` is optional; without one, poison events are only logged.
 
 ## Given-up deliveries
@@ -213,9 +225,13 @@ variable is optional: left unset, poison events are only logged.
 
 `apps/discord-bot` hosts the dispatcher with `GameEventDispatchModule.register`.
 Only the machine that holds the leader lock does anything with it. Once it is
-active it polls every 5 seconds (`GameEventPollingService`) and runs the
+active it polls every 5 seconds (`GameEventPollingService`), runs the
 era-end clock (`EraEndClockService`), which publishes `era_ended` under the
-`clock` origin at startup and then daily at 06:00 UTC. The bot's live TP import
+`clock` origin at startup and then daily at 06:00 UTC, and prunes the outbox
+(`GameEventPruningClockService`, see Retention under [Dispatch](#dispatch)) at
+startup and then daily at 07:00 UTC, logging how many events it deleted. A
+failed prune is logged and retried on the next run. The bot registers every
+subscriber of the database, as pruning requires. The bot's live TP import
 runs under the `tp-live` origin. The dispatcher's per-subscriber locks keep
 deliveries single even if two machines poll at once.
 
@@ -274,7 +290,8 @@ pnpm --filter @blood-bowl-tracker/game-events run verify
 ```
 
 The package's own tests are unit tests. The dispatcher's real-Postgres e2e
-(`game-event-dispatch.e2e-spec.ts`) and the outbox e2e live in
+(`game-event-dispatch.e2e-spec.ts`), the pruner's
+(`game-event-pruning.e2e-spec.ts`) and the outbox e2e live in
 `packages/game-data/test`, because they need the shared Postgres test harness
 there; run them with
 `pnpm --filter @blood-bowl-tracker/game-data run test:e2e`.

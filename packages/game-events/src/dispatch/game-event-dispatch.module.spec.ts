@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { GameEventDispatchModule } from './game-event-dispatch.module';
 import { GameEventDispatcherService } from './game-event-dispatcher.service';
 import { GameEventGiveUpService } from './game-event-give-up.service';
+import { GameEventPrunerService } from './game-event-pruner.service';
 import type {
   GameEventSubscriber,
   PoisonGameEvent,
@@ -70,6 +71,9 @@ describe('GameEventDispatchModule', () => {
     );
     expect(moduleRef.get(GameEventGiveUpService)).toBeInstanceOf(
       GameEventGiveUpService,
+    );
+    expect(moduleRef.get(GameEventPrunerService)).toBeInstanceOf(
+      GameEventPrunerService,
     );
   });
 

@@ -20,6 +20,7 @@ import { DiscordBotConfigModule } from './discord-bot-config.module';
 import { DiscordBotConfigService } from './discord-bot-config.service';
 import { EraEndClockService } from './game-events/era-end-clock.service';
 import { GameEventPollingService } from './game-events/game-event-polling.service';
+import { GameEventPruningClockService } from './game-events/game-event-pruning-clock.service';
 import { GameEventsDebugReporterService } from './game-events/game-events-debug-reporter.service';
 import { InsightsModule } from './insights/insights.module';
 import { RandomInsightsSchedulerService } from './insights/random-insights-scheduler.service';
@@ -80,6 +81,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     RandomInsightsSchedulerService,
     GameEventPollingService,
     EraEndClockService,
+    GameEventPruningClockService,
     ClockService,
     ProcessExitService,
     SleepService,
