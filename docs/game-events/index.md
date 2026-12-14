@@ -225,9 +225,13 @@ variable is optional: left unset, poison events are only logged.
 
 `apps/discord-bot` hosts the dispatcher with `GameEventDispatchModule.register`.
 Only the machine that holds the leader lock does anything with it. Once it is
-active it polls every 5 seconds (`GameEventPollingService`) and runs the
+active it polls every 5 seconds (`GameEventPollingService`), runs the
 era-end clock (`EraEndClockService`), which publishes `era_ended` under the
-`clock` origin at startup and then daily at 06:00 UTC. The bot's live TP import
+`clock` origin at startup and then daily at 06:00 UTC, and prunes the outbox
+(`GameEventPruningClockService`, see Retention under [Dispatch](#dispatch)) at
+startup and then daily at 07:00 UTC, logging how many events it deleted. A
+failed prune is logged and retried on the next run. The bot registers every
+subscriber of the database, as pruning requires. The bot's live TP import
 runs under the `tp-live` origin. The dispatcher's per-subscriber locks keep
 deliveries single even if two machines poll at once.
 
