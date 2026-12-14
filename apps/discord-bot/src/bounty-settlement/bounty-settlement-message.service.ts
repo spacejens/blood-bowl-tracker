@@ -86,7 +86,7 @@ export class BountySettlementMessageService {
       });
     }
     const links = this.entityComponents.buildEntityComponents(entries);
-    const heading = `${this.title(settlement)}\n${player.positionName}, ${player.teamName}\n${this.outcomeLine(settlement)}`;
+    const heading = `${this.heading(settlement)}\n${player.positionName}, ${player.teamName}\n${this.outcomeLine(settlement)}`;
     const total = this.lines.total(bounties, links.overflowNote);
     const list = this.lines.list(
       bounties,
@@ -118,7 +118,21 @@ export class BountySettlementMessageService {
     };
   }
 
-  private title(settlement: BountySettlement): string {
+  /** The title of the settlement message when it is a forum post. */
+  postTitle(playerName: string, outcome: SettledBountyOutcome): string {
+    switch (outcome) {
+      case 'claimed':
+      case 'killed':
+        return `Bounties claimed: ${playerName}`;
+      case 'escaped_retired':
+      case 'escaped_era_ended':
+        return `Escaped justice: ${playerName}`;
+      default:
+        return this.assertNever(outcome);
+    }
+  }
+
+  private heading(settlement: BountySettlement): string {
     const { name } = settlement.player;
     switch (settlement.outcome) {
       case 'claimed':

@@ -7,6 +7,7 @@ import {
   MESSAGE_PLAYER,
   SETTLED_AT,
   settledBounty,
+  TITLE,
 } from './bounty-settlement-announcer.test-helpers';
 
 const CLAIMANT = { teamId: 5, teamName: 'Crushers', player: null };
@@ -85,6 +86,7 @@ describe('BountySettlementAnnouncerService corrections', () => {
     });
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: undefined,
+      title: TITLE,
     });
     expect(calls).toEqual(['post 900', 'store 6,7 222', 'delete 900 111']);
     expect(h.errorLog.logError).not.toHaveBeenCalled();
@@ -225,6 +227,7 @@ describe('BountySettlementAnnouncerService corrections', () => {
 
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: undefined,
+      title: TITLE,
     });
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledWith([7], '222');
     expect(h.channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');

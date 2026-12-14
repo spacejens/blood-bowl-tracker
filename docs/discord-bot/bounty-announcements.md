@@ -210,6 +210,20 @@ deleted by hand leaves a link that leads nowhere. A failed or slow bounty
 lookup is logged and leaves the line out; the rest of the deepdive is
 unaffected.
 
+## Forum channels
+
+The bounties channel may be a text channel or a forum (or media) channel. In a
+forum, each announcement is a post instead of a message, titled "Wanted: _player_"; it is deleted and posted again on every change, exactly like a
+message, and taking the announcement down deletes the post.
+
+Each settlement message is a separate new post titled "Bounties claimed: _player_" or "Escaped justice: _player_", not a reply in the player's wanted
+post, because deleting the wanted post on settlement would delete its replies
+with it.
+
+Photo, buttons and layout are the same as in a text channel. Titles longer
+than Discord's 100-character limit are shortened. A forum that requires tags
+on its posts rejects the bot's posts, so leave tags optional.
+
 ## Configuration
 
 `BOUNTIES_DISCORD_CHANNEL_ID` names the channel (see
@@ -218,7 +232,9 @@ unset, bounties are recorded but never announced. The bot needs **View
 Channel**, **Send Messages**, **Attach Files** (to upload the photo) and
 **Read Message History** (to read the photo back from the message it
 replaces) in that channel; deleting its own earlier messages needs no further
-permission.
+permission. In a forum the bot needs **View Channel**, **Create Posts** (the
+forum's name for **Send Messages**), **Attach Files**, **Read Message
+History** and **Manage Threads**, since deleting a post deletes its thread.
 
 Changing `BOUNTIES_DISCORD_CHANNEL_ID` leaves announcements already posted in
 the old channel in place. The next change to a player's bounties tries to

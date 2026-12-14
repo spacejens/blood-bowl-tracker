@@ -7,6 +7,7 @@ import {
   PHOTO,
   SETTLED_AT,
   settledBounty,
+  TITLE,
 } from './bounty-settlement-announcer.test-helpers';
 
 const SETTLED = { playerId: 2, settledAt: SETTLED_AT, silent: false };
@@ -40,6 +41,7 @@ describe('BountySettlementAnnouncerService photos', () => {
     );
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: PHOTO,
+      title: TITLE,
     });
   });
 
@@ -73,6 +75,7 @@ describe('BountySettlementAnnouncerService photos', () => {
 
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: OLD_PHOTO,
+      title: TITLE,
     });
   });
 
@@ -89,6 +92,7 @@ describe('BountySettlementAnnouncerService photos', () => {
 
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: PHOTO,
+      title: TITLE,
     });
   });
 
@@ -103,6 +107,7 @@ describe('BountySettlementAnnouncerService photos', () => {
     expect(h.channelMessages.readPhoto).toHaveBeenCalledWith('900', '111');
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: OLD_PHOTO,
+      title: TITLE,
     });
     expect(
       h.channelMessages.readPhoto.mock.invocationCallOrder[0],
@@ -126,6 +131,7 @@ describe('BountySettlementAnnouncerService photos', () => {
     );
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: undefined,
+      title: TITLE,
     });
     expect(h.announcements.refresh).toHaveBeenCalledWith(2);
   });
@@ -146,6 +152,7 @@ describe('BountySettlementAnnouncerService photos', () => {
     );
     expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: undefined,
+      title: TITLE,
     });
   });
 
@@ -196,7 +203,7 @@ describe('BountySettlementAnnouncerService photos', () => {
     expect(h.channelMessages.postMessage).toHaveBeenLastCalledWith(
       '900',
       BODY,
-      { photo: PHOTO },
+      { photo: PHOTO, title: TITLE },
     );
     expect(h.channelMessages.deleteMessage).toHaveBeenCalledWith('900', '222');
     expect(h.announcements.refresh).toHaveBeenCalledTimes(2);

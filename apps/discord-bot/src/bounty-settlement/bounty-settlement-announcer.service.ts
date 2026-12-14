@@ -72,6 +72,10 @@ interface AnnouncementTarget {
  * it is logged and does not fail the announcement. Posting first and deleting last means a failure never
  * loses the message. A message deleted by hand is replaced like any other.
  *
+ * In a forum bounties channel each settlement message is its own post, not a
+ * reply in the wanted post, since taking the wanted post down would delete
+ * its replies with it.
+ *
  * The bounties are found by the instant they were settled, so a run that
  * failed part way finds the same ones when retried and finishes the job:
  * bounties already posted hold their message's id, so they are replaced
@@ -224,9 +228,10 @@ export class BountySettlementAnnouncerService {
     bounties: readonly SettledPlayerBounty[],
   ): Promise<string> {
     const { run, channelId } = target;
-    const body = await this.build(target, bounties);
+    const { body, title } = await this.compose(target, bounties);
     const messageId = await this.channelMessages.postMessage(channelId, body, {
       photo: target.photo,
+      title,
     });
     run.steps.push(`posted message ${messageId}`);
     try {
@@ -300,16 +305,16 @@ export class BountySettlementAnnouncerService {
       );
   }
 
-  /** The message for bounties settled together, whose first one tells how. */
-  private async build(
+  /** The message for bounties settled together, whose first one tells how, and its post title. */
+  private async compose(
     target: AnnouncementTarget,
     bounties: readonly SettledPlayerBounty[],
-  ): Promise<RESTPostAPIChannelMessageJSONBody> {
+  ): Promise<{ body: RESTPostAPIChannelMessageJSONBody; title: string }> {
     const { player } = target;
     const outcome = this.settledOutcome(bounties[0]);
     const claimant =
       outcome === 'claimed' ? await this.findClaimant(bounties[0]) : undefined;
-    return this.message.build({
+    const body = this.message.build({
       player: {
         id: player.id,
         name: player.name,
@@ -321,6 +326,7 @@ export class BountySettlementAnnouncerService {
       claimant,
       photoName: target.photo?.name,
     });
+    return { body, title: this.message.postTitle(player.name, outcome) };
   }
 
   private settledOutcome(bounty: SettledPlayerBounty): SettledBountyOutcome {

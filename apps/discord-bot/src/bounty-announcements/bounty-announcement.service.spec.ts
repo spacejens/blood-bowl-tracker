@@ -31,6 +31,7 @@ const ACTIVE: ActivePlayerBounty[] = [
   },
 ];
 const BODY: RESTPostAPIChannelMessageJSONBody = { content: 'built' };
+const TITLE = 'Wanted: Grim';
 const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
 const OLD_PHOTO: MessagePhoto = {
   name: 'wanted.jpg',
@@ -75,6 +76,7 @@ describe('BountyAnnouncementService', () => {
     bountiesQueries.findAnnouncementMessageId.mockResolvedValue(undefined);
     players.findById.mockResolvedValue(PLAYER);
     message.build.mockReturnValue(BODY);
+    message.postTitle.mockReturnValue(TITLE);
     channelMessages.postMessage.mockResolvedValue('222');
     channelMessages.deleteMessage.mockResolvedValue(undefined);
     channelMessages.readPhoto.mockResolvedValue(undefined);
@@ -105,6 +107,7 @@ describe('BountyAnnouncementService', () => {
     });
     expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: undefined,
+      title: TITLE,
     });
     expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
     expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
@@ -120,6 +123,7 @@ describe('BountyAnnouncementService', () => {
     expect(bounties.clearAnnouncementMessageId).toHaveBeenCalledWith(2, '111');
     expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: undefined,
+      title: TITLE,
     });
     expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
     const order = [
@@ -312,6 +316,7 @@ describe('BountyAnnouncementService', () => {
       });
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
         photo: PHOTO,
+        title: TITLE,
       });
       expect(channelMessages.readPhoto).not.toHaveBeenCalled();
     });
@@ -324,6 +329,7 @@ describe('BountyAnnouncementService', () => {
       expect(channelMessages.readPhoto).not.toHaveBeenCalled();
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
         photo: PHOTO,
+        title: TITLE,
       });
     });
 
@@ -341,6 +347,7 @@ describe('BountyAnnouncementService', () => {
       });
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
         photo: OLD_PHOTO,
+        title: TITLE,
       });
       expect(
         channelMessages.readPhoto.mock.invocationCallOrder[0],
@@ -360,6 +367,7 @@ describe('BountyAnnouncementService', () => {
       });
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
         photo: undefined,
+        title: TITLE,
       });
     });
 

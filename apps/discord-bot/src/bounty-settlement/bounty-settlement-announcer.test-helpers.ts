@@ -38,6 +38,7 @@ export const MESSAGE_PLAYER = {
 };
 
 export const BODY: RESTPostAPIChannelMessageJSONBody = { content: 'built' };
+export const TITLE = 'Bounties claimed: Grim';
 
 export const PHOTO: MessagePhoto = {
   name: 'wanted.png',
@@ -108,6 +109,7 @@ export async function createAnnouncerHarness(): Promise<AnnouncerHarness> {
   harness.announcements.refresh.mockResolvedValue('updated');
   harness.players.findById.mockResolvedValue(PLAYER);
   harness.message.build.mockReturnValue(BODY);
+  harness.message.postTitle.mockReturnValue(TITLE);
   harness.channelMessages.postMessage.mockResolvedValue('222');
   harness.channelMessages.deleteMessage.mockResolvedValue(undefined);
   harness.bounties.setSettlementMessageId.mockResolvedValue(undefined);
