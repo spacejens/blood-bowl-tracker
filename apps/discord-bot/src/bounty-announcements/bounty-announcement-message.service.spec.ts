@@ -59,7 +59,6 @@ describe('BountyAnnouncementMessageService', () => {
     service.build({
       player: PLAYER,
       bounties,
-      asPost: false,
     } satisfies BountyAnnouncement);
 
   it('names an unknown payer a mysterious stranger and links no team for it', () => {
@@ -184,7 +183,6 @@ describe('BountyAnnouncementMessageService', () => {
       player: PLAYER,
       bounties: [bounty({})],
       photoName: 'wanted.png',
-      asPost: false,
     });
 
     expect(containerTypes(body)).toEqual([
@@ -200,16 +198,6 @@ describe('BountyAnnouncementMessageService', () => {
 
   it('shows no photo without a photo name', () => {
     expect(mediaUrls(build([bounty({})]))).toEqual([]);
-  });
-
-  it('names only the position under the heading of a forum post', () => {
-    const body = service.build({
-      player: PLAYER,
-      bounties: [bounty({})],
-      asPost: true,
-    });
-
-    expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer');
   });
 
   describe('forum post title', () => {

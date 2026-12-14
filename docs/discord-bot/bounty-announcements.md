@@ -27,9 +27,7 @@ bounties on one player at once still leave exactly one announcement.
 
 ## The message
 
-- A heading naming the player, with their position and team. In a forum
-  channel the heading names only the position, since the post's title names
-  the team.
+- A heading naming the player, with their position and team.
 - A photo of the player, under the heading. The admin attaches it to
   `/addbounty` or `/editbounty` (see [Bounty commands](slash-commands/bounties.md)).
 - One line per active bounty, oldest first: the amount, the paying team ("a
@@ -226,8 +224,7 @@ _player_" or "Escaped justice: _player_", not a reply in the player's wanted
 post, because deleting the wanted post on settlement would delete its replies
 with it.
 
-Photo, buttons and layout are the same as in a text channel, except that the
-wanted post's heading leaves out the team its title already names. A wanted
+Photo, buttons and layout are the same as in a text channel. A wanted
 post's title keeps the team when it would pass Discord's 100-character limit,
 shortening the player's name instead; any other title longer than the limit is
 cut at the end. A forum that requires tags

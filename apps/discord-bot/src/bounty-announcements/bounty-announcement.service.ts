@@ -125,11 +125,6 @@ export class BountyAnnouncementService {
         player === undefined
           ? undefined
           : (target.photo ?? (await this.readPhoto(channelId, current)));
-      // Looked up before the old message is deleted, so a failure leaves the
-      // current announcement in place.
-      const asPost =
-        player !== undefined &&
-        (await this.channelMessages.findChannel(channelId)).holdsPosts;
       if (current !== undefined) {
         await this.channelMessages.deleteMessage(channelId, current);
         await this.bounties.clearAnnouncementMessageId(playerId, current);
@@ -141,7 +136,6 @@ export class BountyAnnouncementService {
             player,
             bounties: active,
             photoName: photo?.name,
-            asPost,
           }),
           {
             photo,

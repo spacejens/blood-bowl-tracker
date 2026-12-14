@@ -80,10 +80,6 @@ describe('BountyAnnouncementService', () => {
     channelMessages.postMessage.mockResolvedValue('222');
     channelMessages.deleteMessage.mockResolvedValue(undefined);
     channelMessages.readPhoto.mockResolvedValue(undefined);
-    channelMessages.findChannel.mockResolvedValue({
-      guildId: '1',
-      holdsPosts: false,
-    });
   });
 
   it('does nothing when no bounties channel is configured', async () => {
@@ -108,7 +104,6 @@ describe('BountyAnnouncementService', () => {
     expect(message.build).toHaveBeenCalledWith({
       player: PLAYER,
       bounties: ACTIVE,
-      asPost: false,
     });
     expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
       photo: undefined,
@@ -117,43 +112,6 @@ describe('BountyAnnouncementService', () => {
     expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
     expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
     expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
-  });
-
-  it('builds a forum post’s body in a forum channel', async () => {
-    channelMessages.findChannel.mockResolvedValue({
-      guildId: '1',
-      holdsPosts: true,
-    });
-
-    await expect(service.refresh(2)).resolves.toBe('updated');
-
-    expect(channelMessages.findChannel).toHaveBeenCalledWith('900');
-    expect(message.build).toHaveBeenCalledWith({
-      player: PLAYER,
-      bounties: ACTIVE,
-      asPost: true,
-    });
-    expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
-      photo: undefined,
-      title: TITLE,
-    });
-  });
-
-  it('fails without deleting anything when the channel cannot be looked up', async () => {
-    const error = new Error('Missing Access');
-    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
-    channelMessages.findChannel.mockRejectedValue(error);
-
-    await expect(service.refresh(2)).resolves.toBe('failed');
-
-    expect(errorLog.logError).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.stringContaining('player 2 in channel 900'),
-      error,
-    );
-    expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
-    expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
-    expect(channelMessages.postMessage).not.toHaveBeenCalled();
   });
 
   it('replaces an existing announcement: delete, forget, post, store', async () => {
@@ -186,7 +144,6 @@ describe('BountyAnnouncementService', () => {
     expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
     expect(bounties.clearAnnouncementMessageId).toHaveBeenCalledWith(2, '111');
     expect(players.findById).not.toHaveBeenCalled();
-    expect(channelMessages.findChannel).not.toHaveBeenCalled();
     expect(channelMessages.postMessage).not.toHaveBeenCalled();
     expect(bounties.setAnnouncementMessageId).not.toHaveBeenCalled();
   });
@@ -356,7 +313,6 @@ describe('BountyAnnouncementService', () => {
         player: PLAYER,
         bounties: ACTIVE,
         photoName: 'wanted.png',
-        asPost: false,
       });
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
         photo: PHOTO,
@@ -388,7 +344,6 @@ describe('BountyAnnouncementService', () => {
         player: PLAYER,
         bounties: ACTIVE,
         photoName: 'wanted.jpg',
-        asPost: false,
       });
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
         photo: OLD_PHOTO,
@@ -409,7 +364,6 @@ describe('BountyAnnouncementService', () => {
         player: PLAYER,
         bounties: ACTIVE,
         photoName: undefined,
-        asPost: false,
       });
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
         photo: undefined,

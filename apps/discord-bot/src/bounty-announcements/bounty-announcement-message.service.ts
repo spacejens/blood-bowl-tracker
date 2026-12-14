@@ -24,11 +24,6 @@ export interface BountyAnnouncement {
   bounties: ActivePlayerBounty[];
   /** The file name of the photo uploaded with the message, if any. */
   photoName?: string;
-  /**
-   * Whether the announcement starts a forum post, whose title already names
-   * the team, so the heading leaves it out.
-   */
-  asPost: boolean;
 }
 
 /**
@@ -70,7 +65,7 @@ export class BountyAnnouncementMessageService {
   }
 
   build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
-    const { player, bounties, photoName, asPost } = announcement;
+    const { player, bounties, photoName } = announcement;
     const links = this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -82,10 +77,7 @@ export class BountyAnnouncementMessageService {
         return button === null ? [] : [button];
       }),
     ]);
-    const subtitle = asPost
-      ? player.positionName
-      : `${player.positionName}, ${player.teamName}`;
-    const heading = `## Wanted: ${player.name}\n${subtitle}`;
+    const heading = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
     const total = this.lines.total(bounties, links.overflowNote);
     const list = this.lines.list(
       bounties,
