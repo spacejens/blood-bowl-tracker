@@ -41,7 +41,8 @@ export const gameEventOriginEnum = gameEventsSchema.enum(
  * Not history-tracked (see docs/database.md): rows never change beyond the
  * poison mark. An event may be deleted once every subscriber's cursor is at
  * or past its `(tx_id, id)` position and it has no give-up row (see
- * `game_event_give_ups`); no pruning job exists yet.
+ * `game_event_give_ups`); `GameEventPrunerService` in packages/game-events
+ * deletes such events once they are old enough.
  */
 export const gameEvents = gameEventsSchema.table(
   'game_events',

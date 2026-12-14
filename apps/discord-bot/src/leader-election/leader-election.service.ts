@@ -5,6 +5,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 
 import { EraEndClockService } from '../game-events/era-end-clock.service';
 import { GameEventPollingService } from '../game-events/game-event-polling.service';
+import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
 import { RandomInsightsSchedulerService } from '../insights/random-insights-scheduler.service';
 import { SlashCommandRegistryService } from '../slash-commands/slash-command-registry.service';
 import { StartupNotifierService } from '../startup-notifier.service';
@@ -50,6 +51,7 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     private readonly scheduler: RandomInsightsSchedulerService,
     private readonly gameEventPolling: GameEventPollingService,
     private readonly eraEndClock: EraEndClockService,
+    private readonly gameEventPruningClock: GameEventPruningClockService,
     private readonly startupNotifier: StartupNotifierService,
     private readonly sleep: SleepService,
     private readonly processExit: ProcessExitService,
@@ -147,6 +149,7 @@ export class LeaderElectionService implements OnApplicationBootstrap {
       this.scheduler.start();
       this.gameEventPolling.start();
       this.eraEndClock.start();
+      this.gameEventPruningClock.start();
       await this.startupNotifier.postActiveStartupMessage();
       this.logger.log('Now active');
       return true;

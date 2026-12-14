@@ -29,6 +29,11 @@ export {
   GameEventGiveUpService,
 } from './dispatch/game-event-give-up.service';
 export {
+  GAME_EVENT_RETENTION_DAYS,
+  GameEventPrunerService,
+  PRUNE_BATCH_SIZE,
+} from './dispatch/game-event-pruner.service';
+export {
   MAX_HANDLER_ATTEMPTS,
   RETRY_BACKOFF_POLLS,
 } from './dispatch/game-event-retry-state.service';
