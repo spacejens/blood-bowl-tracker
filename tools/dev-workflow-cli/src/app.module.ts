@@ -11,6 +11,10 @@ import { DriftDiffRedactionService } from './check-drift/drift-diff-redaction.se
 import { CheckMainStrayService } from './check-main-stray/check-main-stray.service';
 import { GithubItemStateService } from './list-stale-plans/github-item-state.service';
 import { ListStalePlansService } from './list-stale-plans/list-stale-plans.service';
+import { GitBranchFactsService } from './list-stale-worktrees/git-branch-facts.service';
+import { ListStaleWorktreesService } from './list-stale-worktrees/list-stale-worktrees.service';
+import { StaleWorktreeClassifierService } from './list-stale-worktrees/stale-worktree-classifier.service';
+import { WorktreePorcelainParserService } from './list-stale-worktrees/worktree-porcelain-parser.service';
 import { DiffHunkMembershipService } from './post-review-questions/diff-hunk-membership.service';
 import { PostReviewQuestionsService } from './post-review-questions/post-review-questions.service';
 import { PostReviewQuestionsArgsService } from './post-review-questions/post-review-questions-args.service';
@@ -44,6 +48,10 @@ import { WaitForPrReviewResultsService } from './wait-for-pr-review/wait-for-pr-
     DriftDiffRedactionService,
     GithubItemStateService,
     ListStalePlansService,
+    GitBranchFactsService,
+    ListStaleWorktreesService,
+    StaleWorktreeClassifierService,
+    WorktreePorcelainParserService,
     DiffHunkMembershipService,
     ReviewLockStateService,
     ReviewLockService,

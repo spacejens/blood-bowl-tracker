@@ -17,6 +17,7 @@ import {
 import { CheckDriftService } from './check-drift/check-drift.service';
 import { CheckMainStrayService } from './check-main-stray/check-main-stray.service';
 import { ListStalePlansService } from './list-stale-plans/list-stale-plans.service';
+import { ListStaleWorktreesService } from './list-stale-worktrees/list-stale-worktrees.service';
 import { PostReviewQuestionsService } from './post-review-questions/post-review-questions.service';
 import {
   POST_REVIEW_QUESTIONS_USAGE,
@@ -33,6 +34,7 @@ const SUBCOMMANDS = [
   'check-main-stray',
   'check-drift',
   'list-stale-plans',
+  'list-stale-worktrees',
   'check-dependency-dashboard',
   'check-coderabbit-activity',
   'capture-coderabbit-comment',
@@ -81,6 +83,8 @@ function dispatch(
       return app.get(CheckDriftService).run();
     case 'list-stale-plans':
       return app.get(ListStalePlansService).run();
+    case 'list-stale-worktrees':
+      return app.get(ListStaleWorktreesService).run();
     case 'check-coderabbit-activity':
       // argv[3] is the PR number; the service validates it, so a missing or
       // malformed value surfaces as this CLI's standard JSON error + exit 1.

@@ -17,6 +17,10 @@ import { DriftDiffRedactionService } from './check-drift/drift-diff-redaction.se
 import { CheckMainStrayService } from './check-main-stray/check-main-stray.service';
 import { GithubItemStateService } from './list-stale-plans/github-item-state.service';
 import { ListStalePlansService } from './list-stale-plans/list-stale-plans.service';
+import { GitBranchFactsService } from './list-stale-worktrees/git-branch-facts.service';
+import { ListStaleWorktreesService } from './list-stale-worktrees/list-stale-worktrees.service';
+import { StaleWorktreeClassifierService } from './list-stale-worktrees/stale-worktree-classifier.service';
+import { WorktreePorcelainParserService } from './list-stale-worktrees/worktree-porcelain-parser.service';
 import { DiffHunkMembershipService } from './post-review-questions/diff-hunk-membership.service';
 import { PostReviewQuestionsService } from './post-review-questions/post-review-questions.service';
 import { PostReviewQuestionsArgsService } from './post-review-questions/post-review-questions-args.service';
@@ -71,6 +75,18 @@ describe('AppModule', () => {
     );
     expect(moduleRef.get(ListStalePlansService)).toBeInstanceOf(
       ListStalePlansService,
+    );
+    expect(moduleRef.get(GitBranchFactsService)).toBeInstanceOf(
+      GitBranchFactsService,
+    );
+    expect(moduleRef.get(ListStaleWorktreesService)).toBeInstanceOf(
+      ListStaleWorktreesService,
+    );
+    expect(moduleRef.get(StaleWorktreeClassifierService)).toBeInstanceOf(
+      StaleWorktreeClassifierService,
+    );
+    expect(moduleRef.get(WorktreePorcelainParserService)).toBeInstanceOf(
+      WorktreePorcelainParserService,
     );
     expect(moduleRef.get(DiffHunkMembershipService)).toBeInstanceOf(
       DiffHunkMembershipService,

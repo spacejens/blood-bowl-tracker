@@ -20,6 +20,7 @@ needs it.
 | `check-main-stray` | Find uncommitted files and unpushed commits left in the main checkout |
 | `check-drift` | Find gitignored config that differs between a worktree and the main checkout |
 | `list-stale-plans` | List the specs and plans in `docs/plans` and `docs/superpowers` with the state of the issue or PR each belongs to, so `local-hygiene` can offer finished ones for deletion |
+| `list-stale-worktrees` | List the other worktrees and local branches with their PR state, and whether each can be removed without losing work |
 | `check-dependency-dashboard` | Answer whether gh-shaped issue JSON on stdin is Renovate's standing Dependency Dashboard issue, so skills refuse to treat it as work |
 | `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with |
 | `capture-coderabbit-comment` | Record every distinct body CodeRabbit's comments on a PR go through while a review pass runs, with a layout report per body, so skill rules about its rolling comment can be checked against real data |
@@ -248,6 +249,30 @@ Read-only. Scans every file under the main checkout's `docs/plans` and `docs/sup
 - A failed lookup puts its files in `untied`, with the error as `reason`, never in `obsolete`, so a `gh` outage cannot get the plan of live work deleted.
 
 Deleting stays with the caller, `local-hygiene`.
+
+### `list-stale-worktrees` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js list-stale-worktrees
+```
+
+Runs `git fetch --prune origin` first, so `origin/main` and the remote branches are current; that is its only write, and it touches remote-tracking refs only. It then reads `git worktree list --porcelain` and the local branches, leaving out the main checkout, the worktree it runs in, the branches those two have checked out, and `main`. Each remaining worktree or branch is tied to its newest PR with `gh pr list --head <branch> --state all`.
+
+Every entry has `branch`, `worktreePath` (`null` for a branch with no worktree), `missingDirectory`, `pullRequest` (`{ "number", "state" }` with state `OPEN`, `CLOSED` or `MERGED`, or `null`), `dirty`, `commitsNotOnMain` (commits not reachable from `origin/main`), `unpushedCommits` (commits not on `origin/<branch>`, or all of `commitsNotOnMain` when there is no such branch) and `reason`. They are sorted into three lists:
+
+- `removable`: nothing would be lost. The tree is clean and every commit is in `origin/main`, whether the PR merged, closed, or never existed.
+- `needsDecision`: removing could lose work, or the entry is odd. A dirty tree, commits not in `origin/main` after a merged or closed PR, unpushed commits without a PR, a detached HEAD, or a worktree whose directory is gone.
+- `kept`: an open PR, or pushed commits without a PR.
+
+```json
+{
+  "removable": [{ "branch": "worktree-issue-12-x", "worktreePath": "/abs/repo/.claude/worktrees/issue-12-x", "missingDirectory": false, "pullRequest": { "number": 13, "state": "MERGED" }, "dirty": false, "commitsNotOnMain": 0, "unpushedCommits": 0, "reason": "PR #13 merged and the branch is contained in origin/main" }],
+  "needsDecision": [],
+  "kept": []
+}
+```
+
+Removal stays with the caller, `local-hygiene`.
 
 ## Development
 
