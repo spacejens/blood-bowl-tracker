@@ -136,8 +136,12 @@ export class BountyAnnouncementService {
             player,
             bounties: active,
             photoName: photo?.name,
+            asPost: false,
           }),
-          { photo, title: this.message.postTitle(player.name) },
+          {
+            photo,
+            title: this.message.postTitle(player.name, player.teamName),
+          },
         );
         await this.store({ channelId, playerId, messageId: messages.posted });
       }

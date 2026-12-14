@@ -14,6 +14,9 @@ import {
 } from './bounty-lines.service';
 import { BountyPayerService } from './bounty-payer.service';
 
+/** Discord's limit on the length of a post's title. */
+const MAX_POST_TITLE_LENGTH = 100;
+
 /** What one player's announcement shows. */
 export interface BountyAnnouncement {
   player: { id: number; name: string; positionName: string; teamName: string };
@@ -21,6 +24,11 @@ export interface BountyAnnouncement {
   bounties: ActivePlayerBounty[];
   /** The file name of the photo uploaded with the message, if any. */
   photoName?: string;
+  /**
+   * Whether the announcement starts a forum post, whose title already names
+   * the team, so the heading leaves it out.
+   */
+  asPost: boolean;
 }
 
 /**
@@ -44,13 +52,25 @@ export class BountyAnnouncementMessageService {
     private readonly entityComponents: EntityComponentsService,
   ) {}
 
-  /** The title of the announcement when it is a forum post. */
-  postTitle(playerName: string): string {
-    return `Wanted: ${playerName}`;
+  /**
+   * The title of the announcement when it is a forum post: the player and
+   * their team. An over-long player name is shortened with `…` so the team
+   * still fits Discord's limit; when not even one character of the name
+   * would fit, the title is returned whole and the client cuts it.
+   */
+  postTitle(playerName: string, teamName: string): string {
+    const title = `Wanted: ${playerName} (${teamName})`;
+    const excess = Array.from(title).length - MAX_POST_TITLE_LENGTH;
+    const name = Array.from(playerName);
+    if (excess <= 0 || name.length - excess < 2) {
+      return title;
+    }
+    const shortened = name.slice(0, name.length - excess - 1).join('');
+    return `Wanted: ${shortened}… (${teamName})`;
   }
 
   build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
-    const { player, bounties, photoName } = announcement;
+    const { player, bounties, photoName, asPost } = announcement;
     const links = this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -62,7 +82,10 @@ export class BountyAnnouncementMessageService {
         return button === null ? [] : [button];
       }),
     ]);
-    const heading = `## ${this.postTitle(player.name)}\n${player.positionName}, ${player.teamName}`;
+    const subtitle = asPost
+      ? player.positionName
+      : `${player.positionName}, ${player.teamName}`;
+    const heading = `## Wanted: ${player.name}\n${subtitle}`;
     const total = this.lines.total(bounties, links.overflowNote);
     const list = this.lines.list(
       bounties,

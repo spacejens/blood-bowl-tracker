@@ -56,7 +56,11 @@ describe('BountyAnnouncementMessageService', () => {
   });
 
   const build = (bounties: ActivePlayerBounty[]) =>
-    service.build({ player: PLAYER, bounties } satisfies BountyAnnouncement);
+    service.build({
+      player: PLAYER,
+      bounties,
+      asPost: false,
+    } satisfies BountyAnnouncement);
 
   it('names an unknown payer a mysterious stranger and links no team for it', () => {
     const body = build([
@@ -180,6 +184,7 @@ describe('BountyAnnouncementMessageService', () => {
       player: PLAYER,
       bounties: [bounty({})],
       photoName: 'wanted.png',
+      asPost: false,
     });
 
     expect(containerTypes(body)).toEqual([
@@ -197,7 +202,54 @@ describe('BountyAnnouncementMessageService', () => {
     expect(mediaUrls(build([bounty({})]))).toEqual([]);
   });
 
-  it('titles a forum post after the wanted player', () => {
-    expect(service.postTitle('Grim')).toBe('Wanted: Grim');
+  it('names only the position under the heading of a forum post', () => {
+    const body = service.build({
+      player: PLAYER,
+      bounties: [bounty({})],
+      asPost: true,
+    });
+
+    expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer');
+  });
+
+  describe('forum post title', () => {
+    it('names the wanted player and their team', () => {
+      expect(service.postTitle('Grim', 'Reavers')).toBe(
+        'Wanted: Grim (Reavers)',
+      );
+    });
+
+    it('keeps a title that fills 100 characters exactly', () => {
+      const title = service.postTitle('G'.repeat(82), 'Reavers');
+
+      expect(title).toBe(`Wanted: ${'G'.repeat(82)} (Reavers)`);
+      expect(title).toHaveLength(100);
+    });
+
+    it('shortens a player name one character too long, keeping the team', () => {
+      const title = service.postTitle('G'.repeat(83), 'Reavers');
+
+      expect(title).toBe(`Wanted: ${'G'.repeat(81)}… (Reavers)`);
+      expect(title).toHaveLength(100);
+    });
+
+    it('counts characters, not UTF-16 code units', () => {
+      expect(service.postTitle('𝔊'.repeat(83), 'Reavers')).toBe(
+        `Wanted: ${'𝔊'.repeat(81)}… (Reavers)`,
+      );
+    });
+
+    it('shortens the player name down to a single character', () => {
+      const title = service.postTitle('Grim', 'T'.repeat(87));
+
+      expect(title).toBe(`Wanted: G… (${'T'.repeat(87)})`);
+      expect(title).toHaveLength(100);
+    });
+
+    it('leaves the title whole when not even one character of the name fits', () => {
+      expect(service.postTitle('Grim', 'T'.repeat(88))).toBe(
+        `Wanted: Grim (${'T'.repeat(88)})`,
+      );
+    });
   });
 });
