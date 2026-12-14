@@ -17,6 +17,8 @@ beforeEach(async () => {
 
 /** Every team per-match average leaf: league, era and category, no competition. */
 const TEAM_AVERAGE_PATHS = [
+  'team.toplist.matches.eventful.descending',
+  'team.toplist.matches.eventful.ascending',
   'team.toplist.touchdowns.average.scored.descending',
   'team.toplist.touchdowns.average.scored.ascending',
   'team.toplist.touchdowns.average.conceded.descending',
@@ -375,7 +377,7 @@ describe('buildFactTree match category capabilities', () => {
     const supported = factTreeNavigation
       .collectLeaves(tree)
       .filter((leaf) => leaf.supportsMatchCategory);
-    expect(supported).toHaveLength(106);
+    expect(supported).toHaveLength(108);
   });
 
   it('supports the match category on leaves that do not support a competition', () => {

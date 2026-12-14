@@ -15,7 +15,7 @@ import { PerMatchAverageSqlService } from '../src/shared/per-match-average-sql.s
 import type { TeamAverageRow } from '../src/teams/team-average-statistics.service';
 import { TeamAverageStatisticsService } from '../src/teams/team-average-statistics.service';
 import { connectTestDb } from './e2e-database';
-import type { LeagueFixture, MatchSide } from './match-fixtures';
+import type { LeagueFixture, MatchSide, SideEvent } from './match-fixtures';
 import { joinEra, playMatches, seedLeague, seedTeam } from './match-fixtures';
 
 function namesAndAverages(rows: TeamAverageRow[]): [string, number][] {
@@ -707,6 +707,125 @@ describe('TeamAverageStatisticsService (real Postgres)', () => {
     });
   });
 
+  describe('match events average', () => {
+    // Alpha and Bravo play five matches with four events each: two Alpha
+    // actions, a Bravo consequence and a weather roll that belongs to no
+    // side. Alpha also plays five event-free matches against Charlie, which
+    // still count as matches. Charlie is seeded before Bravo so ids run
+    // opposite to name order.
+    beforeEach(async () => {
+      const league = await seedLeague(db, 'One');
+      const alpha = await joinEra(
+        db,
+        await seedTeam(db, 'Alpha'),
+        league.eraId,
+      );
+      const charlie = await joinEra(
+        db,
+        await seedTeam(db, 'Charlie'),
+        league.eraId,
+      );
+      const bravo = await joinEra(
+        db,
+        await seedTeam(db, 'Bravo'),
+        league.eraId,
+      );
+      await playMatches(db, {
+        count: 5,
+        competitionId: league.competitionId,
+        sides: [
+          {
+            teamEraId: alpha,
+            score: 1,
+            events: [{ actionType: 'touchdown' }, { actionType: 'badly_hurt' }],
+          },
+          {
+            teamEraId: bravo,
+            score: 0,
+            events: [
+              { consequenceType: 'badly_hurt' },
+              { eventType: 'weather' },
+            ],
+          },
+        ],
+      });
+      await playMatches(db, {
+        count: 5,
+        competitionId: league.competitionId,
+        sides: [
+          { teamEraId: alpha, score: 0 },
+          { teamEraId: charlie, score: 0 },
+        ],
+      });
+    });
+
+    it('averages every event of the team’s matches, whatever its side or kind, highest first', async () => {
+      expect(
+        namesAndAverages(
+          await service.averageMatchEventsByTeam(
+            FACT_SCOPE_ALL_TIME,
+            'desc',
+            10,
+          ),
+        ),
+      ).toEqual([
+        ['Bravo', 4],
+        ['Alpha', 2],
+        ['Charlie', 0],
+      ]);
+    });
+
+    it('ranks the match events average lowest first', async () => {
+      expect(
+        namesAndAverages(
+          await service.averageMatchEventsByTeam(
+            FACT_SCOPE_ALL_TIME,
+            'asc',
+            10,
+          ),
+        ),
+      ).toEqual([
+        ['Charlie', 0],
+        ['Alpha', 2],
+        ['Bravo', 4],
+      ]);
+    });
+  });
+
+  it('counts every event of a merged multi-team match once for each of its teams', async () => {
+    const league = await seedLeague(db, 'One');
+    const sides: MatchSide[] = [];
+    const teams: [string, SideEvent[]][] = [
+      ['Alpha', [{ actionType: 'touchdown' }]],
+      ['Bravo', [{ consequenceType: 'badly_hurt' }]],
+      ['Charlie', [{ eventType: 'weather' }]],
+    ];
+    for (const [name, events] of teams) {
+      const teamEraId = await joinEra(
+        db,
+        await seedTeam(db, name),
+        league.eraId,
+      );
+      sides.push({ teamEraId, score: 0, events });
+    }
+    await playMatches(db, {
+      count: 5,
+      competitionId: league.competitionId,
+      category: 'season_final',
+      sides,
+    });
+
+    expect(
+      namesAndAverages(
+        await service.averageMatchEventsByTeam(FACT_SCOPE_ALL_TIME, 'desc', 10),
+      ),
+    ).toEqual([
+      ['Alpha', 3],
+      ['Bravo', 3],
+      ['Charlie', 3],
+    ]);
+  });
+
   it('rounds the average to two decimals and returns it as a number', async () => {
     const league = await seedLeague(db, 'One');
     const x = await joinEra(db, await seedTeam(db, 'X Team'), league.eraId);
@@ -791,6 +910,46 @@ describe('TeamAverageStatisticsService (real Postgres)', () => {
 
     it('narrows to one match category', async () => {
       expect(await topAverage({ category: 'season_final' })).toBe(3);
+    });
+
+    it('scopes the match events average without leaking out-of-scope matches', async () => {
+      // R Team plays five normal matches with two events each in the first
+      // league and five season final matches with six events each in the
+      // second; the P and Q teams seeded above have no events at all.
+      const rId = await seedTeam(db, 'R Team');
+      const sId = await seedTeam(db, 'S Team');
+      for (const { fixture, category, events } of [
+        { fixture: first, category: 'normal', events: 2 },
+        { fixture: second, category: 'season_final', events: 6 },
+      ] as const) {
+        await playMatches(db, {
+          count: 5,
+          competitionId: fixture.competitionId,
+          category,
+          sides: [
+            {
+              teamEraId: await joinEra(db, rId, fixture.eraId),
+              score: 0,
+              events: Array.from({ length: events }, () => ({
+                actionType: 'touchdown' as const,
+              })),
+            },
+            { teamEraId: await joinEra(db, sId, fixture.eraId), score: 0 },
+          ],
+        });
+      }
+
+      const topAverageIn = async (scope: FactScope) =>
+        namesAndAverages(
+          await service.averageMatchEventsByTeam(scope, 'desc', 1),
+        );
+      expect(await topAverageIn(FACT_SCOPE_ALL_TIME)).toEqual([['R Team', 4]]);
+      expect(await topAverageIn({ category: 'season_final' })).toEqual([
+        ['R Team', 6],
+      ]);
+      expect(await topAverageIn({ eraId: first.eraId })).toEqual([
+        ['R Team', 2],
+      ]);
     });
 
     it('ignores a competition scope', async () => {

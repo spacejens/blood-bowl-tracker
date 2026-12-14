@@ -27,8 +27,9 @@ export const MIN_MATCHES_FOR_PER_MATCH_AVERAGE = 5;
 export type PerMatchAverageDirection = 'asc' | 'desc';
 
 /**
- * A derived table left-joined onto `match_teams`, holding at most one row per
- * `match_teams.id`, so the join adds per-side values without fanning out.
+ * A derived table left-joined onto `match_teams`, matching at most one of its
+ * rows per `match_teams` row (it is keyed by the side or by the side's
+ * match), so the join adds per-side values without fanning out.
  */
 export interface PerSideJoin {
   table: SQL;
@@ -91,6 +92,30 @@ export class PerMatchAverageSqlService {
       perSideJoin: {
         table: sql`(select ${sideColumn} as match_team_id, count(*) as event_count from ${matchEvents} where ${typeFilter} group by ${sideColumn}) as side_event_counts`,
         on: sql`side_event_counts.match_team_id = ${matchTeams.id}`,
+      },
+    };
+  }
+
+  /**
+   * The total number of match events of this side's match, whichever side
+   * each event belongs to and whatever its kind: actions, consequences and
+   * actor-less events such as a weather roll. Every side of a match gets the
+   * same value, so the average measures how eventful the matches are, not
+   * how the side played. The events are counted once per match in a
+   * pre-aggregated derived table (one scan of `match_events`, one row per
+   * match with any event) joined on the side's match, rather than a
+   * correlated count per side: `match_events.match_id` is not indexed. A
+   * match without events gets no row there and contributes zero. A match
+   * belongs to one era and `match_teams` is unique per (match, team era),
+   * so each team has exactly one side per match and summing per team
+   * counts each match once.
+   */
+  matchEventsOfMatch(): PerSideEventCount {
+    return {
+      perMatchValue: sql`coalesce(match_event_counts.event_count, 0)`,
+      perSideJoin: {
+        table: sql`(select ${matchEvents.matchId} as match_id, count(*) as event_count from ${matchEvents} group by ${matchEvents.matchId}) as match_event_counts`,
+        on: sql`match_event_counts.match_id = ${matchTeams.matchId}`,
       },
     };
   }

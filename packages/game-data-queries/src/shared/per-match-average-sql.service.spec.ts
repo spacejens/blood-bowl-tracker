@@ -151,4 +151,26 @@ describe('PerMatchAverageSqlService', () => {
       ]);
     });
   });
+
+  describe('matchEventsOfMatch', () => {
+    it('counts every event of the side’s match, once per match, whatever its side or kind', () => {
+      const { perMatchValue, perSideJoin } = service.matchEventsOfMatch();
+      expect(sqlText(perMatchValue)).toBe(
+        'coalesce(match_event_counts.event_count, 0)',
+      );
+      // Columns render as empty text: no `where`, so no side or type filter.
+      expect(sqlText(perSideJoin.table)).toBe(
+        '(select  as match_id, count(*) as event_count from  group by ) as match_event_counts',
+      );
+      expect(extractJoinColumns(perSideJoin.table)).toEqual([
+        'match_events.match_id',
+        'match_events.match_id',
+      ]);
+      expect(extractAllFilterValues(perSideJoin.table)).toEqual([]);
+      expect(sqlText(perSideJoin.on)).toBe('match_event_counts.match_id = ');
+      expect(extractJoinColumns(perSideJoin.on)).toEqual([
+        'match_teams.match_id',
+      ]);
+    });
+  });
 });
