@@ -65,14 +65,15 @@ If a likely duplicate is found, flag it to the developer via `AskUserQuestion` w
 
 ## Phase 3: Draft and create
 
-If this run is creating a new parent alongside its sub-issues, draft and create the parent candidate first (steps 1-6 below), and note its issue number — every sub-issue candidate needs it in step 5.
+If this run is creating a new parent alongside its sub-issues, draft and create the parent candidate first (steps 1-5 below), and note its issue number — every sub-issue candidate needs it in step 4.
 
 For each candidate that passes Phase 2:
 1. Draft a title and a plain-text body describing the need and its purpose (no code blocks, no implementation prescriptions), matching the tone of this repo's existing issues.
-2. Send the complete drafted title and body — verbatim, in full — to the developer as its own plain-text chat message, before asking anything. `AskUserQuestion` renders standalone in the UI, so a question that merely refers to the draft ("see the message below for the full title and body") leaves the developer approving something they haven't seen. The draft must be its own message that precedes the question.
-3. Present the draft to the developer via `AskUserQuestion` with two genuine options: "Create it" and "Revise the draft" (loop back into Phase 2's dialogue for this candidate, then repeat from step 1, so the revised draft is shown in full before being approved).
-4. Determine the kind label(s) — one or more of `feature`, `bug`, `development`, `internal` — by applying the tests in the "Issue labels" section of [docs/development-workflow.md](../../../docs/development-workflow.md). More than one may apply; assign all that clearly do. If it's genuinely unclear even after applying those tests, ask the developer to choose via `AskUserQuestion`, offering `feature`, `bug`, `development`, and `internal` as multi-select options (exactly four options — no splitting needed).
-5. Create the issue. If this candidate is a sub-issue (of an existing parent, or of one just created earlier in this run), add `--parent <parent issue number or URL>`. If the parent is an existing issue rather than one created earlier in this run, run the Dependency Dashboard parent check from the "Sub-issues" section first, and stop this candidate if it reports `true` or errors. The candidate being created as the parent itself (in new-parent-with-sub-issues mode) has no `--parent` of its own — omit the flag for it.
+2. Show the draft and get approval by plain-text reply. End the turn with the complete drafted title and body — verbatim, in full — as the turn's only content: no tool call in that turn, and no text earlier in it. Close the same message with a plain-text ask: reply to approve it, or say what to change. Do not use `AskUserQuestion` for this approval, and never its `preview` field: the question renders on its own, so the developer could end up approving a draft they never saw (see the draft-approval exception in `CLAUDE.md`'s "Developer prompts" section). The developer's reply continues the flow:
+   - An approval means "Create it": continue to step 3.
+   - Anything else means "Revise the draft": loop back into Phase 2's dialogue for this candidate to settle the requested changes, then repeat from step 1, so the revised draft is shown in full again the same way before it is approved.
+3. Determine the kind label(s) — one or more of `feature`, `bug`, `development`, `internal` — by applying the tests in the "Issue labels" section of [docs/development-workflow.md](../../../docs/development-workflow.md). More than one may apply; assign all that clearly do. If it's genuinely unclear even after applying those tests, ask the developer to choose via `AskUserQuestion`, offering `feature`, `bug`, `development`, and `internal` as multi-select options (exactly four options — no splitting needed).
+4. Create the issue. If this candidate is a sub-issue (of an existing parent, or of one just created earlier in this run), add `--parent <parent issue number or URL>`. If the parent is an existing issue rather than one created earlier in this run, run the Dependency Dashboard parent check from the "Sub-issues" section first, and stop this candidate if it reports `true` or errors. The candidate being created as the parent itself (in new-parent-with-sub-issues mode) has no `--parent` of its own — omit the flag for it.
    ```bash
    gh issue create --title "<title>" --label "<kind label 1>" --label "<kind label 2 if applicable>" --body "$(cat <<'EOF'
    <body>
@@ -80,7 +81,7 @@ For each candidate that passes Phase 2:
    )"
    ```
    Add `--parent <parent issue number>` to the command above for a sub-issue candidate; omit it for the parent candidate itself.
-6. Report the created issue's URL to the developer.
+5. Report the created issue's URL to the developer.
 
 If sub-issues are being attached to an existing parent one at a time rather than created fresh (e.g. the developer wants an already-open issue turned into a sub-issue), run the Dependency Dashboard parent check from the "Sub-issues" section against `<parent number>` first — stopping this attachment if it reports `true` or errors — then use `gh issue edit <parent number> --add-sub-issue <existing issue number>` instead of the `--parent` flag on create.
 
