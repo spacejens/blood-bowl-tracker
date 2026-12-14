@@ -24,8 +24,8 @@ export interface RequiredChannelPermissions {
 }
 
 /**
- * What a channel setup check found. `type` is the discord.js `ChannelType`
- * member name, such as `GuildText` or `GuildVoice`; `missing` names the
+ * What a channel setup check found. `type` is a human-readable label for the
+ * channel's type, such as `text channel` or `voice channel`; `missing` names the
  * missing permissions in the order they were required.
  */
 export type ChannelSetupResult =
@@ -43,6 +43,21 @@ const NOT_FOUND_CODES: ReadonlySet<number | string> = new Set([
   RESTJSONErrorCodes.UnknownChannel,
   RESTJSONErrorCodes.MissingAccess,
   RESTJSONErrorCodes.InvalidFormBodyOrContentType,
+]);
+
+/** Stable labels for the channel types people are likely to mistake one for another. */
+const CHANNEL_TYPE_LABELS: ReadonlyMap<ChannelType, string> = new Map([
+  [ChannelType.GuildText, 'text channel'],
+  [ChannelType.GuildVoice, 'voice channel'],
+  [ChannelType.GuildCategory, 'category'],
+  [ChannelType.GuildAnnouncement, 'announcement channel'],
+  [ChannelType.GuildForum, 'forum channel'],
+  [ChannelType.GuildMedia, 'media channel'],
+  [ChannelType.GuildStageVoice, 'stage channel'],
+  [ChannelType.DM, 'direct message'],
+  [ChannelType.PublicThread, 'thread'],
+  [ChannelType.PrivateThread, 'thread'],
+  [ChannelType.AnnouncementThread, 'thread'],
 ]);
 
 /**
@@ -77,8 +92,15 @@ export class ChannelSetupCheckService {
       case ChannelType.GuildMedia:
         return this.checkPermissions(channel, required.posts);
       default:
-        return { status: 'unsupported-type', type: ChannelType[channel.type] };
+        return {
+          status: 'unsupported-type',
+          type: this.describeType(channel.type),
+        };
     }
+  }
+
+  private describeType(type: ChannelType): string {
+    return CHANNEL_TYPE_LABELS.get(type) ?? `channel type ${type}`;
   }
 
   /** The channel, or `null` when Discord says the bot cannot reach it. */
@@ -97,7 +119,7 @@ export class ChannelSetupCheckService {
     channel: GuildChannel,
     needed: readonly ChannelPermission[],
   ): Promise<ChannelSetupResult> {
-    const type = ChannelType[channel.type];
+    const type = this.describeType(channel.type);
     const me =
       channel.guild.members.me ?? (await channel.guild.members.fetchMe());
     const granted = channel.permissionsFor(me);

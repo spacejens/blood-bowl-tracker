@@ -92,7 +92,7 @@ describe('ChannelSetupCheckService', () => {
 
     await expect(service.check('123', REQUIRED)).resolves.toEqual({
       status: 'ok',
-      type: 'GuildText',
+      type: 'text channel',
     });
     expect(client.channels.fetch).toHaveBeenCalledWith('123');
     expect(permissionsFor).toHaveBeenCalledWith(BOT_MEMBER);
@@ -104,7 +104,7 @@ describe('ChannelSetupCheckService', () => {
 
     await expect(service.check('123', REQUIRED)).resolves.toEqual({
       status: 'missing-permissions',
-      type: 'GuildNews',
+      type: 'announcement channel',
       missing: ['Send Messages', 'Attach Files'],
     });
   });
@@ -114,7 +114,7 @@ describe('ChannelSetupCheckService', () => {
 
     await expect(service.check('123', REQUIRED)).resolves.toEqual({
       status: 'missing-permissions',
-      type: 'GuildForum',
+      type: 'forum channel',
       missing: ['Attach Files', 'Manage Threads'],
     });
   });
@@ -128,7 +128,7 @@ describe('ChannelSetupCheckService', () => {
 
     await expect(service.check('123', REQUIRED)).resolves.toEqual({
       status: 'ok',
-      type: 'GuildMedia',
+      type: 'media channel',
     });
   });
 
@@ -141,18 +141,21 @@ describe('ChannelSetupCheckService', () => {
 
     await expect(service.check('123', REQUIRED)).resolves.toEqual({
       status: 'ok',
-      type: 'GuildText',
+      type: 'text channel',
     });
     expect(fetchMe).toHaveBeenCalledTimes(1);
     expect(permissionsFor).toHaveBeenCalledWith(BOT_MEMBER);
   });
 
   it.each([
-    [ChannelType.GuildVoice, 'GuildVoice'],
-    [ChannelType.GuildCategory, 'GuildCategory'],
-    [ChannelType.GuildStageVoice, 'GuildStageVoice'],
-    [ChannelType.PublicThread, 'GuildPublicThread'],
-    [ChannelType.DM, 'DM'],
+    [ChannelType.GuildVoice, 'voice channel'],
+    [ChannelType.GuildCategory, 'category'],
+    [ChannelType.GuildStageVoice, 'stage channel'],
+    [ChannelType.PublicThread, 'thread'],
+    [ChannelType.PrivateThread, 'thread'],
+    [ChannelType.AnnouncementThread, 'thread'],
+    [ChannelType.DM, 'direct message'],
+    [ChannelType.GuildDirectory, 'channel type 14'],
   ])('reports channel type %s as unsupported', async (type, name) => {
     client.channels.fetch.mockResolvedValue({ type } as unknown as Channel);
 

@@ -203,18 +203,18 @@ so the next call asks again.
 `ChannelSetupCheckService.check(channelId, required)` tells whether the bot
 can post in a configured channel. It resolves to one of:
 
-- `ok`, with the channel's type;
+- `ok`, with a label for the channel's type, such as `text channel`;
 - `not-found`: Discord knows no such channel, the bot cannot see it, or the
   id is not a valid channel id;
 - `unsupported-type`: the channel is not a text, announcement, forum or
-  media channel, with its type (such as `GuildVoice` or `GuildCategory`);
+  media channel, with a label for its type;
 - `missing-permissions`: the bot lacks some of the required permissions in
   the channel, with their names.
 
 The caller passes the permissions it needs twice over: once for a text or
 announcement channel and once for a forum or media channel, each as a flag
-and the name to report it by. The package so stays free of knowing what the
-channel is for. The bot's permissions are worked out from its own member in
+and the name to report it by. This keeps the package free of any knowledge of
+what the channel is for. The bot's permissions are worked out from its own member in
 the channel's guild, channel overrides included. Any other failure is passed
 to the caller.
 
