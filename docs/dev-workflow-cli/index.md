@@ -21,6 +21,7 @@ needs it.
 | `check-drift` | Find gitignored config that differs between a worktree and the main checkout |
 | `list-stale-plans` | List the specs and plans in `docs/plans` and `docs/superpowers` with the state of the issue or PR each belongs to, so `local-hygiene` can offer finished ones for deletion |
 | `list-stale-worktrees` | List the other worktrees and local branches with their PR state, and whether each can be removed without losing work |
+| `check-stale-references` | Find paths, root pnpm scripts and workspace names in the skills and `CLAUDE.md` that no longer exist |
 | `check-dependency-dashboard` | Answer whether gh-shaped issue JSON on stdin is Renovate's standing Dependency Dashboard issue, so skills refuse to treat it as work |
 | `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with |
 | `capture-coderabbit-comment` | Record every distinct body CodeRabbit's comments on a PR go through while a review pass runs, with a layout report per body, so skill rules about its rolling comment can be checked against real data |
@@ -273,6 +274,24 @@ Every entry has `branch`, `worktreePath` (`null` for a branch with no worktree),
 ```
 
 Removal stays with the caller, `local-hygiene`.
+
+### `check-stale-references` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js check-stale-references
+```
+
+Read-only. Scans `CLAUDE.md` and every `.claude/skills/<name>/SKILL.md` in the checkout it runs in, reading only code: backtick spans, and whole lines inside fenced blocks. It checks three kinds of reference:
+
+- `path`: a repo-relative path starting `apps/`, `packages/`, `tools/`, `docs/` or `.claude/` that does not exist. Globs, placeholders such as `<name>` or `...`, build output and local data (`dist`, `data`, `node_modules`, `coverage`), `.env*` files, and gitignored locations (`docs/plans`, `docs/superpowers`, the config files in `packages/cli-shared/src/gitignored-files.ts`, and similar) are never flagged, since a checkout may lack them.
+- `script`: `pnpm <script>` or `pnpm run <script>` naming no script in the root `package.json`. pnpm's own commands (`install`, `exec`, `dlx` and the like) and `pnpm --filter ...` calls are not checked.
+- `workspace`: `@blood-bowl-tracker/<name>` naming no workspace package.
+
+```json
+{ "findings": [{ "file": ".claude/skills/wrap-up/SKILL.md", "line": 42, "reference": "tools/old-cli/src/main.ts", "kind": "path" }] }
+```
+
+`file` is repo-relative and `line` 1-based. It is a heuristic and false positives are expected: the caller, `local-hygiene`, verifies every finding by hand before fixing it.
 
 ## Development
 
