@@ -270,6 +270,34 @@ describe('ChannelMessageService in a forum or media channel', () => {
     });
   });
 
+  describe('findChannel', () => {
+    it.each([
+      ['forum', FORUM, true],
+      ['media', MEDIA, true],
+      ['text', TEXT, false],
+      ['announcement', ANNOUNCEMENT, false],
+    ])(
+      'tells the guild of a %s channel and whether it holds posts',
+      async (_kind, channel, holdsPosts) => {
+        discord.rest.get.mockResolvedValueOnce(channel);
+
+        await expect(service.findChannel('123')).resolves.toEqual({
+          guildId: '777',
+          holdsPosts,
+        });
+      },
+    );
+
+    it('shares what it asked Discord with findGuildId', async () => {
+      discord.rest.get.mockResolvedValueOnce(FORUM);
+
+      await service.findChannel('123');
+      await expect(service.findGuildId('123')).resolves.toBe('777');
+
+      expect(discord.rest.get).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('in a text channel, an unknown channel is not a missing message', () => {
     it('propagates it from deleteMessage', async () => {
       discord.rest.get.mockResolvedValueOnce(TEXT);

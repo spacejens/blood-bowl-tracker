@@ -23,7 +23,7 @@ const IMAGE_FILE_EXTENSION = /\.(png|jpe?g|gif|webp)$/i;
 const MAX_POST_TITLE_LENGTH = 100;
 
 /** What the service remembers about a channel once Discord has described it. */
-interface ChannelInfo {
+export interface ChannelInfo {
   guildId: string | undefined;
   /**
    * Whether the channel is a forum or media channel, which holds posts
@@ -121,7 +121,7 @@ export class ChannelMessageService {
       photo === undefined
         ? body
         : { ...body, attachments: [{ id: 0, filename: photo.name }] };
-    const channel = await this.describeChannel(channelId);
+    const channel = await this.findChannel(channelId);
     const [route, payload]: [`/${string}`, object] = channel.holdsPosts
       ? [
           Routes.threads(channelId),
@@ -162,7 +162,7 @@ export class ChannelMessageService {
     channelId: string,
     messageId: string,
   ): Promise<MessagePhoto | undefined> {
-    const channel = await this.describeChannel(channelId);
+    const channel = await this.findChannel(channelId);
     // A post's starter message lives in the post's own thread, under the
     // post's id.
     const location = channel.holdsPosts ? messageId : channelId;
@@ -270,14 +270,16 @@ export class ChannelMessageService {
    * asks again.
    */
   async findGuildId(channelId: string): Promise<string | undefined> {
-    return (await this.describeChannel(channelId)).guildId;
+    return (await this.findChannel(channelId)).guildId;
   }
 
   /**
    * The channel's guild and whether it holds posts, asked of Discord the
-   * first time any call needs it and remembered once answered.
+   * first time any call needs it and remembered once answered, which
+   * `findGuildId` and every post, delete and read share. A failure
+   * propagates and is not remembered.
    */
-  private async describeChannel(channelId: string): Promise<ChannelInfo> {
+  async findChannel(channelId: string): Promise<ChannelInfo> {
     const known = this.channels.get(channelId);
     if (known !== undefined) {
       return known;
@@ -301,7 +303,7 @@ export class ChannelMessageService {
    * it starts. One that no longer exists counts as deleted.
    */
   async deleteMessage(channelId: string, messageId: string): Promise<void> {
-    const channel = await this.describeChannel(channelId);
+    const channel = await this.findChannel(channelId);
     const route = channel.holdsPosts
       ? Routes.channel(messageId)
       : Routes.channelMessage(channelId, messageId);

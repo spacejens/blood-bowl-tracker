@@ -159,8 +159,12 @@ it. A message that no longer exists, for example because someone deleted it by
 hand, counts as deleted; any other failure is passed to the caller.
 
 The channel may be a text channel or a forum or media channel. The service
-asks Discord for the channel's type once, together with the guild id that
-`findGuildId` already remembers. In a forum or media channel `postMessage`
+asks Discord for the channel's type (`GET /channels/{id}`) once per channel,
+cached together with the guild id, before its first post, delete or read in
+it, text channels included. `findChannel(channelId)` exposes that cached
+answer, the guild id and whether the channel holds posts, so a caller can tell
+how to link to a message; `findGuildId` returns just the guild id from the same
+cache. In a forum or media channel `postMessage`
 starts a new post titled `options.title` (required there, ignored elsewhere,
 cut to Discord's 100-character limit) and resolves to the post's id, which is
 its thread's id and its starter message's id. `deleteMessage` deletes that post

@@ -193,7 +193,9 @@ A player's deepdive shows their bounties on one line under the status line
 (see [the player embed](slash-commands/deepdive-embeds-player.md#bounty)):
 the total of their active bounties, linked to the player's announcement, or,
 when none is active, their most recent settlement, linked to its settlement
-message. Removed bounties never count.
+message. Removed bounties never count. In a forum bounties channel the stored
+message id is the post's, so the link goes to the post
+(`discord.com/channels/<server>/<post>`) instead of into the channel.
 
 A link needs the bounties channel's server, which the bot asks Discord for
 as soon as it has started and then remembers until it restarts. A failed

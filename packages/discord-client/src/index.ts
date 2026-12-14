@@ -1,4 +1,5 @@
 export type {
+  ChannelInfo,
   MessagePhoto,
   PostMessageOptions,
 } from './channel-message.service';
