@@ -1,5 +1,5 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { asc, DB, gameEventGiveUps } from '@blood-bowl-tracker/db';
+import { asc, DB, gameEventGiveUps, gameEvents } from '@blood-bowl-tracker/db';
 import {
   extractAllFilterValues,
   firstCallArg,
@@ -111,11 +111,15 @@ describe('GameEventGiveUpService', () => {
   });
 
   describe('resolve', () => {
-    it('resolves an open give-up now and returns true', async () => {
-      const { db, chains } = mockDb([{ id: 3 }]);
+    const resolvedRow = { id: 3, subscriber: 'bounty-settlement', eventId: 12 };
+
+    it('resolves an open give-up now and returns its subscriber and event', async () => {
+      const { db, chains } = mockDb([resolvedRow]);
       const service = await makeService(db);
 
-      await expect(service.resolve(3, 'dismissed')).resolves.toBe(true);
+      await expect(service.resolve(3, 'dismissed')).resolves.toEqual(
+        resolvedRow,
+      );
 
       expect(db.update).toHaveBeenCalledWith(gameEventGiveUps);
       const set = firstCallArg(chains[0].set) as {
@@ -127,21 +131,28 @@ describe('GameEventGiveUpService', () => {
       const where = firstCallArg(chains[0].where);
       expect(extractAllFilterValues(where)).toEqual([3]);
       expect(sqlText(where)).toContain('is null');
+      expect(chains[0].returning).toHaveBeenCalledWith({
+        id: gameEventGiveUps.id,
+        subscriber: gameEventGiveUps.subscriber,
+        eventId: gameEventGiveUps.eventId,
+      });
     });
 
-    it('returns false for an unknown or already resolved give-up', async () => {
+    it('returns undefined for an unknown or already resolved give-up', async () => {
       const { db } = mockDb([]);
       const service = await makeService(db);
 
-      await expect(service.resolve(3, 'retried')).resolves.toBe(false);
+      await expect(service.resolve(3, 'retried')).resolves.toBeUndefined();
     });
 
     it('runs in the given transaction instead of the pool', async () => {
       const pool = mockDb();
       const service = await makeService(pool.db);
-      const tx = mockDb([{ id: 3 }]);
+      const tx = mockDb([resolvedRow]);
 
-      await expect(service.resolve(3, 'retried', tx.db)).resolves.toBe(true);
+      await expect(service.resolve(3, 'retried', tx.db)).resolves.toEqual(
+        resolvedRow,
+      );
 
       expect(tx.db.update).toHaveBeenCalledWith(gameEventGiveUps);
       expect(pool.chains).toHaveLength(0);
@@ -149,14 +160,28 @@ describe('GameEventGiveUpService', () => {
   });
 
   describe('listUnresolved', () => {
-    it('returns the open give-ups, oldest first', async () => {
+    it('returns the open give-ups with their event details, oldest first', async () => {
       const rows = [{ id: 1 }, { id: 2 }];
       const { db, chains } = mockDb(rows);
       const service = await makeService(db);
 
       await expect(service.listUnresolved()).resolves.toEqual(rows);
 
+      expect(db.select).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: gameEventGiveUps.id,
+          subscriber: gameEventGiveUps.subscriber,
+          lastError: gameEventGiveUps.lastError,
+          eventType: gameEvents.type,
+          eventOrigin: gameEvents.origin,
+          eventOccurredAt: gameEvents.occurredAt,
+        }),
+      );
       expect(chains[0].from).toHaveBeenCalledWith(gameEventGiveUps);
+      expect(chains[0].innerJoin).toHaveBeenCalledWith(
+        gameEvents,
+        expect.anything(),
+      );
       expect(sqlText(firstCallArg(chains[0].where))).toContain('is null');
       expect(chains[0].orderBy).toHaveBeenCalledWith(
         asc(gameEventGiveUps.givenUpAt),

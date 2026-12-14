@@ -409,9 +409,18 @@ describe('Game event dispatcher (real Postgres)', () => {
 
     const open = await giveUps.listUnresolved();
     expect(open).toHaveLength(1);
-    expect(open[0].lastError).toBe('boom');
-    expect(await giveUps.resolve(open[0].id, 'dismissed')).toBe(true);
-    expect(await giveUps.resolve(open[0].id, 'retried')).toBe(false);
+    expect(open[0]).toMatchObject({
+      lastError: 'boom',
+      eventType: 'era_ended',
+      eventOrigin: 'tp-import',
+    });
+    expect(open[0].eventOccurredAt).toBeInstanceOf(Date);
+    expect(await giveUps.resolve(open[0].id, 'dismissed')).toEqual({
+      id: open[0].id,
+      subscriber: 'failing',
+      eventId,
+    });
+    expect(await giveUps.resolve(open[0].id, 'retried')).toBeUndefined();
     expect(await giveUps.listUnresolved()).toEqual([]);
     const [resolved] = await db.select().from(gameEventGiveUps);
     expect(resolved.resolution).toBe('dismissed');

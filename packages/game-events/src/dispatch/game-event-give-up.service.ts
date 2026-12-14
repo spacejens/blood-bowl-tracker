@@ -5,10 +5,16 @@ import {
   DB,
   eq,
   gameEventGiveUps,
+  gameEvents,
+  getTableColumns,
   isNull,
   sql,
 } from '@blood-bowl-tracker/db';
-import type { GameEventGiveUpResolution } from '@blood-bowl-tracker/domain-enums';
+import type {
+  GameEventGiveUpResolution,
+  GameEventOrigin,
+  GameEventType,
+} from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 /** The longest error message a give-up keeps, in characters. */
@@ -24,11 +30,24 @@ export interface NewGameEventGiveUp {
   error: unknown;
 }
 
+/** A give-up `resolve` just resolved: who gave up on which event. */
+export type ResolvedGameEventGiveUp = Pick<
+  GameEventGiveUp,
+  'id' | 'subscriber' | 'eventId'
+>;
+
+/** An open give-up with the details of the event it is about. */
+export interface UnresolvedGameEventGiveUp extends GameEventGiveUp {
+  eventType: GameEventType;
+  eventOrigin: GameEventOrigin;
+  eventOccurredAt: Date;
+}
+
 /**
  * The durable record of deliveries a subscriber gave up on
  * (`game_events.game_event_give_ups`). The dispatcher records a give-up in
- * the transaction that moves the cursor past the event. Later tooling lists
- * the open give-ups and resolves each one, once, as retried or dismissed.
+ * the transaction that moves the cursor past the event. `GameEventReplayService` and the Discord bot's `/givenupevents` command list
+ * the open give-ups and resolve each one, once, as retried or dismissed.
  */
 @Injectable()
 export class GameEventGiveUpService {
@@ -54,14 +73,15 @@ export class GameEventGiveUpService {
   }
 
   /**
-   * Marks an open give-up resolved now. Returns false, changing nothing,
-   * when there is no such give-up or it is already resolved.
+   * Marks an open give-up resolved now and returns who gave up on which
+   * event. Returns undefined, changing nothing, when there is no such
+   * give-up or it is already resolved.
    */
   async resolve(
     giveUpId: number,
     resolution: GameEventGiveUpResolution,
     tx: DbOrTx = this.db,
-  ): Promise<boolean> {
+  ): Promise<ResolvedGameEventGiveUp | undefined> {
     const resolved = await tx
       .update(gameEventGiveUps)
       .set({ resolvedAt: sql`now()`, resolution })
@@ -71,15 +91,25 @@ export class GameEventGiveUpService {
           isNull(gameEventGiveUps.resolvedAt),
         ),
       )
-      .returning({ id: gameEventGiveUps.id });
-    return resolved.length > 0;
+      .returning({
+        id: gameEventGiveUps.id,
+        subscriber: gameEventGiveUps.subscriber,
+        eventId: gameEventGiveUps.eventId,
+      });
+    return resolved.at(0);
   }
 
-  /** Every give-up not yet resolved, oldest first. */
-  async listUnresolved(): Promise<GameEventGiveUp[]> {
+  /** Every give-up not yet resolved, with its event's details, oldest first. */
+  async listUnresolved(): Promise<UnresolvedGameEventGiveUp[]> {
     return this.db
-      .select()
+      .select({
+        ...getTableColumns(gameEventGiveUps),
+        eventType: gameEvents.type,
+        eventOrigin: gameEvents.origin,
+        eventOccurredAt: gameEvents.occurredAt,
+      })
       .from(gameEventGiveUps)
+      .innerJoin(gameEvents, eq(gameEvents.id, gameEventGiveUps.eventId))
       .where(isNull(gameEventGiveUps.resolvedAt))
       .orderBy(asc(gameEventGiveUps.givenUpAt), asc(gameEventGiveUps.id));
   }
