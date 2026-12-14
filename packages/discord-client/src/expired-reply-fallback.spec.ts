@@ -16,6 +16,7 @@ import {
   MockDiscordAPIError,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import type { SlashCommandDefinition } from './index';
 import {
@@ -131,6 +132,7 @@ describe('DiscordClientService reply fallback once the interaction expired', () 
         { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         HandledInteractionBuilderService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
+        { provide: DISCORD_GATEWAY_CLIENT, useValue: discord.client },
         { provide: DEBUG_COMMAND_ROLE_ID, useValue: undefined },
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: undefined },
         { provide: ErrorLogService, useValue: errorLog },

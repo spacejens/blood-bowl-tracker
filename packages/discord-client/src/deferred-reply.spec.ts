@@ -16,6 +16,7 @@ import {
   installDiscordJsMocks,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import type { InteractionHandledListener } from './index';
 import {
@@ -53,6 +54,7 @@ describe('DiscordClientService deferred commands', () => {
         DiscordClientService,
         MemberRoleAccessService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
+        { provide: DISCORD_GATEWAY_CLIENT, useValue: discord.client },
         { provide: DEBUG_COMMAND_ROLE_ID, useValue: undefined },
         { provide: ADMIN_COMMAND_ROLE_ID, useValue: adminRoleId },
         HandledInteractionBuilderService,

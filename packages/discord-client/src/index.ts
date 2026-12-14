@@ -4,6 +4,12 @@ export type {
   PostMessageOptions,
 } from './channel-message.service';
 export { ChannelMessageService } from './channel-message.service';
+export type {
+  ChannelPermission,
+  ChannelSetupResult,
+  RequiredChannelPermissions,
+} from './channel-setup-check.service';
+export { ChannelSetupCheckService } from './channel-setup-check.service';
 export { CommandDeferralService } from './command-deferral.service';
 export { DiscordClientModule } from './discord-client.module';
 export type {

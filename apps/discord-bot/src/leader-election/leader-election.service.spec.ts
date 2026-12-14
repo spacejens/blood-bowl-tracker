@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import { BountiesChannelCheckService } from '../bounty-announcements/bounties-channel-check.service';
 import { EraEndClockService } from '../game-events/era-end-clock.service';
 import { GameEventPollingService } from '../game-events/game-event-polling.service';
 import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
@@ -28,6 +29,7 @@ describe('LeaderElectionService', () => {
   let eraEndClock: MockProxy<EraEndClockService>;
   let gameEventPruningClock: MockProxy<GameEventPruningClockService>;
   let startupNotifier: MockProxy<StartupNotifierService>;
+  let bountiesChannelCheck: MockProxy<BountiesChannelCheckService>;
   let sleep: MockProxy<SleepService>;
   let processExit: MockProxy<ProcessExitService>;
   let errorLog: MockProxy<ErrorLogService>;
@@ -49,6 +51,8 @@ describe('LeaderElectionService', () => {
     startupNotifier = mock<StartupNotifierService>();
     startupNotifier.postActiveStartupMessage.mockResolvedValue(undefined);
     startupNotifier.postStandbyStartupMessage.mockResolvedValue(undefined);
+    bountiesChannelCheck = mock<BountiesChannelCheckService>();
+    bountiesChannelCheck.check.mockResolvedValue(undefined);
     sleep = mock<SleepService>();
     // monitorLock is an intentional infinite loop, so an always-resolving
     // sleep would spin it forever inside a test. Only the retry sleep
@@ -75,6 +79,10 @@ describe('LeaderElectionService', () => {
           useValue: gameEventPruningClock,
         },
         { provide: StartupNotifierService, useValue: startupNotifier },
+        {
+          provide: BountiesChannelCheckService,
+          useValue: bountiesChannelCheck,
+        },
         { provide: SleepService, useValue: sleep },
         { provide: ProcessExitService, useValue: processExit },
         { provide: ErrorLogService, useValue: errorLog },
@@ -100,12 +108,31 @@ describe('LeaderElectionService', () => {
       order.push('announce');
       return Promise.resolve();
     });
+    bountiesChannelCheck.check.mockImplementation(() => {
+      order.push('check bounties channel');
+      return Promise.resolve();
+    });
 
     await service.run();
 
-    expect(order).toEqual(['connect', 'flush', 'cron', 'announce']);
+    expect(order).toEqual([
+      'connect',
+      'flush',
+      'cron',
+      'announce',
+      'check bounties channel',
+    ]);
     expect(errorLog.logError).not.toHaveBeenCalled();
     expect(startupNotifier.postStandbyStartupMessage).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for the bounties channel check before finishing startup', async () => {
+    bountiesChannelCheck.check.mockReturnValue(new Promise(() => undefined));
+
+    await service.run();
+
+    expect(bountiesChannelCheck.check).toHaveBeenCalledTimes(1);
+    expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
   it('starts game event polling, the era-end clock and pruning after the cron scheduler once active', async () => {
@@ -154,6 +181,7 @@ describe('LeaderElectionService', () => {
     expect(gameEventPolling.start).toHaveBeenCalledTimes(1);
     expect(eraEndClock.start).toHaveBeenCalledTimes(1);
     expect(gameEventPruningClock.start).toHaveBeenCalledTimes(1);
+    expect(bountiesChannelCheck.check).toHaveBeenCalledTimes(1);
   });
 
   it('releases the lock and retries when Discord login fails', async () => {

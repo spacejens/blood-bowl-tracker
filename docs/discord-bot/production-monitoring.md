@@ -10,8 +10,9 @@ fly logs      # live log stream from both running machines
 A healthy startup shows the drizzle migrations applying (or nothing pending)
 on both machines, one machine logging `Acquired the leader lock; becoming
 active`, that machine logging in to Discord's gateway and posting the active
-startup message to `STARTUP_MESSAGE_DISCORD_CHANNEL_ID`, and the other logging
-`Another machine holds the leader lock; standing by`. The standby machine
+startup message to `STARTUP_MESSAGE_DISCORD_CHANNEL_ID`, then logging that the
+bounties channel is set up correctly (when `BOUNTIES_DISCORD_CHANNEL_ID` is
+set), and the other logging `Another machine holds the leader lock; standing by`. The standby machine
 also posts a standby message, unless `STANDBY_STARTUP_MESSAGE_ENABLED=false`
 suppresses it (see [Production topology](production-topology.md)) — in that
 case the standby log line is still the signal to look for, and the absence
@@ -56,6 +57,12 @@ to Discord; exiting`** — a step after a successful gateway connection
   live gateway sessions instead of one. Fly restarts the machine and it
   rejoins the election. Check the logged error for the underlying cause
   (a Discord API error, a misconfigured channel id, and similar).
+- **`Configuration problem with BOUNTIES_DISCORD_CHANNEL_ID` in the logs and
+  the startup channel** — the active machine found the bounties channel
+  missing, invisible to the bot, of an unsupported type, or lacking
+  permissions. The message names what is wrong. The bot keeps running, but
+  bounty announcements fail until the channel or its permissions are fixed
+  (see [Bounty announcements](bounty-announcements.md#startup-check)).
 - **A machine shows no further output after "Waiting for the migration lock"
   while the other migrates** — both machines log this line at every startup,
   before they ask for the lock.

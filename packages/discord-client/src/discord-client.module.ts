@@ -3,6 +3,7 @@ import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
 
 import { ChannelMessageService } from './channel-message.service';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
+import { ChannelSetupCheckService } from './channel-setup-check.service';
 import { CommandDeferralService } from './command-deferral.service';
 import {
   ADMIN_COMMAND_ROLE_ID,
@@ -10,6 +11,7 @@ import {
   DISCORD_BOT_TOKEN,
   DiscordClientService,
 } from './discord-client.service';
+import { createGatewayClient, DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
@@ -64,12 +66,15 @@ export class DiscordClientModule {
         CommandDeferralService,
         ReplyProgressService,
         ErrorLogService,
+        { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
         ChannelMessageService,
+        ChannelSetupCheckService,
       ],
       exports: [
         DiscordClientService,
         ChannelMessageService,
+        ChannelSetupCheckService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,
@@ -107,12 +112,15 @@ export class DiscordClientModule {
         CommandDeferralService,
         ReplyProgressService,
         ErrorLogService,
+        { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
         ChannelMessageService,
+        ChannelSetupCheckService,
       ],
       exports: [
         DiscordClientService,
         ChannelMessageService,
+        ChannelSetupCheckService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,
