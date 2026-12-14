@@ -3,9 +3,10 @@ import { vi } from 'vitest';
 /**
  * Test-only helper. Do not import from production code.
  *
- * `DiscordClientService` constructs its own discord.js `Client` (and a `REST`
- * client per REST call) instead of receiving them by injection, so its specs
- * replace the whole `discord.js` module:
+ * `DiscordClientService` constructs a `REST` client per REST call itself, and
+ * its specs hand the gateway `Client` to the module through the
+ * `DISCORD_GATEWAY_CLIENT` token. Both come from the set built here, so the
+ * specs replace the whole `discord.js` module:
  *
  * ```ts
  * vi.mock('discord.js', async () =>

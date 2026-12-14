@@ -13,6 +13,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { BountiesChannelCheckService } from './bounty-announcements/bounties-channel-check.service';
 import { BountySettlementModule } from './bounty-settlement/bounty-settlement.module';
 import { BountySettlementSubscriberService } from './bounty-settlement/bounty-settlement-subscriber.service';
 import { DeploymentInfoService } from './deployment-info.service';
@@ -78,6 +79,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     AppService,
     DeploymentInfoService,
     StartupNotifierService,
+    BountiesChannelCheckService,
     RandomInsightsSchedulerService,
     GameEventPollingService,
     EraEndClockService,

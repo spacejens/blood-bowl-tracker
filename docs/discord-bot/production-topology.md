@@ -84,7 +84,9 @@ drizzle's pool, because advisory locks are session-scoped) and calls
 1. connects to Discord's gateway,
 2. registers the slash commands,
 3. starts the `RANDOM_INSIGHTS_CRON` job,
-4. posts its startup message.
+4. posts its startup message,
+5. checks the bounties channel (see
+   [Bounty announcements](bounty-announcements.md#startup-check)).
 
 The loser posts a standby startup message — a single plain REST call to
 Discord's API, never a gateway session — and retries the lock every 15
@@ -95,7 +97,7 @@ enabled whenever the variable is unset.
 **Failover** needs no heartbeat or timeout bookkeeping. If the active machine
 crashes, is killed, or loses connectivity, its lock connection drops and
 Postgres releases the lock immediately; the standby's next retry acquires it
-and runs the same four steps. Its own startup message is the only signal that
+and runs the same five steps. Its own startup message is the only signal that
 a handover happened — there is no separate takeover message.
 
 If an active machine loses its lock connection but keeps running (a transient
@@ -213,5 +215,8 @@ and `git rev-parse HEAD^2` to detect a merge commit. Any field that cannot be
 resolved is left off the embed rather than shown blank; none is required, and
 none can fail startup.
 
-This is the only message either machine posts on startup: the status embed
-alone already answers "what is running right now."
+This is the only message either machine posts on startup, apart from a
+configuration-problem note the active machine posts when the bounties
+channel is misconfigured (see
+[Bounty announcements](bounty-announcements.md#startup-check)): the status
+embed alone already answers "what is running right now."
