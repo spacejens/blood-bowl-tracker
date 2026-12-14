@@ -20,7 +20,7 @@ import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { BountyAnnouncementService } from './bounty-announcement.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 
-const PLAYER = { id: 2, name: 'Grim' } as PlayerDetail;
+const PLAYER = { id: 2, name: 'Grim', teamName: 'Reavers' } as PlayerDetail;
 const ACTIVE: ActivePlayerBounty[] = [
   {
     id: 7,
@@ -31,7 +31,7 @@ const ACTIVE: ActivePlayerBounty[] = [
   },
 ];
 const BODY: RESTPostAPIChannelMessageJSONBody = { content: 'built' };
-const TITLE = 'Wanted: Grim';
+const TITLE = 'Wanted: Grim (Reavers)';
 const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
 const OLD_PHOTO: MessagePhoto = {
   name: 'wanted.jpg',
