@@ -108,6 +108,7 @@ describe('GameEventPrunerService', () => {
     expect(await service.prune()).toBe(0);
 
     expect(transaction).toHaveBeenCalledTimes(1);
+    expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
     expect(reader.end).toHaveBeenCalledWith(db);
     const select = chains[1];
     expect(select.from).toHaveBeenCalledWith(gameEvents);

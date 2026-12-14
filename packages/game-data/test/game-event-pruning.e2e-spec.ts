@@ -214,7 +214,7 @@ describe('Game event pruning (real Postgres)', () => {
       await held;
     });
     try {
-      await taken;
+      await Promise.race([taken, open]);
       const [a, b] = await publishMany(2);
       await setCursor('a', b);
 
