@@ -226,8 +226,10 @@ with it.
 
 Photo, buttons and layout are the same as in a text channel. A wanted
 post's title keeps the team when it would pass Discord's 100-character limit,
-shortening the player's name instead; any other title longer than the limit is
-cut at the end. A forum that requires tags
+shortening the player's name instead. When the team name alone leaves no room
+for even one character of the player's name, the title is cut at the end, which
+can cut into the team name; so is any other title longer than the limit. A
+forum that requires tags
 on its posts rejects the bot's posts, so leave tags optional.
 
 ## Configuration
