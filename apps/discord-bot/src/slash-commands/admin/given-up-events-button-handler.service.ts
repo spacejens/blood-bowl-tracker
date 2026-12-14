@@ -16,6 +16,7 @@ import { MessageFlags } from 'discord.js';
 import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
   GIVE_UP_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_DISMISS_DEFERRED_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
   GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE,
   GIVE_UP_UNPARSEABLE_EVENT_MESSAGE,
@@ -43,8 +44,9 @@ type ReportedOutcome = Exclude<
  * `ADMIN_COMMAND_ROLE_ID` the command is gated by (an unset role means open),
  * as `DebugIncompleteImportPageHandlerService` does for `debug`.
  *
- * Replay can take a while (the subscriber may post to Discord), so a real
- * click is deferred first. A recorded click retriggered from
+ * Replay can take a while (the subscriber may post to Discord) and Dismiss
+ * can wait on the row lock a running replay holds, so a real click of either
+ * is deferred first. A recorded click retriggered from
  * `/debuginteractions` arrives as a synthetic interaction without
  * `deferReply` and is answered without deferring. Every reply is a new
  * ephemeral message; the listed embed is never updated.
@@ -82,10 +84,19 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
       interaction,
       GIVE_UP_DISMISS_CUSTOM_ID_PREFIX,
     );
-    const resolved =
-      giveUpId === undefined
-        ? undefined
-        : await this.giveUps.resolve(giveUpId, 'dismissed');
+    if (giveUpId === undefined) {
+      return this.alreadyResolved();
+    }
+    // Resolving waits on the give-up's row lock while a replay holds it,
+    // which can outlast Discord's acknowledgement window.
+    if (typeof interaction.deferReply === 'function') {
+      await this.commandDeferral.defer(interaction, {
+        name: 'givenupevents',
+        deferEphemeral: true,
+        deferredMessage: GIVE_UP_DISMISS_DEFERRED_MESSAGE,
+      });
+    }
+    const resolved = await this.giveUps.resolve(giveUpId, 'dismissed');
     if (resolved === undefined) {
       return this.alreadyResolved();
     }

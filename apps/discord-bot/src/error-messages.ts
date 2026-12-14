@@ -382,3 +382,6 @@ export const GIVE_UP_UNPARSEABLE_EVENT_MESSAGE =
 // Shown while a Replay button runs the subscriber; the result replaces it.
 export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
   'Replaying the event. The result will appear here in a moment.';
+// Shown while a Dismiss button waits for the give-up; the result replaces it.
+export const GIVE_UP_DISMISS_DEFERRED_MESSAGE =
+  'Dismissing the give-up. The result will appear here in a moment.';

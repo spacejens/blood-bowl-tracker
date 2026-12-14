@@ -19,6 +19,7 @@ import { mock } from 'vitest-mock-extended';
 import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
   GIVE_UP_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_DISMISS_DEFERRED_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
   GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE,
   GIVE_UP_UNPARSEABLE_EVENT_MESSAGE,
@@ -165,10 +166,51 @@ describe('GivenUpEventsButtonHandlerService', () => {
       );
     });
 
+    it('defers a real click before resolving', async () => {
+      const { service, giveUps, commandDeferral } =
+        await makeService(undefined);
+      giveUps.resolve.mockResolvedValue({ id: 7, ...target });
+
+      await service.dismiss(dismissClick);
+
+      expect(commandDeferral.defer).toHaveBeenCalledWith(dismissClick, {
+        name: 'givenupevents',
+        deferEphemeral: true,
+        deferredMessage: GIVE_UP_DISMISS_DEFERRED_MESSAGE,
+      });
+      expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
+        giveUps.resolve.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('answers a retriggered click without deferring', async () => {
+      const { service, giveUps, commandDeferral } =
+        await makeService(undefined);
+      giveUps.resolve.mockResolvedValue({ id: 7, ...target });
+
+      await service.dismiss(
+        syntheticClick(`${GIVE_UP_DISMISS_CUSTOM_ID_PREFIX}7`),
+      );
+
+      expect(commandDeferral.defer).not.toHaveBeenCalled();
+      expect(giveUps.resolve).toHaveBeenCalledWith(7, 'dismissed');
+    });
+
+    it('does not defer a denied click', async () => {
+      const { service, memberRoleAccess, commandDeferral } =
+        await makeService('role-1');
+      memberRoleAccess.hasRole.mockReturnValue(false);
+
+      await service.dismiss(dismissClick);
+
+      expect(commandDeferral.defer).not.toHaveBeenCalled();
+    });
+
     it.each(['', 'abc', '0', '-1', '1.5', '7x', ' '])(
       'treats the malformed id %j as a give-up that no longer exists',
       async (remainder) => {
-        const { service, giveUps } = await makeService(undefined);
+        const { service, giveUps, commandDeferral } =
+          await makeService(undefined);
 
         await expect(
           service.dismiss(
@@ -176,6 +218,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
           ),
         ).resolves.toEqual(ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE));
         expect(giveUps.resolve).not.toHaveBeenCalled();
+        expect(commandDeferral.defer).not.toHaveBeenCalled();
       },
     );
   });
