@@ -14,6 +14,9 @@ const PHOTO_DOWNLOAD_TIMEOUT_MS = 15_000;
 /** The Components V2 component type of a media gallery. */
 const MEDIA_GALLERY_COMPONENT_TYPE = 12;
 
+/** The file extensions of the image formats a bounty photo may have. */
+const IMAGE_FILE_EXTENSION = /\.(png|jpe?g|gif|webp)$/i;
+
 /** The part of a gallery item's media this service reads. */
 interface GalleryMedia {
   url: string;
@@ -153,8 +156,8 @@ export class ChannelMessageService {
   ): PhotoSource | undefined {
     for (const component of components) {
       if (component.type === MEDIA_GALLERY_COMPONENT_TYPE) {
-        const media = (component.items ?? []).find(
-          (item) => item.media?.content_type?.startsWith('image/') === true,
+        const media = (component.items ?? []).find((item) =>
+          this.isGalleryImage(item.media),
         )?.media;
         if (media !== undefined) {
           return { url: media.url, name: this.photoName(media) };
@@ -166,6 +169,23 @@ export class ChannelMessageService {
       }
     }
     return undefined;
+  }
+
+  /**
+   * Whether gallery media is an image: by its content type when Discord gives
+   * one, and otherwise, because Discord documents the field as optional, by
+   * the image file extension its URL ends in.
+   */
+  private isGalleryImage(
+    media: GalleryMedia | undefined,
+  ): media is GalleryMedia {
+    if (media === undefined) {
+      return false;
+    }
+    if (media.content_type !== undefined && media.content_type !== null) {
+      return media.content_type.startsWith('image/');
+    }
+    return IMAGE_FILE_EXTENSION.test(new URL(media.url).pathname);
   }
 
   /**

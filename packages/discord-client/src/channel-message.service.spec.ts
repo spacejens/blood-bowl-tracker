@@ -215,6 +215,53 @@ describe('ChannelMessageService', () => {
         });
       });
 
+      it('downloads gallery media without a content type when its URL names an image file', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([
+            {
+              type: 12,
+              items: [
+                { media: { url: 'https://cdn.discordapp.com/a/b/notes.txt' } },
+                {
+                  media: {
+                    url: 'https://cdn.discordapp.com/a/b/Wanted.JPEG?ex=1',
+                  },
+                },
+              ],
+            },
+          ]),
+        );
+        fetchMock.mockResolvedValue(
+          new Response(new Uint8Array([8]), { status: 200 }),
+        );
+
+        await expect(service.readPhoto('123', '456')).resolves.toEqual({
+          name: 'Wanted.JPEG',
+          data: Buffer.from([8]),
+        });
+      });
+
+      it('still skips gallery media whose content type is not an image, whatever its URL', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([
+            {
+              type: 12,
+              items: [
+                {
+                  media: {
+                    url: 'https://cdn/clip.png',
+                    content_type: 'video/mp4',
+                  },
+                },
+              ],
+            },
+          ]),
+        );
+
+        await expect(service.readPhoto('123', '456')).resolves.toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
+      });
+
       it('skips gallery media that is not an image', async () => {
         discord.rest.get.mockResolvedValue(
           v2Message([

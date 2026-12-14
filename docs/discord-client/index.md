@@ -164,7 +164,7 @@ a replacement message can upload the same photo again. Discord lists no
 attachments on a Components V2 message: a photo uploaded with one is only in
 its media gallery, so the image is taken from an image attachment or, failing
 that, from the first image in a media gallery, however deeply nested in the
-message's components. A gallery photo is named after the last segment of its
+message's components. A gallery item counts as an image by its content type or, when Discord gives none, by a `.png`, `.jpg`, `.jpeg`, `.gif` or `.webp` ending on its URL path. A gallery photo is named after the last segment of its
 URL, or `photo.<subtype>` when the URL has none. It resolves `undefined` when
 the message no longer exists or has no image; any other Discord error, or a
 download that fails, is passed to the caller. Reading a message needs **Read
