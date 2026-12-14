@@ -218,16 +218,21 @@ unaffected.
 
 The bounties channel may be a text channel or a forum (or media) channel. In a
 forum, each announcement is a post instead of a message, titled "Wanted:
-_player_"; it is deleted and posted again on every change, exactly like a
-message, and taking the announcement down deletes the post.
+_player_ (_team_)"; it is deleted and posted again on every change, exactly
+like a message, and taking the announcement down deletes the post.
 
 Each settlement message is a separate new post titled "Bounties claimed:
 _player_" or "Escaped justice: _player_", not a reply in the player's wanted
 post, because deleting the wanted post on settlement would delete its replies
 with it.
 
-Photo, buttons and layout are the same as in a text channel. Titles longer
-than Discord's 100-character limit are shortened. A forum that requires tags
+Photo, buttons and layout are the same as in a text channel. A wanted
+post's title keeps the team when it would pass Discord's 100-character limit,
+shortening the player's name instead. When the team name alone leaves no room
+for one character of the player's name plus the ellipsis (a team name of 88
+characters or more), the title is cut at the end, which can cut into the team
+name; so is any other title longer than the limit. A
+forum that requires tags
 on its posts rejects the bot's posts, so leave tags optional.
 
 ## Configuration

@@ -14,6 +14,9 @@ import {
 } from './bounty-lines.service';
 import { BountyPayerService } from './bounty-payer.service';
 
+/** Discord's limit on the length of a post's title. */
+const MAX_POST_TITLE_LENGTH = 100;
+
 /** What one player's announcement shows. */
 export interface BountyAnnouncement {
   player: { id: number; name: string; positionName: string; teamName: string };
@@ -44,9 +47,21 @@ export class BountyAnnouncementMessageService {
     private readonly entityComponents: EntityComponentsService,
   ) {}
 
-  /** The title of the announcement when it is a forum post. */
-  postTitle(playerName: string): string {
-    return `Wanted: ${playerName}`;
+  /**
+   * The title of the announcement when it is a forum post: the player and
+   * their team. An over-long player name is shortened with `…` so the team
+   * still fits Discord's limit; when not even one character of the name
+   * would fit, the title is returned whole and the client cuts it.
+   */
+  postTitle(playerName: string, teamName: string): string {
+    const title = `Wanted: ${playerName} (${teamName})`;
+    const excess = Array.from(title).length - MAX_POST_TITLE_LENGTH;
+    const name = Array.from(playerName);
+    if (excess <= 0 || name.length - excess < 2) {
+      return title;
+    }
+    const shortened = name.slice(0, name.length - excess - 1).join('');
+    return `Wanted: ${shortened}… (${teamName})`;
   }
 
   build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
@@ -62,7 +77,7 @@ export class BountyAnnouncementMessageService {
         return button === null ? [] : [button];
       }),
     ]);
-    const heading = `## ${this.postTitle(player.name)}\n${player.positionName}, ${player.teamName}`;
+    const heading = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
     const total = this.lines.total(bounties, links.overflowNote);
     const list = this.lines.list(
       bounties,
