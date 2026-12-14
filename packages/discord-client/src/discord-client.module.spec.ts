@@ -10,6 +10,7 @@ import {
   installDiscordJsMocks,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { DiscordClientModule } from './index';
 
 describe('DiscordClientModule', () => {
@@ -35,6 +36,23 @@ describe('DiscordClientModule', () => {
 
     expect(moduleRef.get(ChannelMessageService)).toBeInstanceOf(
       ChannelMessageService,
+    );
+  });
+
+  it.each([
+    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
+    [
+      'forRootAsync',
+      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
+    ],
+  ])('provides the gateway client via %s', async (_name, module) => {
+    const discord = installDiscordJsMocks();
+    const moduleRef = await Test.createTestingModule({
+      imports: [module()],
+    }).compile();
+
+    expect(moduleRef.get(DISCORD_GATEWAY_CLIENT, { strict: false })).toBe(
+      discord.client,
     );
   });
 });

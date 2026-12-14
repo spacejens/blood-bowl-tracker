@@ -10,6 +10,7 @@ import {
   DISCORD_BOT_TOKEN,
   DiscordClientService,
 } from './discord-client.service';
+import { createGatewayClient, DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
 import { MemberRoleAccessService } from './member-role-access.service';
@@ -64,6 +65,7 @@ export class DiscordClientModule {
         CommandDeferralService,
         ReplyProgressService,
         ErrorLogService,
+        { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
         ChannelMessageService,
       ],
@@ -107,6 +109,7 @@ export class DiscordClientModule {
         CommandDeferralService,
         ReplyProgressService,
         ErrorLogService,
+        { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
         ChannelMessageService,
       ],

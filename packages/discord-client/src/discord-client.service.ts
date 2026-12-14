@@ -25,7 +25,6 @@ import type {
 import {
   ApplicationIntegrationType,
   Client,
-  GatewayIntentBits,
   InteractionContextType,
   REST,
   Routes,
@@ -34,6 +33,7 @@ import {
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import type { CommandDeferralOptions } from './command-deferral.service';
 import { CommandDeferralService } from './command-deferral.service';
+import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import type {
   HandledInteractionParameter,
   InteractionHandledListener,
@@ -180,7 +180,6 @@ interface ReplyWithHandlerOptions {
 @Injectable()
 export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DiscordClientService.name);
-  private readonly client: Client;
   private readonly commandHandlers = new Map<string, SlashCommandDefinition>();
   private readonly autocompleteHandlers = new Map<
     string,
@@ -194,6 +193,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     @Inject(DISCORD_BOT_TOKEN) private readonly token: string,
+    @Inject(DISCORD_GATEWAY_CLIENT) private readonly client: Client,
     @Optional()
     @Inject(DEBUG_COMMAND_ROLE_ID)
     private readonly debugRoleId: string | undefined,
@@ -208,21 +208,6 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     private readonly shareReply: ShareReplyService,
     private readonly errorLog: ErrorLogService,
   ) {
-    // GuildMessages delivers messageCreate at all; MessageContent is the
-    // privileged intent that ungates the content and embeds of messages the
-    // bot did not author. Both are needed to read another integration's
-    // webhook posts, and MessageContent must additionally be enabled on the
-    // application in the Discord Developer Portal — declaring it here
-    // without that toggle enabled makes Discord reject the gateway
-    // connection outright (a `DisallowedIntents` error), so the bot fails to
-    // connect at all, not just receive stripped-down messages.
-    this.client = new Client({
-      intents: [
-        GatewayIntentBits.Guilds,
-        GatewayIntentBits.GuildMessages,
-        GatewayIntentBits.MessageContent,
-      ],
-    });
     // The share button every private reply carries. Registered before any
     // host handler so its reserved customId always wins first-match routing.
     this.buttonHandlers.set(SHARE_BUTTON_CUSTOM_ID, (interaction) =>

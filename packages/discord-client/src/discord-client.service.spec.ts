@@ -11,8 +11,6 @@ vi.mock('discord.js', async () =>
 
 import {
   ApplicationIntegrationType,
-  Client,
-  GatewayIntentBits,
   InteractionContextType,
   REST,
   Routes,
@@ -25,6 +23,7 @@ import {
   installDiscordJsMocks,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import {
   ADMIN_COMMAND_ROLE_ID,
@@ -85,6 +84,7 @@ describe('DiscordClientService', () => {
         DiscordClientService,
         MemberRoleAccessService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
+        { provide: DISCORD_GATEWAY_CLIENT, useValue: discord.client },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
         ShareButtonService,
@@ -982,16 +982,6 @@ describe('DiscordClientService', () => {
       service.registerButtonHandler('coach:', button);
 
       expect(service.findSelectMenuHandler('coach:42')).toBeUndefined();
-    });
-  });
-
-  it('declares the gateway intents needed to read message embeds', () => {
-    expect(Client).toHaveBeenCalledWith({
-      intents: [
-        GatewayIntentBits.Guilds,
-        GatewayIntentBits.GuildMessages,
-        GatewayIntentBits.MessageContent,
-      ],
     });
   });
 
