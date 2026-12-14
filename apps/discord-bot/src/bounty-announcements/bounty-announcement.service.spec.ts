@@ -1,3 +1,4 @@
+import type { MessagePhoto } from '@blood-bowl-tracker/discord-client';
 import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type {
@@ -30,6 +31,11 @@ const ACTIVE: ActivePlayerBounty[] = [
   },
 ];
 const BODY: RESTPostAPIChannelMessageJSONBody = { content: 'built' };
+const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
+const OLD_PHOTO: MessagePhoto = {
+  name: 'wanted.jpg',
+  data: Buffer.from('jpg'),
+};
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -71,6 +77,7 @@ describe('BountyAnnouncementService', () => {
     message.build.mockReturnValue(BODY);
     channelMessages.postMessage.mockResolvedValue('222');
     channelMessages.deleteMessage.mockResolvedValue(undefined);
+    channelMessages.readPhoto.mockResolvedValue(undefined);
   });
 
   it('does nothing when no bounties channel is configured', async () => {
@@ -96,7 +103,11 @@ describe('BountyAnnouncementService', () => {
       player: PLAYER,
       bounties: ACTIVE,
     });
-    expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(channelMessages.postMessage).toHaveBeenCalledWith(
+      '900',
+      BODY,
+      undefined,
+    );
     expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
     expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
     expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
@@ -109,7 +120,11 @@ describe('BountyAnnouncementService', () => {
 
     expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
     expect(bounties.clearAnnouncementMessageId).toHaveBeenCalledWith(2, '111');
-    expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(channelMessages.postMessage).toHaveBeenCalledWith(
+      '900',
+      BODY,
+      undefined,
+    );
     expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
     const order = [
       channelMessages.deleteMessage,
@@ -286,5 +301,115 @@ describe('BountyAnnouncementService', () => {
 
     await expect(service.refresh(3)).resolves.toBe('updated');
     expect(bountiesQueries.findActiveByPlayer).toHaveBeenCalledWith(3);
+  });
+
+  describe('photos', () => {
+    it('posts the first announcement with the photo it is given', async () => {
+      await expect(service.refresh(2, { photo: PHOTO })).resolves.toBe(
+        'updated',
+      );
+
+      expect(message.build).toHaveBeenCalledWith({
+        player: PLAYER,
+        bounties: ACTIVE,
+        photoName: 'wanted.png',
+      });
+      expect(channelMessages.postMessage).toHaveBeenCalledWith(
+        '900',
+        BODY,
+        PHOTO,
+      );
+      expect(channelMessages.readPhoto).not.toHaveBeenCalled();
+    });
+
+    it('uses a new photo instead of the old announcement’s', async () => {
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+
+      await service.refresh(2, { photo: PHOTO });
+
+      expect(channelMessages.readPhoto).not.toHaveBeenCalled();
+      expect(channelMessages.postMessage).toHaveBeenCalledWith(
+        '900',
+        BODY,
+        PHOTO,
+      );
+    });
+
+    it('carries the old announcement’s photo over, read before it is deleted', async () => {
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+      channelMessages.readPhoto.mockResolvedValue(OLD_PHOTO);
+
+      await expect(service.refresh(2)).resolves.toBe('updated');
+
+      expect(channelMessages.readPhoto).toHaveBeenCalledWith('900', '111');
+      expect(message.build).toHaveBeenCalledWith({
+        player: PLAYER,
+        bounties: ACTIVE,
+        photoName: 'wanted.jpg',
+      });
+      expect(channelMessages.postMessage).toHaveBeenCalledWith(
+        '900',
+        BODY,
+        OLD_PHOTO,
+      );
+      expect(
+        channelMessages.readPhoto.mock.invocationCallOrder[0],
+      ).toBeLessThan(channelMessages.deleteMessage.mock.invocationCallOrder[0]);
+    });
+
+    it('posts without a photo when the old message is gone or has none', async () => {
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+      channelMessages.readPhoto.mockResolvedValue(undefined);
+
+      await expect(service.refresh(2)).resolves.toBe('updated');
+
+      expect(message.build).toHaveBeenCalledWith({
+        player: PLAYER,
+        bounties: ACTIVE,
+        photoName: undefined,
+      });
+      expect(channelMessages.postMessage).toHaveBeenCalledWith(
+        '900',
+        BODY,
+        undefined,
+      );
+    });
+
+    it('fails without deleting anything when the old photo cannot be read', async () => {
+      const error = new Error('Missing Access');
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+      channelMessages.readPhoto.mockRejectedValue(error);
+
+      await expect(service.refresh(2)).resolves.toBe('failed');
+
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to refresh the bounty announcement of player 2 in channel 900 (previous message 111)',
+        error,
+      );
+      expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
+      expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    });
+
+    it('reads no photo when the last bounty is gone', async () => {
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+      bountiesQueries.findActiveByPlayer.mockResolvedValue([]);
+
+      await expect(service.refresh(2)).resolves.toBe('updated');
+
+      expect(channelMessages.readPhoto).not.toHaveBeenCalled();
+      expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    });
+
+    it('reads no photo for a player who cannot be found', async () => {
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+      players.findById.mockResolvedValue(undefined);
+
+      await expect(service.refresh(2)).resolves.toBe('failed');
+
+      expect(channelMessages.readPhoto).not.toHaveBeenCalled();
+    });
   });
 });

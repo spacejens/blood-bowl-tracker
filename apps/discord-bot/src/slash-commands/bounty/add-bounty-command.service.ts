@@ -1,5 +1,6 @@
 import type {
   CommandReply,
+  MessagePhoto,
   SlashCommandDefinition,
 } from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
@@ -10,15 +11,17 @@ import {
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import type { ChatInputCommandInteraction } from 'discord.js';
+import type { Attachment, ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
 import { MAX_BOUNTY_AMOUNT, MAX_BOUNTY_REASON_LENGTH } from './bounty-limits';
 import { BountyOptionIdService } from './bounty-option-id.service';
+import { BountyPhotoService } from './bounty-photo.service';
 import type { BountyErrorKind } from './bounty-reply.service';
 import { BountyReplyService } from './bounty-reply.service';
 
@@ -40,6 +43,13 @@ interface AddBountyTarget {
  * acknowledges at once with the `deferredMessage`, which the confirmation,
  * or an error with nothing stored, then replaces. The confirmation notes
  * when the bounties-channel announcement could not be updated.
+ *
+ * An optional `photo` attachment is shown on the player's wanted
+ * announcement. When a bounties channel is configured, a player without an
+ * announcement needs one; for an announced player it replaces the current
+ * photo. With no bounties channel there is no announcement to show a photo
+ * on, so none is required. The photo is checked and downloaded before the
+ * bounty is stored, so an unusable photo leaves nothing stored.
  */
 @Injectable()
 export class AddBountyCommandService implements OnModuleInit {
@@ -53,6 +63,8 @@ export class AddBountyCommandService implements OnModuleInit {
     private readonly reply: BountyReplyService,
     private readonly optionId: BountyOptionIdService,
     private readonly autocomplete: BountyAutocompleteService,
+    private readonly photos: BountyPhotoService,
+    private readonly config: DiscordBotConfigService,
   ) {}
 
   onModuleInit(): void {
@@ -97,6 +109,12 @@ export class AddBountyCommandService implements OnModuleInit {
           required: true,
           maxLength: MAX_BOUNTY_REASON_LENGTH,
         },
+        {
+          name: 'photo',
+          description:
+            "A photo of the player for the wanted post (required for the player's first bounty)",
+          type: ApplicationCommandOptionType.Attachment,
+        },
       ],
       execute: (interaction) => this.execute(interaction),
       autocomplete: (interaction) => this.autocomplete.resolve(interaction),
@@ -117,13 +135,22 @@ export class AddBountyCommandService implements OnModuleInit {
     if ('error' in target) {
       return this.reply.error(target.error);
     }
+    const photo = await this.resolvePhoto({
+      playerId: target.player.id,
+      attachment: interaction.options.getAttachment('photo'),
+    });
+    if ('error' in photo) {
+      return this.reply.error(photo.error);
+    }
     const bounty = await this.bounties.create({
       playerId: target.player.id,
       payingTeamEraId: target.payingTeamEraId,
       amount: interaction.options.getInteger('amount', true),
       reason,
     });
-    const announcement = await this.announcements.refresh(target.player.id);
+    const announcement = await this.announcements.refresh(target.player.id, {
+      photo: photo.photo,
+    });
     return this.reply.added(
       {
         playerName: target.player.name,
@@ -133,6 +160,28 @@ export class AddBountyCommandService implements OnModuleInit {
       },
       announcement,
     );
+  }
+
+  /**
+   * The photo for the player's announcement: the attached one, downloaded,
+   * or none. A player with no announcement yet needs one when a bounties
+   * channel is configured, since their wanted post would otherwise have no
+   * photo; an announced player keeps theirs unless a new one is attached.
+   */
+  private async resolvePhoto(request: {
+    playerId: number;
+    attachment: Attachment | null;
+  }): Promise<{ photo?: MessagePhoto } | { error: BountyErrorKind }> {
+    if (request.attachment !== null) {
+      return this.photos.download(request.attachment);
+    }
+    if (this.config.getBountiesDiscordChannelId() === undefined) {
+      return {};
+    }
+    const announced = await this.bountiesQueries.findAnnouncementMessageId(
+      request.playerId,
+    );
+    return announced === undefined ? { error: 'photoRequired' } : {};
   }
 
   /**

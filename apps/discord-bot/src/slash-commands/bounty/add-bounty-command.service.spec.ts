@@ -1,4 +1,7 @@
-import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
+import type {
+  CommandReplyOptions,
+  MessagePhoto,
+} from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { PlayerDetail } from '@blood-bowl-tracker/game-data-queries';
 import {
@@ -8,6 +11,7 @@ import {
 } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import type {
+  Attachment,
   ChatInputCommandInteraction,
   InteractionReplyOptions,
 } from 'discord.js';
@@ -17,11 +21,13 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
+import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { AddBountyCommandService } from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
 import { BountyOptionIdService } from './bounty-option-id.service';
+import { BountyPhotoService } from './bounty-photo.service';
 import { BountyReplyService } from './bounty-reply.service';
 
 const PLAYER = {
@@ -43,6 +49,8 @@ const TEAM = {
 const CONFIRMATION: CommandReplyOptions = {
   embeds: [{ title: 'Bounty added' }],
 };
+const ATTACHMENT = { name: 'grim.png', contentType: 'image/png' } as Attachment;
+const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
 const ERROR: InteractionReplyOptions = { content: 'error' };
 
 function interaction(options: {
@@ -50,6 +58,7 @@ function interaction(options: {
   team?: string;
   amount?: number;
   reason?: string;
+  photo?: Attachment | null;
 }): DeepMockProxy<ChatInputCommandInteraction> {
   const strings = new Map<string, string | undefined>([
     ['player', options.player ?? '2'],
@@ -63,6 +72,7 @@ function interaction(options: {
   mocked.options.getInteger.mockImplementation((name: string) =>
     name === 'amount' ? (options.amount ?? 50000) : null,
   );
+  mocked.options.getAttachment.mockReturnValue(options.photo ?? null);
   return mocked;
 }
 
@@ -76,6 +86,8 @@ describe('AddBountyCommandService', () => {
   let announcements: MockProxy<BountyAnnouncementService>;
   let reply: MockProxy<BountyReplyService>;
   let autocomplete: MockProxy<BountyAutocompleteService>;
+  let photos: MockProxy<BountyPhotoService>;
+  let config: MockProxy<DiscordBotConfigService>;
 
   beforeEach(async () => {
     registry = mock<SlashCommandRegistryService>();
@@ -86,6 +98,8 @@ describe('AddBountyCommandService', () => {
     announcements = mock<BountyAnnouncementService>();
     reply = mock<BountyReplyService>();
     autocomplete = mock<BountyAutocompleteService>();
+    photos = mock<BountyPhotoService>();
+    config = mock<DiscordBotConfigService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         AddBountyCommandService,
@@ -98,6 +112,8 @@ describe('AddBountyCommandService', () => {
         { provide: BountyAnnouncementService, useValue: announcements },
         { provide: BountyReplyService, useValue: reply },
         { provide: BountyAutocompleteService, useValue: autocomplete },
+        { provide: BountyPhotoService, useValue: photos },
+        { provide: DiscordBotConfigService, useValue: config },
       ],
     }).compile();
     service = moduleRef.get(AddBountyCommandService);
@@ -111,6 +127,9 @@ describe('AddBountyCommandService', () => {
     reply.added.mockReturnValue(CONFIRMATION);
     announcements.refresh.mockResolvedValue('updated');
     reply.error.mockReturnValue(ERROR);
+    bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
+    photos.download.mockResolvedValue({ photo: PHOTO });
+    config.getBountiesDiscordChannelId.mockReturnValue('940');
   });
 
   it('registers /addbounty as an admin command with autocompleted player and team', () => {
@@ -145,8 +164,13 @@ describe('AddBountyCommandService', () => {
           required: true,
           maxLength: 1000,
         },
+        {
+          name: 'photo',
+          type: ApplicationCommandOptionType.Attachment,
+        },
       ],
     });
+    expect(definition.options?.[4]).not.toHaveProperty('required', true);
     expect(definition.deferEphemeral).toBe(true);
     expect(definition.deferredMessage).toBe(BOUNTY_ADD_DEFERRED_MESSAGE);
     expect(definition.retriggerDeferredMessage).toBeUndefined();
@@ -184,7 +208,7 @@ describe('AddBountyCommandService', () => {
       amount: 50000,
       reason: 'Killed our thrower',
     });
-    expect(announcements.refresh).toHaveBeenCalledWith(2);
+    expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: undefined });
     expect(reply.added).toHaveBeenCalledWith(
       {
         playerName: 'Grim',
@@ -214,6 +238,90 @@ describe('AddBountyCommandService', () => {
       );
     },
   );
+
+  describe('photo', () => {
+    it('requires a photo for a player without an announcement', async () => {
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue(undefined);
+
+      await expect(service.execute(interaction({}))).resolves.toBe(ERROR);
+
+      expect(bountiesQueries.findAnnouncementMessageId).toHaveBeenCalledWith(2);
+      expect(reply.error).toHaveBeenCalledWith('photoRequired');
+      expect(bounties.create).not.toHaveBeenCalled();
+      expect(announcements.refresh).not.toHaveBeenCalled();
+    });
+
+    it('needs no photo when no bounties channel is configured', async () => {
+      config.getBountiesDiscordChannelId.mockReturnValue(undefined);
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue(undefined);
+
+      await expect(service.execute(interaction({}))).resolves.toBe(
+        CONFIRMATION,
+      );
+
+      expect(reply.error).not.toHaveBeenCalled();
+      expect(bounties.create).toHaveBeenCalled();
+      expect(announcements.refresh).toHaveBeenCalledWith(2, {
+        photo: undefined,
+      });
+    });
+
+    it('puts the first bounty up with its photo', async () => {
+      bountiesQueries.findAnnouncementMessageId.mockResolvedValue(undefined);
+
+      await expect(
+        service.execute(interaction({ photo: ATTACHMENT })),
+      ).resolves.toBe(CONFIRMATION);
+
+      expect(photos.download).toHaveBeenCalledWith(ATTACHMENT);
+      expect(bounties.create).toHaveBeenCalled();
+      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+      expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
+        bounties.create.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('needs no photo for a player who is already announced', async () => {
+      await expect(service.execute(interaction({}))).resolves.toBe(
+        CONFIRMATION,
+      );
+
+      expect(photos.download).not.toHaveBeenCalled();
+      expect(announcements.refresh).toHaveBeenCalledWith(2, {
+        photo: undefined,
+      });
+    });
+
+    it('replaces an announced player’s photo with a new one', async () => {
+      await service.execute(interaction({ photo: ATTACHMENT }));
+
+      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+    });
+
+    it.each(['photoNotImage', 'photoDownloadFailed'] as const)(
+      'refuses an unusable photo (%s), storing nothing',
+      async (kind) => {
+        photos.download.mockResolvedValue({ error: kind });
+
+        await expect(
+          service.execute(interaction({ photo: ATTACHMENT })),
+        ).resolves.toBe(ERROR);
+
+        expect(reply.error).toHaveBeenCalledWith(kind);
+        expect(bounties.create).not.toHaveBeenCalled();
+        expect(announcements.refresh).not.toHaveBeenCalled();
+      },
+    );
+
+    it('checks the player before the photo', async () => {
+      players.findById.mockResolvedValue(undefined);
+
+      await service.execute(interaction({ photo: ATTACHMENT }));
+
+      expect(reply.error).toHaveBeenCalledWith('playerNotFound');
+      expect(photos.download).not.toHaveBeenCalled();
+    });
+  });
 
   describe('refusals, which change nothing', () => {
     async function expectRefused(

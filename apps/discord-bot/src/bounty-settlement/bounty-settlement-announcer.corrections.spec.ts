@@ -83,7 +83,11 @@ describe('BountySettlementAnnouncerService corrections', () => {
       bounties: group,
       claimant: CLAIMANT,
     });
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
+      '900',
+      BODY,
+      undefined,
+    );
     expect(calls).toEqual(['post 900', 'store 6,7 222', 'delete 900 111']);
     expect(h.errorLog.logError).not.toHaveBeenCalled();
   });
@@ -221,7 +225,11 @@ describe('BountySettlementAnnouncerService corrections', () => {
 
     await expect(h.service.announce(SETTLED)).resolves.toBeUndefined();
 
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY);
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
+      '900',
+      BODY,
+      undefined,
+    );
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledWith([7], '222');
     expect(h.channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
     expect(h.errorLog.logError).not.toHaveBeenCalled();

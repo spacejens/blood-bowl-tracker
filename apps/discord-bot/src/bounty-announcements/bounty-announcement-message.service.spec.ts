@@ -13,7 +13,12 @@ import type { BountyAnnouncement } from './bounty-announcement-message.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 import { BountyLinesService } from './bounty-lines.service';
 import type { Component } from './bounty-message.test-helpers';
-import { linkIds, texts } from './bounty-message.test-helpers';
+import {
+  containerTypes,
+  linkIds,
+  mediaUrls,
+  texts,
+} from './bounty-message.test-helpers';
 import { BountyPayerService } from './bounty-payer.service';
 
 const PLAYER = {
@@ -168,5 +173,27 @@ describe('BountyAnnouncementMessageService', () => {
     expect(total).toBe(
       '**Total: 130 gp** from 130 bounties\n…and 30 more without a link.',
     );
+  });
+
+  it('shows the photo directly under the heading', () => {
+    const body = service.build({
+      player: PLAYER,
+      bounties: [bounty({})],
+      photoName: 'wanted.png',
+    });
+
+    expect(containerTypes(body)).toEqual([
+      ComponentType.TextDisplay,
+      ComponentType.MediaGallery,
+      ComponentType.Separator,
+      ComponentType.TextDisplay,
+      ComponentType.TextDisplay,
+    ]);
+    expect(mediaUrls(body)).toEqual(['attachment://wanted.png']);
+    expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
+  });
+
+  it('shows no photo without a photo name', () => {
+    expect(mediaUrls(build([bounty({})]))).toEqual([]);
   });
 });

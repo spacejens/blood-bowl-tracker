@@ -1,3 +1,4 @@
+import type { MessagePhoto } from '@blood-bowl-tracker/discord-client';
 import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import type { SettledBountyOutcome } from '@blood-bowl-tracker/domain-enums';
 import { SETTLED_BOUNTY_OUTCOMES } from '@blood-bowl-tracker/domain-enums';
@@ -44,22 +45,31 @@ interface AnnouncementTarget {
   run: AnnouncementRun;
   channelId: string;
   player: PlayerDetail;
+  /** The photo every message of this target is uploaded with, if any. */
+  photo: MessagePhoto | undefined;
 }
 
 /**
  * Announces in the bounties channel how a player's bounties were settled,
  * once the settlement is stored.
  *
- * The player's wanted announcement is taken down first, since none of their
- * bounties is active any more. Bounties settled together that no message
- * announces yet are posted in one new settlement message, whose id is
- * stored on exactly those bounties. Bounties a message already announces
- * were corrected (a killed player's claimant found, say): each such message
- * is replaced, so the channel is notified of the correction. A new message
- * is built from every bounty the old one announces and posted, its id is
- * stored on exactly those bounties, and only then is the old message
- * deleted, best-effort: a failure to delete it is logged and does not fail
- * the announcement. Posting first and deleting last means a failure never
+ * The player's wanted announcement is taken down last, since none of their
+ * bounties is active any more, so that its photo can first be copied into
+ * the settlement messages: the photo is stored nowhere but on the Discord
+ * message. A failure to read it is logged and the messages are posted
+ * without a photo; it never holds up the settlement. A message being
+ * replaced, when there is no wanted photo, takes the old message's photo
+ * the same way. Silent settlements and runs without a bounties channel
+ * only take the wanted announcement down. Bounties settled together that
+ * no message announces yet are posted in one new settlement message, whose
+ * id is stored on exactly those bounties.
+ *
+ * Bounties a message already announces were corrected (a killed player's
+ * claimant found, say): each such message is replaced, so the channel is
+ * notified of the correction. A new message is built from every bounty the
+ * old one announces and posted, its id is stored on exactly those bounties,
+ * and only then is the old message deleted, best-effort: a failure to delete
+ * it is logged and does not fail the announcement. Posting first and deleting last means a failure never
  * loses the message. A message deleted by hand is replaced like any other.
  *
  * The bounties are found by the instant they were settled, so a run that
@@ -70,6 +80,9 @@ interface AnnouncementTarget {
  * the channel, player and message ids involved, and rethrown: the caller
  * retries. A posted message whose id cannot be stored is deleted again,
  * best-effort, so the retry does not leave it behind next to the new one.
+ * A takedown that fails after the messages were posted fails the run too;
+ * the retry replaces those messages, finding the wanted photo still in
+ * place.
  */
 @Injectable()
 export class BountySettlementAnnouncerService {
@@ -113,17 +126,58 @@ export class BountySettlementAnnouncerService {
     if (pending.length === 0) {
       return;
     }
-    await this.takeDownWanted(playerId);
     if (silent || run.channelId === undefined) {
+      await this.takeDownWanted(playerId);
       return;
     }
     const player = await this.findPlayer(playerId);
     if (player === undefined) {
+      await this.takeDownWanted(playerId);
       return;
     }
-    const target = { run, channelId: run.channelId, player };
+    const target: AnnouncementTarget = {
+      run,
+      channelId: run.channelId,
+      player,
+      photo: await this.readWantedPhoto(run.channelId, playerId),
+    };
     await this.postFresh(target, pending);
     await this.replacePosted(target, pending);
+    // Last, so a failure before it leaves the wanted photo for the retry.
+    await this.takeDownWanted(playerId);
+  }
+
+  private async readWantedPhoto(
+    channelId: string,
+    playerId: number,
+  ): Promise<MessagePhoto | undefined> {
+    const messageId =
+      await this.bountiesQueries.findAnnouncementMessageId(playerId);
+    return messageId === undefined
+      ? undefined
+      : this.readPhoto({ channelId, playerId, messageId });
+  }
+
+  /**
+   * The photo of a message, or none when it has none, is gone, or cannot be
+   * read; a read failure is logged and never fails the settlement.
+   */
+  private async readPhoto(source: {
+    channelId: string;
+    playerId: number;
+    messageId: string;
+  }): Promise<MessagePhoto | undefined> {
+    const { channelId, playerId, messageId } = source;
+    try {
+      return await this.channelMessages.readPhoto(channelId, messageId);
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to read the photo of message ${messageId} in channel ${channelId} of player ${playerId}; the settlement message is posted without it`,
+        error,
+      );
+      return undefined;
+    }
   }
 
   private async takeDownWanted(playerId: number): Promise<void> {
@@ -170,8 +224,12 @@ export class BountySettlementAnnouncerService {
     bounties: readonly SettledPlayerBounty[],
   ): Promise<string> {
     const { run, channelId } = target;
-    const body = await this.build(target.player, bounties);
-    const messageId = await this.channelMessages.postMessage(channelId, body);
+    const body = await this.build(target, bounties);
+    const messageId = await this.channelMessages.postMessage(
+      channelId,
+      body,
+      target.photo,
+    );
     run.steps.push(`posted message ${messageId}`);
     try {
       await this.bounties.setSettlementMessageId(
@@ -225,7 +283,14 @@ export class BountySettlementAnnouncerService {
       return;
     }
     run.steps.push(`replacing message ${oldMessageId}`);
-    const newMessageId = await this.postAndStore(target, group);
+    // Read before the old message is deleted, which loses its attachment.
+    const photo =
+      (await this.readPhoto({
+        channelId,
+        playerId: run.settled.playerId,
+        messageId: oldMessageId,
+      })) ?? target.photo;
+    const newMessageId = await this.postAndStore({ ...target, photo }, group);
     await this.channelMessages
       .deleteMessage(channelId, oldMessageId)
       .catch((deleteError: unknown) =>
@@ -239,9 +304,10 @@ export class BountySettlementAnnouncerService {
 
   /** The message for bounties settled together, whose first one tells how. */
   private async build(
-    player: PlayerDetail,
+    target: AnnouncementTarget,
     bounties: readonly SettledPlayerBounty[],
   ): Promise<RESTPostAPIChannelMessageJSONBody> {
+    const { player } = target;
     const outcome = this.settledOutcome(bounties[0]);
     const claimant =
       outcome === 'claimed' ? await this.findClaimant(bounties[0]) : undefined;
@@ -255,6 +321,7 @@ export class BountySettlementAnnouncerService {
       outcome,
       bounties,
       claimant,
+      photoName: target.photo?.name,
     });
   }
 

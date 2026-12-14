@@ -1,11 +1,13 @@
 import type { SettledPlayerBounty } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
-import { MessageFlags } from 'discord.js';
+import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { BountyLinesService } from '../bounty-announcements/bounty-lines.service';
 import {
+  containerTypes,
   linkIds,
+  mediaUrls,
   texts,
 } from '../bounty-announcements/bounty-message.test-helpers';
 import { BountyPayerService } from '../bounty-announcements/bounty-payer.service';
@@ -183,5 +185,30 @@ describe('BountySettlementMessageService', () => {
     const total = texts(build({ bounties })).join('').length;
 
     expect(total).toBeLessThanOrEqual(3500);
+  });
+
+  it('shows the photo directly under the heading', () => {
+    const body = build({ photoName: 'wanted.jpg' });
+
+    expect(containerTypes(body)).toEqual([
+      ComponentType.TextDisplay,
+      ComponentType.MediaGallery,
+      ComponentType.Separator,
+      ComponentType.TextDisplay,
+      ComponentType.TextDisplay,
+    ]);
+    expect(mediaUrls(body)).toEqual(['attachment://wanted.jpg']);
+  });
+
+  it('shows no photo without a photo name', () => {
+    const body = build({});
+
+    expect(mediaUrls(body)).toEqual([]);
+    expect(containerTypes(body)).toEqual([
+      ComponentType.TextDisplay,
+      ComponentType.Separator,
+      ComponentType.TextDisplay,
+      ComponentType.TextDisplay,
+    ]);
   });
 });

@@ -1,8 +1,12 @@
-import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
+import type {
+  CommandReplyOptions,
+  MessagePhoto,
+} from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { LabelledBounty } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import type {
+  Attachment,
   ChatInputCommandInteraction,
   InteractionReplyOptions,
 } from 'discord.js';
@@ -16,6 +20,7 @@ import { BOUNTY_EDIT_DEFERRED_MESSAGE } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
+import { BountyPhotoService } from './bounty-photo.service';
 import { BountyReplyService } from './bounty-reply.service';
 import { EditBountyCommandService } from './edit-bounty-command.service';
 
@@ -31,11 +36,14 @@ const BOUNTY: LabelledBounty = {
 const CONFIRMATION: CommandReplyOptions = {
   embeds: [{ title: 'Bounty edited' }],
 };
+const ATTACHMENT = { name: 'grim.png', contentType: 'image/png' } as Attachment;
+const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
 const ERROR: InteractionReplyOptions = { content: 'error' };
 
 function interaction(options: {
   amount?: number | null;
   reason?: string | null;
+  photo?: Attachment | null;
 }): DeepMockProxy<ChatInputCommandInteraction> {
   const mocked = mockDeep<ChatInputCommandInteraction>();
   mocked.options.getString.mockImplementation((name: string) => {
@@ -46,6 +54,7 @@ function interaction(options: {
   mocked.options.getInteger.mockImplementation((name: string) =>
     name === 'amount' ? (options.amount ?? null) : null,
   );
+  mocked.options.getAttachment.mockReturnValue(options.photo ?? null);
   return mocked;
 }
 
@@ -56,6 +65,7 @@ describe('EditBountyCommandService', () => {
   let bounties: MockProxy<BountiesService>;
   let announcements: MockProxy<BountyAnnouncementService>;
   let reply: MockProxy<BountyReplyService>;
+  let photos: MockProxy<BountyPhotoService>;
 
   beforeEach(async () => {
     registry = mock<SlashCommandRegistryService>();
@@ -63,6 +73,7 @@ describe('EditBountyCommandService', () => {
     bounties = mock<BountiesService>();
     announcements = mock<BountyAnnouncementService>();
     reply = mock<BountyReplyService>();
+    photos = mock<BountyPhotoService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         EditBountyCommandService,
@@ -71,6 +82,7 @@ describe('EditBountyCommandService', () => {
         { provide: BountiesService, useValue: bounties },
         { provide: BountyAnnouncementService, useValue: announcements },
         { provide: BountyReplyService, useValue: reply },
+        { provide: BountyPhotoService, useValue: photos },
         {
           provide: BountyAutocompleteService,
           useValue: mock<BountyAutocompleteService>(),
@@ -82,9 +94,10 @@ describe('EditBountyCommandService', () => {
     reply.edited.mockReturnValue(CONFIRMATION);
     announcements.refresh.mockResolvedValue('updated');
     reply.error.mockReturnValue(ERROR);
+    photos.download.mockResolvedValue({ photo: PHOTO });
   });
 
-  it('registers /editbounty as an admin command with optional amount and reason', () => {
+  it('registers /editbounty as an admin command with optional amount, reason and photo', () => {
     service.onModuleInit();
 
     const definition = registry.register.mock.calls[0][0];
@@ -108,6 +121,10 @@ describe('EditBountyCommandService', () => {
           type: ApplicationCommandOptionType.String,
           maxLength: 1000,
         },
+        {
+          name: 'photo',
+          type: ApplicationCommandOptionType.Attachment,
+        },
       ],
     });
     expect(definition.deferEphemeral).toBe(true);
@@ -128,7 +145,7 @@ describe('EditBountyCommandService', () => {
 
     expect(lookup.find).toHaveBeenCalledWith('7');
     expect(bounties.updateDetails).toHaveBeenCalledWith(7, { amount: 75000 });
-    expect(announcements.refresh).toHaveBeenCalledWith(2);
+    expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: undefined });
     expect(reply.edited).toHaveBeenCalledWith({
       before: BOUNTY,
       after: { ...BOUNTY, amount: 75000 },
@@ -175,7 +192,7 @@ describe('EditBountyCommandService', () => {
       expect(announcements.refresh).not.toHaveBeenCalled();
     }
 
-    it('refuses when neither amount nor reason is given', async () => {
+    it('refuses when none of amount, reason and photo is given', async () => {
       await expectRefused('nothingToEdit', interaction({}));
       expect(lookup.find).not.toHaveBeenCalled();
     });
@@ -198,6 +215,86 @@ describe('EditBountyCommandService', () => {
       await expectRefused('bountyNotActive', interaction({ amount: 1 }));
       expect(lookup.errorKindOf).toHaveBeenCalledWith(raced);
       expect(reply.edited).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('photo', () => {
+    it('replaces the photo along with a changed amount', async () => {
+      bounties.updateDetails.mockResolvedValue({
+        amount: 75000,
+        reason: 'Killed our thrower',
+      } as never);
+
+      await service.execute(interaction({ amount: 75000, photo: ATTACHMENT }));
+
+      expect(photos.download).toHaveBeenCalledWith(ATTACHMENT);
+      expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
+        bounties.updateDetails.mock.invocationCallOrder[0],
+      );
+      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+    });
+
+    it('replaces only the photo, changing no detail', async () => {
+      await expect(
+        service.execute(interaction({ photo: ATTACHMENT })),
+      ).resolves.toBe(CONFIRMATION);
+
+      expect(lookup.find).toHaveBeenCalledWith('7');
+      expect(bounties.updateDetails).not.toHaveBeenCalled();
+      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+      expect(reply.edited).toHaveBeenCalledWith({
+        before: BOUNTY,
+        after: BOUNTY,
+        announcement: 'updated',
+      });
+    });
+
+    it('rechecks a photo-only edit after the download and refreshes while the bounty is active', async () => {
+      await service.execute(interaction({ photo: ATTACHMENT }));
+
+      expect(lookup.find).toHaveBeenCalledTimes(2);
+      expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
+        lookup.find.mock.invocationCallOrder[1],
+      );
+      expect(announcements.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a photo-only edit of a bounty that settled during the download', async () => {
+      lookup.find
+        .mockResolvedValueOnce({ bounty: BOUNTY })
+        .mockResolvedValueOnce({ error: 'bountyNotActive' });
+
+      await expect(
+        service.execute(interaction({ photo: ATTACHMENT })),
+      ).resolves.toBe(ERROR);
+
+      expect(reply.error).toHaveBeenCalledWith('bountyNotActive');
+      expect(announcements.refresh).not.toHaveBeenCalled();
+      expect(reply.edited).not.toHaveBeenCalled();
+    });
+
+    it.each(['photoNotImage', 'photoDownloadFailed'] as const)(
+      'refuses an unusable photo (%s), changing nothing',
+      async (kind) => {
+        photos.download.mockResolvedValue({ error: kind });
+
+        await expect(
+          service.execute(interaction({ amount: 1, photo: ATTACHMENT })),
+        ).resolves.toBe(ERROR);
+
+        expect(reply.error).toHaveBeenCalledWith(kind);
+        expect(bounties.updateDetails).not.toHaveBeenCalled();
+        expect(announcements.refresh).not.toHaveBeenCalled();
+      },
+    );
+
+    it('downloads no photo for a bounty the lookup rejects', async () => {
+      lookup.find.mockResolvedValue({ error: 'bountyNotActive' });
+
+      await service.execute(interaction({ photo: ATTACHMENT }));
+
+      expect(reply.error).toHaveBeenCalledWith('bountyNotActive');
+      expect(photos.download).not.toHaveBeenCalled();
     });
   });
 

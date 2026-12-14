@@ -19,14 +19,16 @@ export interface BountyAnnouncement {
   player: { id: number; name: string; positionName: string; teamName: string };
   /** The player's active bounties, oldest first; never empty. */
   bounties: ActivePlayerBounty[];
+  /** The file name of the photo uploaded with the message, if any. */
+  photoName?: string;
 }
 
 /**
  * The bounties-channel announcement of one player's active bounties, as a
  * Components V2 message: a container with a heading naming the player, their
- * position and team, one line per bounty (amount, paying team, reason) and a
- * total; below it, deepdive buttons for the player and each known paying team,
- * built by `EntityComponentsService` like every other drill-down.
+ * position and team, the player's photo when the message is uploaded with
+ * one, one line per bounty (amount, paying team, reason) and a total; below
+ * it, deepdive buttons for the player and each known paying team, built by `EntityComponentsService` like every other drill-down.
  *
  * The lines and total come from `BountyLinesService`, which fits them
  * within Discord's limit. Nobody is mentioned, whatever a reason says.
@@ -43,7 +45,7 @@ export class BountyAnnouncementMessageService {
   ) {}
 
   build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
-    const { player, bounties } = announcement;
+    const { player, bounties, photoName } = announcement;
     const links = this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -69,6 +71,14 @@ export class BountyAnnouncementMessageService {
           type: ComponentType.Container,
           components: [
             { type: ComponentType.TextDisplay, content: heading },
+            ...(photoName === undefined
+              ? []
+              : [
+                  {
+                    type: ComponentType.MediaGallery as const,
+                    items: [{ media: { url: `attachment://${photoName}` } }],
+                  },
+                ]),
             { type: ComponentType.Separator },
             { type: ComponentType.TextDisplay, content: list },
             { type: ComponentType.TextDisplay, content: total },
