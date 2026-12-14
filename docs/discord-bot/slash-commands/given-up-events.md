@@ -1,0 +1,74 @@
+# `/givenupevents`
+
+`/givenupevents` lets a league administrator see the
+[game event](../../game-events/index.md) deliveries the bot gave up on, and
+either replay each one or dismiss it.
+
+When a subscriber (such as bounty settlement) keeps failing on an event, the
+dispatcher gives up on it, records a give-up and moves on (see
+[Given-up deliveries](../../game-events/index.md#given-up-deliveries)). A
+give-up stays open until someone resolves it, and an event with an open
+give-up is never pruned. This command is how an admin resolves them: replay
+the event once the cause is fixed, or dismiss it when there is nothing more to
+do.
+
+Access is limited to the league-administrator role, exactly as for
+[`/importtp`](import-tp.md): where the deployment sets
+`ADMIN_COMMAND_DISCORD_ROLE_ID`, only members holding that role can run it, and
+anyone else gets a private "you don't have permission to use this command"
+reply. Where that variable is unset, it is open to everyone who can see it.
+The Replay and Dismiss buttons check the same role again when clicked, so a
+button kept from before the role was configured, or after it was revoked,
+does nothing for someone without it.
+
+## The reply
+
+Every reply is private (ephemeral). With no open give-ups, the reply is the
+plain message "No unresolved give-ups.", with no embed and no buttons.
+
+Otherwise one embed lists up to 10 open give-ups, oldest first. Each row
+shows its number, the subscriber, the event type and id, where the event came
+from and when it happened, when it was given up and after how many attempts,
+and the last error, shortened so that ten rows fit in one embed. When more
+than 10 are open, the footer says how many are not shown; resolving some and
+running the command again shows the rest. There is no paging and no view of
+already resolved give-ups.
+
+Under the embed, each row has a **Replay** and a **Dismiss** button carrying
+its number: first the Replay buttons, then the Dismiss buttons, five to an
+action row.
+
+## The buttons
+
+A click answers with a new private message saying what happened. The list
+itself is not updated; run `/givenupevents` again for the current list.
+
+- **Dismiss** marks the give-up resolved as dismissed. If it was already
+  resolved (another admin got there first) or no longer exists, the reply
+  says so.
+- **Replay** delivers that one event to that one subscriber again, once, and
+  shows a "replaying" message while it runs. If the subscriber handles it,
+  the give-up is resolved as retried. If the subscriber fails again, the
+  reply shows its error and the give-up stays open, so it can be replayed
+  again later or dismissed; the failure is also logged. A give-up already
+  resolved is reported as such. A give-up whose subscriber is no longer part
+  of the bot, or whose stored event no longer matches the current event
+  schema, cannot be replayed; the reply says to dismiss it instead.
+
+Retried and dismissed are only ever set by these two buttons: there is no way
+to mark a give-up retried without replaying it.
+
+## Decisions
+
+- A replay leaves the subscriber's position in the event stream alone and
+  does not wait for the dispatcher: subscribers must already handle the same
+  event more than once safely, so a replay overlapping the dispatcher's
+  normal delivery is harmless.
+- Two admins replaying the same give-up at once cannot both deliver it: the
+  second waits for the first and then finds it resolved.
+- The command works on any bot machine, not only the active one: replaying
+  needs only the database and Discord.
+- A recorded click on these buttons can be retriggered from
+  [`/debuginteractions`](debug-interactions.md); the role check still
+  applies, and a replayed Replay click of an already resolved give-up just
+  reports it as resolved.
