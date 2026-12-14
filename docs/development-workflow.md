@@ -109,7 +109,7 @@ See `docs/discord-bot/production-hosting.md` for the underlying commands this sk
 
 ## write-issue
 
-Turns a free-form idea (`/write-issue <text>`) into one or more well-worded GitHub issues, through a short clarifying dialogue on purpose and scope. Can produce several issues from one request (e.g. "find the remaining gaps in X and write an issue for each"). Matches this repo's existing issue style — plain-text intent, not overly specific — so issues stay a durable statement of need rather than a stale implementation spec. Independent of the `implement` cycle; the issues it creates are picked up by `implement` later.
+Turns a free-form idea (`/write-issue <text>`) into one or more well-worded GitHub issues, through a short clarifying dialogue on purpose and scope. Can produce several issues from one request (e.g. "find the remaining gaps in X and write an issue for each"). Matches this repo's existing issue style — plain-text intent, not overly specific — so issues stay a durable statement of need rather than a stale implementation spec. Independent of the `implement` cycle; the issues it creates are picked up by `implement` later. Before creating each issue it shows the full draft as a message of its own and waits for a plain-text reply approving it or saying what to change, the same way `implement` has its written spec reviewed.
 
 ## codebase-review
 
