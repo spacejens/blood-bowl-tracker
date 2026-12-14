@@ -111,10 +111,11 @@ export class ReferenceExtractorService {
       const fence = FENCE.exec(content);
       if (fence) {
         if (openFence === null) {
-          openFence = fence[1];
-          return;
-        }
-        if (this.closesFence(openFence, fence[1], fence[2])) {
+          if (this.opensFence(fence[1], fence[2])) {
+            openFence = fence[1];
+            return;
+          }
+        } else if (this.closesFence(openFence, fence[1], fence[2])) {
           openFence = null;
           return;
         }
@@ -134,6 +135,11 @@ export class ReferenceExtractorService {
       }
     });
     return references;
+  }
+
+  /** CommonMark: a backtick fence's info string may not contain a backtick. */
+  private opensFence(run: string, info: string): boolean {
+    return run[0] !== '`' || !info.includes('`');
   }
 
   /** CommonMark: same character, at least as long, nothing but whitespace after. */

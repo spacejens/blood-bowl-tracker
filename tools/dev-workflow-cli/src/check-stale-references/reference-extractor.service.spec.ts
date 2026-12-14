@@ -77,6 +77,22 @@ describe('ReferenceExtractorService', () => {
       ]);
     });
 
+    it('does not open a backtick fence whose info string has a backtick', () => {
+      const text = ['```example```', '`docs/missing.md`'].join('\n');
+
+      expect(service.extract(text)).toEqual([
+        { line: 2, reference: 'docs/missing.md', kind: 'path' },
+      ]);
+    });
+
+    it('still opens a tilde fence whose info string has a backtick', () => {
+      const text = ['~~~ a`b', 'cat docs/a.md', '~~~'].join('\n');
+
+      expect(service.extract(text)).toEqual([
+        { line: 2, reference: 'docs/a.md', kind: 'path' },
+      ]);
+    });
+
     it('closes on a longer fence, even with trailing whitespace', () => {
       const text = ['```', 'cat docs/a.md', '````  ', 'prose `docs/b.md`'].join(
         '\n',
