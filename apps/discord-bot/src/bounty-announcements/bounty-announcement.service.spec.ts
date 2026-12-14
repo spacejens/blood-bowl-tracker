@@ -103,11 +103,9 @@ describe('BountyAnnouncementService', () => {
       player: PLAYER,
       bounties: ACTIVE,
     });
-    expect(channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+    });
     expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
     expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
     expect(bounties.clearAnnouncementMessageId).not.toHaveBeenCalled();
@@ -120,11 +118,9 @@ describe('BountyAnnouncementService', () => {
 
     expect(channelMessages.deleteMessage).toHaveBeenCalledWith('900', '111');
     expect(bounties.clearAnnouncementMessageId).toHaveBeenCalledWith(2, '111');
-    expect(channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+    });
     expect(bounties.setAnnouncementMessageId).toHaveBeenCalledWith(2, '222');
     const order = [
       channelMessages.deleteMessage,
@@ -314,11 +310,9 @@ describe('BountyAnnouncementService', () => {
         bounties: ACTIVE,
         photoName: 'wanted.png',
       });
-      expect(channelMessages.postMessage).toHaveBeenCalledWith(
-        '900',
-        BODY,
-        PHOTO,
-      );
+      expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+        photo: PHOTO,
+      });
       expect(channelMessages.readPhoto).not.toHaveBeenCalled();
     });
 
@@ -328,11 +322,9 @@ describe('BountyAnnouncementService', () => {
       await service.refresh(2, { photo: PHOTO });
 
       expect(channelMessages.readPhoto).not.toHaveBeenCalled();
-      expect(channelMessages.postMessage).toHaveBeenCalledWith(
-        '900',
-        BODY,
-        PHOTO,
-      );
+      expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+        photo: PHOTO,
+      });
     });
 
     it('carries the old announcement’s photo over, read before it is deleted', async () => {
@@ -347,11 +339,9 @@ describe('BountyAnnouncementService', () => {
         bounties: ACTIVE,
         photoName: 'wanted.jpg',
       });
-      expect(channelMessages.postMessage).toHaveBeenCalledWith(
-        '900',
-        BODY,
-        OLD_PHOTO,
-      );
+      expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+        photo: OLD_PHOTO,
+      });
       expect(
         channelMessages.readPhoto.mock.invocationCallOrder[0],
       ).toBeLessThan(channelMessages.deleteMessage.mock.invocationCallOrder[0]);
@@ -368,11 +358,9 @@ describe('BountyAnnouncementService', () => {
         bounties: ACTIVE,
         photoName: undefined,
       });
-      expect(channelMessages.postMessage).toHaveBeenCalledWith(
-        '900',
-        BODY,
-        undefined,
-      );
+      expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+        photo: undefined,
+      });
     });
 
     it('fails without deleting anything when the old photo cannot be read', async () => {

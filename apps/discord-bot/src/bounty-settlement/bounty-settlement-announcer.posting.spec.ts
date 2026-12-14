@@ -139,11 +139,9 @@ describe('BountySettlementAnnouncerService posting', () => {
       claimant: CLAIMANT,
     });
     expect(h.channelMessages.postMessage).toHaveBeenCalledTimes(1);
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+    });
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledTimes(1);
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledWith(
       [7, 8],
@@ -174,11 +172,9 @@ describe('BountySettlementAnnouncerService posting', () => {
     expect(h.message.build).toHaveBeenCalledWith(
       expect.objectContaining({ claimant: undefined }),
     );
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+    });
   });
 
   it('looks up no claimant for an escape', async () => {

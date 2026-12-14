@@ -38,11 +38,9 @@ describe('BountySettlementAnnouncerService photos', () => {
     expect(h.message.build).toHaveBeenCalledWith(
       expect.objectContaining({ photoName: 'wanted.png' }),
     );
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      PHOTO,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: PHOTO,
+    });
   });
 
   it('reads the wanted photo before posting and takes the wanted post down last', async () => {
@@ -73,11 +71,9 @@ describe('BountySettlementAnnouncerService photos', () => {
 
     await h.service.announce(SETTLED);
 
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      OLD_PHOTO,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: OLD_PHOTO,
+    });
   });
 
   it('falls back to the wanted photo when the old settlement message has none', async () => {
@@ -91,11 +87,9 @@ describe('BountySettlementAnnouncerService photos', () => {
 
     await h.service.announce(SETTLED);
 
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      PHOTO,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: PHOTO,
+    });
   });
 
   it('takes a replaced message’s photo from the old message when there is no wanted photo', async () => {
@@ -107,11 +101,9 @@ describe('BountySettlementAnnouncerService photos', () => {
     await h.service.announce(SETTLED);
 
     expect(h.channelMessages.readPhoto).toHaveBeenCalledWith('900', '111');
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      OLD_PHOTO,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: OLD_PHOTO,
+    });
     expect(
       h.channelMessages.readPhoto.mock.invocationCallOrder[0],
     ).toBeLessThan(h.channelMessages.deleteMessage.mock.invocationCallOrder[0]);
@@ -132,11 +124,9 @@ describe('BountySettlementAnnouncerService photos', () => {
       'Failed to read the photo of message 500 in channel 900 of player 2; the settlement message is posted without it',
       error,
     );
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+    });
     expect(h.announcements.refresh).toHaveBeenCalledWith(2);
   });
 
@@ -154,11 +144,9 @@ describe('BountySettlementAnnouncerService photos', () => {
       'Failed to read the photo of message 111 in channel 900 of player 2; the settlement message is posted without it',
       error,
     );
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+    });
   });
 
   it('copies nothing for a silent settlement', async () => {
@@ -208,7 +196,7 @@ describe('BountySettlementAnnouncerService photos', () => {
     expect(h.channelMessages.postMessage).toHaveBeenLastCalledWith(
       '900',
       BODY,
-      PHOTO,
+      { photo: PHOTO },
     );
     expect(h.channelMessages.deleteMessage).toHaveBeenCalledWith('900', '222');
     expect(h.announcements.refresh).toHaveBeenCalledTimes(2);
