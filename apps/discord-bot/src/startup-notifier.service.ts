@@ -7,8 +7,8 @@ import { DiscordBotConfigService } from './discord-bot-config.service';
 
 /**
  * Posts the boot announcement, and any configuration problem found while
- * becoming active. Which method runs depends on leader election,
- * so this service deliberately has no lifecycle hook of its own.
+ * becoming active. Which method runs depends on leader election, so this
+ * service deliberately has no lifecycle hook of its own.
  */
 @Injectable()
 export class StartupNotifierService {

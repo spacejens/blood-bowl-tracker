@@ -244,3 +244,24 @@ Changing `BOUNTIES_DISCORD_CHANNEL_ID` leaves announcements already posted in
 the old channel in place. The next change to a player's bounties tries to
 delete the stored message in the new channel, finds none there, and posts a
 new announcement in the new channel.
+
+### Startup check
+
+When a machine becomes active, right after its startup message, the bot
+checks the configured channel once. With `BOUNTIES_DISCORD_CHANNEL_ID`
+unset, nothing is checked. A correctly set up channel logs
+`Bounties channel <id> is set up correctly (<type>)`. A channel that cannot
+be found or that the bot cannot see, a channel that is not a text,
+announcement, forum or media channel (a voice channel or a category, for
+example), or one where the bot lacks any of the permissions above, is
+reported twice:
+
+- an error in the log, starting `Configuration problem with
+BOUNTIES_DISCORD_CHANNEL_ID:`, naming the channel id and what is wrong:
+  the channel's actual type, or the missing permissions;
+- the same text posted in the `STARTUP_MESSAGE_DISCORD_CHANNEL_ID` channel.
+
+The bot keeps running either way, and the bounty commands behave as
+described in [When Discord fails](#when-discord-fails). A failure of the
+check itself, or of posting its note, is only logged. The standby machine
+does not check; it does when it takes over.

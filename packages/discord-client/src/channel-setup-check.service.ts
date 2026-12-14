@@ -45,7 +45,7 @@ const NOT_FOUND_CODES: ReadonlySet<number | string> = new Set([
   RESTJSONErrorCodes.InvalidFormBodyOrContentType,
 ]);
 
-/** Stable labels for the channel types people are likely to mistake one for another. */
+/** Human-readable labels for the channel types a setup check may report. */
 const CHANNEL_TYPE_LABELS: ReadonlyMap<ChannelType, string> = new Map([
   [ChannelType.GuildText, 'text channel'],
   [ChannelType.GuildVoice, 'voice channel'],

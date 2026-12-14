@@ -121,6 +121,11 @@ describe('BountiesChannelCheckService', () => {
       'channel 123 is a voice channel. Use a text, announcement, forum or media channel.',
     ],
     [
+      'an unsupported channel type without a label',
+      { status: 'unsupported-type', type: 'channel type 5' },
+      'channel 123 is of channel type 5. Use a text, announcement, forum or media channel.',
+    ],
+    [
       'missing permissions',
       {
         status: 'missing-permissions',
