@@ -6,6 +6,7 @@ export interface Component {
   content?: string;
   components?: Component[];
   custom_id?: string;
+  items?: { media: { url: string } }[];
 }
 
 /** The text displays inside the message's container, in order. */
@@ -22,4 +23,22 @@ export function linkIds(body: RESTPostAPIChannelMessageJSONBody): string[] {
   return rows.flatMap((row) =>
     (row.components ?? []).map((component) => component.custom_id ?? ''),
   );
+}
+
+/** The types of the components inside the message's container, in order. */
+export function containerTypes(
+  body: RESTPostAPIChannelMessageJSONBody,
+): ComponentType[] {
+  const [container] = body.components as unknown as Component[];
+  return (container.components ?? []).map((component) => component.type);
+}
+
+/** The urls of every media gallery item inside the message's container. */
+export function mediaUrls(body: RESTPostAPIChannelMessageJSONBody): string[] {
+  const [container] = body.components as unknown as Component[];
+  return (container.components ?? [])
+    .filter((component) => component.type === ComponentType.MediaGallery)
+    .flatMap((component) =>
+      (component.items ?? []).map((item) => item.media.url),
+    );
 }
