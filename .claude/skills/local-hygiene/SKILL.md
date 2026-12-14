@@ -102,7 +102,7 @@ It fetches `origin`, ties every other worktree and local branch to its PR, and p
    - If it has a `worktreePath`: `git worktree remove <worktree-path>`.
    - Then the branch, checked against `origin/main` exactly as `wrap-up`'s branch-deletion step does: `git merge-base --is-ancestor <branch> origin/main`, and only on exit 0, `git branch -D <branch>`. If the check fails, report it and leave the branch.
 3. For each `needsDecision` entry, show its reason and the facts behind it, and ask **per entry**: leave it, or remove it anyway. Say plainly what removing loses (uncommitted changes, commits that exist nowhere else). Only on an explicit "remove anyway":
-   - For a missing worktree directory: `git worktree prune`. It clears the record of every missing worktree directory, not only this one, so say so, and run it once, after all such entries are decided. The facts of such an entry are unknown, since there is no directory to inspect; say that instead of showing zeros.
+   - For a missing worktree directory: `git worktree prune`. It clears the record of every missing worktree directory, not only this one, so it can honor only one decision for the whole set: show the exact set of missing-directory entries first (`git worktree prune --dry-run --verbose`), and run it once, only when the developer approves removing every entry in that set. If they leave any of them, skip pruning. The facts of such an entry are unknown, since there is no directory to inspect; say that instead of showing zeros.
    - Otherwise, when there is a worktree, `git worktree remove --force <worktree-path>`; then, when there is a branch, `git branch -D <branch>`.
 4. Never check out, pull or fast-forward local `main`, and never touch the current worktree or the main checkout.
 
