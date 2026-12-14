@@ -17,6 +17,8 @@ import {
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
 
+const TEXT_CHANNEL = { id: '123', guild_id: '777', type: 0 };
+
 describe('ChannelMessageService', () => {
   let service: ChannelMessageService;
   let discord: DiscordJsMocks;
@@ -41,6 +43,7 @@ describe('ChannelMessageService', () => {
   });
 
   it('builds one REST client with the bot token and reuses it', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     discord.rest.post.mockResolvedValue({ id: '1' });
 
     await service.postMessage('123', { content: 'one' });
@@ -49,14 +52,17 @@ describe('ChannelMessageService', () => {
     expect(REST).toHaveBeenCalledTimes(1);
     expect(REST).toHaveBeenCalledWith({ version: '10' });
     expect(discord.rest.setToken).toHaveBeenCalledWith('my-token');
+    expect(discord.rest.get).toHaveBeenCalledTimes(1);
   });
 
   it('posts the body to the channel and resolves to the message id', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     discord.rest.post.mockResolvedValue({ id: '999' });
     const body = { content: 'hello' };
 
     await expect(service.postMessage('123', body)).resolves.toBe('999');
 
+    expect(Routes.channel).toHaveBeenCalledWith('123');
     expect(Routes.channelMessages).toHaveBeenCalledWith('123');
     expect(discord.rest.post).toHaveBeenCalledWith(
       '/fake/channels/123/messages',
@@ -65,12 +71,13 @@ describe('ChannelMessageService', () => {
   });
 
   it('uploads a photo with the message as its first file', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     discord.rest.post.mockResolvedValue({ id: '999' });
     const body = { content: 'hello' };
     const data = Buffer.from('png-bytes');
 
     await expect(
-      service.postMessage('123', body, { name: 'wanted.png', data }),
+      service.postMessage('123', body, { photo: { name: 'wanted.png', data } }),
     ).resolves.toBe('999');
 
     expect(discord.rest.post).toHaveBeenCalledWith(
@@ -91,6 +98,7 @@ describe('ChannelMessageService', () => {
     beforeEach(() => {
       fetchMock = vi.fn();
       vi.stubGlobal('fetch', fetchMock);
+      discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     });
 
     const message = (attachments: object[]) => ({ id: '456', attachments });
@@ -324,7 +332,7 @@ describe('ChannelMessageService', () => {
     });
 
     it('resolves undefined for a message that no longer exists', async () => {
-      discord.rest.get.mockRejectedValue(new MockDiscordAPIError(10008));
+      discord.rest.get.mockRejectedValueOnce(new MockDiscordAPIError(10008));
 
       await expect(service.readPhoto('123', '456')).resolves.toBeUndefined();
       expect(fetchMock).not.toHaveBeenCalled();
@@ -332,7 +340,7 @@ describe('ChannelMessageService', () => {
 
     it('propagates any other Discord error', async () => {
       const error = new MockDiscordAPIError(50001);
-      discord.rest.get.mockRejectedValue(error);
+      discord.rest.get.mockRejectedValueOnce(error);
 
       await expect(service.readPhoto('123', '456')).rejects.toBe(error);
     });
@@ -427,6 +435,7 @@ describe('ChannelMessageService', () => {
   });
 
   it('propagates a failed post', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     discord.rest.post.mockRejectedValue(new Error('403 Missing Access'));
 
     await expect(service.postMessage('123', { content: 'hi' })).rejects.toThrow(
@@ -435,6 +444,7 @@ describe('ChannelMessageService', () => {
   });
 
   it('deletes the message from the channel', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     discord.rest.delete.mockResolvedValue(undefined);
 
     await service.deleteMessage('123', '456');
@@ -446,12 +456,14 @@ describe('ChannelMessageService', () => {
   });
 
   it('treats a message that no longer exists as deleted', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     discord.rest.delete.mockRejectedValue(new MockDiscordAPIError(10008));
 
     await expect(service.deleteMessage('123', '456')).resolves.toBeUndefined();
   });
 
   it('propagates any other Discord error on delete', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     const error = new MockDiscordAPIError(50013);
     discord.rest.delete.mockRejectedValue(error);
 
@@ -459,6 +471,7 @@ describe('ChannelMessageService', () => {
   });
 
   it('propagates a non-Discord error on delete', async () => {
+    discord.rest.get.mockResolvedValueOnce(TEXT_CHANNEL);
     const error = new Error('socket hang up');
     discord.rest.delete.mockRejectedValue(error);
 

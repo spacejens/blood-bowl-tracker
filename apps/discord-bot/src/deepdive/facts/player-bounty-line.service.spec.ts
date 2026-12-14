@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { PlayerBountyLineService } from './player-bounty-line.service';
 
-const CHANNEL = { guildId: '100', channelId: '200' };
+const CHANNEL = { guildId: '100', channelId: '200', holdsPosts: false };
+const FORUM = { guildId: '100', channelId: '200', holdsPosts: true };
 const LINK = 'https://discord.com/channels/100/200';
 const EARLY = new Date('2026-01-01T00:00:00Z');
 const LATE = new Date('2026-02-01T00:00:00Z');
@@ -45,6 +46,32 @@ describe('PlayerBountyLineService', () => {
         channel: CHANNEL,
       }),
     ).toBe(`Bounty: [75,000 gp](${LINK}/300)`);
+  });
+
+  it('links an active total in a forum to the announcement post itself', () => {
+    expect(
+      service.build({
+        bounties: [bounty({ announcementMessageId: '300' })],
+        channel: FORUM,
+      }),
+    ).toBe('Bounty: [50,000 gp](https://discord.com/channels/100/300)');
+  });
+
+  it('links a settlement in a forum to the settlement post itself', () => {
+    expect(
+      service.build({
+        bounties: [
+          bounty({
+            outcome: 'claimed',
+            settledAt: LATE,
+            settlementMessageId: '400',
+          }),
+        ],
+        channel: FORUM,
+      }),
+    ).toBe(
+      'Bounty settled: [50,000 gp](https://discord.com/channels/100/400) (claimed)',
+    );
   });
 
   it('shows the active total unlinked without a channel', () => {

@@ -26,7 +26,9 @@ template's values were chosen for local iteration, not for a live audience.
 
 `BOUNTIES_DISCORD_CHANNEL_ID` is optional. In production it points at the
 league's bounties channel, where the bot needs **View Channel**, **Send
-Messages**, **Attach Files** and **Read Message History**. Left unset,
+Messages**, **Attach Files** and **Read Message History**. If the bounties
+channel is a forum, the bot needs **Create Posts** instead of **Send
+Messages**, and **Manage Threads** to delete its posts. Left unset,
 bounties are still recorded but never announced. See
 [Bounty announcements](bounty-announcements.md).
 

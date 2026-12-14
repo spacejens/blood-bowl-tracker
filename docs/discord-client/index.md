@@ -151,13 +151,27 @@ stays final, since it may have arrived.
 
 `ChannelMessageService` is for a message the bot keeps track of so it can
 take it down later, such as an announcement that is replaced whenever what it
-announces changes. `postMessage(channelId, body, photo?)` posts a raw message
-body and resolves to the posted message's id. Given a `photo` (a file name and
-its bytes), the message is uploaded with that photo as its only file, which a
-Components V2 body shows as `attachment://<name>`.
-`deleteMessage(channelId, messageId)` deletes it. A message that no longer
-exists, for example because someone deleted it by hand, counts as deleted;
-any other failure is passed to the caller.
+announces changes. `postMessage(channelId, body, options?)` posts a raw message
+body and resolves to the posted message's id. `options.photo` (a file name and
+its bytes) is uploaded as the message's only file, which a Components V2 body
+shows as `attachment://<name>`. `deleteMessage(channelId, messageId)` deletes
+it. A message that no longer exists, for example because someone deleted it by
+hand, counts as deleted; any other failure is passed to the caller.
+
+The channel may be a text channel or a forum or media channel. The service
+asks Discord for the channel's type (`GET /channels/{id}`) once per channel,
+cached together with the guild id, before its first post, delete or read in
+it, text channels included. `findChannel(channelId)` exposes that cached
+answer, the guild id and whether the channel holds posts, so a caller can tell
+how to link to a message; `findGuildId` returns just the guild id from the same
+cache. In a forum or media channel `postMessage`
+starts a new post titled `options.title` (required there, ignored elsewhere,
+cut to Discord's 100-character limit) and resolves to the post's id, which is
+its thread's id and its starter message's id. `deleteMessage` deletes that post
+and `readPhoto` reads its starter message from the post's thread; a post that
+no longer exists ("Unknown Channel") counts as deleted and as having no photo.
+In a forum, deleting a post needs **Manage Threads**, and starting one needs
+**Send Messages** (shown as **Create Posts**).
 
 `readPhoto(channelId, messageId)` downloads the first image of a message, so
 a replacement message can upload the same photo again. Discord lists no

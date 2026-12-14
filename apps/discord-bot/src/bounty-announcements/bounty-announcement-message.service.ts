@@ -44,6 +44,11 @@ export class BountyAnnouncementMessageService {
     private readonly entityComponents: EntityComponentsService,
   ) {}
 
+  /** The title of the announcement when it is a forum post. */
+  postTitle(playerName: string): string {
+    return `Wanted: ${playerName}`;
+  }
+
   build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
     const { player, bounties, photoName } = announcement;
     const links = this.entityComponents.buildEntityComponents([
@@ -57,7 +62,7 @@ export class BountyAnnouncementMessageService {
         return button === null ? [] : [button];
       }),
     ]);
-    const heading = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
+    const heading = `## ${this.postTitle(player.name)}\n${player.positionName}, ${player.teamName}`;
     const total = this.lines.total(bounties, links.overflowNote);
     const list = this.lines.list(
       bounties,

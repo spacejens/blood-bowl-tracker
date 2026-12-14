@@ -1,3 +1,4 @@
+import type { SettledBountyOutcome } from '@blood-bowl-tracker/domain-enums';
 import type { SettledPlayerBounty } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import { ComponentType, MessageFlags } from 'discord.js';
@@ -210,5 +211,14 @@ describe('BountySettlementMessageService', () => {
       ComponentType.TextDisplay,
       ComponentType.TextDisplay,
     ]);
+  });
+
+  it.each<[SettledBountyOutcome, string]>([
+    ['claimed', 'Bounties claimed: Grim'],
+    ['killed', 'Bounties claimed: Grim'],
+    ['escaped_retired', 'Escaped justice: Grim'],
+    ['escaped_era_ended', 'Escaped justice: Grim'],
+  ])('titles a forum post for a %s settlement', (outcome, title) => {
+    expect(service.postTitle('Grim', outcome)).toBe(title);
   });
 });

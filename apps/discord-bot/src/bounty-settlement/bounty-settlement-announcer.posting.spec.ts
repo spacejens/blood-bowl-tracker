@@ -8,6 +8,7 @@ import {
   MESSAGE_PLAYER,
   SETTLED_AT,
   settledBounty,
+  TITLE,
 } from './bounty-settlement-announcer.test-helpers';
 
 const CLAIMANT = {
@@ -38,6 +39,24 @@ describe('BountySettlementAnnouncerService posting', () => {
     });
     expect(h.announcements.refresh).not.toHaveBeenCalled();
     expect(h.channelMessages.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('titles the post after the player and how the bounties were settled', async () => {
+    h.bountiesQueries.findSettledAt.mockResolvedValue([
+      settledBounty({
+        id: 7,
+        outcome: 'escaped_retired',
+        claimingTeamEraId: null,
+      }),
+    ]);
+
+    await h.service.announce(SETTLED);
+
+    expect(h.message.postTitle).toHaveBeenCalledWith('Grim', 'escaped_retired');
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+      title: TITLE,
+    });
   });
 
   it('takes down the wanted announcement after posting', async () => {
@@ -139,11 +158,10 @@ describe('BountySettlementAnnouncerService posting', () => {
       claimant: CLAIMANT,
     });
     expect(h.channelMessages.postMessage).toHaveBeenCalledTimes(1);
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+      title: TITLE,
+    });
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledTimes(1);
     expect(h.bounties.setSettlementMessageId).toHaveBeenCalledWith(
       [7, 8],
@@ -174,11 +192,10 @@ describe('BountySettlementAnnouncerService posting', () => {
     expect(h.message.build).toHaveBeenCalledWith(
       expect.objectContaining({ claimant: undefined }),
     );
-    expect(h.channelMessages.postMessage).toHaveBeenCalledWith(
-      '900',
-      BODY,
-      undefined,
-    );
+    expect(h.channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {
+      photo: undefined,
+      title: TITLE,
+    });
   });
 
   it('looks up no claimant for an escape', async () => {
