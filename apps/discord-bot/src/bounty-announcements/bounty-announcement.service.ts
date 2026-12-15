@@ -10,6 +10,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { TpLinksService } from '../tp-links/tp-links.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 
 /**
@@ -78,6 +79,7 @@ export class BountyAnnouncementService {
     private readonly channelMessages: ChannelMessageService,
     private readonly message: BountyAnnouncementMessageService,
     private readonly errorLog: ErrorLogService,
+    private readonly tpLinks: TpLinksService,
   ) {}
 
   refresh(
@@ -125,6 +127,13 @@ export class BountyAnnouncementService {
         player === undefined
           ? undefined
           : (target.photo ?? (await this.readPhoto(channelId, current)));
+      // Never fails the refresh: TpLinksService answers no link instead.
+      const tpUrl =
+        player === undefined
+          ? undefined
+          : (await this.tpLinks.teamEraLinks([player.teamEraId])).get(
+              player.teamEraId,
+            );
       if (current !== undefined) {
         await this.channelMessages.deleteMessage(channelId, current);
         await this.bounties.clearAnnouncementMessageId(playerId, current);
@@ -136,6 +145,7 @@ export class BountyAnnouncementService {
             player,
             bounties: active,
             photoName: photo?.name,
+            tpUrl,
           }),
           {
             photo,

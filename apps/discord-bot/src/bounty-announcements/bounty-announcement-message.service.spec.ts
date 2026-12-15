@@ -9,6 +9,7 @@ import {
 } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
 import { NumberFormatterService } from '../shared/number-formatter.service';
+import { TpLinkLineService } from '../tp-links/tp-link-line.service';
 import type { BountyAnnouncement } from './bounty-announcement-message.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 import { BountyLinesService } from './bounty-lines.service';
@@ -50,6 +51,7 @@ describe('BountyAnnouncementMessageService', () => {
         NumberFormatterService,
         BountyLinesService,
         BountyPayerService,
+        TpLinkLineService,
       ],
     }).compile();
     service = moduleRef.get(BountyAnnouncementMessageService);
@@ -60,6 +62,28 @@ describe('BountyAnnouncementMessageService', () => {
       player: PLAYER,
       bounties,
     } satisfies BountyAnnouncement);
+
+  it('puts a Show in TP link under the heading', () => {
+    const body = service.build({
+      player: PLAYER,
+      bounties: [bounty({})],
+      tpUrl: 'https://tp.example/roster/r',
+    });
+
+    expect(texts(body)[0]).toBe(
+      '## Wanted: Grim\nBlitzer, Gouged Eyes\n[Show in TP](https://tp.example/roster/r)',
+    );
+  });
+
+  it('leaves the link out when the message has no room for it', () => {
+    const body = service.build({
+      player: PLAYER,
+      bounties: [bounty({})],
+      tpUrl: `https://tp.example/${'a'.repeat(3500)}`,
+    });
+
+    expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
+  });
 
   it('names an unknown payer a mysterious stranger and links no team for it', () => {
     const body = build([
