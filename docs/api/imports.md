@@ -131,6 +131,12 @@ name). A record with no external IDs yet (for example, one entered
 manually rather than imported) will not be found by a later import until an
 external ID is explicitly attached to it.
 
+A team upsert may also carry `eraExternalIds`, the external IDs of the team
+era its one era resolves to (a TP roster, for example, belongs to one team
+era). They are attached to that team era the same way: missing ones are
+added, and an ID already attached to a different team era rejects the
+upsert with `CONFLICT`. They need exactly one era in `eras`.
+
 ## Cross-entity references in manual data files
 
 `tools/import-manual/` lets a developer hand-author supplementary data. Because
