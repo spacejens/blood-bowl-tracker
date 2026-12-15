@@ -2,8 +2,9 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB, teamEraExternalIds } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TeamsService } from './teams.service';
 import { fakeTeam } from './teams.service.test-helpers';
@@ -13,6 +14,10 @@ const LEGACY = { externalSystemId: 1, externalId: '220540' };
 
 describe('TeamsService team-era external ids', () => {
   let service: TeamsService;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   async function build(
     ...rowsPerQuery: unknown[][]
@@ -123,6 +128,25 @@ describe('TeamsService team-era external ids', () => {
     ).resolves.toBeDefined();
     expect(chains).toHaveLength(5);
     expect(db.insert).not.toHaveBeenCalledWith(teamEraExternalIds);
+  });
+
+  it('logs a warning naming the id and both team eras when it skips one', async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    await build(
+      [],
+      [fakeTeam],
+      [],
+      [{ id: 100, eraId: 20 }],
+      [{ ownerId: 101, ...ROSTER }],
+    );
+
+    await service.upsert(data);
+
+    expect(warn).toHaveBeenCalledWith(
+      'Skipping team era external id 1/roster-uuid for team era 100: it already belongs to team era 101',
+    );
   });
 
   it('still inserts the free ids when another is owned elsewhere', async () => {

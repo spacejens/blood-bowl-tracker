@@ -215,13 +215,12 @@ an era (`team_eras`) when it played a completed match in, or is registered
 for, a competition whose era covers it; the competition is linked to that
 team-era (`competition_teams`); and the team's race is linked to that era
 (`race_eras`). These are historical facts, so the syncs only ever insert
-missing links — they never update or delete.
-Each team era is also given a BBL external id, `<teamCode>-<eraId>` (the
-team's BBL id and the local era id), since one BBL team can play in several
-eras. A registered-but-unplayed team
-contributes no `match_teams` rows. A team id that matches no imported team, a
-match with no detail page, and a standings row with no team code are skipped
-with a recorded error.
+missing links — they never update or delete. Each team era is also given a
+BBL external id, `<teamCode>-<eraId>` (the team's BBL id and the local era
+id), since one BBL team can play in several eras. A registered-but-unplayed
+team contributes no `match_teams` rows. A team id that matches no imported
+team, a match with no detail page, and a standings row with no team code are
+skipped with a recorded error.
 
 ## Bounties
 

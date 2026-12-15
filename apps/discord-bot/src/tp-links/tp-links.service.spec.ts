@@ -7,8 +7,9 @@ import {
   TpRosterPathsService,
   TpTournamentPathsService,
 } from '@blood-bowl-tracker/tp-paths';
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -30,6 +31,10 @@ describe('TpLinksService', () => {
   let competitions: MockProxy<CompetitionsQueriesService>;
   let databaseTimeout: MockProxy<DatabaseTimeoutService>;
   let errorLog: MockProxy<ErrorLogService>;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   beforeEach(async () => {
     teams = mock<TeamsQueriesService>();
@@ -85,7 +90,7 @@ describe('TpLinksService', () => {
       );
     });
 
-    it('links no team era with two different UUID roster ids', async () => {
+    it('links only the team era with a single UUID roster id', async () => {
       teams.listTeamEraExternalIds.mockResolvedValue([
         { teamEraId: 5, externalId: UUID_A },
         { teamEraId: 5, externalId: UUID_B },
@@ -94,6 +99,22 @@ describe('TpLinksService', () => {
 
       await expect(service.teamEraLinks([5, 6])).resolves.toEqual(
         new Map([[6, `${BASE}roster/${UUID_B}`]]),
+      );
+    });
+
+    it('logs a warning for a team era with several different roster ids', async () => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      teams.listTeamEraExternalIds.mockResolvedValue([
+        { teamEraId: 5, externalId: UUID_A },
+        { teamEraId: 5, externalId: UUID_B },
+      ]);
+
+      await service.teamEraLinks([5]);
+
+      expect(warn).toHaveBeenCalledWith(
+        'Team era 5 has 2 different TP roster ids; showing no TP link',
       );
     });
 
@@ -172,6 +193,22 @@ describe('TpLinksService', () => {
       ]);
 
       await expect(service.competitionLink(7)).resolves.toBeUndefined();
+    });
+
+    it('logs a warning when the competition has two different slugs', async () => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      competitions.listExternalIds.mockResolvedValue([
+        'tloegbbl-sasong-30',
+        'tloegbbl-sasong-31',
+      ]);
+
+      await service.competitionLink(7);
+
+      expect(warn).toHaveBeenCalledWith(
+        'Competition 7 has 2 different TP slugs; showing no TP link',
+      );
     });
 
     it('links nothing without a slug', async () => {
