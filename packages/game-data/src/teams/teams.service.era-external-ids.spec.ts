@@ -5,7 +5,7 @@ import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
-import { TeamsService, TeamUpsertConflictError } from './teams.service';
+import { TeamsService } from './teams.service';
 import { fakeTeam } from './teams.service.test-helpers';
 
 const ROSTER = { externalSystemId: 1, externalId: 'roster-uuid' };
@@ -109,8 +109,8 @@ describe('TeamsService team-era external ids', () => {
     expect(db.insert).not.toHaveBeenCalledWith(teamEraExternalIds);
   });
 
-  it('throws TeamUpsertConflictError when an id belongs to another team era', async () => {
-    const { db } = await build(
+  it('skips an id that belongs to another team era instead of throwing', async () => {
+    const { db, chains } = await build(
       [],
       [fakeTeam],
       [],
@@ -118,8 +118,28 @@ describe('TeamsService team-era external ids', () => {
       [{ ownerId: 101, ...ROSTER }],
     );
 
-    await expect(service.upsert(data)).rejects.toThrow(TeamUpsertConflictError);
+    await expect(
+      service.upsert({ ...data, eraExternalIds: [ROSTER] }),
+    ).resolves.toBeDefined();
+    expect(chains).toHaveLength(5);
     expect(db.insert).not.toHaveBeenCalledWith(teamEraExternalIds);
+  });
+
+  it('still inserts the free ids when another is owned elsewhere', async () => {
+    const { chains } = await build(
+      [],
+      [fakeTeam],
+      [],
+      [{ id: 100, eraId: 20 }],
+      [{ ownerId: 101, ...ROSTER }],
+      [],
+    );
+
+    await service.upsert({ ...data, eraExternalIds: [ROSTER, LEGACY] });
+
+    expect(firstCallArg(chains[5].values)).toEqual([
+      { teamEraId: 100, ...LEGACY },
+    ]);
   });
 
   it('runs no team-era external-id query without eraExternalIds', async () => {

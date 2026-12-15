@@ -15,10 +15,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  TeamsService,
-  TeamUpsertConflictError,
-} from '../src/teams/teams.service';
+import { TeamsService } from '../src/teams/teams.service';
 import { connectTestDb } from './e2e-database';
 
 /** Team-era external ids against real Postgres. */
@@ -134,7 +131,7 @@ describe('team-era external ids (real Postgres)', () => {
     ]);
   });
 
-  it('rejects an id another team era already has', async () => {
+  it('skips an id another team era already has, keeping the import going', async () => {
     const base = {
       name: 'Team',
       raceId: f.raceId,
@@ -144,10 +141,16 @@ describe('team-era external ids (real Postgres)', () => {
         { externalSystemId: f.systemId, externalId: 'roster-a' },
       ],
     };
-    await service.upsert({ ...base, eras: [f.eraA] });
+    const first = await service.upsert({ ...base, eras: [f.eraA] });
 
-    await expect(service.upsert({ ...base, eras: [f.eraB] })).rejects.toThrow(
-      TeamUpsertConflictError,
-    );
+    await expect(
+      service.upsert({ ...base, eras: [f.eraB] }),
+    ).resolves.toBeDefined();
+
+    const byEra = new Map(first.team.eras.map((e) => [e.id, e.eraId]));
+    const rows = await db.select().from(teamEraExternalIds);
+    expect(rows.map((r) => [byEra.get(r.teamEraId), r.externalId])).toEqual([
+      [f.eraA, 'roster-a'],
+    ]);
   });
 });

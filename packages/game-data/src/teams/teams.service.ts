@@ -15,7 +15,7 @@ import {
   teamExternalIds,
   teams,
 } from '@blood-bowl-tracker/db';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
 import { resolveExistingByExternalIds } from '../shared/resolve-existing-by-external-ids';
@@ -31,6 +31,8 @@ export interface TeamWithEras extends Team {
 
 @Injectable()
 export class TeamsService {
+  private readonly logger = new Logger(TeamsService.name);
+
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async upsert(
@@ -179,14 +181,16 @@ export class TeamsService {
   }
 
   /**
-   * Inserts the ids `teamEraId` lacks. An id already attached to another
-   * team era is a conflict, rejected like the team's own external ids are.
+   * Inserts the ids `teamEraId` lacks. The link is cosmetic, so an id already
+   * attached to another team era (TP ids can be shared, e.g. run-wide alias
+   * ids) is skipped with a warning, neither moved nor a reason to fail the
+   * team import.
    */
   private async syncTeamEraExternalIds(
     teamEraId: number,
     externalIds: readonly ExternalId[],
   ): Promise<void> {
-    const { ownerIds, existingRows } = await resolveExistingByExternalIds({
+    const { existingRows } = await resolveExistingByExternalIds({
       db: this.db,
       externalIdTable: teamEraExternalIds,
       ownerIdColumn: teamEraExternalIds.teamEraId,
@@ -194,11 +198,12 @@ export class TeamsService {
       externalIdColumn: teamEraExternalIds.externalId,
       externalIds,
     });
-    const others = ownerIds.filter((ownerId) => ownerId !== teamEraId);
-    if (others.length > 0) {
-      throw new TeamUpsertConflictError(
-        `Team era external IDs already belong to other team eras: ${others.join(', ')}`,
-      );
+    for (const row of existingRows) {
+      if (row.ownerId !== teamEraId) {
+        this.logger.warn(
+          `Skipping team era external id ${row.externalSystemId}/${row.externalId} for team era ${teamEraId}: it already belongs to team era ${row.ownerId}`,
+        );
+      }
     }
     await insertMissingExternalIds({
       db: this.db,

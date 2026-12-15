@@ -134,8 +134,8 @@ external ID is explicitly attached to it.
 A team upsert may also carry `eraExternalIds`, the external IDs of the team
 era its one era resolves to (a TP roster, for example, belongs to one team
 era). They are attached to that team era the same way: missing ones are
-added, and an ID already attached to a different team era rejects the
-upsert with `CONFLICT`. They need exactly one era in `eras`.
+added, and an ID already attached to a different team era is skipped with a
+logged warning (the link is cosmetic, so it never fails the upsert). They need exactly one era in `eras`.
 
 ## Cross-entity references in manual data files
 
