@@ -105,6 +105,15 @@ Then a blank line, then a ranked list of its top five players by career
 - Each trophy is rendered as a drill-down button to the trophy, plus a button to the player for a player award.
 - Those buttons come before the top-players buttons, which in turn come before the race/coach/era header buttons, so the most specific content keeps button priority.
 
+### Show in TP
+
+The last line, `Show in TP:`, links each of the team's eras to the team's TP
+roster page for that era, labelled with the era name, newest era first. An
+era is linked only when its team era is recorded with a UUID TP roster id
+(TP does not open a roster page by a numeric id); the line is left out when
+no era is, when the lookup times out or fails, or when the description has
+no room left for it.
+
 ## `player`
 
 The player embed has [its own page](deepdive-embeds-player.md).
