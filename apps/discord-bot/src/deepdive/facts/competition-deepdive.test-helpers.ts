@@ -18,6 +18,9 @@ import { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.test-helpers';
+import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
+import { TpLinksService } from '../../tp-links/tp-links.service';
+import { makeTpLinks } from '../../tp-links/tp-links-mock.test-helpers';
 import { PlayerRowButtonService } from '../player-row-button.service';
 import { CompetitionDeepdiveService } from './competition-deepdive.service';
 import { CompetitionTypeLabelService } from './competition-type-label.service';
@@ -34,6 +37,7 @@ export interface MakeServiceOptions {
   dateRangeFormatter?: MockProxy<DateRangeFormatterService>;
   playerRowButton?: MockProxy<PlayerRowButtonService>;
   competitionTypeLabel?: MockProxy<CompetitionTypeLabelService>;
+  tpLinks?: MockProxy<TpLinksService>;
 }
 
 export async function makeService({
@@ -46,6 +50,7 @@ export async function makeService({
   dateRangeFormatter = makeDateRangeFormatter(),
   playerRowButton = makePlayerRowButton(),
   competitionTypeLabel = makeCompetitionTypeLabel(),
+  tpLinks = makeTpLinks(),
 }: MakeServiceOptions): Promise<{
   service: CompetitionDeepdiveService;
   entityComponents: MockProxy<EntityComponentsService>;
@@ -54,10 +59,13 @@ export async function makeService({
   dateRangeFormatter: MockProxy<DateRangeFormatterService>;
   playerRowButton: MockProxy<PlayerRowButtonService>;
   competitionTypeLabel: MockProxy<CompetitionTypeLabelService>;
+  tpLinks: MockProxy<TpLinksService>;
 }> {
   const moduleRef = await Test.createTestingModule({
     providers: [
       CompetitionDeepdiveService,
+      // Pure and dependency-free: passed real.
+      TpLinkLineService,
       { provide: CompetitionsQueriesService, useValue: competitions },
       { provide: TrophyAwardsQueriesService, useValue: trophyAwards },
       { provide: DatabaseTimeoutService, useValue: databaseTimeout },
@@ -67,6 +75,7 @@ export async function makeService({
       { provide: DateRangeFormatterService, useValue: dateRangeFormatter },
       { provide: PlayerRowButtonService, useValue: playerRowButton },
       { provide: CompetitionTypeLabelService, useValue: competitionTypeLabel },
+      { provide: TpLinksService, useValue: tpLinks },
     ],
   }).compile();
   return {
@@ -77,6 +86,7 @@ export async function makeService({
     dateRangeFormatter,
     playerRowButton,
     competitionTypeLabel,
+    tpLinks,
   };
 }
 

@@ -291,6 +291,11 @@ buttons and switches to select menus). Each award recipient and each distinct tr
 button, after the team buttons and before the era button, and the embed also
 offers a drill-up button to the competition's recurring group, last of all.
 
+The last line is a `Show in TP` link to the competition's TP page, shown
+only when the competition is recorded with its TP slug; it is left out when
+the lookup times out or fails, or when the description has no room left
+for it.
+
 ## `competition-group`
 
 The group name as the title, then its league, then its trophies and its

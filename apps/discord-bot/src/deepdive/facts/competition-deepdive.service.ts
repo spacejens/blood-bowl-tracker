@@ -8,6 +8,7 @@ import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
 
 import { DatabaseTimeoutService } from '../../database-timeout.service';
+import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import type { EntityComponentEntry } from '../../entity-components.service';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
@@ -22,6 +23,8 @@ import {
 import { PlayerContextService } from '../../insights/player-context.service';
 import { TeamContextService } from '../../insights/team-context.service';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
+import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
+import { TpLinksService } from '../../tp-links/tp-links.service';
 import {
   COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
   COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
@@ -79,6 +82,7 @@ type AwardContext = {
  * `buildEntityComponents`' own dedup, so this service adds no team/player
  * dedup of its own (trophy entries are still locally deduped by id — see
  * `buildTrophyEntries`).
+ * A last `[Show in TP]` line links the competition's TP page when it has a TP slug.
  */
 @Injectable()
 export class CompetitionDeepdiveService {
@@ -92,6 +96,8 @@ export class CompetitionDeepdiveService {
     private readonly dateRangeFormatter: DateRangeFormatterService,
     private readonly playerRowButton: PlayerRowButtonService,
     private readonly competitionTypeLabel: CompetitionTypeLabelService,
+    private readonly tpLinks: TpLinksService,
+    private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
   async resolve(
@@ -159,6 +165,9 @@ export class CompetitionDeepdiveService {
       awardContext = resolvedContext;
     }
 
+    // Never fails the deepdive: the lookup logs its own failures.
+    const tpUrl = await this.tpLinks.competitionLink(competitionId);
+
     const teamLines =
       decorated.length > 0
         ? decorated.map((team) => `${team.name}${team.contextSuffix}`)
@@ -214,10 +223,14 @@ export class CompetitionDeepdiveService {
     ];
     const { components, overflowNote } =
       this.entityComponents.buildEntityComponents(entries);
-    const description = [
-      ...descriptionLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
-    ].join('\n');
+    const description = this.tpLinkLine.appendIfFits(
+      [
+        ...descriptionLines,
+        ...(overflowNote === null ? [] : [overflowNote]),
+      ].join('\n'),
+      this.tpLinkLine.single(tpUrl),
+      MAX_DESCRIPTION_LENGTH,
+    );
 
     return {
       embeds: [
