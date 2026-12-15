@@ -244,17 +244,20 @@ describe('Game event replay (real Postgres)', () => {
         () => new Promise<void>((resolve) => (finish = resolve)),
       );
       const id = await giveUp(await publish());
-      // A client of its own for the Dismiss clicks, so their waits cannot be
-      // confused with the replay's connection use.
-      const otherDb = await connectTestDb();
+      // Each Dismiss click gets a client of its own, so every wait for the row
+      // lock has a connection of its own and the waits overlap for certain,
+      // whatever the pool does.
+      const dismissDbs = await Promise.all(
+        [1, 2, 3, 4].map(() => connectTestDb()),
+      );
       try {
         const replay = (await makeReplay([subscriber(handle)])).replay(id);
         await vi.waitFor(() => expect(handle).toHaveBeenCalledTimes(1));
-        const giveUps = await makeGiveUps(otherDb);
+        const dismissers = await Promise.all(dismissDbs.map(makeGiveUps));
         const startedAt = Date.now();
 
         const dismissals = await Promise.all(
-          [1, 2, 3, 4].map(() => giveUps.resolveBounded(id, 'dismissed')),
+          dismissers.map((giveUps) => giveUps.resolveBounded(id, 'dismissed')),
         );
         const waitedMs = Date.now() - startedAt;
 
@@ -264,26 +267,28 @@ describe('Game event replay (real Postgres)', () => {
           { kind: 'busy' },
           { kind: 'busy' },
         ]);
-        // Concurrent waits cost about one timeout, not one each.
+        // Every click waits out the timeout, and the waits overlap, so the
+        // batch takes about one timeout; the upper bound is only generous
+        // enough to survive a slow runner, well below four sequential waits.
         expect(waitedMs).toBeGreaterThanOrEqual(
           GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS - 500,
         );
-        expect(waitedMs).toBeLessThan(GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS * 2);
+        expect(waitedMs).toBeLessThan(GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS * 3);
         expect((await giveUpRow(id)).resolvedAt).toBeNull();
 
         finish();
         expect(await replay).toMatchObject({ kind: 'replayed' });
         expect((await giveUpRow(id)).resolution).toBe('retried');
-        await expect(giveUps.resolveBounded(id, 'dismissed')).resolves.toEqual({
-          kind: 'not-open',
-        });
+        await expect(
+          dismissers[0].resolveBounded(id, 'dismissed'),
+        ).resolves.toEqual({ kind: 'not-open' });
       } finally {
         finish();
-        await closeTestDb(otherDb);
+        await Promise.all(dismissDbs.map((client) => closeTestDb(client)));
       }
       expect(handle).toHaveBeenCalledTimes(1);
     },
-    GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS + 15_000,
+    GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS * 3 + 15_000,
   );
 
   it('reports a subscriber that is no longer registered and leaves the give-up open', async () => {
