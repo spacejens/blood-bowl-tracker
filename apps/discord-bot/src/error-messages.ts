@@ -369,3 +369,7 @@ export const BOUNTY_REMOVE_DEFERRED_MESSAGE =
 // announcement could not be updated after the change was stored.
 export const BOUNTY_ANNOUNCEMENT_FAILED_NOTE =
   'The bounty change is saved, but its announcement in the bounties channel could not be updated.';
+
+// --- Default league startup check (default-league-check.service.ts) ---
+export const DEFAULT_LEAGUE_NOT_FOUND_MESSAGE =
+  'the commissioner has no league by that name on the books, so insights cover every league until one turns up.';

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { BountiesChannelCheckService } from '../bounty-announcements/bounties-channel-check.service';
+import { DefaultLeagueCheckService } from '../default-league-check.service';
 import { EraEndClockService } from '../game-events/era-end-clock.service';
 import { GameEventPollingService } from '../game-events/game-event-polling.service';
 import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
@@ -30,6 +31,7 @@ describe('LeaderElectionService', () => {
   let gameEventPruningClock: MockProxy<GameEventPruningClockService>;
   let startupNotifier: MockProxy<StartupNotifierService>;
   let bountiesChannelCheck: MockProxy<BountiesChannelCheckService>;
+  let defaultLeagueCheck: MockProxy<DefaultLeagueCheckService>;
   let sleep: MockProxy<SleepService>;
   let processExit: MockProxy<ProcessExitService>;
   let errorLog: MockProxy<ErrorLogService>;
@@ -53,6 +55,8 @@ describe('LeaderElectionService', () => {
     startupNotifier.postStandbyStartupMessage.mockResolvedValue(undefined);
     bountiesChannelCheck = mock<BountiesChannelCheckService>();
     bountiesChannelCheck.check.mockResolvedValue(undefined);
+    defaultLeagueCheck = mock<DefaultLeagueCheckService>();
+    defaultLeagueCheck.check.mockResolvedValue(undefined);
     sleep = mock<SleepService>();
     // monitorLock is an intentional infinite loop, so an always-resolving
     // sleep would spin it forever inside a test. Only the retry sleep
@@ -83,6 +87,7 @@ describe('LeaderElectionService', () => {
           provide: BountiesChannelCheckService,
           useValue: bountiesChannelCheck,
         },
+        { provide: DefaultLeagueCheckService, useValue: defaultLeagueCheck },
         { provide: SleepService, useValue: sleep },
         { provide: ProcessExitService, useValue: processExit },
         { provide: ErrorLogService, useValue: errorLog },
@@ -112,6 +117,10 @@ describe('LeaderElectionService', () => {
       order.push('check bounties channel');
       return Promise.resolve();
     });
+    defaultLeagueCheck.check.mockImplementation(() => {
+      order.push('check default league');
+      return Promise.resolve();
+    });
 
     await service.run();
 
@@ -121,6 +130,7 @@ describe('LeaderElectionService', () => {
       'cron',
       'announce',
       'check bounties channel',
+      'check default league',
     ]);
     expect(errorLog.logError).not.toHaveBeenCalled();
     expect(startupNotifier.postStandbyStartupMessage).not.toHaveBeenCalled();
@@ -132,6 +142,15 @@ describe('LeaderElectionService', () => {
     await service.run();
 
     expect(bountiesChannelCheck.check).toHaveBeenCalledTimes(1);
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for the default league check before finishing startup', async () => {
+    defaultLeagueCheck.check.mockReturnValue(new Promise(() => undefined));
+
+    await service.run();
+
+    expect(defaultLeagueCheck.check).toHaveBeenCalledTimes(1);
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 

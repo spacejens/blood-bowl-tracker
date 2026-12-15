@@ -4,6 +4,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 
 import { BountiesChannelCheckService } from '../bounty-announcements/bounties-channel-check.service';
+import { DefaultLeagueCheckService } from '../default-league-check.service';
 import { EraEndClockService } from '../game-events/era-end-clock.service';
 import { GameEventPollingService } from '../game-events/game-event-polling.service';
 import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
@@ -55,6 +56,7 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     private readonly gameEventPruningClock: GameEventPruningClockService,
     private readonly startupNotifier: StartupNotifierService,
     private readonly bountiesChannelCheck: BountiesChannelCheckService,
+    private readonly defaultLeagueCheck: DefaultLeagueCheckService,
     private readonly sleep: SleepService,
     private readonly processExit: ProcessExitService,
     private readonly errorLog: ErrorLogService,
@@ -157,6 +159,9 @@ export class LeaderElectionService implements OnApplicationBootstrap {
       // misconfigured bounties channel is reported without delaying or
       // failing startup.
       void this.bountiesChannelCheck.check();
+      // Not awaited either, and never rejects: a missing default league is
+      // reported without delaying or failing startup.
+      void this.defaultLeagueCheck.check();
       this.logger.log('Now active');
       return true;
     } catch (error) {

@@ -16,6 +16,7 @@ import { AppService } from './app.service';
 import { BountiesChannelCheckService } from './bounty-announcements/bounties-channel-check.service';
 import { BountySettlementModule } from './bounty-settlement/bounty-settlement.module';
 import { BountySettlementSubscriberService } from './bounty-settlement/bounty-settlement-subscriber.service';
+import { DefaultLeagueCheckService } from './default-league-check.service';
 import { DeploymentInfoService } from './deployment-info.service';
 import { DiscordBotConfigModule } from './discord-bot-config.module';
 import { DiscordBotConfigService } from './discord-bot-config.service';
@@ -80,6 +81,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     DeploymentInfoService,
     StartupNotifierService,
     BountiesChannelCheckService,
+    DefaultLeagueCheckService,
     RandomInsightsSchedulerService,
     GameEventPollingService,
     EraEndClockService,

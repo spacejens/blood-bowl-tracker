@@ -63,6 +63,12 @@ to Discord; exiting`** — a step after a successful gateway connection
   permissions. The message names what is wrong. The bot keeps running, but
   bounty announcements fail until the channel or its permissions are fixed
   (see [Bounty announcements](bounty-announcements.md#startup-check)).
+- **`Configuration problem with DEFAULT_LEAGUE_NAME` in the startup channel**
+  (and a `matches no league` warning in the logs) — the configured default
+  league name matches no recorded league. The bot keeps running, and
+  unscoped insights cover every league until a league with that name is
+  imported or the setting is corrected (see
+  [`/insights`](slash-commands/insights.md#default-league)).
 - **A machine shows no further output after "Waiting for the migration lock"
   while the other migrates** — both machines log this line at every startup,
   before they ask for the lock.
