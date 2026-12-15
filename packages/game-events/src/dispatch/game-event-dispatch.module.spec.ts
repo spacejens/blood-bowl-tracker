@@ -1,4 +1,4 @@
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, LockNotAvailableClassifierService } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Global, Injectable, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -8,6 +8,7 @@ import { GameEventDispatchModule } from './game-event-dispatch.module';
 import { GameEventDispatcherService } from './game-event-dispatcher.service';
 import { GameEventGiveUpService } from './game-event-give-up.service';
 import { GameEventPrunerService } from './game-event-pruner.service';
+import { GameEventReplayService } from './game-event-replay.service';
 import type {
   GameEventSubscriber,
   PoisonGameEvent,
@@ -42,10 +43,25 @@ class FakeHostModule {}
 
 @Global()
 @Module({
-  providers: [{ provide: DB, useValue: mockDb().db }],
-  exports: [DB],
+  providers: [
+    { provide: DB, useValue: mockDb().db },
+    LockNotAvailableClassifierService,
+  ],
+  exports: [DB, LockNotAvailableClassifierService],
 })
 class FakeDbModule {}
+
+@Injectable()
+class GiveUpTooling {
+  constructor(
+    readonly giveUps: GameEventGiveUpService,
+    readonly replays: GameEventReplayService,
+  ) {}
+}
+
+/** A feature module that does not import the dispatch module itself. */
+@Module({ providers: [GiveUpTooling] })
+class ToolingModule {}
 
 describe('GameEventDispatchModule', () => {
   it('wires the dispatcher with the listed subscribers and the reporter', async () => {
@@ -75,6 +91,26 @@ describe('GameEventDispatchModule', () => {
     expect(moduleRef.get(GameEventPrunerService)).toBeInstanceOf(
       GameEventPrunerService,
     );
+    expect(moduleRef.get(GameEventReplayService)).toBeInstanceOf(
+      GameEventReplayService,
+    );
+  });
+
+  it('is global, so a feature module can inject the give-up and replay services', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        FakeDbModule,
+        GameEventDispatchModule.register({
+          imports: [FakeHostModule],
+          subscribers: [FakeSubscriber],
+        }),
+        ToolingModule,
+      ],
+    }).compile();
+
+    const tooling = moduleRef.get(GiveUpTooling);
+    expect(tooling.giveUps).toBeInstanceOf(GameEventGiveUpService);
+    expect(tooling.replays).toBeInstanceOf(GameEventReplayService);
   });
 
   it('wires the dispatcher without a reporter when none is given', async () => {

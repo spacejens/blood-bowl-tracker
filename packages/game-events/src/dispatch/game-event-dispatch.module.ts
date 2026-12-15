@@ -13,6 +13,7 @@ import { GameEventDispatcherService } from './game-event-dispatcher.service';
 import { GameEventGiveUpService } from './game-event-give-up.service';
 import { GameEventPrunerService } from './game-event-pruner.service';
 import { GameEventReaderService } from './game-event-reader.service';
+import { GameEventReplayService } from './game-event-replay.service';
 import { GameEventRetryStateService } from './game-event-retry-state.service';
 import type {
   GameEventSubscriber,
@@ -37,9 +38,14 @@ export interface GameEventDispatchOptions {
  * Hosts the dispatcher in an app. The app lists its subscribers, which the
  * imported modules must export, and optionally the reporter that hears about
  * poison events. Needs packages/db's `DB` from the app's `@Global()`
- * `DbModule`. Also exports GameEventGiveUpService, for tooling that lists and
- * resolves given-up deliveries, and GameEventPrunerService, which the app runs
- * on its own schedule to delete events no registered subscriber still needs.
+ * `DbModule`. Also exports GameEventGiveUpService and GameEventReplayService,
+ * for tooling that lists, replays and resolves given-up deliveries, and
+ * GameEventPrunerService, which the app runs on its own schedule to delete
+ * events no registered subscriber still needs.
+ *
+ * Global: an app registers it once, in its root module, and its feature
+ * modules inject those services without importing it. Registering it a
+ * second time would build a second dispatcher.
  */
 @Module({})
 export class GameEventDispatchModule {
@@ -56,6 +62,7 @@ export class GameEventDispatchModule {
           ];
     return {
       module: GameEventDispatchModule,
+      global: true,
       imports: [GameEventsModule, ...options.imports],
       providers: [
         GameEventDispatcherService,
@@ -64,6 +71,7 @@ export class GameEventDispatchModule {
         GameEventReaderService,
         GameEventRetryStateService,
         GameEventGiveUpService,
+        GameEventReplayService,
         GameEventPrunerService,
         PoisonGameEventService,
         ErrorLogService,
@@ -77,6 +85,7 @@ export class GameEventDispatchModule {
       exports: [
         GameEventDispatcherService,
         GameEventGiveUpService,
+        GameEventReplayService,
         GameEventPrunerService,
       ],
     };

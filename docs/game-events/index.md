@@ -181,7 +181,10 @@ snapshot horizon (`pg_snapshot_xmax`), and still changes nothing.
 
 `GameEventDispatchModule.register({ imports, subscribers, poisonReporter })`
 hosts the dispatcher in an app and exports `GameEventDispatcherService`,
-`GameEventGiveUpService` and `GameEventPrunerService`.
+`GameEventGiveUpService`, `GameEventReplayService` and
+`GameEventPrunerService`. The registered module is global, so an app
+registers it once, in its root module, and any of its feature modules can
+inject those services.
 `poisonReporter` is optional; without one, poison events are only logged.
 
 ## Given-up deliveries
@@ -193,16 +196,41 @@ subscriber and the event, and holds the number of attempts
 (`MAX_HANDLER_ATTEMPTS`) and the last error's message, cut to
 `GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH` (2000) characters, without its stack.
 There is at most one row per subscriber and event: a repeated give-up, for
-example after a replay rewinds the cursor, leaves the existing row as it is. The error log line is still written. Poison events never produce a
-give-up; they are handled on the event itself (see
+example after a cursor is rewound by hand, leaves the existing row as it is.
+The error log line is still written. Poison events never produce a give-up; they are handled on the event itself (see
 [Poison events](#poison-events)).
 
 A give-up stays open until `GameEventGiveUpService.resolve(id, resolution)`
 marks it `retried` or `dismissed` (`GAME_EVENT_GIVE_UP_RESOLUTIONS` in
 `packages/domain-enums`). That sets `resolved_at` and `resolution` together;
 resolving an unknown or already resolved give-up changes nothing and returns
-false. `listUnresolved()` returns the open give-ups, oldest first. Nothing
-replays a given-up delivery or resolves a give-up yet.
+`undefined`; otherwise it returns the resolved give-up's id, subscriber and
+event id. `listUnresolved()` returns the open give-ups, oldest first, each with
+its event's type, origin and time.
+
+`GameEventReplayService.replay(id)` delivers a given-up event again to the
+subscriber that gave up on it, once, with no retries. It row-locks the open
+give-up in a transaction, which serializes replay attempts of that give-up. A
+concurrent replay waits for the lock for at most `GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS`
+(5 seconds, set with `SET LOCAL` so it ends with the transaction, so waits
+cannot go on indefinitely) and reports `busy` if the wait times out. At most `MAX_CONCURRENT_REPLAYS` (2) replays run at once per service
+instance, because each holds a pooled connection while its handler needs
+another; a further replay reports `busy` at once without opening a
+transaction. `resolveBounded(id, resolution)`, which the bot's Dismiss button
+uses, is `resolve` in a transaction with the same lock wait: it returns
+`resolved`, `not-open` (unknown or already resolved) or `busy` when a running
+replay holds the row for longer than the wait, so a click's wait cannot go on
+indefinitely. Each call opens a transaction, so concurrent clicks can still
+hold pooled connections until their waits expire. The replay resolves the give-up as `retried` in its transaction when the
+handler returns; a waiting replay then finds it resolved and delivers nothing.
+When the handler throws, the give-up stays open and the error is logged, and a
+waiting replay then delivers it again. A give-up that is already resolved, whose subscriber is not
+registered in the app, or whose event no longer parses is reported as such
+and left unchanged. A replay never reads or moves the subscriber's cursor and
+does not take its advisory lock: handlers are idempotent, so it is no
+different from two machines delivering at once. The Discord bot's
+[`/givenupevents`](../discord-bot/slash-commands/given-up-events.md) command
+lists open give-ups and replays or dismisses them.
 
 The row's `event_id` references the event with `ON DELETE RESTRICT`, so the
 database refuses to delete an event that still has a give-up row (see

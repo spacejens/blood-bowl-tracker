@@ -12,6 +12,7 @@ import { CoachDeepdiveService } from '../deepdive/facts/coach-deepdive.service';
 import { PlayerDeepdiveService } from '../deepdive/facts/player-deepdive.service';
 import { TrophyDeepdiveService } from '../deepdive/facts/trophy-deepdive.service';
 import { DiscordBotConfigModule } from '../discord-bot-config.module';
+import { stubGameEventDispatchModule } from '../game-events/game-event-dispatch-stub.test-helpers';
 import { AutocompleteChoiceLabelService } from './autocomplete-choice-label.service';
 import { AddBountyCommandService } from './bounty/add-bounty-command.service';
 import { EditBountyCommandService } from './bounty/edit-bounty-command.service';
@@ -61,6 +62,7 @@ describe('SlashCommandsModule', () => {
           token: 'test-token',
           debugRoleId: 'role-1',
         }),
+        stubGameEventDispatchModule(),
         SlashCommandsModule,
       ],
     })
