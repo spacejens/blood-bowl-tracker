@@ -5,6 +5,7 @@ import {
   gameEventCursors,
   gameEventGiveUps,
   gameEvents,
+  LockNotAvailableClassifierService,
   sql,
 } from '@blood-bowl-tracker/db';
 import {
@@ -98,6 +99,7 @@ describe('Game event dispatcher (real Postgres)', () => {
         GameEventReaderService,
         GameEventRetryStateService,
         GameEventGiveUpService,
+        LockNotAvailableClassifierService,
         GameEventParserService,
         PoisonGameEventService,
         ErrorLogService,
@@ -393,7 +395,11 @@ describe('Game event dispatcher (real Postgres)', () => {
 
   it('ignores a repeated give-up and resolves a give-up only once', async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [GameEventGiveUpService, { provide: DB, useValue: db }],
+      providers: [
+        GameEventGiveUpService,
+        LockNotAvailableClassifierService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     const giveUps = moduleRef.get(GameEventGiveUpService);
     const eventId = await publishEra(1);
@@ -409,9 +415,18 @@ describe('Game event dispatcher (real Postgres)', () => {
 
     const open = await giveUps.listUnresolved();
     expect(open).toHaveLength(1);
-    expect(open[0].lastError).toBe('boom');
-    expect(await giveUps.resolve(open[0].id, 'dismissed')).toBe(true);
-    expect(await giveUps.resolve(open[0].id, 'retried')).toBe(false);
+    expect(open[0]).toMatchObject({
+      lastError: 'boom',
+      eventType: 'era_ended',
+      eventOrigin: 'tp-import',
+    });
+    expect(open[0].eventOccurredAt).toBeInstanceOf(Date);
+    expect(await giveUps.resolve(open[0].id, 'dismissed')).toEqual({
+      id: open[0].id,
+      subscriber: 'failing',
+      eventId,
+    });
+    expect(await giveUps.resolve(open[0].id, 'retried')).toBeUndefined();
     expect(await giveUps.listUnresolved()).toEqual([]);
     const [resolved] = await db.select().from(gameEventGiveUps);
     expect(resolved.resolution).toBe('dismissed');

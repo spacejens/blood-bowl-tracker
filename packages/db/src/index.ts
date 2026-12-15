@@ -4,6 +4,7 @@ export { asBaseTable } from './as-base-table';
 export type { Db } from './db';
 export { DATABASE_URL, DB, DbModule } from './db.module';
 export type { DbOrTx } from './db-or-tx';
+export { LockNotAvailableClassifierService } from './lock-not-available-classifier.service';
 export * from './schema';
 export { isUniqueViolationOn } from './unique-violation';
 

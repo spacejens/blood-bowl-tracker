@@ -23,9 +23,15 @@ export {
   GameEventDispatcherService,
   MAX_EVENTS_PER_POLL,
 } from './dispatch/game-event-dispatcher.service';
-export type { NewGameEventGiveUp } from './dispatch/game-event-give-up.service';
+export type {
+  BoundedResolveOutcome,
+  NewGameEventGiveUp,
+  ResolvedGameEventGiveUp,
+  UnresolvedGameEventGiveUp,
+} from './dispatch/game-event-give-up.service';
 export {
   GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH,
+  GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS,
   GameEventGiveUpService,
 } from './dispatch/game-event-give-up.service';
 export {
@@ -33,6 +39,8 @@ export {
   GameEventPrunerService,
   PRUNE_BATCH_SIZE,
 } from './dispatch/game-event-pruner.service';
+export type { GameEventReplayOutcome } from './dispatch/game-event-replay.service';
+export { GameEventReplayService } from './dispatch/game-event-replay.service';
 export {
   MAX_HANDLER_ATTEMPTS,
   RETRY_BACKOFF_POLLS,

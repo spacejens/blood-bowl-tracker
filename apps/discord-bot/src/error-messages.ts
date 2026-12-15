@@ -373,3 +373,21 @@ export const BOUNTY_ANNOUNCEMENT_FAILED_NOTE =
 // --- Default league startup check (default-league-check.service.ts) ---
 export const DEFAULT_LEAGUE_NOT_FOUND_MESSAGE =
   'the commissioner has no league by that name on the books, so insights cover every league until one turns up.';
+
+// --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
+// Deliberately plain rather than in-universe: this is administrator tooling.
+export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';
+export const GIVE_UP_ALREADY_RESOLVED_MESSAGE =
+  'That give-up is already resolved or no longer exists. Run /givenupevents for the current list.';
+export const GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE =
+  'The subscriber that gave up is no longer part of the bot, so the event cannot be replayed. Dismiss the give-up instead.';
+export const GIVE_UP_UNPARSEABLE_EVENT_MESSAGE =
+  'The stored event no longer matches the current event schema, so there is nothing to replay. Dismiss the give-up instead.';
+export const GIVE_UP_REPLAY_BUSY_MESSAGE =
+  'This give-up is being replayed, or too many replays are already running. Try again in a moment, or run /givenupevents to see whether it resolved.';
+// Shown while a Replay button runs the subscriber; the result replaces it.
+export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
+  'Replaying the event. The result will appear here in a moment.';
+// Shown while a Dismiss button waits for the give-up; the result replaces it.
+export const GIVE_UP_DISMISS_DEFERRED_MESSAGE =
+  'Dismissing the give-up. The result will appear here in a moment.';

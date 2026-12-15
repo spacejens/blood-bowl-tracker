@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 
 import { createDb } from './db';
+import { LockNotAvailableClassifierService } from './lock-not-available-classifier.service';
 
 export const DB = Symbol('DB');
 export const DATABASE_URL = Symbol('DATABASE_URL');
@@ -40,8 +41,9 @@ export class DbModule {
           },
           inject: [DATABASE_URL],
         },
+        LockNotAvailableClassifierService,
       ],
-      exports: [DB],
+      exports: [DB, LockNotAvailableClassifierService],
     };
   }
 }

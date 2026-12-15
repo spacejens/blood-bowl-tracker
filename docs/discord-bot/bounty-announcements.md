@@ -157,7 +157,9 @@ bounty in the era plus those already settled as escaped at that instant, so
 players settled before a failure are announced on the retry. A failure is
 logged, naming the channel, player and message ids, and rethrown: the
 dispatcher retries the event a few times and then gives it up with a log line
-(see [dispatch](../game-events/index.md#dispatch)). An event given up this
+and a give-up record (see [dispatch](../game-events/index.md#dispatch)). Once
+the cause is fixed, an admin can replay it with
+[`/givenupevents`](slash-commands/given-up-events.md). An event given up this
 way leaves its settled players in one of two states, until a later change to
 the player settles or announces again. A failure before the settlement
 message was posted leaves the player without one and with the wanted
