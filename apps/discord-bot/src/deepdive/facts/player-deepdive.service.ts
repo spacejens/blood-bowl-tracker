@@ -57,6 +57,7 @@ import { ClockService } from '../../shared/clock.service';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { EventCountLinesService } from '../../shared/event-count-lines.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
+import { PlayerTpLinkEligibilityService } from '../../tp-links/player-tp-link-eligibility.service';
 import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
 import { TpLinksService } from '../../tp-links/tp-links.service';
 import {
@@ -157,6 +158,7 @@ export class PlayerDeepdiveService {
     private readonly lastingInjuries: PlayerLastingInjuriesLineService,
     private readonly bountySection: PlayerBountySectionService,
     private readonly tpLinks: TpLinksService,
+    private readonly tpEligibility: PlayerTpLinkEligibilityService,
     private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
@@ -345,10 +347,16 @@ export class PlayerDeepdiveService {
     // After every other query, like the ones above. Never fails the
     // deepdive: the section logs its own failures and then has no line.
     const bountyLine = await this.bountySection.build(playerId);
-    // Last, like the bounty line: never fails the deepdive.
-    const tpUrl = (await this.tpLinks.teamEraLinks([player.teamEraId])).get(
-      player.teamEraId,
-    );
+    // Last, like the bounty line: never fails the deepdive. A retired or dead
+    // player is not on TP's team page, so is not looked up.
+    const tpUrl = this.tpEligibility.isOnTpTeamPage({
+      status: player.status,
+      deathRecorded: killer !== undefined,
+    })
+      ? (await this.tpLinks.teamEraLinks([player.teamEraId])).get(
+          player.teamEraId,
+        )
+      : undefined;
 
     // Omitted entirely when no rules set applies to the player's era: there
     // is then no way to know how to write the values, and a wrongly

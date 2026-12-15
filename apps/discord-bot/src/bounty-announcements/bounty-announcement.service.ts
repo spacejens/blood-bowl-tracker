@@ -10,6 +10,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { PlayerTpLinkEligibilityService } from '../tp-links/player-tp-link-eligibility.service';
 import { TpLinksService } from '../tp-links/tp-links.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 
@@ -80,6 +81,7 @@ export class BountyAnnouncementService {
     private readonly message: BountyAnnouncementMessageService,
     private readonly errorLog: ErrorLogService,
     private readonly tpLinks: TpLinksService,
+    private readonly tpEligibility: PlayerTpLinkEligibilityService,
   ) {}
 
   refresh(
@@ -127,9 +129,10 @@ export class BountyAnnouncementService {
         player === undefined
           ? undefined
           : (target.photo ?? (await this.readPhoto(channelId, current)));
-      // Never fails the refresh: TpLinksService answers no link instead.
+      // Never fails the refresh: TpLinksService answers no link instead. A
+      // retired or dead player is not on TP's team page, so is not looked up.
       const tpUrl =
-        player === undefined
+        player === undefined || !this.tpEligibility.isOnTpTeamPage(player)
           ? undefined
           : (await this.tpLinks.teamEraLinks([player.teamEraId])).get(
               player.teamEraId,

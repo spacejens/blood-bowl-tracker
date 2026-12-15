@@ -42,6 +42,7 @@ import { DateRangeFormatterService } from '../../shared/date-range-formatter.ser
 import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.test-helpers';
 import { EventCountLinesService } from '../../shared/event-count-lines.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
+import { PlayerTpLinkEligibilityService } from '../../tp-links/player-tp-link-eligibility.service';
 import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
 import { TpLinksService } from '../../tp-links/tp-links.service';
 import { makeTpLinks } from '../../tp-links/tp-links-mock.test-helpers';
@@ -412,6 +413,7 @@ export async function makeService({
       { provide: PlayerAdvancementReadsService, useValue: advancementReads },
       { provide: PlayerBountySectionService, useValue: bountySection },
       { provide: TpLinksService, useValue: tpLinks },
+      PlayerTpLinkEligibilityService,
     ],
   }).compile();
   return {

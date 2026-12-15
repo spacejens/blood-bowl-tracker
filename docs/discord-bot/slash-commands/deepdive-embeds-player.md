@@ -271,7 +271,8 @@ event, so a victim killed more than once by this player appears once per kill.
 
 The last line is a `Show in TP` link to the roster page, on TP, of the
 player's team era: the team in the `Team:` line, in the player's era. It is
-shown only when that team era is recorded with exactly one UUID TP roster id (TP does not open a roster page by a numeric
+shown only for a player who is not retired or dead (TP's team page lists only
+current players; a death recorded in match events counts) and when that team era is recorded with exactly one UUID TP roster id (TP does not open a roster page by a numeric
 id), and left out when the lookup times out or fails, or when the description
 has no room left for it; it never shortens another line.
 

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { makeTpLinks } from '../../tp-links/tp-links-mock.test-helpers';
 import {
+  gougedEye,
   griff,
+  makePlayerDeath,
   makePlayers,
   makeService,
 } from './player-deepdive.test-helpers';
@@ -39,6 +41,47 @@ describe('PlayerDeepdiveService Show in TP link', () => {
 
     expect(descriptionOf(await service.resolve(1))).not.toContain('Show in TP');
   });
+
+  it.each(['retired', 'dead'] as const)(
+    'shows no link and looks up none for a %s player',
+    async (status) => {
+      const { service, tpLinks } = await makeService({
+        players: makePlayers({ player: { ...griff, status } }),
+      });
+
+      expect(descriptionOf(await service.resolve(1))).not.toContain(
+        'Show in TP',
+      );
+      expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+    },
+  );
+
+  it('shows no link and looks up none when a death is recorded in match events', async () => {
+    const { service, tpLinks } = await makeService({
+      players: makePlayers({ player: { ...griff, status: null } }),
+      playerDeath: makePlayerDeath({
+        kind: 'team',
+        ...gougedEye,
+        viaFoul: false,
+      }),
+    });
+
+    expect(descriptionOf(await service.resolve(1))).not.toContain('Show in TP');
+    expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+  });
+
+  it.each(['active', 'temporarily_retired', null] as const)(
+    'still links a %s player',
+    async (status) => {
+      const { service, tpLinks } = await makeService({
+        players: makePlayers({ player: { ...griff, status } }),
+      });
+
+      await service.resolve(1);
+
+      expect(tpLinks.teamEraLinks).toHaveBeenCalledWith([griff.teamEraId]);
+    },
+  );
 
   it('drops the link when the description has no room for it', async () => {
     const { service } = await makeService({

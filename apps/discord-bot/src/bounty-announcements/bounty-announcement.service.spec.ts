@@ -17,6 +17,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { PlayerTpLinkEligibilityService } from '../tp-links/player-tp-link-eligibility.service';
 import { TpLinksService } from '../tp-links/tp-links.service';
 import { makeTpLinks } from '../tp-links/tp-links-mock.test-helpers';
 import { BountyAnnouncementService } from './bounty-announcement.service';
@@ -73,6 +74,7 @@ describe('BountyAnnouncementService', () => {
         { provide: BountyAnnouncementMessageService, useValue: message },
         { provide: ErrorLogService, useValue: errorLog },
         { provide: TpLinksService, useValue: tpLinks },
+        PlayerTpLinkEligibilityService,
       ],
     }).compile();
     service = moduleRef.get(BountyAnnouncementService);
@@ -100,6 +102,31 @@ describe('BountyAnnouncementService', () => {
       expect.objectContaining({ tpUrl: 'https://tp.example/roster/r' }),
     );
   });
+
+  it.each(['retired', 'dead'] as const)(
+    'looks up no TP link for a %s player',
+    async (status) => {
+      players.findById.mockResolvedValue({ ...PLAYER, status });
+
+      await service.refresh(2);
+
+      expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+      expect(message.build).toHaveBeenCalledWith(
+        expect.objectContaining({ tpUrl: undefined }),
+      );
+    },
+  );
+
+  it.each(['active', 'temporarily_retired', null] as const)(
+    'still links a %s player',
+    async (status) => {
+      players.findById.mockResolvedValue({ ...PLAYER, status });
+
+      await service.refresh(2);
+
+      expect(tpLinks.teamEraLinks).toHaveBeenCalled();
+    },
+  );
 
   it('looks up no TP link when the player has no active bounties', async () => {
     bountiesQueries.findActiveByPlayer.mockResolvedValue([]);

@@ -7,6 +7,7 @@ import { TpPathsModule } from '@blood-bowl-tracker/tp-paths';
 import { Module } from '@nestjs/common';
 
 import { DatabaseTimeoutService } from '../database-timeout.service';
+import { PlayerTpLinkEligibilityService } from './player-tp-link-eligibility.service';
 import { TpLinkLineService } from './tp-link-line.service';
 import { TpLinksService } from './tp-links.service';
 
@@ -21,9 +22,10 @@ import { TpLinksService } from './tp-links.service';
   providers: [
     TpLinksService,
     TpLinkLineService,
+    PlayerTpLinkEligibilityService,
     DatabaseTimeoutService,
     ErrorLogService,
   ],
-  exports: [TpLinksService, TpLinkLineService],
+  exports: [TpLinksService, TpLinkLineService, PlayerTpLinkEligibilityService],
 })
 export class TpLinksModule {}
