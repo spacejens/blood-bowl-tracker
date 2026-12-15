@@ -160,7 +160,18 @@ export class BblTeamParticipationImportService {
           const competitionEraId =
             this.upsertFieldNarrowing.resolveDefiniteEraId(competition);
           const upsertedTeam = await this.teamsImport.upsert(
-            { ...team, eras: [competitionEraId] },
+            {
+              ...team,
+              eras: [competitionEraId],
+              // One BBL team spans eras, so the era is part of its team
+              // era's id.
+              eraExternalIds: [
+                {
+                  externalSystemId: competition.externalIds[0].externalSystemId,
+                  externalId: `${id}-${competitionEraId}`,
+                },
+              ],
+            },
             errors,
           );
           if (!upsertedTeam) {

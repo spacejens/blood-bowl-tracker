@@ -179,4 +179,44 @@ describe('BblTeamParticipationImportService edge cases', () => {
 
     expect(teamEraIdsByCompetitionBblId.has('1')).toBe(false);
   });
+
+  it('records one team-era id per era for a team in competitions of two eras', async () => {
+    const otherEra = {
+      ...competition,
+      name: 'Major Season 2',
+      eraId: 300,
+      externalIds: [{ externalSystemId: 1, externalId: '2' }],
+    };
+    const { service, mocks } = await makeService({
+      standings: { '1': ['sew'], '2': ['sew'] },
+    });
+    mocks.teamsImport.upsert.mockImplementation((data) =>
+      Promise.resolve(
+        makeTeamRecord({
+          id: 1,
+          eras: [
+            { id: data.eras[0] === 200 ? 1001 : 1002, eraId: data.eras[0] },
+          ],
+        }),
+      ),
+    );
+    mocks.competitionsImport.upsertCompetition.mockResolvedValue(true);
+    mocks.racesImport.upsert.mockResolvedValue(makeRaceRecord(1));
+
+    await service.importTeamParticipation({
+      competitionsByBblId: new Map([
+        ['1', competition],
+        ['2', otherEra],
+      ]),
+      teamsByCode: new Map([['sew', home]]),
+      racesByRaceId,
+    });
+
+    expect(
+      mocks.teamsImport.upsert.mock.calls.map(([data]) => data.eraExternalIds),
+    ).toEqual([
+      [{ externalSystemId: 1, externalId: 'sew-200' }],
+      [{ externalSystemId: 1, externalId: 'sew-300' }],
+    ]);
+  });
 });

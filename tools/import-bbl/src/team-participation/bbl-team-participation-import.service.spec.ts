@@ -49,7 +49,11 @@ describe('BblTeamParticipationImportService', () => {
 
     expect(resultArgs(mocks.importResults).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
-      { ...home, eras: [200] },
+      {
+        ...home,
+        eras: [200],
+        eraExternalIds: [{ externalSystemId: 1, externalId: 'sew-200' }],
+      },
       expect.any(Array),
     );
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledWith(
@@ -619,7 +623,11 @@ describe('BblTeamParticipationImportService', () => {
 
     expect(resultArgs(mocks.importResults).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
-      { ...home, eras: [200] },
+      {
+        ...home,
+        eras: [200],
+        eraExternalIds: [{ externalSystemId: 1, externalId: 'sew-200' }],
+      },
       expect.any(Array),
     );
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledWith(
