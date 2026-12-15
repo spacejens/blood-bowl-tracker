@@ -26,9 +26,16 @@ export async function insertMissingExternalIds<T extends PgTable>(
   const existingPairs = new Set(
     existingRows.map((r) => `${r.externalSystemId}:${r.externalId}`),
   );
-  const newExternalIds = externalIds.filter(
-    (e) => !existingPairs.has(`${e.externalSystemId}:${e.externalId}`),
-  );
+  // A pair requested twice must be inserted once: both copies would land in
+  // one INSERT and trip the unique constraint on their own.
+  const newExternalIds: ExternalId[] = [];
+  for (const e of externalIds) {
+    const pair = `${e.externalSystemId}:${e.externalId}`;
+    if (!existingPairs.has(pair)) {
+      existingPairs.add(pair);
+      newExternalIds.push(e);
+    }
+  }
 
   if (newExternalIds.length > 0) {
     // asBaseTable: `.values()` cannot type-check against a still-generic

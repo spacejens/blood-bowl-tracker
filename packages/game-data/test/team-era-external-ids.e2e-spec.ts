@@ -153,4 +153,21 @@ describe('team-era external ids (real Postgres)', () => {
       [f.eraA, 'roster-a'],
     ]);
   });
+
+  it('records an id requested twice once instead of failing the insert', async () => {
+    const duplicated = { externalSystemId: f.systemId, externalId: 'roster-a' };
+    const { team } = await service.upsert({
+      name: 'Team',
+      raceId: f.raceId,
+      coachId: f.coachId,
+      eras: [f.eraA],
+      eraExternalIds: [duplicated, duplicated],
+      externalIds: [{ externalSystemId: f.systemId, externalId: 'team' }],
+    });
+
+    const rows = await db.select().from(teamEraExternalIds);
+    expect(rows.map((r) => [r.teamEraId, r.externalId])).toEqual([
+      [team.eras[0].id, 'roster-a'],
+    ]);
+  });
 });
