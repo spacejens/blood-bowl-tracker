@@ -27,6 +27,7 @@ import {
   INSIGHTS_SCOPE_CONFLICT_MESSAGE,
   INSIGHTS_UNMATCHED_CATEGORY_MESSAGE,
 } from '../error-messages';
+import { DefaultLeagueService } from '../insights/default-league.service';
 import { FACT_TREE } from '../insights/fact-tree.token';
 import type { FactLeaf, FactNode } from '../insights/fact-tree.types';
 import { FactTreeNavigationService } from '../insights/fact-tree-navigation.service';
@@ -70,6 +71,11 @@ export interface ResolvedScope {
    * is not applied. Carried to drill-down buttons so they keep it.
    */
   allLeagues?: true;
+  /**
+   * The league is the configured default, applied because no scope was
+   * chosen, rather than one the user picked.
+   */
+  leagueIsDefault?: true;
 }
 
 @Injectable()
@@ -85,6 +91,7 @@ export class InsightsCommandService implements OnModuleInit {
     private readonly categoryLabel: MatchCategoryLabelService,
     private readonly dateRangeFormatter: DateRangeFormatterService,
     private readonly choiceLabels: AutocompleteChoiceLabelService,
+    private readonly defaultLeague: DefaultLeagueService,
   ) {}
 
   onModuleInit(): void {
@@ -155,6 +162,7 @@ export class InsightsCommandService implements OnModuleInit {
    * slash-command interaction: at most one may be given, and a given option
    * must name something that exists. Separate from `execute()` so other
    * commands can reuse the exact same scoping rules and not-found messages.
+   * With none given, the configured default league applies, when it resolves.
    */
   async resolveScopeOptions(
     interaction: ChatInputCommandInteraction,
@@ -174,6 +182,9 @@ export class InsightsCommandService implements OnModuleInit {
     ].filter((option) => option !== null).length;
     if (givenCount > 1) {
       return { kind: 'error', message: INSIGHTS_SCOPE_CONFLICT_MESSAGE };
+    }
+    if (givenCount === 0) {
+      return { kind: 'ok', resolved: await this.defaultScope() };
     }
     if (leagueOption === ALL_LEAGUES_CHOICE_VALUE) {
       return { kind: 'ok', resolved: { allLeagues: true } };
@@ -232,7 +243,9 @@ export class InsightsCommandService implements OnModuleInit {
     { kind: 'ok'; resolved: ResolvedScope } | { kind: 'error'; message: string }
   > {
     if (token === null) {
-      return { kind: 'ok', resolved: {} };
+      // No scope segment: either nothing was chosen, or the button predates
+      // scope tokens. Both resolve like a fresh unscoped command.
+      return { kind: 'ok', resolved: await this.defaultScope() };
     }
     if (token.kind === 'all') {
       return { kind: 'ok', resolved: { allLeagues: true } };
@@ -301,10 +314,15 @@ export class InsightsCommandService implements OnModuleInit {
 
     let leaves = this.factTreeNavigation.collectLeaves(node);
     if (resolved.league) {
-      leaves = leaves.filter((leaf) => leaf.supportsLeague);
-      if (leaves.length === 0) {
-        return INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE;
+      const leagueLeaves = leaves.filter((leaf) => leaf.supportsLeague);
+      if (leagueLeaves.length === 0) {
+        // A default league the user never asked for must not break a
+        // category that cannot be league-scoped: run it across all leagues.
+        return resolved.leagueIsDefault
+          ? this.resolveLeaf(leaves, { allLeagues: true })
+          : INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE;
       }
+      leaves = leagueLeaves;
     }
     if (resolved.era) {
       leaves = leaves.filter((leaf) => leaf.supportsEra);
@@ -345,6 +363,15 @@ export class InsightsCommandService implements OnModuleInit {
       leaves = leaves.filter((leaf) => leaf.supportsMatchCategory);
     }
     return this.resolveLeaf(leaves, resolved);
+  }
+
+  /**
+   * The scope a request that chose none gets: the configured default league
+   * when it resolves, otherwise no scope at all (every league).
+   */
+  private async defaultScope(): Promise<ResolvedScope> {
+    const league = await this.defaultLeague.resolve();
+    return league === undefined ? {} : { league, leagueIsDefault: true };
   }
 
   /**

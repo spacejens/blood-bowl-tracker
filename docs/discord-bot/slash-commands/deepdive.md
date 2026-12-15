@@ -50,6 +50,9 @@ in `apps/discord-bot/src/slash-commands/deepdive-autocomplete.service.ts` and,
 for the context-carrying ones,
 `apps/discord-bot/src/slash-commands/autocomplete-choice-label.service.ts`.
 
+The [default league](insights.md#default-league) setting does not affect
+`/deepdive`: every deepdive names its own target.
+
 The command validates its arguments:
 
 - **No argument** — the bot replies with a short usage prompt, because a
