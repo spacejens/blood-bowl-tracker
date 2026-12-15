@@ -479,4 +479,21 @@ describe('CompetitionsQueriesService', () => {
       );
     });
   });
+
+  describe('listExternalIds', () => {
+    it("returns the competition's ids in the named system", async () => {
+      const { chains } = await build([
+        { externalId: '12345' },
+        { externalId: 'tloegbbl-sasong-30' },
+      ]);
+
+      await expect(service.listExternalIds(7, 'tourplay.net')).resolves.toEqual(
+        ['12345', 'tloegbbl-sasong-30'],
+      );
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        7,
+        'tourplay.net',
+      ]);
+    });
+  });
 });

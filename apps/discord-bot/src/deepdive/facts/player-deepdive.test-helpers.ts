@@ -94,6 +94,7 @@ export const griff = {
   name: 'Griff Oberwald',
   teamName: 'Reikland Reavers',
   teamId: 11,
+  teamEraId: 70,
   raceName: 'Human',
   raceId: 4,
   positionId: 4,

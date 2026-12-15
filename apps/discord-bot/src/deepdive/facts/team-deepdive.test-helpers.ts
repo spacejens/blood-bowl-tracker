@@ -177,12 +177,17 @@ export function makeTeams(options: {
     coachName: string;
     coachId: number;
   };
-  eras?: { id: number; name: string }[];
+  eras?: { id: number; name: string; teamEraId?: number }[];
   span?: { start: string; end: string };
 }): TeamsQueriesService {
   const teams = mock<TeamsQueriesService>();
   teams.findById.mockResolvedValue(options.team);
-  teams.listEras.mockResolvedValue(options.eras ?? []);
+  teams.listEras.mockResolvedValue(
+    (options.eras ?? []).map((era) => ({
+      ...era,
+      teamEraId: era.teamEraId ?? era.id + 1000,
+    })),
+  );
   teams.getCareerSpan.mockResolvedValue(options.span);
   return teams;
 }
