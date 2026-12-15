@@ -37,6 +37,11 @@ a maintainer channel, where the bot needs **View Channel** and **Send
 Messages**. Left unset, poison game events are only logged. See
 [game events](../game-events/index.md).
 
+`DEFAULT_LEAGUE_NAME` is optional. In production it names the league the
+server is about, so unscoped insights stay on that league. Left unset,
+unscoped insights cover every league. See
+[`/insights`](slash-commands/insights.md#default-league).
+
 `DATABASE_URL` is Neon's **direct** (non-pooled) connection string, not the
 pooled PgBouncer variant Neon also offers. Each of the two always-on
 machines (see [Production topology](production-topology.md)) maintains its

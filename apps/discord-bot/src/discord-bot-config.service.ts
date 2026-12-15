@@ -137,6 +137,18 @@ export class DiscordBotConfigService {
     );
   }
 
+  /**
+   * Name of the league that otherwise-unscoped insights are narrowed to.
+   * Optional: unset, empty or blank turns the default off and every unscoped
+   * insight covers all leagues. Never throws, like the other optional
+   * getters; whether the name matches a league is checked where it is used.
+   */
+  getDefaultLeagueName(): string | undefined {
+    return (
+      this.configService.get<string>('DEFAULT_LEAGUE_NAME')?.trim() || undefined
+    );
+  }
+
   getRandomInsightsCron(): string {
     return this.getRequired('RANDOM_INSIGHTS_CRON');
   }
