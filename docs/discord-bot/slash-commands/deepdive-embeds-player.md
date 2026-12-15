@@ -267,6 +267,15 @@ event, so a victim killed more than once by this player appears once per kill.
 - Either way the note's count is always exact — it is computed from the player's true kill total, not from how many rows happened to be fetched or rendered — regardless of which of the two overflow reasons caused rows to be dropped.
 - The player's true kill count always equals the kill sub-counts of the casualty and foul lines added together, exactly — not merely typically.
 
+## Show in TP
+
+The last line is a `Show in TP` link to the roster page, on TP, of the
+player's team era: the team in the `Team:` line, in the player's era. It is
+shown only when that team era is recorded with a UUID TP roster id (TP does
+not open a roster page by a numeric id), and left out when the lookup times
+out or fails, or when the description has no room left for it; it never
+shortens another line.
+
 ## Button ordering
 
 Each trophy is

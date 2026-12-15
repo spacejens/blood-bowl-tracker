@@ -57,6 +57,8 @@ import { ClockService } from '../../shared/clock.service';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { EventCountLinesService } from '../../shared/event-count-lines.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
+import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
+import { TpLinksService } from '../../tp-links/tp-links.service';
 import {
   ERA_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -154,6 +156,8 @@ export class PlayerDeepdiveService {
     private readonly advancementReads: PlayerAdvancementReadsService,
     private readonly lastingInjuries: PlayerLastingInjuriesLineService,
     private readonly bountySection: PlayerBountySectionService,
+    private readonly tpLinks: TpLinksService,
+    private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
   async resolve(playerId: number): Promise<string | InteractionReplyOptions> {
@@ -341,6 +345,10 @@ export class PlayerDeepdiveService {
     // After every other query, like the ones above. Never fails the
     // deepdive: the section logs its own failures and then has no line.
     const bountyLine = await this.bountySection.build(playerId);
+    // Last, like the bounty line: never fails the deepdive.
+    const tpUrl = (await this.tpLinks.teamEraLinks([player.teamEraId])).get(
+      player.teamEraId,
+    );
 
     // Omitted entirely when no rules set applies to the player's era: there
     // is then no way to know how to write the values, and a wrongly
@@ -500,7 +508,13 @@ export class PlayerDeepdiveService {
       embeds: [
         {
           title: `${this.entityComponents.getEmojiForPrefix(PLAYER_BUTTON_CUSTOM_ID_PREFIX)} ${player.name}`,
-          description: this.enforceDescriptionLimit(description),
+          description: this.enforceDescriptionLimit(
+            this.tpLinkLine.appendIfFits(
+              description,
+              this.tpLinkLine.single(tpUrl),
+              MAX_DESCRIPTION_LENGTH,
+            ),
+          ),
         },
       ],
       components,
