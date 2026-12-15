@@ -5,6 +5,7 @@ import {
   gameEventCursors,
   gameEventGiveUps,
   gameEvents,
+  LockNotAvailableClassifierService,
 } from '@blood-bowl-tracker/db';
 import {
   closeTestDb,
@@ -70,6 +71,7 @@ describe('Game event replay (real Postgres)', () => {
       providers: [
         GameEventReplayService,
         GameEventGiveUpService,
+        LockNotAvailableClassifierService,
         GameEventParserService,
         ErrorLogService,
         { provide: DB, useValue: database },
@@ -81,7 +83,11 @@ describe('Game event replay (real Postgres)', () => {
 
   async function makeGiveUps(database: Db): Promise<GameEventGiveUpService> {
     const moduleRef = await Test.createTestingModule({
-      providers: [GameEventGiveUpService, { provide: DB, useValue: database }],
+      providers: [
+        GameEventGiveUpService,
+        LockNotAvailableClassifierService,
+        { provide: DB, useValue: database },
+      ],
     }).compile();
     return moduleRef.get(GameEventGiveUpService);
   }

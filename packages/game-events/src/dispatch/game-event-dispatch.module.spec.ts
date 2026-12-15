@@ -1,4 +1,4 @@
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, LockNotAvailableClassifierService } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Global, Injectable, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -43,8 +43,11 @@ class FakeHostModule {}
 
 @Global()
 @Module({
-  providers: [{ provide: DB, useValue: mockDb().db }],
-  exports: [DB],
+  providers: [
+    { provide: DB, useValue: mockDb().db },
+    LockNotAvailableClassifierService,
+  ],
+  exports: [DB, LockNotAvailableClassifierService],
 })
 class FakeDbModule {}
 

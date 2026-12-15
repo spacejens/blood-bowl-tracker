@@ -1,5 +1,10 @@
 import type { GameEventGiveUp, GameEventRow } from '@blood-bowl-tracker/db';
-import { DB, gameEventGiveUps, gameEvents } from '@blood-bowl-tracker/db';
+import {
+  DB,
+  gameEventGiveUps,
+  gameEvents,
+  LockNotAvailableClassifierService,
+} from '@blood-bowl-tracker/db';
 import {
   extractAllFilterValues,
   firstCallArg,
@@ -87,6 +92,8 @@ async function makeService(
   const moduleRef = await Test.createTestingModule({
     providers: [
       GameEventReplayService,
+      // Pure and dependency-free, so the real classifier is used.
+      LockNotAvailableClassifierService,
       { provide: DB, useValue: db },
       {
         provide: GAME_EVENT_SUBSCRIBERS,

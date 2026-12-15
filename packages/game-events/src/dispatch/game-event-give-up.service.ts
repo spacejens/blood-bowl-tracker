@@ -7,8 +7,8 @@ import {
   gameEventGiveUps,
   gameEvents,
   getTableColumns,
-  isLockNotAvailable,
   isNull,
+  LockNotAvailableClassifierService,
   sql,
 } from '@blood-bowl-tracker/db';
 import type {
@@ -68,7 +68,10 @@ export interface UnresolvedGameEventGiveUp extends GameEventGiveUp {
  */
 @Injectable()
 export class GameEventGiveUpService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly lockClassifier: LockNotAvailableClassifierService,
+  ) {}
 
   /**
    * Records a give-up in `tx`. A give-up already recorded for the same
@@ -140,7 +143,7 @@ export class GameEventGiveUpService {
         ? { kind: 'not-open' }
         : { kind: 'resolved', giveUp: resolved };
     } catch (error) {
-      if (isLockNotAvailable(error)) {
+      if (this.lockClassifier.isLockNotAvailable(error)) {
         return { kind: 'busy' };
       }
       throw error;

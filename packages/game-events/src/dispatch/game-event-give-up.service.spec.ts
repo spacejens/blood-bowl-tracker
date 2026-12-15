@@ -1,5 +1,11 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { asc, DB, gameEventGiveUps, gameEvents } from '@blood-bowl-tracker/db';
+import {
+  asc,
+  DB,
+  gameEventGiveUps,
+  gameEvents,
+  LockNotAvailableClassifierService,
+} from '@blood-bowl-tracker/db';
 import {
   extractAllFilterValues,
   firstCallArg,
@@ -25,7 +31,12 @@ const giveUp = {
 describe('GameEventGiveUpService', () => {
   async function makeService(db: Db = mockDb().db) {
     const moduleRef = await Test.createTestingModule({
-      providers: [GameEventGiveUpService, { provide: DB, useValue: db }],
+      providers: [
+        GameEventGiveUpService,
+        // Pure and dependency-free, so the real classifier is used.
+        LockNotAvailableClassifierService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     return moduleRef.get(GameEventGiveUpService);
   }

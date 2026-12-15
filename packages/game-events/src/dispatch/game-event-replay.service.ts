@@ -5,8 +5,8 @@ import {
   eq,
   gameEventGiveUps,
   gameEvents,
-  isLockNotAvailable,
   isNull,
+  LockNotAvailableClassifierService,
   sql,
 } from '@blood-bowl-tracker/db';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
@@ -90,6 +90,7 @@ export class GameEventReplayService {
     private readonly parser: GameEventParserService,
     private readonly giveUps: GameEventGiveUpService,
     private readonly errorLog: ErrorLogService,
+    private readonly lockClassifier: LockNotAvailableClassifierService,
   ) {}
 
   async replay(giveUpId: number): Promise<GameEventReplayOutcome> {
@@ -102,7 +103,7 @@ export class GameEventReplayService {
     } catch (error) {
       // The driver rethrows a statement error from the transaction even when
       // the callback caught it, so the timeout is classified out here.
-      if (isLockNotAvailable(error)) {
+      if (this.lockClassifier.isLockNotAvailable(error)) {
         return { kind: 'busy' };
       }
       throw error;

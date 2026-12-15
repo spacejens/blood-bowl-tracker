@@ -5,6 +5,7 @@ import {
   gameEventCursors,
   gameEventGiveUps,
   gameEvents,
+  LockNotAvailableClassifierService,
   sql,
 } from '@blood-bowl-tracker/db';
 import {
@@ -98,6 +99,7 @@ describe('Game event dispatcher (real Postgres)', () => {
         GameEventReaderService,
         GameEventRetryStateService,
         GameEventGiveUpService,
+        LockNotAvailableClassifierService,
         GameEventParserService,
         PoisonGameEventService,
         ErrorLogService,
@@ -393,7 +395,11 @@ describe('Game event dispatcher (real Postgres)', () => {
 
   it('ignores a repeated give-up and resolves a give-up only once', async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [GameEventGiveUpService, { provide: DB, useValue: db }],
+      providers: [
+        GameEventGiveUpService,
+        LockNotAvailableClassifierService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     const giveUps = moduleRef.get(GameEventGiveUpService);
     const eventId = await publishEra(1);

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { Test } from '@nestjs/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import * as db from './index';
-import { isLockNotAvailable } from './lock-not-available';
+import { LockNotAvailableClassifierService } from './lock-not-available-classifier.service';
 
 /** The `postgres` driver's error shape for an expired `lock_timeout`. */
 function lockTimeout(): Error {
@@ -19,23 +20,32 @@ function wrap(inner: unknown, levels: number): unknown {
   return current;
 }
 
-describe('isLockNotAvailable', () => {
+describe('LockNotAvailableClassifierService', () => {
+  let service: LockNotAvailableClassifierService;
+
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [LockNotAvailableClassifierService],
+    }).compile();
+    service = moduleRef.get(LockNotAvailableClassifierService);
+  });
+
   it('matches a bare lock timeout', () => {
-    expect(isLockNotAvailable(lockTimeout())).toBe(true);
+    expect(service.isLockNotAvailable(lockTimeout())).toBe(true);
   });
 
   it('matches a lock timeout wrapped up to three causes deep', () => {
-    expect(isLockNotAvailable(wrap(lockTimeout(), 1))).toBe(true);
-    expect(isLockNotAvailable(wrap(lockTimeout(), 3))).toBe(true);
+    expect(service.isLockNotAvailable(wrap(lockTimeout(), 1))).toBe(true);
+    expect(service.isLockNotAvailable(wrap(lockTimeout(), 3))).toBe(true);
   });
 
   it('does not look beyond three causes deep', () => {
-    expect(isLockNotAvailable(wrap(lockTimeout(), 4))).toBe(false);
+    expect(service.isLockNotAvailable(wrap(lockTimeout(), 4))).toBe(false);
   });
 
   it('rejects other SQLSTATEs', () => {
     expect(
-      isLockNotAvailable(
+      service.isLockNotAvailable(
         Object.assign(new Error('deadlock'), { code: '40P01' }),
       ),
     ).toBe(false);
@@ -44,11 +54,13 @@ describe('isLockNotAvailable', () => {
   it.each([undefined, null, 'text', 55, {}, new Error('plain')])(
     'rejects the non-matching value %j',
     (value) => {
-      expect(isLockNotAvailable(value)).toBe(false);
+      expect(service.isLockNotAvailable(value)).toBe(false);
     },
   );
 
   it('is exported from the package index', () => {
-    expect(db.isLockNotAvailable).toBe(isLockNotAvailable);
+    expect(db.LockNotAvailableClassifierService).toBe(
+      LockNotAvailableClassifierService,
+    );
   });
 });
