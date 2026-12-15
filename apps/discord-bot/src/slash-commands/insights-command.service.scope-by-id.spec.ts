@@ -15,7 +15,7 @@ describe('InsightsCommandService — resolving a scope from an id', () => {
     harness = await makeService();
   });
 
-  it('resolves nothing to the all-time scope', async () => {
+  it('resolves nothing to an unscoped result when no default league is configured', async () => {
     const { service } = harness;
     await expect(service.resolveScopeById(null)).resolves.toEqual({
       kind: 'ok',
