@@ -22,6 +22,8 @@ needs it.
 | `list-stale-plans` | List the specs and plans in `docs/plans` and `docs/superpowers` with the state of the issue or PR each belongs to, so `local-hygiene` can offer finished ones for deletion |
 | `list-stale-worktrees` | List the other worktrees and local branches with their PR state, and whether each can be removed without losing work |
 | `check-stale-references` | Find paths, root pnpm scripts and workspace names in the skills and `CLAUDE.md` that no longer exist |
+| `list-scratch-files` | List untracked and ignored scratch files in this worktree and the main checkout, grouped as scratch, regenerable reports, and main-checkout untracked files, so `local-hygiene` can offer them for deletion |
+| `delete-scratch-files` | Delete exactly the scratch entries given as JSON on stdin, refusing any a fresh `list-scratch-files` scan would not list |
 | `check-dependency-dashboard` | Answer whether gh-shaped issue JSON on stdin is Renovate's standing Dependency Dashboard issue, so skills refuse to treat it as work |
 | `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with |
 | `capture-coderabbit-comment` | Record every distinct body CodeRabbit's comments on a PR go through while a review pass runs, with a layout report per body, so skill rules about its rolling comment can be checked against real data |
@@ -292,6 +294,59 @@ Read-only. Scans `CLAUDE.md` and every `.claude/skills/<name>/SKILL.md` in the c
 ```
 
 `file` is repo-relative and `line` 1-based. It is a heuristic and false positives are expected: the caller, `local-hygiene`, verifies every finding by hand before fixing it.
+
+### `list-scratch-files` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js list-scratch-files
+```
+
+Read-only. Runs `git status --porcelain -z --ignored --untracked-files=all` in the checkout it runs in and, from a worktree, in the main checkout too; outside a worktree only the one checkout is scanned, labelled `main`. Running git inside this process is what lets a worktree-isolated session see the main checkout. It keeps the untracked (`??`) and ignored (`!!`) entries and leaves out:
+
+- build output and dependencies: `node_modules/`, `dist/`, `build/`, `coverage`, `*.tsbuildinfo`
+- `docs/plans`, `docs/superpowers/` and `.superpowers/`
+- every `tools/<name>/data`
+- the gitignored config files in `packages/cli-shared/src/gitignored-files.ts`, and every `.env*` file
+- `.claude/worktrees/`, `.claude/review-lock/` and `.claude/settings.local.json`
+
+An ignored directory is listed whole (`kind: "directory"`) only when nothing under it is excluded; otherwise only its other files are listed, one by one. Symlinks are never followed. Every entry has `checkout` (`worktree` or `main`), `path` (relative to that checkout, a directory ending in `/`), `kind` and `sizeBytes`, and lands in exactly one group, checked in this order:
+
+- `mainUntracked`: every untracked entry of the main checkout, which may be stray session work rather than scratch.
+- `regenerable`: generated reports, under `tools/review-*/output/`, `docs/schemaspy-output/`, `reports/mutation/` or `.stryker-tmp/`.
+- `scratch`: everything else.
+
+```json
+{
+  "isWorktree": true,
+  "mainRoot": "/abs/repo",
+  "worktreeRoot": "/abs/repo/.claude/worktrees/local-hygiene-2026-12-15",
+  "scratch": [{ "checkout": "worktree", "path": "x.log", "kind": "file", "sizeBytes": 12 }],
+  "regenerable": [{ "checkout": "main", "path": "tools/review-race/output/", "kind": "directory", "sizeBytes": 2048 }],
+  "mainUntracked": [{ "checkout": "main", "path": "notes.md", "kind": "file", "sizeBytes": 3 }]
+}
+```
+
+Deleting stays with the caller, `local-hygiene`, through `delete-scratch-files`.
+
+### `delete-scratch-files` usage
+
+```bash
+node tools/dev-workflow-cli/dist/main.js delete-scratch-files <<'EOF'
+[{ "checkout": "main", "path": "notes.md" }]
+EOF
+```
+
+Reads a JSON array of `{ "checkout": "worktree" | "main", "path": "<relative>" }` on stdin; entries copied whole from `list-scratch-files` work, since extra keys are ignored. It re-runs the same scan and deletes only the entries that scan lists, removing a file or symlink itself and a directory with its contents. Anything else is refused with a reason: an empty, absolute or `..` path, or any path the scan does not list (a tracked file, an excluded path, something already gone, or a file inside a directory that is listed whole).
+
+```json
+{
+  "deleted": [{ "checkout": "main", "path": "notes.md" }],
+  "refused": [{ "checkout": "main", "path": "package.json", "reason": "not a current scratch candidate (tracked, excluded, missing, or not listed by list-scratch-files)" }],
+  "failed": [{ "checkout": "worktree", "path": "x.log", "error": "EACCES: permission denied, unlink '/abs/x.log'" }]
+}
+```
+
+A refused or failed entry never stops the rest, and the exit code stays 0. Unparseable input, or a scan whose `git status` fails, is an error (JSON on stderr, exit 1) and deletes nothing. Confirming the set is the caller's job: `local-hygiene` passes only entries the developer confirmed.
 
 ## Development
 
