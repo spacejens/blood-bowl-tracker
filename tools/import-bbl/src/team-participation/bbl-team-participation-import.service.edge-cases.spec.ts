@@ -190,16 +190,13 @@ describe('BblTeamParticipationImportService edge cases', () => {
     const { service, mocks } = await makeService({
       standings: { '1': ['sew'], '2': ['sew'] },
     });
-    mocks.teamsImport.upsert.mockImplementation((data) =>
-      Promise.resolve(
-        makeTeamRecord({
-          id: 1,
-          eras: [
-            { id: data.eras[0] === 200 ? 1001 : 1002, eraId: data.eras[0] },
-          ],
-        }),
-      ),
-    );
+    mocks.teamsImport.upsert
+      .mockResolvedValueOnce(
+        makeTeamRecord({ id: 1, eras: [{ id: 1001, eraId: 200 }] }),
+      )
+      .mockResolvedValueOnce(
+        makeTeamRecord({ id: 1, eras: [{ id: 1002, eraId: 300 }] }),
+      );
     mocks.competitionsImport.upsertCompetition.mockResolvedValue(true);
     mocks.racesImport.upsert.mockResolvedValue(makeRaceRecord(1));
 
@@ -218,5 +215,8 @@ describe('BblTeamParticipationImportService edge cases', () => {
       [{ externalSystemId: 1, externalId: 'sew-200' }],
       [{ externalSystemId: 1, externalId: 'sew-300' }],
     ]);
+    expect(
+      mocks.teamsImport.upsert.mock.calls.map(([data]) => data.eras),
+    ).toEqual([[200], [300]]);
   });
 });
