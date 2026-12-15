@@ -20,6 +20,7 @@ import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
   GIVE_UP_ALREADY_RESOLVED_MESSAGE,
   GIVE_UP_DISMISS_DEFERRED_MESSAGE,
+  GIVE_UP_REPLAY_BUSY_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
   GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE,
   GIVE_UP_UNPARSEABLE_EVENT_MESSAGE,
@@ -345,6 +346,12 @@ describe('GivenUpEventsButtonHandlerService', () => {
       const { reply } = await replayWith({ kind: 'already-resolved' });
 
       expect(reply).toEqual(ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE));
+    });
+
+    it('reports a replay that is already running', async () => {
+      const { reply } = await replayWith({ kind: 'busy' });
+
+      expect(reply).toEqual(ephemeral(GIVE_UP_REPLAY_BUSY_MESSAGE));
     });
 
     it('reports a subscriber no longer registered', async () => {

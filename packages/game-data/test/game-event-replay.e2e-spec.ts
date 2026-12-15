@@ -21,6 +21,7 @@ import {
   GameEventPrunerService,
   GameEventReaderService,
   GameEventReplayService,
+  REPLAY_LOCK_TIMEOUT_MS,
 } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
@@ -63,6 +64,7 @@ describe('Game event replay (real Postgres)', () => {
 
   async function makeReplay(
     subscribers: GameEventSubscriber[],
+    database: Db = db,
   ): Promise<GameEventReplayService> {
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -70,7 +72,7 @@ describe('Game event replay (real Postgres)', () => {
         GameEventGiveUpService,
         GameEventParserService,
         ErrorLogService,
-        { provide: DB, useValue: db },
+        { provide: DB, useValue: database },
         { provide: GAME_EVENT_SUBSCRIBERS, useValue: subscribers },
       ],
     }).compile();
@@ -195,6 +197,38 @@ describe('Game event replay (real Postgres)', () => {
     ]);
     expect(handle).toHaveBeenCalledTimes(1);
   });
+
+  it(
+    'reports busy to a replay that cannot get the row lock in time, and the first replay still resolves',
+    async () => {
+      let finish: () => void = () => undefined;
+      const handle = vi.fn<Handle>(
+        () => new Promise<void>((resolve) => (finish = resolve)),
+      );
+      const id = await giveUp(await publish());
+      // The test database has one connection per client, so the second replay
+      // needs a client of its own to wait for the row lock instead of for a
+      // connection.
+      const otherDb = await connectTestDb();
+      try {
+        const first = (await makeReplay([subscriber(handle)])).replay(id);
+        await vi.waitFor(() => expect(handle).toHaveBeenCalledTimes(1));
+        const second = await (
+          await makeReplay([subscriber(handle)], otherDb)
+        ).replay(id);
+        finish();
+
+        expect(second).toEqual({ kind: 'busy' });
+        expect(await first).toMatchObject({ kind: 'replayed' });
+      } finally {
+        finish();
+        await closeTestDb(otherDb);
+      }
+      expect(handle).toHaveBeenCalledTimes(1);
+      expect((await giveUpRow(id)).resolution).toBe('retried');
+    },
+    REPLAY_LOCK_TIMEOUT_MS + 10_000,
+  );
 
   it('reports a subscriber that is no longer registered and leaves the give-up open', async () => {
     const id = await giveUp(await publish(), 'removed');

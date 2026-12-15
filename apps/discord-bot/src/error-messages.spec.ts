@@ -6,7 +6,7 @@ describe('error-messages', () => {
   const values = Object.entries(messages);
 
   it('exports 162 message constants', () => {
-    expect(values).toHaveLength(163);
+    expect(values).toHaveLength(164);
   });
 
   it('gives every constant a non-empty string value', () => {

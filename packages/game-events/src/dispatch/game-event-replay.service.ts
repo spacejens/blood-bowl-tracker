@@ -1,4 +1,4 @@
-import type { Db } from '@blood-bowl-tracker/db';
+import type { Db, DbOrTx } from '@blood-bowl-tracker/db';
 import {
   and,
   DB,
@@ -6,6 +6,7 @@ import {
   gameEventGiveUps,
   gameEvents,
   isNull,
+  sql,
 } from '@blood-bowl-tracker/db';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -14,6 +15,19 @@ import { GameEventParserService } from '../game-event-parser.service';
 import { GameEventGiveUpService } from './game-event-give-up.service';
 import type { GameEventSubscriber } from './game-event-subscriber';
 import { GAME_EVENT_SUBSCRIBERS } from './game-event-subscriber';
+
+/**
+ * How long a replay waits for the give-up's row lock, in milliseconds. A wait
+ * holds a pooled connection, so it is bounded: a replay that cannot get the
+ * lock in time reports `busy` instead of queueing behind a slow handler.
+ */
+export const REPLAY_LOCK_TIMEOUT_MS = 5000;
+
+/** Postgres' SQLSTATE for `lock_not_available`, raised when `lock_timeout` expires. */
+const LOCK_NOT_AVAILABLE = '55P03';
+
+/** How many `.cause` links to follow when classifying a caught error. */
+const MAX_CAUSE_UNWRAP_DEPTH = 3;
 
 /** What replaying one give-up did. */
 export type GameEventReplayOutcome =
@@ -31,13 +45,19 @@ export type GameEventReplayOutcome =
       eventId: number;
       reason: string;
     }
-  | { kind: 'already-resolved' };
+  | { kind: 'already-resolved' }
+  /** Another replay of this give-up held the lock for longer than the wait. */
+  | { kind: 'busy' };
 
 /**
  * Delivers a given-up event again to the subscriber that gave up on it, once,
  * for an admin who has fixed the cause. Runs in one transaction that first
- * row-locks the open give-up, so a concurrent replay of the same give-up
- * waits and then finds it resolved.
+ * row-locks the open give-up, which serializes replay attempts: a concurrent
+ * replay of the same give-up waits, for at most `REPLAY_LOCK_TIMEOUT_MS`
+ * (`SET LOCAL`, so the setting ends with the transaction), and reports `busy`
+ * if it times out. After the first replay's resolution commits, a waiting
+ * replay finds the give-up resolved and delivers nothing; if the first replay
+ * failed, the give-up is still open and the waiting replay delivers again.
  *
  * The handler is called exactly once, without an origin context, as the
  * dispatcher calls it; there is no retry loop. When it returns, the give-up
@@ -66,52 +86,90 @@ export class GameEventReplayService {
   ) {}
 
   async replay(giveUpId: number): Promise<GameEventReplayOutcome> {
-    return this.db.transaction(async (tx) => {
-      const rows = await tx
-        .select({ giveUp: gameEventGiveUps, event: gameEvents })
-        .from(gameEventGiveUps)
-        .innerJoin(gameEvents, eq(gameEvents.id, gameEventGiveUps.eventId))
-        .where(
-          and(
-            eq(gameEventGiveUps.id, giveUpId),
-            isNull(gameEventGiveUps.resolvedAt),
-          ),
-        )
-        .for('update', { of: gameEventGiveUps });
-      const locked = rows.at(0);
-      if (locked === undefined) {
-        return { kind: 'already-resolved' };
+    try {
+      return await this.db.transaction((tx) => this.replayIn(tx, giveUpId));
+    } catch (error) {
+      // The driver rethrows a statement error from the transaction even when
+      // the callback caught it, so the timeout is classified out here.
+      if (this.isLockTimeout(error)) {
+        return { kind: 'busy' };
       }
-      const target = {
-        subscriber: locked.giveUp.subscriber,
-        eventId: locked.giveUp.eventId,
-      };
-      const subscriber = this.subscribers.find(
-        (candidate) => candidate.name === target.subscriber,
+      throw error;
+    }
+  }
+
+  private async replayIn(
+    tx: DbOrTx,
+    giveUpId: number,
+  ): Promise<GameEventReplayOutcome> {
+    await tx.execute(
+      sql.raw(`SET LOCAL lock_timeout = '${REPLAY_LOCK_TIMEOUT_MS}ms'`),
+    );
+    const rows = await tx
+      .select({ giveUp: gameEventGiveUps, event: gameEvents })
+      .from(gameEventGiveUps)
+      .innerJoin(gameEvents, eq(gameEvents.id, gameEventGiveUps.eventId))
+      .where(
+        and(
+          eq(gameEventGiveUps.id, giveUpId),
+          isNull(gameEventGiveUps.resolvedAt),
+        ),
+      )
+      .for('update', { of: gameEventGiveUps });
+    const locked = rows.at(0);
+    if (locked === undefined) {
+      return { kind: 'already-resolved' };
+    }
+    const target = {
+      subscriber: locked.giveUp.subscriber,
+      eventId: locked.giveUp.eventId,
+    };
+    const subscriber = this.subscribers.find(
+      (candidate) => candidate.name === target.subscriber,
+    );
+    if (subscriber === undefined) {
+      return { kind: 'unknown-subscriber', ...target };
+    }
+    const parsed = this.parser.parse(locked.event);
+    if (!parsed.ok) {
+      return { kind: 'unparseable-event', ...target, reason: parsed.reason };
+    }
+    try {
+      await subscriber.handle(parsed.event);
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Replay of game event ${target.eventId} to subscriber ${target.subscriber} failed`,
+        error,
       );
-      if (subscriber === undefined) {
-        return { kind: 'unknown-subscriber', ...target };
+      return {
+        kind: 'failed',
+        ...target,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      };
+    }
+    await this.giveUps.resolve(giveUpId, 'retried', tx);
+    return { kind: 'replayed', ...target };
+  }
+
+  /**
+   * True when the error is the lock wait timing out. drizzle wraps driver
+   * errors in a `DrizzleQueryError` that carries the driver's error, with its
+   * SQLSTATE `code`, only as `.cause`.
+   */
+  private isLockTimeout(error: unknown): boolean {
+    let candidate: unknown = error;
+    for (let depth = 0; depth <= MAX_CAUSE_UNWRAP_DEPTH; depth++) {
+      const typed = candidate as
+        { code?: unknown; cause?: unknown } | null | undefined;
+      if (typed?.code === LOCK_NOT_AVAILABLE) {
+        return true;
       }
-      const parsed = this.parser.parse(locked.event);
-      if (!parsed.ok) {
-        return { kind: 'unparseable-event', ...target, reason: parsed.reason };
+      if (typeof typed !== 'object' || typed === null || !('cause' in typed)) {
+        return false;
       }
-      try {
-        await subscriber.handle(parsed.event);
-      } catch (error) {
-        this.errorLog.logError(
-          this.logger,
-          `Replay of game event ${target.eventId} to subscriber ${target.subscriber} failed`,
-          error,
-        );
-        return {
-          kind: 'failed',
-          ...target,
-          errorMessage: error instanceof Error ? error.message : String(error),
-        };
-      }
-      await this.giveUps.resolve(giveUpId, 'retried', tx);
-      return { kind: 'replayed', ...target };
-    });
+      candidate = typed.cause;
+    }
+    return false;
   }
 }

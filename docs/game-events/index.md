@@ -210,10 +210,14 @@ its event's type, origin and time.
 
 `GameEventReplayService.replay(id)` delivers a given-up event again to the
 subscriber that gave up on it, once, with no retries. It row-locks the open
-give-up in a transaction, so concurrent replays of one give-up deliver it at
-most once, and resolves it as `retried` in that transaction when the handler
-returns. When the handler throws, the give-up stays open and the error is
-logged. A give-up that is already resolved, whose subscriber is not
+give-up in a transaction, which serializes replay attempts of that give-up. A
+concurrent replay waits for the lock for at most `REPLAY_LOCK_TIMEOUT_MS`
+(5 seconds, set with `SET LOCAL` so it ends with the transaction, because a
+waiting replay holds a pooled connection) and reports `busy` if the wait times
+out. The replay resolves the give-up as `retried` in its transaction when the
+handler returns; a waiting replay then finds it resolved and delivers nothing.
+When the handler throws, the give-up stays open and the error is logged, and a
+waiting replay then delivers it again. A give-up that is already resolved, whose subscriber is not
 registered in the app, or whose event no longer parses is reported as such
 and left unchanged. A replay never reads or moves the subscriber's cursor and
 does not take its advisory lock: handlers are idempotent, so it is no

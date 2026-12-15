@@ -38,7 +38,10 @@ export {
   PRUNE_BATCH_SIZE,
 } from './dispatch/game-event-pruner.service';
 export type { GameEventReplayOutcome } from './dispatch/game-event-replay.service';
-export { GameEventReplayService } from './dispatch/game-event-replay.service';
+export {
+  GameEventReplayService,
+  REPLAY_LOCK_TIMEOUT_MS,
+} from './dispatch/game-event-replay.service';
 export {
   MAX_HANDLER_ATTEMPTS,
   RETRY_BACKOFF_POLLS,

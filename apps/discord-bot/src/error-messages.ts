@@ -379,6 +379,8 @@ export const GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE =
   'The subscriber that gave up is no longer part of the bot, so the event cannot be replayed. Dismiss the give-up instead.';
 export const GIVE_UP_UNPARSEABLE_EVENT_MESSAGE =
   'The stored event no longer matches the current event schema, so there is nothing to replay. Dismiss the give-up instead.';
+export const GIVE_UP_REPLAY_BUSY_MESSAGE =
+  'Another replay of this give-up is already running. Run /givenupevents again later to see whether it resolved.';
 // Shown while a Replay button runs the subscriber; the result replaces it.
 export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
   'Replaying the event. The result will appear here in a moment.';

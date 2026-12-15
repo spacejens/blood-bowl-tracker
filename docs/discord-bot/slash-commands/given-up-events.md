@@ -54,7 +54,8 @@ itself is not updated; run `/givenupevents` again for the current list.
   the give-up is resolved as retried. If the subscriber fails again, the
   reply shows its error and the give-up stays open, so it can be replayed
   again later or dismissed; the failure is also logged. A give-up already
-  resolved is reported as such. A give-up whose subscriber is no longer part
+  resolved is reported as such. If another replay of it is still running
+  after the wait, the reply says so and to run the command again later. A give-up whose subscriber is no longer part
   of the bot, or whose stored event no longer matches the current event
   schema, cannot be replayed; the reply says to dismiss it instead.
 
@@ -67,8 +68,13 @@ to mark a give-up retried without replaying it.
   does not wait for the dispatcher: subscribers must already handle the same
   event more than once safely, so a replay overlapping the dispatcher's
   normal delivery is harmless.
-- Two admins replaying the same give-up at once cannot both deliver it: the
-  second waits for the first and then finds it resolved.
+- Replays of one give-up are serialized by a row lock, and a waiting replay
+  gives up after a few seconds (it holds a database connection while it
+  waits), replying that another replay is already running. If the first
+  replay succeeded, a waiting replay that gets the lock finds the give-up
+  resolved and delivers nothing; if the first failed, the give-up is still
+  open and the waiting replay delivers it again. Failed attempts can be
+  retried.
 - The command works on any bot machine, not only the active one: replaying
   needs only the database and Discord.
 - A recorded click on these buttons can be retriggered from

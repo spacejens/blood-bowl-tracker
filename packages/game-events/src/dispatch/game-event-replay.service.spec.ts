@@ -8,13 +8,16 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 import { GameEventParserService } from '../game-event-parser.service';
 import type { StoredGameEvent } from '../game-event-schema';
 import { GameEventGiveUpService } from './game-event-give-up.service';
-import { GameEventReplayService } from './game-event-replay.service';
+import {
+  GameEventReplayService,
+  REPLAY_LOCK_TIMEOUT_MS,
+} from './game-event-replay.service';
 import type { GameEventSubscriber } from './game-event-subscriber';
 import { GAME_EVENT_SUBSCRIBERS } from './game-event-subscriber';
 
@@ -52,14 +55,20 @@ const storedEvent = {
 const target = { subscriber: 'bounty-settlement', eventId: 12 };
 
 /**
- * A freshly compiled service. `rows` is what the locking select returns and
+ * A freshly compiled service. `rows` is what the locking select returns (or
+ * the error it fails with) and
  * `subscribers` the registered list: both must exist before construction,
  * hence a factory rather than `beforeEach`.
  */
 async function makeService(
-  options: { rows?: unknown[]; subscribers?: GameEventSubscriber[] } = {},
+  options: {
+    rows?: unknown[] | Error;
+    subscribers?: GameEventSubscriber[];
+  } = {},
 ) {
+  // The first query is `SET LOCAL lock_timeout`, the second the locking select.
   const { db, chains, transaction } = mockDb(
+    [],
     options.rows ?? [{ giveUp: giveUpRow, event: eventRow }],
   );
   const subscriber = mock<GameEventSubscriber>({
@@ -104,17 +113,73 @@ describe('GameEventReplayService', () => {
     await service.replay(3);
 
     expect(transaction).toHaveBeenCalledTimes(1);
-    expect(chains[0].from).toHaveBeenCalledWith(gameEventGiveUps);
-    expect(chains[0].innerJoin).toHaveBeenCalledWith(
+    expect(chains[1].from).toHaveBeenCalledWith(gameEventGiveUps);
+    expect(chains[1].innerJoin).toHaveBeenCalledWith(
       gameEvents,
       expect.anything(),
     );
-    const where = firstCallArg(chains[0].where);
+    const where = firstCallArg(chains[1].where);
     expect(extractAllFilterValues(where)).toEqual([3]);
     expect(sqlText(where)).toContain('is null');
-    expect(chains[0].for).toHaveBeenCalledWith('update', {
+    expect(chains[1].for).toHaveBeenCalledWith('update', {
       of: gameEventGiveUps,
     });
+  });
+
+  it('bounds the wait for the row lock to the transaction before locking', async () => {
+    const { service, db, chains } = await makeService();
+
+    await service.replay(3);
+
+    const setLocal = vi.mocked(db.execute).mock.calls;
+    expect(setLocal).toHaveLength(1);
+    expect(sqlText(setLocal[0][0])).toBe(
+      `SET LOCAL lock_timeout = '${REPLAY_LOCK_TIMEOUT_MS}ms'`,
+    );
+    expect(vi.mocked(db.execute).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(chains[1].for).mock.invocationCallOrder[0],
+    );
+  });
+
+  it('reports busy when the row lock wait times out', async () => {
+    const lockTimeout = Object.assign(new Error('failed query'), {
+      cause: Object.assign(new Error('lock timeout'), { code: '55P03' }),
+    });
+    const { service, parser, subscriber, giveUps } = await makeService({
+      rows: lockTimeout,
+    });
+
+    await expect(service.replay(3)).resolves.toEqual({ kind: 'busy' });
+
+    expect(parser.parse).not.toHaveBeenCalled();
+    expect(subscriber.handle).not.toHaveBeenCalled();
+    expect(giveUps.resolve).not.toHaveBeenCalled();
+  });
+
+  it('propagates a select failure that is not a lock timeout', async () => {
+    const { service } = await makeService({
+      rows: Object.assign(new Error('failed query'), {
+        cause: Object.assign(new Error('deadlock'), { code: '40P01' }),
+      }),
+    });
+
+    await expect(service.replay(3)).rejects.toThrow('failed query');
+  });
+
+  it('does not look for the lock timeout beyond a few causes deep', async () => {
+    let error: Error = Object.assign(new Error('deep'), { code: '55P03' });
+    for (let depth = 0; depth < 4; depth++) {
+      error = Object.assign(new Error(`level ${depth}`), { cause: error });
+    }
+    const { service } = await makeService({ rows: error });
+
+    await expect(service.replay(3)).rejects.toThrow('level 3');
+  });
+
+  it('propagates a select failure with no cause', async () => {
+    const { service } = await makeService({ rows: new Error('connection') });
+
+    await expect(service.replay(3)).rejects.toThrow('connection');
   });
 
   it('hands the parsed event to the subscriber once and resolves the give-up as retried in the transaction', async () => {

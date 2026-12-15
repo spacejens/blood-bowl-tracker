@@ -17,6 +17,7 @@ import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
   GIVE_UP_ALREADY_RESOLVED_MESSAGE,
   GIVE_UP_DISMISS_DEFERRED_MESSAGE,
+  GIVE_UP_REPLAY_BUSY_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
   GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE,
   GIVE_UP_UNPARSEABLE_EVENT_MESSAGE,
@@ -138,6 +139,8 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
         return `Replayed event ${outcome.eventId} to \`${outcome.subscriber}\`; give-up resolved as retried.`;
       case 'failed':
         return `Replaying event ${outcome.eventId} to \`${outcome.subscriber}\` failed, so the give-up is still open:\n${this.shorten(outcome.errorMessage)}`;
+      case 'busy':
+        return GIVE_UP_REPLAY_BUSY_MESSAGE;
       case 'unknown-subscriber':
         return GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE;
       case 'unparseable-event':
