@@ -191,7 +191,7 @@ node tools/dev-workflow-cli/dist/main.js delete-scratch-files <<'EOF'
 EOF
 ```
 
-It deletes only entries a fresh scan still lists, and nothing else. See [dev-workflow-cli's `delete-scratch-files` usage](../../../docs/dev-workflow-cli/index.md#delete-scratch-files-usage). Report its `deleted` entries, each `refused` entry with its reason, and each `failed` entry with its error. Do not delete a refused or failed entry another way.
+If the harness refuses the heredoc form, write the JSON to a plain file in the scratchpad and run `cat <file> | node tools/dev-workflow-cli/dist/main.js delete-scratch-files` instead. It deletes only entries a fresh scan still lists, and nothing else. See [dev-workflow-cli's `delete-scratch-files` usage](../../../docs/dev-workflow-cli/index.md#delete-scratch-files-usage). Report its `deleted` entries, each `refused` entry with its reason, and each `failed` entry with its error. Do not delete a refused or failed entry another way.
 
 ## Ending the run
 
