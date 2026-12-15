@@ -29,8 +29,8 @@ bounties on one player at once still leave exactly one announcement.
 
 - A heading naming the player, with their position and team.
 - A `Show in TP` link to the TP roster page of the player's team era (the
-  team in the heading), when that team era is recorded with a UUID TP roster
-  id. It is left out when the lookup fails or times out, and it is the first
+  team in the heading), when that team era is recorded with exactly one UUID
+  TP roster id. It is left out when the lookup fails or times out, and it is the first
   thing left out when the message has no room for everything.
 - A photo of the player, under the heading. The admin attaches it to
   `/addbounty` or `/editbounty` (see [Bounty commands](slash-commands/bounties.md)).

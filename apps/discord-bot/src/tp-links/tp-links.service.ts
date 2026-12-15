@@ -17,7 +17,8 @@ import { DiscordBotConfigService } from '../discord-bot-config.service';
 /**
  * The TP page URLs of competitions and team eras, built only when certain:
  * a competition by its TP slug, a team era by a UUID TP roster id (TP does
- * not open a roster page by a numeric id). Reads go through
+ * not open a roster page by a numeric id). An entity with more than one
+ * distinct candidate is ambiguous and gets no link. Reads go through
  * `databaseTimeout.run`; a timeout or failure gives no link rather than
  * failing the message, so neither method ever rejects.
  */
@@ -48,9 +49,15 @@ export class TpLinksService {
           [],
         );
         const base = this.config.getTpFrontendBaseUrl();
-        return tpIds
-          .map((tpId) => this.tournamentPaths.pageUrl(base, tpId))
-          .find((url) => url !== undefined);
+        const urls = this.distinctUrls(
+          tpIds.map((tpId) => this.tournamentPaths.pageUrl(base, tpId)),
+        );
+        if (urls.length > 1) {
+          this.logger.warn(
+            `Competition ${competitionId} has ${urls.length} different TP slugs; showing no TP link`,
+          );
+        }
+        return urls.length === 1 ? urls[0] : undefined;
       },
     );
   }
@@ -73,16 +80,34 @@ export class TpLinksService {
           [],
         );
         const base = this.config.getTpFrontendBaseUrl();
-        const links = new Map<number, string>();
+        const urlsByTeamEra = new Map<number, string[]>();
         for (const { teamEraId, externalId } of rows) {
           const url = this.rosterPaths.pageUrl(base, externalId);
-          if (url !== undefined && !links.has(teamEraId)) {
-            links.set(teamEraId, url);
+          if (url !== undefined) {
+            urlsByTeamEra.set(teamEraId, [
+              ...(urlsByTeamEra.get(teamEraId) ?? []),
+              url,
+            ]);
+          }
+        }
+        const links = new Map<number, string>();
+        for (const [teamEraId, urls] of urlsByTeamEra) {
+          const distinct = this.distinctUrls(urls);
+          if (distinct.length === 1) {
+            links.set(teamEraId, distinct[0]);
+          } else {
+            this.logger.warn(
+              `Team era ${teamEraId} has ${distinct.length} different TP roster ids; showing no TP link`,
+            );
           }
         }
         return links;
       },
     );
+  }
+
+  private distinctUrls(urls: readonly (string | undefined)[]): string[] {
+    return [...new Set(urls.filter((url) => url !== undefined))];
   }
 
   /** `work`'s result, or `fallback` (logged) when it fails. */

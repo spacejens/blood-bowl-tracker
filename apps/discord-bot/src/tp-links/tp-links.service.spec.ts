@@ -85,6 +85,29 @@ describe('TpLinksService', () => {
       );
     });
 
+    it('links no team era with two different UUID roster ids', async () => {
+      teams.listTeamEraExternalIds.mockResolvedValue([
+        { teamEraId: 5, externalId: UUID_A },
+        { teamEraId: 5, externalId: UUID_B },
+        { teamEraId: 6, externalId: UUID_B },
+      ]);
+
+      await expect(service.teamEraLinks([5, 6])).resolves.toEqual(
+        new Map([[6, `${BASE}roster/${UUID_B}`]]),
+      );
+    });
+
+    it('links a team era whose UUID id is recorded twice identically', async () => {
+      teams.listTeamEraExternalIds.mockResolvedValue([
+        { teamEraId: 5, externalId: UUID_A },
+        { teamEraId: 5, externalId: UUID_A },
+      ]);
+
+      await expect(service.teamEraLinks([5])).resolves.toEqual(
+        new Map([[5, `${BASE}roster/${UUID_A}`]]),
+      );
+    });
+
     it('links no team era with numeric ids only', async () => {
       teams.listTeamEraExternalIds.mockResolvedValue([
         { teamEraId: 5, externalId: '220540' },
@@ -140,6 +163,15 @@ describe('TpLinksService', () => {
         7,
         'tourplay.net',
       );
+    });
+
+    it('links nothing when the competition has two different slugs', async () => {
+      competitions.listExternalIds.mockResolvedValue([
+        'tloegbbl-sasong-30',
+        'tloegbbl-sasong-31',
+      ]);
+
+      await expect(service.competitionLink(7)).resolves.toBeUndefined();
     });
 
     it('links nothing without a slug', async () => {
