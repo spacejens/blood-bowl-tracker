@@ -41,7 +41,7 @@ Like `code-hygiene`, this skill reuses `implement`'s phases instead of repeating
 
 Only Areas 2 and 7 commit. When every area is done:
 
-- **At least one commit:** run implement's Self-review and Integration phases unchanged, except for the PR itself. This includes the review lock and Phase 6 step 5, the automated review loop. The loop is not optional and is never skipped or deferred, whatever the size of the change (even a few lines of docs): opening the PR triggers CodeRabbit anyway, so its review has to be waited for and handled. Do not end the run, or offer to remove the worktree, before the loop has finished:
+- **At least one commit:** run implement's Self-review and Integration phases unchanged, except for the PR itself. This includes the review lock and Phase 6 step 5, the automated review loop. The loop is not optional and is never skipped or deferred, whatever the size of the change (even a few lines of docs): opening the PR triggers CodeRabbit anyway, so its review has to be waited for and handled. This skill does not use implement's skip paths: at the wait-timeout and comment-update-failure pauses, offer only the options that keep the loop going (keep waiting, retry), never **Skip the review loop**; and if `gh api user --jq .login` fails, retry it, and if it still fails ask the developer for their login and use that, never skip the loop. Do not end the run, or offer to remove the worktree, before the loop has finished:
   ```bash
   gh pr create \
     --title "Local hygiene: <YYYY-MM-DD>" \
