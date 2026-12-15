@@ -76,8 +76,7 @@ export type GameEventReplayOutcome =
  * the handler uses its own, as in the dispatcher, whose subscribers use the
  * same pattern. Replays are therefore capped at `MAX_CONCURRENT_REPLAYS` per
  * service instance (a further replay reports `busy` at once, before opening a
- * transaction), which keeps the replays' share of the pool small and so
- * bounds pool starvation.
+ * transaction), which bounds the pooled connections replays use.
  */
 @Injectable()
 export class GameEventReplayService {

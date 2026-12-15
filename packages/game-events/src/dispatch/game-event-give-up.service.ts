@@ -23,9 +23,8 @@ export const GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH = 2000;
 
 /**
  * How long an admin action waits for a give-up's row lock, in milliseconds.
- * A wait holds a pooled connection, so it is bounded: a replay or dismissal
- * that cannot get the lock in time reports `busy` instead of queueing behind
- * a slow handler, which would let waiters take every pooled connection.
+ * A replay or dismissal that cannot get the lock in time reports `busy`, so
+ * a wait behind a slow handler cannot go on indefinitely.
  */
 export const GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS = 5000;
 
