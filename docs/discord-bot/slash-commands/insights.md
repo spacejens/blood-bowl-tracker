@@ -30,10 +30,10 @@ mutually exclusive: supplying more than one replies with a conflict message.
 With none of them, facts cover the [default league](#default-league) when
 one is configured, and every league otherwise; the embed title ends in that
 league's name, or in `— All leagues`. With one, the title ends in that
-league, era, competition or match category's name instead. An era or competition is dated as well as
-named — `— BB2020 (2020-01-01 – present)` — so a reader can tell whether the
-scope is finished or still running; a league and a match category have no date
-range of their own and appear as bare names.
+league, era, competition or match category's name instead. An era or
+competition is dated as well as named — `— BB2020 (2020-01-01 – present)` — so
+a reader can tell whether the scope is finished or still running; a league and
+a match category have no date range of their own and appear as bare names.
 
 `league`, `era` and `competition` autocomplete against the recorded data.
 The `league` suggestions start with **All leagues** (whenever what you have

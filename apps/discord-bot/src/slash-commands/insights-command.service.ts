@@ -442,10 +442,11 @@ export class InsightsCommandService implements OnModuleInit {
   /**
    * Suffixes a reply's embed title with whichever scope was resolved, or
    * `'All leagues'` when none was (a configured default league arrives here as
-   * a resolved league, so it is named instead). An era and a competition are dated as well as
-   * named, so a reader can tell at a glance whether the scope they are looking
-   * at is finished or still running. A league carries no date columns of its
-   * own and a match category is a fixed enum value, so both stay bare names.
+   * a resolved league, so it is named instead). An era and a competition are
+   * dated as well as named, so a reader can tell at a glance whether the scope
+   * they are looking at is finished or still running. A league carries no date
+   * columns of its own and a match category is a fixed enum value, so both stay
+   * bare names.
    */
   applyScopeSuffix(
     reply: string | InteractionReplyOptions,

@@ -45,7 +45,7 @@ export class DateButtonIdService {
     idPart: string,
   ): { monthDay: MonthDay; scopeToken: DateButtonScopeToken | null } | null {
     const segments = idPart.split(':');
-    if (segments.length < 1 || segments.length > 3) {
+    if (segments.length > 3) {
       return null;
     }
     const monthDay = this.monthDay.parse(segments[0]);

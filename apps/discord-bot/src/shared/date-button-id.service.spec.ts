@@ -142,4 +142,9 @@ describe('DateButtonIdService', () => {
     expect(service.decode('02-29:league')).toBeNull();
     expect(service.decode('02-29:league:5:extra')).toBeNull();
   });
+
+  it('returns null for an all-leagues token with a trailing segment', () => {
+    expect(service.decode('02-29:all:extra')).toBeNull();
+    expect(service.decode('02-29:all:5')).toBeNull();
+  });
 });

@@ -129,10 +129,9 @@ describe('InsightsCommandService — the default league', () => {
       const { service, defaultLeague, factTreeDeps, factTreeNavigation, tree } =
         harness;
       defaultLeague.resolve.mockResolvedValue(DEFAULT);
-      stubLeafCategory(
-        factTreeNavigation,
-        asLeaf(tree.coach.toplist.eras.active), // supportsLeague: false
-      );
+      const leaf = asLeaf(tree.coach.toplist.eras.active); // supportsLeague: false
+      const resolveSpy = vi.spyOn(leaf, 'resolve');
+      stubLeafCategory(factTreeNavigation, leaf);
       factTreeDeps.coachToplist.resolveErasActive.mockResolvedValue({
         embeds: [{ title: 'Coaches by eras active', description: 'x' }],
       });
@@ -140,7 +139,9 @@ describe('InsightsCommandService — the default league', () => {
         chatInput('coach.toplist.eras.active'),
       );
       expect(result).not.toBe(INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE);
-      expect(factTreeDeps.coachToplist.resolveErasActive).toHaveBeenCalled();
+      expect(resolveSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ leagueId: undefined, allLeagues: true }),
+      );
     });
 
     it('still refuses an explicitly chosen league on a category that cannot take one', async () => {
