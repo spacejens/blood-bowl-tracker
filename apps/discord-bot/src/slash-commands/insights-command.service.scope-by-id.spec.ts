@@ -23,6 +23,15 @@ describe('InsightsCommandService — resolving a scope from an id', () => {
     });
   });
 
+  it('resolves an explicit all-leagues token without a lookup', async () => {
+    const { service, leagues } = harness;
+    await expect(service.resolveScopeById({ kind: 'all' })).resolves.toEqual({
+      kind: 'ok',
+      resolved: { allLeagues: true },
+    });
+    expect(leagues.findById).not.toHaveBeenCalled();
+  });
+
   it('resolves a league id to its name', async () => {
     const { service, leagues } = harness;
     leagues.findById.mockResolvedValue({ id: 5, name: 'GBBL' });

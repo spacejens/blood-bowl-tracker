@@ -1,4 +1,3 @@
-import type { FactScope } from '@blood-bowl-tracker/game-data';
 import type { DateMatchCount } from '@blood-bowl-tracker/game-data-queries';
 import { DateToplistService } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
@@ -10,6 +9,7 @@ import {
   DATE_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { DateButtonIdService } from '../../shared/date-button-id.service';
+import type { InsightFactScope } from '../../shared/insight-fact-scope';
 import { MonthDayService } from '../../shared/month-day.service';
 import { LeaderboardService } from '../leaderboard.service';
 
@@ -42,7 +42,7 @@ export class DateToplistFactsService {
   private resolveDateToplist(options: {
     title: string;
     fetchRows: (limit: number) => Promise<DateMatchCount[]>;
-    scope: FactScope;
+    scope: InsightFactScope;
   }): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<DateToplistRow>({
       title: options.title,
@@ -68,7 +68,7 @@ export class DateToplistFactsService {
   }
 
   resolveMatchesDescending(
-    scope: FactScope,
+    scope: InsightFactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveDateToplist({
       title: 'Dates by matches played (highest first)',
@@ -79,7 +79,7 @@ export class DateToplistFactsService {
   }
 
   resolveMatchesAscending(
-    scope: FactScope,
+    scope: InsightFactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveDateToplist({
       title: 'Dates by matches played (lowest first)',

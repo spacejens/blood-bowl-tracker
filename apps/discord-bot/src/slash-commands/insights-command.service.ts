@@ -56,6 +56,11 @@ export interface ResolvedScope {
     endDate: string | null;
   };
   matchCategory?: { value: MatchCategory; label: string };
+  /**
+   * "All leagues" was chosen explicitly: no filter, and the default league
+   * is not applied. Carried to drill-down buttons so they keep it.
+   */
+  allLeagues?: true;
 }
 
 @Injectable()
@@ -216,6 +221,9 @@ export class InsightsCommandService implements OnModuleInit {
   > {
     if (token === null) {
       return { kind: 'ok', resolved: {} };
+    }
+    if (token.kind === 'all') {
+      return { kind: 'ok', resolved: { allLeagues: true } };
     }
     if (token.kind === 'matchCategory') {
       // No lookup that can fail: a match category is a fixed enum value, not

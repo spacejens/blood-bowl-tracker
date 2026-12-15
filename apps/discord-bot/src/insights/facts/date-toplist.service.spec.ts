@@ -142,4 +142,18 @@ describe('DateToplistFactsService', () => {
       { competitionId: 7 },
     );
   });
+
+  it('carries an explicit all-leagues scope to each row button', async () => {
+    await service.resolveMatchesDescending({ allLeagues: true });
+    capturedOptions().entityLink?.entityId({
+      month: 2,
+      day: 29,
+      name: 'formatted 2/29',
+      count: 12,
+    });
+    expect(buttonId.encode).toHaveBeenCalledWith(
+      { month: 2, day: 29 },
+      { allLeagues: true },
+    );
+  });
 });
