@@ -407,6 +407,7 @@ export function buildTpRostersRoutes(tpRosterImport: TpRosterImportService) {
         deferSppTotal: input.deferSppTotal,
         legacyTpId: input.legacyTpId,
         aliasTpIds: input.aliasTpIds,
+        eraAliasTpIds: input.eraAliasTpIds,
       }),
     ),
   };

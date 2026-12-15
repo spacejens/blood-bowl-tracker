@@ -34,7 +34,10 @@ that id even when the copy sent names none, or names another. Every other
 id the team is known by is sent as `aliasTpIds`, so each of them resolves
 to the team too: the ids its dropped copies were read under (its UUIDs when
 a numeric copy wins), and every UUID the alias map ties to the team's old
-id, even one seen only on a match side with no roster file of its own. One old id
+id, even one seen only on a match side with no roster file of its own. Only the
+first kind belongs to the era being imported, so the call also sends it as
+`eraAliasTpIds`; the alias map's UUIDs span every era and stay team-level, so
+another era's UUID never becomes this era's team-era id. One old id
 mapped to by more than one UUID, or a UUID whose old id's numeric roster
 copies share neither a team name nor a coach with its own, is reported as an
 import error; the teams are still imported as one.
@@ -161,7 +164,8 @@ Teams are keyed by roster `id` and `teamName`
 external id for a team whose `id` is a UUID: `tpRosters.import`'s
 `legacyTpId` when the call gives it (the bulk import's run-wide old id),
 else `legacyId` when present; and every `aliasTpIds` entry the call gives,
-whatever the shape of `id`. Their race resolves server-side, by
+whatever the shape of `id`. The team era gets only the ids belonging to its
+era: the roster's own ids plus `eraAliasTpIds`. Their race resolves server-side, by
 `teamRaceCode`; a team whose race cannot be resolved is recorded as an error
 and skipped. Their coach is upserted server-side, from `coachTpId` and
 `coachName` (created if unknown; an existing coach keeps its stored name); only a

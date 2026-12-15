@@ -76,6 +76,16 @@ export const ImportTpRosterSchema = z.object({
    * the team, so every id resolves to it, whatever the roster's own id.
    */
   aliasTpIds: z.array(TpIdSchema).optional(),
+  /**
+   * The subset of the team's TP ids that belong to this call's era: the ids
+   * of the copies of this same era's roster that this copy was chosen over.
+   * Each is added as a TP external id of the team's era, next to the
+   * roster's own id and its old numeric id. An id of another era's roster
+   * (every `aliasTpIds` entry the caller does not repeat here) stays a
+   * team-level id only, so a team era is never linked to another era's
+   * roster page on TP.
+   */
+  eraAliasTpIds: z.array(TpIdSchema).optional(),
 });
 
 /** One player the import upserted, by TP `lineUps[].id`. */

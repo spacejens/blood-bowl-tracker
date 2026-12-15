@@ -37,6 +37,20 @@ describe('ImportTpRosterSchema', () => {
     ).toBe(false);
   });
 
+  it('keeps the eraAliasTpIds and leaves them absent by default', () => {
+    const eraAliasTpIds = ['0f8e4a52-6d3b-4c1e-9a7f-2b5c8d9e1f30'];
+    expect(
+      ImportTpRosterSchema.parse({ ...base, eraAliasTpIds }).eraAliasTpIds,
+    ).toEqual(eraAliasTpIds);
+    expect(ImportTpRosterSchema.parse(base).eraAliasTpIds).toBeUndefined();
+  });
+
+  it('rejects an empty eraAliasTpIds entry', () => {
+    expect(
+      ImportTpRosterSchema.safeParse({ ...base, eraAliasTpIds: [''] }).success,
+    ).toBe(false);
+  });
+
   it('keeps the aliasTpIds and leaves them absent by default', () => {
     const aliasTpIds = ['220540', '0f8e4a52-6d3b-4c1e-9a7f-2b5c8d9e1f30'];
     expect(

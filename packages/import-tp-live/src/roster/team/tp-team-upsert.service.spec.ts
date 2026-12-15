@@ -227,12 +227,12 @@ describe('TpTeamUpsertService', () => {
     ]);
   });
 
-  it("sends the alias TP ids as the team era's ids too", async () => {
+  it("sends the era alias TP ids as the team era's ids too", async () => {
     await service.upsertTeam({
       roster: tpRoster({ id: UUID, legacyId: '220540' }),
       context: rosterContext(),
       errors,
-      aliasTpIds: ['9f1c2a44-1111-4222-8333-444455556666'],
+      eraAliasTpIds: ['9f1c2a44-1111-4222-8333-444455556666'],
     });
 
     expect(eraTpIdsSent()).toEqual([
@@ -242,18 +242,34 @@ describe('TpTeamUpsertService', () => {
     ]);
   });
 
-  it("sends each TP id once as the team era's ids when an alias repeats one", async () => {
+  it("sends each TP id once as the team era's ids when an era alias repeats one", async () => {
     await service.upsertTeam({
       roster: tpRoster({ id: UUID, legacyId: '220540' }),
       context: rosterContext(),
       errors,
-      aliasTpIds: ['220540', UUID],
+      eraAliasTpIds: ['220540', UUID],
     });
 
     expect(eraTpIdsSent()).toEqual([
       [TP_SYSTEM_ID, UUID],
       [TP_SYSTEM_ID, '220540'],
     ]);
+  });
+
+  it("keeps a team-level alias out of the team era's ids but on the team", async () => {
+    const OTHER_ERA_UUID = 'f0000000-0000-4000-8000-000000000000';
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: '220540' }),
+      context: rosterContext(),
+      errors,
+      aliasTpIds: [OTHER_ERA_UUID],
+    });
+
+    expect(eraTpIdsSent()).toEqual([
+      [TP_SYSTEM_ID, UUID],
+      [TP_SYSTEM_ID, '220540'],
+    ]);
+    expect(tpIdsSent()).toEqual([UUID, '220540', OTHER_ERA_UUID]);
   });
 
   it("never sends the Name external id as a team era's id", async () => {

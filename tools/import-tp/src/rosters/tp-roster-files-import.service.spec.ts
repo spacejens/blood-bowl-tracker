@@ -252,9 +252,40 @@ describe('TpRosterFilesImportService', () => {
       expect.objectContaining({
         roster: { raw: '220540' },
         aliasTpIds: [uuid, otherUuid],
+        eraAliasTpIds: [uuid, otherUuid],
       }),
     );
     expect(sent).not.toHaveProperty('legacyTpId');
+  });
+
+  it("sends a run-wide UUID from another era as a team alias only, not as the era's", async () => {
+    const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+    const otherEraUuid = 'f0000000-0000-4000-8000-000000000000';
+    importRunner.recordUpsertResult.mockResolvedValue(outcome());
+    client.tpRosters.import.mockResolvedValue(outcome());
+
+    await service.importRosterFiles({
+      rosters: [
+        entry(uuid, 'Fourth era', 'new-format'),
+        entry(otherEraUuid, 'Third era', 'other-format'),
+      ],
+      matchEmbeddedPlayersByRosterId: new Map(),
+      legacyIdsByUuid: new Map([
+        [uuid, '220540'],
+        [otherEraUuid, '220540'],
+      ]),
+    });
+
+    for (const [options] of importRunner.recordUpsertResult.mock.calls) {
+      await options.upsert();
+    }
+    const sent = client.tpRosters.import.mock.calls.find(
+      ([input]) => input.era === 'Fourth era',
+    )?.[0];
+    expect(sent).toEqual(
+      expect.objectContaining({ aliasTpIds: [otherEraUuid] }),
+    );
+    expect(sent).not.toHaveProperty('eraAliasTpIds');
   });
 
   it('sends a numeric roster the UUIDs the alias map ties to it, though no roster file carries them', async () => {
@@ -277,6 +308,7 @@ describe('TpRosterFilesImportService', () => {
     const sent = client.tpRosters.import.mock.calls[0][0];
     expect(sent).not.toHaveProperty('legacyTpId');
     expect(sent).toEqual(expect.objectContaining({ aliasTpIds: [uuid] }));
+    expect(sent).not.toHaveProperty('eraAliasTpIds');
   });
 
   it("sends a UUID roster the alias map's other UUIDs with the same old id", async () => {
