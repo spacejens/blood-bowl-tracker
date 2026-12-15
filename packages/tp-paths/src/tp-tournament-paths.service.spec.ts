@@ -181,4 +181,20 @@ describe('TpTournamentPathsService', () => {
       });
     });
   });
+
+  describe('pageUrl', () => {
+    it("builds a tournament's page URL from its slug", () => {
+      expect(paths.pageUrl(FRONTEND, 'tloegbbl-sasong-30')).toBe(
+        'https://tp.example/blood-bowl/tloegbbl-sasong-30',
+      );
+    });
+
+    it.each([
+      ['the numeric tournament id', '12345'],
+      ['an empty id', ''],
+      ['an id with a slash', 'tloegbbl-sasong-30/scores'],
+    ])('builds none for %s', (_label, id) => {
+      expect(paths.pageUrl(FRONTEND, id)).toBeUndefined();
+    });
+  });
 });

@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
-import { TP_ENTITY_ID } from './tp-entity-id';
+import { TP_ENTITY_ID, TP_UUID } from './tp-entity-id';
 import type { TpBaseUrls, TpRequest } from './tp-request';
 
 /** A roster page path: `roster/<TP roster id>`, nothing else. */
 const ROSTER_FRONTEND_PATH = new RegExp(`^roster\\/(${TP_ENTITY_ID})$`, 'u');
+
+/** A roster id TP's frontend opens a roster page by: a UUID, nothing else. */
+const UUID_ROSTER_ID = new RegExp(`^(?:${TP_UUID})$`, 'u');
 
 /**
  * TP's request for one team roster, exactly as TP's own frontend sends it
@@ -22,6 +25,18 @@ export class TpRosterPathsService {
 
   frontendPath(rosterId: number | string): string {
     return `roster/${rosterId}`;
+  }
+
+  /**
+   * The full URL of a roster's page under `frontendBaseUrl`, only for a UUID
+   * roster id: TP's frontend does not open a roster page by a numeric id
+   * (a UUID roster's legacy numeric id included), so any other id has no
+   * page to link.
+   */
+  pageUrl(frontendBaseUrl: string, rosterId: string): string | undefined {
+    return UUID_ROSTER_ID.test(rosterId)
+      ? frontendBaseUrl + this.frontendPath(rosterId)
+      : undefined;
   }
 
   /** A roster's API request, sent from its roster page. */

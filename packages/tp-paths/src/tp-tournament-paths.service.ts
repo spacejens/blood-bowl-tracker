@@ -8,6 +8,9 @@ const TOURNAMENT_FRONTEND_PATH = /^([^/]+)(?:\/.*)?$/;
 /** The tournament page listing every phase's fixtures and results. */
 const SCORES_PAGE = 'scores';
 
+/** A TP tournament id of digits only: the numeric id, never a slug. */
+const NUMERIC_TOURNAMENT_ID = /^\d+$/u;
+
 /** One round of one phase, as the frontend's round tabs request it. */
 export type TpPhaseRound = { phaseId: number; roundNumber: number };
 
@@ -50,6 +53,20 @@ export class TpTournamentPathsService {
   /** The full URL of the tournament's scores page, under `frontendBaseUrl`. */
   scoresFrontendUrl(frontendBaseUrl: string, slug: string): string {
     return frontendBaseUrl + this.frontendPath(slug, SCORES_PAGE);
+  }
+
+  /**
+   * The full URL of a tournament's page under `frontendBaseUrl`, given one of
+   * its TP ids. Only the slug names the page (TP slugs are never all digits),
+   * so the numeric tournament id, an empty id or a multi-segment path gives
+   * none.
+   */
+  pageUrl(frontendBaseUrl: string, tournamentTpId: string): string | undefined {
+    return tournamentTpId === '' ||
+      tournamentTpId.includes('/') ||
+      NUMERIC_TOURNAMENT_ID.test(tournamentTpId)
+      ? undefined
+      : frontendBaseUrl + tournamentTpId;
   }
 
   /**
