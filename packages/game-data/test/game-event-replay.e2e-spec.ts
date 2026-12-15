@@ -206,9 +206,8 @@ describe('Game event replay (real Postgres)', () => {
         () => new Promise<void>((resolve) => (finish = resolve)),
       );
       const id = await giveUp(await publish());
-      // The test database has one connection per client, so the second replay
-      // needs a client of its own to wait for the row lock instead of for a
-      // connection.
+      // A client of its own for the second replay, so its wait for the row
+      // lock cannot be confused with the first replay's connection use.
       const otherDb = await connectTestDb();
       try {
         const first = (await makeReplay([subscriber(handle)])).replay(id);

@@ -72,8 +72,11 @@ export class GivenUpEventsFormatterService {
     if (overflow <= 0) {
       return row;
     }
-    const errorLength = Math.max(1, MAX_GIVE_UP_ROW_ERROR_LENGTH - overflow);
-    return this.row(giveUp, 1, errorLength);
+    const shownErrorLength = Math.min(
+      MAX_GIVE_UP_ROW_ERROR_LENGTH,
+      [...giveUp.lastError.replace(/\s+/g, ' ').trim()].length,
+    );
+    return this.row(giveUp, 1, Math.max(1, shownErrorLength - overflow));
   }
 
   private row(
