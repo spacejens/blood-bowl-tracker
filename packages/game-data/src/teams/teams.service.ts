@@ -10,6 +10,7 @@ import {
   DB,
   eq,
   inArray,
+  teamEraExternalIds,
   teamEras,
   teamExternalIds,
   teams,
@@ -17,6 +18,8 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
+import { resolveExistingByExternalIds } from '../shared/resolve-existing-by-external-ids';
+import { insertMissingExternalIds } from '../shared/sync-external-ids';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
 
@@ -59,6 +62,7 @@ export class TeamsService {
     });
 
     const eras = await this.syncEras(team.id, data.eras);
+    await this.syncEraExternalIds(eras, data);
     return { team: { ...team, eras }, created };
   }
 
@@ -151,5 +155,57 @@ export class TeamsService {
       .returning({ id: teamEras.id, eraId: teamEras.eraId });
 
     return [...existing, ...inserted];
+  }
+
+  /**
+   * Attaches `eraExternalIds` to the team era of each era in the call's
+   * `eras` (the contract allows them only with exactly one). Like `syncEras`
+   * it runs after the team's own transaction.
+   */
+  private async syncEraExternalIds(
+    rows: readonly TeamEra[],
+    data: Pick<UpsertTeam, 'eras' | 'eraExternalIds'>,
+  ): Promise<void> {
+    const externalIds = data.eraExternalIds ?? [];
+    if (externalIds.length === 0) {
+      return;
+    }
+    for (const eraId of data.eras) {
+      const teamEra = rows.find((row) => row.eraId === eraId);
+      if (teamEra !== undefined) {
+        await this.syncTeamEraExternalIds(teamEra.id, externalIds);
+      }
+    }
+  }
+
+  /**
+   * Inserts the ids `teamEraId` lacks. An id already attached to another
+   * team era is a conflict, rejected like the team's own external ids are.
+   */
+  private async syncTeamEraExternalIds(
+    teamEraId: number,
+    externalIds: readonly ExternalId[],
+  ): Promise<void> {
+    const { ownerIds, existingRows } = await resolveExistingByExternalIds({
+      db: this.db,
+      externalIdTable: teamEraExternalIds,
+      ownerIdColumn: teamEraExternalIds.teamEraId,
+      externalSystemIdColumn: teamEraExternalIds.externalSystemId,
+      externalIdColumn: teamEraExternalIds.externalId,
+      externalIds,
+    });
+    const others = ownerIds.filter((ownerId) => ownerId !== teamEraId);
+    if (others.length > 0) {
+      throw new TeamUpsertConflictError(
+        `Team era external IDs already belong to other team eras: ${others.join(', ')}`,
+      );
+    }
+    await insertMissingExternalIds({
+      db: this.db,
+      externalIdTable: teamEraExternalIds,
+      existingRows,
+      externalIds,
+      buildRow: (externalId) => ({ teamEraId, ...externalId }),
+    });
   }
 }
