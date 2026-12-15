@@ -214,7 +214,10 @@ give-up in a transaction, which serializes replay attempts of that give-up. A
 concurrent replay waits for the lock for at most `REPLAY_LOCK_TIMEOUT_MS`
 (5 seconds, set with `SET LOCAL` so it ends with the transaction, because a
 waiting replay holds a pooled connection) and reports `busy` if the wait times
-out. The replay resolves the give-up as `retried` in its transaction when the
+out. At most `MAX_CONCURRENT_REPLAYS` (2) replays run at once per service
+instance, because each holds a pooled connection while its handler needs
+another; a further replay reports `busy` at once without opening a
+transaction. The replay resolves the give-up as `retried` in its transaction when the
 handler returns; a waiting replay then finds it resolved and delivers nothing.
 When the handler throws, the give-up stays open and the error is logged, and a
 waiting replay then delivers it again. A give-up that is already resolved, whose subscriber is not

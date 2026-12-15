@@ -16,6 +16,7 @@ import type { StoredGameEvent } from '../game-event-schema';
 import { GameEventGiveUpService } from './game-event-give-up.service';
 import {
   GameEventReplayService,
+  MAX_CONCURRENT_REPLAYS,
   REPLAY_LOCK_TIMEOUT_MS,
 } from './game-event-replay.service';
 import type { GameEventSubscriber } from './game-event-subscriber';
@@ -278,5 +279,88 @@ describe('GameEventReplayService', () => {
     giveUps.resolve.mockRejectedValue(new Error('update failed'));
 
     await expect(service.replay(3)).rejects.toThrow('update failed');
+  });
+  describe('concurrency cap', () => {
+    /** Makes the next `count` transactions wait until `release()`. */
+    function blockTransactions(
+      transaction: ReturnType<typeof mockDb>['transaction'],
+      count: number,
+    ) {
+      let release = (): void => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      for (let i = 0; i < count; i++) {
+        transaction.mockImplementationOnce(async () => {
+          await gate;
+          return { kind: 'already-resolved' };
+        });
+      }
+      return release;
+    }
+
+    it('reports busy without opening a transaction once the cap of replays is running', async () => {
+      const { service, transaction, subscriber } = await makeService();
+      const release = blockTransactions(transaction, MAX_CONCURRENT_REPLAYS);
+      const running = Array.from({ length: MAX_CONCURRENT_REPLAYS }, () =>
+        service.replay(3),
+      );
+
+      await expect(service.replay(4)).resolves.toEqual({ kind: 'busy' });
+
+      expect(transaction).toHaveBeenCalledTimes(MAX_CONCURRENT_REPLAYS);
+      expect(subscriber.handle).not.toHaveBeenCalled();
+      release();
+      await Promise.all(running);
+    });
+
+    it('accepts a new replay once the running ones have finished', async () => {
+      const { service, transaction } = await makeService();
+      const release = blockTransactions(transaction, MAX_CONCURRENT_REPLAYS);
+      const running = Array.from({ length: MAX_CONCURRENT_REPLAYS }, () =>
+        service.replay(3),
+      );
+      release();
+      await Promise.all(running);
+
+      await expect(service.replay(3)).resolves.toMatchObject({
+        kind: 'replayed',
+      });
+    });
+
+    async function expectCapNotLeaked(
+      service: GameEventReplayService,
+      attempt: () => Promise<unknown>,
+    ) {
+      for (let i = 0; i < MAX_CONCURRENT_REPLAYS; i++) {
+        await attempt().catch(() => undefined);
+      }
+      await expect(service.replay(3)).resolves.not.toEqual({ kind: 'busy' });
+    }
+
+    it('releases its place when the handler throws', async () => {
+      const { service, subscriber } = await makeService();
+      subscriber.handle.mockRejectedValueOnce(new Error('a'));
+      subscriber.handle.mockRejectedValueOnce(new Error('b'));
+
+      await expectCapNotLeaked(service, () => service.replay(3));
+    });
+
+    it('releases its place when the lock wait times out', async () => {
+      const { service, transaction } = await makeService();
+      const timeout = Object.assign(new Error('timeout'), { code: '55P03' });
+      transaction.mockRejectedValueOnce(timeout);
+      transaction.mockRejectedValueOnce(timeout);
+
+      await expectCapNotLeaked(service, () => service.replay(3));
+    });
+
+    it('releases its place when the transaction fails unexpectedly', async () => {
+      const { service, transaction } = await makeService();
+      transaction.mockRejectedValueOnce(new Error('connection'));
+      transaction.mockRejectedValueOnce(new Error('connection'));
+
+      await expectCapNotLeaked(service, () => service.replay(3));
+    });
   });
 });

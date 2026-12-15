@@ -55,7 +55,8 @@ itself is not updated; run `/givenupevents` again for the current list.
   reply shows its error and the give-up stays open, so it can be replayed
   again later or dismissed; the failure is also logged. A give-up already
   resolved is reported as such. If another replay of it is still running
-  after the wait, the reply says so and to run the command again later. A give-up whose subscriber is no longer part
+  after the wait, or two replays are already running, the reply says so and
+  to try again in a moment. A give-up whose subscriber is no longer part
   of the bot, or whose stored event no longer matches the current event
   schema, cannot be replayed; the reply says to dismiss it instead.
 
@@ -68,6 +69,8 @@ to mark a give-up retried without replaying it.
   does not wait for the dispatcher: subscribers must already handle the same
   event more than once safely, so a replay overlapping the dispatcher's
   normal delivery is harmless.
+- At most two replays run at a time per bot process; beyond that the reply
+  says replays are already running and to try again in a moment.
 - Replays of one give-up are serialized by a row lock, and a waiting replay
   gives up after a few seconds (it holds a database connection while it
   waits), replying that another replay is already running. If the first

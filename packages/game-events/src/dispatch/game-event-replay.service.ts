@@ -23,6 +23,15 @@ import { GAME_EVENT_SUBSCRIBERS } from './game-event-subscriber';
  */
 export const REPLAY_LOCK_TIMEOUT_MS = 5000;
 
+/**
+ * How many replays one service instance runs at once. Each replay holds a
+ * pooled connection for its whole transaction while its handler queries the
+ * database through the pool on another, so unbounded replays could take every
+ * connection and leave the handlers' queries waiting with no limit. Beyond
+ * the cap a replay reports `busy` without taking a connection.
+ */
+export const MAX_CONCURRENT_REPLAYS = 2;
+
 /** Postgres' SQLSTATE for `lock_not_available`, raised when `lock_timeout` expires. */
 const LOCK_NOT_AVAILABLE = '55P03';
 
@@ -46,7 +55,10 @@ export type GameEventReplayOutcome =
       reason: string;
     }
   | { kind: 'already-resolved' }
-  /** Another replay of this give-up held the lock for longer than the wait. */
+  /**
+   * Another replay of this give-up held the lock for longer than the wait,
+   * or `MAX_CONCURRENT_REPLAYS` replays were already running.
+   */
   | { kind: 'busy' };
 
 /**
@@ -70,11 +82,16 @@ export type GameEventReplayOutcome =
  * taken: handlers are idempotent, so overlapping the dispatcher's delivery
  * of a newer event is no different from two machines delivering at once.
  * While the handler runs, this transaction keeps one pooled connection and
- * the handler uses its own, as in the dispatcher.
+ * the handler uses its own, as in the dispatcher, whose subscribers use the
+ * same pattern. Replays are therefore capped at `MAX_CONCURRENT_REPLAYS` per
+ * service instance (a further replay reports `busy` at once, before opening a
+ * transaction), which keeps the replays' share of the pool small and so
+ * bounds pool starvation.
  */
 @Injectable()
 export class GameEventReplayService {
   private readonly logger = new Logger(GameEventReplayService.name);
+  private inFlight = 0;
 
   constructor(
     @Inject(DB) private readonly db: Db,
@@ -86,6 +103,10 @@ export class GameEventReplayService {
   ) {}
 
   async replay(giveUpId: number): Promise<GameEventReplayOutcome> {
+    if (this.inFlight >= MAX_CONCURRENT_REPLAYS) {
+      return { kind: 'busy' };
+    }
+    this.inFlight++;
     try {
       return await this.db.transaction((tx) => this.replayIn(tx, giveUpId));
     } catch (error) {
@@ -95,6 +116,8 @@ export class GameEventReplayService {
         return { kind: 'busy' };
       }
       throw error;
+    } finally {
+      this.inFlight--;
     }
   }
 
