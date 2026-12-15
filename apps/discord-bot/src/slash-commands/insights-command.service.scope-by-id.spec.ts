@@ -15,12 +15,21 @@ describe('InsightsCommandService — resolving a scope from an id', () => {
     harness = await makeService();
   });
 
-  it('resolves nothing to the all-time scope', async () => {
+  it('resolves nothing to an unscoped result when no default league is configured', async () => {
     const { service } = harness;
     await expect(service.resolveScopeById(null)).resolves.toEqual({
       kind: 'ok',
       resolved: {},
     });
+  });
+
+  it('resolves an explicit all-leagues token without a lookup', async () => {
+    const { service, leagues } = harness;
+    await expect(service.resolveScopeById({ kind: 'all' })).resolves.toEqual({
+      kind: 'ok',
+      resolved: { allLeagues: true },
+    });
+    expect(leagues.findById).not.toHaveBeenCalled();
   });
 
   it('resolves a league id to its name', async () => {

@@ -17,6 +17,7 @@ import {
   ERAS_LIST_NO_DATA_MESSAGE,
   TROPHIES_LIST_NO_DATA_MESSAGE,
 } from '../error-messages';
+import { DefaultLeagueService } from '../insights/default-league.service';
 import { buildFactTree } from '../insights/fact-tree';
 import { FACT_TREE } from '../insights/fact-tree.token';
 import type { FactNode } from '../insights/fact-tree.types';
@@ -392,6 +393,7 @@ export interface MakeServiceResult {
   categoryLabel: MockProxy<MatchCategoryLabelService>;
   dateRangeFormatter: MockProxy<DateRangeFormatterService>;
   choiceLabels: MockProxy<AutocompleteChoiceLabelService>;
+  defaultLeague: MockProxy<DefaultLeagueService>;
   factTreeDeps: FactTreeMocks;
   factTree: FactNode;
   tree: FactTreeLookup;
@@ -422,6 +424,10 @@ export async function makeService(): Promise<MakeServiceResult> {
   const dateRangeFormatter = makeDateRangeFormatter();
   const choiceLabels = mock<AutocompleteChoiceLabelService>();
   choiceLabels.datedScopeChoices.mockReturnValue([]);
+  const defaultLeague = mock<DefaultLeagueService>();
+  // No default league unless a test configures one, so every existing
+  // unscoped expectation keeps meaning "all leagues".
+  defaultLeague.resolve.mockResolvedValue(undefined);
   const factTreeDeps = makeFactTreeMocks();
   const factTree = buildFactTree(factTreeDeps);
 
@@ -438,6 +444,7 @@ export async function makeService(): Promise<MakeServiceResult> {
       { provide: MatchCategoryLabelService, useValue: categoryLabel },
       { provide: DateRangeFormatterService, useValue: dateRangeFormatter },
       { provide: AutocompleteChoiceLabelService, useValue: choiceLabels },
+      { provide: DefaultLeagueService, useValue: defaultLeague },
     ],
   }).compile();
 
@@ -452,6 +459,7 @@ export async function makeService(): Promise<MakeServiceResult> {
     categoryLabel,
     dateRangeFormatter,
     choiceLabels,
+    defaultLeague,
     factTreeDeps,
     factTree,
     tree: factTree as unknown as FactTreeLookup,

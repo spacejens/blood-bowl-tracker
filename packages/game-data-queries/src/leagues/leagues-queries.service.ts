@@ -1,5 +1,5 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, eq, ilike, leagues } from '@blood-bowl-tracker/db';
+import { asc, DB, eq, ilike, leagues } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { countRows } from '../shared/count-all';
@@ -23,6 +23,23 @@ export class LeaguesQueriesService {
       .select({ id: leagues.id, name: leagues.name })
       .from(leagues)
       .where(eq(leagues.id, id));
+    return rows[0];
+  }
+
+  /**
+   * The league with exactly this name, ignoring case. League names are not
+   * unique in the schema, so the lowest id wins when several match, keeping
+   * the answer stable between calls.
+   */
+  async findByName(
+    name: string,
+  ): Promise<{ id: number; name: string } | undefined> {
+    const rows = await this.db
+      .select({ id: leagues.id, name: leagues.name })
+      .from(leagues)
+      .where(ilike(leagues.name, this.likePattern.escape(name)))
+      .orderBy(asc(leagues.id))
+      .limit(1);
     return rows[0];
   }
 

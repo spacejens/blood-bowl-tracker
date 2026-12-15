@@ -341,6 +341,26 @@ describe('DiscordBotConfigService', () => {
     expect(service.getGameEventsDebugDiscordChannelId()).toBeUndefined();
   });
 
+  it('returns the configured default league name, trimmed', () => {
+    vi.mocked(configService.get).mockImplementation((key: string) =>
+      key === 'DEFAULT_LEAGUE_NAME' ? '  tLoEG ' : undefined,
+    );
+    expect(service.getDefaultLeagueName()).toBe('tLoEG');
+    expect(configService.get).toHaveBeenCalledWith('DEFAULT_LEAGUE_NAME');
+  });
+
+  it('returns undefined when the default league is not configured', () => {
+    vi.mocked(configService.get).mockReturnValue(undefined);
+    expect(service.getDefaultLeagueName()).toBeUndefined();
+  });
+
+  it('treats an empty or blank default league name as not configured', () => {
+    vi.mocked(configService.get).mockReturnValue('');
+    expect(service.getDefaultLeagueName()).toBeUndefined();
+    vi.mocked(configService.get).mockReturnValue('   ');
+    expect(service.getDefaultLeagueName()).toBeUndefined();
+  });
+
   it('returns the configured admin command role id', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'ADMIN_COMMAND_DISCORD_ROLE_ID'

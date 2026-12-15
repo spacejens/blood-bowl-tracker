@@ -50,6 +50,23 @@ describe('DateButtonIdService', () => {
     );
   });
 
+  it('encodes an explicit all-leagues scope', () => {
+    expect(service.encode(LEAP_DAY, { allLeagues: true })).toBe('02-29:all');
+  });
+
+  it('round-trips an explicit all-leagues scope', () => {
+    expect(
+      service.decode(service.encode(LEAP_DAY, { allLeagues: true })),
+    ).toEqual({
+      monthDay: LEAP_DAY,
+      scopeToken: { kind: 'all' },
+    });
+  });
+
+  it('returns null for a two-segment id that is not the all-leagues token', () => {
+    expect(service.decode('02-29:everything')).toBeNull();
+  });
+
   it('decodes an unscoped id, delegating the date to MonthDayService', () => {
     expect(service.decode('02-29')).toEqual({
       monthDay: LEAP_DAY,
@@ -124,5 +141,10 @@ describe('DateButtonIdService', () => {
   it('returns null when the id has the wrong number of segments', () => {
     expect(service.decode('02-29:league')).toBeNull();
     expect(service.decode('02-29:league:5:extra')).toBeNull();
+  });
+
+  it('returns null for an all-leagues token with a trailing segment', () => {
+    expect(service.decode('02-29:all:extra')).toBeNull();
+    expect(service.decode('02-29:all:5')).toBeNull();
   });
 });

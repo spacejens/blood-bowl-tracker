@@ -1,7 +1,6 @@
 import type { SlashCommandDefinition } from '@blood-bowl-tracker/discord-client';
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
-import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { CompetitionsService } from '@blood-bowl-tracker/game-data';
 import {
   CompetitionsQueriesService,
@@ -28,16 +27,27 @@ import {
   INSIGHTS_SCOPE_CONFLICT_MESSAGE,
   INSIGHTS_UNMATCHED_CATEGORY_MESSAGE,
 } from '../error-messages';
+import { DefaultLeagueService } from '../insights/default-league.service';
 import { FACT_TREE } from '../insights/fact-tree.token';
 import type { FactLeaf, FactNode } from '../insights/fact-tree.types';
 import { FactTreeNavigationService } from '../insights/fact-tree-navigation.service';
 import { MatchCategoryLabelService } from '../insights/facts/match-category-label.service';
 import type { DateButtonScopeToken } from '../shared/date-button-id.service';
 import { DateRangeFormatterService } from '../shared/date-range-formatter.service';
+import type { InsightFactScope } from '../shared/insight-fact-scope';
 import { AutocompleteChoiceLabelService } from './autocomplete-choice-label.service';
 import { SlashCommandRegistryService } from './slash-command-registry.service';
 
 const MAX_AUTOCOMPLETE_CHOICES = 25;
+
+/**
+ * The `league` option value for "every league". Never a real league id,
+ * which is always numeric, so it cannot collide with one.
+ */
+export const ALL_LEAGUES_CHOICE_VALUE = 'all';
+
+/** The label of that choice, and of a reply that has no scope. */
+export const ALL_LEAGUES_LABEL = 'All leagues';
 
 /**
  * The single league/era/competition/match category resolved for the current
@@ -56,6 +66,16 @@ export interface ResolvedScope {
     endDate: string | null;
   };
   matchCategory?: { value: MatchCategory; label: string };
+  /**
+   * "All leagues" was chosen explicitly: no filter, and the default league
+   * is not applied. Carried to drill-down buttons so they keep it.
+   */
+  allLeagues?: true;
+  /**
+   * The league is the configured default, applied because no scope was
+   * chosen, rather than one the user picked.
+   */
+  leagueIsDefault?: true;
 }
 
 @Injectable()
@@ -71,6 +91,7 @@ export class InsightsCommandService implements OnModuleInit {
     private readonly categoryLabel: MatchCategoryLabelService,
     private readonly dateRangeFormatter: DateRangeFormatterService,
     private readonly choiceLabels: AutocompleteChoiceLabelService,
+    private readonly defaultLeague: DefaultLeagueService,
   ) {}
 
   onModuleInit(): void {
@@ -141,6 +162,7 @@ export class InsightsCommandService implements OnModuleInit {
    * slash-command interaction: at most one may be given, and a given option
    * must name something that exists. Separate from `execute()` so other
    * commands can reuse the exact same scoping rules and not-found messages.
+   * With none given, the configured default league applies, when it resolves.
    */
   async resolveScopeOptions(
     interaction: ChatInputCommandInteraction,
@@ -160,6 +182,12 @@ export class InsightsCommandService implements OnModuleInit {
     ].filter((option) => option !== null).length;
     if (givenCount > 1) {
       return { kind: 'error', message: INSIGHTS_SCOPE_CONFLICT_MESSAGE };
+    }
+    if (givenCount === 0) {
+      return { kind: 'ok', resolved: await this.defaultScope() };
+    }
+    if (leagueOption === ALL_LEAGUES_CHOICE_VALUE) {
+      return { kind: 'ok', resolved: { allLeagues: true } };
     }
 
     const leagueResult = await this.resolveScopeOption(leagueOption, (id) =>
@@ -215,7 +243,12 @@ export class InsightsCommandService implements OnModuleInit {
     { kind: 'ok'; resolved: ResolvedScope } | { kind: 'error'; message: string }
   > {
     if (token === null) {
-      return { kind: 'ok', resolved: {} };
+      // No scope segment: either nothing was chosen, or the button predates
+      // scope tokens. Both resolve like a fresh unscoped command.
+      return { kind: 'ok', resolved: await this.defaultScope() };
+    }
+    if (token.kind === 'all') {
+      return { kind: 'ok', resolved: { allLeagues: true } };
     }
     if (token.kind === 'matchCategory') {
       // No lookup that can fail: a match category is a fixed enum value, not
@@ -281,10 +314,15 @@ export class InsightsCommandService implements OnModuleInit {
 
     let leaves = this.factTreeNavigation.collectLeaves(node);
     if (resolved.league) {
-      leaves = leaves.filter((leaf) => leaf.supportsLeague);
-      if (leaves.length === 0) {
-        return INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE;
+      const leagueLeaves = leaves.filter((leaf) => leaf.supportsLeague);
+      if (leagueLeaves.length === 0) {
+        // A default league the user never asked for must not break a
+        // category that cannot be league-scoped: run it across all leagues.
+        return resolved.leagueIsDefault
+          ? this.resolveLeaf(leaves, { allLeagues: true })
+          : INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE;
       }
+      leaves = leagueLeaves;
     }
     if (resolved.era) {
       leaves = leaves.filter((leaf) => leaf.supportsEra);
@@ -325,6 +363,15 @@ export class InsightsCommandService implements OnModuleInit {
       leaves = leaves.filter((leaf) => leaf.supportsMatchCategory);
     }
     return this.resolveLeaf(leaves, resolved);
+  }
+
+  /**
+   * The scope a request that chose none gets: the configured default league
+   * when it resolves, otherwise no scope at all (every league).
+   */
+  private async defaultScope(): Promise<ResolvedScope> {
+    const league = await this.defaultLeague.resolve();
+    return league === undefined ? {} : { league, leagueIsDefault: true };
   }
 
   /**
@@ -381,22 +428,25 @@ export class InsightsCommandService implements OnModuleInit {
       : reply;
   }
 
-  /** The `FactScope` a resolved scope corresponds to, for fact leaves. */
-  toFactScope(resolved: ResolvedScope): FactScope {
+  /** The `InsightFactScope` a resolved scope corresponds to, for fact leaves. */
+  toFactScope(resolved: ResolvedScope): InsightFactScope {
     return {
       leagueId: resolved.league?.id,
       eraId: resolved.era?.id,
       competitionId: resolved.competition?.id,
       category: resolved.matchCategory?.value,
+      allLeagues: resolved.allLeagues,
     };
   }
 
   /**
    * Suffixes a reply's embed title with whichever scope was resolved, or
-   * `'All time'` when none was. An era and a competition are dated as well as
-   * named, so a reader can tell at a glance whether the scope they are looking
-   * at is finished or still running. A league carries no date columns of its
-   * own and a match category is a fixed enum value, so both stay bare names.
+   * `'All leagues'` when none was (a configured default league arrives here as
+   * a resolved league, so it is named instead). An era and a competition are
+   * dated as well as named, so a reader can tell at a glance whether the scope
+   * they are looking at is finished or still running. A league carries no date
+   * columns of its own and a match category is a fixed enum value, so both stay
+   * bare names.
    */
   applyScopeSuffix(
     reply: string | InteractionReplyOptions,
@@ -420,7 +470,7 @@ export class InsightsCommandService implements OnModuleInit {
     if (resolved.competition !== undefined) {
       return this.buildDatedLabel(resolved.competition);
     }
-    return resolved.matchCategory?.label ?? 'All time';
+    return resolved.matchCategory?.label ?? ALL_LEAGUES_LABEL;
   }
 
   private buildDatedLabel(scope: {
@@ -481,11 +531,22 @@ export class InsightsCommandService implements OnModuleInit {
   ): Promise<{ name: string; value: string }[] | null> {
     const focused = interaction.options.getFocused(true);
     if (focused.name === 'league') {
+      // Offered whether or not a default league is configured, so the option
+      // behaves the same everywhere; matched against the typed prefix the
+      // same case-insensitive way league names are.
+      const allLeagues = ALL_LEAGUES_LABEL.toLowerCase().startsWith(
+        focused.value.toLowerCase(),
+      )
+        ? [{ name: ALL_LEAGUES_LABEL, value: ALL_LEAGUES_CHOICE_VALUE }]
+        : [];
       const leagues = await this.leaguesQueries.searchByNamePrefix(
         focused.value,
-        MAX_AUTOCOMPLETE_CHOICES,
+        MAX_AUTOCOMPLETE_CHOICES - allLeagues.length,
       );
-      return leagues.map((row) => ({ name: row.name, value: String(row.id) }));
+      return [
+        ...allLeagues,
+        ...leagues.map((row) => ({ name: row.name, value: String(row.id) })),
+      ];
     }
     if (focused.name === 'era') {
       const eras = await this.erasQueries.searchByNamePrefix(

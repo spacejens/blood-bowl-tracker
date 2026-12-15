@@ -1,6 +1,6 @@
-import type { FactScope } from '@blood-bowl-tracker/game-data';
 import type { InteractionReplyOptions } from 'discord.js';
 
+import type { InsightFactScope } from '../shared/insight-fact-scope';
 import type { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import type { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import type { CoachToplistService } from './facts/coach-toplist.service';
@@ -53,6 +53,8 @@ export interface FactLeaf {
   supportsEra: boolean;
   supportsCompetition: boolean;
   supportsMatchCategory: boolean;
-  resolve: (scope: FactScope) => Promise<string | InteractionReplyOptions>;
+  resolve: (
+    scope: InsightFactScope,
+  ) => Promise<string | InteractionReplyOptions>;
 }
 export type FactNode = FactLeaf | { [segment: string]: FactNode };

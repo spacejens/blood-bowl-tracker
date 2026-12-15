@@ -201,7 +201,7 @@ describe('InsightsCommandService — match category scoping', () => {
     });
     expect(result).toEqual({
       embeds: [
-        { title: 'Stats summary — All time', description: 'sample stats' },
+        { title: 'Stats summary — All leagues', description: 'sample stats' },
       ],
       components: [],
     });

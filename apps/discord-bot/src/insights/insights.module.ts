@@ -42,6 +42,7 @@ import { EventCountLinesService } from '../shared/event-count-lines.service';
 import { ListDescriptionService } from '../shared/list-description.service';
 import { MonthDayService } from '../shared/month-day.service';
 import { NumberFormatterService } from '../shared/number-formatter.service';
+import { DefaultLeagueService } from './default-league.service';
 import { FACT_TREE } from './fact-tree.token';
 import { FactTreeFactoryService } from './fact-tree-factory.service';
 import { FactTreeNavigationService } from './fact-tree-navigation.service';
@@ -128,6 +129,7 @@ const GAME_DATA_MODULES = [
     FactTreeNavigationService,
     RandomSourceService,
     RandomInsightsScopeService,
+    DefaultLeagueService,
     CoachToplistService,
     CoachAverageToplistService,
     RaceToplistService,
@@ -178,6 +180,7 @@ const GAME_DATA_MODULES = [
     FactTreeNavigationService,
     RandomSourceService,
     RandomInsightsScopeService,
+    DefaultLeagueService,
     CoachToplistService,
     CoachAverageToplistService,
     RaceToplistService,

@@ -27,14 +27,18 @@ so you can navigate the tree without memorizing it.
 Besides `category`, the command takes four optional scope options — `league`,
 `era`, `competition` and `match-category`, in that drill-down order. They are
 mutually exclusive: supplying more than one replies with a conflict message.
-With none of them, facts are all-time and the embed title ends in
-`— All time`; with one, the title ends in that league, era, competition or
-match category's name instead. An era or competition is dated as well as
-named — `— BB2020 (2020-01-01 – present)` — so a reader can tell whether the
-scope is finished or still running; a league and a match category have no date
-range of their own and appear as bare names.
+With none of them, facts cover the [default league](#default-league) when
+one is configured, and every league otherwise; the embed title ends in that
+league's name, or in `— All leagues`. With one, the title ends in that
+league, era, competition or match category's name instead. An era or
+competition is dated as well as named — `— BB2020 (2020-01-01 – present)` — so
+a reader can tell whether the scope is finished or still running; a league and
+a match category have no date range of their own and appear as bare names.
 
-`league`, `era` and `competition` autocomplete against the recorded data. An
+`league`, `era` and `competition` autocomplete against the recorded data.
+The `league` suggestions start with **All leagues** (whenever what you have
+typed matches it), which covers every league even when a default league is
+configured, and counts as a league choice for the one-scope rule. An
 era or competition suggestion names its league and date span —
 `BB2020 (Premier League, 2020-01-01 – present)` — the same label `/deepdive`
 uses, so same-named eras or competitions can be told apart; a league
@@ -61,6 +65,28 @@ then count the competitions in which that coach or team actually played a
 match of the chosen category (e.g. with Season Final, the seasons whose final
 they reached), rather than every competition entered.
 
+## Default league
+
+The bot can be configured with a default league (`DEFAULT_LEAGUE_NAME`, see
+[configuration](../index.md)). When it is set and names a recorded league:
+
+- An `/insights` or [`/onthisdate`](on-this-date.md) run with no `league`,
+  `era`, `competition` or `match-category` is narrowed to that league, and
+  titled with its name. Pick **All leagues** in `league` to cover every
+  league instead.
+- Asking by name for a fact that cannot be scoped to a league runs it across
+  every league (titled `— All leagues`) rather than refusing; choosing a
+  league explicitly still gets the refusal.
+- Drill-down buttons keep the scope the reply was shown under, including an
+  explicit **All leagues**.
+- The scheduled random insights stay within the default league: an unfiltered
+  post covers that league, and an era- or competition-scoped one draws only
+  from that league's eras and competitions.
+
+Left unset, or naming no recorded league, everything covers every league as
+described above; a name that matches no league is reported in the startup
+channel. [`/deepdive`](deepdive.md) is not affected.
+
 ## Available facts
 
 The exact event and consequence kinds these facts count live in the database
@@ -78,8 +104,9 @@ The facts are listed by the part of the fact tree they belong to:
 The bot's startup message carries only the deployment embed; it does not
 post a fact from this tree.
 
-The scheduled random insights the bot posts on its own are public. A
-drill-down button on one answers whoever clicks it with a private reply.
+The scheduled random insights the bot posts on its own are public, and follow
+the default league as described above. A drill-down button on one answers
+whoever clicks it with a private reply.
 
 Leaderboards show the top five ranks; ties share a rank, so a leaderboard can
 list more than five entries. If the database does not respond in time, the

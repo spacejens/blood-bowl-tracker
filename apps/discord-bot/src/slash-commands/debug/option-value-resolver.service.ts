@@ -46,7 +46,9 @@ const ENTITY_ID_PARAMETER_KEY = {
  * Turns a recorded slash-command option value, or a recorded button/select-
  * menu entity id, back into something a human can read. Every autocomplete-
  * backed option in this bot records the entity's database id as its value
- * (the autocomplete `value` is `String(row.id)`), and every drill-down
+ * (the autocomplete `value` is `String(row.id)`; `league` may instead be the
+ * reserved value `all` for "All leagues", which falls back to the raw value
+ * like any non-integer), and every drill-down
  * button/select-menu customId's dynamic remainder is likewise an entity id,
  * so `/debuginteractions` would otherwise show `race: 17` or
  * `button deepdive:coach: (id: 42)` where the coach picked `Orc`/`zog`.

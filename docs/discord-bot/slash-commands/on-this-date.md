@@ -19,6 +19,10 @@ autocomplete, mutual exclusivity, and not-found replies. See
 same option definitions and the same resolution code, so the two commands
 cannot drift apart.
 
+With no scope option, `/onthisdate` covers the
+[default league](insights.md#default-league) when one is configured, exactly
+like `/insights`, and **All leagues** in `league` covers every league.
+
 ## The reply
 
 The reply is private, visible only to whoever ran the command or clicked the

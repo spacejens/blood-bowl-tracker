@@ -1,8 +1,8 @@
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
-import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Injectable } from '@nestjs/common';
 
+import type { InsightFactScope } from './insight-fact-scope';
 import type { MonthDay } from './month-day.service';
 import { MonthDayService } from './month-day.service';
 
@@ -11,7 +11,8 @@ export type DateButtonScopeToken =
   | { kind: 'league'; id: number }
   | { kind: 'era'; id: number }
   | { kind: 'competition'; id: number }
-  | { kind: 'matchCategory'; value: MatchCategory };
+  | { kind: 'matchCategory'; value: MatchCategory }
+  | { kind: 'all' };
 
 /**
  * The id part of a date drill-down button's customId: a calendar date, plus
@@ -23,6 +24,9 @@ export type DateButtonScopeToken =
  * payload or a log line can tell what a customId means without
  * cross-referencing a codec. At most one scope segment is ever present,
  * because the `/insights` scope options are already mutually exclusive.
+ * `02-29:all` records that all leagues were chosen explicitly; an id with no
+ * scope segment means no scope was chosen, and is resolved with the default
+ * league applied.
  *
  * Both directions live here so the format cannot drift between them. `decode`
  * returning `null` is defensive only — Discord only ever hands back an id
@@ -32,7 +36,7 @@ export type DateButtonScopeToken =
 export class DateButtonIdService {
   constructor(private readonly monthDay: MonthDayService) {}
 
-  encode(monthDay: MonthDay, scope: FactScope): string {
+  encode(monthDay: MonthDay, scope: InsightFactScope): string {
     const date = `${this.pad(monthDay.month)}-${this.pad(monthDay.day)}`;
     return `${date}${this.encodeScope(scope)}`;
   }
@@ -41,7 +45,7 @@ export class DateButtonIdService {
     idPart: string,
   ): { monthDay: MonthDay; scopeToken: DateButtonScopeToken | null } | null {
     const segments = idPart.split(':');
-    if (segments.length !== 1 && segments.length !== 3) {
+    if (segments.length > 3) {
       return null;
     }
     const monthDay = this.monthDay.parse(segments[0]);
@@ -50,6 +54,11 @@ export class DateButtonIdService {
     }
     if (segments.length === 1) {
       return { monthDay, scopeToken: null };
+    }
+    if (segments.length === 2) {
+      return segments[1] === 'all'
+        ? { monthDay, scopeToken: { kind: 'all' } }
+        : null;
     }
     const scopeToken = this.decodeScope(segments[1], segments[2]);
     return scopeToken === null ? null : { monthDay, scopeToken };
@@ -63,7 +72,7 @@ export class DateButtonIdService {
    * At most one scope segment: `FactScope`'s fields are mutually exclusive by
    * construction, so the first one set is the only one there can be.
    */
-  private encodeScope(scope: FactScope): string {
+  private encodeScope(scope: InsightFactScope): string {
     if (scope.leagueId !== undefined) {
       return `:league:${scope.leagueId}`;
     }
@@ -75,6 +84,9 @@ export class DateButtonIdService {
     }
     if (scope.category !== undefined) {
       return `:matchCategory:${scope.category}`;
+    }
+    if (scope.allLeagues === true) {
+      return ':all';
     }
     return '';
   }

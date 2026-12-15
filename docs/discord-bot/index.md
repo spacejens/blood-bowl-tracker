@@ -137,8 +137,10 @@ Configuration is supplied through an environment file in the app directory.
      channel.
    - `RANDOM_INSIGHTS_FILTER_PROBABILITY` — percent chance (integer 0-100)
      that a scheduled insight is scoped to one randomly chosen era or
-     competition instead of being unfiltered. The template's value is a
-     starting point picked for local testing.
+     competition instead of being unfiltered. With `DEFAULT_LEAGUE_NAME`
+     set, "unfiltered" means the default league, and the era or competition
+     is drawn from that league only. The template's value is a starting
+     point picked for local testing.
    - `RANDOM_INSIGHTS_FILTER_CURRENT_ERA_PROBABILITY` — percent chance
      (integer 0-100) that an era- or competition-scoped insight draws only
      from ongoing eras (those with no end date). Like
@@ -168,6 +170,14 @@ Configuration is supplied through an environment file in the app directory.
      earlier messages needs nothing more in a text channel. In a forum it also
      needs **Create Posts** and **Manage Threads**. See
      [Bounty announcements](bounty-announcements.md).
+   - `DEFAULT_LEAGUE_NAME` — optional, and unset by default. The name of the
+     league (matched case-insensitively) that insights with no league, era,
+     competition or match category are narrowed to, in `/insights`,
+     `/onthisdate` and the scheduled random insights. Left unset, such
+     insights cover every league. A name that matches no league is reported
+     to the startup channel when the bot becomes active, and insights then
+     cover every league until a league with that name is imported. See
+     [`/insights`](slash-commands/insights.md#default-league).
    - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default.
      The channel the bot posts poison game events to: a stored game event no
      subscriber can parse, with its type, origin, reason and payload, once per

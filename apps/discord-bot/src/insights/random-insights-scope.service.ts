@@ -6,6 +6,7 @@ import { Injectable } from '@nestjs/common';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import type { ResolvedScope } from '../slash-commands/insights-command.service';
+import { DefaultLeagueService } from './default-league.service';
 import { RandomSourceService } from './random-source.service';
 
 /**
@@ -22,6 +23,10 @@ const FILTER_DIMENSIONS = ['era', 'competition'] as const;
  * Era and competition scoping are additionally weighted towards ongoing eras
  * (those with no end date), because recent data is what channel members care
  * about most.
+ *
+ * When a default league is configured, every outcome stays inside it: the
+ * unfiltered outcome is that league, and eras and competitions are drawn from
+ * its eras only.
  */
 @Injectable()
 export class RandomInsightsScopeService {
@@ -30,6 +35,7 @@ export class RandomInsightsScopeService {
     private readonly random: RandomSourceService,
     private readonly erasQueries: ErasQueriesService,
     private readonly competitionsQueries: CompetitionsQueriesService,
+    private readonly defaultLeague: DefaultLeagueService,
   ) {}
 
   /**
@@ -46,16 +52,19 @@ export class RandomInsightsScopeService {
   }
 
   async pickScope(): Promise<ResolvedScope> {
+    const league = await this.defaultLeague.resolve();
+    // What "no filter" means here: the default league when there is one.
+    const unfiltered: ResolvedScope = league === undefined ? {} : { league };
     if (
       !this.random.rollPercent(this.config.getRandomInsightsFilterProbability())
     ) {
-      return {};
+      return unfiltered;
     }
 
     const dimension = this.random.pick(FILTER_DIMENSIONS);
-    const candidateEras = await this.pickCandidateEras();
+    const candidateEras = await this.pickCandidateEras(league?.id);
     if (candidateEras.length === 0) {
-      return {};
+      return unfiltered;
     }
     if (dimension === 'era') {
       const era = this.random.pick(candidateEras);
@@ -68,19 +77,27 @@ export class RandomInsightsScopeService {
         },
       };
     }
-    return this.pickCompetitionScope(candidateEras.map((era) => era.id));
+    return this.pickCompetitionScope(
+      candidateEras.map((era) => era.id),
+      unfiltered,
+    );
   }
 
   /**
-   * The eras a scope may be drawn from: only ongoing ones when the current-era
-   * roll hits, otherwise all of them. When the roll hits but nothing is
-   * ongoing, all eras are used rather than skipping filtering entirely. Each
-   * era's own span comes along, since the scope carries it.
+   * The eras a scope may be drawn from: the default league's when there is
+   * one, otherwise every league's; of those, only ongoing ones when the
+   * current-era roll hits. When the roll hits but nothing is ongoing, all of
+   * them are used rather than skipping filtering entirely. Each era's own
+   * span comes along, since the scope carries it.
    */
-  private async pickCandidateEras(): Promise<
+  private async pickCandidateEras(
+    leagueId: number | undefined,
+  ): Promise<
     { id: number; name: string; startDate: string; endDate: string | null }[]
   > {
-    const all = await this.erasQueries.listErasWithLeague({});
+    const all = await this.erasQueries.listErasWithLeague(
+      leagueId === undefined ? {} : { leagueId },
+    );
     const preferCurrent = this.random.rollPercent(
       this.config.getRandomInsightsFilterCurrentEraProbability(),
     );
@@ -92,13 +109,16 @@ export class RandomInsightsScopeService {
    * A competition belonging to one of the candidate eras. Falls back to an
    * unfiltered scope when there is none, since there is nothing to scope to.
    */
-  private async pickCompetitionScope(eraIds: number[]): Promise<ResolvedScope> {
+  private async pickCompetitionScope(
+    eraIds: number[],
+    unfiltered: ResolvedScope,
+  ): Promise<ResolvedScope> {
     const ids = new Set(eraIds);
     const candidates = (
       await this.competitionsQueries.listAllWithEraId()
     ).filter((competition) => ids.has(competition.eraId));
     if (candidates.length === 0) {
-      return {};
+      return unfiltered;
     }
     const competition = this.random.pick(candidates);
     return {

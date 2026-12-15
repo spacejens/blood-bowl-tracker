@@ -93,4 +93,45 @@ describe('LeaguesQueriesService', () => {
       expect(condition.queryChunks).toContain('50\\%\\_\\\\off%');
     });
   });
+
+  describe('findByName', () => {
+    it('returns the league whose name matches case-insensitively', async () => {
+      likePattern.escape.mockReturnValue('tloeg');
+      const { chains } = await build([{ id: 3, name: 'tLoEG' }]);
+
+      await expect(service.findByName('tloeg')).resolves.toEqual({
+        id: 3,
+        name: 'tLoEG',
+      });
+
+      expect(likePattern.escape).toHaveBeenCalledWith('tloeg');
+      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      // An exact (not prefix) ILIKE: the escaped name with no trailing `%`.
+      const condition = firstCallArg(chains[0].where) as {
+        queryChunks: unknown[];
+      };
+      expect(condition.queryChunks).toContain('tloeg');
+      expect(condition.queryChunks).not.toContain('tloeg%');
+      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(chains[0].limit).toHaveBeenCalledWith(1);
+    });
+
+    it('returns undefined when no league has that name', async () => {
+      likePattern.escape.mockReturnValue('Nowhere');
+      await build([]);
+      await expect(service.findByName('Nowhere')).resolves.toBeUndefined();
+    });
+
+    it('escapes LIKE metacharacters so they match literally', async () => {
+      likePattern.escape.mockReturnValue('50\\%');
+      const { chains } = await build([]);
+
+      await service.findByName('50%');
+
+      const condition = firstCallArg(chains[0].where) as {
+        queryChunks: unknown[];
+      };
+      expect(condition.queryChunks).toContain('50\\%');
+    });
+  });
 });

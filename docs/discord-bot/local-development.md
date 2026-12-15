@@ -84,6 +84,9 @@ but with the dev application's and dev server's values:
 - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID`, if set at all — a channel id from
   the dev server, so poison game events met while testing locally are never
   posted in the production server.
+- `DEFAULT_LEAGUE_NAME`, if set at all — the name of a league that exists in
+  your local database (after a local import), or the bot reports it as
+  missing in the startup channel.
 
 The remaining variables (`RANDOM_INSIGHTS_CRON`, the
 `RANDOM_INSIGHTS_*_PROBABILITY` tunables, the `IMPORT_*_API_TOKEN` tokens,

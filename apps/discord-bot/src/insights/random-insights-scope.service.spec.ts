@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { DefaultLeagueService } from './default-league.service';
 import { RandomInsightsScopeService } from './random-insights-scope.service';
 import { RandomSourceService } from './random-source.service';
 
@@ -30,6 +31,7 @@ describe('RandomInsightsScopeService', () => {
   let random: MockProxy<RandomSourceService>;
   let eras: MockProxy<ErasQueriesService>;
   let competitions: MockProxy<CompetitionsQueriesService>;
+  let defaultLeague: MockProxy<DefaultLeagueService>;
   let service: RandomInsightsScopeService;
 
   beforeEach(async () => {
@@ -57,9 +59,13 @@ describe('RandomInsightsScopeService', () => {
       },
     ]);
 
+    defaultLeague = mock<DefaultLeagueService>();
+    defaultLeague.resolve.mockResolvedValue(undefined);
+
     const moduleRef = await Test.createTestingModule({
       providers: [
         RandomInsightsScopeService,
+        { provide: DefaultLeagueService, useValue: defaultLeague },
         { provide: DiscordBotConfigService, useValue: config },
         { provide: RandomSourceService, useValue: random },
         { provide: ErasQueriesService, useValue: eras },
@@ -200,6 +206,63 @@ describe('RandomInsightsScopeService', () => {
     rolls(true, true);
     picks(1, 0);
     expect(await service.pickScope()).toEqual({});
+  });
+
+  describe('with a default league', () => {
+    const DEFAULT = { id: 9, name: 'tLoEG' };
+
+    beforeEach(() => {
+      defaultLeague.resolve.mockResolvedValue(DEFAULT);
+    });
+
+    it('scopes an unfiltered post to the default league', async () => {
+      rolls(false);
+      expect(await service.pickScope()).toEqual({ league: DEFAULT });
+      expect(eras.listErasWithLeague).not.toHaveBeenCalled();
+    });
+
+    it("draws an era only from the default league's eras", async () => {
+      rolls(true, false);
+      picks(0, 0);
+      expect(await service.pickScope()).toEqual({
+        era: {
+          id: ONGOING_ERA.id,
+          name: ONGOING_ERA.name,
+          startDate: ONGOING_ERA.startDate,
+          endDate: ONGOING_ERA.endDate,
+        },
+      });
+      expect(eras.listErasWithLeague).toHaveBeenCalledWith({ leagueId: 9 });
+    });
+
+    it("draws a competition only from the default league's eras", async () => {
+      eras.listErasWithLeague.mockResolvedValue([FINISHED_ERA]);
+      rolls(true, false);
+      picks(1, 0);
+      expect(await service.pickScope()).toEqual({
+        competition: {
+          id: 11,
+          name: 'Season 1',
+          startDate: '2023-10-01',
+          endDate: null,
+        },
+      });
+      expect(eras.listErasWithLeague).toHaveBeenCalledWith({ leagueId: 9 });
+    });
+
+    it('falls back to the default league when it has no eras', async () => {
+      eras.listErasWithLeague.mockResolvedValue([]);
+      rolls(true, true);
+      picks(0, 0);
+      expect(await service.pickScope()).toEqual({ league: DEFAULT });
+    });
+
+    it('falls back to the default league when its eras have no competitions', async () => {
+      competitions.listAllWithEraId.mockResolvedValue([]);
+      rolls(true, true);
+      picks(1, 0);
+      expect(await service.pickScope()).toEqual({ league: DEFAULT });
+    });
   });
 
   describe('validateConfig', () => {

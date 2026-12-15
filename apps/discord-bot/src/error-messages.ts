@@ -370,6 +370,10 @@ export const BOUNTY_REMOVE_DEFERRED_MESSAGE =
 export const BOUNTY_ANNOUNCEMENT_FAILED_NOTE =
   'The bounty change is saved, but its announcement in the bounties channel could not be updated.';
 
+// --- Default league startup check (default-league-check.service.ts) ---
+export const DEFAULT_LEAGUE_NOT_FOUND_MESSAGE =
+  'the commissioner has no league by that name on the books, so insights cover every league until one turns up.';
+
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
 export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';
