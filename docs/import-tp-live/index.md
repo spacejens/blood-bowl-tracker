@@ -303,6 +303,9 @@ the image file's is used. Optionally `aliasTpIds`, other TP ids the team is
 known by, each added as a TP external id of the team; the bulk importer sends
 the ids of the copies of the team it did not send and every UUID its alias
 map ties to the team's old id.
+Every TP id the team is keyed by this way is also sent as an external id of
+the call's team era (`eraExternalIds`): a TP roster belongs to one era, and
+the Discord bot links a team era to TP by its UUID roster id.
 Output: the `team` and `players` results, plus the team's team eras, each
 imported player's `lineUpId` → player id (and whether it was inserted) and the
 career SPP total TP reports for it. The bulk importer's later steps resolve

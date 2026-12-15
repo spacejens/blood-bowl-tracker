@@ -217,8 +217,8 @@ from the catalog fails for that row.
   unresolved; coach upserted from the roster's own coach id and name, created
   if unknown; an existing coach keeps its stored name — see
   [import-tp-live/index.md](../import-tp-live/index.md)) and its players. A
-  team seen under several eras is sent once per era; the server's era sync
-  only ever adds, so its eras accumulate. Returns
+  team seen under several eras is sent once per era; the era sync only adds,
+  and each team era also records that era's roster ids. Returns
   `playerIdsByLineUpId` and `insertedPlayerIds` for the later steps.
 
 ### Player import

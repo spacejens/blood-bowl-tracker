@@ -77,6 +77,8 @@ export class TpTeamUpsertService {
    * duplicated. A team whose own id is numeric is
    * keyed by that id alone, even when its image file names another number.
    * Every `aliasTpIds` entry not already among those ids is added too.
+   * The same TP ids are also sent as the team era's external ids for the
+   * context's era.
    * Returns every team era the team now has — the era sync only ever adds,
    * so an era an earlier import linked stays linked — or undefined when
    * nothing was upserted.
@@ -146,16 +148,20 @@ export class TpTeamUpsertService {
         : [legacyId]),
     ];
     const tpIds = [...new Set([...ownTpIds, ...aliasTpIds])];
+    const tpExternalIds = tpIds.map((externalId) => ({
+      externalSystemId: context.tpSystemId,
+      externalId,
+    }));
     const data: UpsertTeam = {
       name: roster.teamName,
       raceId: race.id,
       coachId: coachUpsert.coach.id,
       eras: [context.era.id],
+      // A TP roster belongs to one era, so its ids also name this era's team
+      // era, which the Discord bot links to on TP.
+      eraExternalIds: tpExternalIds,
       externalIds: [
-        ...tpIds.map((externalId) => ({
-          externalSystemId: context.tpSystemId,
-          externalId,
-        })),
+        ...tpExternalIds,
         {
           externalSystemId: context.nameSystemId,
           externalId: this.nameExternalId.forTeam(roster.teamName),
