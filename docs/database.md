@@ -17,6 +17,8 @@ pnpm db:generate --name add_players_table   # generates a new migration from sch
 
 Always review the generated SQL before committing. Drizzle-kit may generate `DROP + ADD` for a rename — rewrite these as `ALTER TABLE ... RENAME COLUMN` / `ALTER TABLE ... RENAME TO` to preserve existing data.
 
+`drizzle-kit generate` never waits for a terminal prompt when it cannot tell a rename from a drop-and-create: it exits with code 2 and prints the `--hints` JSON that resolves each ambiguity. Run `pnpm run db:generate --name <name>` once without `--hints` to get its suggested entity names (do not guess them), then rerun with `--hints '[...]'`: `"type":"create"` for a column that is semantically new (for example one pointing at a different table), `"type":"rename"` only for a true same-meaning rename.
+
 Migrations are applied automatically at application startup. `createDb` in `packages/db` calls `drizzle-orm`'s `migrate()` before returning the database instance, so every deployment applies any pending migrations before the app begins handling requests. Migrations are roll-forward only; there is no rollback mechanism.
 
 Production runs two machines that can start at the same moment (a deploy, an

@@ -369,6 +369,14 @@ short index page linking to the new ones. See `docs/import-tp/file-format.md`
 and `docs/discord-bot/production-hosting.md` for two existing examples of this
 pattern.
 
+## Code comments
+
+Comments in code and curated data explain the current state and why it is that
+way. Never reference an issue number ("(issue #NNN)") or use "previously X, now
+Y" framing: those belong in commit messages and PR descriptions and rot as the
+code changes. When fixing this in a diff, sweep every added line of the diff,
+not only the lines a reviewer flagged.
+
 ## Adding a new workspace package
 
 1. Create the folder under `apps/`, `packages/`, or `tools/` with its own `package.json`.
@@ -381,3 +389,11 @@ pattern.
    "Workspace index". If it takes part in the download → import → consume
    pipeline, also add a one-line entry to that file's "Tool/app
    relationships" section.
+5. Give a new `packages/` package the NestJS structure of `packages/import`
+   (modules and services, `reflect-metadata` as a real dependency), even while
+   it has no providers yet; do not call it "NestJS-free" just because it is
+   currently empty.
+6. If `apps/discord-bot` or a package it depends on needs the new package at
+   runtime, add it to `apps/discord-bot/Dockerfile` in all three places (the
+   two `package.json` copy lists and the built `dist` copy); otherwise
+   `docker-build` fails with "Cannot find module".
