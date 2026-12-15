@@ -15,13 +15,13 @@ import type {
   StoredGameEvent,
 } from '@blood-bowl-tracker/game-events';
 import {
+  GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS,
   GAME_EVENT_SUBSCRIBERS,
   GameEventGiveUpService,
   GameEventParserService,
   GameEventPrunerService,
   GameEventReaderService,
   GameEventReplayService,
-  REPLAY_LOCK_TIMEOUT_MS,
 } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
@@ -77,6 +77,13 @@ describe('Game event replay (real Postgres)', () => {
       ],
     }).compile();
     return moduleRef.get(GameEventReplayService);
+  }
+
+  async function makeGiveUps(database: Db): Promise<GameEventGiveUpService> {
+    const moduleRef = await Test.createTestingModule({
+      providers: [GameEventGiveUpService, { provide: DB, useValue: database }],
+    }).compile();
+    return moduleRef.get(GameEventGiveUpService);
   }
 
   async function makePruner(): Promise<GameEventPrunerService> {
@@ -226,7 +233,57 @@ describe('Game event replay (real Postgres)', () => {
       expect(handle).toHaveBeenCalledTimes(1);
       expect((await giveUpRow(id)).resolution).toBe('retried');
     },
-    REPLAY_LOCK_TIMEOUT_MS + 10_000,
+    GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS + 10_000,
+  );
+
+  it(
+    'bounds repeated Dismiss clicks on a give-up a running replay holds, which then resolves as retried',
+    async () => {
+      let finish: () => void = () => undefined;
+      const handle = vi.fn<Handle>(
+        () => new Promise<void>((resolve) => (finish = resolve)),
+      );
+      const id = await giveUp(await publish());
+      // A client of its own for the Dismiss clicks, so their waits cannot be
+      // confused with the replay's connection use.
+      const otherDb = await connectTestDb();
+      try {
+        const replay = (await makeReplay([subscriber(handle)])).replay(id);
+        await vi.waitFor(() => expect(handle).toHaveBeenCalledTimes(1));
+        const giveUps = await makeGiveUps(otherDb);
+        const startedAt = Date.now();
+
+        const dismissals = await Promise.all(
+          [1, 2, 3, 4].map(() => giveUps.resolveBounded(id, 'dismissed')),
+        );
+        const waitedMs = Date.now() - startedAt;
+
+        expect(dismissals).toEqual([
+          { kind: 'busy' },
+          { kind: 'busy' },
+          { kind: 'busy' },
+          { kind: 'busy' },
+        ]);
+        // Concurrent waits cost about one timeout, not one each.
+        expect(waitedMs).toBeGreaterThanOrEqual(
+          GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS - 500,
+        );
+        expect(waitedMs).toBeLessThan(GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS * 2);
+        expect((await giveUpRow(id)).resolvedAt).toBeNull();
+
+        finish();
+        expect(await replay).toMatchObject({ kind: 'replayed' });
+        expect((await giveUpRow(id)).resolution).toBe('retried');
+        await expect(giveUps.resolveBounded(id, 'dismissed')).resolves.toEqual({
+          kind: 'not-open',
+        });
+      } finally {
+        finish();
+        await closeTestDb(otherDb);
+      }
+      expect(handle).toHaveBeenCalledTimes(1);
+    },
+    GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS + 15_000,
   );
 
   it('reports a subscriber that is no longer registered and leaves the give-up open', async () => {

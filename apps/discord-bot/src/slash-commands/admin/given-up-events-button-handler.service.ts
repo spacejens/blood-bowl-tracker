@@ -88,8 +88,8 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
     if (giveUpId === undefined) {
       return this.alreadyResolved();
     }
-    // Resolving waits on the give-up's row lock while a replay holds it,
-    // which can outlast Discord's acknowledgement window.
+    // Resolving waits, for a bounded time, on the give-up's row lock while a
+    // replay holds it, which can outlast Discord's acknowledgement window.
     if (typeof interaction.deferReply === 'function') {
       await this.commandDeferral.defer(interaction, {
         name: 'givenupevents',
@@ -97,13 +97,17 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
         deferredMessage: GIVE_UP_DISMISS_DEFERRED_MESSAGE,
       });
     }
-    const resolved = await this.giveUps.resolve(giveUpId, 'dismissed');
-    if (resolved === undefined) {
-      return this.alreadyResolved();
+    const outcome = await this.giveUps.resolveBounded(giveUpId, 'dismissed');
+    switch (outcome.kind) {
+      case 'not-open':
+        return this.alreadyResolved();
+      case 'busy':
+        return this.ephemeral(GIVE_UP_REPLAY_BUSY_MESSAGE);
+      case 'resolved':
+        return this.ephemeral(
+          `Dismissed give-up for \`${outcome.giveUp.subscriber}\` on event ${outcome.giveUp.eventId}.`,
+        );
     }
-    return this.ephemeral(
-      `Dismissed give-up for \`${resolved.subscriber}\` on event ${resolved.eventId}.`,
-    );
   }
 
   async replay(

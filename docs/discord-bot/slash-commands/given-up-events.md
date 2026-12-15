@@ -48,7 +48,9 @@ itself is not updated; run `/givenupevents` again for the current list.
 
 - **Dismiss** marks the give-up resolved as dismissed. If it was already
   resolved (another admin got there first) or no longer exists, the reply
-  says so.
+  says so. If a replay is working on that give-up, Dismiss waits a few
+  seconds for it, then replies that the give-up is being replayed and to try
+  again in a moment.
 - **Replay** delivers that one event to that one subscriber again, once, and
   shows a "replaying" message while it runs. If the subscriber handles it,
   the give-up is resolved as retried. If the subscriber fails again, the

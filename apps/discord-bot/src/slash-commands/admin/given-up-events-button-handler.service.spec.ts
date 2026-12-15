@@ -99,7 +99,10 @@ describe('GivenUpEventsButtonHandlerService', () => {
     it('registers the Replay and Dismiss prefixes and routes them', async () => {
       const { service, discordClient, giveUps, replays } =
         await makeService(undefined);
-      giveUps.resolve.mockResolvedValue({ id: 7, ...target });
+      giveUps.resolveBounded.mockResolvedValue({
+        kind: 'resolved',
+        giveUp: { id: 7, ...target },
+      });
       replays.replay.mockResolvedValue({ kind: 'replayed', ...target });
 
       service.onModuleInit();
@@ -116,7 +119,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       await handlers.get(GIVE_UP_DISMISS_CUSTOM_ID_PREFIX)?.(
         syntheticClick(`${GIVE_UP_DISMISS_CUSTOM_ID_PREFIX}7`),
       );
-      expect(giveUps.resolve).toHaveBeenCalledWith(7, 'dismissed');
+      expect(giveUps.resolveBounded).toHaveBeenCalledWith(7, 'dismissed');
     });
   });
 
@@ -126,12 +129,15 @@ describe('GivenUpEventsButtonHandlerService', () => {
     it('dismisses the give-up when no admin role is configured', async () => {
       const { service, giveUps, memberRoleAccess } =
         await makeService(undefined);
-      giveUps.resolve.mockResolvedValue({ id: 7, ...target });
+      giveUps.resolveBounded.mockResolvedValue({
+        kind: 'resolved',
+        giveUp: { id: 7, ...target },
+      });
 
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
         ephemeral('Dismissed give-up for `bounty-settlement` on event 12.'),
       );
-      expect(giveUps.resolve).toHaveBeenCalledWith(7, 'dismissed');
+      expect(giveUps.resolveBounded).toHaveBeenCalledWith(7, 'dismissed');
       expect(memberRoleAccess.hasRole).not.toHaveBeenCalled();
     });
 
@@ -139,12 +145,15 @@ describe('GivenUpEventsButtonHandlerService', () => {
       const { service, giveUps, memberRoleAccess } =
         await makeService('role-1');
       memberRoleAccess.hasRole.mockReturnValue(true);
-      giveUps.resolve.mockResolvedValue({ id: 7, ...target });
+      giveUps.resolveBounded.mockResolvedValue({
+        kind: 'resolved',
+        giveUp: { id: 7, ...target },
+      });
 
       await service.dismiss(dismissClick);
 
       expect(memberRoleAccess.hasRole).toHaveBeenCalledWith(member, 'role-1');
-      expect(giveUps.resolve).toHaveBeenCalledWith(7, 'dismissed');
+      expect(giveUps.resolveBounded).toHaveBeenCalledWith(7, 'dismissed');
     });
 
     it('refuses a member without the admin role', async () => {
@@ -155,22 +164,34 @@ describe('GivenUpEventsButtonHandlerService', () => {
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
         ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE),
       );
-      expect(giveUps.resolve).not.toHaveBeenCalled();
+      expect(giveUps.resolveBounded).not.toHaveBeenCalled();
     });
 
     it('reports a give-up already resolved or gone', async () => {
       const { service, giveUps } = await makeService(undefined);
-      giveUps.resolve.mockResolvedValue(undefined);
+      giveUps.resolveBounded.mockResolvedValue({ kind: 'not-open' });
 
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
         ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE),
       );
     });
 
+    it('reports busy when the give-up stays locked by a running replay', async () => {
+      const { service, giveUps } = await makeService(undefined);
+      giveUps.resolveBounded.mockResolvedValue({ kind: 'busy' });
+
+      await expect(service.dismiss(dismissClick)).resolves.toEqual(
+        ephemeral(GIVE_UP_REPLAY_BUSY_MESSAGE),
+      );
+    });
+
     it('defers a real click before resolving', async () => {
       const { service, giveUps, commandDeferral } =
         await makeService(undefined);
-      giveUps.resolve.mockResolvedValue({ id: 7, ...target });
+      giveUps.resolveBounded.mockResolvedValue({
+        kind: 'resolved',
+        giveUp: { id: 7, ...target },
+      });
 
       await service.dismiss(dismissClick);
 
@@ -180,21 +201,24 @@ describe('GivenUpEventsButtonHandlerService', () => {
         deferredMessage: GIVE_UP_DISMISS_DEFERRED_MESSAGE,
       });
       expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
-        giveUps.resolve.mock.invocationCallOrder[0],
+        giveUps.resolveBounded.mock.invocationCallOrder[0],
       );
     });
 
     it('answers a retriggered click without deferring', async () => {
       const { service, giveUps, commandDeferral } =
         await makeService(undefined);
-      giveUps.resolve.mockResolvedValue({ id: 7, ...target });
+      giveUps.resolveBounded.mockResolvedValue({
+        kind: 'resolved',
+        giveUp: { id: 7, ...target },
+      });
 
       await service.dismiss(
         syntheticClick(`${GIVE_UP_DISMISS_CUSTOM_ID_PREFIX}7`),
       );
 
       expect(commandDeferral.defer).not.toHaveBeenCalled();
-      expect(giveUps.resolve).toHaveBeenCalledWith(7, 'dismissed');
+      expect(giveUps.resolveBounded).toHaveBeenCalledWith(7, 'dismissed');
     });
 
     it('does not defer a denied click', async () => {
@@ -218,7 +242,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
             click(`${GIVE_UP_DISMISS_CUSTOM_ID_PREFIX}${remainder}`),
           ),
         ).resolves.toEqual(ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE));
-        expect(giveUps.resolve).not.toHaveBeenCalled();
+        expect(giveUps.resolveBounded).not.toHaveBeenCalled();
         expect(commandDeferral.defer).not.toHaveBeenCalled();
       },
     );

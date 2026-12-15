@@ -5,6 +5,7 @@ import {
   eq,
   gameEventGiveUps,
   gameEvents,
+  isLockNotAvailable,
   isNull,
   sql,
 } from '@blood-bowl-tracker/db';
@@ -12,16 +13,12 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { GameEventParserService } from '../game-event-parser.service';
-import { GameEventGiveUpService } from './game-event-give-up.service';
+import {
+  GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS,
+  GameEventGiveUpService,
+} from './game-event-give-up.service';
 import type { GameEventSubscriber } from './game-event-subscriber';
 import { GAME_EVENT_SUBSCRIBERS } from './game-event-subscriber';
-
-/**
- * How long a replay waits for the give-up's row lock, in milliseconds. A wait
- * holds a pooled connection, so it is bounded: a replay that cannot get the
- * lock in time reports `busy` instead of queueing behind a slow handler.
- */
-export const REPLAY_LOCK_TIMEOUT_MS = 5000;
 
 /**
  * How many replays one service instance runs at once. Each replay holds a
@@ -31,12 +28,6 @@ export const REPLAY_LOCK_TIMEOUT_MS = 5000;
  * the cap a replay reports `busy` without taking a connection.
  */
 export const MAX_CONCURRENT_REPLAYS = 2;
-
-/** Postgres' SQLSTATE for `lock_not_available`, raised when `lock_timeout` expires. */
-const LOCK_NOT_AVAILABLE = '55P03';
-
-/** How many `.cause` links to follow when classifying a caught error. */
-const MAX_CAUSE_UNWRAP_DEPTH = 3;
 
 /** What replaying one give-up did. */
 export type GameEventReplayOutcome =
@@ -65,7 +56,7 @@ export type GameEventReplayOutcome =
  * Delivers a given-up event again to the subscriber that gave up on it, once,
  * for an admin who has fixed the cause. Runs in one transaction that first
  * row-locks the open give-up, which serializes replay attempts: a concurrent
- * replay of the same give-up waits, for at most `REPLAY_LOCK_TIMEOUT_MS`
+ * replay of the same give-up waits, for at most `GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS`
  * (`SET LOCAL`, so the setting ends with the transaction), and reports `busy`
  * if it times out. After the first replay's resolution commits, a waiting
  * replay finds the give-up resolved and delivers nothing; if the first replay
@@ -112,7 +103,7 @@ export class GameEventReplayService {
     } catch (error) {
       // The driver rethrows a statement error from the transaction even when
       // the callback caught it, so the timeout is classified out here.
-      if (this.isLockTimeout(error)) {
+      if (isLockNotAvailable(error)) {
         return { kind: 'busy' };
       }
       throw error;
@@ -126,7 +117,9 @@ export class GameEventReplayService {
     giveUpId: number,
   ): Promise<GameEventReplayOutcome> {
     await tx.execute(
-      sql.raw(`SET LOCAL lock_timeout = '${REPLAY_LOCK_TIMEOUT_MS}ms'`),
+      sql.raw(
+        `SET LOCAL lock_timeout = '${GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS}ms'`,
+      ),
     );
     const rows = await tx
       .select({ giveUp: gameEventGiveUps, event: gameEvents })
@@ -173,26 +166,5 @@ export class GameEventReplayService {
     }
     await this.giveUps.resolve(giveUpId, 'retried', tx);
     return { kind: 'replayed', ...target };
-  }
-
-  /**
-   * True when the error is the lock wait timing out. drizzle wraps driver
-   * errors in a `DrizzleQueryError` that carries the driver's error, with its
-   * SQLSTATE `code`, only as `.cause`.
-   */
-  private isLockTimeout(error: unknown): boolean {
-    let candidate: unknown = error;
-    for (let depth = 0; depth <= MAX_CAUSE_UNWRAP_DEPTH; depth++) {
-      const typed = candidate as
-        { code?: unknown; cause?: unknown } | null | undefined;
-      if (typed?.code === LOCK_NOT_AVAILABLE) {
-        return true;
-      }
-      if (typeof typed !== 'object' || typed === null || !('cause' in typed)) {
-        return false;
-      }
-      candidate = typed.cause;
-    }
-    return false;
   }
 }

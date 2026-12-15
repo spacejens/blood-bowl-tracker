@@ -13,11 +13,13 @@ import { mock } from 'vitest-mock-extended';
 
 import { GameEventParserService } from '../game-event-parser.service';
 import type { StoredGameEvent } from '../game-event-schema';
-import { GameEventGiveUpService } from './game-event-give-up.service';
+import {
+  GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS,
+  GameEventGiveUpService,
+} from './game-event-give-up.service';
 import {
   GameEventReplayService,
   MAX_CONCURRENT_REPLAYS,
-  REPLAY_LOCK_TIMEOUT_MS,
 } from './game-event-replay.service';
 import type { GameEventSubscriber } from './game-event-subscriber';
 import { GAME_EVENT_SUBSCRIBERS } from './game-event-subscriber';
@@ -135,7 +137,7 @@ describe('GameEventReplayService', () => {
     const setLocal = vi.mocked(db.execute).mock.calls;
     expect(setLocal).toHaveLength(1);
     expect(sqlText(setLocal[0][0])).toBe(
-      `SET LOCAL lock_timeout = '${REPLAY_LOCK_TIMEOUT_MS}ms'`,
+      `SET LOCAL lock_timeout = '${GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS}ms'`,
     );
     expect(vi.mocked(db.execute).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(chains[1].for).mock.invocationCallOrder[0],

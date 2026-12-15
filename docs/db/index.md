@@ -46,6 +46,10 @@ The same driver-isolation reason keeps these here:
   `DrizzleQueryError`. `packages/game-data` and `packages/discord-bot-usage`
   both use it to recover from concurrent-insert races, so the two can't
   classify the same error differently.
+- **`isLockNotAvailable`** — the one classifier for a lock wait timing out
+  (SQLSTATE 55P03, raised once `lock_timeout` expires), unwrapped the same
+  way. `packages/game-events` uses it for the bounded give-up replay and
+  dismissal.
 
 `mockDb`, the drizzle-chain mock every workspace's specs share, lives on the
 `@blood-bowl-tracker/db/test-helpers` subpath; see

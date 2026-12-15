@@ -380,7 +380,7 @@ export const GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE =
 export const GIVE_UP_UNPARSEABLE_EVENT_MESSAGE =
   'The stored event no longer matches the current event schema, so there is nothing to replay. Dismiss the give-up instead.';
 export const GIVE_UP_REPLAY_BUSY_MESSAGE =
-  'Another replay of this give-up, or several replays, are already running. Try again in a moment, or run /givenupevents to see whether it resolved.';
+  'This give-up is being replayed, or too many replays are already running. Try again in a moment, or run /givenupevents to see whether it resolved.';
 // Shown while a Replay button runs the subscriber; the result replaces it.
 export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
   'Replaying the event. The result will appear here in a moment.';

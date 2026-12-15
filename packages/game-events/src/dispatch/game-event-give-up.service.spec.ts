@@ -7,10 +7,11 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH,
+  GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS,
   GameEventGiveUpService,
 } from './game-event-give-up.service';
 
@@ -156,6 +157,82 @@ describe('GameEventGiveUpService', () => {
 
       expect(tx.db.update).toHaveBeenCalledWith(gameEventGiveUps);
       expect(pool.chains).toHaveLength(0);
+    });
+  });
+
+  describe('resolveBounded', () => {
+    const resolvedRow = { id: 3, subscriber: 'bounty-settlement', eventId: 12 };
+    const lockTimeout = Object.assign(new Error('failed query'), {
+      cause: Object.assign(new Error('lock timeout'), { code: '55P03' }),
+    });
+
+    it('bounds the lock wait to the transaction, then resolves like resolve', async () => {
+      // The first query is `SET LOCAL lock_timeout`, the second the update.
+      const { db, chains, transaction } = mockDb([], [resolvedRow]);
+      const service = await makeService(db);
+
+      await expect(service.resolveBounded(3, 'dismissed')).resolves.toEqual({
+        kind: 'resolved',
+        giveUp: resolvedRow,
+      });
+
+      expect(transaction).toHaveBeenCalledTimes(1);
+      const setLocal = vi.mocked(db.execute).mock.calls;
+      expect(setLocal).toHaveLength(1);
+      expect(sqlText(setLocal[0][0])).toBe(
+        `SET LOCAL lock_timeout = '${GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS}ms'`,
+      );
+      expect(db.update).toHaveBeenCalledWith(gameEventGiveUps);
+      expect(vi.mocked(db.execute).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(db.update).mock.invocationCallOrder[0],
+      );
+      expect(firstCallArg(chains[1].set)).toMatchObject({
+        resolution: 'dismissed',
+      });
+    });
+
+    it('reports a give-up that is unknown or already resolved as not open', async () => {
+      const { db } = mockDb([], []);
+      const service = await makeService(db);
+
+      await expect(service.resolveBounded(3, 'dismissed')).resolves.toEqual({
+        kind: 'not-open',
+      });
+    });
+
+    it('reports busy when the lock wait times out, including in a cause', async () => {
+      const { db } = mockDb([], lockTimeout);
+      const service = await makeService(db);
+
+      await expect(service.resolveBounded(3, 'dismissed')).resolves.toEqual({
+        kind: 'busy',
+      });
+    });
+
+    it('reports busy when the timeout is raised by the transaction itself', async () => {
+      const { db, transaction } = mockDb();
+      transaction.mockRejectedValue(
+        Object.assign(new Error('timeout'), { code: '55P03' }),
+      );
+      const service = await makeService(db);
+
+      await expect(service.resolveBounded(3, 'dismissed')).resolves.toEqual({
+        kind: 'busy',
+      });
+    });
+
+    it('rethrows an error that is not a lock timeout', async () => {
+      const { db } = mockDb(
+        [],
+        Object.assign(new Error('failed query'), {
+          cause: Object.assign(new Error('deadlock'), { code: '40P01' }),
+        }),
+      );
+      const service = await makeService(db);
+
+      await expect(service.resolveBounded(3, 'dismissed')).rejects.toThrow(
+        'failed query',
+      );
     });
   });
 

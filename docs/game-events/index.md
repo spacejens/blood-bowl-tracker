@@ -211,13 +211,17 @@ its event's type, origin and time.
 `GameEventReplayService.replay(id)` delivers a given-up event again to the
 subscriber that gave up on it, once, with no retries. It row-locks the open
 give-up in a transaction, which serializes replay attempts of that give-up. A
-concurrent replay waits for the lock for at most `REPLAY_LOCK_TIMEOUT_MS`
+concurrent replay waits for the lock for at most `GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS`
 (5 seconds, set with `SET LOCAL` so it ends with the transaction, because a
 waiting replay holds a pooled connection) and reports `busy` if the wait times
 out. At most `MAX_CONCURRENT_REPLAYS` (2) replays run at once per service
 instance, because each holds a pooled connection while its handler needs
 another; a further replay reports `busy` at once without opening a
-transaction. The replay resolves the give-up as `retried` in its transaction when the
+transaction. `resolveBounded(id, resolution)`, which the bot's Dismiss button
+uses, is `resolve` in a transaction with the same lock wait: it returns
+`resolved`, `not-open` (unknown or already resolved) or `busy` when a running
+replay holds the row for longer than the wait, so waiting clicks cannot take
+every pooled connection. The replay resolves the give-up as `retried` in its transaction when the
 handler returns; a waiting replay then finds it resolved and delivers nothing.
 When the handler throws, the give-up stays open and the error is logged, and a
 waiting replay then delivers it again. A give-up that is already resolved, whose subscriber is not

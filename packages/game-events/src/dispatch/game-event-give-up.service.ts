@@ -7,6 +7,7 @@ import {
   gameEventGiveUps,
   gameEvents,
   getTableColumns,
+  isLockNotAvailable,
   isNull,
   sql,
 } from '@blood-bowl-tracker/db';
@@ -19,6 +20,14 @@ import { Inject, Injectable } from '@nestjs/common';
 
 /** The longest error message a give-up keeps, in characters. */
 export const GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH = 2000;
+
+/**
+ * How long an admin action waits for a give-up's row lock, in milliseconds.
+ * A wait holds a pooled connection, so it is bounded: a replay or dismissal
+ * that cannot get the lock in time reports `busy` instead of queueing behind
+ * a slow handler, which would let waiters take every pooled connection.
+ */
+export const GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS = 5000;
 
 /** What the dispatcher knows when it gives up on an event for a subscriber. */
 export interface NewGameEventGiveUp {
@@ -35,6 +44,14 @@ export type ResolvedGameEventGiveUp = Pick<
   GameEventGiveUp,
   'id' | 'subscriber' | 'eventId'
 >;
+
+/** What `resolveBounded` did. */
+export type BoundedResolveOutcome =
+  | { kind: 'resolved'; giveUp: ResolvedGameEventGiveUp }
+  /** There is no such give-up, or it is already resolved. */
+  | { kind: 'not-open' }
+  /** The give-up's row lock stayed held for longer than the wait. */
+  | { kind: 'busy' };
 
 /** An open give-up with the details of the event it is about. */
 export interface UnresolvedGameEventGiveUp extends GameEventGiveUp {
@@ -98,6 +115,37 @@ export class GameEventGiveUpService {
         eventId: gameEventGiveUps.eventId,
       });
     return resolved.at(0);
+  }
+
+  /**
+   * Like `resolve`, in a transaction of its own that waits for the give-up's
+   * row lock for at most `GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS` (`SET LOCAL`, so
+   * the setting ends with the transaction), and reports `busy` when the wait
+   * times out. The driver rethrows a statement error from the transaction,
+   * so the timeout is classified out here.
+   */
+  async resolveBounded(
+    giveUpId: number,
+    resolution: GameEventGiveUpResolution,
+  ): Promise<BoundedResolveOutcome> {
+    try {
+      const resolved = await this.db.transaction(async (tx) => {
+        await tx.execute(
+          sql.raw(
+            `SET LOCAL lock_timeout = '${GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS}ms'`,
+          ),
+        );
+        return this.resolve(giveUpId, resolution, tx);
+      });
+      return resolved === undefined
+        ? { kind: 'not-open' }
+        : { kind: 'resolved', giveUp: resolved };
+    } catch (error) {
+      if (isLockNotAvailable(error)) {
+        return { kind: 'busy' };
+      }
+      throw error;
+    }
   }
 
   /** Every give-up not yet resolved, with its event's details, oldest first. */
