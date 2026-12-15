@@ -1,4 +1,3 @@
-// tools/dev-workflow-cli/src/scratch-files/scratch-scan.service.spec.ts
 import {
   GitRootsService,
   ProcessRunnerService,
@@ -18,7 +17,7 @@ const STATUS_ARGS = [
   'status',
   '--porcelain',
   '-z',
-  '--ignored',
+  '--ignored=matching',
   '--untracked-files=all',
 ];
 

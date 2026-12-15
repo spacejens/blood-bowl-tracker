@@ -301,7 +301,7 @@ Read-only. Scans `CLAUDE.md` and every `.claude/skills/<name>/SKILL.md` in the c
 node tools/dev-workflow-cli/dist/main.js list-scratch-files
 ```
 
-Read-only. Runs `git status --porcelain -z --ignored --untracked-files=all` in the checkout it runs in and, from a worktree, in the main checkout too; outside a worktree only the one checkout is scanned, labelled `main`. Running git inside this process is what lets a worktree-isolated session see the main checkout. It keeps the untracked (`??`) and ignored (`!!`) entries and leaves out:
+Read-only. Runs `git status --porcelain -z --ignored=matching --untracked-files=all` in the checkout it runs in and, from a worktree, in the main checkout too; outside a worktree only the one checkout is scanned, labelled `main`. Running git inside this process is what lets a worktree-isolated session see the main checkout. It keeps the untracked (`??`) and ignored (`!!`) entries and leaves out:
 
 - build output and dependencies: `node_modules/`, `dist/`, `build/`, `coverage`, `*.tsbuildinfo`
 - `docs/plans`, `docs/superpowers/` and `.superpowers/`

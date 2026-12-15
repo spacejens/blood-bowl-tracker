@@ -1,4 +1,3 @@
-// tools/dev-workflow-cli/src/scratch-files/scratch-scan.service.ts
 import { join } from 'node:path';
 
 import {
@@ -24,8 +23,10 @@ import { ScratchStatusParserService } from './scratch-status-parser.service';
  * Lists every untracked and ignored entry of this checkout and, from a
  * worktree, of the main checkout too, minus the known exclusions. Running git
  * here, inside this process, is what lets a worktree-isolated session see the
- * main checkout at all. `--untracked-files=all` lists untracked files one by
- * one; an ignored directory still arrives as one entry and is expanded.
+ * main checkout at all. `--untracked-files=all` lists every untracked file
+ * individually, while `--ignored=matching` reports an ignored directory as one
+ * entry (`!! dir/`) instead of listing the files inside it, so the directory
+ * expander can offer it as a single deletable entry.
  */
 @Injectable()
 export class ScratchScanService {
@@ -65,7 +66,7 @@ export class ScratchScanService {
       'status',
       '--porcelain',
       '-z',
-      '--ignored',
+      '--ignored=matching',
       '--untracked-files=all',
     ]);
     if (result.exitCode !== 0) {
