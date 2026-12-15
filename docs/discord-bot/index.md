@@ -136,8 +136,10 @@ Configuration is supplied through an environment file in the app directory.
      channel.
    - `RANDOM_INSIGHTS_FILTER_PROBABILITY` — percent chance (integer 0-100)
      that a scheduled insight is scoped to one randomly chosen era or
-     competition instead of being unfiltered. The template's value is a
-     starting point picked for local testing.
+     competition instead of being unfiltered. With `DEFAULT_LEAGUE_NAME`
+     set, "unfiltered" means the default league, and the era or competition
+     is drawn from that league only. The template's value is a starting
+     point picked for local testing.
    - `RANDOM_INSIGHTS_FILTER_CURRENT_ERA_PROBABILITY` — percent chance
      (integer 0-100) that an era- or competition-scoped insight draws only
      from ongoing eras (those with no end date). Like
