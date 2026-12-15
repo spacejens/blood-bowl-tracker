@@ -1,0 +1,498 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ea2d908a-87ff-4e16-8e34-3138c8a79268",
+  "prevIds": [
+    "9e721994-b785-4e87-9fb2-edd851fb9aef",
+    "c65dd9af-1c96-4ca8-89e8-121f2e66e3d5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "team_eras_external_ids"
+      ],
+      "writes": [
+        "s|tbl|game_data.team_eras_external_ids",
+        "n|tbl|game_data.team_eras_external_ids",
+        "e|tbl|game_data.team_eras_external_ids",
+        "n|rel|game_data.team_eras_external_ids",
+        "n|type|game_data.team_eras_external_ids",
+        "n|rel|game_data.team_eras_external_ids_pkey",
+        "n|rel|game_data.team_eras_external_ids_external_system_id_external_id_unique"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "team_eras_external_ids_history"
+      ],
+      "writes": [
+        "s|tbl|game_data.team_eras_external_ids_history",
+        "n|tbl|game_data.team_eras_external_ids_history",
+        "e|tbl|game_data.team_eras_external_ids_history",
+        "n|rel|game_data.team_eras_external_ids_history",
+        "n|type|game_data.team_eras_external_ids_history",
+        "n|rel|game_data.team_eras_external_ids_history_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "team_eras_external_ids"
+      ],
+      "writes": [
+        "s|fk|game_data.team_eras_external_ids.team_eras_external_ids_team_era_id_team_eras_id_fkey",
+        "n|fk|game_data.team_eras_external_ids.team_eras_external_ids_team_era_id_team_eras_id_fkey",
+        "e|fk|game_data.team_eras_external_ids.team_eras_external_ids_team_era_id_team_eras_id_fkey",
+        "n|con|game_data.team_eras_external_ids.team_eras_external_ids_team_era_id_team_eras_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.team_eras_external_ids",
+        "n|sch|game_data",
+        "n|tbl|game_data.team_eras",
+        "n|sch|game_data",
+        "n|col|game_data.team_eras_external_ids.team_era_id",
+        "n|col|game_data.team_eras.id",
+        "e|uniqueness|game_data.team_eras.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "team_eras_external_ids"
+      ],
+      "writes": [
+        "s|fk|game_data.team_eras_external_ids.team_eras_external_ids_jYy4vqt8Oe5F_fkey",
+        "n|fk|game_data.team_eras_external_ids.team_eras_external_ids_jYy4vqt8Oe5F_fkey",
+        "e|fk|game_data.team_eras_external_ids.team_eras_external_ids_jYy4vqt8Oe5F_fkey",
+        "n|con|game_data.team_eras_external_ids.team_eras_external_ids_jYy4vqt8Oe5F_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.team_eras_external_ids",
+        "n|sch|game_data",
+        "n|tbl|game_data.external_systems",
+        "n|sch|game_data",
+        "n|col|game_data.team_eras_external_ids.external_system_id",
+        "n|col|game_data.external_systems.id",
+        "e|uniqueness|game_data.external_systems.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "team_eras_external_ids_history"
+      ],
+      "writes": [
+        "s|fk|game_data.team_eras_external_ids_history.team_eras_external_ids_history_W4k54vl0kqKi_fkey",
+        "n|fk|game_data.team_eras_external_ids_history.team_eras_external_ids_history_W4k54vl0kqKi_fkey",
+        "e|fk|game_data.team_eras_external_ids_history.team_eras_external_ids_history_W4k54vl0kqKi_fkey",
+        "n|con|game_data.team_eras_external_ids_history.team_eras_external_ids_history_W4k54vl0kqKi_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.team_eras_external_ids_history",
+        "n|sch|game_data",
+        "n|tbl|game_data.team_eras_external_ids",
+        "n|sch|game_data",
+        "n|col|game_data.team_eras_external_ids_history.id",
+        "n|col|game_data.team_eras_external_ids.id",
+        "e|uniqueness|game_data.team_eras_external_ids.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "team_eras_external_ids",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "team_eras_external_ids_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "team_era_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "external_system_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "external_id",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "tstzrange(now(), null)",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "team_era_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "external_system_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "external_id",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "team_eras_external_ids_team_era_id_team_eras_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "team_era_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "team_eras",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "team_eras_external_ids_jYy4vqt8Oe5F_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "external_system_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "external_systems",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "team_eras_external_ids_history_W4k54vl0kqKi_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "team_eras_external_ids",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids_history",
+        "name": "team_eras_external_ids_history_pkey",
+        "columns": [
+          "id",
+          "history_version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "team_eras_external_ids_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "team_eras_external_ids",
+        "name": "team_eras_external_ids_external_system_id_external_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          "external_system_id",
+          "external_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

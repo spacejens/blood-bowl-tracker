@@ -224,6 +224,9 @@ every write path is safe to repeat:
   `tools/import-manual/test/importer-double-run.e2e-spec.ts`.
 - A row a source system drops or re-keys stays. It is fixed by a data
   migration or a once-applied [manual batch](import-manual/batches.md), never by an importer.
+- A table added for ids an importer already sees, such as
+  `team_eras_external_ids`, is filled by the importers' next run rather than
+  by a backfill migration: existing rows gain the ids then.
 - Curated names belong to `tools/import-manual`. A source importer sets a
   coach, competition, skill, position, team or race name only when it
   creates the row (see
