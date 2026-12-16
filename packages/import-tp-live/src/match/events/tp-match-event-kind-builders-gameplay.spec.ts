@@ -143,7 +143,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       expect(data.actingPlayerId).toBe(ACTOR_PLAYER_ID);
     });
 
-    it('omits actingPlayerId and records a non-fatal error for a lineUpId with no imported id', () => {
+    it('omits actingPlayerId and records a warning for a lineUpId with no imported id', () => {
       const errors: ImportError[] = [];
       const [data] = service.buildSimpleActionEvent(
         buildOptions({
@@ -160,6 +160,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       expect(data.actingPlayerId).toBeUndefined();
       expect(data.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
       expect(errors).toHaveLength(1);
+      expect(errors[0].kind).toBe('warning');
       expect(errors[0].message).toContain('no imported id');
       expect(errors[0].item).toEqual({
         match: MATCH_DB_ID,
@@ -459,7 +460,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       expect(data.actionType).toBeUndefined();
     });
 
-    it('records a non-fatal error when the paired attacker lineUpId has no imported id', () => {
+    it('records a warning when the paired attacker lineUpId has no imported id', () => {
       const paired = casualtyCaused({
         tpEventId: 35,
         lineUpId: UNKNOWN_LINE_UP_ID,
@@ -486,6 +487,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       expect(data.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
       expect(data.actingPlayerId).toBeUndefined();
       expect(errors).toHaveLength(1);
+      expect(errors[0].kind).toBe('warning');
     });
 
     it.each<[TpInjuryType, ConsequenceType, ActionType]>([
