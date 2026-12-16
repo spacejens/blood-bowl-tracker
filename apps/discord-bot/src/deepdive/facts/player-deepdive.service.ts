@@ -517,7 +517,7 @@ export class PlayerDeepdiveService {
         {
           title: `${this.entityComponents.getEmojiForPrefix(PLAYER_BUTTON_CUSTOM_ID_PREFIX)} ${player.name}`,
           description: this.enforceDescriptionLimit(
-            this.tpLinkLine.appendIfFits(
+            this.tpLinkLine.appendParagraphIfFits(
               description,
               this.tpLinkLine.single(tpUrl),
               MAX_DESCRIPTION_LENGTH,

@@ -40,6 +40,20 @@ export class TpLinkLineService {
       : text;
   }
 
+  /**
+   * `text` with `line` as a paragraph of its own after it (a blank line
+   * between), if that stays within `maxLength`.
+   */
+  appendParagraphIfFits(
+    text: string,
+    line: string | undefined,
+    maxLength: number,
+  ): string {
+    return line !== undefined && text.length + 2 + line.length <= maxLength
+      ? `${text}\n\n${line}`
+      : text;
+  }
+
   private escapeLabel(label: string): string {
     return label.replaceAll('[', '\\[').replaceAll(']', '\\]');
   }

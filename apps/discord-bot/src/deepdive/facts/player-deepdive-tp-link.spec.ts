@@ -28,9 +28,10 @@ describe('PlayerDeepdiveService Show in TP link', () => {
 
     const description = descriptionOf(await service.resolve(1));
 
-    expect(description.split('\n').at(-1)).toBe(
+    expect(description.split('\n').slice(-2)).toEqual([
+      '',
       '[Show in TP](https://tp.example/r)',
-    );
+    ]);
     expect(tpLinks.teamEraLinks).toHaveBeenCalledWith([griff.teamEraId]);
   });
 

@@ -269,7 +269,7 @@ event, so a victim killed more than once by this player appears once per kill.
 
 ## Show in TP
 
-The last line is a `Show in TP` link to the roster page, on TP, of the
+The last line, set off by a blank line, is a `Show in TP` link to the roster page, on TP, of the
 player's team era: the team in the `Team:` line, in the player's era. It is
 shown only for a player who is not retired or dead (TP's team page lists only
 current players; a death recorded in match events counts) and when that team

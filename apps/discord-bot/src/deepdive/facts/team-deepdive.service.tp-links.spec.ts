@@ -31,9 +31,10 @@ describe('TeamDeepdiveService Show in TP line', () => {
 
     const description = descriptionOf(await service.resolve(1));
 
-    expect(description.split('\n').at(-1)).toBe(
+    expect(description.split('\n').slice(-2)).toEqual([
+      '',
       'Show in TP: [BB2020](https://tp.example/roster/b) · [BB2016](https://tp.example/roster/a)',
-    );
+    ]);
     expect(tpLinks.teamEraLinks).toHaveBeenCalledWith([30, 40]);
   });
 

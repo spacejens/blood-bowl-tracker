@@ -158,7 +158,7 @@ export class TeamDeepdiveService {
         embeds: [
           {
             title: `${this.entityComponents.getEmojiForPrefix(TEAM_BUTTON_CUSTOM_ID_PREFIX)} ${team.name}`,
-            description: this.tpLinkLine.appendIfFits(
+            description: this.tpLinkLine.appendParagraphIfFits(
               [
                 ...header,
                 DEEPDIVE_TEAM_NO_MATCHES_MESSAGE,
@@ -315,7 +315,7 @@ export class TeamDeepdiveService {
         ...headerEntries,
       ]);
 
-    const description = this.tpLinkLine.appendIfFits(
+    const description = this.tpLinkLine.appendParagraphIfFits(
       [
         ...header,
         `Career: ${this.dateRangeFormatter.format(span.start, span.end)}`,

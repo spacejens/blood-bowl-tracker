@@ -107,7 +107,7 @@ Then a blank line, then a ranked list of its top five players by career
 
 ### Show in TP
 
-The last line, `Show in TP:`, links each of the team's eras to the team's TP
+The last line, `Show in TP:`, set off from the rest by a blank line, links each of the team's eras to the team's TP
 roster page for that era, labelled with the era name, newest era first. An
 era is linked only when its team era is recorded with exactly one UUID TP
 roster id (TP does not open a roster page by a numeric id); the line is left
@@ -291,7 +291,8 @@ buttons and switches to select menus). Each award recipient and each distinct tr
 button, after the team buttons and before the era button, and the embed also
 offers a drill-up button to the competition's recurring group, last of all.
 
-The last line is a `Show in TP` link to the competition's TP page, shown
+The last line, set off by a blank line, is a `Show in TP` link to the
+competition's TP page, shown
 only when the competition is recorded with exactly one TP slug; it is left
 out when the lookup times out or fails, or when the description has no room
 left for it.

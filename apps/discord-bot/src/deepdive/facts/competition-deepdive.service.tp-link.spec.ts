@@ -24,9 +24,10 @@ describe('CompetitionDeepdiveService Show in TP link', () => {
 
     const description = descriptionOf(await service.resolve(1));
 
-    expect(description.split('\n').at(-1)).toBe(
+    expect(description.split('\n').slice(-2)).toEqual([
+      '',
       '[Show in TP](https://tp.example/s30)',
-    );
+    ]);
     expect(tpLinks.competitionLink).toHaveBeenCalledWith(1);
   });
 

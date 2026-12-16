@@ -55,4 +55,16 @@ describe('TpLinkLineService', () => {
   it('leaves the text alone without a line', () => {
     expect(line.appendIfFits('abc', undefined, 100)).toBe('abc');
   });
+
+  it('appends a paragraph after a blank line when it fits exactly', () => {
+    expect(line.appendParagraphIfFits('abc', 'de', 7)).toBe('abc\n\nde');
+  });
+
+  it('leaves the text alone when the paragraph would overflow by one', () => {
+    expect(line.appendParagraphIfFits('abc', 'de', 6)).toBe('abc');
+  });
+
+  it('leaves the text alone without a paragraph', () => {
+    expect(line.appendParagraphIfFits('abc', undefined, 100)).toBe('abc');
+  });
 });
