@@ -10,10 +10,19 @@ depend on it, so a change here reaches bulk and live imports together.
 
 - **`NameExternalIdService`** — the "Name" external-id formats.
 - **`ImportResultService`** — `ImportError`/`ImportResult` construction, typed
-  with `packages/api-contract`'s types. This includes the errors for confirmed
+  with `packages/api-contract`'s types. `error` builds a data error (no kind);
+  `warning` builds one of kind `warning`, for a notice the run's data is
+  complete without. This includes the errors for confirmed
   advancement orders that the SPP adjustments sync finds contradicting the
   stored SPP, worded alike for bulk and live imports.
-- **`UpsertRecorderService`** — per-item upsert error recording.
+- **`UpsertRecorderService`** — per-item upsert error recording. A call that
+  never completed because of a network- or socket-level failure is recorded with kind `transport`: undici's
+  `fetch failed` (what the [api-client](../api-client/index.md) rethrows once
+  its retries run out), a request timeout, or a socket-level error code
+  anywhere in the thrown error's `cause` chain. An HTTP error status is a
+  settled answer and stays a data error. `isTransportFailure` exposes the
+  classification, which `packages/import`'s `BatchBufferService` uses to tag
+  the per-item errors of a failed batch request.
 - **`CompetitionTypeService`** — the at-most-three-days cup-versus-season span
   rule. `tools/import-bbl` classifies competitions through it, by way of
   `packages/import`'s re-export.

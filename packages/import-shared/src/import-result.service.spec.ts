@@ -21,6 +21,14 @@ describe('ImportResultService', () => {
     });
   });
 
+  describe('warning', () => {
+    it('copies the item and message and marks it a warning', () => {
+      expect(
+        service.warning({ item: { pid: 'p1' }, message: 'No player' }),
+      ).toEqual({ item: { pid: 'p1' }, message: 'No player', kind: 'warning' });
+    });
+  });
+
   describe('result', () => {
     it('creates a successful result', () => {
       const result = service.result({ imported: 5, errors: [] });

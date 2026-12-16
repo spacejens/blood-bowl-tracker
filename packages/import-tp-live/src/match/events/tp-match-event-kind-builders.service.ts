@@ -103,7 +103,7 @@ export class TpMatchEventKindBuildersService {
 
   /**
    * Resolve a `lineUpId` to its imported player DB id. A `lineUpId` with no
-   * imported id yields `undefined` and records a non-fatal error so the event
+   * imported id yields `undefined` and records a warning, since the event
    * is still emitted with a null player, mirroring BBL's `resolvePlayerId`.
    */
   private resolvePlayer(options: ResolvePlayerOptions): number | undefined {
@@ -111,7 +111,7 @@ export class TpMatchEventKindBuildersService {
     const id = playerIdsByLineUpId.get(lineUpId);
     if (id === undefined) {
       errors.push(
-        this.importResults.error({
+        this.importResults.warning({
           item: { match: matchId, lineUpId },
           message: `Player lineUpId "${lineUpId}" in match "${matchId}" has no imported id; emitting the event with a null player.`,
         }),

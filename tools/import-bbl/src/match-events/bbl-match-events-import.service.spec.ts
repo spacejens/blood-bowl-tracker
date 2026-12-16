@@ -10,6 +10,7 @@ import {
   awayTeam,
   BBL_SYSTEM_ID,
   CANNED_RESULT,
+  CANNED_WARNING,
   competition,
   externalIds,
   HOME_TEAM_ERA_ID,
@@ -245,8 +246,8 @@ describe('BblMatchEventsImportService', () => {
     }
   });
 
-  it('records a non-fatal error but still emits the event when a pid has no imported id', async () => {
-    const { captured, resultArgs } = await runImport(
+  it('records a warning but still emits the event when a pid has no imported id', async () => {
+    const { captured, resultArgs, mocks } = await runImport(
       makeEvents({}),
       {},
       {
@@ -264,7 +265,8 @@ describe('BblMatchEventsImportService', () => {
     expect(captured).toHaveLength(1);
     expect(captured[0].actingPlayerId).toBeUndefined();
     expect(captured[0].externalIds[0].externalId).toBe('89-hme-td-0');
-    expect(resultArgs.errors.length).toBeGreaterThan(0);
+    expect(mocks.importResults.warning).toHaveBeenCalledTimes(1);
+    expect(resultArgs.errors).toEqual([CANNED_WARNING]);
   });
 
   it('counts each emitted event as imported', async () => {
@@ -732,7 +734,7 @@ describe('BblMatchEventsImportService', () => {
     });
 
     it('reports a pid with no imported id against its match and pid', async () => {
-      const { resultArgs: args } = await runImport(
+      const { resultArgs: args, mocks } = await runImport(
         makeEvents({}),
         {},
         {
@@ -747,12 +749,11 @@ describe('BblMatchEventsImportService', () => {
         },
       );
 
-      expect(args.errors).toEqual([
-        {
-          item: { match: MATCH_BBL_ID, pid: 'ghost' },
-          message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
-        },
-      ]);
+      expect(mocks.importResults.warning).toHaveBeenCalledWith({
+        item: { match: MATCH_BBL_ID, pid: 'ghost' },
+        message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
+      });
+      expect(args.errors).toEqual([CANNED_WARNING]);
     });
 
     it('reports an annotation error against its match and row label', async () => {

@@ -257,8 +257,9 @@ teams, classifies it, and upserts it:
   time cutoff; sent-off is deliberately not paired with a preceding foul).
   Administrative events (weather, inducements, winnings, and the rest) are
   imported the same way the bulk import decodes them. A player that cannot
-  be resolved is a non-fatal error: the event still upserts, with that field
-  left unset.
+  be resolved is recorded as a warning (an `ImportError` of kind `warning`,
+  which does not fail a bulk TP run): the event still upserts, with that
+  field left unset.
 - **Outcome**: TP's own recorded winner (`scoreResume.winner`, including a
   genuine draw) is sent as this match's tie-break; the server only consults
   it when the score is tied and the category forbids a draw, preferring
@@ -309,7 +310,7 @@ as `TpBlockedError`, stopping at once, backfills included (see
 | Competition not imported, team era unresolvable, unclassifiable bracket, or match upsert failure                                                                                                              | `match`                                     |
 | Hiring team era unresolved, star position or player upsert failure, characteristics lookup failure, missing catalog characteristics, or Name external-system upsert failure                                   | `starPlayerHires`                           |
 | Team-link failure, including an enrollment-rule rejection                                                                                                                                                     | `participation`                             |
-| Event upsert failure, or an unresolved player (non-fatal)                                                                                                                                                     | `events`                                    |
+| Event upsert failure, or an unresolved player (a warning)                                                                                                                                                     | `events`                                    |
 | Undecidable outcome                                                                                                                                                                                           | `outcome`                                   |
 | A backfilled team's import, the link or the awards fail, after creating the competition; live only                                                                                                            | `participantsBackfill`                      |
 | A backfilled match's fetch, team import or write fails, after creating the competition; live only                                                                                                             | `matchesBackfill`                           |

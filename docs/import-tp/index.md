@@ -101,7 +101,7 @@ or `other`); a name outside those patterns, such as `match_abc.json`, is `other`
    Imported 5 record(s) successfully.
    ```
 
-   On failure, the tool exits with a non-zero status and prints each error.
+   It prints each problem and exits 1 for data errors, or 2 when only transport failures kept records out; see [import](../import/index.md)'s run summary.
 
 3. To import into the production api-server instead, keep a second config file
    `tools/import-tp/import-tp-config.production.json5` (copied from the same

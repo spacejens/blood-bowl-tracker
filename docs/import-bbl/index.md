@@ -381,6 +381,9 @@ ids and each player pid to its DB id, synthesizes a stable external id per
 event side, and upserts into `match_events` (requesting server-side SPP
 valuation on every event via `computeSppValue: true`, since BBL reports no
 SPP of its own). A merged match's events come from both source rows' pages.
+A pid with no imported player id is recorded as a warning, not a data error:
+the event is still emitted with a null player, since its external id does
+not depend on the player, so it does not fail the run.
 Runs after matches, teams, and players (all referenced).
 
 ### SPP adjustments

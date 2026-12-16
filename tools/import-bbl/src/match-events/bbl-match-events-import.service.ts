@@ -100,7 +100,7 @@ export class BblMatchEventsImportService {
    * event. A match with no imported id, or whose team codes do not all
    * resolve to a team era, is recorded as an error and skipped without
    * affecting the rest. A pid with no imported id yields a null player
-   * (recorded as a non-fatal error) but the event is still emitted, since the
+   * (recorded as a warning) but the event is still emitted, since the
    * external id does not depend on the player. Also returns every death it
    * emitted, keyed by database match id, for the bounties step. Idempotent.
    */
@@ -411,7 +411,7 @@ export class BblMatchEventsImportService {
   /**
    * Resolve a player pid to its imported DB id. A null pid (an anonymous
    * occurrence) yields `undefined` silently; a non-null pid with no imported id
-   * yields `undefined` and records a non-fatal error so the event is still
+   * yields `undefined` and records a warning, since the event is still
    * emitted with a null player.
    */
   private resolvePlayerId({
@@ -426,7 +426,7 @@ export class BblMatchEventsImportService {
     const id = playerIdsByPid.get(pid);
     if (id === undefined) {
       errors.push(
-        this.importResults.error({
+        this.importResults.warning({
           item: { match: matchBblId, pid },
           message: `Player pid "${pid}" in match "${matchBblId}" has no imported id; emitting the event with a null player.`,
         }),
@@ -440,8 +440,8 @@ export class BblMatchEventsImportService {
    * Surface the parser's per-cell annotation reports as non-fatal import
    * errors. The parser deliberately has no error channel of its own — an
    * unexpected annotation must never abort a page — so the reports ride along
-   * on the parse result and are folded in here, next to the errors
-   * `resolvePlayerId` already records.
+   * on the parse result and are folded in here as data errors, since the
+   * occurrence they would have produced is missing.
    */
   private reportAnnotationErrors(
     source: BblMatchEvents,

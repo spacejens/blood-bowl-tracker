@@ -37,7 +37,7 @@ export class TpMatchEventsUpsertService {
    * first (see TpMatchEventsCorrelationService). Players are resolved by
    * their TP `lineUpId` — every player the match's roster snapshots or
    * events name — so a player imported by any earlier roster import is
-   * found. An unresolved player is a non-fatal error: the field is omitted
+   * found. An unresolved player is recorded as a warning: the field is omitted
    * and the event still upserts. The match's teams must already be linked,
    * since an event upsert resolves teams through them. Resolves to the
    * number of rows written; a failed row records one error and the rest
