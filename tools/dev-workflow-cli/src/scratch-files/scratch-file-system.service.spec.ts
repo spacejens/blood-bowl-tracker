@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -67,6 +68,29 @@ describe('ScratchFileSystemService', () => {
       { name: 'c-link', isDirectory: false },
     ]);
   });
+
+  it('lists a directory that is gone, or no longer a directory, as empty', () => {
+    writeFileSync(join(fixture, 'plain.txt'), '');
+
+    expect(service.readDirectory(join(fixture, 'missing'))).toEqual([]);
+    expect(service.readDirectory(join(fixture, 'plain.txt'))).toEqual([]);
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'lets an unreadable directory fail instead of listing it as empty',
+    () => {
+      mkdirSync(join(fixture, 'locked'));
+      chmodSync(join(fixture, 'locked'), 0o000);
+
+      try {
+        expect(() => service.readDirectory(join(fixture, 'locked'))).toThrow(
+          /EACCES/,
+        );
+      } finally {
+        chmodSync(join(fixture, 'locked'), 0o700);
+      }
+    },
+  );
 
   it('removes a file', () => {
     writeFileSync(join(fixture, 'a.log'), 'x');

@@ -35,10 +35,26 @@ export class ScratchFileSystemService {
     };
   }
 
+  /**
+   * A directory that is gone, or is no longer a directory, lists as empty so
+   * one vanished directory does not abort a whole scan. Any other failure,
+   * such as a permission error, still throws.
+   */
   readDirectory(absolutePath: string): readonly DirectoryChild[] {
-    return readdirSync(absolutePath, { withFileTypes: true })
-      .map((child) => ({ name: child.name, isDirectory: child.isDirectory() }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    try {
+      return readdirSync(absolutePath, { withFileTypes: true })
+        .map((child) => ({
+          name: child.name,
+          isDirectory: child.isDirectory(),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    } catch (error: unknown) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT' || code === 'ENOTDIR') {
+        return [];
+      }
+      throw error;
+    }
   }
 
   /** Removes a file or symlink, or a real directory with its contents. */
