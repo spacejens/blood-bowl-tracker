@@ -72,10 +72,12 @@ duplicate team (its team eras and its team external IDs, read at run time so
 nothing is hardcoded) to the surviving row, so the importer keeps resolving
 the duplicate's ids to the survivor. It then disables the table's versioning
 trigger, deletes the duplicate's history rows and the row itself, and
-re-enables the trigger in the same transaction. Its guards skip the merge
-with a warning rather than raise, since a failing migration stops the app
-from starting. This is not a general route: any other merge or deletion
-needs its own decision.
+re-enables the trigger in the same transaction. Its guards replace a
+separate read-only conflict check before deploying: when either team is
+missing it skips silently, and when a team name matches several rows or both
+teams already have a team era in the same era it skips with a warning. It
+never raises, since a failing migration stops the app from starting. This is
+not a general route: any other merge or deletion needs its own decision.
 
 Migrations are roll-forward only, so a migration that damages data is not
 undone by reverting it: fix forward with another migration, or restore the
