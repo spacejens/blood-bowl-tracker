@@ -33,6 +33,8 @@ export { MatchEventsImportService } from './match-events-import.service';
 export { MatchOutcomesImportService } from './match-outcomes-import.service';
 export { MatchesImportService } from './matches-import.service';
 export { MissingTrophyAwardsImportService } from './missing-trophy-awards-import.service';
+export type { PlayerLookup } from './player-lookup.service';
+export { PlayerLookupService } from './player-lookup.service';
 export { PlayerSkillsImportService } from './player-skills-import.service';
 export { PlayersImportService } from './players-import.service';
 export { PositionRulesSetSkillCategoriesImportService } from './position-rules-set-skill-categories-import.service';

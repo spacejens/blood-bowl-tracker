@@ -8,7 +8,9 @@ to reach a deployed api-server. A change here reaches all importers at once.
 ## What it owns
 
 - **Upsert bookkeeping** — `ImportRunnerService`, `BatchBufferService` and
-  `ExternalIdResolverService`.
+  `ExternalIdResolverService`, plus `PlayerLookupService`, which looks
+  players up with their team era and era (`players.lookupBatch`) in chunks
+  and records a failed chunk as an import error.
 - **The run summary** — `ImportRunSummaryService`, which folds every step's
   `ImportResult` into the lines an import CLI prints and its exit code,
   grouping the errors by kind (`data` when an error carries none):

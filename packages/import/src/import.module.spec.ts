@@ -29,6 +29,7 @@ import { MatchDateRangeService } from './match-date-range.service';
 import { MatchEventsImportService } from './match-events-import.service';
 import { MatchOutcomesImportService } from './match-outcomes-import.service';
 import { MatchesImportService } from './matches-import.service';
+import { PlayerLookupService } from './player-lookup.service';
 import { PlayersImportService } from './players-import.service';
 import { PositionRulesSetKeywordsImportService } from './position-rules-set-keywords-import.service';
 import { PositionRulesSetSkillCategoriesImportService } from './position-rules-set-skill-categories-import.service';
@@ -66,6 +67,7 @@ const providers = [
   NameExternalIdService,
   KeywordsImportService,
   PlayersImportService,
+  PlayerLookupService,
   PositionRulesSetKeywordsImportService,
   PositionRulesSetsImportService,
   PositionRulesSetSkillCategoriesImportService,
