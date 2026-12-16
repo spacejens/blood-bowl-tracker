@@ -1,5 +1,6 @@
 import type {
   ExternalId,
+  PlayerLookupResult,
   ResolveResult,
   UpsertPlayer,
 } from '@blood-bowl-tracker/api-contract';
@@ -15,6 +16,7 @@ import {
   playerExternalIds,
   players,
   sql,
+  teamEras,
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -66,6 +68,59 @@ export class PlayersService {
       externalSystemIdColumn: playerExternalIds.externalSystemId,
       externalIdColumn: playerExternalIds.externalId,
       externalIds,
+    });
+  }
+
+  /**
+   * `resolveBatch` plus, for each found player, the current team era and
+   * that team era's era: one query joining the external ids to `players`
+   * and `team_eras`, answered index-aligned with the request. An unmatched
+   * pair is `{ found: false }`. `tools/import-bbl` needs the team era and
+   * era to link bounties and trophy awards to a player its players step did
+   * not upsert this run.
+   */
+  async lookupBatch(
+    externalIds: readonly ExternalId[],
+  ): Promise<PlayerLookupResult[]> {
+    if (externalIds.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select({
+        externalSystemId: playerExternalIds.externalSystemId,
+        externalId: playerExternalIds.externalId,
+        id: players.id,
+        teamEraId: players.teamEraId,
+        eraId: teamEras.eraId,
+      })
+      .from(playerExternalIds)
+      .innerJoin(players, eq(players.id, playerExternalIds.playerId))
+      .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
+      .where(
+        or(
+          ...externalIds.map((ref) =>
+            and(
+              eq(playerExternalIds.externalSystemId, ref.externalSystemId),
+              eq(playerExternalIds.externalId, ref.externalId),
+            ),
+          ),
+        ),
+      );
+    // A tab cannot occur in an external system id (a number) and no
+    // external-id format uses one, so the key cannot collide.
+    const keyOf = (ref: ExternalId) =>
+      `${ref.externalSystemId}\t${ref.externalId}`;
+    const rowsByKey = new Map(rows.map((row) => [keyOf(row), row]));
+    return externalIds.map((ref): PlayerLookupResult => {
+      const row = rowsByKey.get(keyOf(ref));
+      return row === undefined
+        ? { found: false }
+        : {
+            found: true,
+            id: row.id,
+            teamEraId: row.teamEraId,
+            eraId: row.eraId,
+          };
     });
   }
 
