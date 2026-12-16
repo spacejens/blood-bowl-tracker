@@ -4,6 +4,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { InsightsModule } from '../insights/insights.module';
+import { TpLinksModule } from '../tp-links/tp-links.module';
 import { BountyAnnouncementService } from './bounty-announcement.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 import { BountyLinesService } from './bounty-lines.service';
@@ -19,11 +20,18 @@ import { BountyPayerService } from './bounty-payer.service';
  * and `DiscordBotConfigService` come from `@Global()` modules `AppModule`
  * registers. `ErrorLogService` is dependency-free and logs failed refreshes.
  *
+ * `TpLinksModule` supplies the Show in TP link.
+ *
  * `BountyPayerService` names a bounty's payer for every bounty message and
  * command reply, so it is exported with the line formatting.
  */
 @Module({
-  imports: [BountiesModule, BountiesQueriesModule, InsightsModule],
+  imports: [
+    BountiesModule,
+    BountiesQueriesModule,
+    InsightsModule,
+    TpLinksModule,
+  ],
   providers: [
     BountyAnnouncementService,
     BountyAnnouncementMessageService,

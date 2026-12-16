@@ -8,6 +8,7 @@ import { ComponentType, MessageFlags } from 'discord.js';
 
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
+import { TpLinkLineService } from '../tp-links/tp-link-line.service';
 import {
   BountyLinesService,
   MAX_BOUNTY_TEXT_LENGTH,
@@ -24,6 +25,8 @@ export interface BountyAnnouncement {
   bounties: ActivePlayerBounty[];
   /** The file name of the photo uploaded with the message, if any. */
   photoName?: string;
+  /** The TP roster page of the player's team era, if known. */
+  tpUrl?: string;
 }
 
 /**
@@ -45,6 +48,7 @@ export class BountyAnnouncementMessageService {
     private readonly lines: BountyLinesService,
     private readonly payer: BountyPayerService,
     private readonly entityComponents: EntityComponentsService,
+    private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
   /**
@@ -65,7 +69,7 @@ export class BountyAnnouncementMessageService {
   }
 
   build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
-    const { player, bounties, photoName } = announcement;
+    const { player, bounties, photoName, tpUrl } = announcement;
     const links = this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -77,11 +81,18 @@ export class BountyAnnouncementMessageService {
         return button === null ? [] : [button];
       }),
     ]);
-    const heading = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
+    const title = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;
     const total = this.lines.total(bounties, links.overflowNote);
     const list = this.lines.list(
       bounties,
-      MAX_BOUNTY_TEXT_LENGTH - heading.length - total.length,
+      MAX_BOUNTY_TEXT_LENGTH - title.length - total.length,
+    );
+    // Added only into what the bounties left, so it is the first thing
+    // left out when the message is full.
+    const heading = this.tpLinkLine.appendIfFits(
+      title,
+      this.tpLinkLine.single(tpUrl),
+      MAX_BOUNTY_TEXT_LENGTH - list.length - total.length,
     );
     return {
       flags: MessageFlags.IsComponentsV2,

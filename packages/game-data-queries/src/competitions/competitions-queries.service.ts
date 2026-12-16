@@ -1,6 +1,7 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
+  competitionExternalIds,
   competitionGroups,
   competitions,
   competitionTeams,
@@ -8,6 +9,7 @@ import {
   DB,
   eq,
   eras,
+  externalSystems,
   ilike,
   leagues,
   matches,
@@ -268,5 +270,31 @@ export class CompetitionsQueriesService {
       .innerJoin(leagues, eq(leagues.id, eras.leagueId))
       .where(ilike(competitions.name, `${this.likePattern.escape(prefix)}%`))
       .limit(limit);
+  }
+
+  /**
+   * Every external id of the competition in the system named
+   * `externalSystemName`, sorted; none when that system does not exist. A
+   * TP competition has its numeric id and its slug here.
+   */
+  async listExternalIds(
+    competitionId: number,
+    externalSystemName: string,
+  ): Promise<string[]> {
+    const rows = await this.db
+      .select({ externalId: competitionExternalIds.externalId })
+      .from(competitionExternalIds)
+      .innerJoin(
+        externalSystems,
+        eq(externalSystems.id, competitionExternalIds.externalSystemId),
+      )
+      .where(
+        and(
+          eq(competitionExternalIds.competitionId, competitionId),
+          eq(externalSystems.name, externalSystemName),
+        ),
+      )
+      .orderBy(competitionExternalIds.externalId);
+    return rows.map((row) => row.externalId);
   }
 }

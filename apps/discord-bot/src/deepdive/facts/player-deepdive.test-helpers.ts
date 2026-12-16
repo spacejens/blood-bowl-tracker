@@ -42,6 +42,10 @@ import { DateRangeFormatterService } from '../../shared/date-range-formatter.ser
 import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.test-helpers';
 import { EventCountLinesService } from '../../shared/event-count-lines.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
+import { PlayerTpLinkEligibilityService } from '../../tp-links/player-tp-link-eligibility.service';
+import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
+import { TpLinksService } from '../../tp-links/tp-links.service';
+import { makeTpLinks } from '../../tp-links/tp-links-mock.test-helpers';
 import { PlayerRowButtonService } from '../player-row-button.service';
 import { PlayerBountySectionService } from './player-bounty-section.service';
 import { PlayerDeepdiveService } from './player-deepdive.service';
@@ -94,6 +98,7 @@ export const griff = {
   name: 'Griff Oberwald',
   teamName: 'Reikland Reavers',
   teamId: 11,
+  teamEraId: 70,
   raceName: 'Human',
   raceId: 4,
   positionId: 4,
@@ -252,6 +257,7 @@ export interface MakeServiceOptions {
   skillPricing?: MockProxy<PlayerSkillPricingService>;
   advancementReads?: MockProxy<PlayerAdvancementReadsService>;
   bountySection?: MockProxy<PlayerBountySectionService>;
+  tpLinks?: MockProxy<TpLinksService>;
 }
 
 /**
@@ -337,6 +343,7 @@ export async function makeService({
   skillPricing = makeSkillPricing(),
   advancementReads = makeAdvancementReads(),
   bountySection = makeBountySection(),
+  tpLinks = makeTpLinks(),
 }: MakeServiceOptions): Promise<{
   service: PlayerDeepdiveService;
   entityComponents: MockProxy<EntityComponentsService>;
@@ -355,6 +362,7 @@ export async function makeService({
   skillPricing: MockProxy<PlayerSkillPricingService>;
   advancementReads: MockProxy<PlayerAdvancementReadsService>;
   bountySection: MockProxy<PlayerBountySectionService>;
+  tpLinks: MockProxy<TpLinksService>;
 }> {
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -378,6 +386,8 @@ export async function makeService({
       // both over NumberFormatterService.
       PlayerSppSectionService,
       UnspentSppLineService,
+      // Pure and dependency-free: passed real.
+      TpLinkLineService,
       { provide: PlayersQueriesService, useValue: players },
       { provide: DatabaseTimeoutService, useValue: databaseTimeout },
       { provide: EntityComponentsService, useValue: entityComponents },
@@ -402,6 +412,8 @@ export async function makeService({
       { provide: PlayerSkillPricingService, useValue: skillPricing },
       { provide: PlayerAdvancementReadsService, useValue: advancementReads },
       { provide: PlayerBountySectionService, useValue: bountySection },
+      { provide: TpLinksService, useValue: tpLinks },
+      PlayerTpLinkEligibilityService,
     ],
   }).compile();
   return {
@@ -422,6 +434,7 @@ export async function makeService({
     skillPricing,
     advancementReads,
     bountySection,
+    tpLinks,
   };
 }
 

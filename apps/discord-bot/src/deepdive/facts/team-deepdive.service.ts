@@ -11,6 +11,7 @@ import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
 
 import { DatabaseTimeoutService } from '../../database-timeout.service';
+import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import type { EntityComponentEntry } from '../../entity-components.service';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
@@ -31,6 +32,8 @@ import { PlayerContextService } from '../../insights/player-context.service';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { EraSectionGrouperService } from '../../shared/era-section-grouper.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
+import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
+import { TpLinksService } from '../../tp-links/tp-links.service';
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
   ERA_BUTTON_CUSTOM_ID_PREFIX,
@@ -49,7 +52,7 @@ type Team = {
   coachId: number;
 };
 type CareerSpan = { start: string; end: string };
-type Era = { id: number; name: string };
+type Era = { id: number; name: string; teamEraId: number };
 type TopPlayer = TeamTopPlayer & { contextSuffix?: string };
 
 /** Position at which the top-players list opens a tie group (5th place). */
@@ -72,7 +75,8 @@ const MAX_TEAM_HONORS = 30;
  * timeout is distinguishable from a genuine "not found" / "no matches"
  * (`undefined`). Honors are rendered in per-era sections, each headed
  * `<era heading> trophies:`, most recent era first — the heading names and
- * dates the era once per section instead of on every honor row.
+ * dates the era once per section instead of on every honor row. The last line
+ * is a `Show in TP:` line when TP has the team's rosters.
  */
 @Injectable()
 export class TeamDeepdiveService {
@@ -88,6 +92,8 @@ export class TeamDeepdiveService {
     private readonly playerRowButton: PlayerRowButtonService,
     private readonly numbers: NumberFormatterService,
     private readonly dateRangeFormatter: DateRangeFormatterService,
+    private readonly tpLinks: TpLinksService,
+    private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
   async resolve(teamId: number): Promise<string | InteractionReplyOptions> {
@@ -113,6 +119,7 @@ export class TeamDeepdiveService {
       eraRows.length > 0
         ? eraRows.map((era) => era.name).join(', ')
         : 'None recorded';
+    const tpLine = await this.buildTpLine(eraRows);
 
     const header = [
       `Race: ${team.raceName}`,
@@ -151,11 +158,15 @@ export class TeamDeepdiveService {
         embeds: [
           {
             title: `${this.entityComponents.getEmojiForPrefix(TEAM_BUTTON_CUSTOM_ID_PREFIX)} ${team.name}`,
-            description: [
-              ...header,
-              DEEPDIVE_TEAM_NO_MATCHES_MESSAGE,
-              ...(overflowNote === null ? [] : [overflowNote]),
-            ].join('\n'),
+            description: this.tpLinkLine.appendParagraphIfFits(
+              [
+                ...header,
+                DEEPDIVE_TEAM_NO_MATCHES_MESSAGE,
+                ...(overflowNote === null ? [] : [overflowNote]),
+              ].join('\n'),
+              tpLine,
+              MAX_DESCRIPTION_LENGTH,
+            ),
           },
         ],
         components,
@@ -304,15 +315,19 @@ export class TeamDeepdiveService {
         ...headerEntries,
       ]);
 
-    const description = [
-      ...header,
-      `Career: ${this.dateRangeFormatter.format(span.start, span.end)}`,
-      ...(honorLines.length === 0 ? [] : ['', ...honorLines]),
-      '',
-      'Top players by SPP:',
-      ...playerLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
-    ].join('\n');
+    const description = this.tpLinkLine.appendParagraphIfFits(
+      [
+        ...header,
+        `Career: ${this.dateRangeFormatter.format(span.start, span.end)}`,
+        ...(honorLines.length === 0 ? [] : ['', ...honorLines]),
+        '',
+        'Top players by SPP:',
+        ...playerLines,
+        ...(overflowNote === null ? [] : [overflowNote]),
+      ].join('\n'),
+      tpLine,
+      MAX_DESCRIPTION_LENGTH,
+    );
 
     return {
       embeds: [
@@ -323,6 +338,24 @@ export class TeamDeepdiveService {
       ],
       components,
     };
+  }
+
+  /**
+   * The `Show in TP:` line: one link per team era TP has a UUID roster for,
+   * labelled by era name, newest era first (eras come oldest first); none
+   * when no team era has one. Never fails the deepdive: `TpLinksService`
+   * answers no links on a timeout or failure.
+   */
+  private async buildTpLine(eraRows: Era[]): Promise<string | undefined> {
+    const urls = await this.tpLinks.teamEraLinks(
+      eraRows.map((era) => era.teamEraId),
+    );
+    return this.tpLinkLine.perEra(
+      [...eraRows].reverse().flatMap((era) => {
+        const url = urls.get(era.teamEraId);
+        return url === undefined ? [] : [{ label: era.name, url }];
+      }),
+    );
   }
 
   /**

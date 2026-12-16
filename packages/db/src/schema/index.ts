@@ -50,6 +50,7 @@ export * from './game-data/skills';
 export * from './game-data/skills-external-ids';
 export * from './game-data/spp-award-values';
 export * from './game-data/team-eras';
+export * from './game-data/team-eras-external-ids';
 export * from './game-data/team-external-ids';
 export * from './game-data/teams';
 export * from './game-data/trophies';

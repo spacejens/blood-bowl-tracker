@@ -17,6 +17,9 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { PlayerTpLinkEligibilityService } from '../tp-links/player-tp-link-eligibility.service';
+import { TpLinksService } from '../tp-links/tp-links.service';
+import { makeTpLinks } from '../tp-links/tp-links-mock.test-helpers';
 import { BountyAnnouncementService } from './bounty-announcement.service';
 import { BountyAnnouncementMessageService } from './bounty-announcement-message.service';
 
@@ -49,6 +52,7 @@ describe('BountyAnnouncementService', () => {
   let channelMessages: MockProxy<ChannelMessageService>;
   let message: MockProxy<BountyAnnouncementMessageService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let tpLinks: MockProxy<TpLinksService>;
 
   beforeEach(async () => {
     config = mock<DiscordBotConfigService>();
@@ -58,6 +62,7 @@ describe('BountyAnnouncementService', () => {
     channelMessages = mock<ChannelMessageService>();
     message = mock<BountyAnnouncementMessageService>();
     errorLog = mock<ErrorLogService>();
+    tpLinks = makeTpLinks();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BountyAnnouncementService,
@@ -68,6 +73,8 @@ describe('BountyAnnouncementService', () => {
         { provide: ChannelMessageService, useValue: channelMessages },
         { provide: BountyAnnouncementMessageService, useValue: message },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: TpLinksService, useValue: tpLinks },
+        PlayerTpLinkEligibilityService,
       ],
     }).compile();
     service = moduleRef.get(BountyAnnouncementService);
@@ -80,6 +87,53 @@ describe('BountyAnnouncementService', () => {
     channelMessages.postMessage.mockResolvedValue('222');
     channelMessages.deleteMessage.mockResolvedValue(undefined);
     channelMessages.readPhoto.mockResolvedValue(undefined);
+  });
+
+  it("passes the TP link of the player's team era to the message", async () => {
+    players.findById.mockResolvedValue({ ...PLAYER, teamEraId: 30 });
+    tpLinks.teamEraLinks.mockResolvedValue(
+      new Map([[30, 'https://tp.example/roster/r']]),
+    );
+
+    await expect(service.refresh(2)).resolves.toBe('updated');
+
+    expect(tpLinks.teamEraLinks).toHaveBeenCalledWith([30]);
+    expect(message.build).toHaveBeenCalledWith(
+      expect.objectContaining({ tpUrl: 'https://tp.example/roster/r' }),
+    );
+  });
+
+  it.each(['retired', 'dead'] as const)(
+    'looks up no TP link for a %s player',
+    async (status) => {
+      players.findById.mockResolvedValue({ ...PLAYER, status });
+
+      await service.refresh(2);
+
+      expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+      expect(message.build).toHaveBeenCalledWith(
+        expect.objectContaining({ tpUrl: undefined }),
+      );
+    },
+  );
+
+  it.each(['active', 'temporarily_retired', null] as const)(
+    'still links a %s player',
+    async (status) => {
+      players.findById.mockResolvedValue({ ...PLAYER, status });
+
+      await service.refresh(2);
+
+      expect(tpLinks.teamEraLinks).toHaveBeenCalled();
+    },
+  );
+
+  it('looks up no TP link when the player has no active bounties', async () => {
+    bountiesQueries.findActiveByPlayer.mockResolvedValue([]);
+
+    await service.refresh(2);
+
+    expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
   });
 
   it('does nothing when no bounties channel is configured', async () => {

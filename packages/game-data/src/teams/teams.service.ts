@@ -10,15 +10,22 @@ import {
   DB,
   eq,
   inArray,
+  isUniqueViolationOn,
+  teamEraExternalIds,
   teamEras,
   teamExternalIds,
   teams,
 } from '@blood-bowl-tracker/db';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { resolveByExternalIds } from '../shared/resolve-by-external-ids';
+import { resolveExistingByExternalIds } from '../shared/resolve-existing-by-external-ids';
+import { insertMissingExternalIds } from '../shared/sync-external-ids';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
+
+/** SQL name of `teamEraExternalIds`, as Postgres reports it in a violation. */
+const TEAM_ERA_EXTERNAL_IDS_TABLE = 'team_eras_external_ids';
 
 export class TeamUpsertConflictError extends UpsertConflictError {}
 
@@ -28,6 +35,8 @@ export interface TeamWithEras extends Team {
 
 @Injectable()
 export class TeamsService {
+  private readonly logger = new Logger(TeamsService.name);
+
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async upsert(
@@ -59,6 +68,7 @@ export class TeamsService {
     });
 
     const eras = await this.syncEras(team.id, data.eras);
+    await this.syncEraExternalIds(eras, data);
     return { team: { ...team, eras }, created };
   }
 
@@ -151,5 +161,95 @@ export class TeamsService {
       .returning({ id: teamEras.id, eraId: teamEras.eraId });
 
     return [...existing, ...inserted];
+  }
+
+  /**
+   * Attaches `eraExternalIds` to the team era of each era in the call's
+   * `eras` (the contract allows them only with exactly one). Like `syncEras`
+   * it runs after the team's own transaction.
+   */
+  private async syncEraExternalIds(
+    rows: readonly TeamEra[],
+    data: Pick<UpsertTeam, 'eras' | 'eraExternalIds'>,
+  ): Promise<void> {
+    const externalIds = data.eraExternalIds ?? [];
+    if (externalIds.length === 0) {
+      return;
+    }
+    for (const eraId of data.eras) {
+      const teamEra = rows.find((row) => row.eraId === eraId);
+      if (teamEra !== undefined) {
+        await this.syncTeamEraExternalIds(teamEra.id, externalIds);
+      }
+    }
+  }
+
+  /**
+   * Inserts the ids `teamEraId` lacks. The link is cosmetic, so an id already
+   * attached to another team era (TP ids can be shared, e.g. run-wide alias
+   * ids) is skipped with a warning, neither moved nor a reason to fail the
+   * team import. That includes an id another import attached between the
+   * lookup and the insert: the unique violation fails the whole batch, so the
+   * ids are then retried one at a time and only the conflicting ones skipped,
+   * keeping the rest. Any other insert error propagates.
+   */
+  private async syncTeamEraExternalIds(
+    teamEraId: number,
+    externalIds: readonly ExternalId[],
+  ): Promise<void> {
+    try {
+      await this.insertTeamEraExternalIds(teamEraId, externalIds);
+    } catch (error) {
+      if (!isUniqueViolationOn(error, TEAM_ERA_EXTERNAL_IDS_TABLE)) {
+        throw error;
+      }
+      for (const externalId of externalIds) {
+        await this.insertRacedTeamEraExternalId(teamEraId, externalId);
+      }
+    }
+  }
+
+  private async insertRacedTeamEraExternalId(
+    teamEraId: number,
+    externalId: ExternalId,
+  ): Promise<void> {
+    try {
+      await this.insertTeamEraExternalIds(teamEraId, [externalId]);
+    } catch (error) {
+      if (!isUniqueViolationOn(error, TEAM_ERA_EXTERNAL_IDS_TABLE)) {
+        throw error;
+      }
+      this.logger.warn(
+        `Skipping team era external id ${externalId.externalSystemId}/${externalId.externalId} for team era ${teamEraId}: another import attached it to a different team era first`,
+      );
+    }
+  }
+
+  private async insertTeamEraExternalIds(
+    teamEraId: number,
+    externalIds: readonly ExternalId[],
+  ): Promise<void> {
+    const { existingRows } = await resolveExistingByExternalIds({
+      db: this.db,
+      externalIdTable: teamEraExternalIds,
+      ownerIdColumn: teamEraExternalIds.teamEraId,
+      externalSystemIdColumn: teamEraExternalIds.externalSystemId,
+      externalIdColumn: teamEraExternalIds.externalId,
+      externalIds,
+    });
+    for (const row of existingRows) {
+      if (row.ownerId !== teamEraId) {
+        this.logger.warn(
+          `Skipping team era external id ${row.externalSystemId}/${row.externalId} for team era ${teamEraId}: it already belongs to team era ${row.ownerId}`,
+        );
+      }
+    }
+    await insertMissingExternalIds({
+      db: this.db,
+      externalIdTable: teamEraExternalIds,
+      existingRows,
+      externalIds,
+      buildRow: (externalId) => ({ teamEraId, ...externalId }),
+    });
   }
 }

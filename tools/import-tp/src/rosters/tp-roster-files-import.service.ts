@@ -113,10 +113,14 @@ export class TpRosterFilesImportService {
       // Every other id the team is known by: those its dropped copies were
       // read under, and every UUID the alias map ties to its key, even one
       // seen only on a match side, so each still resolves to the team the
-      // chosen copy imports.
+      // chosen copy imports. Only the first kind belongs to this era's
+      // roster; the alias map spans every era, so its UUIDs may name another
+      // era's roster and stay team-level.
+      const notOwnId = (id: string) => id !== rosterId && id !== legacyTpId;
+      const eraAliasTpIds = [...new Set(bucketTpIds)].filter(notOwnId);
       const aliasTpIds = [
         ...new Set([...bucketTpIds, ...(uuidsByLegacyId.get(teamKey) ?? [])]),
-      ].filter((id) => id !== rosterId && id !== legacyTpId);
+      ].filter(notOwnId);
       const outcome: TpRosterImportResult | undefined =
         await this.importRunner.recordUpsertResult({
           upsert: () =>
@@ -131,6 +135,7 @@ export class TpRosterFilesImportService {
               // even when the copy sent names none, or names another.
               ...(legacyTpId === undefined ? {} : { legacyTpId }),
               ...(aliasTpIds.length === 0 ? {} : { aliasTpIds }),
+              ...(eraAliasTpIds.length === 0 ? {} : { eraAliasTpIds }),
               matchEmbeddedPlayers:
                 matchEmbeddedPlayersByRosterId.get(teamKey) ?? [],
             }),

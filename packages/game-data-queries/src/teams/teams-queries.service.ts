@@ -1,15 +1,19 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  and,
   coaches,
   competitionTeams,
   DB,
   eq,
   eras,
+  externalSystems,
   ilike,
+  inArray,
   matches,
   matchTeams,
   races,
   sql,
+  teamEraExternalIds,
   teamEras,
   teams,
 } from '@blood-bowl-tracker/db';
@@ -20,6 +24,12 @@ import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
 import type { TeamSppInMatchRow } from '../spp/spp-in-match.service';
 import { SppInMatchService } from '../spp/spp-in-match.service';
+
+/** One external id of a team era, as `listTeamEraExternalIds` returns it. */
+export interface TeamEraExternalIdRow {
+  teamEraId: number;
+  externalId: string;
+}
 
 /**
  * Read-only team lookups and scoped counts for the Discord bot. Team
@@ -73,13 +83,46 @@ export class TeamsQueriesService {
     return rows[0];
   }
 
-  async listEras(teamId: number): Promise<{ id: number; name: string }[]> {
+  async listEras(
+    teamId: number,
+  ): Promise<{ id: number; name: string; teamEraId: number }[]> {
     return this.db
-      .select({ id: eras.id, name: eras.name })
+      .select({ id: eras.id, name: eras.name, teamEraId: teamEras.id })
       .from(teamEras)
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(eq(teamEras.teamId, teamId))
       .orderBy(eras.startDate, eras.name);
+  }
+
+  /**
+   * Every external id of `teamEraIds` in the system named
+   * `externalSystemName`, by team era then id; none when that system does
+   * not exist. How the Discord bot finds a team era's TP roster ids.
+   */
+  async listTeamEraExternalIds(
+    teamEraIds: readonly number[],
+    externalSystemName: string,
+  ): Promise<TeamEraExternalIdRow[]> {
+    if (teamEraIds.length === 0) {
+      return [];
+    }
+    return this.db
+      .select({
+        teamEraId: teamEraExternalIds.teamEraId,
+        externalId: teamEraExternalIds.externalId,
+      })
+      .from(teamEraExternalIds)
+      .innerJoin(
+        externalSystems,
+        eq(externalSystems.id, teamEraExternalIds.externalSystemId),
+      )
+      .where(
+        and(
+          inArray(teamEraExternalIds.teamEraId, [...teamEraIds]),
+          eq(externalSystems.name, externalSystemName),
+        ),
+      )
+      .orderBy(teamEraExternalIds.teamEraId, teamEraExternalIds.externalId);
   }
 
   async getCareerSpan(

@@ -62,6 +62,7 @@ const mostViolent: PlayerHonor = {
 };
 const chaosAllStars = {
   teamId: 14,
+  teamEraId: 140,
   teamName: 'Chaos All-Stars',
   raceId: 7,
   raceName: 'Chaos',

@@ -58,6 +58,8 @@ export interface PlayerDetail
   name: string;
   teamName: string;
   teamId: number;
+  /** The team era the player belongs to. */
+  teamEraId: number;
   raceName: string;
   raceId: number;
   positionName: string;
@@ -103,6 +105,7 @@ export class PlayersQueriesService {
         name: players.name,
         teamName: teams.name,
         teamId: teams.id,
+        teamEraId: players.teamEraId,
         raceName: races.name,
         raceId: races.id,
         positionName: positions.name,

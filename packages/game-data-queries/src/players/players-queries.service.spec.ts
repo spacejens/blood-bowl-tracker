@@ -72,6 +72,16 @@ describe('PlayersQueriesService', () => {
   });
 
   describe('findById', () => {
+    it("selects the player's team era id", async () => {
+      const { db } = await build([]);
+
+      await service.findById(1);
+
+      expect(Object.keys(firstCallArg(db.select, 0, 0) as object)).toContain(
+        'teamEraId',
+      );
+    });
+
     it('returns the joined player detail row', async () => {
       const row = {
         id: 1,

@@ -186,38 +186,34 @@ describe('upsertByExternalIds (real Postgres)', () => {
   });
 
   it('retries a real unique violation on the join table and rolls the entity back', async () => {
-    // Two identical pairs in one call make insertMissingExternalIds issue a
-    // single INSERT whose own two rows collide, so Postgres raises a genuine
-    // 23505 on eras_external_ids. That is the real driver error shape
-    // isUniqueViolationOn has to unwrap out of DrizzleQueryError; if
-    // it failed to recognise it, the raw driver error would surface here
-    // instead of the after-N-attempts message.
-    //
-    // This test depends on insertMissingExternalIds
-    // (packages/game-data/src/shared/sync-external-ids.ts) deduping only
-    // against rows already committed in the database, never against
-    // duplicates within the same input array — the duplicate pair below is
-    // what forces Postgres itself to raise the 23505 that drives every
-    // retry. If that function's dedup behavior ever changes to also collapse
-    // duplicates within its own input, this test's collision would stop
-    // happening and it would need revisiting.
-    const externalId = {
-      externalSystemId: fixtures.externalSystemId,
-      externalId: 'era-dup',
-    };
+    // Two distinct pairs whose rows are built identically make
+    // insertMissingExternalIds issue a single INSERT whose own two rows
+    // collide, so Postgres raises a genuine 23505 on eras_external_ids. That
+    // is the real driver error shape isUniqueViolationOn has to unwrap out of
+    // DrizzleQueryError; if it failed to recognise it, the raw driver error
+    // would surface here instead of the after-N-attempts message.
+    const externalIds = [
+      { externalSystemId: fixtures.externalSystemId, externalId: 'era-dup-1' },
+      { externalSystemId: fixtures.externalSystemId, externalId: 'era-dup-2' },
+    ];
 
     await expect(
-      upsertByExternalIds(
-        eraUpsertOptions(
+      upsertByExternalIds({
+        ...eraUpsertOptions(
           db,
           {
             name: 'Doomed',
             leagueId: fixtures.leagueId,
             startDate: '2020-01-01',
           },
-          [externalId, externalId],
+          externalIds,
         ),
-      ),
+        buildExternalIdRow: (eraId, externalId) => ({
+          eraId,
+          ...externalId,
+          externalId: 'era-dup',
+        }),
+      }),
     ).rejects.toThrow(/after 3 attempts/);
 
     // Every attempt ran in its own transaction, so nothing was committed.
