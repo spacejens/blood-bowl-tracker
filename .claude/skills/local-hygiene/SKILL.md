@@ -167,14 +167,13 @@ It prints `findings`, each with `file`, `line`, `reference` and `kind`: a backti
 
 ### Area 8: Scratch files
 
-List the untracked and ignored files in this worktree and in the main checkout (its path is `mainRoot` from `node tools/dev-workflow-cli/dist/main.js resolve-main-root`):
+List the untracked and ignored files in this worktree and in the main checkout:
 
 ```bash
-git status --porcelain --ignored --untracked-files=all
-git -C <main-root> status --porcelain --ignored --untracked-files=all
+node tools/dev-workflow-cli/dist/main.js list-scratch-files
 ```
 
-Take the `??` (untracked) and `!!` (ignored) entries, leaving out these known locations:
+It runs `git status` in both checkouts itself and leaves out these known locations:
 
 - build output and dependencies: `node_modules/`, `dist/`, `build/`, `coverage`, `*.tsbuildinfo`
 - `docs/plans`, `docs/superpowers/` (Area 1 covers them) and `.superpowers/`
@@ -182,7 +181,17 @@ Take the `??` (untracked) and `!!` (ignored) entries, leaving out these known lo
 - the gitignored config files listed in `packages/cli-shared/src/gitignored-files.ts`, and every `.env*` file
 - local Claude state: `.claude/worktrees/`, `.claude/review-lock/`, `.claude/settings.local.json`
 
-List generated reports (`tools/<review-tool>/output/`, `docs/schemaspy-output/`, mutation-testing `reports/mutation/` and `.stryker-tmp/`) as their own group, marked as regenerable. List every untracked (`??`) entry of the main checkout as its own group, saying it may be stray work from a session (`wrap-up` treats it that way) rather than scratch. List everything else with its size and ask which to delete. Porcelain paths are relative to the checkout they came from, so delete a main-checkout entry as `<main-root>/<path>`. `--untracked-files=all` makes git list every file instead of summarizing an untracked directory as one entry, so the exclusions below apply to the individual files. An ignored (`!!`) entry can still be a whole directory (with a trailing `/`); before offering one, list its contents and apply the exclusions to them, and never offer a directory that contains an excluded path. Show the final deletion set before asking. Delete the confirmed entries by exact path: `rm` for a file, `rm -r` only for a directory that passed that check. The `git -C <main-root>` command above is probably refused by worktree isolation; use the confirmation rule's fallback and have the developer run it.
+It prints three groups, `scratch`, `regenerable` and `mainUntracked`, each entry with `checkout` (`worktree` or `main`), `path` (relative to that checkout), `kind` (`file` or `directory`) and `sizeBytes`. A `directory` entry never contains an excluded path: an ignored directory that does is listed only as its other files, one by one (a generated report such as `docs/schemaspy-output/` bundles a `dist` directory, so it comes out as hundreds of files; show those summarized per top-level directory with a total size, and pass every listed file under it when the developer confirms it). See [dev-workflow-cli's `list-scratch-files` usage](../../../docs/dev-workflow-cli/index.md#list-scratch-files-usage).
+
+Show all three groups with sizes: `regenerable` (generated reports: `tools/<review-tool>/output/`, `docs/schemaspy-output/`, mutation-testing `reports/mutation/` and `.stryker-tmp/`) marked as regenerable; `mainUntracked` (every untracked entry of the main checkout) saying it may be stray work from a session (`wrap-up` treats it that way) rather than scratch; and `scratch`, everything else. Ask which to delete. Show the final deletion set before asking for confirmation. Pass exactly the confirmed entries, each `{ "checkout", "path" }` copied from the listing, to:
+
+```bash
+node tools/dev-workflow-cli/dist/main.js delete-scratch-files <<'EOF'
+[{ "checkout": "main", "path": "notes.md" }]
+EOF
+```
+
+If the harness refuses the heredoc form, write the JSON to a plain file in the scratchpad and run `cat <file> | node tools/dev-workflow-cli/dist/main.js delete-scratch-files` instead. It deletes only entries a fresh scan still lists, and nothing else. See [dev-workflow-cli's `delete-scratch-files` usage](../../../docs/dev-workflow-cli/index.md#delete-scratch-files-usage). Report its `deleted` entries, each `refused` entry with its reason, and each `failed` entry with its error. Do not delete a refused or failed entry another way.
 
 ## Ending the run
 

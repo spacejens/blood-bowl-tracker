@@ -26,6 +26,14 @@ import { AcquireReviewLockOutcomeService } from './review-lock/acquire-review-lo
 import { ReviewLockService } from './review-lock/review-lock.service';
 import { ReviewLockArgsService } from './review-lock/review-lock-args.service';
 import { ReviewLockStateService } from './review-lock/review-lock-state.service';
+import { DeleteScratchFilesService } from './scratch-files/delete-scratch-files.service';
+import { ListScratchFilesService } from './scratch-files/list-scratch-files.service';
+import { ScratchDirectoryExpanderService } from './scratch-files/scratch-directory-expander.service';
+import { ScratchExclusionsService } from './scratch-files/scratch-exclusions.service';
+import { ScratchFileSystemService } from './scratch-files/scratch-file-system.service';
+import { ScratchGroupingService } from './scratch-files/scratch-grouping.service';
+import { ScratchScanService } from './scratch-files/scratch-scan.service';
+import { ScratchStatusParserService } from './scratch-files/scratch-status-parser.service';
 import { ProsePhraseService } from './wait-for-pr-review/prose-phrase.service';
 import { PullRequestReviewCommentsService } from './wait-for-pr-review/pull-request-review-comments.service';
 import { RateLimitWaitTimeService } from './wait-for-pr-review/rate-limit-wait-time.service';
@@ -77,6 +85,14 @@ import { WaitForPrReviewResultsService } from './wait-for-pr-review/wait-for-pr-
     ReviewRetriggerMergeService,
     ThreadReplyService,
     WaitForPrReviewArgsService,
+    ScratchExclusionsService,
+    ScratchFileSystemService,
+    ScratchStatusParserService,
+    ScratchDirectoryExpanderService,
+    ScratchScanService,
+    ScratchGroupingService,
+    ListScratchFilesService,
+    DeleteScratchFilesService,
   ],
 })
 export class AppModule {}

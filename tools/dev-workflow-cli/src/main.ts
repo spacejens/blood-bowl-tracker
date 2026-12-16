@@ -27,6 +27,11 @@ import {
 import { AcquireReviewLockCleanupService } from './review-lock/acquire-review-lock-cleanup.service';
 import { ReviewLockService } from './review-lock/review-lock.service';
 import { ReviewLockArgsService } from './review-lock/review-lock-args.service';
+import {
+  DELETE_SCRATCH_FILES_USAGE,
+  DeleteScratchFilesService,
+} from './scratch-files/delete-scratch-files.service';
+import { ListScratchFilesService } from './scratch-files/list-scratch-files.service';
 import { WaitForPrReviewService } from './wait-for-pr-review/wait-for-pr-review.service';
 import { WaitForPrReviewArgsService } from './wait-for-pr-review/wait-for-pr-review-args.service';
 
@@ -37,6 +42,8 @@ const SUBCOMMANDS = [
   'list-stale-plans',
   'list-stale-worktrees',
   'check-stale-references',
+  'list-scratch-files',
+  'delete-scratch-files',
   'check-dependency-dashboard',
   'check-coderabbit-activity',
   'capture-coderabbit-comment',
@@ -58,7 +65,8 @@ interface DispatchArgs {
 function readsStdin(subcommand: Subcommand): boolean {
   return (
     subcommand === 'post-review-questions' ||
-    subcommand === 'check-dependency-dashboard'
+    subcommand === 'check-dependency-dashboard' ||
+    subcommand === 'delete-scratch-files'
   );
 }
 
@@ -89,6 +97,14 @@ function dispatch(
       return app.get(ListStaleWorktreesService).run();
     case 'check-stale-references':
       return app.get(CheckStaleReferencesService).run();
+    case 'list-scratch-files':
+      return app.get(ListScratchFilesService).run();
+    case 'delete-scratch-files': {
+      if (args.stdin === undefined) {
+        throw new Error(DELETE_SCRATCH_FILES_USAGE);
+      }
+      return app.get(DeleteScratchFilesService).run(args.stdin);
+    }
     case 'check-coderabbit-activity':
       // argv[3] is the PR number; the service validates it, so a missing or
       // malformed value surfaces as this CLI's standard JSON error + exit 1.
