@@ -222,6 +222,16 @@ team contributes no `match_teams` rows. A team id that matches no imported
 team, a match with no detail page, and a standings row with no team code are
 skipped with a recorded error.
 
+A team page (`p=tm`) imports as a team whether or not the team ever took part
+in a competition, but a team era exists only through the links above. A team
+that is on no standings page and played no match therefore has no team era,
+and nothing in the data hangs off it. This is deliberate: the source holds no
+history for such a team, so there is nothing to lose. In the source download
+these are Cirkus Skutt (`cir`), Lounge Lizards (`lou`), Mourning Wood
+(`mou2`) and Nocturnal Nibblers (`noc`): empty team pages with no players,
+matches, tournaments or trophies. The team is kept, because the importer never
+deletes, and it gets a team era as soon as a competition registers it.
+
 ## Bounties
 
 From the active and paid bounty pages (`p=bo`, `p=bo&l=p`): one bounty per
