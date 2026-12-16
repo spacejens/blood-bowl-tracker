@@ -1,0 +1,37 @@
+// Coaches a source importer created under a bare first name or a full name,
+// renamed to the convention every curated coach follows: first name plus
+// last-name initial.
+//
+// This repository is public, so a coach's displayed name is a pseudonym, never
+// their full real name (see 001-initial-seed/coaches.json5). BBL keys the
+// first seven coaches below by their bare first name, and each entry matches
+// its row by that `tloeg.bbleague.se` id; other coaches sharing a first name
+// (such as "Erik A" or "Per M") are separate rows curated under their own ids.
+// The last coach is matched by their tourplay.net id and NAF number only: a
+// `Name`-system id would spell out their full name, so it is left out.
+//
+// The source importers set a coach's name only when they create the coach, so
+// the names here stick when the BBL and TP importers run again.
+{
+  externalSystems: [
+    { name: 'tloeg.bbleague.se', category: 'imported_data_source' },
+    { name: 'tourplay.net', category: 'imported_data_source' },
+    { name: 'NAF', category: 'referenced_not_imported' },
+  ],
+  coaches: [
+    { name: 'Emil P', externalIds: [{ system: 'tloeg.bbleague.se', id: 'Emil' }] },
+    { name: 'Erik O', externalIds: [{ system: 'tloeg.bbleague.se', id: 'Erik' }] },
+    { name: 'Fredrik A', externalIds: [{ system: 'tloeg.bbleague.se', id: 'Fredrik' }] },
+    { name: 'Hannes H', externalIds: [{ system: 'tloeg.bbleague.se', id: 'Hannes' }] },
+    { name: 'Per N', externalIds: [{ system: 'tloeg.bbleague.se', id: 'Per' }] },
+    { name: 'Staffan T', externalIds: [{ system: 'tloeg.bbleague.se', id: 'Staffan' }] },
+    { name: 'Tommy L', externalIds: [{ system: 'tloeg.bbleague.se', id: 'Tommy' }] },
+    {
+      name: 'Felix B',
+      externalIds: [
+        { system: 'tourplay.net', id: 'e4cc5c9f-5728-4ccd-6e75-08da16d8d912' },
+        { system: 'NAF', id: '30460' },
+      ],
+    },
+  ],
+}
