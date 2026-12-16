@@ -107,9 +107,12 @@ To run an import against production:
    `Import completed with <N> errors:`, or an exit 2 that prints
    `Import finished without data errors, but <N> transport failure(s) ...`
    (records the later BBL and TP passes are expected to import); continue to
-   the next command for those. The exit 2 exception applies only to a pass
-   followed by another pass: after exit 2 from the final BBL or TP pass,
-   re-run that pass until it exits 0 before stopping the tunnel:
+   the next command for those. The continuation applies only to a pass
+   followed by another pass. After the final BBL or TP pass, re-run it until
+   its output lists no transport failures before stopping the tunnel: exit 2
+   means only transport failures remain, while exit 1 with transport failures
+   listed also means data errors, which a re-run cannot clear (it still exits
+   1 while they remain) and which are handled on their own:
 
    ```bash
    ( cd tools/import-manual && IMPORT_CONFIG_ENV=production node dist/main.js apply 001-initial-seed )
