@@ -296,7 +296,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       expect(data.sppValue).toBeUndefined();
     });
 
-    it('omits the unresolved team-era and player, recording a non-fatal error for the player', () => {
+    it('omits the unresolved team-era and player, recording a warning for the player', () => {
       const errors: ImportError[] = [];
       const [data] = service.buildSentOffEvent(
         buildOptions({
@@ -340,7 +340,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       ]);
     });
 
-    it('omits the unresolved team-era and player, recording a non-fatal error for the player', () => {
+    it('omits the unresolved team-era and player, recording a warning for the player', () => {
       const errors: ImportError[] = [];
       const [data] = service.buildCasualtyCausedEvent(
         buildOptions({
@@ -594,7 +594,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       expect(data.actionType).toBe('foul');
     });
 
-    it('records a non-fatal error when the paired fouler lineUpId has no imported id', () => {
+    it('records a warning when the paired fouler lineUpId has no imported id', () => {
       const paired = foulEvent({
         tpEventId: 54,
         lineUpId: UNKNOWN_LINE_UP_ID,
