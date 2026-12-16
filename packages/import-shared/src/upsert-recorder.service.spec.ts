@@ -51,7 +51,7 @@ describe('UpsertRecorderService', () => {
       ['a plain object', { reason: 'down' }],
     ])('records %s as data', async (_label, thrown) => {
       await recorder.record({
-        run: () => Promise.reject(thrown as Error),
+        run: () => Promise.reject(thrown as unknown as Error),
         item: 1,
         errors,
         buildErrorMessage: () => 'failed',
