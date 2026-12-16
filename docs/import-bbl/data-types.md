@@ -230,7 +230,9 @@ history for such a team, so there is nothing to lose. In the source download
 these are Cirkus Skutt (`cir`), Lounge Lizards (`lou`), Mourning Wood
 (`mou2`) and Nocturnal Nibblers (`noc`): empty team pages with no players,
 matches, tournaments or trophies. The team is kept, because the importer never
-deletes, and it gets a team era as soon as a competition registers it.
+deletes, and it gets a team era once an import processes a competition that
+registers it and is eligible to be imported (one with dated matches or an
+override, see [Competitions](#competitions)).
 
 ## Bounties
 
