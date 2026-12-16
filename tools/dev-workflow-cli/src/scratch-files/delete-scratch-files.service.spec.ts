@@ -63,6 +63,15 @@ describe('DeleteScratchFilesService', () => {
     expect(scan.scan).not.toHaveBeenCalled();
   });
 
+  it('deletes nothing when the scan itself fails', async () => {
+    scan.scan.mockRejectedValue(new Error('git status failed'));
+
+    await expect(
+      run([{ checkout: 'worktree', path: 'x.log' }]),
+    ).rejects.toThrow('git status failed');
+    expect(fileSystem.remove).not.toHaveBeenCalled();
+  });
+
   it('rejects input of the wrong shape before scanning', async () => {
     await expect(run([{ checkout: 'elsewhere', path: 'x' }])).rejects.toThrow(
       `${DELETE_SCRATCH_FILES_USAGE} (unexpected shape)`,
