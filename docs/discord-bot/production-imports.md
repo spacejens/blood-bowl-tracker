@@ -111,8 +111,8 @@ To run an import against production:
    followed by another pass. After the final BBL or TP pass, re-run it until
    its output lists no transport failures before stopping the tunnel: exit 2
    means only transport failures remain, while exit 1 with transport failures
-   listed also means data errors, which a re-run cannot clear (it still exits
-   1 while they remain) and which are handled on their own:
+   listed also means data errors, which are handled on their own (a re-run may
+   clear some of them, and the pass still exits 1 while any remain):
 
    ```bash
    ( cd tools/import-manual && IMPORT_CONFIG_ENV=production node dist/main.js apply 001-initial-seed )
