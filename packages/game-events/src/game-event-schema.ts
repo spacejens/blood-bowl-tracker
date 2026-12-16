@@ -1,7 +1,4 @@
-import type {
-  GameEventOrigin,
-  GameEventType,
-} from '@blood-bowl-tracker/domain-enums';
+import type { GameEventOrigin } from '@blood-bowl-tracker/domain-enums';
 import { PLAYER_STATUSES } from '@blood-bowl-tracker/domain-enums';
 import { z } from 'zod';
 
@@ -46,11 +43,6 @@ export const gameEventSchema = z.discriminatedUnion('type', [
 
 /** An event as a producer publishes it. */
 export type GameEvent = z.infer<typeof gameEventSchema>;
-
-export type GameEventOfType<T extends GameEventType> = Extract<
-  GameEvent,
-  { type: T }
->;
 
 /** What the outbox adds to every event. */
 export interface GameEventEnvelope {

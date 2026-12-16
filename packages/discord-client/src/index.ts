@@ -1,11 +1,6 @@
-export type {
-  ChannelInfo,
-  MessagePhoto,
-  PostMessageOptions,
-} from './channel-message.service';
+export type { MessagePhoto } from './channel-message.service';
 export { ChannelMessageService } from './channel-message.service';
 export type {
-  ChannelPermission,
   ChannelSetupResult,
   RequiredChannelPermissions,
 } from './channel-setup-check.service';
