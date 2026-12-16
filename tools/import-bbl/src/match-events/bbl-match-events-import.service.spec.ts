@@ -263,7 +263,9 @@ describe('BblMatchEventsImportService', () => {
     );
 
     expect(captured).toHaveLength(1);
-    expect(captured[0].actingPlayerId).toBeUndefined();
+    // Omitted, not undefined-valued or null: the server then keeps whatever
+    // player a previous run linked.
+    expect(captured[0]).not.toHaveProperty('actingPlayerId');
     expect(captured[0].externalIds[0].externalId).toBe('89-hme-td-0');
     expect(mocks.importResults.warning).toHaveBeenCalledTimes(1);
     expect(resultArgs.errors).toEqual([CANNED_WARNING]);

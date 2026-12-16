@@ -124,6 +124,22 @@ describe('MatchEventsService', () => {
     expect(updateCalls.some((c) => c.table === matchEvents)).toBe(true);
   });
 
+  it('leaves stored player links alone when the payload names no player', async () => {
+    externalIdRows = [{ ownerId: 1 }];
+
+    await service.upsert({
+      matchId: 10,
+      actingTeamEraId: 500,
+      actionType: 'touchdown',
+      externalIds: [{ externalSystemId: 1, externalId: '1000-vor-td-0' }],
+    });
+
+    const call = updateCalls.find((c) => c.table === matchEvents);
+    expect(call).toBeDefined();
+    expect(call?.set).not.toHaveProperty('actingPlayerId');
+    expect(call?.set).not.toHaveProperty('consequencePlayerId');
+  });
+
   it('throws MatchEventUpsertConflictError when external ids match different events', async () => {
     externalIdRows = [{ ownerId: 1 }, { ownerId: 2 }];
 
