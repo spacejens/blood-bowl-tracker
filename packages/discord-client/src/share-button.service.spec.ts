@@ -104,11 +104,7 @@ describe('ShareButtonService', () => {
   describe('withoutShareRow', () => {
     it('removes the share row and keeps every other row in order', () => {
       expect(
-        service.withoutShareRow([
-          DRILL_ROW,
-          EXPECTED_SHARE_ROW as unknown as APIMessageTopLevelComponent,
-          LINK_ROW,
-        ]),
+        service.withoutShareRow([DRILL_ROW, EXPECTED_SHARE_ROW, LINK_ROW]),
       ).toEqual([DRILL_ROW, LINK_ROW]);
     });
 
