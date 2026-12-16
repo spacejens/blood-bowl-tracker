@@ -65,6 +65,20 @@ Because tracked rows cannot be deleted (see [History tracking](#history-tracking
 a fix that retires a row flags it rather than removing it, as
 [Curated sets that shrink](#curated-sets-that-shrink) does.
 
+The `merge_mad_march_mashers` migration is the one precedent for merging two
+importer-created rows that are the same entity, and for the one-time
+exception of hard-deleting a tracked row. It moves everything referencing the
+duplicate team (its team eras and its team external IDs, read at run time so
+nothing is hardcoded) to the surviving row, so the importer keeps resolving
+the duplicate's ids to the survivor. It then disables the table's versioning
+trigger, deletes the duplicate's history rows and the row itself, and
+re-enables the trigger in the same transaction. Its guards replace a
+separate read-only conflict check before deploying: when either team is
+missing it skips silently, and when a team name matches several rows or both
+teams already have a team era in the same era it skips with a warning. It
+never raises, since a failing migration stops the app from starting. This is
+not a general route: any other merge or deletion needs its own decision.
+
 Migrations are roll-forward only, so a migration that damages data is not
 undone by reverting it: fix forward with another migration, or restore the
 backup taken before that deploy (see
@@ -191,7 +205,9 @@ Because history rows are written on insert (not only from the first
 update onward), every tracked row has a referencing history row from the
 moment it's created — so deleting a tracked row is always blocked, not
 just rows that have accumulated history. This is intentional and
-permanent: there is no supported way to hard-delete a tracked row.
+permanent: there is no supported way to hard-delete a tracked row. The one
+exception is a one-time data migration, described under
+[Changing data in a long-lived database](#changing-data-in-a-long-lived-database).
 
 ### Curated sets that shrink
 
