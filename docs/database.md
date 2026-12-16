@@ -203,7 +203,9 @@ Because history rows are written on insert (not only from the first
 update onward), every tracked row has a referencing history row from the
 moment it's created — so deleting a tracked row is always blocked, not
 just rows that have accumulated history. This is intentional and
-permanent: there is no supported way to hard-delete a tracked row.
+permanent: there is no supported way to hard-delete a tracked row. The one
+exception is a one-time data migration, described under
+[Changing data in a long-lived database](#changing-data-in-a-long-lived-database).
 
 ### Curated sets that shrink
 

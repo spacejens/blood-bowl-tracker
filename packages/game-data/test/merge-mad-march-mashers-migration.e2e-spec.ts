@@ -366,6 +366,24 @@ describe('merge_mad_march_mashers migration (real Postgres)', () => {
     },
   );
 
+  it('leaves history checks deferred for statements after it in the same transaction', async () => {
+    await db.transaction(async (tx) => {
+      for (const statement of migrationStatements()) {
+        await tx.execute(sql.raw(statement));
+      }
+      await expect(
+        tx
+          .insert(teams)
+          .values({
+            name: 'Later Team',
+            raceId: ids.raceId,
+            coachId: ids.coachId,
+          })
+          .returning({ id: teams.id }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
   it('changes nothing when run twice', async () => {
     await runMigration(db);
     const once = await snapshot(db);

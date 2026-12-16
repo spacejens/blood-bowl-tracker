@@ -58,7 +58,11 @@ BEGIN
   DELETE FROM "game_data"."teams" WHERE "id" = duplicate_id;
   -- The delete queues a deferred check of the history foreign key on teams,
   -- and a table with pending trigger events cannot be altered: fire it now.
-  SET CONSTRAINTS ALL IMMEDIATE;
+  -- Only that one constraint is touched, and it is deferred again afterwards,
+  -- because the setting would otherwise last for the rest of the migration
+  -- transaction and break the deferred history checks of later migrations.
+  SET CONSTRAINTS "game_data"."teams_history_id_teams_id_fkey" IMMEDIATE;
   ALTER TABLE "game_data"."teams" ENABLE TRIGGER teams_versioning;
+  SET CONSTRAINTS "game_data"."teams_history_id_teams_id_fkey" DEFERRED;
 END
 $$;
