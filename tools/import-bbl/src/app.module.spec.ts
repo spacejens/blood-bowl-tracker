@@ -9,6 +9,7 @@ import { AppModule } from './app.module';
 import { BblBountiesImportService } from './bounties/bbl-bounties-import.service';
 import { BblCoachesImportService } from './coaches/bbl-coaches-import.service';
 import { IMPORT_BBL_CONFIG_PATH } from './config/import-bbl-config.service';
+import { BblPlayerReferencesService } from './player-references/bbl-player-references.service';
 
 describe('AppModule', () => {
   let dir: string;
@@ -47,6 +48,9 @@ describe('AppModule', () => {
     );
     expect(moduleRef.get(BblBountiesImportService)).toBeInstanceOf(
       BblBountiesImportService,
+    );
+    expect(moduleRef.get(BblPlayerReferencesService)).toBeInstanceOf(
+      BblPlayerReferencesService,
     );
   });
 });
