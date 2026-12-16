@@ -245,7 +245,7 @@ describe('BblMatchEventsImportService', () => {
     }
   });
 
-  it('records a non-fatal error but still emits the event when a pid has no imported id', async () => {
+  it('records a warning but still emits the event when a pid has no imported id', async () => {
     const { captured, resultArgs } = await runImport(
       makeEvents({}),
       {},
@@ -264,7 +264,8 @@ describe('BblMatchEventsImportService', () => {
     expect(captured).toHaveLength(1);
     expect(captured[0].actingPlayerId).toBeUndefined();
     expect(captured[0].externalIds[0].externalId).toBe('89-hme-td-0');
-    expect(resultArgs.errors.length).toBeGreaterThan(0);
+    expect(resultArgs.errors).toHaveLength(1);
+    expect(resultArgs.errors[0].kind).toBe('warning');
   });
 
   it('counts each emitted event as imported', async () => {
@@ -751,6 +752,7 @@ describe('BblMatchEventsImportService', () => {
         {
           item: { match: MATCH_BBL_ID, pid: 'ghost' },
           message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
+          kind: 'warning',
         },
       ]);
     });

@@ -206,12 +206,18 @@ export async function makeService(): Promise<{
   correlation.correlateEvents.mockReturnValue([]);
 
   const importResults = mock<ImportResultService>();
-  // `error` is a pure identity field copy with no branching or formatting, so
-  // there is no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
+  // `error` and `warning` are pure field copies (plus a constant kind) with
+  // no branching or formatting, so there is no algorithm here that can drift
+  // out of sync with the real ImportResultService — exempt from the
+  // canned-response rule.
   importResults.error.mockImplementation((args) => ({
     item: args.item,
     message: args.message,
+  }));
+  importResults.warning.mockImplementation((args) => ({
+    item: args.item,
+    message: args.message,
+    kind: 'warning',
   }));
   importResults.result.mockReturnValue(CANNED_RESULT);
 
