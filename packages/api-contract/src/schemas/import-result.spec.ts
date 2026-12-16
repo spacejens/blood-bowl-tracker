@@ -29,4 +29,35 @@ describe('ImportResultSchema', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('accepts an error without a kind, leaving the kind absent', () => {
+    const parsed = ImportResultSchema.parse({
+      success: false,
+      imported: 0,
+      errors: [{ item: 1, message: 'boom' }],
+    });
+    expect(parsed.errors[0]).toEqual({ item: 1, message: 'boom' });
+  });
+
+  it.each(['data', 'transport', 'warning'])(
+    'accepts an error of kind %s and keeps it',
+    (kind) => {
+      const parsed = ImportResultSchema.parse({
+        success: false,
+        imported: 0,
+        errors: [{ item: 1, message: 'boom', kind }],
+      });
+      expect(parsed.errors[0].kind).toBe(kind);
+    },
+  );
+
+  it('rejects an error of an unknown kind', () => {
+    expect(
+      ImportResultSchema.safeParse({
+        success: false,
+        imported: 0,
+        errors: [{ item: 1, message: 'boom', kind: 'fatal' }],
+      }).success,
+    ).toBe(false);
+  });
 });
