@@ -44,4 +44,77 @@ describe('UpsertRecorderService', () => {
     expect(recorder.messageOf(new Error('boom'))).toBe('boom');
     expect(recorder.messageOf('down')).toBe('down');
   });
+
+  describe('transport classification', () => {
+    const recordFailure = async (thrown: Error): Promise<ImportError[]> => {
+      await recorder.record({
+        run: () => Promise.reject(thrown),
+        item: 1,
+        errors,
+        buildErrorMessage: () => 'failed',
+      });
+      return errors;
+    };
+    const withCode = (message: string, code: string): Error =>
+      Object.assign(new Error(message), { code });
+    const transport = [{ item: 1, message: 'failed', kind: 'transport' }];
+    const data = [{ item: 1, message: 'failed' }];
+
+    it("tags undici's bare fetch failed TypeError as transport", async () => {
+      expect(await recordFailure(new TypeError('fetch failed'))).toEqual(
+        transport,
+      );
+    });
+
+    it('tags fetch failed carrying a network error cause as transport', async () => {
+      const thrown = new TypeError('fetch failed', {
+        cause: withCode('connect ECONNREFUSED 127.0.0.1:3000', 'ECONNREFUSED'),
+      });
+      expect(await recordFailure(thrown)).toEqual(transport);
+    });
+
+    it('tags a request timeout as transport', async () => {
+      const timeout = Object.assign(
+        new Error('The operation was aborted due to timeout'),
+        { name: 'TimeoutError' },
+      );
+      expect(await recordFailure(timeout)).toEqual(transport);
+    });
+
+    it('tags a wrapper whose cause chain reaches a socket error as transport', async () => {
+      const thrown = new Error(
+        'Cannot parse response body, please check the response body and content-type.',
+        {
+          cause: new TypeError('terminated', {
+            cause: withCode('other side closed', 'UND_ERR_SOCKET'),
+          }),
+        },
+      );
+      expect(await recordFailure(thrown)).toEqual(transport);
+    });
+
+    it('leaves an HTTP error status as data', async () => {
+      const httpError = Object.assign(new Error('Internal server error'), {
+        code: 'INTERNAL_SERVER_ERROR',
+        status: 500,
+      });
+      expect(await recordFailure(httpError)).toEqual(data);
+    });
+
+    it('leaves an arbitrary Error as data', async () => {
+      expect(await recordFailure(new Error('boom'))).toEqual(data);
+    });
+
+    it('leaves a TypeError with another message as data', async () => {
+      expect(await recordFailure(new TypeError('x is not a function'))).toEqual(
+        data,
+      );
+    });
+
+    it('stops walking a cause chain that loops back on itself', async () => {
+      const looping = new Error('loop');
+      Object.assign(looping, { cause: looping });
+      expect(await recordFailure(looping)).toEqual(data);
+    });
+  });
 });
