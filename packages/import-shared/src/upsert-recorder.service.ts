@@ -71,7 +71,7 @@ export class UpsertRecorderService {
    * connection cut off in an error of its own, with the socket error as its
    * cause.
    */
-  private isTransportFailure(error: unknown): boolean {
+  isTransportFailure(error: unknown): boolean {
     let link = error;
     for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth++) {
       if (typeof link !== 'object' || link === null) {

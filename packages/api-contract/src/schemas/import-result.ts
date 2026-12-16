@@ -2,9 +2,10 @@ import { z } from 'zod';
 
 /**
  * How one import problem bears on a run's outcome. `data`: something is wrong
- * or missing and needs a person. `transport`: a call never got the server's
- * answer, even after the api-client's retries; re-running the import is
- * expected to fix it. `warning`: a notice the run's data is complete without.
+ * or missing and needs a person. `transport`: a call never completed because
+ * of a network- or socket-level failure (client to server, or server to
+ * database); re-running the import is expected to fix it. `warning`: a notice
+ * the run's data is complete without.
  */
 const ImportErrorKindSchema = z.enum(['data', 'transport', 'warning']);
 

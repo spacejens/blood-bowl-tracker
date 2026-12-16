@@ -1,4 +1,7 @@
-import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import {
+  ImportResultService,
+  UpsertRecorderService,
+} from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -16,9 +19,12 @@ interface TestItem {
 describe('BatchBufferService', () => {
   let service: BatchBufferService;
   let importResults: MockProxy<ImportResultService>;
+  let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
     importResults = mock<ImportResultService>();
+    recorder = mock<UpsertRecorderService>();
+    recorder.isTransportFailure.mockReturnValue(false);
     // `error` is a pure identity field copy with no branching, so this cannot
     // drift from the real ImportResultService — the same exemption
     // bbl-match-events-import.service.spec.ts documents.
@@ -30,6 +36,7 @@ describe('BatchBufferService', () => {
       providers: [
         BatchBufferService,
         { provide: ImportResultService, useValue: importResults },
+        { provide: UpsertRecorderService, useValue: recorder },
       ],
     }).compile();
     service = moduleRef.get(BatchBufferService);
@@ -193,5 +200,54 @@ describe('BatchBufferService', () => {
         message: 'Failed to import thing "a": batch request failed: boom',
       },
     ]);
+  });
+
+  it('tags every item of a whole-request transport failure as transport', async () => {
+    const thrown = new TypeError('fetch failed');
+    recorder.isTransportFailure.mockReturnValue(true);
+    const upsertBatch = vi.fn(() => Promise.reject(thrown));
+    const { buffer, errors } = makeBuffer(upsertBatch, { chunkSize: 2 });
+
+    await service.add(buffer, { name: 'a' });
+    await service.add(buffer, { name: 'b' });
+
+    expect(recorder.isTransportFailure).toHaveBeenCalledWith(thrown);
+    expect(errors).toEqual([
+      {
+        item: { name: 'a' },
+        message:
+          'Failed to import thing "a": batch request failed: fetch failed',
+        kind: 'transport',
+      },
+      {
+        item: { name: 'b' },
+        message:
+          'Failed to import thing "b": batch request failed: fetch failed',
+        kind: 'transport',
+      },
+    ]);
+  });
+
+  it('leaves the kind off a whole-request failure that is not transport', async () => {
+    recorder.isTransportFailure.mockReturnValue(false);
+    const upsertBatch = vi.fn(() => Promise.reject(new Error('bad request')));
+    const { buffer, errors } = makeBuffer(upsertBatch, { chunkSize: 1 });
+
+    await service.add(buffer, { name: 'a' });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).not.toHaveProperty('kind');
+  });
+
+  it('never classifies per-item failures as transport', async () => {
+    recorder.isTransportFailure.mockReturnValue(true);
+    const upsertBatch = vi.fn(() =>
+      Promise.resolve([{ success: false as const, error: 'conflict' }]),
+    );
+    const { buffer, errors } = makeBuffer(upsertBatch, { chunkSize: 1 });
+
+    await service.add(buffer, { name: 'a' });
+
+    expect(errors[0]).not.toHaveProperty('kind');
   });
 });

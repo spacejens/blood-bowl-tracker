@@ -45,6 +45,21 @@ describe('UpsertRecorderService', () => {
     expect(recorder.messageOf('down')).toBe('down');
   });
 
+  describe('non-Error rejections', () => {
+    it.each([
+      ['a string', 'down'],
+      ['a plain object', { reason: 'down' }],
+    ])('records %s as data', async (_label, thrown) => {
+      await recorder.record({
+        run: () => Promise.reject(thrown as Error),
+        item: 1,
+        errors,
+        buildErrorMessage: () => 'failed',
+      });
+      expect(errors).toEqual([{ item: 1, message: 'failed' }]);
+    });
+  });
+
   describe('transport classification', () => {
     const recordFailure = async (thrown: Error): Promise<ImportError[]> => {
       await recorder.record({
@@ -109,6 +124,25 @@ describe('UpsertRecorderService', () => {
       expect(await recordFailure(new TypeError('x is not a function'))).toEqual(
         data,
       );
+    });
+
+    // A chain of `links` errors, the last one carrying the socket code.
+    const chainEndingInSocketError = (links: number): Error => {
+      let link = withCode('socket closed', 'ECONNRESET');
+      for (let i = 1; i < links; i++) {
+        link = new Error(`wrapper ${i}`, { cause: link });
+      }
+      return link;
+    };
+
+    it('tags a socket code at the fifth link of the cause chain as transport', async () => {
+      expect(await recordFailure(chainEndingInSocketError(5))).toEqual(
+        transport,
+      );
+    });
+
+    it('does not look for a socket code beyond the fifth link', async () => {
+      expect(await recordFailure(chainEndingInSocketError(6))).toEqual(data);
     });
 
     it('stops walking a cause chain that loops back on itself', async () => {

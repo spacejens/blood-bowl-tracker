@@ -12,12 +12,14 @@ to reach a deployed api-server. A change here reaches all importers at once.
 - **The run summary** — `ImportRunSummaryService`, which folds every step's
   `ImportResult` into the lines an import CLI prints and its exit code,
   grouping the errors by kind (`data` when an error carries none):
-  - **exit 1** — at least one data error:
+  - **exit 1** — at least one data error, or a step that reports failure
+    without any error to explain it:
     `Import completed with <N> errors:` and one indented `- <message>` line
     per data error on stderr. Data errors win over transport failures.
   - **exit 2** — no data errors, but at least one transport failure (a call
-    that never got the server's answer after the
-    [api-client](../api-client/index.md)'s retries):
+    that never completed because of a network- or socket-level failure,
+    client to server or server to database, which a re-run is expected to
+    fix):
     `Import finished without data errors, but <N> transport failure(s) kept records from being imported; re-running the import is expected to fix them:`
     and the list on stderr.
   - **exit 0** — only warnings, or nothing:

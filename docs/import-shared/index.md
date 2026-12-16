@@ -16,11 +16,13 @@ depend on it, so a change here reaches bulk and live imports together.
   advancement orders that the SPP adjustments sync finds contradicting the
   stored SPP, worded alike for bulk and live imports.
 - **`UpsertRecorderService`** — per-item upsert error recording. A call that
-  never got the server's answer is recorded with kind `transport`: undici's
+  never completed because of a network- or socket-level failure is recorded with kind `transport`: undici's
   `fetch failed` (what the [api-client](../api-client/index.md) rethrows once
   its retries run out), a request timeout, or a socket-level error code
   anywhere in the thrown error's `cause` chain. An HTTP error status is a
-  settled answer and stays a data error.
+  settled answer and stays a data error. `isTransportFailure` exposes the
+  classification, which `packages/import`'s `BatchBufferService` uses to tag
+  the per-item errors of a failed batch request.
 - **`CompetitionTypeService`** — the at-most-three-days cup-versus-season span
   rule. `tools/import-bbl` classifies competitions through it, by way of
   `packages/import`'s re-export.
