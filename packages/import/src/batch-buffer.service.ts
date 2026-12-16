@@ -1,4 +1,7 @@
-import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import {
+  ImportResultService,
+  UpsertRecorderService,
+} from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
 
 import type { ImportError } from './types';
@@ -52,7 +55,10 @@ export interface BatchBuffer<TInput> {
  */
 @Injectable()
 export class BatchBufferService {
-  constructor(private readonly importResults: ImportResultService) {}
+  constructor(
+    private readonly importResults: ImportResultService,
+    private readonly recorder: UpsertRecorderService,
+  ) {}
 
   create<TInput>(options: CreateBatchOptions<TInput>): BatchBuffer<TInput> {
     return {
@@ -85,6 +91,8 @@ export class BatchBufferService {
    * of an import phase). A whole-request failure — timeout, 5xx, dropped
    * connection — has no single-item equivalent: it is recorded as one error
    * per buffered item so the run still completes and reports accurately.
+   * Each of those errors carries kind `transport` when the failure is a
+   * transport failure, and no kind (so `data`) otherwise.
    */
   async flush<TInput>(buffer: BatchBuffer<TInput>): Promise<number> {
     const items = buffer.pending;
@@ -98,8 +106,14 @@ export class BatchBufferService {
       results = await buffer.upsertBatch(items);
     } catch (err) {
       const cause = err instanceof Error ? err.message : String(err);
+      const kind = this.recorder.isTransportFailure(err)
+        ? 'transport'
+        : undefined;
       for (const item of items) {
-        this.recordError(buffer, item, `batch request failed: ${cause}`);
+        this.recordError(buffer, item, {
+          message: `batch request failed: ${cause}`,
+          kind,
+        });
       }
       return 0;
     }
@@ -108,18 +122,16 @@ export class BatchBufferService {
     for (const [index, item] of items.entries()) {
       const result = results[index];
       if (result === undefined) {
-        this.recordError(
-          buffer,
-          item,
-          'batch response was missing a result for this item',
-        );
+        this.recordError(buffer, item, {
+          message: 'batch response was missing a result for this item',
+        });
         continue;
       }
       if (result.success) {
         imported += 1;
         continue;
       }
-      this.recordError(buffer, item, result.error);
+      this.recordError(buffer, item, { message: result.error });
     }
     return imported;
   }
@@ -127,13 +139,12 @@ export class BatchBufferService {
   private recordError<TInput>(
     buffer: BatchBuffer<TInput>,
     item: TInput,
-    message: string,
+    { message, kind }: { message: string; kind?: 'transport' },
   ): void {
-    buffer.errors.push(
-      this.importResults.error({
-        item,
-        message: buffer.buildErrorMessage(item, message),
-      }),
-    );
+    const error = this.importResults.error({
+      item,
+      message: buffer.buildErrorMessage(item, message),
+    });
+    buffer.errors.push(kind === undefined ? error : { ...error, kind });
   }
 }

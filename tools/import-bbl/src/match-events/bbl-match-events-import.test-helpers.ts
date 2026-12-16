@@ -125,6 +125,19 @@ export const CANNED_RESULT: ImportResult = {
 /**
  * Test-only helper. Do not import from production code.
  *
+ * What the mocked ImportResultService.warning returns. The specs assert the
+ * arguments `warning` received and that this object is what the service under
+ * test recorded.
+ */
+export const CANNED_WARNING: ImportError = {
+  item: { canned: true },
+  message: 'canned warning',
+  kind: 'warning',
+};
+
+/**
+ * Test-only helper. Do not import from production code.
+ *
  * The `{ imported, errors }` the service under test handed to
  * ImportResultService.result.
  */
@@ -206,13 +219,16 @@ export async function makeService(): Promise<{
   correlation.correlateEvents.mockReturnValue([]);
 
   const importResults = mock<ImportResultService>();
-  // `error` is a pure identity field copy with no branching or formatting, so
-  // there is no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
+  // `error` is a pure field copy with no branching or formatting, so there is
+  // no algorithm here that can drift out of sync with the real
+  // ImportResultService — exempt from the canned-response rule. `warning`
+  // sets a constant kind, which is the real method's own logic, so it returns
+  // a canned warning and the specs assert the arguments it received.
   importResults.error.mockImplementation((args) => ({
     item: args.item,
     message: args.message,
   }));
+  importResults.warning.mockReturnValue(CANNED_WARNING);
   importResults.result.mockReturnValue(CANNED_RESULT);
 
   const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();

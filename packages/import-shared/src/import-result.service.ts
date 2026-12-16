@@ -18,6 +18,15 @@ export class ImportResultService {
   }
 
   /**
+   * A notice the run's data is complete without, such as an event emitted
+   * with a null player. Listed by an import CLI's run summary without
+   * failing the run.
+   */
+  warning(args: { item: unknown; message: string }): ImportError {
+    return { item: args.item, message: args.message, kind: 'warning' };
+  }
+
+  /**
    * One error per confirmed advancement order the SPP adjustments sync found
    * contradicting the player's stored SPP, so a bulk and a live import word
    * them alike.
