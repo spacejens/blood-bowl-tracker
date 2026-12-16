@@ -100,7 +100,8 @@ A fallback is not reported as an error.
 
 Each of these is recorded as an import error, and the import goes on:
 
-- A card whose player was not imported is skipped.
+- A card whose player was neither imported this run nor found in the
+  database by its BBL external id is skipped.
 - An active card whose player's era is missing from the eras map is
   skipped.
 - A paid card whose match was not imported, or whose collecting team was not

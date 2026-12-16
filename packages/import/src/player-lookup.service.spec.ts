@@ -24,9 +24,6 @@ describe('PlayerLookupService', () => {
     client = mockDeep<ApiClient>();
     recorder = mock<UpsertRecorderService>();
     recorder.isTransportFailure.mockReturnValue(false);
-    recorder.messageOf.mockImplementation((error) =>
-      error instanceof Error ? error.message : String(error),
-    );
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlayerLookupService,
@@ -92,6 +89,7 @@ describe('PlayerLookupService', () => {
 
   it('reports one data error for a failed chunk and answers it as not found', async () => {
     client.players.lookupBatch.mockRejectedValue(new Error('boom'));
+    recorder.messageOf.mockReturnValue('boom');
     const errors: ImportError[] = [];
 
     await expect(
@@ -107,10 +105,30 @@ describe('PlayerLookupService', () => {
     ]);
   });
 
+  it('reports a data error when the reply is shorter than the chunk and answers the missing tail as not found', async () => {
+    client.players.lookupBatch.mockResolvedValue([
+      { found: true, id: 7, teamEraId: 40, eraId: 3 },
+    ]);
+    const errors: ImportError[] = [];
+
+    await expect(
+      service.lookupMany([ref('1'), ref('2')], errors),
+    ).resolves.toEqual([{ id: 7, teamEraId: 40, eraId: 3 }, undefined]);
+    expect(errors).toEqual([
+      {
+        item: { kind: 'player', refCount: 2 },
+        message:
+          'Player lookup answered 1 result(s) for a batch of 2 ' +
+          'reference(s). Players without an answer are treated as not found.',
+      },
+    ]);
+  });
+
   it('tags a transport failure as transport', async () => {
     const thrown = new Error('fetch failed');
     client.players.lookupBatch.mockRejectedValue(thrown);
     recorder.isTransportFailure.mockReturnValue(true);
+    recorder.messageOf.mockReturnValue('fetch failed');
     const errors: ImportError[] = [];
 
     await service.lookupMany([ref('1')], errors);
@@ -127,6 +145,7 @@ describe('PlayerLookupService', () => {
     client.players.lookupBatch
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce([{ found: true, id: 9, teamEraId: 1, eraId: 2 }]);
+    recorder.messageOf.mockReturnValue('boom');
     const errors: ImportError[] = [];
 
     const answers = await service.lookupMany(refs, errors);

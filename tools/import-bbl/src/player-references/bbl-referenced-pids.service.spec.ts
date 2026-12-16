@@ -1,3 +1,4 @@
+import type { ImportError } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { load } from 'cheerio';
 import { describe, expect, it } from 'vitest';
@@ -123,6 +124,32 @@ describe('BblReferencedPidsService', () => {
       new Set(['30', '31']),
     );
     expect(errors).toEqual([]);
+  });
+
+  it('keeps a reader page-parse error in the passed array and still collects the other pids', async () => {
+    const { service, matchEventsReader } = await makeService({
+      trophyRows: [
+        {
+          teamTrophies: [],
+          playerPrizes: [{ label: 'MVP', pid: '20' }],
+        },
+      ],
+      bountyPages: [[card('30')]],
+    });
+    const readerError: ImportError = {
+      item: { kind: 'match-events', bblId: '1' },
+      message: 'Match events page could not be parsed',
+    };
+    matchEventsReader.getMatchEventsByBblId.mockImplementation((errs) => {
+      errs.push(readerError);
+      return Promise.resolve(new Map<string, BblMatchEvents>());
+    });
+    const errors: ImportError[] = [];
+
+    await expect(service.collect(errors)).resolves.toEqual(
+      new Set(['20', '30']),
+    );
+    expect(errors).toEqual([readerError]);
   });
 
   it('hands its errors array to both memoized readers', async () => {

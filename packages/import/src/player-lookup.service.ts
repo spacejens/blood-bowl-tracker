@@ -79,6 +79,19 @@ export class PlayerLookupService {
       );
       return chunk.map(() => undefined);
     }
+    // A short reply would otherwise read as "not found" for the missing
+    // tail, hiding a server fault behind a plausible answer.
+    if (results.length !== chunk.length) {
+      errors.push(
+        this.importResults.error({
+          item: { kind: 'player', refCount: chunk.length },
+          message:
+            `Player lookup answered ${results.length} result(s) for a ` +
+            `batch of ${chunk.length} reference(s). Players without an ` +
+            'answer are treated as not found.',
+        }),
+      );
+    }
     return chunk.map((_ref, index) => {
       const result = results[index] as PlayerLookupResult | undefined;
       return result?.found === true

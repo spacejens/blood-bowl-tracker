@@ -309,7 +309,10 @@ the pids the players step did not upsert this run, in batches through
 adds each found player's id, team era and era to the pid maps those three
 steps receive. A player whose team failed to import is therefore still
 linked. Entries the run imported win, and a pid found nowhere stays unknown.
-A failed lookup is reported as an import error.
+A failed lookup chunk is reported as an import error, and the pids in it
+then also surface as the "not imported" skip messages in the bounties and
+trophy-awards steps. Match-event and trophy page-parse errors are reported
+under this step, because it is the first caller of their memoized readers.
 
 ### TeamsModule
 

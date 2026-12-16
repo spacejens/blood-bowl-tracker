@@ -271,6 +271,28 @@ describe('BblMatchEventsImportService', () => {
     expect(resultArgs.errors).toEqual([CANNED_WARNING]);
   });
 
+  it('omits the consequence player id when its pid has no imported id', async () => {
+    const { captured } = await runImport(
+      makeEvents({}),
+      {},
+      {
+        correlatedEvents: [
+          {
+            consequenceType: 'death',
+            consequenceTeamCode: 'awy',
+            consequenceSourceBblId: MATCH_BBL_ID,
+            consequencePid: 'ghost',
+          },
+        ],
+      },
+    );
+
+    expect(captured).toHaveLength(1);
+    // Omitted, not undefined-valued or null: the server then keeps whatever
+    // player a previous run linked.
+    expect(captured[0]).not.toHaveProperty('consequencePlayerId');
+  });
+
   it('links a player the run did not import but the database knows, without a warning', async () => {
     // The player-references step adds such a player to playerIdsByPid, so
     // this step cannot tell it apart from one the run imported.
