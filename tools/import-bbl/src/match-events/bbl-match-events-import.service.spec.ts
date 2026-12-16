@@ -271,6 +271,29 @@ describe('BblMatchEventsImportService', () => {
     expect(resultArgs.errors).toEqual([CANNED_WARNING]);
   });
 
+  it('links a player the run did not import but the database knows, without a warning', async () => {
+    // The player-references step adds such a player to playerIdsByPid, so
+    // this step cannot tell it apart from one the run imported.
+    const { captured, resultArgs, mocks } = await runImport(
+      makeEvents({}),
+      { 'db-only': 77 },
+      {
+        correlatedEvents: [
+          {
+            actionType: 'touchdown',
+            actingTeamCode: 'hme',
+            actingSourceBblId: MATCH_BBL_ID,
+            actingPid: 'db-only',
+          },
+        ],
+      },
+    );
+
+    expect(captured[0].actingPlayerId).toBe(77);
+    expect(mocks.importResults.warning).not.toHaveBeenCalled();
+    expect(resultArgs.errors).toEqual([]);
+  });
+
   it('counts each emitted event as imported', async () => {
     const { resultArgs } = await runImport(
       makeEvents({}),
