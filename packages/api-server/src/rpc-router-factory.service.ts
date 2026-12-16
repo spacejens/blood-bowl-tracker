@@ -196,10 +196,7 @@ export class RpcRouterFactoryService {
           const result = await this.upsertHandler.run(
             errors,
             options.conflictError,
-            async () =>
-              options.unwrap(
-                await options.service.upsert(input as unknown as TInput),
-              ),
+            async () => options.unwrap(await options.service.upsert(input)),
           );
           return result as unknown as InferSchemaInput<TOutputSchema>;
         },
