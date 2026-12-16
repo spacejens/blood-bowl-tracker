@@ -22,6 +22,9 @@ import { DateRangeFormatterService } from '../../shared/date-range-formatter.ser
 import { EraSectionGrouperService } from '../../shared/era-section-grouper.service';
 import { singleEraSectionGrouper } from '../../shared/era-section-grouper-mock.test-helpers';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
+import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
+import { TpLinksService } from '../../tp-links/tp-links.service';
+import { makeTpLinks } from '../../tp-links/tp-links-mock.test-helpers';
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../button-custom-ids';
 import { PlayerRowButtonService } from '../player-row-button.service';
 import { TeamDeepdiveService } from './team-deepdive.service';
@@ -124,6 +127,7 @@ export interface MakeServiceOptions {
   trophyAwards?: MockProxy<TrophyAwardsQueriesService>;
   eraSectionGrouper?: MockProxy<EraSectionGrouperService>;
   playerRowButton?: MockProxy<PlayerRowButtonService>;
+  tpLinks?: MockProxy<TpLinksService>;
 }
 
 export async function makeService({
@@ -136,18 +140,21 @@ export async function makeService({
   trophyAwards = makeTrophyAwards(),
   eraSectionGrouper = singleEraSectionGrouper(),
   playerRowButton = makePlayerRowButton(),
+  tpLinks = makeTpLinks(),
 }: MakeServiceOptions): Promise<{
   service: TeamDeepdiveService;
   leaderboard: MockProxy<LeaderboardService>;
   entityComponents: MockProxy<EntityComponentsService>;
   trophyAwards: MockProxy<TrophyAwardsQueriesService>;
   playerRowButton: MockProxy<PlayerRowButtonService>;
+  tpLinks: MockProxy<TpLinksService>;
 }> {
   const moduleRef = await Test.createTestingModule({
     providers: [
       TeamDeepdiveService,
       NumberFormatterService,
       DateRangeFormatterService,
+      TpLinkLineService,
       { provide: TeamsQueriesService, useValue: teams },
       { provide: TeamsStatisticsService, useValue: teamStatistics },
       { provide: DatabaseTimeoutService, useValue: databaseTimeout },
@@ -157,6 +164,7 @@ export async function makeService({
       { provide: TrophyAwardsQueriesService, useValue: trophyAwards },
       { provide: EraSectionGrouperService, useValue: eraSectionGrouper },
       { provide: PlayerRowButtonService, useValue: playerRowButton },
+      { provide: TpLinksService, useValue: tpLinks },
     ],
   }).compile();
   return {
@@ -165,6 +173,7 @@ export async function makeService({
     entityComponents,
     trophyAwards,
     playerRowButton,
+    tpLinks,
   };
 }
 
@@ -177,12 +186,17 @@ export function makeTeams(options: {
     coachName: string;
     coachId: number;
   };
-  eras?: { id: number; name: string }[];
+  eras?: { id: number; name: string; teamEraId?: number }[];
   span?: { start: string; end: string };
 }): TeamsQueriesService {
   const teams = mock<TeamsQueriesService>();
   teams.findById.mockResolvedValue(options.team);
-  teams.listEras.mockResolvedValue(options.eras ?? []);
+  teams.listEras.mockResolvedValue(
+    (options.eras ?? []).map((era) => ({
+      ...era,
+      teamEraId: era.teamEraId ?? era.id + 1000,
+    })),
+  );
   teams.getCareerSpan.mockResolvedValue(options.span);
   return teams;
 }

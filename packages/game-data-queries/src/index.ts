@@ -98,6 +98,7 @@ export type {
 export type { TeamAverageDirection } from './teams/team-average-statistics.service';
 export { TeamAverageStatisticsService } from './teams/team-average-statistics.service';
 export { TeamsQueriesModule } from './teams/teams-queries.module';
+export type { TeamEraExternalIdRow } from './teams/teams-queries.service';
 export { TeamsQueriesService } from './teams/teams-queries.service';
 export { TeamsStatisticsService } from './teams/teams-statistics.service';
 export { TrophiesQueriesModule } from './trophies/trophies-queries.module';

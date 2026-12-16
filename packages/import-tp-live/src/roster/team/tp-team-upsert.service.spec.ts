@@ -89,6 +89,9 @@ describe('TpTeamUpsertService', () => {
       raceId: 7,
       coachId: 8,
       eras: [ERA_ID],
+      eraExternalIds: [
+        { externalSystemId: TP_SYSTEM_ID, externalId: '163386' },
+      ],
       externalIds: [
         { externalSystemId: TP_SYSTEM_ID, externalId: '163386' },
         { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
@@ -207,6 +210,74 @@ describe('TpTeamUpsertService', () => {
     });
 
     expect(tpIdsSent()).toEqual([UUID, '220540', OTHER_UUID]);
+  });
+
+  const eraTpIdsSent = () =>
+    (teams.upsert.mock.calls[0][0].eraExternalIds ?? []).map((row) => [
+      row.externalSystemId,
+      row.externalId,
+    ]);
+
+  it("sends the roster's UUID and old numeric id as the team era's ids", async () => {
+    await upsert({ id: UUID, legacyId: '220540' });
+
+    expect(eraTpIdsSent()).toEqual([
+      [TP_SYSTEM_ID, UUID],
+      [TP_SYSTEM_ID, '220540'],
+    ]);
+  });
+
+  it("sends the era alias TP ids as the team era's ids too", async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: '220540' }),
+      context: rosterContext(),
+      errors,
+      eraAliasTpIds: ['9f1c2a44-1111-4222-8333-444455556666'],
+    });
+
+    expect(eraTpIdsSent()).toEqual([
+      [TP_SYSTEM_ID, UUID],
+      [TP_SYSTEM_ID, '220540'],
+      [TP_SYSTEM_ID, '9f1c2a44-1111-4222-8333-444455556666'],
+    ]);
+  });
+
+  it("sends each TP id once as the team era's ids when an era alias repeats one", async () => {
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: '220540' }),
+      context: rosterContext(),
+      errors,
+      eraAliasTpIds: ['220540', UUID],
+    });
+
+    expect(eraTpIdsSent()).toEqual([
+      [TP_SYSTEM_ID, UUID],
+      [TP_SYSTEM_ID, '220540'],
+    ]);
+  });
+
+  it("keeps a team-level alias out of the team era's ids but on the team", async () => {
+    const OTHER_ERA_UUID = 'f0000000-0000-4000-8000-000000000000';
+    await service.upsertTeam({
+      roster: tpRoster({ id: UUID, legacyId: '220540' }),
+      context: rosterContext(),
+      errors,
+      aliasTpIds: [OTHER_ERA_UUID],
+    });
+
+    expect(eraTpIdsSent()).toEqual([
+      [TP_SYSTEM_ID, UUID],
+      [TP_SYSTEM_ID, '220540'],
+    ]);
+    expect(tpIdsSent()).toEqual([UUID, '220540', OTHER_ERA_UUID]);
+  });
+
+  it("never sends the Name external id as a team era's id", async () => {
+    await upsert();
+
+    expect(eraTpIdsSent().map(([systemId]) => systemId)).not.toContain(
+      NAME_SYSTEM_ID,
+    );
   });
 
   it('resolves the race by team race code', async () => {

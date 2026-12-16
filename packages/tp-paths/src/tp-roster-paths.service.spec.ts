@@ -71,4 +71,24 @@ describe('TpRosterPathsService', () => {
       referer: 'https://tp.example/blood-bowl/roster/163386',
     });
   });
+
+  describe('pageUrl', () => {
+    const BASE = 'https://tp.example/blood-bowl/';
+
+    it("builds a UUID roster's page URL", () => {
+      expect(paths.pageUrl(BASE, 'bdc37d92-e867-4968-b3aa-ced1ff984414')).toBe(
+        'https://tp.example/blood-bowl/roster/bdc37d92-e867-4968-b3aa-ced1ff984414',
+      );
+    });
+
+    it.each([
+      ['a numeric id', '163386'],
+      ['an upper-case UUID', 'BDC37D92-E867-4968-B3AA-CED1FF984414'],
+      ['a UUID without hyphens', 'bdc37d92e8674968b3aaced1ff984414'],
+      ['a UUID with extra text', 'bdc37d92-e867-4968-b3aa-ced1ff984414/x'],
+      ['an empty id', ''],
+    ])('builds none for %s', (_label, id) => {
+      expect(paths.pageUrl(BASE, id)).toBeUndefined();
+    });
+  });
 });

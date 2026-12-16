@@ -17,14 +17,26 @@ export const TeamSchema = z.object({
   createdAt: z.coerce.date(),
 });
 
-export const UpsertTeamSchema = z.object({
-  name: z.string().min(1).optional(),
-  renameExisting: RenameExistingSchema,
-  raceId: z.number().int().optional(),
-  coachId: z.number().int().optional(),
-  eras: z.array(z.number().int()).default([]),
-  externalIds: z.array(ExternalIdSchema).min(1),
-});
+export const UpsertTeamSchema = z
+  .object({
+    name: z.string().min(1).optional(),
+    renameExisting: RenameExistingSchema,
+    raceId: z.number().int().optional(),
+    coachId: z.number().int().optional(),
+    eras: z.array(z.number().int()).default([]),
+    // External ids of the team era this call's one era resolves to, e.g. a
+    // TP roster id, which names a team era rather than the team.
+    eraExternalIds: z.array(ExternalIdSchema).optional(),
+    externalIds: z.array(ExternalIdSchema).min(1),
+  })
+  .refine(
+    (data) =>
+      (data.eraExternalIds ?? []).length === 0 || data.eras.length === 1,
+    {
+      message: 'eraExternalIds needs exactly one era',
+      path: ['eraExternalIds'],
+    },
+  );
 
 export type TeamEra = z.infer<typeof TeamEraSchema>;
 export type Team = z.infer<typeof TeamSchema>;

@@ -39,6 +39,11 @@ export interface UpsertTeamOptions {
    * external id whatever the shape of the roster's own id.
    */
   aliasTpIds?: string[];
+  /**
+   * The subset of the team's TP ids that belong to the context's era; only
+   * these (with the roster's own ids) become the team era's external ids.
+   */
+  eraAliasTpIds?: string[];
 }
 
 @Injectable()
@@ -77,6 +82,9 @@ export class TpTeamUpsertService {
    * duplicated. A team whose own id is numeric is
    * keyed by that id alone, even when its image file names another number.
    * Every `aliasTpIds` entry not already among those ids is added too.
+   * The team era's external ids for the context's era are the roster's own
+   * TP ids plus `eraAliasTpIds`: an alias id may belong to another era's
+   * roster, which must not identify this era.
    * Returns every team era the team now has — the era sync only ever adds,
    * so an era an earlier import linked stays linked — or undefined when
    * nothing was upserted.
@@ -87,6 +95,7 @@ export class TpTeamUpsertService {
     errors,
     legacyTpId,
     aliasTpIds = [],
+    eraAliasTpIds = [],
   }: UpsertTeamOptions): Promise<TeamEra[] | undefined> {
     const coachData: UpsertCoach = {
       ...(roster.coachName === '' ? {} : { name: roster.coachName }),
@@ -146,16 +155,25 @@ export class TpTeamUpsertService {
         : [legacyId]),
     ];
     const tpIds = [...new Set([...ownTpIds, ...aliasTpIds])];
+    const toTpExternalIds = (ids: string[]) =>
+      ids.map((externalId) => ({
+        externalSystemId: context.tpSystemId,
+        externalId,
+      }));
+    const tpExternalIds = toTpExternalIds(tpIds);
     const data: UpsertTeam = {
       name: roster.teamName,
       raceId: race.id,
       coachId: coachUpsert.coach.id,
       eras: [context.era.id],
+      // A TP roster belongs to one era, so its own ids also name this era's
+      // team era, which the Discord bot links to on TP. Team-level aliases
+      // may belong to other eras' rosters, so only the era's own are added.
+      eraExternalIds: toTpExternalIds([
+        ...new Set([...ownTpIds, ...eraAliasTpIds]),
+      ]),
       externalIds: [
-        ...tpIds.map((externalId) => ({
-          externalSystemId: context.tpSystemId,
-          externalId,
-        })),
+        ...tpExternalIds,
         {
           externalSystemId: context.nameSystemId,
           externalId: this.nameExternalId.forTeam(roster.teamName),

@@ -18,6 +18,51 @@ describe('team schemas', () => {
       UpsertTeamSchema.safeParse({ name: 'X', externalIds: [] }).success,
     ).toBe(false);
   });
+
+  it('keeps eraExternalIds for a single era', () => {
+    expect(
+      UpsertTeamSchema.parse({
+        name: 'X',
+        eras: [5],
+        eraExternalIds: [{ externalSystemId: 1, externalId: 'roster-1' }],
+        externalIds: [{ externalSystemId: 1, externalId: 'x' }],
+      }).eraExternalIds,
+    ).toEqual([{ externalSystemId: 1, externalId: 'roster-1' }]);
+  });
+
+  it('leaves eraExternalIds undefined when omitted', () => {
+    expect(
+      UpsertTeamSchema.parse({
+        name: 'X',
+        externalIds: [{ externalSystemId: 1, externalId: 'x' }],
+      }).eraExternalIds,
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ['no era', []],
+    ['two eras', [5, 6]],
+  ])('rejects eraExternalIds with %s', (_label, eras) => {
+    expect(
+      UpsertTeamSchema.safeParse({
+        name: 'X',
+        eras,
+        eraExternalIds: [{ externalSystemId: 1, externalId: 'roster-1' }],
+        externalIds: [{ externalSystemId: 1, externalId: 'x' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('accepts an empty eraExternalIds with any number of eras', () => {
+    expect(
+      UpsertTeamSchema.safeParse({
+        name: 'X',
+        eras: [5, 6],
+        eraExternalIds: [],
+        externalIds: [{ externalSystemId: 1, externalId: 'x' }],
+      }).success,
+    ).toBe(true);
+  });
 });
 
 describe('TeamSchema', () => {

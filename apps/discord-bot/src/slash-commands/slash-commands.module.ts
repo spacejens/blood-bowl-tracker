@@ -37,6 +37,7 @@ import { TeamDeepdiveService } from '../deepdive/facts/team-deepdive.service';
 import { TrophyDeepdiveService } from '../deepdive/facts/trophy-deepdive.service';
 import { UnspentSppLineService } from '../deepdive/facts/unspent-spp-line.service';
 import { InsightsModule } from '../insights/insights.module';
+import { TpLinksModule } from '../tp-links/tp-links.module';
 import { AdminModule } from './admin/admin.module';
 import { AutocompleteChoiceLabelService } from './autocomplete-choice-label.service';
 import { BountyModule } from './bounty/bounty.module';
@@ -72,6 +73,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // singleton that both this module's command services and DebugModule's
   // register against - see that module's doc comment for why it is pulled out
   // rather than provided directly here.
+  // TpLinksModule supplies the deepdives' Show in TP links.
   // ClockService also arrives transitively through InsightsModule's exports.
   // ErrorLogService is dependency-free and provided here for the player
   // status conflict reporter and the player deepdive that calls it.
@@ -85,6 +87,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     AdminModule,
     BountyModule,
     SlashCommandRegistryModule,
+    TpLinksModule,
   ],
   providers: [
     InsightsCommandService,

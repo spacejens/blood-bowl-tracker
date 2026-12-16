@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -103,8 +104,8 @@ describe('TeamsQueriesService', () => {
   describe('listEras', () => {
     it('returns the id/name rows the query resolves to', async () => {
       const rows = [
-        { id: 3, name: 'BB2016' },
-        { id: 4, name: 'BB2020' },
+        { id: 3, name: 'BB2016', teamEraId: 30 },
+        { id: 4, name: 'BB2020', teamEraId: 40 },
       ];
       await build(rows);
       await expect(service.listEras(7)).resolves.toEqual(rows);
@@ -125,8 +126,8 @@ describe('TeamsQueriesService', () => {
 
     it('joins team_eras to eras and orders chronologically by start date, then name', async () => {
       const rows = [
-        { id: 4, name: 'BB2020' },
-        { id: 3, name: 'BB2016' },
+        { id: 4, name: 'BB2020', teamEraId: 40 },
+        { id: 3, name: 'BB2016', teamEraId: 30 },
       ];
       const { chains } = await build(rows);
 
@@ -141,6 +142,54 @@ describe('TeamsQueriesService', () => {
       expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
         ['eras.name'],
       );
+    });
+  });
+
+  describe('listEras selection', () => {
+    it("selects each era's team era id", async () => {
+      const { db } = await build([]);
+
+      await service.listEras(7);
+
+      expect(Object.keys(firstCallArg(db.select) as object)).toEqual([
+        'id',
+        'name',
+        'teamEraId',
+      ]);
+    });
+  });
+
+  describe('listTeamEraExternalIds', () => {
+    it('returns the rows of the named system for the given team eras', async () => {
+      const rows = [
+        { teamEraId: 5, externalId: '220540' },
+        { teamEraId: 5, externalId: 'bdc37d92-e867-4968-b3aa-ced1ff984414' },
+      ];
+      const { chains } = await build(rows);
+
+      await expect(
+        service.listTeamEraExternalIds([5, 6], 'tourplay.net'),
+      ).resolves.toEqual(rows);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        5,
+        6,
+        'tourplay.net',
+      ]);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+      ).toEqual([
+        'external_systems.id',
+        'team_eras_external_ids.external_system_id',
+      ]);
+    });
+
+    it('runs no query for no team eras', async () => {
+      const { chains } = await build();
+
+      await expect(
+        service.listTeamEraExternalIds([], 'tourplay.net'),
+      ).resolves.toEqual([]);
+      expect(chains).toHaveLength(0);
     });
   });
 
