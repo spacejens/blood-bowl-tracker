@@ -66,7 +66,7 @@ const BROWSER_HEADERS: Readonly<Record<string, string>> = {
   'sec-fetch-site': 'same-origin',
   'x-requested-with': 'XMLHttpRequest',
   'user-agent':
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36',
 };
 
 /** A request that hasn't completed within this long is aborted, not retried. */

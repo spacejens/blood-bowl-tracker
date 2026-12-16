@@ -87,7 +87,6 @@ export const headCommitsSchema = z.array(
 
 export type SectionCandidate = z.infer<typeof sectionCandidateSchema>;
 export type CompletionCandidate = z.infer<typeof completionCandidateSchema>;
-export type HeadCommits = z.infer<typeof headCommitsSchema>;
 
 /**
  * A completed CodeRabbit pass, shaped like a formal review so it can be
