@@ -176,3 +176,6 @@ function collectSystems(value: unknown, names: Set<string>): void {
     }
   }
 }
+
+/** Batch 021: coaches renamed to a first name plus last-name initial, where a source importer created them under a bare first name or a full name. */
+export const BATCH_021 = 'batches/021-curate-coach-names';
