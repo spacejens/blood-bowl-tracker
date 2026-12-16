@@ -10,6 +10,7 @@ import {
   DB,
   eq,
   inArray,
+  isUniqueViolationOn,
   teamEraExternalIds,
   teamEras,
   teamExternalIds,
@@ -22,6 +23,9 @@ import { resolveExistingByExternalIds } from '../shared/resolve-existing-by-exte
 import { insertMissingExternalIds } from '../shared/sync-external-ids';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
+
+/** SQL name of `teamEraExternalIds`, as Postgres reports it in a violation. */
+const TEAM_ERA_EXTERNAL_IDS_TABLE = 'team_eras_external_ids';
 
 export class TeamUpsertConflictError extends UpsertConflictError {}
 
@@ -184,9 +188,44 @@ export class TeamsService {
    * Inserts the ids `teamEraId` lacks. The link is cosmetic, so an id already
    * attached to another team era (TP ids can be shared, e.g. run-wide alias
    * ids) is skipped with a warning, neither moved nor a reason to fail the
-   * team import.
+   * team import. That includes an id another import attached between the
+   * lookup and the insert: the unique violation fails the whole batch, so the
+   * ids are then retried one at a time and only the conflicting ones skipped,
+   * keeping the rest. Any other insert error propagates.
    */
   private async syncTeamEraExternalIds(
+    teamEraId: number,
+    externalIds: readonly ExternalId[],
+  ): Promise<void> {
+    try {
+      await this.insertTeamEraExternalIds(teamEraId, externalIds);
+    } catch (error) {
+      if (!isUniqueViolationOn(error, TEAM_ERA_EXTERNAL_IDS_TABLE)) {
+        throw error;
+      }
+      for (const externalId of externalIds) {
+        await this.insertRacedTeamEraExternalId(teamEraId, externalId);
+      }
+    }
+  }
+
+  private async insertRacedTeamEraExternalId(
+    teamEraId: number,
+    externalId: ExternalId,
+  ): Promise<void> {
+    try {
+      await this.insertTeamEraExternalIds(teamEraId, [externalId]);
+    } catch (error) {
+      if (!isUniqueViolationOn(error, TEAM_ERA_EXTERNAL_IDS_TABLE)) {
+        throw error;
+      }
+      this.logger.warn(
+        `Skipping team era external id ${externalId.externalSystemId}/${externalId.externalId} for team era ${teamEraId}: another import attached it to a different team era first`,
+      );
+    }
+  }
+
+  private async insertTeamEraExternalIds(
     teamEraId: number,
     externalIds: readonly ExternalId[],
   ): Promise<void> {

@@ -1,6 +1,9 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import { DB, teamEraExternalIds } from '@blood-bowl-tracker/db';
-import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
+import type {
+  QueryChain,
+  QueryOutcome,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -20,7 +23,7 @@ describe('TeamsService team-era external ids', () => {
   });
 
   async function build(
-    ...rowsPerQuery: unknown[][]
+    ...rowsPerQuery: QueryOutcome[]
   ): Promise<{ db: Db; chains: QueryChain[] }> {
     const { db, chains } = mockDb(...rowsPerQuery);
     const moduleRef = await Test.createTestingModule({
@@ -164,6 +167,71 @@ describe('TeamsService team-era external ids', () => {
     expect(firstCallArg(chains[5].values)).toEqual([
       { teamEraId: 100, ...LEGACY },
     ]);
+  });
+
+  describe('when another import attaches an id between lookup and insert', () => {
+    const violation = (): Error =>
+      Object.assign(new Error('duplicate key'), {
+        code: '23505',
+        table_name: 'team_eras_external_ids',
+        constraint_name:
+          'team_eras_external_ids_external_system_id_external_id_unique',
+      });
+    const prefix = [[], [fakeTeam], [], [{ id: 100, eraId: 20 }]];
+
+    it('warns and keeps the non-conflicting ids instead of throwing', async () => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      // 4 lookup, 5 batch insert (violation), then per id: 6 lookup,
+      // 7 insert (violation for ROSTER), 8 lookup, 9 insert (LEGACY).
+      const { chains } = await build(
+        ...prefix,
+        [],
+        violation(),
+        [],
+        violation(),
+        [],
+        [],
+      );
+
+      await expect(
+        service.upsert({ ...data, eraExternalIds: [ROSTER, LEGACY] }),
+      ).resolves.toBeDefined();
+
+      expect(firstCallArg(chains[9].values)).toEqual([
+        { teamEraId: 100, ...LEGACY },
+      ]);
+      expect(warn).toHaveBeenCalledWith(
+        'Skipping team era external id 1/roster-uuid for team era 100: another import attached it to a different team era first',
+      );
+    });
+
+    it('rethrows an insert error that is not a unique violation', async () => {
+      await build(...prefix, [], new Error('connection lost'));
+
+      await expect(service.upsert(data)).rejects.toThrow('connection lost');
+    });
+
+    it('rethrows a unique violation on another table', async () => {
+      await build(
+        ...prefix,
+        [],
+        Object.assign(new Error('dup'), {
+          code: '23505',
+          table_name: 'teams',
+          constraint_name: 'teams_name_unique',
+        }),
+      );
+
+      await expect(service.upsert(data)).rejects.toThrow('dup');
+    });
+
+    it('rethrows a non-unique error from the per-id retry', async () => {
+      await build(...prefix, [], violation(), [], new Error('boom'));
+
+      await expect(service.upsert(data)).rejects.toThrow('boom');
+    });
   });
 
   it('runs no team-era external-id query without eraExternalIds', async () => {
