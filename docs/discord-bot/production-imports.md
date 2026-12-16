@@ -102,9 +102,12 @@ To run an import against production:
    Run the commands one at a time and read each result before starting the
    next — pasting the whole block as one input would carry on past a failure.
    Stop after any non-zero exit of a manual `apply`. After a BBL or TP run,
-   stop on any non-zero exit except an exit 1 that prints
-   `Import completed with <N> errors:` without `Import failed:`; continue to
-   the next command for that collected-error result:
+   stop on any non-zero exit except a collected result without
+   `Import failed:`, which is an exit 1 that prints
+   `Import completed with <N> errors:`, or an exit 2 that prints
+   `Import finished without data errors, but <N> transport failure(s) ...`
+   (records the later BBL and TP passes are expected to import); continue to
+   the next command for those:
 
    ```bash
    ( cd tools/import-manual && IMPORT_CONFIG_ENV=production node dist/main.js apply 001-initial-seed )
