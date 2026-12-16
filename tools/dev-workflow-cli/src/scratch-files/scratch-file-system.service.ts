@@ -1,4 +1,10 @@
-import { lstatSync, readdirSync, rmSync, unlinkSync } from 'node:fs';
+import {
+  lstatSync,
+  readdirSync,
+  rmSync,
+  type Stats,
+  unlinkSync,
+} from 'node:fs';
 
 import { Injectable } from '@nestjs/common';
 
@@ -22,9 +28,20 @@ export interface DirectoryChild {
  */
 @Injectable()
 export class ScratchFileSystemService {
-  /** `undefined` when nothing is at `absolutePath`. */
+  /**
+   * `undefined` when nothing is at `absolutePath`, including when a parent of
+   * it is no longer a directory. Any other failure still throws.
+   */
   lstat(absolutePath: string): FileFacts | undefined {
-    const stat = lstatSync(absolutePath, { throwIfNoEntry: false });
+    let stat: Stats | undefined;
+    try {
+      stat = lstatSync(absolutePath, { throwIfNoEntry: false });
+    } catch (error: unknown) {
+      if (this.isMissingPath(error)) {
+        return undefined;
+      }
+      throw error;
+    }
     if (stat === undefined) {
       return undefined;
     }
@@ -49,12 +66,16 @@ export class ScratchFileSystemService {
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
     } catch (error: unknown) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'ENOENT' || code === 'ENOTDIR') {
+      if (this.isMissingPath(error)) {
         return [];
       }
       throw error;
     }
+  }
+
+  private isMissingPath(error: unknown): boolean {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR';
   }
 
   /** Removes a file or symlink, or a real directory with its contents. */

@@ -45,6 +45,12 @@ describe('ScratchFileSystemService', () => {
     expect(service.lstat(join(fixture, 'missing'))).toBeUndefined();
   });
 
+  it('returns undefined when a parent of the path is a file', () => {
+    writeFileSync(join(fixture, 'plain.txt'), '');
+
+    expect(service.lstat(join(fixture, 'plain.txt', 'child'))).toBeUndefined();
+  });
+
   it('describes a symlink to a directory as a link, not a directory', () => {
     mkdirSync(join(fixture, 'target'));
     symlinkSync(join(fixture, 'target'), join(fixture, 'link'));
@@ -84,6 +90,23 @@ describe('ScratchFileSystemService', () => {
 
       try {
         expect(() => service.readDirectory(join(fixture, 'locked'))).toThrow(
+          /EACCES/,
+        );
+      } finally {
+        chmodSync(join(fixture, 'locked'), 0o700);
+      }
+    },
+  );
+
+  it.skipIf(process.getuid?.() === 0)(
+    'lets an lstat failure other than a missing path throw',
+    () => {
+      mkdirSync(join(fixture, 'locked'));
+      writeFileSync(join(fixture, 'locked', 'a.txt'), '');
+      chmodSync(join(fixture, 'locked'), 0o000);
+
+      try {
+        expect(() => service.lstat(join(fixture, 'locked', 'a.txt'))).toThrow(
           /EACCES/,
         );
       } finally {
