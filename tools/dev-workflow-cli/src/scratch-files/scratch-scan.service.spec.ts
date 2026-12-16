@@ -181,6 +181,18 @@ describe('ScratchScanService', () => {
     await expect(service.scan()).resolves.toMatchObject({ candidates: [] });
   });
 
+  it('does not offer a file entry that turned into a directory, whose excluded contents a removal would take along', async () => {
+    inWorktree();
+    parser.parse.mockReturnValueOnce([{ status: '??', path: 'swapped.log' }]);
+    fileSystem.lstat.mockReturnValue({
+      isDirectory: true,
+      isSymbolicLink: false,
+      sizeBytes: 0,
+    });
+
+    await expect(service.scan()).resolves.toMatchObject({ candidates: [] });
+  });
+
   it('throws when git status fails', async () => {
     inWorktree();
     processRunner.run.mockResolvedValue({

@@ -90,7 +90,10 @@ export class ScratchScanService {
     }
     const absolutePath = join(root, entry.path);
     const facts = this.fileSystem.lstat(absolutePath);
-    if (facts === undefined) {
+    // Git listed a file; a directory here means the path changed since, and
+    // removing it as a file would take along whatever it holds, excluded
+    // paths included.
+    if (facts === undefined || facts.isDirectory) {
       return [];
     }
     return [

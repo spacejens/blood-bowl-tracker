@@ -85,16 +85,25 @@ export class ScratchDirectoryExpanderService {
         containsExcluded = true;
         continue;
       }
+      const facts = this.fileSystem.lstat(join(root, path));
+      if (facts === undefined) {
+        continue;
+      }
+      // The listing can be stale: a child may have become a directory or a
+      // symlink since. Such a path is neither walked nor offered, and it
+      // keeps the parent from being offered whole, because removing the
+      // parent would remove it too.
+      if (facts.isDirectory !== child.isDirectory) {
+        containsExcluded = true;
+        continue;
+      }
       if (child.isDirectory) {
         const inner = this.walk(root, path);
         files.push(...inner.files);
         containsExcluded = containsExcluded || inner.containsExcluded;
         continue;
       }
-      const facts = this.fileSystem.lstat(join(root, path));
-      if (facts !== undefined) {
-        files.push({ path, sizeBytes: facts.sizeBytes });
-      }
+      files.push({ path, sizeBytes: facts.sizeBytes });
     }
     return { files, containsExcluded };
   }

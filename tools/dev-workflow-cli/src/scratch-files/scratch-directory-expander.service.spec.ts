@@ -174,6 +174,93 @@ describe('ScratchDirectoryExpanderService', () => {
     ).toEqual([expect.objectContaining({ path: 'd/', sizeBytes: 0 })]);
   });
 
+  it('skips a subdirectory that vanished after its parent was listed', () => {
+    seed({
+      directories: {
+        '/repo/d': [
+          { name: 'a.txt', isDirectory: false },
+          { name: 'gone', isDirectory: true },
+        ],
+      },
+      files: { '/repo/d/a.txt': 4 },
+    });
+    fileSystem.lstat.mockImplementation((path) =>
+      path === '/repo/d/a.txt'
+        ? { isDirectory: false, isSymbolicLink: false, sizeBytes: 4 }
+        : path === '/repo/d'
+          ? { isDirectory: true, isSymbolicLink: false, sizeBytes: 0 }
+          : undefined,
+    );
+
+    expect(
+      service.expand({
+        checkout: 'main',
+        root: ROOT,
+        entry: { status: '!!', path: 'd/' },
+      }),
+    ).toEqual([expect.objectContaining({ path: 'd/', sizeBytes: 4 })]);
+    expect(fileSystem.readDirectory).not.toHaveBeenCalledWith('/repo/d/gone');
+  });
+
+  it('does not walk a subdirectory that was swapped for a symlink, and no longer offers its parent whole', () => {
+    seed({
+      directories: {
+        '/repo/d': [
+          { name: 'a.txt', isDirectory: false },
+          { name: 'swapped', isDirectory: true },
+        ],
+      },
+      files: { '/repo/d/a.txt': 4 },
+    });
+    fileSystem.lstat.mockImplementation((path) =>
+      path === '/repo/d/swapped'
+        ? { isDirectory: false, isSymbolicLink: true, sizeBytes: 0 }
+        : path === '/repo/d'
+          ? { isDirectory: true, isSymbolicLink: false, sizeBytes: 0 }
+          : { isDirectory: false, isSymbolicLink: false, sizeBytes: 4 },
+    );
+
+    expect(
+      service
+        .expand({
+          checkout: 'main',
+          root: ROOT,
+          entry: { status: '!!', path: 'd/' },
+        })
+        .map((candidate) => candidate.path),
+    ).toEqual(['d/a.txt']);
+    expect(fileSystem.readDirectory).not.toHaveBeenCalledWith(
+      '/repo/d/swapped',
+    );
+  });
+
+  it('does not offer a listed file that turned into a directory, nor its parent whole', () => {
+    seed({
+      directories: {
+        '/repo/d': [
+          { name: 'a.txt', isDirectory: false },
+          { name: 'was-file', isDirectory: false },
+        ],
+      },
+      files: { '/repo/d/a.txt': 4 },
+    });
+    fileSystem.lstat.mockImplementation((path) =>
+      path === '/repo/d/a.txt'
+        ? { isDirectory: false, isSymbolicLink: false, sizeBytes: 4 }
+        : { isDirectory: true, isSymbolicLink: false, sizeBytes: 0 },
+    );
+
+    expect(
+      service
+        .expand({
+          checkout: 'main',
+          root: ROOT,
+          entry: { status: '!!', path: 'd/' },
+        })
+        .map((candidate) => candidate.path),
+    ).toEqual(['d/a.txt']);
+  });
+
   it('returns nothing for a directory that is gone or no longer a directory', () => {
     fileSystem.lstat.mockReturnValueOnce(undefined);
     expect(
