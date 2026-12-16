@@ -31,6 +31,7 @@ tools/import-manual/data/batches/
   018-bb2025-very-long-legs-tp-id/
   019-trophy-sort-order/
   020-tp-ended-competition-fills/
+  021-curate-coach-names/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -322,6 +323,17 @@ snapshot order that cannot be told). It is generated the same way as batch
 016, with both `--feed-channel` and `--snapshots`, from a restored
 production backup in which no competition counts as ongoing, and applies
 after the source importers and after batch 019, in a plain `apply`.
+
+### 021-curate-coach-names
+
+Renames the eight coaches whose displayed name broke the first-name-plus-
+last-initial convention: seven the BBL importer created under a bare first
+name, each matched by that name as its `tloeg.bbleague.se` id, and one TP
+coach shown with a full last name, matched by `tourplay.net` id and NAF
+number. That coach's `Name`-system id is left out, because it would spell out
+the full name. The source importers set a coach's name only when they create
+the coach, so the names stick when they run again. It applies after the
+source importers and after batch 020, in a plain `apply`.
 
 ## Changing curated data
 
