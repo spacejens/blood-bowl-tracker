@@ -925,6 +925,25 @@ describe('BblPositionRaceErasImportService', () => {
       expect(miss?.kind).toBeUndefined();
     });
 
+    it('keeps an override whose era is missing from a successful lookup a data error while the position lookup failed', async () => {
+      const errors = await syncWith(
+        [
+          makeEra({
+            identity: { name: 'Unknown era' },
+            positions: [{ positionId: '10', raceId: '7', available: false }],
+          }),
+        ],
+        ['position'],
+      );
+
+      expect(errors[0]).toEqual(LOOKUP_TRANSPORT_ERROR);
+      const miss = errors.find((e) =>
+        e.message.includes('Could not resolve positions override'),
+      );
+      expect(miss).toBeDefined();
+      expect(miss?.kind).toBeUndefined();
+    });
+
     it('keeps an override naming an unknown race a data error while the position lookup failed', async () => {
       const errors = await syncWith(
         [

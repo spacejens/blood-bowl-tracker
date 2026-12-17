@@ -185,13 +185,20 @@ export class BblPositionRaceErasImportService {
             message: `Could not resolve positions override (typId ${o.positionId}, race ${o.raceId}, era "${era.identity.name}") to DB ids`,
           });
           // An unknown race is a configuration error whatever the lookups
-          // did; otherwise the miss is the position's when it missed, else
-          // the era's.
+          // did. Otherwise the miss is a transport failure only when every
+          // lookup that came up empty failed in transport: a miss from a
+          // lookup that succeeded is missing data, which a re-run would not
+          // fix.
+          const missedLookups = [
+            ...(positionId === undefined ? [positionIds] : []),
+            ...(eraId === undefined ? [resolvedEraIds] : []),
+          ];
           errors.push(
-            race === undefined
+            race === undefined ||
+              !missedLookups.every((lookup) => lookup.failedTransport)
               ? error
               : this.resolvedReferences.unresolvedError(
-                  positionId === undefined ? positionIds : resolvedEraIds,
+                  missedLookups[0],
                   error,
                 ),
           );
