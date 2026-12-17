@@ -316,8 +316,18 @@ describe('UpsertRecorderService', () => {
       ['another error', new TypeError('fetch failed')],
       ['a non-object', 'plain'],
       ['undefined', undefined],
+      ['null', null],
     ])('finds nothing in %s', (_label, thrown) => {
       expect(recorder.findApiUnreachable(thrown)).toBeUndefined();
+    });
+
+    it('still finds it four wrappers deep', () => {
+      let deep: unknown = unreachable;
+      for (let i = 0; i < 4; i++) {
+        deep = new Error(`link ${i}`, { cause: deep });
+      }
+
+      expect(recorder.findApiUnreachable(deep)).toBe(unreachable);
     });
 
     it('stops looking after five links', () => {
@@ -330,11 +340,15 @@ describe('UpsertRecorderService', () => {
     });
 
     it('rethrowIfApiUnreachable throws the link it finds and ignores anything else', () => {
-      expect(() =>
+      let thrown: unknown;
+      try {
         recorder.rethrowIfApiUnreachable(
           new Error('x', { cause: unreachable }),
-        ),
-      ).toThrow(unreachable);
+        );
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBe(unreachable);
       expect(() =>
         recorder.rethrowIfApiUnreachable(new Error('x')),
       ).not.toThrow();
@@ -344,6 +358,22 @@ describe('UpsertRecorderService', () => {
       await expect(
         recorder.record({
           run: () => Promise.reject(unreachable),
+          item: { id: 1 },
+          errors,
+          buildErrorMessage: () => 'unused',
+        }),
+      ).rejects.toBe(unreachable);
+      expect(errors).toEqual([]);
+    });
+
+    it('record rethrows the ApiUnreachableError itself, not its wrapper, when it sits in a cause chain', async () => {
+      const wrapper = new Error('Failed to upsert external system "BBL"', {
+        cause: unreachable,
+      });
+
+      await expect(
+        recorder.record({
+          run: () => Promise.reject(wrapper),
           item: { id: 1 },
           errors,
           buildErrorMessage: () => 'unused',
