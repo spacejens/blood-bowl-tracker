@@ -72,6 +72,15 @@ describe('UpsertRecorderService', () => {
     };
     const withCode = (message: string, code: string): Error =>
       Object.assign(new Error(message), { code });
+    // A chain of `links` errors, the last one carrying the socket code.
+    const chainEndingInSocketError = (links: number): Error => {
+      let link = withCode('socket closed', 'ECONNRESET');
+      for (let i = 1; i < links; i++) {
+        link = new Error(`wrapper ${i}`, { cause: link });
+      }
+      return link;
+    };
+
     const transport = [{ item: 1, message: 'failed', kind: 'transport' }];
     const data = [{ item: 1, message: 'failed' }];
 
@@ -85,7 +94,14 @@ describe('UpsertRecorderService', () => {
       const thrown = new TypeError('fetch failed', {
         cause: withCode('connect ECONNREFUSED 127.0.0.1:3000', 'ECONNREFUSED'),
       });
-      expect(await recordFailure(thrown)).toEqual(transport);
+      expect(await recordFailure(thrown)).toEqual([
+        {
+          item: 1,
+          message:
+            'failed (caused by: ECONNREFUSED: connect ECONNREFUSED 127.0.0.1:3000)',
+          kind: 'transport',
+        },
+      ]);
     });
 
     it('tags a request timeout as transport', async () => {
@@ -105,7 +121,14 @@ describe('UpsertRecorderService', () => {
           }),
         },
       );
-      expect(await recordFailure(thrown)).toEqual(transport);
+      expect(await recordFailure(thrown)).toEqual([
+        {
+          item: 1,
+          message:
+            'failed (caused by: terminated, caused by: UND_ERR_SOCKET: other side closed)',
+          kind: 'transport',
+        },
+      ]);
     });
 
     it('leaves an HTTP error status as data', async () => {
@@ -126,19 +149,15 @@ describe('UpsertRecorderService', () => {
       );
     });
 
-    // A chain of `links` errors, the last one carrying the socket code.
-    const chainEndingInSocketError = (links: number): Error => {
-      let link = withCode('socket closed', 'ECONNRESET');
-      for (let i = 1; i < links; i++) {
-        link = new Error(`wrapper ${i}`, { cause: link });
-      }
-      return link;
-    };
-
     it('tags a socket code at the fifth link of the cause chain as transport', async () => {
-      expect(await recordFailure(chainEndingInSocketError(5))).toEqual(
-        transport,
-      );
+      expect(await recordFailure(chainEndingInSocketError(5))).toEqual([
+        {
+          item: 1,
+          message:
+            'failed (caused by: wrapper 3, caused by: wrapper 2, caused by: wrapper 1, caused by: ECONNRESET: socket closed)',
+          kind: 'transport',
+        },
+      ]);
     });
 
     it('does not look for a socket code beyond the fifth link', async () => {
@@ -149,6 +168,126 @@ describe('UpsertRecorderService', () => {
       const looping = new Error('loop');
       Object.assign(looping, { cause: looping });
       expect(await recordFailure(looping)).toEqual(data);
+    });
+  });
+
+  describe('transportCauseSuffix', () => {
+    const withCode = (message: string, code: string): Error =>
+      Object.assign(new Error(message), { code });
+
+    it('describes a socket error cause with its byte counts', () => {
+      const socketError = Object.assign(
+        withCode('other side closed', 'UND_ERR_SOCKET'),
+        { socket: { bytesWritten: 210000, bytesRead: 0 } },
+      );
+      const thrown = new TypeError('fetch failed', { cause: socketError });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: UND_ERR_SOCKET: other side closed [210000 bytes written, 0 read])',
+      );
+    });
+
+    it('appends the suffix to the recorded message', async () => {
+      const thrown = new TypeError('fetch failed', {
+        cause: withCode('read ECONNRESET', 'ECONNRESET'),
+      });
+      await recorder.record({
+        run: () => Promise.reject(thrown),
+        item: { match: '303164' },
+        errors,
+        buildErrorMessage: (error) =>
+          `Failed to import match 303164: ${recorder.messageOf(error)}`,
+      });
+      expect(errors).toEqual([
+        {
+          item: { match: '303164' },
+          message:
+            'Failed to import match 303164: fetch failed (caused by: ECONNRESET: read ECONNRESET)',
+          kind: 'transport',
+        },
+      ]);
+    });
+
+    it('is empty for a transport failure without a cause', () => {
+      expect(recorder.transportCauseSuffix(new TypeError('fetch failed'))).toBe(
+        '',
+      );
+    });
+
+    it('is empty for a transport failure whose cause is null', () => {
+      expect(
+        recorder.transportCauseSuffix(
+          new TypeError('fetch failed', { cause: null }),
+        ),
+      ).toBe('');
+    });
+
+    it('is empty for a transport failure whose cause is not an object', () => {
+      expect(
+        recorder.transportCauseSuffix(
+          new TypeError('fetch failed', { cause: 'socket hang up' }),
+        ),
+      ).toBe('');
+    });
+
+    it('is empty for a data failure, even one with a cause', () => {
+      expect(
+        recorder.transportCauseSuffix(
+          new Error('bad request', { cause: new Error('validation') }),
+        ),
+      ).toBe('');
+    });
+
+    it('is empty for a non-Error rejection', () => {
+      expect(recorder.transportCauseSuffix('down')).toBe('');
+    });
+
+    it('names a cause by its code alone when it has no message', () => {
+      const thrown = new TypeError('fetch failed', {
+        cause: { code: 'ECONNRESET' },
+      });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: ECONNRESET)',
+      );
+    });
+
+    it('stringifies a cause with neither code nor message', () => {
+      const thrown = new TypeError('fetch failed', { cause: {} });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: [object Object])',
+      );
+    });
+
+    it('omits byte counts when the socket does not report them', () => {
+      const socketError = Object.assign(
+        withCode('other side closed', 'UND_ERR_SOCKET'),
+        { socket: { remoteAddress: '127.0.0.1' } },
+      );
+      const thrown = new TypeError('fetch failed', { cause: socketError });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: UND_ERR_SOCKET: other side closed)',
+      );
+    });
+
+    it('omits byte counts when the socket is null', () => {
+      const socketError = Object.assign(
+        withCode('other side closed', 'UND_ERR_SOCKET'),
+        { socket: null },
+      );
+      const thrown = new TypeError('fetch failed', { cause: socketError });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: UND_ERR_SOCKET: other side closed)',
+      );
+    });
+
+    it('omits byte counts when only the written count is reported', () => {
+      const socketError = Object.assign(
+        withCode('other side closed', 'UND_ERR_SOCKET'),
+        { socket: { bytesWritten: 210000 } },
+      );
+      const thrown = new TypeError('fetch failed', { cause: socketError });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: UND_ERR_SOCKET: other side closed)',
+      );
     });
   });
 });
