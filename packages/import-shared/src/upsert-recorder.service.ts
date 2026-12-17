@@ -39,7 +39,8 @@ export class UpsertRecorderService {
    * The call's own value, or undefined after recording its failure. A call
    * that never got the server's answer is recorded with kind `transport`;
    * any other failure, an HTTP error status included, carries no kind and so
-   * counts as `data`.
+   * counts as `data`. A transport failure's message is followed by what its
+   * cause chain says (see `transportCauseSuffix`).
    */
   async record<T>({
     run,
@@ -50,7 +51,8 @@ export class UpsertRecorderService {
     try {
       return await run();
     } catch (error) {
-      const message = buildErrorMessage(error);
+      const message =
+        buildErrorMessage(error) + this.transportCauseSuffix(error);
       errors.push(
         this.isTransportFailure(error)
           ? { item, message, kind: 'transport' }
@@ -83,6 +85,64 @@ export class UpsertRecorderService {
       link = (link as { cause?: unknown }).cause;
     }
     return false;
+  }
+
+  /**
+   * What a transport failure's cause chain adds to the thrown error's own
+   * message, as ` (caused by: <link>, caused by: <link>)`; empty for any
+   * other failure, or one without an object cause. undici's `fetch failed`
+   * says nothing about why the call failed: the socket error code and
+   * message sit on its cause. An undici socket error also reports how many
+   * bytes went each way before the connection closed, which shows whether
+   * the connection was cut while the request was still being sent or while
+   * the client was waiting for the answer.
+   */
+  transportCauseSuffix(error: unknown): string {
+    if (!this.isTransportFailure(error)) {
+      return '';
+    }
+    const links: string[] = [];
+    let link = (error as { cause?: unknown }).cause;
+    for (
+      let depth = 1;
+      depth < MAX_CAUSE_DEPTH && typeof link === 'object' && link !== null;
+      depth++
+    ) {
+      links.push(`caused by: ${this.describeCause(link)}`);
+      link = (link as { cause?: unknown }).cause;
+    }
+    return links.length === 0 ? '' : ` (${links.join(', ')})`;
+  }
+
+  /** One cause link as `<code>: <message>`, plus its socket's byte counts. */
+  private describeCause(link: object): string {
+    const { code, message, socket } = link as {
+      code?: unknown;
+      message?: unknown;
+      socket?: unknown;
+    };
+    const parts = [code, message].filter(
+      (part): part is string => typeof part === 'string' && part !== '',
+    );
+    const text =
+      parts.length > 0
+        ? parts.join(': ')
+        : Object.prototype.toString.call(link);
+    return text + this.socketBytes(socket);
+  }
+
+  /** ` [<written> bytes written, <read> read]`, when the socket reports both. */
+  private socketBytes(socket: unknown): string {
+    if (typeof socket !== 'object' || socket === null) {
+      return '';
+    }
+    const { bytesWritten, bytesRead } = socket as {
+      bytesWritten?: unknown;
+      bytesRead?: unknown;
+    };
+    return typeof bytesWritten === 'number' && typeof bytesRead === 'number'
+      ? ` [${bytesWritten} bytes written, ${bytesRead} read]`
+      : '';
   }
 
   /**

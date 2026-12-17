@@ -25,6 +25,7 @@ describe('BatchBufferService', () => {
     importResults = mock<ImportResultService>();
     recorder = mock<UpsertRecorderService>();
     recorder.isTransportFailure.mockReturnValue(false);
+    recorder.transportCauseSuffix.mockReturnValue('');
     // `error` is a pure identity field copy with no branching, so this cannot
     // drift from the real ImportResultService — the same exemption
     // bbl-match-events-import.service.spec.ts documents.
@@ -223,6 +224,28 @@ describe('BatchBufferService', () => {
         item: { name: 'b' },
         message:
           'Failed to import thing "b": batch request failed: fetch failed',
+        kind: 'transport',
+      },
+    ]);
+  });
+
+  it("appends the recorder's cause detail to a whole-request failure", async () => {
+    const thrown = new TypeError('fetch failed');
+    recorder.isTransportFailure.mockReturnValue(true);
+    recorder.transportCauseSuffix.mockReturnValue(
+      ' (caused by: UND_ERR_SOCKET: other side closed)',
+    );
+    const upsertBatch = vi.fn(() => Promise.reject(thrown));
+    const { buffer, errors } = makeBuffer(upsertBatch, { chunkSize: 1 });
+
+    await service.add(buffer, { name: 'a' });
+
+    expect(recorder.transportCauseSuffix).toHaveBeenCalledWith(thrown);
+    expect(errors).toEqual([
+      {
+        item: { name: 'a' },
+        message:
+          'Failed to import thing "a": batch request failed: fetch failed (caused by: UND_ERR_SOCKET: other side closed)',
         kind: 'transport',
       },
     ]);
