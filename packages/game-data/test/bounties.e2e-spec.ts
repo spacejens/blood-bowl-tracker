@@ -375,6 +375,27 @@ describe('bounties (real Postgres)', () => {
       });
     });
 
+    it('claims an escaped bounty with no killer when the payload omits it', async () => {
+      await service.upsert(newBounty());
+      await service.upsert({
+        outcome: 'escaped_era_ended',
+        settledAt,
+        externalIds: externalIds(),
+      });
+
+      const { bounty } = await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty).toMatchObject({
+        outcome: 'claimed',
+        claimingPlayerId: null,
+      });
+    });
+
     it('creates a claimed bounty with no killer when the payload omits it', async () => {
       const { bounty } = await service.upsert({
         ...newBounty(),

@@ -91,8 +91,12 @@ A fallback is not reported as an error.
   match, its causer is a known player, and that causer played for the
   collecting team. When the events prove no killer, the killer is written as
   unknown, clearing any killer stored earlier. When they prove one but that
-  player cannot be found among the imported players, the killer is left out
-  of the upsert, so a killer stored by an earlier run is kept.
+  player cannot be looked up (not imported this run and not found in the
+  database, or the lookup itself failed), the killer is left out of the
+  upsert, so a killer stored by an earlier run is kept. A kept killer is not
+  re-checked against the rest of the claim: if the claiming team era or match
+  changed in the same run, the stored killer stays until a run resolves the
+  killer again.
 - **Active card:** the importer applies the general era rule. If the
   bountied player's era has an end date, the bounty escaped when the era
   ended (settled on that end date). If the era has no end date, the bounty
