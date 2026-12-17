@@ -263,10 +263,57 @@ describe('BblMatchEventsImportService', () => {
     );
 
     expect(captured).toHaveLength(1);
-    expect(captured[0].actingPlayerId).toBeUndefined();
+    // Omitted, not undefined-valued or null: the server then keeps whatever
+    // player a previous run linked.
+    expect(captured[0]).not.toHaveProperty('actingPlayerId');
     expect(captured[0].externalIds[0].externalId).toBe('89-hme-td-0');
     expect(mocks.importResults.warning).toHaveBeenCalledTimes(1);
     expect(resultArgs.errors).toEqual([CANNED_WARNING]);
+  });
+
+  it('omits the consequence player id when its pid has no imported id', async () => {
+    const { captured } = await runImport(
+      makeEvents({}),
+      {},
+      {
+        correlatedEvents: [
+          {
+            consequenceType: 'death',
+            consequenceTeamCode: 'awy',
+            consequenceSourceBblId: MATCH_BBL_ID,
+            consequencePid: 'ghost',
+          },
+        ],
+      },
+    );
+
+    expect(captured).toHaveLength(1);
+    // Omitted, not undefined-valued or null: the server then keeps whatever
+    // player a previous run linked.
+    expect(captured[0]).not.toHaveProperty('consequencePlayerId');
+  });
+
+  it('links a player the run did not import but the database knows, without a warning', async () => {
+    // The player-references step adds such a player to playerIdsByPid, so
+    // this step cannot tell it apart from one the run imported.
+    const { captured, resultArgs, mocks } = await runImport(
+      makeEvents({}),
+      { 'db-only': 77 },
+      {
+        correlatedEvents: [
+          {
+            actionType: 'touchdown',
+            actingTeamCode: 'hme',
+            actingSourceBblId: MATCH_BBL_ID,
+            actingPid: 'db-only',
+          },
+        ],
+      },
+    );
+
+    expect(captured[0].actingPlayerId).toBe(77);
+    expect(mocks.importResults.warning).not.toHaveBeenCalled();
+    expect(resultArgs.errors).toEqual([]);
   });
 
   it('counts each emitted event as imported', async () => {

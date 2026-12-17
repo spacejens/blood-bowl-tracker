@@ -467,4 +467,25 @@ describe('resolve procedures', () => {
     expect(inputSchema.safeParse({ playerId: 9 }).success).toBe(true);
     expect(inputSchema.safeParse({}).success).toBe(false);
   });
+
+  it('defines players.lookupBatch with no errors and a non-empty input', () => {
+    expect(errorCodesOf(contract.players.lookupBatch)).toEqual([]);
+
+    const inputSchema = contract.players.lookupBatch['~orpc']
+      .inputSchema as z.ZodType;
+    expect(inputSchema.safeParse([]).success).toBe(false);
+    expect(
+      inputSchema.safeParse([{ externalSystemId: 1, externalId: '4482' }])
+        .success,
+    ).toBe(true);
+
+    const outputSchema = contract.players.lookupBatch['~orpc']
+      .outputSchema as z.ZodType;
+    expect(
+      outputSchema.safeParse([
+        { found: true, id: 7, teamEraId: 40, eraId: 3 },
+        { found: false },
+      ]).success,
+    ).toBe(true);
+  });
 });

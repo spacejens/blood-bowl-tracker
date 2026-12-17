@@ -10,6 +10,7 @@ import { ErasModule } from './eras/eras.module';
 import { LeaguesModule } from './leagues/leagues.module';
 import { MatchEventsModule } from './match-events/match-events.module';
 import { MatchesModule } from './matches/matches.module';
+import { PlayerReferencesModule } from './player-references/player-references.module';
 import { PlayersModule } from './players/players.module';
 import { PositionsModule } from './positions/positions.module';
 import { RacesModule } from './races/races.module';
@@ -42,6 +43,7 @@ export class AppModule {
         BountiesModule,
         RacesModule,
         PlayersModule,
+        PlayerReferencesModule,
         PositionsModule,
         TeamsModule,
         TeamParticipationModule,

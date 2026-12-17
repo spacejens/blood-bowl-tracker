@@ -22,6 +22,7 @@ import { MatchEventsImportService } from './match-events-import.service';
 import { MatchOutcomesImportService } from './match-outcomes-import.service';
 import { MatchesImportService } from './matches-import.service';
 import { MissingTrophyAwardsImportService } from './missing-trophy-awards-import.service';
+import { PlayerLookupService } from './player-lookup.service';
 import { PlayerSkillsImportService } from './player-skills-import.service';
 import { PlayersImportService } from './players-import.service';
 import { PositionRulesSetKeywordsImportService } from './position-rules-set-keywords-import.service';
@@ -65,6 +66,7 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
     MissingTrophyAwardsImportService,
     KeywordsImportService,
     PlayersImportService,
+    PlayerLookupService,
     PlayerSkillsImportService,
     IncompletePlayerFillImportService,
     PositionRulesSetKeywordsImportService,
@@ -107,6 +109,7 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
     MissingTrophyAwardsImportService,
     KeywordsImportService,
     PlayersImportService,
+    PlayerLookupService,
     PlayerSkillsImportService,
     IncompletePlayerFillImportService,
     PositionRulesSetKeywordsImportService,

@@ -10,6 +10,7 @@ import {
   PlayerFillService,
   PlayerLastingInjuryBackfillService,
   PlayerSkillsService,
+  PlayersService,
   PositionRulesSetKeywordsService,
   PositionRulesSetSkillCategoriesService,
   PositionRulesSetSkillsService,
@@ -203,6 +204,18 @@ export function buildPlayerFillRoute(
       contract.players.recordLastingReductions,
     ).handler(({ input, errors }) =>
       upsertHandler.runSync(errors, () => reductionsRecord.record(input)),
+    ),
+  };
+}
+
+// players.lookupBatch: a read-only lookup with no generic builder of its own.
+// It is resolveBatch's shape with team era and era added to a found answer,
+// so it delegates straight through with nothing to translate: a miss is a
+// normal answer, not an error.
+export function buildPlayerLookupBatchRoute(playersService: PlayersService) {
+  return {
+    lookupBatch: implement(contract.players.lookupBatch).handler(({ input }) =>
+      playersService.lookupBatch(input),
     ),
   };
 }

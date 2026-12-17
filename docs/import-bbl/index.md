@@ -299,6 +299,21 @@ the players this run inserted. See "Lasting-injury history backfill" in
 [the TP importer's documentation](../import-tp/index.md), which describes the
 identical step.
 
+### PlayerReferencesModule
+
+Runs right after the players step. `BblReferencedPidsService` collects every
+pid the match-events, bounties and trophy-awards steps will read, from the
+same local pages those steps read. `BblPlayerReferencesService` then looks up
+the pids the players step did not upsert this run, in batches through
+`players.lookupBatch` (see [RPC conventions](../api/rpc-conventions.md)), and
+adds each found player's id, team era and era to the pid maps those three
+steps receive. A player whose team failed to import is therefore still
+linked. Entries the run imported win, and a pid found nowhere stays unknown.
+A failed lookup chunk is reported as an import error, and the pids in it
+then also surface as the "not imported" skip messages in the bounties and
+trophy-awards steps. Match-event and trophy page-parse errors are reported
+under this step, because it is the first caller of their memoized readers.
+
 ### TeamsModule
 
 Data-type extractor for teams. `TeamPageParser` reads a
@@ -381,9 +396,11 @@ ids and each player pid to its DB id, synthesizes a stable external id per
 event side, and upserts into `match_events` (requesting server-side SPP
 valuation on every event via `computeSppValue: true`, since BBL reports no
 SPP of its own). A merged match's events come from both source rows' pages.
-A pid with no imported player id is recorded as a warning, not a data error:
-the event is still emitted with a null player, since its external id does
-not depend on the player, so it does not fail the run.
+A pid with no player id (neither imported this run nor found in the database
+by PlayerReferencesModule) is recorded as a warning, not a data error:
+the event is still emitted with the player field omitted (not set to null,
+so an existing stored player link is kept), since its external id does not
+depend on the player, so it does not fail the run.
 Runs after matches, teams, and players (all referenced).
 
 ### SPP adjustments
@@ -454,10 +471,11 @@ referencing it can be resolved. `main.ts` runs on
 `ImportResult` into the printed summary and exit code through
 [import](../import/index.md)'s `ImportRunSummaryService`.
 
-Some maps deliberately remain. The player id map (`playerIdsByPid`) collects
-the ids the player upserts return and is handed to the later steps that need
-them (match events, trophy awards, bounties). The bounties step also gets
-each player's era (`eraIdsByPid`), each imported match's id, date and era
+Some maps deliberately remain. The player maps (`playerIdsByPid`, plus
+`teamEraIdsByPid` for trophy awards and `eraIdsByPid` for bounties) start
+from what the player upserts return and are completed from the database by
+PlayerReferencesModule before being handed to match events, trophy awards and
+bounties. The bounties step also gets each imported match's id, date and era
 (`importedMatchesByBblId`) and the deaths the match-events step recorded
 (`deathsByMatchId`), since a death's causer is only known from the parsed
 events. The others cannot be answered by an

@@ -22,6 +22,7 @@ import {
   UpsertCompetitionGroupSchema,
 } from './schemas/competition-group';
 import { EraSchema, UpsertEraSchema } from './schemas/era';
+import { ExternalIdSchema } from './schemas/external-id';
 import {
   ExternalSystemSchema,
   UpsertExternalSystemSchema,
@@ -58,6 +59,7 @@ import {
   RecordLastingReductionsResultSchema,
   RecordLastingReductionsSchema,
 } from './schemas/player-fill';
+import { PlayerLookupResultSchema } from './schemas/player-lookup';
 import {
   ListPlayerSkillsSchema,
   PlayerSkillRefSchema,
@@ -226,6 +228,15 @@ export const contract = {
     // cross-reference.
     resolve: resolveProcedure(),
     resolveBatch: resolveBatchProcedure(),
+    // Not a resolve: the same batched, read-only lookup, but a found answer
+    // also carries the player's current team era and that team era's era.
+    // tools/import-bbl uses it to link match events, bounties and trophy
+    // awards to players already in the database that its own players step
+    // did not upsert this run. No contract errors, for the same reason the
+    // resolve procedures declare none: a miss is a normal answer.
+    lookupBatch: oc
+      .input(z.array(ExternalIdSchema).min(1))
+      .output(z.array(PlayerLookupResultSchema)),
   },
   positions: {
     upsert: upsertProcedure(UpsertPositionSchema, PositionSchema),

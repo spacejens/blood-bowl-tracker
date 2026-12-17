@@ -74,6 +74,7 @@ import {
   buildManualImportBatchesRoutes,
   buildMatchResolveOutcomesRoute,
   buildPlayerFillRoute,
+  buildPlayerLookupBatchRoute,
   buildPlayerSkillsRoutes,
   buildPlayerSppAdjustmentRoutes,
   buildPositionRulesSetKeywordsRoutes,
@@ -397,6 +398,7 @@ export class RpcRouterFactoryService {
           procedure: contract.players.resolveBatch,
           service: this.playersService,
         }),
+        ...buildPlayerLookupBatchRoute(this.playersService),
       },
       positions: {
         ...this.buildUpsertRoute({

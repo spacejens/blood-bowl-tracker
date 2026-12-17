@@ -15,6 +15,6 @@ import { BountyPageParser } from './bounty-page-parser';
     BblBountyTeamEraService,
     BblBountiesImportService,
   ],
-  exports: [BblBountiesImportService],
+  exports: [BblBountiesImportService, BountyPageParser],
 })
 export class BountiesModule {}

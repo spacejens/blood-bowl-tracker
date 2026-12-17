@@ -16,6 +16,6 @@ import { MatchEventCorrelationService } from './match-event-correlation.service'
     MatchEventCorrelationService,
     UpsertFieldNarrowingService,
   ],
-  exports: [BblMatchEventsImportService],
+  exports: [BblMatchEventsImportService, BblMatchEventsReaderService],
 })
 export class MatchEventsModule {}

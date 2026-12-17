@@ -14,6 +14,7 @@ import { BblLeaguesImportService } from './leagues/bbl-leagues-import.service';
 import { BblMatchEventsImportService } from './match-events/bbl-match-events-import.service';
 import { BblMatchOutcomesImportService } from './matches/bbl-match-outcomes-import.service';
 import { BblMatchesImportService } from './matches/bbl-matches-import.service';
+import { BblPlayerReferencesService } from './player-references/bbl-player-references.service';
 import { BblLastingInjuryBackfillImportService } from './players/bbl-lasting-injury-backfill-import.service';
 import { BblPlayerSkillsImportService } from './players/bbl-player-skills-import.service';
 import { BblPlayersImportService } from './players/bbl-players-import.service';
@@ -67,6 +68,19 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
     rulesSetsByName: rulesSetsOutcome.rulesSetsByName,
     erasByName: erasOutcome.erasByName,
   });
+  // Match events, bounties and trophy awards look players up by pid. The
+  // players step only knows the players it upserted this run, so a player
+  // whose team failed to import would look unknown to all three. This step
+  // completes the pid maps with players already in the database. Every other
+  // step keeps reading playerOutcome, whose maps are keyed by the players
+  // this run wrote.
+  const playerReferencesOutcome = await app
+    .get(BblPlayerReferencesService)
+    .completePlayerReferences({
+      playerIdsByPid: playerOutcome.playerIdsByPid,
+      teamEraIdsByPid: playerOutcome.teamEraIdsByPid,
+      eraIdsByPid: playerOutcome.eraIdsByPid,
+    });
   const positionRaceErasOutcome = await app
     .get(BblPositionRaceErasImportService)
     .syncPositionRaceEras({
@@ -110,7 +124,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
       competitionsByBblId: competitionOutcome.competitionsByBblId,
       teamsByCode: teamOutcome.teamsByCode,
       matchIdsByBblId: matchOutcome.matchIdsByBblId,
-      playerIdsByPid: playerOutcome.playerIdsByPid,
+      playerIdsByPid: playerReferencesOutcome.playerIdsByPid,
     });
 
   // Bounties run after match events: a claimed bounty names its killer only
@@ -123,8 +137,8 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
     .importBounties({
       teamsByCode: teamOutcome.teamsByCode,
       erasByName: erasOutcome.erasByName,
-      playerIdsByPid: playerOutcome.playerIdsByPid,
-      eraIdsByPid: playerOutcome.eraIdsByPid,
+      playerIdsByPid: playerReferencesOutcome.playerIdsByPid,
+      eraIdsByPid: playerReferencesOutcome.eraIdsByPid,
       importedMatchesByBblId: matchOutcome.importedMatchesByBblId,
       deathsByMatchId: matchEventsOutcome.deathsByMatchId,
     });
@@ -179,8 +193,8 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
       competitionEntriesByBblId: competitionOutcome.competitionEntriesByBblId,
       teamEraIdsByCompetitionBblId:
         teamParticipationOutcome.teamEraIdsByCompetitionBblId,
-      playerIdsByPid: playerOutcome.playerIdsByPid,
-      teamEraIdsByPid: playerOutcome.teamEraIdsByPid,
+      playerIdsByPid: playerReferencesOutcome.playerIdsByPid,
+      teamEraIdsByPid: playerReferencesOutcome.teamEraIdsByPid,
     });
 
   // Runs last of all: every trophy BBL did not itself record is computed
@@ -206,6 +220,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
     teamParticipationOutcome.result,
     positionOutcome.result,
     playerOutcome.result,
+    playerReferencesOutcome.result,
     positionRaceErasOutcome.result,
     positionCharacteristicsOutcome.result,
     positionSkillsOutcome.result,

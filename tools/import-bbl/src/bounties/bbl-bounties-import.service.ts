@@ -26,7 +26,7 @@ import { BblBountyTeamEraService } from './bbl-bounty-team-era.service';
 import type { BblBountyCard } from './bounty-page-parser';
 import { BountyPageParser } from './bounty-page-parser';
 
-const BOUNTY_PAGE_TYPE = 'bo';
+export const BOUNTY_PAGE_TYPE = 'bo';
 
 /** A bounty's reason cannot be empty; BBL shows none for some donations. */
 const MISSING_REASON_PLACEHOLDER = '...';
