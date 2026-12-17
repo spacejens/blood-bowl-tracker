@@ -465,9 +465,10 @@ that entity's external id (see
 resolves everything it needs in one batched call and then looks the records up
 locally, so the network cost is one round trip per step, not per record.
 When that one call fails in transport, the step records the failure once and
-reports every reference it could not resolve as a transport failure too, so
-the run exits 2 and a re-run is expected to fix it (see
-[import](../import/index.md)).
+tags every miss that depends on that call as a transport failure too. A miss
+that does not depend on it, such as a reference the source never supplied, stays
+a data error, so the run exits 2 (a re-run is expected to fix it) only when no
+data errors remain (see [import](../import/index.md)).
 
 The ordering in `main.ts` matters: a race has to be upserted before a team
 referencing it can be resolved. `main.ts` runs on
