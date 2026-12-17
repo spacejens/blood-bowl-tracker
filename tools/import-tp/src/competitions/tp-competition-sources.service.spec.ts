@@ -3,6 +3,7 @@ import {
   ExternalSystemBootstrapService,
   ImportResultService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
@@ -19,9 +20,11 @@ import { mock } from 'vitest-mock-extended';
 import type { EraDataConfig } from '../eras/era-data-config.service';
 import { EraDataConfigService } from '../eras/era-data-config.service';
 import {
+  LOOKUP_TRANSPORT_ERROR,
   mockEraDataConfigService,
   mockImportResultService,
   mockReferenceLookupService,
+  mockTransportFailedLookup,
 } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
@@ -161,6 +164,7 @@ async function makeService({
       { provide: ImportResultService, useValue: importResults },
       { provide: EraDataConfigService, useValue: eraDataConfig },
       { provide: ReferenceLookupService, useValue: lookup },
+      ResolvedReferencesService,
     ],
   }).compile();
   return {
@@ -430,6 +434,29 @@ describe('TpCompetitionSourcesService', () => {
         item: TOURNAMENT,
         message:
           'Skipping competition "Säsong 30" in "Fourth era/sasong-30": its era "Fourth era" has no known database id — the era may not be imported yet.',
+      },
+    ]);
+  });
+
+  it('records the era lookup transport failure and tags the skip transport', async () => {
+    const { service, importResults, lookup } = await makeService({
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+      ],
+    });
+    mockTransportFailedLookup(lookup, ['era']);
+
+    const collected = await service.collect();
+
+    expect(collected.competitionsByTpId.size).toBe(0);
+    expect(errorsOf(importResults)).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
+      {
+        item: TOURNAMENT,
+        message:
+          'Skipping competition "Säsong 30" in "Fourth era/sasong-30": its era "Fourth era" has no known database id — the era may not be imported yet.',
+        kind: 'transport',
       },
     ]);
   });

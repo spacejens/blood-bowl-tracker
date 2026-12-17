@@ -2,6 +2,7 @@ import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -35,6 +36,7 @@ export class TpCompetitionIdResolverService {
   constructor(
     private readonly lookup: ReferenceLookupService,
     private readonly importResults: ImportResultService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   async resolveCompetitionIds({
@@ -52,14 +54,18 @@ export class TpCompetitionIdResolverService {
         'competition',
         refs.map(({ ref }) => ref),
       );
+      this.resolvedReferences.recordTransportFailure(resolved, errors);
       for (const { tpId, ref } of refs) {
         const competitionId = resolved.get(this.lookup.keyOf(ref));
         if (competitionId === undefined) {
           errors.push(
-            this.importResults.error({
-              item: { competition: tpId },
-              message: `Could not resolve competition id ${tpId} to a database id: its match files and missing trophy awards will be skipped.`,
-            }),
+            this.resolvedReferences.unresolvedError(
+              resolved,
+              this.importResults.error({
+                item: { competition: tpId },
+                message: `Could not resolve competition id ${tpId} to a database id: its match files and missing trophy awards will be skipped.`,
+              }),
+            ),
           );
           continue;
         }
