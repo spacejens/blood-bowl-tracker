@@ -5,6 +5,20 @@ import type {
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
+/**
+ * A provider that may claim a failed run as an early abort with an exit code
+ * of its own, so the person gets a message that fits instead of a stack
+ * trace.
+ */
+export interface RunAbortHandler {
+  /**
+   * Called with what the run threw. Prints what the person needs and returns
+   * the exit code to end with, or `undefined` to leave the error to the
+   * failure label and exit 1.
+   */
+  onAbort(error: unknown): number | undefined;
+}
+
 /** Everything a single-run CLI entrypoint supplies that is specific to it. */
 export interface RunAppOptions<TOutcome> {
   /** The tool's Nest root module, usually `AppModule.register()`. */
@@ -23,10 +37,22 @@ export interface RunAppOptions<TOutcome> {
    * socket would otherwise keep the event loop, and so the process, alive.
    */
   readonly exitOnSuccess?: boolean;
+  /**
+   * The provider asked first when anything fails. Resolved from the context
+   * as soon as it exists, because the context is already closed by the time
+   * a failure reaches `runApp`.
+   */
+  readonly abortHandler?: Type<RunAbortHandler>;
+}
+
+/** What runInContext resolved from the context for use after it closes. */
+interface ResolvedProviders {
+  abortHandler?: RunAbortHandler;
 }
 
 async function runInContext<TOutcome>(
   options: RunAppOptions<TOutcome>,
+  resolved: ResolvedProviders,
 ): Promise<TOutcome> {
   const app = await NestFactory.createApplicationContext(options.module, {
     logger: false,
@@ -35,6 +61,9 @@ async function runInContext<TOutcome>(
     abortOnError: false,
   });
   try {
+    if (options.abortHandler !== undefined) {
+      resolved.abortHandler = app.get(options.abortHandler);
+    }
     return await options.run(app);
   } finally {
     await app.close();
@@ -45,8 +74,10 @@ async function runInContext<TOutcome>(
  * Drives a CLI that takes no subcommand: boots a Nest application context
  * with logging off, runs the tool's work, closes the context even when that
  * work throws, then hands the outcome to `onOutcome`. A non-zero code from
- * `onOutcome` ends the process with that code; any failure prints
- * `failureLabel` with the error and exits with status 1.
+ * `onOutcome` ends the process with that code. On any failure the
+ * `abortHandler`, when given, is asked first and its exit code wins;
+ * otherwise `failureLabel` is printed with the error and the process exits
+ * with status 1.
  *
  * A loose function rather than an `@Injectable()` service on purpose: it runs
  * before any Nest context exists and is what creates one, so DI cannot supply
@@ -55,12 +86,16 @@ async function runInContext<TOutcome>(
 export async function runApp<TOutcome>(
   options: RunAppOptions<TOutcome>,
 ): Promise<void> {
+  const resolved: ResolvedProviders = {};
   let exitCode: number;
   try {
-    exitCode = options.onOutcome(await runInContext(options)) ?? 0;
+    exitCode = options.onOutcome(await runInContext(options, resolved)) ?? 0;
   } catch (error: unknown) {
-    console.error(options.failureLabel, error);
-    process.exit(1);
+    const abortCode = resolved.abortHandler?.onAbort(error);
+    if (abortCode === undefined) {
+      console.error(options.failureLabel, error);
+    }
+    process.exit(abortCode ?? 1);
     return;
   }
   if (exitCode !== 0 || options.exitOnSuccess === true) {
