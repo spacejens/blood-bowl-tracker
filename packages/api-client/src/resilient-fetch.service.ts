@@ -107,7 +107,10 @@ export class ResilientFetchService {
     if (this.consecutiveExhausted < MAX_CONSECUTIVE_EXHAUSTED_REQUESTS) {
       return cause;
     }
-    this.unreachable = new ApiUnreachableError({
+    // Requests already in flight when the breaker trips can still exhaust
+    // afterwards; they all surface the first error, so the run reports the
+    // count and cause from the moment the API was declared unreachable.
+    this.unreachable ??= new ApiUnreachableError({
       consecutiveFailures: this.consecutiveExhausted,
       cause,
     });

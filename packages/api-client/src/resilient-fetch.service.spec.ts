@@ -349,6 +349,26 @@ describe('ResilientFetchService', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('fails concurrent in-flight requests that exhaust after the breaker trips with the same error', async () => {
+      fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+      await settle();
+      await settle();
+
+      const [[third, fourth]] = await Promise.all([
+        Promise.allSettled([
+          service.fetch(makeRequest(), {}),
+          service.fetch(makeRequest(), {}),
+        ]),
+        vi.advanceTimersByTimeAsync(ALL_BACKOFF_MS),
+      ]);
+
+      expect(reasonOf(third)).toBeInstanceOf(ApiUnreachableError);
+      expect(reasonOf(fourth)).toBe(reasonOf(third));
+      expect(
+        (reasonOf(fourth) as ApiUnreachableError).consecutiveFailures,
+      ).toBe(3);
+    });
+
     it('counts a request whose every attempt got a gateway status, returning that response until the third', async () => {
       fetchMock.mockImplementation((): unknown =>
         Promise.resolve(makeResponse(503)),
