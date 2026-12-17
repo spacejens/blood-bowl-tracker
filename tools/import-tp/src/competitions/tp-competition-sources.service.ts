@@ -1,8 +1,13 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type {
+  ImportError,
+  ImportResult,
+  ResolvedReferences,
+} from '@blood-bowl-tracker/import';
 import {
   ExternalSystemBootstrapService,
   ImportResultService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
@@ -52,7 +57,7 @@ interface CompetitionGroup {
 
 interface ValidateGroupOptions {
   group: CompetitionGroup;
-  eraIds: Map<string, number>;
+  eraIds: ResolvedReferences;
   tpSystemId: number;
   errors: ImportError[];
 }
@@ -74,6 +79,7 @@ export class TpCompetitionSourcesService {
     private readonly importResults: ImportResultService,
     private readonly eraDataConfig: EraDataConfigService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -127,6 +133,7 @@ export class TpCompetitionSourcesService {
         externalId: name,
       })),
     );
+    this.resolvedReferences.recordTransportFailure(eraIds, errors);
 
     const groups = await this.collectGroups(errors);
     for (const group of groups.values()) {
@@ -279,13 +286,16 @@ export class TpCompetitionSourcesService {
     );
     if (eraId === undefined) {
       errors.push(
-        this.importResults.error({
-          item: tournament,
-          message:
-            `Skipping competition "${tournament.name}" in "${location}": its ` +
-            `era "${group.era}" has no known database id — the era may not ` +
-            'be imported yet.',
-        }),
+        this.resolvedReferences.unresolvedError(
+          eraIds,
+          this.importResults.error({
+            item: tournament,
+            message:
+              `Skipping competition "${tournament.name}" in "${location}": its ` +
+              `era "${group.era}" has no known database id — the era may not ` +
+              'be imported yet.',
+          }),
+        ),
       );
       return undefined;
     }

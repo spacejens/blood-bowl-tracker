@@ -7,12 +7,17 @@ import {
   ImportResultService,
   MatchOutcomesImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import { mockReferenceLookup } from '../shared/reference-lookup-mock.test-helpers';
+import {
+  LOOKUP_TRANSPORT_ERROR,
+  mockReferenceLookup,
+  mockTransportFailedLookup,
+} from '../shared/reference-lookup-mock.test-helpers';
 import { BblCompetitionTrophyReaderService } from './bbl-competition-trophy-reader.service';
 import { BblMatchListReaderService } from './bbl-match-list-reader.service';
 import type { ImportBblMatchOutcomesOptions } from './bbl-match-outcomes-import.service';
@@ -148,6 +153,7 @@ async function makeService(seed?: {
   const moduleRef = await Test.createTestingModule({
     providers: [
       BblMatchOutcomesImportService,
+      ResolvedReferencesService,
       { provide: BblMatchListReaderService, useValue: matchListReader },
       { provide: BblCompetitionTrophyReaderService, useValue: trophyReader },
       { provide: MatchResultConfigService, useValue: resultConfig },
@@ -577,6 +583,42 @@ describe('BblMatchOutcomesImportService', () => {
 
     expect(mocks.matchOutcomes.resolveOutcomes).not.toHaveBeenCalled();
     expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { competition: COMPETITION_BBL_ID },
+        message:
+          'Skipping match outcomes for competition id 69: it was not imported.',
+      },
+    ]);
+  });
+
+  it('records the competition lookup transport failure and tags the skip transport', async () => {
+    const { service, mocks } = await makeService();
+    mockTransportFailedLookup(mocks.lookup, ['competition']);
+
+    await service.importMatchOutcomes(defaultOptions());
+
+    expect(mocks.matchOutcomes.resolveOutcomes).not.toHaveBeenCalled();
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
+      {
+        item: { competition: COMPETITION_BBL_ID },
+        message:
+          'Skipping match outcomes for competition id 69: it was not imported.',
+        kind: 'transport',
+      },
+    ]);
+  });
+
+  it('leaves the skip of a competition absent from the options untagged when the lookup failed in transport', async () => {
+    const { service, mocks } = await makeService();
+    mockTransportFailedLookup(mocks.lookup, ['competition']);
+
+    await service.importMatchOutcomes(
+      defaultOptions({ competitionsByBblId: new Map() }),
+    );
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
       {
         item: { competition: COMPETITION_BBL_ID },
         message:

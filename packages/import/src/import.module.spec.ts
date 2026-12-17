@@ -38,6 +38,7 @@ import { PositionRulesSetsImportService } from './position-rules-sets-import.ser
 import { PositionsImportService } from './positions-import.service';
 import { RacesImportService } from './races-import.service';
 import { ReferenceLookupService } from './reference-lookup.service';
+import { ResolvedReferencesService } from './resolved-references.service';
 import { RulesSetsImportService } from './rules-sets-import.service';
 import { SkillRulesSetsImportService } from './skill-rules-sets-import.service';
 import { SkillsImportService } from './skills-import.service';
@@ -78,6 +79,7 @@ const providers = [
   ExternalSystemBootstrapService,
   ExternalIdResolverService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   RulesSetsImportService,
   SkillRulesSetsImportService,
   SkillsImportService,

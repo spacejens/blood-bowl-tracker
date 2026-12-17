@@ -2,14 +2,17 @@ import type { ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
 import {
+  LOOKUP_TRANSPORT_ERROR,
   mockImportResultService,
   mockReferenceLookupService,
+  mockTransportFailedLookup,
 } from '../import-package.test-helpers';
 import { TpCompetitionIdResolverService } from './tp-competition-id-resolver.service';
 
@@ -30,6 +33,7 @@ describe('TpCompetitionIdResolverService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpCompetitionIdResolverService,
+        ResolvedReferencesService,
         { provide: ReferenceLookupService, useValue: lookup },
         { provide: ImportResultService, useValue: importResults },
       ],
@@ -68,6 +72,29 @@ describe('TpCompetitionIdResolverService', () => {
           item: { competition: 101 },
           message:
             'Could not resolve competition id 101 to a database id: its match files and missing trophy awards will be skipped.',
+        },
+      ],
+    });
+  });
+
+  it('records the competition lookup transport failure and tags each miss transport', async () => {
+    mockTransportFailedLookup(lookup, ['competition']);
+
+    const outcome = await service.resolveCompetitionIds({
+      tpIds: [100],
+      tpSystemId: TP_SYSTEM_ID,
+    });
+
+    expect(outcome.competitionIdsByTpId).toEqual(new Map());
+    expect(importResults.result).toHaveBeenCalledWith({
+      imported: 0,
+      errors: [
+        LOOKUP_TRANSPORT_ERROR,
+        {
+          item: { competition: 100 },
+          message:
+            'Could not resolve competition id 100 to a database id: its match files and missing trophy awards will be skipped.',
+          kind: 'transport',
         },
       ],
     });

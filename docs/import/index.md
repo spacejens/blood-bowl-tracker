@@ -11,6 +11,12 @@ to reach a deployed api-server. A change here reaches all importers at once.
   `ExternalIdResolverService`, plus `PlayerLookupService`, which looks
   players up with their team era and era (`players.lookupBatch`) in chunks
   and records a failed chunk as an import error.
+  `ReferenceLookupService.lookupMap` resolves a step's references in one
+  batched call; when that call fails in transport it answers an empty
+  `ResolvedReferences` carrying a `transport` error, which the caller records
+  once and uses, through `ResolvedReferencesService`, to tag its own "could
+  not resolve" errors `transport` too (any other failure leaves them data
+  errors).
 - **The run summary** — `ImportRunSummaryService`, which folds every step's
   `ImportResult` into the lines an import CLI prints and its exit code,
   grouping the errors by kind (`data` when an error carries none):

@@ -7,6 +7,10 @@ import type { BatchBuffer, ImportError } from '@blood-bowl-tracker/import';
 import { describe, expect, it } from 'vitest';
 
 import {
+  LOOKUP_TRANSPORT_ERROR,
+  mockTransportFailedLookup,
+} from '../shared/reference-lookup-mock.test-helpers';
+import {
   away,
   CANNED_RESULT,
   competition,
@@ -499,6 +503,33 @@ describe('BblTeamParticipationImportService', () => {
         e.message.includes('no imported competition id'),
       ),
     ).toBe(true);
+  });
+
+  it('records the competition lookup transport failure and tags the skip transport', async () => {
+    const { service, mocks } = await makeService({
+      matches: { '1': [{ bblId: 'm1', date: new Date(Date.UTC(2021, 9, 1)) }] },
+      matchTeamsByBblId: { m1: matchTeams('m1', 'sew', 'sew') },
+      competitionIdsByBblId: new Map(),
+    });
+    mockTransportFailedLookup(mocks.lookup, ['competition']);
+    mocks.teamsImport.upsert.mockResolvedValue(
+      makeTeamRecord({ id: 1, eras: [{ id: 1001, eraId: 200 }] }),
+    );
+    mocks.competitionsImport.upsertCompetition.mockResolvedValue(true);
+    mocks.racesImport.upsert.mockResolvedValue(makeRaceRecord(1));
+
+    await service.importTeamParticipation({
+      competitionsByBblId: new Map([['1', competition]]),
+      teamsByCode: new Map([['sew', home]]),
+      racesByRaceId,
+    });
+
+    const { errors } = resultArgs(mocks.importResults);
+    expect(errors).toContain(LOOKUP_TRANSPORT_ERROR);
+    expect(
+      errors.find((e) => e.message.includes('no imported competition id'))
+        ?.kind,
+    ).toBe('transport');
   });
 
   it('uses the canonical playedAt for both members of a merged pair and unions their teams', async () => {
