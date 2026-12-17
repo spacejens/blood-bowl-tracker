@@ -20,7 +20,11 @@ depend on it, so a change here reaches bulk and live imports together.
   `fetch failed` (what the [api-client](../api-client/index.md) rethrows once
   its retries run out), a request timeout, or a socket-level error code
   anywhere in the thrown error's `cause` chain. An HTTP error status is a
-  settled answer and stays a data error. `isTransportFailure` exposes the
+  settled answer and stays a data error. A transport failure's recorded message
+  also names what its `cause` chain says (`transportCauseSuffix`): each
+  cause's error code and message, plus the bytes sent and received when the
+  cause is a socket error. undici's bare `fetch failed` does not say why the
+  connection failed. `isTransportFailure` exposes the
   classification, which `packages/import`'s `BatchBufferService` uses to tag
   the per-item errors of a failed batch request.
 - **`CompetitionTypeService`** — the at-most-three-days cup-versus-season span
