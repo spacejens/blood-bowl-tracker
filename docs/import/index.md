@@ -45,6 +45,15 @@ to reach a deployed api-server. A change here reaches all importers at once.
   [import-bbl](../import-bbl/index.md) and
   [import-tp](../import-tp/index.md) build their outcome with it, and print
   it from [cli-shared](../cli-shared/index.md)'s `runApp`.
+- **The early abort** — `ApiUnreachableAbortService`, the `abortHandler`
+  [import-bbl](../import-bbl/index.md), [import-tp](../import-tp/index.md)
+  and [import-manual](../import-manual/index.md) pass to `runApp`. When the
+  API has stayed unreachable (the [api-client](../api-client/index.md)'s
+  `ApiUnreachableError`, after 3 requests in a row used all their retries),
+  the run stops and ends with:
+  - **exit 3** — `Import stopped early: the API could not be reached after <N> consecutive requests that had used all their retries. Records sent before that were imported; re-running the import is expected to import the rest.`
+    on stderr. The errors the run collected before stopping are not
+    printed; a re-run reproduces any real data error.
 - **Entity import services** — coaches, teams, players, matches, trophies,
   bounties and the rest, each calling api-client.
 - **The shared upsert plumbing** (`createUpsertImportServiceBase`). For

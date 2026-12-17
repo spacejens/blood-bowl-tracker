@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { mockDeep } from 'vitest-mock-extended';
 
 import { AdvancementCostsImportService } from './advancement-costs-import.service';
+import { ApiUnreachableAbortService } from './api-unreachable-abort.service';
 import { BatchBufferService } from './batch-buffer.service';
 import { BountiesImportService } from './bounties-import.service';
 import { CoachesImportService } from './coaches-import.service';
@@ -50,6 +51,7 @@ import { TrophiesImportService } from './trophies-import.service';
 import { TrophyAwardsImportService } from './trophy-awards-import.service';
 
 const providers = [
+  ApiUnreachableAbortService,
   ImportRunnerService,
   ImportRunSummaryService,
   ImportResultService,

@@ -2,6 +2,7 @@ import { ImportSharedModule } from '@blood-bowl-tracker/import-shared';
 import { Module } from '@nestjs/common';
 
 import { AdvancementCostsImportService } from './advancement-costs-import.service';
+import { ApiUnreachableAbortService } from './api-unreachable-abort.service';
 import { BatchBufferService } from './batch-buffer.service';
 import { BountiesImportService } from './bounties-import.service';
 import { CoachesImportService } from './coaches-import.service';
@@ -51,6 +52,7 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
 @Module({
   imports: [ImportSharedModule],
   providers: [
+    ApiUnreachableAbortService,
     ImportRunnerService,
     ImportRunSummaryService,
     BatchBufferService,
@@ -95,6 +97,7 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
   ],
   exports: [
     ImportSharedModule,
+    ApiUnreachableAbortService,
     ImportRunnerService,
     ImportRunSummaryService,
     BatchBufferService,
