@@ -11,6 +11,7 @@ import {
   ImportResultService,
   MatchDateRangeService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -229,6 +230,9 @@ export async function makeService(
       // Pure, constructor-free cup/season rule: passed real so the specs keep
       // asserting the actual classification of each canned span.
       CompetitionTypeService,
+      // Pure, constructor-free miss tagging: passed real so the specs assert
+      // the actual transport tag.
+      ResolvedReferencesService,
     ],
   }).compile();
 

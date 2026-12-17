@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test-helpers';
 import { era } from '../shared/curated-era.test-helpers';
 import {
+  LOOKUP_TRANSPORT_ERROR,
+  mockTransportFailedLookup,
+} from '../shared/reference-lookup-mock.test-helpers';
+import {
   BBL_SYSTEM_ID,
   CANNED_PAGE_PARSE_ERROR,
   CANNED_RESULT,
@@ -403,6 +407,58 @@ describe('BblCompetitionsImportService', () => {
     expect(errors.some((e) => e.message.includes('no configured era'))).toBe(
       false,
     );
+  });
+
+  it('records the era lookup transport failure and tags the date-derived era miss transport', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({ se: [page('se', { s: '66' })] }),
+    );
+    mocks.listParser.extractCompetitions.mockReturnValue([
+      { bblId: '1', name: 'Major Season 1' },
+    ]);
+    mocks.matchListReader.getMatchesByCompetitionId.mockResolvedValue(
+      matchesByCompetition({
+        '1': [
+          new Date(Date.UTC(2011, 11, 7)),
+          new Date(Date.UTC(2011, 11, 18)),
+        ],
+      }),
+    );
+    mockTransportFailedLookup(mocks.lookup, ['era']);
+
+    await service.importCompetitions({ erasByName });
+
+    const { errors } = resultArgs(mocks.importResults);
+    expect(errors).toContainEqual(LOOKUP_TRANSPORT_ERROR);
+    const miss = errors.find((e) =>
+      e.message.includes('could not be resolved'),
+    );
+    expect(miss?.kind).toBe('transport');
+  });
+
+  it('keeps "falls in no configured era" a data error even when the era lookup failed in transport', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({ se: [page('se', { s: '66' })] }),
+    );
+    mocks.listParser.extractCompetitions.mockReturnValue([
+      { bblId: '1', name: 'Major Season 1' },
+    ]);
+    mocks.matchListReader.getMatchesByCompetitionId.mockResolvedValue(
+      matchesByCompetition({ '1': [new Date(Date.UTC(2011, 11, 7))] }),
+    );
+    mockTransportFailedLookup(mocks.lookup, ['era']);
+
+    await service.importCompetitions({
+      erasByName: new Map([
+        ['BB2020', era({ name: 'BB2020', startDate: '2021-09-01' })],
+      ]),
+    });
+
+    const miss = resultArgs(mocks.importResults).errors.find((e) =>
+      e.message.includes('falls in no configured era'),
+    );
+    expect(miss).toBeDefined();
+    expect(miss?.kind).toBeUndefined();
   });
 
   it('falls back to an sr page for the master list when no se page exists', async () => {
