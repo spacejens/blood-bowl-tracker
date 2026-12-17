@@ -24,6 +24,11 @@ those shapes, and also owns the one MA/ST/AG/PA/AV line type
 (`CharacteristicLine`) that importers and `packages/game-data` reuse instead
 of restating, and the TP wire shapes `packages/parse-tp`'s output is typed
 with.
+It also owns `ApiUnreachableError`, which
+[api-client](../api-client/index.md) throws once the API has stayed
+unreachable. It lives here because `packages/import-shared`, a two-sided
+package, has to recognise it and cannot depend on the client-only
+api-client.
 
 - Newly imported data must exist in the contract before an importer can send
   it or a consumer can read it.
