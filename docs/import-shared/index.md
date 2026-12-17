@@ -27,6 +27,12 @@ depend on it, so a change here reaches bulk and live imports together.
   connection failed. `isTransportFailure` exposes the
   classification, which `packages/import`'s `BatchBufferService` uses to tag
   the per-item errors of a failed batch request.
+  An `ApiUnreachableError` (what the api-client throws once the API has
+  stayed unreachable) is never recorded: `record` rethrows it, and
+  `rethrowIfApiUnreachable` lets every other catch site in the import tools
+  do the same, so the run stops (see [import](../import/index.md)). It is
+  found in the thrown error's `cause` chain too (`findApiUnreachable`).
+  The server-side live import never meets it.
 - **`CompetitionTypeService`** — the at-most-three-days cup-versus-season span
   rule. `tools/import-bbl` classifies competitions through it, by way of
   `packages/import`'s re-export.
