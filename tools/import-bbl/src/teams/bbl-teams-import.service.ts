@@ -7,6 +7,7 @@ import {
   NAME_EXTERNAL_SYSTEM,
   NameExternalIdService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
@@ -39,6 +40,7 @@ export class BblTeamsImportService {
     private readonly importResults: ImportResultService,
     private readonly pageParseError: PageParseErrorService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -122,6 +124,8 @@ export class BblTeamsImportService {
       this.lookup.lookupMap('race', raceRefs),
       this.lookup.lookupMap('coach', coachRefs),
     ]);
+    this.resolvedReferences.recordTransportFailure(raceIds, errors);
+    this.resolvedReferences.recordTransportFailure(coachIds, errors);
 
     for (const team of pending) {
       const raceId =
@@ -144,21 +148,27 @@ export class BblTeamsImportService {
             );
 
       if (raceId === undefined) {
+        const error = this.importResults.error({
+          item: { team },
+          message: `Failed to import team "${team.name}": could not resolve race`,
+        });
         errors.push(
-          this.importResults.error({
-            item: { team },
-            message: `Failed to import team "${team.name}": could not resolve race`,
-          }),
+          team.raceBblId === undefined
+            ? error
+            : this.resolvedReferences.unresolvedError(raceIds, error),
         );
         continue;
       }
       teamRaceIdsByCode.set(team.id, raceId);
       if (coachId === undefined) {
+        const error = this.importResults.error({
+          item: { team },
+          message: `Failed to import team "${team.name}": could not resolve coach`,
+        });
         errors.push(
-          this.importResults.error({
-            item: { team },
-            message: `Failed to import team "${team.name}": could not resolve coach`,
-          }),
+          team.coachName === undefined
+            ? error
+            : this.resolvedReferences.unresolvedError(coachIds, error),
         );
         continue;
       }
