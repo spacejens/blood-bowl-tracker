@@ -13,14 +13,17 @@ export type BountySettlementInput = Pick<
   | 'claimingMatchId'
 >;
 
-/** The settlement columns one upsert writes: none of them, or all five. */
+/**
+ * The settlement columns one upsert writes: none of them, or all five except
+ * that a claimed settlement may leave `claimingPlayerId` out (see `resolve`).
+ */
 export type BountySettlementValues =
   | Record<string, never>
   | {
       outcome: BountyOutcome;
       settledAt: Date | null;
       claimingTeamEraId: number | null;
-      claimingPlayerId: number | null;
+      claimingPlayerId?: number | null;
       claimingMatchId: number | null;
     };
 
@@ -32,8 +35,12 @@ export type BountySettlementValues =
  * payload alone, without reading the stored row: supplying the outcome writes
  * every settlement column (an omitted one as null, which is how re-settling a
  * claimed bounty as escaped clears its claim), and omitting it leaves all of
- * them alone. The database's check constraints on `bounties` enforce the same
- * rules; checking here first gives the caller a message naming the problem.
+ * them alone. The one exception is the killer of a claimed bounty: an omitted
+ * `claimingPlayerId` on a `claimed` settlement is not written, so a caller
+ * that knows a killer exists but cannot name them (an import whose player
+ * lookup failed) keeps a killer stored earlier; an explicit null clears it.
+ * The database's check constraints on `bounties` enforce the same rules;
+ * checking here first gives the caller a message naming the problem.
  */
 @Injectable()
 export class BountySettlementService {
@@ -51,6 +58,14 @@ export class BountySettlementService {
     };
     this.assertSettledAtFitsOutcome(values);
     this.assertClaimFitsOutcome(values);
+    if (values.outcome === 'claimed' && data.claimingPlayerId === undefined) {
+      return {
+        outcome: values.outcome,
+        settledAt: values.settledAt,
+        claimingTeamEraId: values.claimingTeamEraId,
+        claimingMatchId: values.claimingMatchId,
+      };
+    }
     return values;
   }
 

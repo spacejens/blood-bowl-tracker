@@ -245,11 +245,14 @@ export class BountiesService {
    * corrected bounty keeps pointing at the message to replace.
    */
   async settleForPlayer(settlement: PlayerBountySettlement): Promise<Bounty[]> {
+    // The claim's killer is passed as given, null included, so the claim's
+    // killer is always written and never depends on what the row held before:
+    // an omitted one would leave a stored killer alone.
     const values = this.settlement.resolve({
       outcome: settlement.outcome,
       settledAt: settlement.settledAt,
       claimingTeamEraId: settlement.claim?.teamEraId,
-      claimingPlayerId: settlement.claim?.playerId ?? undefined,
+      claimingPlayerId: settlement.claim?.playerId,
       claimingMatchId: settlement.claim?.matchId ?? undefined,
     });
     if (settlement.from.length === 0) {
