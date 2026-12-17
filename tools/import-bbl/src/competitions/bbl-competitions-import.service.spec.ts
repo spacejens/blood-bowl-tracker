@@ -407,6 +407,9 @@ describe('BblCompetitionsImportService', () => {
     expect(errors.some((e) => e.message.includes('no configured era'))).toBe(
       false,
     );
+    expect(
+      errors.find((e) => e.message.includes('could not be resolved'))?.kind,
+    ).toBeUndefined();
   });
 
   it('records the era lookup transport failure and tags the date-derived era miss transport', async () => {

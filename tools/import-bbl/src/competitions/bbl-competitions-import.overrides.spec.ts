@@ -212,6 +212,9 @@ describe('BblCompetitionsImportService overrides', () => {
     expect(errors.some((e) => e.message.includes('no dated matches'))).toBe(
       false,
     );
+    expect(
+      errors.find((e) => e.message.includes('could not be resolved'))?.kind,
+    ).toBeUndefined();
   });
 
   it('records the era lookup transport failure and tags the override miss transport', async () => {

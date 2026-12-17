@@ -272,7 +272,7 @@ describe('BblMatchesImportService', () => {
     ]);
   });
 
-  it('records an error and skips a competition absent from the id map', async () => {
+  it('records an error and skips a competition absent from the competitions options map', async () => {
     const { service, mocks } = await makeService(
       { '3': [match, { ...match, bblId: '90' }] },
       {},
@@ -287,7 +287,7 @@ describe('BblMatchesImportService', () => {
     expect(matchIdsByBblId.size).toBe(0);
   });
 
-  it('records an error naming the competition when it is absent from the id map', async () => {
+  it('records an error naming the competition when it is absent from the competitions options map', async () => {
     const { service, mocks } = await makeService({ '3': [match] }, {});
 
     await service.importMatches(new Map());
@@ -336,7 +336,7 @@ describe('BblMatchesImportService', () => {
     ]);
   });
 
-  it('leaves the skip of a competition absent from the id map untagged when the lookup failed in transport', async () => {
+  it('leaves the skip of a competition absent from the competitions options map untagged when the lookup failed in transport', async () => {
     const { service, mocks } = await makeService({ '3': [match] }, {});
     mocks.lookup.lookupMap.mockResolvedValue(
       new ResolvedReferences([], LOOKUP_TRANSPORT_ERROR),

@@ -401,6 +401,35 @@ describe('BblTeamsImportService', () => {
     },
   );
 
+  it.each([
+    [
+      'race',
+      'could not resolve race',
+      page({ teamId: 'a', teamName: 'No Race', coachName: 'Hugo E' }),
+    ],
+    [
+      'coach',
+      'could not resolve coach',
+      page({ teamId: 'a', teamName: 'No Coach', raceBblId: '16' }),
+    ],
+  ] as const)(
+    'keeps a team with no %s on the page a data error while its lookup failed',
+    async (kind, missText, teamPage) => {
+      const { service, mocks } = await makeService(
+        mockBblSourceReader([teamPage]),
+      );
+      mockTransportFailedLookup(mocks.lookup, [kind]);
+
+      await service.importTeams();
+
+      const { errors } = resultArgs(mocks.importResults);
+      expect(errors[0]).toEqual(LOOKUP_TRANSPORT_ERROR);
+      const miss = errors.find((e) => e.message.includes(missText));
+      expect(miss).toBeDefined();
+      expect(miss?.kind).toBeUndefined();
+    },
+  );
+
   it('deduplicates a team (by id) appearing on multiple pages', async () => {
     const { service, mocks } = await makeService(
       mockBblSourceReader([

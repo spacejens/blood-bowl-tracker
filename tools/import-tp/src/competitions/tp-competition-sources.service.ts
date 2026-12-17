@@ -1,9 +1,12 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type {
+  ImportError,
+  ImportResult,
+  ResolvedReferences,
+} from '@blood-bowl-tracker/import';
 import {
   ExternalSystemBootstrapService,
   ImportResultService,
   ReferenceLookupService,
-  type ResolvedReferences,
   ResolvedReferencesService,
   TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,

@@ -51,4 +51,22 @@ describe('BblPlayersImportService reference lookup failures', () => {
       },
     ]);
   });
+
+  it('keeps a skipped player whose team race has no BBL id a data error while the position lookup failed', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
+    );
+    mockTransportFailedLookup(mocks.lookup, ['position']);
+
+    await service.importPlayers({
+      ...importOptions,
+      racesByBblId: new Map(),
+    });
+
+    const { errors } = resultArgs(mocks.importResults);
+    expect(errors[0]).toEqual(LOOKUP_TRANSPORT_ERROR);
+    const miss = errors.find((e) => e.message.includes('Skipped player'));
+    expect(miss).toBeDefined();
+    expect(miss?.kind).toBeUndefined();
+  });
 });
