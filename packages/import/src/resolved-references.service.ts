@@ -12,7 +12,10 @@ import type { ImportError } from './types';
  */
 @Injectable()
 export class ResolvedReferencesService {
-  /** The caller's "could not resolve" error, tagged transport when the lookup failed in transport. */
+  /**
+   * The caller's "could not resolve" error, tagged transport when the lookup
+   * failed in transport.
+   */
   unresolvedError(
     map: ResolvedReferences,
     importError: ImportError,

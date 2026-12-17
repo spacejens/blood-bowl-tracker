@@ -448,13 +448,13 @@ Why the order is what it is:
 ### Reference resolution
 
 Where an import step needs the database id of an entity it does not create
-itself — a competition's era, a team's race
-and coach, a position's race, a player's position, a competition id — it
-asks the API to resolve that entity's external id (see
-[RPC conventions](../api/rpc-conventions.md#reference-resolution)) rather
-than consulting a map built earlier in the same run. Each step resolves
+itself — a competition's era, a team's race and coach, a position's race, a
+player's position, a competition id — it asks the API to resolve that entity's
+external id (see [RPC conventions](../api/rpc-conventions.md#reference-resolution))
+rather than consulting a map built earlier in the same run. Each step resolves
 everything it needs in one batched call and then looks the records up locally,
-so the network cost is one round trip per step, not per record.
+so the network cost is one round trip per step, not per record. A lookup that
+fails in transport reports its misses as transport failures (see [import](../import/index.md)).
 
 The ordering in `main.ts` matters — a race has to be upserted before a team
 referencing it can be resolved — but resolution itself reads the database,
