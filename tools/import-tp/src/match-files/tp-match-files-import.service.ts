@@ -9,6 +9,7 @@ import {
   ImportResultService,
   ImportRunnerService,
   TP_EXTERNAL_SYSTEM_NAME,
+  UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
@@ -66,6 +67,7 @@ export class TpMatchFilesImportService {
     private readonly importRunner: ImportRunnerService,
     private readonly importResults: ImportResultService,
     private readonly ids: TpIdShapeService,
+    private readonly recorder: UpsertRecorderService,
   ) {}
 
   /**
@@ -138,6 +140,7 @@ export class TpMatchFilesImportService {
         }
       }
     } catch (error) {
+      this.recorder.rethrowIfApiUnreachable(error);
       tallies.match.errors.push(
         this.importResults.error({
           item: { scan: 'match files' },

@@ -13,6 +13,7 @@ import {
   ImportResultService,
   MatchEventsImportService,
   TeamsImportService,
+  UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -186,6 +187,7 @@ export interface Mocks {
   correlation: MockProxy<MatchEventCorrelationService>;
   importResults: MockProxy<ImportResultService>;
   upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
+  recorder: MockProxy<UpsertRecorderService>;
 }
 
 /**
@@ -232,6 +234,7 @@ export async function makeService(): Promise<{
   importResults.result.mockReturnValue(CANNED_RESULT);
 
   const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
+  const recorder = mock<UpsertRecorderService>();
   // Every competition fixture in this spec has a defined eraId, so the mock
   // simply passes it through rather than re-deriving the throw-if-undefined
   // invariant, which is covered by the real service's own spec.
@@ -253,6 +256,7 @@ export async function makeService(): Promise<{
         provide: UpsertFieldNarrowingService,
         useValue: upsertFieldNarrowing,
       },
+      { provide: UpsertRecorderService, useValue: recorder },
     ],
   }).compile();
 
@@ -267,6 +271,7 @@ export async function makeService(): Promise<{
       correlation,
       importResults,
       upsertFieldNarrowing,
+      recorder,
     },
   };
 }

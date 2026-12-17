@@ -12,6 +12,7 @@ import {
   ImportResultService,
   MatchEventsImportService,
   TeamsImportService,
+  UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -83,6 +84,7 @@ export class BblMatchEventsImportService {
     private readonly matchEventCorrelation: MatchEventCorrelationService,
     private readonly importResults: ImportResultService,
     private readonly upsertFieldNarrowing: UpsertFieldNarrowingService,
+    private readonly recorder: UpsertRecorderService,
   ) {}
 
   /**
@@ -211,6 +213,7 @@ export class BblMatchEventsImportService {
               deathsByMatchId,
             });
           } catch (error) {
+            this.recorder.rethrowIfApiUnreachable(error);
             errors.push(
               this.importResults.error({
                 item: { competition: competition.name, match: match.bblId },

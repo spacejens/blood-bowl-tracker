@@ -2,6 +2,7 @@ import type {
   UpsertMatchEvent,
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import { describe, expect, it } from 'vitest';
 
 import type { Mocks } from './bbl-match-events-import.test-helpers';
@@ -878,6 +879,27 @@ describe('BblMatchEventsImportService', () => {
         },
       ]);
       expect(args.imported).toBe(1);
+    });
+
+    it('stops on an unreachable API instead of recording the match', async () => {
+      const unreachable = new ApiUnreachableError({
+        consecutiveFailures: 3,
+        cause: new TypeError('fetch failed'),
+      });
+
+      await expect(
+        runMatches({
+          bblIds: ['89', '90'],
+          arrange: (mocks) => {
+            mocks.correlation.combineOccurrences.mockImplementation(() => {
+              throw unreachable;
+            });
+            mocks.recorder.rethrowIfApiUnreachable.mockImplementation(() => {
+              throw unreachable;
+            });
+          },
+        }),
+      ).rejects.toBe(unreachable);
     });
 
     it('resolves each team once per competition and picks the era of the competition', async () => {
