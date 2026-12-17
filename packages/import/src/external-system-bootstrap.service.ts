@@ -1,5 +1,8 @@
 import type { ExternalSystemCategory } from '@blood-bowl-tracker/domain-enums';
-import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import {
+  ImportResultService,
+  UpsertRecorderService,
+} from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
 
 import { ExternalSystemsImportService } from './external-systems-import.service';
@@ -13,6 +16,7 @@ export class ExternalSystemBootstrapService {
   constructor(
     private readonly externalSystemsImport: ExternalSystemsImportService,
     private readonly importResults: ImportResultService,
+    private readonly recorder: UpsertRecorderService,
   ) {}
 
   /**
@@ -20,7 +24,8 @@ export class ExternalSystemBootstrapService {
    * in the same order. On the first failure, returns a not-ok result carrying
    * the ImportError the caller should record before bailing with its own
    * early-return shape. `messagePrefix` is prepended to the failure message for
-   * the callers (players, positions) that prefix it.
+   * the callers (players, positions) that prefix it. An unreachable API is
+   * rethrown instead, so the run stops.
    */
   async bootstrap(
     names: readonly { name: string; category: ExternalSystemCategory }[],
@@ -34,6 +39,7 @@ export class ExternalSystemBootstrapService {
         );
       }
     } catch (error) {
+      this.recorder.rethrowIfApiUnreachable(error);
       return {
         ok: false,
         error: this.importResults.error({

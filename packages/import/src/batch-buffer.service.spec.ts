@@ -1,3 +1,4 @@
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import {
   ImportResultService,
   UpsertRecorderService,
@@ -17,6 +18,11 @@ interface TestItem {
 }
 
 describe('BatchBufferService', () => {
+  const unreachable = new ApiUnreachableError({
+    consecutiveFailures: 3,
+    cause: new TypeError('fetch failed'),
+  });
+
   let service: BatchBufferService;
   let importResults: MockProxy<ImportResultService>;
   let recorder: MockProxy<UpsertRecorderService>;
@@ -272,5 +278,22 @@ describe('BatchBufferService', () => {
     await service.add(buffer, { name: 'a' });
 
     expect(errors[0]).not.toHaveProperty('kind');
+  });
+
+  it('rethrows an unreachable API instead of recording the chunk', async () => {
+    recorder.rethrowIfApiUnreachable.mockImplementation(() => {
+      throw unreachable;
+    });
+    const errors: ImportError[] = [];
+    const buffer = service.create<string>({
+      upsertBatch: vi.fn().mockRejectedValue(unreachable),
+      errors,
+      buildErrorMessage: (_item, message) => message,
+    });
+    await service.add(buffer, 'a');
+
+    await expect(service.flush(buffer)).rejects.toBe(unreachable);
+    expect(recorder.rethrowIfApiUnreachable).toHaveBeenCalledWith(unreachable);
+    expect(errors).toEqual([]);
   });
 });

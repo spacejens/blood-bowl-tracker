@@ -1,4 +1,8 @@
-import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
+import {
+  ImportResultService,
+  UpsertRecorderService,
+} from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -8,13 +12,20 @@ import { ExternalSystemBootstrapService } from './external-system-bootstrap.serv
 import { ExternalSystemsImportService } from './external-systems-import.service';
 
 describe('ExternalSystemBootstrapService', () => {
+  const unreachable = new ApiUnreachableError({
+    consecutiveFailures: 3,
+    cause: new TypeError('fetch failed'),
+  });
+
   let service: ExternalSystemBootstrapService;
   let externalSystemsImport: MockProxy<ExternalSystemsImportService>;
   let importResults: MockProxy<ImportResultService>;
+  let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
     externalSystemsImport = mock<ExternalSystemsImportService>();
     importResults = mock<ImportResultService>();
+    recorder = mock<UpsertRecorderService>();
     // Identity field copy (`{ item, message }` in, the same out): no branching,
     // no formatting, nothing that can drift out of sync with the real
     // ImportResultService — exempt from the canned-response rule.
@@ -27,6 +38,7 @@ describe('ExternalSystemBootstrapService', () => {
           useValue: externalSystemsImport,
         },
         { provide: ImportResultService, useValue: importResults },
+        { provide: UpsertRecorderService, useValue: recorder },
       ],
     }).compile();
     service = moduleRef.get(ExternalSystemBootstrapService);
@@ -102,5 +114,20 @@ describe('ExternalSystemBootstrapService', () => {
       ok: false,
       error: { item: { externalSystems: ['BBL'] }, message: 'weird' },
     });
+  });
+
+  it('rethrows an unreachable API instead of returning a not-ok result', async () => {
+    const wrapped = new Error('Failed to upsert external system "BBL"', {
+      cause: unreachable,
+    });
+    externalSystemsImport.upsertExternalSystem.mockRejectedValue(wrapped);
+    recorder.rethrowIfApiUnreachable.mockImplementation(() => {
+      throw unreachable;
+    });
+
+    await expect(
+      service.bootstrap([{ name: 'BBL', category: 'imported_data_source' }]),
+    ).rejects.toBe(unreachable);
+    expect(recorder.rethrowIfApiUnreachable).toHaveBeenCalledWith(wrapped);
   });
 });

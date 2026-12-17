@@ -94,7 +94,8 @@ export class BatchBufferService {
    * Each of those errors carries kind `transport` when the failure is a
    * transport failure, and no kind (so `data`) otherwise. A transport
    * failure's message also names what its cause chain says
-   * (UpsertRecorderService's `transportCauseSuffix`).
+   * (UpsertRecorderService's `transportCauseSuffix`). An unreachable API
+   * (ApiUnreachableError) is rethrown instead, so the run stops.
    */
   async flush<TInput>(buffer: BatchBuffer<TInput>): Promise<number> {
     const items = buffer.pending;
@@ -107,6 +108,7 @@ export class BatchBufferService {
     try {
       results = await buffer.upsertBatch(items);
     } catch (err) {
+      this.recorder.rethrowIfApiUnreachable(err);
       const cause =
         (err instanceof Error ? err.message : String(err)) +
         this.recorder.transportCauseSuffix(err);

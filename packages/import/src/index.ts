@@ -78,4 +78,5 @@ export {
   JourneymanRuleService,
   NameExternalIdService,
   RosterCopyPrecedenceService,
+  UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';

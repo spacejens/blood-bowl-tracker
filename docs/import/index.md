@@ -17,6 +17,12 @@ to reach a deployed api-server. A change here reaches all importers at once.
   once and uses, through `ResolvedReferencesService`, to tag its own "could
   not resolve" errors `transport` too (any other failure leaves them data
   errors).
+  None of them records an `ApiUnreachableError` (what the
+  [api-client](../api-client/index.md) throws once the API has stayed
+  unreachable): `BatchBufferService`, `PlayerLookupService`,
+  `ReferenceLookupService` and `ExternalSystemBootstrapService` rethrow it
+  through `UpsertRecorderService.rethrowIfApiUnreachable`, as `ImportRunnerService`'s
+  recorder does, so the run stops (see the early abort below).
 - **The run summary** — `ImportRunSummaryService`, which folds every step's
   `ImportResult` into the lines an import CLI prints and its exit code,
   grouping the errors by kind (`data` when an error carries none):
@@ -61,8 +67,8 @@ to reach a deployed api-server. A change here reaches all importers at once.
 - **Read calls for contract procedures** — `listCompetitionGroups`, backing
   `competitionGroups.list`.
 - **Re-exports** — `packages/api-contract`'s `ImportError`/`ImportResult`
-  types and [import-shared](../import-shared/index.md)'s result, Name-id and
-  cup-rule services, under their established names.
+  types and [import-shared](../import-shared/index.md)'s result, Name-id,
+  cup-rule and upsert-recorder services, under their established names.
 
 ## Why a config-object factory
 

@@ -47,7 +47,8 @@ export class ReferenceLookupService {
    * Reporting a miss is the caller's job here, because the callers phrase
    * that error in their own source-specific terms.
    *
-   * A failed call never propagates out of here: it answers an empty lookup,
+   * A failed call does not propagate out of here, except an unreachable API
+   * (ApiUnreachableError), which stops the run: it answers an empty lookup,
    * so every caller's existing not-found handling applies. A transport
    * failure (the call never got the server's answer) is carried on the
    * lookup as a `transport` ImportError: the caller records it once through
@@ -71,6 +72,7 @@ export class ReferenceLookupService {
     try {
       resolved = await this.resolver.resolveBatch(kind, unique);
     } catch (error) {
+      this.recorder.rethrowIfApiUnreachable(error);
       const importError = this.importResults.error({
         item: { kind, refCount: unique.length },
         message:
