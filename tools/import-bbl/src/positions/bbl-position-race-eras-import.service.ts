@@ -10,6 +10,7 @@ import {
   ImportResultService,
   PositionsImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -40,6 +41,7 @@ export class BblPositionRaceErasImportService {
     private readonly importResults: ImportResultService,
     private readonly externalSystemBootstrap: ExternalSystemBootstrapService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -97,6 +99,7 @@ export class BblPositionRaceErasImportService {
       externalId: name,
     }));
     const resolvedEraIds = await this.lookup.lookupMap('era', eraRefs);
+    this.resolvedReferences.recordTransportFailure(resolvedEraIds, errors);
     const eraIdsByName = new Map<string, number>();
     for (const name of eraNames) {
       const id = resolvedEraIds.get(
@@ -157,6 +160,7 @@ export class BblPositionRaceErasImportService {
       'position',
       overridePositionRefs,
     );
+    this.resolvedReferences.recordTransportFailure(positionIds, errors);
 
     // Resolve config overrides to DB ids, grouped by positionId.
     // overridesByPositionId: positionId -> ("${raceId}:${eraId}" -> available)
@@ -176,11 +180,20 @@ export class BblPositionRaceErasImportService {
           race === undefined ||
           eraId === undefined
         ) {
+          const error = this.importResults.error({
+            item: { ...o, era: era.identity.name },
+            message: `Could not resolve positions override (typId ${o.positionId}, race ${o.raceId}, era "${era.identity.name}") to DB ids`,
+          });
+          // An unknown race is a configuration error whatever the lookups
+          // did; otherwise the miss is the position's when it missed, else
+          // the era's.
           errors.push(
-            this.importResults.error({
-              item: { ...o, era: era.identity.name },
-              message: `Could not resolve positions override (typId ${o.positionId}, race ${o.raceId}, era "${era.identity.name}") to DB ids`,
-            }),
+            race === undefined
+              ? error
+              : this.resolvedReferences.unresolvedError(
+                  positionId === undefined ? positionIds : resolvedEraIds,
+                  error,
+                ),
           );
           continue;
         }

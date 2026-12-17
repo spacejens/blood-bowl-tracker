@@ -6,6 +6,7 @@ import {
   ImportResultService,
   PositionsImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +14,11 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { type EraConfig, EraConfigService } from '../eras/era-config.service';
 import { era } from '../shared/curated-era.test-helpers';
-import { mockReferenceLookup } from '../shared/reference-lookup-mock.test-helpers';
+import {
+  LOOKUP_TRANSPORT_ERROR,
+  mockReferenceLookup,
+  mockTransportFailedLookup,
+} from '../shared/reference-lookup-mock.test-helpers';
 import { BblPositionRaceErasImportService } from './bbl-position-race-eras-import.service';
 
 function makeEra(overrides: Partial<EraConfig> = {}): EraConfig {
@@ -141,6 +146,7 @@ async function makeService(
       { provide: ImportResultService, useValue: importResults },
       { provide: ExternalSystemBootstrapService, useValue: bootstrap },
       { provide: ReferenceLookupService, useValue: lookup },
+      ResolvedReferencesService,
     ],
   }).compile();
 
@@ -853,5 +859,70 @@ describe('BblPositionRaceErasImportService', () => {
           'Could not resolve rules set(s) "Nonexistent", "Also missing" for position 100: not upserted by the rules sets step',
       },
     ]);
+  });
+
+  describe('when a reference lookup failed in transport', () => {
+    const overrideEra = (positionId: string) => [
+      makeEra({
+        positions: [{ positionId, raceId: '7', available: false }],
+      }),
+    ];
+
+    async function syncWith(
+      eras: EraConfig[],
+      failedKinds: ('era' | 'position')[],
+    ): Promise<ImportError[]> {
+      const { service, mocks } = await makeService(eras);
+      mockTransportFailedLookup(mocks.lookup, failedKinds);
+      await service.syncPositionRaceEras({
+        positionRaceCandidates: new Map([
+          [100, { isStarPlayer: false, raceDbIds: new Set([7]) }],
+        ]),
+        racesByBblId,
+        rulesSetsByName,
+        erasByName,
+        eraIdsByRaceId: new Map([[7, new Set([500])]]),
+        positionsUsedByEra: new Set(),
+      });
+      return resultArgs(mocks.importResults).errors;
+    }
+
+    it('records the era lookup transport failure and tags the override miss transport', async () => {
+      const errors = await syncWith(overrideEra('10'), ['era']);
+
+      expect(errors[0]).toEqual(LOOKUP_TRANSPORT_ERROR);
+      expect(errors).toContainEqual(
+        expect.objectContaining({
+          message: expect.stringContaining(
+            'Could not resolve positions override',
+          ) as string,
+          kind: 'transport',
+        }),
+      );
+    });
+
+    it('records the position lookup transport failure and tags the override miss transport', async () => {
+      const errors = await syncWith(overrideEra('10'), ['position']);
+
+      expect(errors[0]).toEqual(LOOKUP_TRANSPORT_ERROR);
+      expect(errors).toContainEqual(
+        expect.objectContaining({
+          message: expect.stringContaining(
+            'Could not resolve positions override',
+          ) as string,
+          kind: 'transport',
+        }),
+      );
+    });
+
+    it('keeps an override miss from a successful position lookup a data error while the era lookup failed', async () => {
+      const errors = await syncWith(overrideEra('999'), ['era']);
+
+      const miss = errors.find((e) =>
+        e.message.includes('Could not resolve positions override'),
+      );
+      expect(miss).toBeDefined();
+      expect(miss?.kind).toBeUndefined();
+    });
   });
 });
