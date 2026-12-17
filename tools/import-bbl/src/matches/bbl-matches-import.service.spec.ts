@@ -4,6 +4,7 @@ import {
   ImportResultService,
   MatchesImportService,
   ReferenceLookupService,
+  ResolvedReferences,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -92,11 +93,11 @@ function mockCompetitionLookup(
 ): void {
   lookup.lookupMap.mockImplementation((kind) => {
     if (kind !== 'competition') {
-      return Promise.resolve(new Map<string, number>());
+      return Promise.resolve(new ResolvedReferences());
     }
     return Promise.resolve(
-      new Map(
-        [...competitionIdsByBblId].map(([bblId, id]) => [
+      new ResolvedReferences(
+        [...competitionIdsByBblId].map(([bblId, id]): [string, number] => [
           lookup.keyOf({ externalSystemId: BBL_SYSTEM_ID, externalId: bblId }),
           id,
         ]),

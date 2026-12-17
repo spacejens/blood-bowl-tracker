@@ -3,6 +3,7 @@ import {
   ImportResultService,
   MissingTrophyAwardsImportService,
   ReferenceLookupService,
+  ResolvedReferences,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -64,7 +65,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
 
   it('asks the server once per competition', async () => {
     lookup.lookupMap.mockResolvedValue(
-      new Map([
+      new ResolvedReferences([
         [KEY_101, 11],
         [KEY_102, 12],
       ]),
@@ -91,7 +92,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
   });
 
   it('reports the awards it created as imported rows', async () => {
-    lookup.lookupMap.mockResolvedValue(new Map([[KEY_101, 11]]));
+    lookup.lookupMap.mockResolvedValue(new ResolvedReferences([[KEY_101, 11]]));
     missing.computeMissing.mockResolvedValue({
       competitionId: 11,
       createdAwardCount: 3,
@@ -107,7 +108,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
 
   it('keeps going when one competition fails', async () => {
     lookup.lookupMap.mockResolvedValue(
-      new Map([
+      new ResolvedReferences([
         [KEY_101, 11],
         [KEY_102, 12],
       ]),
@@ -128,7 +129,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
   });
 
   it('skips and records an error for a competition that failed to resolve', async () => {
-    lookup.lookupMap.mockResolvedValue(new Map());
+    lookup.lookupMap.mockResolvedValue(new ResolvedReferences());
 
     await service.importMissingTrophyAwards(competitionsByBblId('101'));
 

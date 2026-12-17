@@ -1,16 +1,22 @@
 import type { ExternalId } from '@blood-bowl-tracker/api-contract';
-import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import {
+  ImportResultService,
+  UpsertRecorderService,
+} from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
 
 import { ExternalIdResolverService } from './external-id-resolver.service';
 import type { ResolvableEntityKind } from './resolvable-entity-kind';
+import { ResolvedReferences } from './resolved-references';
 
 /**
  * Resolve cross-references over the API. `tools/import-bbl` and
  * `tools/import-tp` both use `lookupMap`: collect every reference a step
  * needs, resolve them all in one batched round trip, then look each record's
  * reference up locally. Reporting a miss is the caller's job, because callers
- * phrase that error in their own source-specific terms.
+ * phrase that error in their own source-specific terms. Callers report
+ * misses through `ResolvedReferencesService`, which tags them transport when
+ * the lookup itself failed in transport.
  *
  * `tools/import-manual` uses `ExternalIdResolverService` directly instead,
  * because its curated data files name external systems by *name*, and its
@@ -22,6 +28,7 @@ export class ReferenceLookupService {
   constructor(
     private readonly resolver: ExternalIdResolverService,
     private readonly importResults: ImportResultService,
+    private readonly recorder: UpsertRecorderService,
   ) {}
 
   /** Stable map key for an external-id pair. See lookupMap. */
@@ -40,54 +47,52 @@ export class ReferenceLookupService {
    * Reporting a miss is the caller's job here, because the callers phrase
    * that error in their own source-specific terms.
    *
-   * A transient RPC failure never propagates out of here: every caller
-   * already has a fully-handled path for "none of this batch's refs
-   * resolved" (record an ImportError per unresolved ref, skip the affected
-   * records), so a caught failure degrades to an empty map and routes
-   * through that existing, tested behavior instead of aborting the whole
-   * run.
+   * A failed call never propagates out of here: it answers an empty lookup,
+   * so every caller's existing not-found handling applies. A transport
+   * failure (the call never got the server's answer) is carried on the
+   * lookup as a `transport` ImportError: the caller records it once through
+   * `ResolvedReferencesService.recordTransportFailure` and tags its misses
+   * through `unresolvedError`, so the run ends asking for a re-run. Any other
+   * failure is logged and its misses stay data errors.
    */
   async lookupMap(
     kind: ResolvableEntityKind,
     refs: readonly ExternalId[],
-  ): Promise<Map<string, number>> {
+  ): Promise<ResolvedReferences> {
     const distinct = new Map<string, ExternalId>();
     for (const ref of refs) {
       distinct.set(this.keyOf(ref), ref);
     }
     const unique = [...distinct.values()];
     if (unique.length === 0) {
-      return new Map();
+      return new ResolvedReferences();
     }
     let resolved: (number | undefined)[];
     try {
       resolved = await this.resolver.resolveBatch(kind, unique);
     } catch (error) {
-      // This ImportError is a diagnostic of the *batch-level* cause. It is
-      // logged to the console only, not recorded in a structured errors[]
-      // array -- lookupMap has no errors[] parameter of its own to append
-      // to (deliberately: threading one through its ~30 call sites would
-      // outweigh the benefit). The structured, per-caller ImportError
-      // entries that end up in a run's results come from each consumer's
-      // own not-found handling once lookupMap returns an empty map here,
-      // not from this method.
-      const message = error instanceof Error ? error.message : String(error);
       const importError = this.importResults.error({
         item: { kind, refCount: unique.length },
         message:
           `Reference lookup for "${kind}" failed for a batch of ` +
-          `${unique.length} reference(s): ${message}. Every reference in ` +
-          'this batch will be reported as unresolved.',
+          `${unique.length} reference(s): ${this.recorder.messageOf(error)}. ` +
+          'Every reference in this batch will be reported as unresolved.',
       });
+      if (this.recorder.isTransportFailure(error)) {
+        return new ResolvedReferences([], {
+          ...importError,
+          kind: 'transport',
+        });
+      }
       console.error(importError.message);
-      return new Map();
+      return new ResolvedReferences();
     }
-    const map = new Map<string, number>();
+    const entries: [string, number][] = [];
     resolved.forEach((id, index) => {
       if (id !== undefined) {
-        map.set(this.keyOf(unique[index]), id);
+        entries.push([this.keyOf(unique[index]), id]);
       }
     });
-    return map;
+    return new ResolvedReferences(entries);
   }
 }
