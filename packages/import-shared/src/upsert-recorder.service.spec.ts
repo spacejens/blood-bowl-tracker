@@ -213,6 +213,14 @@ describe('UpsertRecorderService', () => {
       );
     });
 
+    it('is empty for a transport failure whose cause is null', () => {
+      expect(
+        recorder.transportCauseSuffix(
+          new TypeError('fetch failed', { cause: null }),
+        ),
+      ).toBe('');
+    });
+
     it('is empty for a transport failure whose cause is not an object', () => {
       expect(
         recorder.transportCauseSuffix(
@@ -253,6 +261,28 @@ describe('UpsertRecorderService', () => {
       const socketError = Object.assign(
         withCode('other side closed', 'UND_ERR_SOCKET'),
         { socket: { remoteAddress: '127.0.0.1' } },
+      );
+      const thrown = new TypeError('fetch failed', { cause: socketError });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: UND_ERR_SOCKET: other side closed)',
+      );
+    });
+
+    it('omits byte counts when the socket is null', () => {
+      const socketError = Object.assign(
+        withCode('other side closed', 'UND_ERR_SOCKET'),
+        { socket: null },
+      );
+      const thrown = new TypeError('fetch failed', { cause: socketError });
+      expect(recorder.transportCauseSuffix(thrown)).toBe(
+        ' (caused by: UND_ERR_SOCKET: other side closed)',
+      );
+    });
+
+    it('omits byte counts when only the written count is reported', () => {
+      const socketError = Object.assign(
+        withCode('other side closed', 'UND_ERR_SOCKET'),
+        { socket: { bytesWritten: 210000 } },
       );
       const thrown = new TypeError('fetch failed', { cause: socketError });
       expect(recorder.transportCauseSuffix(thrown)).toBe(
