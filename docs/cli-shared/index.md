@@ -27,7 +27,9 @@ tools share. It has no CLI entry point of its own.
   (`RunAbortHandler`) that `runApp` resolves from the context as soon as it
   starts, because the context is closed by the time a failure reaches it.
   On a failure its `onAbort` is asked first; when it returns an exit code it
-  has printed its own message, and the run ends with that code instead.
+  has printed its own message, and the run ends with that code instead; a
+  handler that throws is ignored, and the plain failure path reports the
+  original error.
   The import tools pass [import](../import/index.md)'s
   `ApiUnreachableAbortService` (exit 3). `RunAbortHandler` is a structural
   interface, so this adds no workspace dependency.

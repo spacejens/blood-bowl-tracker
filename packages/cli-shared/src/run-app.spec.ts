@@ -297,4 +297,47 @@ describe('runApp', () => {
     expect(errorLog).toHaveBeenCalledWith('Import failed:', error);
     expect(exit).toHaveBeenCalledWith(1);
   });
+
+  it('prints the failure label with the original error and exits 1 when the abort handler throws', async () => {
+    const error = new Error('run failed');
+    get.mockReturnValue({
+      onAbort: () => {
+        throw new Error('handler broke');
+      },
+    });
+
+    await runApp({
+      module: TestModule,
+      run: vi.fn().mockRejectedValue(error),
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+      abortHandler: TestAbortHandler,
+    });
+
+    expect(errorLog).toHaveBeenCalledWith('Import failed:', error);
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it('prints the failure label with the error and exits 1, with the context closed, when the abort handler cannot be resolved', async () => {
+    const error = new Error('no such provider');
+    get.mockImplementation(() => {
+      throw error;
+    });
+    const run = vi.fn();
+
+    await runApp({
+      module: TestModule,
+      run,
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+      abortHandler: TestAbortHandler,
+    });
+
+    expect(run).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(errorLog).toHaveBeenCalledWith('Import failed:', error);
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
 });

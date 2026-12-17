@@ -71,6 +71,22 @@ async function runInContext<TOutcome>(
 }
 
 /**
+ * The handler's exit code for the error. A handler that itself throws must not
+ * replace the run's real failure, so that case falls back to the plain failure
+ * path, which reports the original error.
+ */
+function askAbortHandler(
+  handler: RunAbortHandler | undefined,
+  error: unknown,
+): number | undefined {
+  try {
+    return handler?.onAbort(error);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Drives a CLI that takes no subcommand: boots a Nest application context
  * with logging off, runs the tool's work, closes the context even when that
  * work throws, then hands the outcome to `onOutcome`. A non-zero code from
@@ -91,7 +107,7 @@ export async function runApp<TOutcome>(
   try {
     exitCode = options.onOutcome(await runInContext(options, resolved)) ?? 0;
   } catch (error: unknown) {
-    const abortCode = resolved.abortHandler?.onAbort(error);
+    const abortCode = askAbortHandler(resolved.abortHandler, error);
     if (abortCode === undefined) {
       console.error(options.failureLabel, error);
     }
