@@ -1,5 +1,9 @@
 import type { UpsertTeam } from '@blood-bowl-tracker/api-contract';
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type {
+  ImportError,
+  ImportResult,
+  ResolvedReferences,
+} from '@blood-bowl-tracker/import';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   ExternalSystemBootstrapService,
@@ -158,33 +162,20 @@ export class BblTeamsImportService {
             : this.resolvedReferences.unresolvedError(raceIds, error),
         );
         // A race that went missing only because its lookup failed in
-        // transport must not hide a coach the page never named: that one is
-        // missing data whatever the lookup did.
+        // transport must not hide a coach that is missing for its own
+        // reason: report it independently, as the coach check below would.
         if (
           team.raceBblId !== undefined &&
           raceIds.failedTransport &&
-          team.coachName === undefined
+          coachId === undefined
         ) {
-          errors.push(
-            this.importResults.error({
-              item: { team },
-              message: `Failed to import team "${team.name}": could not resolve coach`,
-            }),
-          );
+          errors.push(this.coachMissError(team, coachIds));
         }
         continue;
       }
       teamRaceIdsByCode.set(team.id, raceId);
       if (coachId === undefined) {
-        const error = this.importResults.error({
-          item: { team },
-          message: `Failed to import team "${team.name}": could not resolve coach`,
-        });
-        errors.push(
-          team.coachName === undefined
-            ? error
-            : this.resolvedReferences.unresolvedError(coachIds, error),
-        );
+        errors.push(this.coachMissError(team, coachIds));
         continue;
       }
 
@@ -213,5 +204,23 @@ export class BblTeamsImportService {
       teamRaceIdsByCode,
       teamsByCode,
     };
+  }
+
+  /**
+   * The error for a team whose coach did not resolve: a data error when the
+   * page named no coach, otherwise tagged transport when the coach lookup
+   * itself failed in transport.
+   */
+  private coachMissError(
+    team: { name: string; coachName?: string },
+    coachIds: ResolvedReferences,
+  ): ImportError {
+    const error = this.importResults.error({
+      item: { team },
+      message: `Failed to import team "${team.name}": could not resolve coach`,
+    });
+    return team.coachName === undefined
+      ? error
+      : this.resolvedReferences.unresolvedError(coachIds, error);
   }
 }
