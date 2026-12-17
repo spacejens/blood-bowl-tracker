@@ -420,8 +420,9 @@ back to a real name.
    On failure the tool exits with a non-zero status. Collected errors (an
    unresolved reference, a rejected upsert) are printed one per line under
    `Import completed with <N> errors:`; an unexpected failure (missing argument,
-   unreachable API, malformed JSON5, invalid file shape) is printed as
-   `Import failed:`.
+   malformed JSON5, invalid file shape) is printed as `Import failed:`. When
+   the API stays unreachable the run stops early with exit 3 and
+   `Import stopped early: …` (see [import](../import/index.md)'s early abort).
 
 To import into the production api-server instead, keep a second config file
 `tools/import-manual/import-manual-config.production.json5` (copied from the

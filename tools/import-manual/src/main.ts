@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { runApp } from '@blood-bowl-tracker/cli-shared';
+import { ApiUnreachableAbortService } from '@blood-bowl-tracker/import';
 
 import { AppModule } from './app.module';
 import { ImportManualCliService } from './cli/import-manual-cli.service';
@@ -18,4 +19,5 @@ void runApp({
     return outcome.exitCode;
   },
   failureLabel: 'Import failed:',
+  abortHandler: ApiUnreachableAbortService,
 });

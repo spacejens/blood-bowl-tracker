@@ -470,11 +470,8 @@ that does not depend on it, such as a reference the source never supplied, stays
 a data error, so the run exits 2 (a re-run is expected to fix it) only when no
 data errors remain (see [import](../import/index.md)).
 
-A page or match whose import throws is recorded as an error of that page or
-match and the run goes on, except when the API has stayed unreachable: that
-error (`ApiUnreachableError`) is rethrown by `PageParseErrorService` and the
-match-events step, so the run stops with exit 3 (see
-[import](../import/index.md)).
+A page or match whose import throws is recorded as an error and the run goes
+on, except an `ApiUnreachableError`: exit 3, see [import](../import/index.md).
 
 The ordering in `main.ts` matters: a race has to be upserted before a team
 referencing it can be resolved. `main.ts` runs on
