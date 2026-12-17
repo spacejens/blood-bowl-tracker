@@ -401,6 +401,25 @@ describe('BblTeamsImportService', () => {
     },
   );
 
+  it('still reports a coach the page never named when the race lookup failed in transport', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReader([
+        page({ teamId: 'a', teamName: 'No Coach', raceBblId: '16' }),
+      ]),
+    );
+    mockTransportFailedLookup(mocks.lookup, ['race']);
+
+    await service.importTeams();
+
+    const { errors } = resultArgs(mocks.importResults);
+    expect(errors[0]).toEqual(LOOKUP_TRANSPORT_ERROR);
+    const raceMiss = errors.find((e) => e.message.includes('resolve race'));
+    expect(raceMiss?.kind).toBe('transport');
+    const coachMiss = errors.find((e) => e.message.includes('resolve coach'));
+    expect(coachMiss).toBeDefined();
+    expect(coachMiss?.kind).toBeUndefined();
+  });
+
   it.each([
     [
       'race',

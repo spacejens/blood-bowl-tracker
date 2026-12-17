@@ -157,6 +157,21 @@ export class BblTeamsImportService {
             ? error
             : this.resolvedReferences.unresolvedError(raceIds, error),
         );
+        // A race that went missing only because its lookup failed in
+        // transport must not hide a coach the page never named: that one is
+        // missing data whatever the lookup did.
+        if (
+          team.raceBblId !== undefined &&
+          raceIds.failedTransport &&
+          team.coachName === undefined
+        ) {
+          errors.push(
+            this.importResults.error({
+              item: { team },
+              message: `Failed to import team "${team.name}": could not resolve coach`,
+            }),
+          );
+        }
         continue;
       }
       teamRaceIdsByCode.set(team.id, raceId);
