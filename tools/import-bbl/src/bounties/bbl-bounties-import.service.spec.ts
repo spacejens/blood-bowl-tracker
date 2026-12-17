@@ -167,13 +167,33 @@ describe('BblBountiesImportService', () => {
       expect(captured.map((b) => b.claimingPlayerId)).toEqual([9077, 9077]);
     });
 
-    it('leaves the killer unknown when the proven killer was not imported', async () => {
+    it('leaves the killer out, keeping any stored one, when the proven killer was not imported', async () => {
       const { service, mocks, captured } = await makeService([[paidCard()]]);
       mocks.killer.provenKillerPid.mockReturnValue('88');
 
       await service.importBounties(options());
 
-      expect(captured.map((b) => b.claimingPlayerId)).toEqual([null, null]);
+      expect(captured).toHaveLength(2);
+      for (const bounty of captured) {
+        expect(bounty).not.toHaveProperty('claimingPlayerId');
+        expect(bounty).toMatchObject({
+          outcome: 'claimed',
+          claimingTeamEraId: 504,
+          claimingMatchId: MATCH_DB_ID,
+        });
+      }
+    });
+
+    it('names the killer as unknown when the match events prove none', async () => {
+      const { service, mocks, captured } = await makeService([[paidCard()]]);
+      mocks.killer.provenKillerPid.mockReturnValue(undefined);
+
+      await service.importBounties(options());
+
+      expect(captured).toHaveLength(2);
+      for (const bounty of captured) {
+        expect(bounty).toHaveProperty('claimingPlayerId', null);
+      }
     });
 
     it('asks for proof with no deaths when the match recorded none', async () => {
