@@ -8,6 +8,7 @@ import {
   ImportResultService,
   MatchesImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -50,6 +51,7 @@ export class BblMatchesImportService {
     private readonly categoryConfig: MatchCategoryConfigService,
     private readonly lookup: ReferenceLookupService,
     private readonly upsertFieldNarrowing: UpsertFieldNarrowingService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -84,6 +86,7 @@ export class BblMatchesImportService {
         externalId: bblId,
       })),
     );
+    this.resolvedReferences.recordTransportFailure(competitionIds, errors);
 
     const matchesByCompetitionId =
       await this.matchListReader.getMatchesByCompetitionId(errors);
@@ -103,11 +106,14 @@ export class BblMatchesImportService {
           )
         : undefined;
       if (competition === undefined || competitionId === undefined) {
+        const error = this.importResults.error({
+          item: { competition: competitionBblId },
+          message: `Skipping matches for competition id ${competitionBblId}: it was not imported.`,
+        });
         errors.push(
-          this.importResults.error({
-            item: { competition: competitionBblId },
-            message: `Skipping matches for competition id ${competitionBblId}: it was not imported.`,
-          }),
+          competition === undefined
+            ? error
+            : this.resolvedReferences.unresolvedError(competitionIds, error),
         );
         continue;
       }

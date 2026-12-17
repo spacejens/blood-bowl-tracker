@@ -44,6 +44,8 @@ export { PositionsImportService } from './positions-import.service';
 export { RacesImportService } from './races-import.service';
 export { ReferenceLookupService } from './reference-lookup.service';
 export type { ResolvableEntityKind } from './resolvable-entity-kind';
+export { ResolvedReferences } from './resolved-references';
+export { ResolvedReferencesService } from './resolved-references.service';
 export { RulesSetsImportService } from './rules-sets-import.service';
 export { SkillRulesSetsImportService } from './skill-rules-sets-import.service';
 export { SkillsImportService } from './skills-import.service';

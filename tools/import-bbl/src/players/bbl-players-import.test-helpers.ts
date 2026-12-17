@@ -12,6 +12,7 @@ import {
   JourneymanRuleService,
   PlayersImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
@@ -213,6 +214,7 @@ export async function makeService(
       CharacteristicNotationConversionService,
       BblJourneymanAdvancementsService,
       JourneymanRuleService,
+      ResolvedReferencesService,
       { provide: BblSourceReader, useValue: reader },
       { provide: PlayerPageParser, useValue: parser },
       { provide: PlayersImportService, useValue: playersImport },

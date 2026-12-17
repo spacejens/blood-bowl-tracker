@@ -26,10 +26,11 @@ export interface PlayerLookup {
  * tool uses it to link records to players already in the database that it did
  * not upsert itself in the current run.
  *
- * Unlike `ReferenceLookupService.lookupMap`, a failed call is recorded in the
- * caller's `errors`, because a miss here turns into warnings and skipped
- * records further down the run. A failed chunk is still answered as not
- * found, so the caller's own not-found handling applies to it.
+ * Like `ReferenceLookupService.lookupMap`, a failed call ends up in the
+ * caller's `errors`; here it is recorded directly, because a miss here turns
+ * into warnings and skipped records further down the run. A failed chunk is
+ * still answered as not found, so the caller's own not-found handling applies
+ * to it.
  */
 @Injectable()
 export class PlayerLookupService {

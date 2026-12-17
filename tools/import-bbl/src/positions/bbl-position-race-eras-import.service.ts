@@ -10,6 +10,7 @@ import {
   ImportResultService,
   PositionsImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -40,6 +41,7 @@ export class BblPositionRaceErasImportService {
     private readonly importResults: ImportResultService,
     private readonly externalSystemBootstrap: ExternalSystemBootstrapService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -97,6 +99,7 @@ export class BblPositionRaceErasImportService {
       externalId: name,
     }));
     const resolvedEraIds = await this.lookup.lookupMap('era', eraRefs);
+    this.resolvedReferences.recordTransportFailure(resolvedEraIds, errors);
     const eraIdsByName = new Map<string, number>();
     for (const name of eraNames) {
       const id = resolvedEraIds.get(
@@ -157,6 +160,7 @@ export class BblPositionRaceErasImportService {
       'position',
       overridePositionRefs,
     );
+    this.resolvedReferences.recordTransportFailure(positionIds, errors);
 
     // Resolve config overrides to DB ids, grouped by positionId.
     // overridesByPositionId: positionId -> ("${raceId}:${eraId}" -> available)
@@ -176,11 +180,27 @@ export class BblPositionRaceErasImportService {
           race === undefined ||
           eraId === undefined
         ) {
+          const error = this.importResults.error({
+            item: { ...o, era: era.identity.name },
+            message: `Could not resolve positions override (typId ${o.positionId}, race ${o.raceId}, era "${era.identity.name}") to DB ids`,
+          });
+          // An unknown race is a configuration error whatever the lookups
+          // did. Otherwise the miss is a transport failure only when every
+          // lookup that came up empty failed in transport: a miss from a
+          // lookup that succeeded is missing data, which a re-run would not
+          // fix.
+          const missedLookups = [
+            ...(positionId === undefined ? [positionIds] : []),
+            ...(eraId === undefined ? [resolvedEraIds] : []),
+          ];
           errors.push(
-            this.importResults.error({
-              item: { ...o, era: era.identity.name },
-              message: `Could not resolve positions override (typId ${o.positionId}, race ${o.raceId}, era "${era.identity.name}") to DB ids`,
-            }),
+            race === undefined ||
+              !missedLookups.every((lookup) => lookup.failedTransport)
+              ? error
+              : this.resolvedReferences.unresolvedError(
+                  missedLookups[0],
+                  error,
+                ),
           );
           continue;
         }

@@ -1,7 +1,9 @@
 import type {
+  ImportError,
   ReferenceLookupService,
   ResolvableEntityKind,
 } from '@blood-bowl-tracker/import';
+import { ResolvedReferences } from '@blood-bowl-tracker/import';
 import type { MockProxy } from 'vitest-mock-extended';
 
 /**
@@ -41,14 +43,41 @@ export function mockReferenceLookup(
   lookup.lookupMap.mockImplementation((kind, refs) => {
     const idsByExternalId = idsByKind[kind] ?? new Map<string, number>();
     return Promise.resolve(
-      new Map(
+      new ResolvedReferences(
         refs
           .filter((ref) => idsByExternalId.has(ref.externalId))
-          .map((ref) => [
+          .map((ref): [string, number] => [
             lookup.keyOf(ref),
             idsByExternalId.get(ref.externalId) as number,
           ]),
       ),
     );
   });
+}
+
+/** The canned batch-level error a `mockTransportFailedLookup` lookup carries. */
+export const LOOKUP_TRANSPORT_ERROR: ImportError = {
+  item: { lookup: 'canned' },
+  message: 'Reference lookup failed: fetch failed',
+  kind: 'transport',
+};
+
+/**
+ * Test-only helper. Do not import from production code.
+ *
+ * Makes the mocked `lookupMap` answer an empty lookup carrying
+ * `LOOKUP_TRANSPORT_ERROR` for each of `kinds`, as a batch whose call never
+ * got the server's answer does; every other kind keeps the answer the
+ * mock was configured with before. Call after `mockReferenceLookup`.
+ */
+export function mockTransportFailedLookup(
+  lookup: MockProxy<ReferenceLookupService>,
+  kinds: readonly ResolvableEntityKind[],
+): void {
+  const previous = lookup.lookupMap.getMockImplementation();
+  lookup.lookupMap.mockImplementation((kind, refs) =>
+    kinds.includes(kind)
+      ? Promise.resolve(new ResolvedReferences([], LOOKUP_TRANSPORT_ERROR))
+      : (previous?.(kind, refs) ?? Promise.resolve(new ResolvedReferences())),
+  );
 }

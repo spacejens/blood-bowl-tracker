@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { EraConfig } from '../eras/era-config.service';
 import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test-helpers';
 import {
+  LOOKUP_TRANSPORT_ERROR,
+  mockTransportFailedLookup,
+} from '../shared/reference-lookup-mock.test-helpers';
+import {
   eraIdsByName,
   erasByName,
   erasConfig,
@@ -208,6 +212,36 @@ describe('BblCompetitionsImportService overrides', () => {
     expect(errors.some((e) => e.message.includes('no dated matches'))).toBe(
       false,
     );
+    expect(
+      errors.find((e) => e.message.includes('could not be resolved'))?.kind,
+    ).toBeUndefined();
+  });
+
+  it('records the era lookup transport failure and tags the override miss transport', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({ se: [page('se', { s: '66' })] }),
+    );
+    mocks.listParser.extractCompetitions.mockReturnValue([
+      { bblId: '74', name: 'Minor Season 25' },
+    ]);
+    mocks.eraConfig.getEras.mockReturnValue([
+      {
+        identity: { name: 'BB2020' },
+        dates: { autoAssignByDate: true },
+        players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
+        competitions: { overrides: [{ bblId: '74', type: 'season' }] },
+      },
+    ]);
+    mockTransportFailedLookup(mocks.lookup, ['era']);
+
+    await service.importCompetitions({ erasByName });
+
+    const { errors } = resultArgs(mocks.importResults);
+    expect(errors).toContainEqual(LOOKUP_TRANSPORT_ERROR);
+    const miss = errors.find((e) =>
+      e.message.includes('could not be resolved'),
+    );
+    expect(miss?.kind).toBe('transport');
   });
 
   it('imports a zero-match competition via its era override as type season', async () => {

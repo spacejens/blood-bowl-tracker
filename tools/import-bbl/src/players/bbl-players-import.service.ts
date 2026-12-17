@@ -11,6 +11,7 @@ import {
   JourneymanRuleService,
   PlayersImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
@@ -59,6 +60,7 @@ export class BblPlayersImportService {
     private readonly lookup: ReferenceLookupService,
     private readonly journeymanRule: JourneymanRuleService,
     private readonly journeymanAdvancements: BblJourneymanAdvancementsService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -171,6 +173,7 @@ export class BblPlayersImportService {
       externalId: name,
     }));
     const resolvedEraIds = await this.lookup.lookupMap('era', eraRefs);
+    this.resolvedReferences.recordTransportFailure(resolvedEraIds, errors);
     const eraIdsByName = new Map<string, number>();
     for (const name of eraNames) {
       const id = resolvedEraIds.get(
@@ -225,6 +228,7 @@ export class BblPlayersImportService {
         externalId,
       })),
     );
+    this.resolvedReferences.recordTransportFailure(positionIds, errors);
 
     const eraByOverriddenPid = new Map<number, (typeof eras)[number]>();
     for (const era of eras) {
@@ -277,10 +281,13 @@ export class BblPlayersImportService {
         const eraId = eraIdsByName.get(era.identity.name);
         if (eraId === undefined) {
           errors.push(
-            this.importResults.error({
-              item: { pid: player.pid, era: era.identity.name },
-              message: `Skipped player "${player.name}" (${player.pid}): era "${era.identity.name}" not imported`,
-            }),
+            this.resolvedReferences.unresolvedError(
+              resolvedEraIds,
+              this.importResults.error({
+                item: { pid: player.pid, era: era.identity.name },
+                message: `Skipped player "${player.name}" (${player.pid}): era "${era.identity.name}" not imported`,
+              }),
+            ),
           );
           continue;
         }
@@ -354,15 +361,18 @@ export class BblPlayersImportService {
               )
             : undefined;
         if (positionId === undefined) {
+          const error = this.importResults.error({
+            item: {
+              pid: player.pid,
+              typId: player.typId,
+              raceBblId,
+            },
+            message: `Skipped player "${player.name}" (${player.pid}): no position for ${player.typId}-${raceBblId ?? '?'}`,
+          });
           errors.push(
-            this.importResults.error({
-              item: {
-                pid: player.pid,
-                typId: player.typId,
-                raceBblId,
-              },
-              message: `Skipped player "${player.name}" (${player.pid}): no position for ${player.typId}-${raceBblId ?? '?'}`,
-            }),
+            raceBblId === undefined
+              ? error
+              : this.resolvedReferences.unresolvedError(positionIds, error),
           );
           continue;
         }

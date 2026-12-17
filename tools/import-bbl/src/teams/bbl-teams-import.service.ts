@@ -1,5 +1,9 @@
 import type { UpsertTeam } from '@blood-bowl-tracker/api-contract';
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type {
+  ImportError,
+  ImportResult,
+  ResolvedReferences,
+} from '@blood-bowl-tracker/import';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   ExternalSystemBootstrapService,
@@ -7,6 +11,7 @@ import {
   NAME_EXTERNAL_SYSTEM,
   NameExternalIdService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
@@ -39,6 +44,7 @@ export class BblTeamsImportService {
     private readonly importResults: ImportResultService,
     private readonly pageParseError: PageParseErrorService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -122,6 +128,8 @@ export class BblTeamsImportService {
       this.lookup.lookupMap('race', raceRefs),
       this.lookup.lookupMap('coach', coachRefs),
     ]);
+    this.resolvedReferences.recordTransportFailure(raceIds, errors);
+    this.resolvedReferences.recordTransportFailure(coachIds, errors);
 
     for (const team of pending) {
       const raceId =
@@ -144,22 +152,30 @@ export class BblTeamsImportService {
             );
 
       if (raceId === undefined) {
+        const error = this.importResults.error({
+          item: { team },
+          message: `Failed to import team "${team.name}": could not resolve race`,
+        });
         errors.push(
-          this.importResults.error({
-            item: { team },
-            message: `Failed to import team "${team.name}": could not resolve race`,
-          }),
+          team.raceBblId === undefined
+            ? error
+            : this.resolvedReferences.unresolvedError(raceIds, error),
         );
+        // A race that went missing only because its lookup failed in
+        // transport must not hide a coach that is missing for its own
+        // reason: report it independently, as the coach check below would.
+        if (
+          team.raceBblId !== undefined &&
+          raceIds.failedTransport &&
+          coachId === undefined
+        ) {
+          errors.push(this.coachMissError(team, coachIds));
+        }
         continue;
       }
       teamRaceIdsByCode.set(team.id, raceId);
       if (coachId === undefined) {
-        errors.push(
-          this.importResults.error({
-            item: { team },
-            message: `Failed to import team "${team.name}": could not resolve coach`,
-          }),
-        );
+        errors.push(this.coachMissError(team, coachIds));
         continue;
       }
 
@@ -188,5 +204,23 @@ export class BblTeamsImportService {
       teamRaceIdsByCode,
       teamsByCode,
     };
+  }
+
+  /**
+   * The error for a team whose coach did not resolve: a data error when the
+   * page named no coach, otherwise tagged transport when the coach lookup
+   * itself failed in transport.
+   */
+  private coachMissError(
+    team: { name: string; coachName?: string },
+    coachIds: ResolvedReferences,
+  ): ImportError {
+    const error = this.importResults.error({
+      item: { team },
+      message: `Failed to import team "${team.name}": could not resolve coach`,
+    });
+    return team.coachName === undefined
+      ? error
+      : this.resolvedReferences.unresolvedError(coachIds, error);
   }
 }

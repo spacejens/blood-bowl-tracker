@@ -17,6 +17,7 @@ import {
   MatchesImportService,
   RacesImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
@@ -204,6 +205,7 @@ export async function makeService(opts: {
         useValue: upsertFieldNarrowing,
       },
       { provide: ReferenceLookupService, useValue: lookup },
+      ResolvedReferencesService,
     ],
   }).compile();
 

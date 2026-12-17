@@ -1,6 +1,10 @@
 import type { Era, UpsertCompetition } from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type {
+  ImportError,
+  ImportResult,
+  ResolvedReferences,
+} from '@blood-bowl-tracker/import';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   CompetitionsImportService,
@@ -9,6 +13,7 @@ import {
   ImportResultService,
   MatchDateRangeService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -63,6 +68,8 @@ interface ResolveTypeAndEraOptions {
   dates: Date[];
   eras: EraConfig[];
   eraIds: Map<string, number>;
+  /** The era lookup `eraIds` was built from, to tag its misses. */
+  eraLookup: ResolvedReferences;
   erasByName: ReadonlyMap<string, Era>;
   errors: ImportError[];
 }
@@ -103,6 +110,7 @@ export class BblCompetitionsImportService {
     private readonly dateRange: MatchDateRangeService,
     private readonly lookup: ReferenceLookupService,
     private readonly competitionType: CompetitionTypeService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -166,6 +174,7 @@ export class BblCompetitionsImportService {
       externalId: name,
     }));
     const resolvedEraIds = await this.lookup.lookupMap('era', eraRefs);
+    this.resolvedReferences.recordTransportFailure(resolvedEraIds, errors);
     const eraIds = new Map<string, number>();
     for (const name of eraNames) {
       const id = resolvedEraIds.get(
@@ -202,6 +211,7 @@ export class BblCompetitionsImportService {
         dates: datesByCompetitionId.get(competition.bblId) ?? [],
         eras,
         eraIds,
+        eraLookup: resolvedEraIds,
         erasByName,
         errors,
       });
@@ -312,6 +322,7 @@ export class BblCompetitionsImportService {
     dates,
     eras,
     eraIds,
+    eraLookup,
     erasByName,
     errors,
   }: ResolveTypeAndEraOptions): ResolvedCompetition | undefined {
@@ -321,10 +332,13 @@ export class BblCompetitionsImportService {
       const eraId = eraIds.get(overrideEra.identity.name);
       if (eraId === undefined) {
         errors.push(
-          this.importResults.error({
-            item: competition,
-            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its configured era override "${overrideEra.identity.name}" could not be resolved.`,
-          }),
+          this.resolvedReferences.unresolvedError(
+            eraLookup,
+            this.importResults.error({
+              item: competition,
+              message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its configured era override "${overrideEra.identity.name}" could not be resolved.`,
+            }),
+          ),
         );
         return undefined;
       }
@@ -361,11 +375,24 @@ export class BblCompetitionsImportService {
       erasByName,
     });
     if (eraId === undefined) {
-      const message =
-        eraName === undefined
-          ? `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in no configured era.`
-          : `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in the configured era "${eraName}", which could not be resolved.`;
-      errors.push(this.importResults.error({ item: competition, message }));
+      if (eraName === undefined) {
+        errors.push(
+          this.importResults.error({
+            item: competition,
+            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in no configured era.`,
+          }),
+        );
+        return undefined;
+      }
+      errors.push(
+        this.resolvedReferences.unresolvedError(
+          eraLookup,
+          this.importResults.error({
+            item: competition,
+            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in the configured era "${eraName}", which could not be resolved.`,
+          }),
+        ),
+      );
       return undefined;
     }
 

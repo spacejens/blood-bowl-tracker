@@ -4,12 +4,17 @@ import {
   ImportResultService,
   MatchesImportService,
   ReferenceLookupService,
+  ResolvedReferences,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import { mockKeyOf } from '../shared/reference-lookup-mock.test-helpers';
+import {
+  LOOKUP_TRANSPORT_ERROR,
+  mockKeyOf,
+} from '../shared/reference-lookup-mock.test-helpers';
 import { UpsertFieldNarrowingService } from '../shared/upsert-field-narrowing.service';
 import { BblMatchDetailReaderService } from './bbl-match-detail-reader.service';
 import { BblMatchListReaderService } from './bbl-match-list-reader.service';
@@ -92,11 +97,11 @@ function mockCompetitionLookup(
 ): void {
   lookup.lookupMap.mockImplementation((kind) => {
     if (kind !== 'competition') {
-      return Promise.resolve(new Map<string, number>());
+      return Promise.resolve(new ResolvedReferences());
     }
     return Promise.resolve(
-      new Map(
-        [...competitionIdsByBblId].map(([bblId, id]) => [
+      new ResolvedReferences(
+        [...competitionIdsByBblId].map(([bblId, id]): [string, number] => [
           lookup.keyOf({ externalSystemId: BBL_SYSTEM_ID, externalId: bblId }),
           id,
         ]),
@@ -149,6 +154,7 @@ async function makeService(
     providers: [
       BblMatchesImportService,
       UpsertFieldNarrowingService,
+      ResolvedReferencesService,
       { provide: BblMatchListReaderService, useValue: matchListReader },
       { provide: MatchesImportService, useValue: matchesImport },
       { provide: MatchMergeService, useValue: matchMerge },
@@ -266,7 +272,7 @@ describe('BblMatchesImportService', () => {
     ]);
   });
 
-  it('records an error and skips a competition absent from the id map', async () => {
+  it('records an error and skips a competition absent from the competitions options map', async () => {
     const { service, mocks } = await makeService(
       { '3': [match, { ...match, bblId: '90' }] },
       {},
@@ -281,7 +287,7 @@ describe('BblMatchesImportService', () => {
     expect(matchIdsByBblId.size).toBe(0);
   });
 
-  it('records an error naming the competition when it is absent from the id map', async () => {
+  it('records an error naming the competition when it is absent from the competitions options map', async () => {
     const { service, mocks } = await makeService({ '3': [match] }, {});
 
     await service.importMatches(new Map());
@@ -302,6 +308,44 @@ describe('BblMatchesImportService', () => {
 
     expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
     expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { competition: '3' },
+        message: 'Skipping matches for competition id 3: it was not imported.',
+      },
+    ]);
+  });
+
+  it('records the competition lookup transport failure and tags the skip transport', async () => {
+    const { service, mocks } = await makeService(
+      { '3': [match] },
+      { '89': detail('89', 'Match 3') },
+    );
+    mocks.lookup.lookupMap.mockResolvedValue(
+      new ResolvedReferences([], LOOKUP_TRANSPORT_ERROR),
+    );
+
+    await service.importMatches(new Map([['3', competition]]));
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
+      {
+        item: { competition: '3' },
+        message: 'Skipping matches for competition id 3: it was not imported.',
+        kind: 'transport',
+      },
+    ]);
+  });
+
+  it('leaves the skip of a competition absent from the competitions options map untagged when the lookup failed in transport', async () => {
+    const { service, mocks } = await makeService({ '3': [match] }, {});
+    mocks.lookup.lookupMap.mockResolvedValue(
+      new ResolvedReferences([], LOOKUP_TRANSPORT_ERROR),
+    );
+
+    await service.importMatches(new Map());
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
       {
         item: { competition: '3' },
         message: 'Skipping matches for competition id 3: it was not imported.',

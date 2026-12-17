@@ -5,6 +5,7 @@ import {
   ExternalSystemBootstrapService,
   ImportResultService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TrophiesImportService,
   TrophyAwardsImportService,
 } from '@blood-bowl-tracker/import';
@@ -15,7 +16,11 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import type { BblCompetitionEntry } from '../competitions/bbl-competitions-import.service';
 import { BblCompetitionTrophyReaderService } from '../matches/bbl-competition-trophy-reader.service';
 import type { CompetitionTrophyRows } from '../matches/competition-trophy-page-parser';
-import { mockReferenceLookup } from '../shared/reference-lookup-mock.test-helpers';
+import {
+  LOOKUP_TRANSPORT_ERROR,
+  mockReferenceLookup,
+  mockTransportFailedLookup,
+} from '../shared/reference-lookup-mock.test-helpers';
 import {
   BblTrophyAwardsImportService,
   type ImportBblTrophyAwardsOptions,
@@ -112,6 +117,7 @@ async function makeService(
   const moduleRef = await Test.createTestingModule({
     providers: [
       BblTrophyAwardsImportService,
+      ResolvedReferencesService,
       {
         provide: BblCompetitionTrophyReaderService,
         useValue: mocks.trophyReader,
@@ -234,6 +240,46 @@ describe('BblTrophyAwardsImportService', () => {
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
     expect(resultArgs(mocks.importResults).errors).toEqual([
+      {
+        item: { competition: '1' },
+        message:
+          'Skipping trophy awards for competition id 1: it was not imported.',
+      },
+    ]);
+  });
+
+  it('records the competition lookup transport failure and tags the skip transport', async () => {
+    const { service, mocks } = await makeService(
+      rows([{ label: 'Major 1st', teamCode: 'sew' }]),
+      new Map(),
+    );
+    mockTransportFailedLookup(mocks.lookup, ['competition']);
+
+    await service.importTrophyAwards(options());
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
+      {
+        item: { competition: '1' },
+        message:
+          'Skipping trophy awards for competition id 1: it was not imported.',
+        kind: 'transport',
+      },
+    ]);
+  });
+
+  it('leaves the skip of a competition with no entry untagged when the lookup failed in transport', async () => {
+    const { service, mocks } = await makeService(
+      rows([{ label: 'Major 1st', teamCode: 'sew' }]),
+    );
+    mockTransportFailedLookup(mocks.lookup, ['competition']);
+
+    await service.importTrophyAwards(
+      options({ competitionEntriesByBblId: new Map() }),
+    );
+
+    expect(resultArgs(mocks.importResults).errors).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
       {
         item: { competition: '1' },
         message:
