@@ -1,3 +1,4 @@
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -301,5 +302,104 @@ describe('ResilientFetchService', () => {
 
     await expect(promise).resolves.toBe(finalResponse);
     expect(fetchMock).toHaveBeenCalledTimes(6);
+  });
+
+  describe('when the API stays unreachable', () => {
+    // Every retry delay together: 1 + 2 + 4 + 8 + 16 seconds.
+    const ALL_BACKOFF_MS = 31_000;
+
+    const settle = async (
+      request: Request = makeRequest(),
+    ): Promise<PromiseSettledResult<Response>> => {
+      const [[result]] = await Promise.all([
+        Promise.allSettled([service.fetch(request, {})]),
+        vi.advanceTimersByTimeAsync(ALL_BACKOFF_MS),
+      ]);
+      return result;
+    };
+
+    const reasonOf = (result: PromiseSettledResult<Response>): unknown =>
+      result.status === 'rejected' ? result.reason : undefined;
+
+    it('rethrows the fetch error for two exhausted requests in a row and throws ApiUnreachableError on the third', async () => {
+      const failure = new TypeError('fetch failed');
+      fetchMock.mockRejectedValue(failure);
+
+      const first = await settle();
+      const second = await settle();
+      const third = await settle();
+
+      expect(reasonOf(first)).toBe(failure);
+      expect(reasonOf(second)).toBe(failure);
+      const unreachable = reasonOf(third);
+      expect(unreachable).toBeInstanceOf(ApiUnreachableError);
+      expect((unreachable as ApiUnreachableError).consecutiveFailures).toBe(3);
+      expect((unreachable as ApiUnreachableError).cause).toBe(failure);
+      expect(fetchMock).toHaveBeenCalledTimes(18);
+    });
+
+    it('fails every later request at once with the same error, without fetching', async () => {
+      fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+      await settle();
+      await settle();
+      const unreachable = reasonOf(await settle());
+      fetchMock.mockClear();
+
+      await expect(service.fetch(makeRequest(), {})).rejects.toBe(unreachable);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('counts a request whose every attempt got a gateway status, returning that response until the third', async () => {
+      fetchMock.mockImplementation((): unknown =>
+        Promise.resolve(makeResponse(503)),
+      );
+
+      const first = await settle();
+      const second = await settle();
+      const third = await settle();
+
+      expect(first.status === 'fulfilled' && first.value.status).toBe(503);
+      expect(second.status === 'fulfilled' && second.value.status).toBe(503);
+      const unreachable = reasonOf(third);
+      expect(unreachable).toBeInstanceOf(ApiUnreachableError);
+      expect(
+        ((unreachable as ApiUnreachableError).cause as Error).message,
+      ).toBe('the API answered HTTP 503 on every attempt');
+    });
+
+    it.each([200, 302, 400, 500])(
+      'starts counting again after a request the API answered with %i',
+      async (status) => {
+        const failure = new TypeError('fetch failed');
+        fetchMock.mockRejectedValue(failure);
+        await settle();
+        await settle();
+        fetchMock.mockResolvedValueOnce(makeResponse(status));
+        const answered = await settle();
+
+        const fourth = await settle();
+        const fifth = await settle();
+
+        expect(answered.status).toBe('fulfilled');
+        expect(reasonOf(fourth)).toBe(failure);
+        expect(reasonOf(fifth)).toBe(failure);
+      },
+    );
+
+    it('neither counts nor resets on a request the caller aborted', async () => {
+      const failure = new TypeError('fetch failed');
+      fetchMock.mockRejectedValue(failure);
+      await settle();
+      const controller = new AbortController();
+      controller.abort();
+      const aborted = await settle(makeRequest(controller.signal));
+
+      const second = await settle();
+      const third = await settle();
+
+      expect(aborted.status).toBe('rejected');
+      expect(reasonOf(second)).toBe(failure);
+      expect(reasonOf(third)).toBeInstanceOf(ApiUnreachableError);
+    });
   });
 });

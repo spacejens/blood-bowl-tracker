@@ -1,3 +1,4 @@
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import { Injectable } from '@nestjs/common';
 
 /**
@@ -31,6 +32,14 @@ const INITIAL_RETRY_DELAY_MS = 1_000;
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 
 /**
+ * How many requests in a row may use all their retries without the API
+ * answering before the API counts as unreachable. One such request can be a
+ * blip; several in a row, each spending about half a minute on backoff, mean
+ * the API is down and every further request would only wait the same way.
+ */
+const MAX_CONSECUTIVE_EXHAUSTED_REQUESTS = 3;
+
+/**
  * The `init` oRPC hands its `fetch` option (`{ redirect: 'manual' }`).
  */
 export type ResilientFetchInit = {
@@ -43,10 +52,72 @@ export type ResilientFetchInit = {
  * this client serves upsert everything they send, so a retried request is
  * safe to repeat. `ApiClientModule` injects this service into its
  * `API_CLIENT` factory and hands `fetch` to `createApiClient`.
+ *
+ * It also stops an import against an API that is down: once
+ * MAX_CONSECUTIVE_EXHAUSTED_REQUESTS requests in a row have used all their
+ * retries without the API answering, it throws ApiUnreachableError, and from
+ * then on fails every request at once with that same error. Any answer from
+ * the API (including a 4xx or a bare 500) starts the count again.
  */
 @Injectable()
 export class ResilientFetchService {
+  /** Requests in a row that used all their retries without an answer. */
+  private consecutiveExhausted = 0;
+
+  /** Set once the API counts as unreachable; every later request fails with it. */
+  private unreachable: ApiUnreachableError | undefined;
+
   async fetch(request: Request, init: ResilientFetchInit): Promise<Response> {
+    if (this.unreachable !== undefined) {
+      throw this.unreachable;
+    }
+    let response: Response;
+    try {
+      response = await this.fetchWithRetries(request, init);
+    } catch (error) {
+      // A caller abort says nothing about whether the API is reachable.
+      if (request.signal.aborted) {
+        throw error;
+      }
+      throw this.countExhausted(error);
+    }
+    if (!this.isRetryableStatus(response.status)) {
+      this.consecutiveExhausted = 0;
+      return response;
+    }
+    // Every attempt got a gateway status: the proxy in front of the API
+    // answered, the API behind it did not.
+    const failure = this.countExhausted(
+      new Error(`the API answered HTTP ${response.status} on every attempt`),
+    );
+    if (failure instanceof ApiUnreachableError) {
+      await response.body?.cancel().catch(() => undefined);
+      throw failure;
+    }
+    return response;
+  }
+
+  /**
+   * Counts one more request that used all its retries, and answers the error
+   * to throw for it: `cause` itself, or ApiUnreachableError once the count
+   * reaches MAX_CONSECUTIVE_EXHAUSTED_REQUESTS.
+   */
+  private countExhausted(cause: unknown): unknown {
+    this.consecutiveExhausted += 1;
+    if (this.consecutiveExhausted < MAX_CONSECUTIVE_EXHAUSTED_REQUESTS) {
+      return cause;
+    }
+    this.unreachable = new ApiUnreachableError({
+      consecutiveFailures: this.consecutiveExhausted,
+      cause,
+    });
+    return this.unreachable;
+  }
+
+  private async fetchWithRetries(
+    request: Request,
+    init: ResilientFetchInit,
+  ): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       const isLastAttempt = attempt === MAX_RETRIES;
       try {
