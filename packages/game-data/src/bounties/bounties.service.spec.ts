@@ -176,7 +176,7 @@ describe('BountiesService', () => {
       });
     });
 
-    it('writes the whole settlement group when an outcome is supplied', async () => {
+    it('writes the settlement group when an outcome is supplied, leaving an omitted killer of a claim alone', async () => {
       const settledAt = new Date('2026-03-01T12:00:00Z');
       const { chains } = await build(
         [{ ownerId: 7, externalSystemId: 1, externalId: 'bounty-1' }],
@@ -190,13 +190,14 @@ describe('BountiesService', () => {
         externalIds,
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      const set = firstCallArg(chains[1].set);
+      expect(set).toEqual({
         outcome: 'claimed',
         settledAt,
         claimingTeamEraId: 4,
-        claimingPlayerId: null,
         claimingMatchId: null,
       });
+      expect(set).not.toHaveProperty('claimingPlayerId');
     });
 
     it('rejects an inconsistent settlement before touching the database', async () => {
@@ -471,7 +472,9 @@ describe('BountiesService', () => {
         settledAt,
       });
 
-      expect(firstCallArg(chains[0].set)).toMatchObject({
+      expect(firstCallArg(chains[0].set)).toEqual({
+        outcome: 'claimed',
+        settledAt,
         claimingTeamEraId: 5,
         claimingPlayerId: null,
         claimingMatchId: null,

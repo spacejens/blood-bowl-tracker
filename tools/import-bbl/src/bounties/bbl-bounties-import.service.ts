@@ -96,7 +96,9 @@ export class BblBountiesImportService {
    * external system, `<n>` numbering that team's donations on the card from
    * 1. A card that lists no donations is one bounty for its total with no
    * paying team, keyed `<pid>-unknown-1`. A paid card's bounties are claimed
-   * in its match by the collecting team; an active card's escape at the end of
+   * in its match by the collecting team, naming the killer the match events
+   * prove (a proven killer whose player cannot be found is left out, keeping
+   * any killer stored earlier); an active card's escape at the end of
    * the player's era, or stay active while the era has no end date. Whatever
    * cannot be linked to already-imported rows is skipped and recorded as an
    * error. Idempotent, and silent: the upsert announces nothing.
@@ -306,16 +308,22 @@ export class BblBountiesImportService {
       victimPid: card.pid,
       collectingTeamCode,
     });
-    return {
+    const claim: BountySettlement = {
       outcome: 'claimed',
       settledAt: match.playedAt,
       claimingTeamEraId,
       claimingMatchId: match.matchId,
-      claimingPlayerId:
-        killerPid === undefined
-          ? null
-          : (run.options.playerIdsByPid.get(killerPid) ?? null),
     };
+    if (killerPid === undefined) {
+      // The events prove no killer, so any killer stored earlier is wrong.
+      return { ...claim, claimingPlayerId: null };
+    }
+    const killerPlayerId = run.options.playerIdsByPid.get(killerPid);
+    // A proven killer whose player was not found is left out of the upsert,
+    // so a killer an earlier run stored is kept instead of erased.
+    return killerPlayerId === undefined
+      ? claim
+      : { ...claim, claimingPlayerId: killerPlayerId };
   }
 
   private skipCard(card: BblBountyCard, run: RunContext, reason: string): void {

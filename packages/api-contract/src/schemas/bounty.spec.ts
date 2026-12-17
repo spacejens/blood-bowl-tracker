@@ -125,4 +125,14 @@ describe('UpsertBountySchema', () => {
     expect(parsed.claimingPlayerId).toBeNull();
     expect(parsed.claimingMatchId).toBeUndefined();
   });
+
+  it('leaves an omitted claimingPlayerId absent, not null', () => {
+    const parsed = UpsertBountySchema.parse({
+      outcome: 'claimed',
+      settledAt: '2026-02-01T00:00:00.000Z',
+      claimingTeamEraId: 4,
+      externalIds,
+    });
+    expect(parsed).not.toHaveProperty('claimingPlayerId');
+  });
 });
