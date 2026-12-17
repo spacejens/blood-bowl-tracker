@@ -8,6 +8,7 @@ import type {
   BatchBuffer,
   ImportError,
   ImportResult,
+  ResolvedReferences,
 } from '@blood-bowl-tracker/import';
 import {
   CompetitionsImportService,
@@ -15,6 +16,7 @@ import {
   MatchesImportService,
   RacesImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
@@ -47,7 +49,7 @@ interface SyncMatchTeamsOptions {
   matches: BblMatch[];
   matchTeamsByBblId: Map<string, BblMatchDetails>;
   teamEraIdByTeamId: Map<string, number>;
-  competitionIds: Map<string, number>;
+  competitionIds: ResolvedReferences;
   merges: MatchMergeResolution;
   matchBatch: BatchBuffer<UpsertMatch>;
   errors: ImportError[];
@@ -67,6 +69,7 @@ export class BblTeamParticipationImportService {
     private readonly importResults: ImportResultService,
     private readonly upsertFieldNarrowing: UpsertFieldNarrowingService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -110,6 +113,7 @@ export class BblTeamParticipationImportService {
         externalId: bblId,
       })),
     );
+    this.resolvedReferences.recordTransportFailure(competitionIds, errors);
 
     try {
       const matchesByCompetitionId =
@@ -266,10 +270,13 @@ export class BblTeamParticipationImportService {
     );
     if (competitionId === undefined) {
       errors.push(
-        this.importResults.error({
-          item: { competition: competition.name },
-          message: `Skipping match teams for competition "${competition.name}": it has no imported competition id.`,
-        }),
+        this.resolvedReferences.unresolvedError(
+          competitionIds,
+          this.importResults.error({
+            item: { competition: competition.name },
+            message: `Skipping match teams for competition "${competition.name}": it has no imported competition id.`,
+          }),
+        ),
       );
       return;
     }

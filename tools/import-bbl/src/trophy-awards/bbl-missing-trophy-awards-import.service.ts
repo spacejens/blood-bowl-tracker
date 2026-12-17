@@ -4,6 +4,7 @@ import {
   ImportResultService,
   MissingTrophyAwardsImportService,
   ReferenceLookupService,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -30,6 +31,7 @@ export class BblMissingTrophyAwardsImportService {
     private readonly missingTrophyAwards: MissingTrophyAwardsImportService,
     private readonly importResults: ImportResultService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   async importMissingTrophyAwards(
@@ -48,6 +50,7 @@ export class BblMissingTrophyAwardsImportService {
         externalId: bblId,
       })),
     );
+    this.resolvedReferences.recordTransportFailure(competitionIds, errors);
 
     for (const [bblId, competition] of competitionsByBblId) {
       const competitionId = competitionIds.get(
@@ -58,10 +61,13 @@ export class BblMissingTrophyAwardsImportService {
       );
       if (competitionId === undefined) {
         errors.push(
-          this.importResults.error({
-            item: { competition: bblId },
-            message: `Skipping missing trophy awards for competition id ${bblId}: it was not imported.`,
-          }),
+          this.resolvedReferences.unresolvedError(
+            competitionIds,
+            this.importResults.error({
+              item: { competition: bblId },
+              message: `Skipping missing trophy awards for competition id ${bblId}: it was not imported.`,
+            }),
+          ),
         );
         continue;
       }

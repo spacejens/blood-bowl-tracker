@@ -1,10 +1,15 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type {
+  ImportError,
+  ImportResult,
+  ResolvedReferences,
+} from '@blood-bowl-tracker/import';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   CompetitionGroupsImportService,
   ExternalSystemBootstrapService,
   ImportResultService,
   ReferenceLookupService,
+  ResolvedReferencesService,
   TrophiesImportService,
   TrophyAwardsImportService,
 } from '@blood-bowl-tracker/import';
@@ -30,7 +35,7 @@ interface RunContext {
   trophyIdsByKey: Map<string, number | undefined>;
   bblSystemId: number;
   groupNamesById: Map<number, string>;
-  competitionIds: Map<string, number>;
+  competitionIds: ResolvedReferences;
   /**
    * Count, per group-scoped key already known to be unresolvable, of further
    * award rows that referenced it and were dropped without their own error
@@ -67,6 +72,7 @@ export class BblTrophyAwardsImportService {
     private readonly externalSystemBootstrap: ExternalSystemBootstrapService,
     private readonly importResults: ImportResultService,
     private readonly lookup: ReferenceLookupService,
+    private readonly resolvedReferences: ResolvedReferencesService,
   ) {}
 
   /**
@@ -127,6 +133,7 @@ export class BblTrophyAwardsImportService {
         externalId: bblId,
       })),
     );
+    this.resolvedReferences.recordTransportFailure(competitionIds, errors);
 
     const rowsByCompetitionId =
       await this.trophyReader.getRowsByCompetitionId(errors);
@@ -248,11 +255,14 @@ export class BblTrophyAwardsImportService {
             }),
           );
     if (entry === undefined || competitionId === undefined) {
+      const error = this.importResults.error({
+        item: { competition: competitionBblId },
+        message: `Skipping trophy awards for competition id ${competitionBblId}: it was not imported.`,
+      });
       errors.push(
-        this.importResults.error({
-          item: { competition: competitionBblId },
-          message: `Skipping trophy awards for competition id ${competitionBblId}: it was not imported.`,
-        }),
+        entry === undefined
+          ? error
+          : this.resolvedReferences.unresolvedError(run.competitionIds, error),
       );
       return undefined;
     }

@@ -4,12 +4,14 @@ import {
   MissingTrophyAwardsImportService,
   ReferenceLookupService,
   ResolvedReferences,
+  ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { LOOKUP_TRANSPORT_ERROR } from '../shared/reference-lookup-mock.test-helpers';
 import { BblMissingTrophyAwardsImportService } from './bbl-missing-trophy-awards-import.service';
 
 const CANNED_RESULT = { success: true, imported: 0, errors: [] };
@@ -55,6 +57,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         BblMissingTrophyAwardsImportService,
+        ResolvedReferencesService,
         { provide: MissingTrophyAwardsImportService, useValue: missing },
         { provide: ImportResultService, useValue: importResults },
         { provide: ReferenceLookupService, useValue: lookup },
@@ -139,5 +142,37 @@ describe('BblMissingTrophyAwardsImportService', () => {
       message:
         'Skipping missing trophy awards for competition id 101: it was not imported.',
     });
+  });
+
+  it('records the competition lookup transport failure and tags the skip transport', async () => {
+    const notImported = {
+      item: { competition: '101' },
+      message: 'not imported',
+    };
+    importResults.error.mockReturnValue(notImported);
+    lookup.lookupMap.mockResolvedValue(
+      new ResolvedReferences([], LOOKUP_TRANSPORT_ERROR),
+    );
+
+    await service.importMissingTrophyAwards(competitionsByBblId('101'));
+
+    expect(missing.computeMissing).not.toHaveBeenCalled();
+    expect(importResults.result.mock.calls[0][0].errors).toEqual([
+      LOOKUP_TRANSPORT_ERROR,
+      { ...notImported, kind: 'transport' },
+    ]);
+  });
+
+  it('leaves the skip a data error when the lookup succeeded without the competition', async () => {
+    const notImported = {
+      item: { competition: '101' },
+      message: 'not imported',
+    };
+    importResults.error.mockReturnValue(notImported);
+    lookup.lookupMap.mockResolvedValue(new ResolvedReferences());
+
+    await service.importMissingTrophyAwards(competitionsByBblId('101'));
+
+    expect(importResults.result.mock.calls[0][0].errors).toEqual([notImported]);
   });
 });
