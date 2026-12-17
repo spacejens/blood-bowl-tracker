@@ -67,12 +67,38 @@ describe('BountySettlementService', () => {
   });
 
   describe('claimed', () => {
-    it('writes the claim, nulling the claiming ids it does not name', () => {
+    it('writes the claim, nulling an omitted match and leaving an omitted killer out', () => {
       expect(
         service.resolve({
           outcome: 'claimed',
           settledAt,
           claimingTeamEraId: 4,
+        }),
+      ).toEqual({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: 4,
+        claimingMatchId: null,
+      });
+    });
+
+    it('does not carry a claimingPlayerId key when the claim omits the killer', () => {
+      expect(
+        service.resolve({
+          outcome: 'claimed',
+          settledAt,
+          claimingTeamEraId: 4,
+        }),
+      ).not.toHaveProperty('claimingPlayerId');
+    });
+
+    it('clears the killer when the claim names it as null', () => {
+      expect(
+        service.resolve({
+          outcome: 'claimed',
+          settledAt,
+          claimingTeamEraId: 4,
+          claimingPlayerId: null,
           claimingMatchId: 9,
         }),
       ).toEqual({
@@ -80,6 +106,24 @@ describe('BountySettlementService', () => {
         settledAt,
         claimingTeamEraId: 4,
         claimingPlayerId: null,
+        claimingMatchId: 9,
+      });
+    });
+
+    it('writes the killer the claim names', () => {
+      expect(
+        service.resolve({
+          outcome: 'claimed',
+          settledAt,
+          claimingTeamEraId: 4,
+          claimingPlayerId: 5,
+          claimingMatchId: 9,
+        }),
+      ).toEqual({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: 4,
+        claimingPlayerId: 5,
         claimingMatchId: 9,
       });
     });
@@ -118,6 +162,13 @@ describe('BountySettlementService', () => {
           claimingPlayerId: null,
           claimingMatchId: null,
         });
+      });
+
+      it('writes the killer as null even when the payload omits it', () => {
+        expect(service.resolve({ outcome, settledAt })).toHaveProperty(
+          'claimingPlayerId',
+          null,
+        );
       });
 
       it('requires a settlement time', () => {

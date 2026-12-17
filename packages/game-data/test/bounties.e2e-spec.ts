@@ -324,6 +324,71 @@ describe('bounties (real Postgres)', () => {
       });
     });
 
+    it('keeps the stored killer when a claimed re-settlement omits it', async () => {
+      await service.upsert(newBounty());
+      await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingPlayerId: fixtures.killerPlayerId,
+        claimingMatchId: fixtures.matchId,
+        externalIds: externalIds(),
+      });
+
+      const { bounty } = await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingMatchId: fixtures.matchId,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty).toMatchObject({
+        outcome: 'claimed',
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingPlayerId: fixtures.killerPlayerId,
+        claimingMatchId: fixtures.matchId,
+      });
+    });
+
+    it('clears the stored killer when a claimed re-settlement names it as null', async () => {
+      await service.upsert(newBounty());
+      await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingPlayerId: fixtures.killerPlayerId,
+        externalIds: externalIds(),
+      });
+
+      const { bounty } = await service.upsert({
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+        claimingPlayerId: null,
+        externalIds: externalIds(),
+      });
+
+      expect(bounty).toMatchObject({
+        outcome: 'claimed',
+        claimingPlayerId: null,
+      });
+    });
+
+    it('creates a claimed bounty with no killer when the payload omits it', async () => {
+      const { bounty } = await service.upsert({
+        ...newBounty(),
+        outcome: 'claimed',
+        settledAt,
+        claimingTeamEraId: fixtures.claimingTeamEraId,
+      });
+
+      expect(bounty).toMatchObject({
+        outcome: 'claimed',
+        claimingPlayerId: null,
+      });
+    });
+
     it('settles a bounty as escaped when the era ends', async () => {
       await service.upsert(newBounty());
 

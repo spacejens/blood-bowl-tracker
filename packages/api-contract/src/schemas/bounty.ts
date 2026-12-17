@@ -35,8 +35,11 @@ export const BountySchema = z.object({
  * The settlement fields (`outcome`, `settledAt` and the three `claiming*`
  * ids) are written as one group: they may only be supplied together with
  * `outcome`, and when `outcome` is supplied an omitted settlement field is
- * written as `null`. `BountiesService` in packages/game-data enforces that and
- * the outcome rules (settled exactly when not active; claiming ids only on a
+ * written as `null`. The exception is `claimingPlayerId` on a `claimed`
+ * outcome: omitted, it leaves the stored killer alone, so a caller that
+ * cannot name a known killer does not erase one stored earlier; `null`
+ * clears it. `BountiesService` in packages/game-data enforces that and the
+ * outcome rules (settled exactly when not active; claiming ids only on a
  * claimed bounty, which needs `claimingTeamEraId`), because they relate
  * several fields and are easiest to report in one place.
  */

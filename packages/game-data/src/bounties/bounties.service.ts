@@ -245,11 +245,13 @@ export class BountiesService {
    * corrected bounty keeps pointing at the message to replace.
    */
   async settleForPlayer(settlement: PlayerBountySettlement): Promise<Bounty[]> {
+    // The claim's killer is passed as given: null is a correction to "killer
+    // unknown" and must clear a stored killer, which an omitted one would not.
     const values = this.settlement.resolve({
       outcome: settlement.outcome,
       settledAt: settlement.settledAt,
       claimingTeamEraId: settlement.claim?.teamEraId,
-      claimingPlayerId: settlement.claim?.playerId ?? undefined,
+      claimingPlayerId: settlement.claim?.playerId,
       claimingMatchId: settlement.claim?.matchId ?? undefined,
     });
     if (settlement.from.length === 0) {
