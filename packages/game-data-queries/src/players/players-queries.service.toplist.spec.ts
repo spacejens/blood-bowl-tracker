@@ -310,6 +310,21 @@ describe('PlayersQueriesService toplist queries', () => {
     expect(db.select).not.toHaveBeenCalled();
   });
 
+  it('topPlayersByMatchesWithSpp delegates to SppInMatchService with the scope and limit', async () => {
+    const rows = [{ playerId: 1, name: 'Griff Oberwald', count: 5 }];
+    const { db } = await build([]);
+    sppInMatch.topPlayersByMatchesWithSpp.mockResolvedValue(rows);
+
+    await expect(
+      service.topPlayersByMatchesWithSpp({ competitionId: 30 }, 21),
+    ).resolves.toEqual(rows);
+    expect(sppInMatch.topPlayersByMatchesWithSpp).toHaveBeenCalledWith(
+      { competitionId: 30 },
+      21,
+    );
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
   describe('topPlayersByTotalSppForTeam', () => {
     it('returns the team rows the query resolves to, capped to the limit', async () => {
       const rows = [

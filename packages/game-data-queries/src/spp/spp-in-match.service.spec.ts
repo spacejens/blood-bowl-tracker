@@ -350,3 +350,139 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
     expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists (');
   });
 });
+
+describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
+  // chains[0] is the per-player-and-match subquery; chains[1] is the outer
+  // count, and only it resolves to rows.
+  const countRows = [
+    { playerId: 1, name: 'Griff Oberwald', count: 5 },
+    { playerId: 2, name: 'Morg n Thorg', count: 3 },
+  ];
+
+  it('returns the counted rows the outer query resolves to, capped to the limit', async () => {
+    const db = mockDb([], countRows);
+    const service = await makeService(db);
+
+    await expect(service.topPlayersByMatchesWithSpp({}, 21)).resolves.toEqual(
+      countRows,
+    );
+    expect(db.chains[1].limit).toHaveBeenCalledWith(21);
+  });
+
+  it('returns an empty list when nothing matches', async () => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await expect(service.topPlayersByMatchesWithSpp({}, 21)).resolves.toEqual(
+      [],
+    );
+  });
+
+  it('applies only the star-player exclusion to the subquery when unscoped', async () => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service.topPlayersByMatchesWithSpp({}, 21);
+
+    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
+      false,
+    ]);
+  });
+
+  it.each([
+    [{ leagueId: 9 }, 9],
+    [{ eraId: 20 }, 20],
+    [{ competitionId: 30 }, 30],
+    [{ category: 'season_final' as const }, 'season_final'],
+  ])('narrows the subquery to the scope %o', async (scope, value) => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service.topPlayersByMatchesWithSpp(scope, 21);
+
+    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
+      value,
+      false,
+    ]);
+  });
+
+  it('leaves out matches with no opposing side', async () => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service.topPlayersByMatchesWithSpp({}, 21);
+
+    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists (');
+  });
+
+  it('joins the same acting-side tables as the SPP-in-match rankings', async () => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service.topPlayersByMatchesWithSpp({}, 21);
+
+    const joins = db.chains[0].innerJoin.mock.calls.map((call: unknown[]) =>
+      extractJoinColumns(call[1]),
+    );
+    expect(joins).toEqual([
+      ['players.id', 'match_events.acting_player_id'],
+      ['positions.id', 'players.position_id'],
+      ['match_teams.id', 'match_events.acting_match_team_id'],
+      ['matches.id', 'match_teams.match_id'],
+      ['competitions.id', 'matches.competition_id'],
+      ['competition_eras.id', 'competitions.era_id'],
+      ['team_eras.id', 'match_teams.team_era_id'],
+      ['eras.id', 'team_eras.era_id'],
+      ['teams.id', 'team_eras.team_id'],
+    ]);
+  });
+
+  it('groups the subquery by player and match, so a match counts once however many SPP events it has', async () => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service.topPlayersByMatchesWithSpp({}, 21);
+
+    expect(db.chains[0].groupBy).toHaveBeenCalledTimes(1);
+    const groupColumns = db.chains[0].groupBy.mock.calls[0].map(
+      (column: unknown) => extractJoinColumns(column)[0],
+    );
+    expect(groupColumns).toEqual(['players.id', 'matches.id']);
+  });
+
+  it('drops player-match groups whose SPP sum is zero via HAVING', async () => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service.topPlayersByMatchesWithSpp({}, 21);
+
+    expect(db.chains[0].having).toHaveBeenCalledTimes(1);
+    const condition = firstCallArg(db.chains[0].having);
+    expect(is(condition, SQL)).toBe(true);
+    expect(sqlText(condition)).toContain('coalesce(sum(');
+    // ne(sqlExpr, 0) inlines the literal 0 as a raw chunk, not a Param.
+    expect((condition as SQL).queryChunks).toContainEqual(0);
+  });
+
+  it('counts the subquery rows per player, ordered most matches first', async () => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service.topPlayersByMatchesWithSpp({}, 21);
+
+    expect(db.chains[0].as).toHaveBeenCalledWith('spp_gaining_player_matches');
+    expect(firstCallArg(db.chains[1].from)).toBe(db.chains[0]);
+    expect(db.chains[1].groupBy).toHaveBeenCalledWith(
+      db.chains[0].playerId,
+      db.chains[0].name,
+    );
+    const select = (db.db as unknown as { select: Mock }).select;
+    const fields = firstCallArg(select, 1) as Record<string, unknown>;
+    expect(fields.playerId).toBe(db.chains[0].playerId);
+    expect(fields.name).toBe(db.chains[0].name);
+    expect(sqlText(fields.count)).toContain('count(');
+    const orderBy = sqlText(firstCallArg(db.chains[1].orderBy));
+    expect(orderBy).toContain('count(');
+    expect(orderBy).toContain(' desc');
+  });
+});

@@ -3,6 +3,7 @@ import {
   alias,
   and,
   competitions,
+  count,
   DB,
   desc,
   eq,
@@ -58,6 +59,13 @@ export interface PlayerSppInMatchRow extends TeamSppInMatchRow {
   name: string;
 }
 
+/** One player and the number of matches in which they gained SPP. */
+export interface PlayerMatchesWithSppRow {
+  playerId: number;
+  name: string;
+  count: number;
+}
+
 /*
  * The opposing sides of the match. The unaliased match_teams/team_eras/teams
  * are the acting player's own side, which is the side MatchScopeFilterService
@@ -111,7 +119,8 @@ const matchColumns = {
  * player is the ACTING participant count, and there is no action-type
  * restriction: SPP-earning events are not one fixed type set.
  *
- * Both rankings (per player, per team) share the same rules:
+ * The per-match rankings (per player, per team) and the per-player count of
+ * matches with SPP share the same rules:
  *
  * - Groups whose sum is 0 are dropped (`HAVING ... <> 0`, the same rule as
  *   `SppTotalsService.topPlayersBySppSum`). Star players are excluded, as in
@@ -132,6 +141,10 @@ const matchColumns = {
  *   and the caller groups them into one rank. `limit` is the caller's fetch
  *   window (see the bot's `TOPLIST_FETCH_LIMIT`), large enough to see a full
  *   tie group at the cutoff.
+ * - The match count ranks players by how many player-match pairs of the
+ *   per-player ranking they have: each match counts once, however many SPP
+ *   events it holds. It is ordered by that count alone, with the same tie
+ *   handling as above.
  */
 @Injectable()
 export class SppInMatchService {
@@ -188,6 +201,47 @@ export class SppInMatchService {
       .having(ne(total, 0))
       .orderBy(desc(total))
       .limit(limit);
+  }
+
+  /**
+   * Players ranked by the number of matches in which they gained SPP, most
+   * first: exactly the player-match pairs `topPlayersBySppInMatch` ranks,
+   * counted per player.
+   */
+  topPlayersByMatchesWithSpp(
+    scope: FactScope,
+    limit: number,
+  ): Promise<PlayerMatchesWithSppRow[]> {
+    const playerMatches = this.sppGainingPlayerMatches(scope);
+    const matchCount = count();
+    return this.db
+      .select({
+        playerId: playerMatches.playerId,
+        name: playerMatches.name,
+        count: matchCount,
+      })
+      .from(playerMatches)
+      .groupBy(playerMatches.playerId, playerMatches.name)
+      .orderBy(desc(matchCount))
+      .limit(limit);
+  }
+
+  /**
+   * One row per player and match with a non-zero SPP sum, as a subquery. The
+   * player's name is selected here, where it depends on the grouped player
+   * id, so the outer count needs no join back to `players`.
+   */
+  private sppGainingPlayerMatches(scope: FactScope) {
+    return this.joinMatchSides(
+      this.db
+        .select({ playerId: players.id, name: players.name })
+        .from(matchEvents)
+        .$dynamic(),
+    )
+      .where(this.nonStarEventsInScope(scope))
+      .groupBy(players.id, matches.id)
+      .having(ne(total, 0))
+      .as('spp_gaining_player_matches');
   }
 
   /**
