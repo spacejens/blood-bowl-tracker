@@ -24,7 +24,8 @@ tools share. It has no CLI entry point of its own.
   may return an exit code. A non-zero code ends the process with that code.
   Any failure prints the tool's failure label with the error and exits with
   status 1, unless the tool passed an `abortHandler`: a provider class
-  (`RunAbortHandler`) that `runApp` resolves from the context as soon as it
+  (`RunAbortHandler`, defined in `run-app.ts` and not re-exported from the
+  package index) that `runApp` resolves from the context as soon as it
   starts, because the context is closed by the time a failure reaches it.
   On a failure its `onAbort` is asked first; when it returns an exit code it
   has printed its own message, and the run ends with that code instead; a

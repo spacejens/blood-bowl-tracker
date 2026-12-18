@@ -76,6 +76,3 @@ export type SyncPositionRulesSetSkillsResult = z.infer<
 export type PositionRulesSetSkillRef = z.infer<
   typeof PositionRulesSetSkillRefSchema
 >;
-export type ListPositionRulesSetSkills = z.infer<
-  typeof ListPositionRulesSetSkillsSchema
->;

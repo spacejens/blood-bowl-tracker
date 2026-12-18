@@ -209,9 +209,6 @@ export type TpOfficialTeamsStageTiming = z.infer<
   typeof TpOfficialTeamsStageTimingSchema
 >;
 export type TpOfficialSkillIdRef = z.infer<typeof TpOfficialSkillIdRefSchema>;
-export type TpOfficialSkillNameRef = z.infer<
-  typeof TpOfficialSkillNameRefSchema
->;
 export type TpOfficialSkillRef = z.infer<typeof TpOfficialSkillRefSchema>;
 export type TpOfficialPosition = z.infer<typeof TpOfficialPositionSchema>;
 export type TpOfficialRace = z.infer<typeof TpOfficialRaceSchema>;

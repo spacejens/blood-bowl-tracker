@@ -16,6 +16,4 @@ export const UpsertRaceSchema = z.object({
   eras: z.array(z.number().int()).default([]),
   externalIds: z.array(ExternalIdSchema).min(1),
 });
-
-export type Race = z.infer<typeof RaceSchema>;
 export type UpsertRace = z.infer<typeof UpsertRaceSchema>;

@@ -83,17 +83,17 @@ One commit per task, `pnpm verify` after each (per implement's Development phase
 
 Node's base-image tag is tied to the Node version this repo runs, so it can't be bumped on its own: it moves together with `.nvmrc` and every workspace's `@types/node`, all three in lock-step. That lock-step requirement — plus LTS-aware resolution of the `-alpine` tag suffix this repo uses — is why this one update stays here instead of going to Renovate (see https://github.com/renovatebot/renovate/issues/13270). Every *other* npm dependency and every other pinned Docker image tag (currently `postgres` and `schemaspy` in `docker-compose.yml`) is Renovate's job, and `renovate.json5` sets `enabled: false` for `node` and `@types/node` so the two systems never propose competing updates.
 
-Scope: `.nvmrc`, every `FROM node:...` line in every `Dockerfile*` (currently `node:24-alpine`, in the two build stages of `apps/discord-bot/Dockerfile`), and every workspace `package.json` that declares `@types/node`. These all change together, in a single commit.
+Scope: `.nvmrc`, every `FROM node:...` line in every `Dockerfile*` (currently `node:26.15.1-alpine3.24`, in the two build stages of `apps/discord-bot/Dockerfile`), and every workspace `package.json` that declares `@types/node`. These all change together, in a single commit.
 
 This task computes its four targets fresh from external sources every run — never diffed against "what changed since last time" — so a run started with `.nvmrc`, the Dockerfile tag, and `@types/node` already out of step with each other (e.g. from a manual edit) self-heals to the same computed target. No separate drift-detection mode is needed.
 
 1. **Determine the target Node major.** Query `https://nodejs.org/dist/index.json`, filter to entries where `lts` is truthy, take the newest entry — its major version is the target. LTS-only, per project policy: this repo runs a production service and should stay on a supported line, never a Current release. (Node's release schedule used to skip LTS for odd-numbered majors entirely, but starting with Node 27 every major eventually reaches LTS, so oddness alone is no longer a valid signal — the `lts` filter above is what actually enforces the policy, and is unaffected by that change.)
-2. **Determine the target Dockerfile tag.** Query Docker Hub's tag listing for `library/node`, filter to tags matching `<target-major>-alpine`, take the highest:
+2. **Determine the target `.nvmrc` version.** The highest full version (`<major>.<minor>.<patch>`) nodejs.org's index reports for the target major.
+3. **Determine the target Dockerfile tag.** The Dockerfile pins the exact Node version and the Alpine release, `<target-full-version>-alpine<alpine-version>` (e.g. `26.15.1-alpine3.24`), so a rebuild never silently picks up a different Node patch or Alpine release. Query Docker Hub's tag listing for `library/node`, filter to tags matching `^<target-full-version>-alpine[0-9]+\.[0-9]+$` (the bare `-alpine` alias and the other variants don't match), and take the one with the highest Alpine version:
    ```bash
-   curl -s "https://hub.docker.com/v2/repositories/library/node/tags/?page_size=100" | jq -r '.results[].name'
+   curl -s "https://hub.docker.com/v2/repositories/library/node/tags/?page_size=100&name=<target-full-version>-alpine" | jq -r '.results[].name'
    ```
-   This guards against a newly-LTS major not having a published alpine image yet.
-3. **Determine the target `.nvmrc` version.** The highest full version (`<major>.<minor>.<patch>`) nodejs.org's index reports for the target major.
+   This guards against a Node release that nodejs.org lists but Docker Hub has not published an alpine image for yet. If no tag matches, stop and ask the developer whether to wait for the image or skip the Node update.
 4. **Determine the target `@types/node` version per workspace.** `npm view @types/node versions --json`, filter to versions whose major equals the target Node major, take the highest. Apply per workspace `package.json` that declares `@types/node` (root and/or individual workspaces, whichever currently list it).
 
 Find the files that must change with:
@@ -108,7 +108,7 @@ Skip stage-alias `FROM` lines (a `FROM builder` referring to an earlier `AS buil
 If `.nvmrc`, every `FROM node:...` line, and every workspace's `@types/node` entry already match the computed targets, this task makes no commit. Otherwise:
 
 1. Edit `.nvmrc` to the target full version.
-2. Edit every `FROM node:...` line in the repo to `FROM node:<target-major>-alpine`.
+2. Edit every `FROM node:...` line in the repo to `FROM node:<target-dockerfile-tag>`, the full tag from step 3 above (e.g. `FROM node:26.15.1-alpine3.24`).
 3. Edit every workspace `package.json`'s `@types/node` entry to the target version, preserving its existing range-prefix style (`^`, `~`, or exact).
 4. Re-source nvm so the rest of this task's verification runs under the new Node, not the previous shell's stale interpreter:
    ```bash

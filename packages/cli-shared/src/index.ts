@@ -24,7 +24,6 @@ export {
 } from './process-runner.service';
 export { ProductionEnvFileService } from './production-env-file.service';
 export { ProductionQueryModule } from './production-query.module';
-export type { RunAbortHandler } from './run-app';
 export { runApp } from './run-app';
 export { runCli } from './run-cli';
 export { RunProductionQueryService } from './run-production-query.service';

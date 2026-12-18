@@ -112,7 +112,4 @@ export const UpsertTrophySchema = z.object({
 export const ResolveTrophyByNameSchema = z.object({
   name: z.string().trim().min(1),
 });
-
-export type ResolveTrophyByName = z.infer<typeof ResolveTrophyByNameSchema>;
-export type Trophy = z.infer<typeof TrophySchema>;
 export type UpsertTrophy = z.infer<typeof UpsertTrophySchema>;

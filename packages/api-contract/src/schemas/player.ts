@@ -355,8 +355,6 @@ export const SPP_CAREER_COUNT_KEYS = [
   'mvp_award',
   'casualty',
 ] as const satisfies readonly (keyof SppCareerCounts)[];
-
-export type Player = z.infer<typeof PlayerSchema>;
 export type UpsertPlayer = z.infer<typeof UpsertPlayerSchema>;
 
 type UpsertPlayerCharacteristicFields = Required<
