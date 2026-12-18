@@ -421,8 +421,9 @@ unexpected failure (unreachable API at the start of the run or when a batch is
 recorded, malformed file, a changed applied batch,
 an invalid batch name, duplicate batch numbers, `apply` of an unknown batch or
 past an unrecorded lower one, `mark-applied` with no names or an unknown name)
-is printed as `Import failed:`. An API that goes away during a batch's
-per-record writes instead stops the run early with exit 3 (see
+is printed as `Import failed:`. An API that stays unreachable for three
+requests in a row during the per-record writes of a batch or of a directory
+import instead stops the run early with exit 3 (see
 [import](../import/index.md)'s early abort).
 
 `mark-applied` records the named batches with their current content hashes

@@ -422,8 +422,9 @@ back to a real name.
    `Import completed with <N> errors:`; an unexpected failure (missing argument,
    malformed JSON5, invalid file shape, an API that is unreachable when the
    run starts or when a batch is recorded) is printed as `Import failed:`.
-   Only an API that goes away during a batch's per-record writes stops the
-   run early with exit 3 and `Import stopped early: …` (see
+   Only an API that stays unreachable for three requests in a row during the
+   per-record writes of a batch or of a directory import stops the run early
+   with exit 3 and `Import stopped early: …` (see
    [import](../import/index.md)'s early abort): the ledger read, the
    external-system bootstrap and the ledger write each fail on their first
    exhausted request, before three in a row can trip the breaker.
