@@ -14,6 +14,4 @@ export const UpsertCoachSchema = z.object({
   renameExisting: RenameExistingSchema,
   externalIds: z.array(ExternalIdSchema).min(1),
 });
-
-export type Coach = z.infer<typeof CoachSchema>;
 export type UpsertCoach = z.infer<typeof UpsertCoachSchema>;

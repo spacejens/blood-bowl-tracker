@@ -65,4 +65,3 @@ export type SyncSkillRulesSetsResult = z.infer<
   typeof SyncSkillRulesSetsResultSchema
 >;
 export type SkillRulesSetCategory = z.infer<typeof SkillRulesSetCategorySchema>;
-export type ListSkillRulesSets = z.infer<typeof ListSkillRulesSetsSchema>;

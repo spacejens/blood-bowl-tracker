@@ -38,7 +38,5 @@ export const KeywordCatalogEntrySchema = z.object({
   kind: KeywordKindSchema,
   externalId: z.string(),
 });
-
-export type Keyword = z.infer<typeof KeywordSchema>;
 export type UpsertKeyword = z.infer<typeof UpsertKeywordSchema>;
 export type KeywordCatalogEntry = z.infer<typeof KeywordCatalogEntrySchema>;

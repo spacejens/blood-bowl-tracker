@@ -1,10 +1,6 @@
-import { SKILL_ACCESS_LEVELS } from '@blood-bowl-tracker/domain-enums';
 import { z } from 'zod';
 
 import { SkillCategorySchema } from './skill-rules-set';
-
-/** See `SKILL_ACCESS_LEVELS` in `@blood-bowl-tracker/domain-enums`. */
-export const SkillAccessSchema = z.enum(SKILL_ACCESS_LEVELS);
 
 /**
  * A position's complete primary and secondary skill categories under one
@@ -42,8 +38,6 @@ export const SyncPositionRulesSetSkillCategoriesSchema = z.object({
 export const SyncPositionRulesSetSkillCategoriesResultSchema = z.object({
   positionRulesSetSkillCategoryIds: z.array(z.number()),
 });
-
-export type SkillAccessValue = z.infer<typeof SkillAccessSchema>;
 export type PositionSkillCategories = z.infer<
   typeof PositionSkillCategoriesSchema
 >;

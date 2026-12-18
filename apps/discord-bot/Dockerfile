@@ -1,4 +1,4 @@
-FROM node:26-alpine AS builder
+FROM node:26.15.1-alpine3.24 AS builder
 WORKDIR /build
 
 RUN npm install -g corepack && corepack enable && corepack prepare pnpm@11.9.0 --activate
@@ -33,7 +33,7 @@ COPY . .
 RUN pnpm build
 
 
-FROM node:26-alpine
+FROM node:26.15.1-alpine3.24
 WORKDIR /app
 
 RUN npm install -g corepack && corepack enable && corepack prepare pnpm@11.9.0 --activate

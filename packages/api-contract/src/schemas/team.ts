@@ -39,5 +39,4 @@ export const UpsertTeamSchema = z
   );
 
 export type TeamEra = z.infer<typeof TeamEraSchema>;
-export type Team = z.infer<typeof TeamSchema>;
 export type UpsertTeam = z.infer<typeof UpsertTeamSchema>;

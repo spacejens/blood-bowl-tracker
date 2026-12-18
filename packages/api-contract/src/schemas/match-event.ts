@@ -163,6 +163,4 @@ export const UpsertMatchEventSchema = z
         'Event must have eventType alone, or at least one of actionType/consequenceType (mutually exclusive with eventType)',
     },
   );
-
-export type MatchEvent = z.infer<typeof MatchEventSchema>;
 export type UpsertMatchEvent = z.infer<typeof UpsertMatchEventSchema>;

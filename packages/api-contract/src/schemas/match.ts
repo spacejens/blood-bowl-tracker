@@ -21,8 +21,6 @@ export const UpsertMatchSchema = z.object({
   externalIds: z.array(ExternalIdSchema).min(1),
   teamEraIds: z.array(z.number().int()).default([]),
 });
-
-export type Match = z.infer<typeof MatchSchema>;
 export type UpsertMatch = z.infer<typeof UpsertMatchSchema>;
 
 /**

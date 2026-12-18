@@ -27,6 +27,3 @@ export type ManualImportBatch = z.infer<typeof ManualImportBatchSchema>;
 export type RecordManualImportBatch = z.infer<
   typeof RecordManualImportBatchSchema
 >;
-export type RecordManualImportBatchResult = z.infer<
-  typeof RecordManualImportBatchResultSchema
->;
