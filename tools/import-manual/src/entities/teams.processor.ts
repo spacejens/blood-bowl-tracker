@@ -55,6 +55,16 @@ export class TeamsProcessor {
           raceId: race.id,
           coachId: coach.id,
           eras,
+          // The schema allows these only beside exactly one era, so they all
+          // name the team era that era resolves to.
+          ...(entry.eraExternalIds === undefined
+            ? {}
+            : {
+                eraExternalIds: this.refResolver.toExternalIds(
+                  entry.eraExternalIds,
+                  ctx.systemIds,
+                ),
+              }),
           externalIds: this.refResolver.toExternalIds(
             entry.externalIds,
             ctx.systemIds,

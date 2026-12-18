@@ -59,6 +59,7 @@ export class ExternalSystemsProcessor {
       addIfPresent(entry.race);
       addIfPresent(entry.coach);
       addAll(entry.eras);
+      addAll(entry.eraExternalIds ?? []);
     }
     for (const entry of data.competitions) {
       addAll(entry.externalIds);

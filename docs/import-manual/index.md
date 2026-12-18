@@ -346,6 +346,11 @@ rename pass only; every entry in
 `data/batches/001-initial-seed/competitions.json5` carries a name,
 because that batch creates the rows.
 
+### Teams
+
+`teams` entries, including the team-era ids `eraExternalIds` attaches, are
+described in [Teams section](teams.md).
+
 ### Trophies
 
 `trophies` entries seed the curated trophy catalog; their fields, scope,
