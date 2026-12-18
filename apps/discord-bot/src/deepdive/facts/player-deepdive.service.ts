@@ -349,7 +349,7 @@ export class PlayerDeepdiveService {
     const bountyLine = await this.bountySection.build(playerId);
     // Last, like the bounty line: never fails the deepdive. A retired or dead
     // player is not on TP's team page, so is not looked up.
-    const tpUrl = this.tpEligibility.isOnTpTeamPage({
+    const tpUrls = this.tpEligibility.isOnTpTeamPage({
       status: player.status,
       deathRecorded: killer !== undefined,
     })
@@ -519,7 +519,7 @@ export class PlayerDeepdiveService {
           description: this.enforceDescriptionLimit(
             this.tpLinkLine.appendParagraphIfFits(
               description,
-              this.tpLinkLine.single(tpUrl === undefined ? undefined : [tpUrl]),
+              this.tpLinkLine.single(tpUrls),
               MAX_DESCRIPTION_LENGTH,
             ),
           ),

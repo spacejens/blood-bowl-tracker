@@ -16,9 +16,10 @@ import { DiscordBotConfigService } from '../discord-bot-config.service';
 
 /**
  * The TP page URLs of competitions and team eras, built only when certain:
- * a competition by its TP slug, a team era by a UUID TP roster id (TP does
- * not open a roster page by a numeric id). An entity with more than one
- * distinct candidate is ambiguous and gets no link. Reads go through
+ * a competition by its TP slug, a team era by its UUID TP roster ids (TP
+ * does not open a roster page by a numeric id). A competition with more
+ * than one distinct slug is ambiguous and gets no link; a team era gets
+ * one link per distinct UUID roster. Reads go through
  * `databaseTimeout.run`; a timeout or failure gives no link rather than
  * failing the message, so neither method ever rejects.
  */
@@ -62,15 +63,19 @@ export class TpLinksService {
     );
   }
 
+  /**
+   * Each team era's roster page URLs, one per distinct UUID roster id,
+   * ordered by UUID; a team era without one is absent.
+   */
   async teamEraLinks(
     teamEraIds: readonly number[],
-  ): Promise<Map<number, string>> {
+  ): Promise<Map<number, string[]>> {
     if (teamEraIds.length === 0) {
       return new Map();
     }
     return this.safely(
       `team eras ${teamEraIds.join(', ')}`,
-      new Map<number, string>(),
+      new Map<number, string[]>(),
       async () => {
         const rows = await this.databaseTimeout.run<TeamEraExternalIdRow[]>(
           this.teamsQueries.listTeamEraExternalIds(
@@ -90,16 +95,14 @@ export class TpLinksService {
             ]);
           }
         }
-        const links = new Map<number, string>();
+        const links = new Map<number, string[]>();
         for (const [teamEraId, urls] of urlsByTeamEra) {
-          const distinct = this.distinctUrls(urls);
-          if (distinct.length === 1) {
-            links.set(teamEraId, distinct[0]);
-          } else {
-            this.logger.warn(
-              `Team era ${teamEraId} has ${distinct.length} different TP roster ids; showing no TP link`,
-            );
-          }
+          // Every URL is the same base and `roster/` path followed by the
+          // UUID, so ordering the URLs orders them by UUID.
+          links.set(
+            teamEraId,
+            this.distinctUrls(urls).sort((a, b) => a.localeCompare(b)),
+          );
         }
         return links;
       },

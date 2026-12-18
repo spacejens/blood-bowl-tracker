@@ -341,19 +341,20 @@ export class TeamDeepdiveService {
   }
 
   /**
-   * The `Show in TP:` line: one link per team era TP has a UUID roster for,
-   * labelled by era name, newest era first (eras come oldest first); none
-   * when no team era has one. Never fails the deepdive: `TpLinksService`
-   * answers no links on a timeout or failure.
+   * The `Show in TP:` line: one link per TP roster of each team era TP has
+   * a UUID roster for, labelled by era name (with a letter per roster when
+   * a team era has several), newest era first (eras come oldest first);
+   * none when no team era has one. Never fails the deepdive:
+   * `TpLinksService` answers no links on a timeout or failure.
    */
   private async buildTpLine(eraRows: Era[]): Promise<string | undefined> {
-    const urls = await this.tpLinks.teamEraLinks(
+    const urlsByTeamEra = await this.tpLinks.teamEraLinks(
       eraRows.map((era) => era.teamEraId),
     );
     return this.tpLinkLine.perEra(
       [...eraRows].reverse().flatMap((era) => {
-        const url = urls.get(era.teamEraId);
-        return url === undefined ? [] : [{ label: era.name, urls: [url] }];
+        const urls = urlsByTeamEra.get(era.teamEraId);
+        return urls === undefined ? [] : [{ label: era.name, urls }];
       }),
     );
   }

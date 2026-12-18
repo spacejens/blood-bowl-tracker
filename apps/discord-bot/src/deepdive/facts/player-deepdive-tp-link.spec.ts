@@ -22,7 +22,7 @@ describe('PlayerDeepdiveService Show in TP link', () => {
     const { service, tpLinks } = await makeService({
       players: makePlayers({ player: griff }),
       tpLinks: makeTpLinks({
-        teamEraLinks: new Map([[griff.teamEraId, 'https://tp.example/r']]),
+        teamEraLinks: new Map([[griff.teamEraId, ['https://tp.example/r']]]),
       }),
     });
 
@@ -89,7 +89,7 @@ describe('PlayerDeepdiveService Show in TP link', () => {
       players: makePlayers({ player: griff }),
       tpLinks: makeTpLinks({
         teamEraLinks: new Map([
-          [griff.teamEraId, `https://tp.example/${'a'.repeat(4100)}`],
+          [griff.teamEraId, [`https://tp.example/${'a'.repeat(4100)}`]],
         ]),
       }),
     });
@@ -97,6 +97,47 @@ describe('PlayerDeepdiveService Show in TP link', () => {
     const description = descriptionOf(await service.resolve(1));
 
     expect(description).not.toContain('Show in TP');
+    expect(description.endsWith('…')).toBe(false);
+  });
+
+  it('links every roster of a team era with several, lettered', async () => {
+    const { service } = await makeService({
+      players: makePlayers({ player: griff }),
+      tpLinks: makeTpLinks({
+        teamEraLinks: new Map([
+          [griff.teamEraId, ['https://tp.example/a', 'https://tp.example/b']],
+        ]),
+      }),
+    });
+
+    const description = descriptionOf(await service.resolve(1));
+
+    expect(description.split('\n').slice(-2)).toEqual([
+      '',
+      'Show in TP: [Roster A](https://tp.example/a) · [Roster B](https://tp.example/b)',
+    ]);
+  });
+
+  it('drops every link when only some of them would fit', async () => {
+    const { service } = await makeService({
+      players: makePlayers({ player: griff }),
+      tpLinks: makeTpLinks({
+        teamEraLinks: new Map([
+          [
+            griff.teamEraId,
+            [
+              `https://tp.example/${'a'.repeat(2500)}`,
+              `https://tp.example/${'b'.repeat(2500)}`,
+            ],
+          ],
+        ]),
+      }),
+    });
+
+    const description = descriptionOf(await service.resolve(1));
+
+    expect(description).not.toContain('Show in TP');
+    expect(description).not.toContain('Roster A');
     expect(description.endsWith('…')).toBe(false);
   });
 });

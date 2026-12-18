@@ -23,8 +23,8 @@ describe('TeamDeepdiveService Show in TP line', () => {
       teams: makeTeams({ team: grinders, eras: ERAS }),
       tpLinks: makeTpLinks({
         teamEraLinks: new Map([
-          [30, 'https://tp.example/roster/a'],
-          [40, 'https://tp.example/roster/b'],
+          [30, ['https://tp.example/roster/a']],
+          [40, ['https://tp.example/roster/b']],
         ]),
       }),
     });
@@ -42,7 +42,7 @@ describe('TeamDeepdiveService Show in TP line', () => {
     const { service } = await makeService({
       teams: makeTeams({ team: grinders, eras: ERAS }),
       tpLinks: makeTpLinks({
-        teamEraLinks: new Map([[30, 'https://tp.example/roster/a']]),
+        teamEraLinks: new Map([[30, ['https://tp.example/roster/a']]]),
       }),
     });
 
@@ -70,7 +70,7 @@ describe('TeamDeepdiveService Show in TP line', () => {
       }),
       leaderboard: passthroughLeaderboard(),
       tpLinks: makeTpLinks({
-        teamEraLinks: new Map([[40, 'https://tp.example/roster/b']]),
+        teamEraLinks: new Map([[40, ['https://tp.example/roster/b']]]),
       }),
     });
 
@@ -85,10 +85,57 @@ describe('TeamDeepdiveService Show in TP line', () => {
     const { service } = await makeService({
       teams: makeTeams({ team: grinders, eras: ERAS }),
       tpLinks: makeTpLinks({
-        teamEraLinks: new Map([[40, `https://tp.example/${'a'.repeat(4100)}`]]),
+        teamEraLinks: new Map([
+          [40, [`https://tp.example/${'a'.repeat(4100)}`]],
+        ]),
       }),
     });
 
     expect(descriptionOf(await service.resolve(1))).not.toContain('Show in TP');
+  });
+
+  it('letters each roster of a team era with several, by its era', async () => {
+    const { service } = await makeService({
+      teams: makeTeams({ team: grinders, eras: ERAS }),
+      tpLinks: makeTpLinks({
+        teamEraLinks: new Map([
+          [30, ['https://tp.example/roster/a']],
+          [
+            40,
+            ['https://tp.example/roster/b1', 'https://tp.example/roster/b2'],
+          ],
+        ]),
+      }),
+    });
+
+    expect(
+      descriptionOf(await service.resolve(1))
+        .split('\n')
+        .at(-1),
+    ).toBe(
+      'Show in TP: [BB2020 (A)](https://tp.example/roster/b1) · [BB2020 (B)](https://tp.example/roster/b2) · [BB2016](https://tp.example/roster/a)',
+    );
+  });
+
+  it('drops the whole line when only some of its links would fit', async () => {
+    const { service } = await makeService({
+      teams: makeTeams({ team: grinders, eras: ERAS }),
+      tpLinks: makeTpLinks({
+        teamEraLinks: new Map([
+          [
+            40,
+            [
+              `https://tp.example/${'a'.repeat(2500)}`,
+              `https://tp.example/${'b'.repeat(2500)}`,
+            ],
+          ],
+        ]),
+      }),
+    });
+
+    const description = descriptionOf(await service.resolve(1));
+
+    expect(description).not.toContain('Show in TP');
+    expect(description).not.toContain('BB2020 (A)');
   });
 });

@@ -131,7 +131,7 @@ export class BountyAnnouncementService {
           : (target.photo ?? (await this.readPhoto(channelId, current)));
       // Never fails the refresh: TpLinksService answers no link instead. A
       // retired or dead player is not on TP's team page, so is not looked up.
-      const tpUrl =
+      const tpUrls =
         player === undefined || !this.tpEligibility.isOnTpTeamPage(player)
           ? undefined
           : (await this.tpLinks.teamEraLinks([player.teamEraId])).get(
@@ -148,7 +148,7 @@ export class BountyAnnouncementService {
             player,
             bounties: active,
             photoName: photo?.name,
-            tpUrl,
+            tpUrls,
           }),
           {
             photo,

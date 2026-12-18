@@ -92,14 +92,31 @@ describe('BountyAnnouncementService', () => {
   it("passes the TP link of the player's team era to the message", async () => {
     players.findById.mockResolvedValue({ ...PLAYER, teamEraId: 30 });
     tpLinks.teamEraLinks.mockResolvedValue(
-      new Map([[30, 'https://tp.example/roster/r']]),
+      new Map([[30, ['https://tp.example/roster/r']]]),
     );
 
     await expect(service.refresh(2)).resolves.toBe('updated');
 
     expect(tpLinks.teamEraLinks).toHaveBeenCalledWith([30]);
     expect(message.build).toHaveBeenCalledWith(
-      expect.objectContaining({ tpUrl: 'https://tp.example/roster/r' }),
+      expect.objectContaining({ tpUrls: ['https://tp.example/roster/r'] }),
+    );
+  });
+
+  it('passes every TP link of a team era with several rosters', async () => {
+    players.findById.mockResolvedValue({ ...PLAYER, teamEraId: 30 });
+    tpLinks.teamEraLinks.mockResolvedValue(
+      new Map([
+        [30, ['https://tp.example/roster/a', 'https://tp.example/roster/b']],
+      ]),
+    );
+
+    await service.refresh(2);
+
+    expect(message.build).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tpUrls: ['https://tp.example/roster/a', 'https://tp.example/roster/b'],
+      }),
     );
   });
 
@@ -112,7 +129,7 @@ describe('BountyAnnouncementService', () => {
 
       expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
       expect(message.build).toHaveBeenCalledWith(
-        expect.objectContaining({ tpUrl: undefined }),
+        expect.objectContaining({ tpUrls: undefined }),
       );
     },
   );

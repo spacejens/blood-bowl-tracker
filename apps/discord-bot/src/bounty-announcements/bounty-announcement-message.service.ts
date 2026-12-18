@@ -25,8 +25,8 @@ export interface BountyAnnouncement {
   bounties: ActivePlayerBounty[];
   /** The file name of the photo uploaded with the message, if any. */
   photoName?: string;
-  /** The TP roster page of the player's team era, if known. */
-  tpUrl?: string;
+  /** The TP roster pages of the player's team era, ordered by UUID, if known. */
+  tpUrls?: readonly string[];
 }
 
 /**
@@ -69,7 +69,7 @@ export class BountyAnnouncementMessageService {
   }
 
   build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
-    const { player, bounties, photoName, tpUrl } = announcement;
+    const { player, bounties, photoName, tpUrls } = announcement;
     const links = this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -91,7 +91,7 @@ export class BountyAnnouncementMessageService {
     // left out when the message is full.
     const heading = this.tpLinkLine.appendIfFits(
       title,
-      this.tpLinkLine.single(tpUrl === undefined ? undefined : [tpUrl]),
+      this.tpLinkLine.single(tpUrls),
       MAX_BOUNTY_TEXT_LENGTH - list.length - total.length,
     );
     return {
