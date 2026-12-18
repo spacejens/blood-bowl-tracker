@@ -519,7 +519,7 @@ export class PlayerDeepdiveService {
           description: this.enforceDescriptionLimit(
             this.tpLinkLine.appendParagraphIfFits(
               description,
-              this.tpLinkLine.single(tpUrl),
+              this.tpLinkLine.single(tpUrl === undefined ? undefined : [tpUrl]),
               MAX_DESCRIPTION_LENGTH,
             ),
           ),

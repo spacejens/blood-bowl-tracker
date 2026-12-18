@@ -91,7 +91,7 @@ export class BountyAnnouncementMessageService {
     // left out when the message is full.
     const heading = this.tpLinkLine.appendIfFits(
       title,
-      this.tpLinkLine.single(tpUrl),
+      this.tpLinkLine.single(tpUrl === undefined ? undefined : [tpUrl]),
       MAX_BOUNTY_TEXT_LENGTH - list.length - total.length,
     );
     return {

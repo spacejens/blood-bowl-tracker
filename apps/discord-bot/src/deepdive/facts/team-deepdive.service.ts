@@ -353,7 +353,7 @@ export class TeamDeepdiveService {
     return this.tpLinkLine.perEra(
       [...eraRows].reverse().flatMap((era) => {
         const url = urls.get(era.teamEraId);
-        return url === undefined ? [] : [{ label: era.name, url }];
+        return url === undefined ? [] : [{ label: era.name, urls: [url] }];
       }),
     );
   }
