@@ -109,10 +109,13 @@ Then a blank line, then a ranked list of its top five players by career
 
 The last line, `Show in TP:`, set off from the rest by a blank line, links each of the team's eras to the team's TP
 roster page for that era, labelled with the era name, newest era first. An
-era is linked only when its team era is recorded with exactly one UUID TP
-roster id (TP does not open a roster page by a numeric id); the line is left
-out when no era is, when the lookup times out or fails, or when the
-description has no room left for it.
+era is linked when its team era is recorded with a UUID TP roster id (TP
+does not open a roster page by a numeric id). A team era recorded with
+several different UUIDs gets one link per roster, labelled with the era
+name and a letter, ordered by UUID (`Third era (A) · Third era (B)`):
+nothing stored says which roster is which. The line is left out when no
+era is linked, when the lookup times out or fails, or when the description
+has no room left for all of it; it never shows only some of its links.
 
 ## `player`
 

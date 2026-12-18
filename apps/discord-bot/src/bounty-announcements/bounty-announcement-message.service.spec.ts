@@ -67,7 +67,7 @@ describe('BountyAnnouncementMessageService', () => {
     const body = service.build({
       player: PLAYER,
       bounties: [bounty({})],
-      tpUrl: 'https://tp.example/roster/r',
+      tpUrls: ['https://tp.example/roster/r'],
     });
 
     expect(texts(body)[0]).toBe(
@@ -79,7 +79,33 @@ describe('BountyAnnouncementMessageService', () => {
     const body = service.build({
       player: PLAYER,
       bounties: [bounty({})],
-      tpUrl: `https://tp.example/${'a'.repeat(3500)}`,
+      tpUrls: [`https://tp.example/${'a'.repeat(3500)}`],
+    });
+
+    expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
+  });
+
+  it('puts every lettered roster link under the heading', () => {
+    const body = service.build({
+      player: PLAYER,
+      bounties: [bounty({})],
+      tpUrls: ['https://tp.example/roster/a', 'https://tp.example/roster/b'],
+    });
+
+    expect(texts(body)[0]).toBe(
+      '## Wanted: Grim\nBlitzer, Gouged Eyes\n' +
+        'Show in TP: [Roster A](https://tp.example/roster/a) · [Roster B](https://tp.example/roster/b)',
+    );
+  });
+
+  it('leaves every link out when only some of them would fit', () => {
+    const body = service.build({
+      player: PLAYER,
+      bounties: [bounty({})],
+      tpUrls: [
+        `https://tp.example/${'a'.repeat(1800)}`,
+        `https://tp.example/${'b'.repeat(1800)}`,
+      ],
     });
 
     expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');

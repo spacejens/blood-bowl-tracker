@@ -69,8 +69,8 @@ describe('TpLinksService', () => {
 
       await expect(service.teamEraLinks([5, 6])).resolves.toEqual(
         new Map([
-          [5, `${BASE}roster/${UUID_A}`],
-          [6, `${BASE}roster/${UUID_B}`],
+          [5, [`${BASE}roster/${UUID_A}`]],
+          [6, [`${BASE}roster/${UUID_B}`]],
         ]),
       );
       expect(teams.listTeamEraExternalIds).toHaveBeenCalledWith(
@@ -86,23 +86,27 @@ describe('TpLinksService', () => {
       ]);
 
       await expect(service.teamEraLinks([5])).resolves.toEqual(
-        new Map([[5, `${BASE}roster/${UUID_A}`]]),
+        new Map([[5, [`${BASE}roster/${UUID_A}`]]]),
       );
     });
 
-    it('links only the team era with a single UUID roster id', async () => {
+    it('links every UUID roster of a team era, ordered by UUID', async () => {
       teams.listTeamEraExternalIds.mockResolvedValue([
         { teamEraId: 5, externalId: UUID_A },
+        { teamEraId: 5, externalId: '220540' },
         { teamEraId: 5, externalId: UUID_B },
         { teamEraId: 6, externalId: UUID_B },
       ]);
 
       await expect(service.teamEraLinks([5, 6])).resolves.toEqual(
-        new Map([[6, `${BASE}roster/${UUID_B}`]]),
+        new Map([
+          [5, [`${BASE}roster/${UUID_B}`, `${BASE}roster/${UUID_A}`]],
+          [6, [`${BASE}roster/${UUID_B}`]],
+        ]),
       );
     });
 
-    it('logs a warning for a team era with several different roster ids', async () => {
+    it('logs no warning for a team era with several roster ids', async () => {
       const warn = vi
         .spyOn(Logger.prototype, 'warn')
         .mockImplementation(() => undefined);
@@ -113,9 +117,7 @@ describe('TpLinksService', () => {
 
       await service.teamEraLinks([5]);
 
-      expect(warn).toHaveBeenCalledWith(
-        'Team era 5 has 2 different TP roster ids; showing no TP link',
-      );
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it('links a team era whose UUID id is recorded twice identically', async () => {
@@ -125,7 +127,7 @@ describe('TpLinksService', () => {
       ]);
 
       await expect(service.teamEraLinks([5])).resolves.toEqual(
-        new Map([[5, `${BASE}roster/${UUID_A}`]]),
+        new Map([[5, [`${BASE}roster/${UUID_A}`]]]),
       );
     });
 

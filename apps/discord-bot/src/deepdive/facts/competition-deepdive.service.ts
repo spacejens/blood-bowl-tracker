@@ -228,7 +228,7 @@ export class CompetitionDeepdiveService {
         ...descriptionLines,
         ...(overflowNote === null ? [] : [overflowNote]),
       ].join('\n'),
-      this.tpLinkLine.single(tpUrl),
+      this.tpLinkLine.single(tpUrl === undefined ? undefined : [tpUrl]),
       MAX_DESCRIPTION_LENGTH,
     );
 

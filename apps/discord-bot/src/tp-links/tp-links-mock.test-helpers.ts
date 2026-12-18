@@ -11,13 +11,13 @@ import { TpLinksService } from './tp-links.service';
  */
 export function makeTpLinks(
   options: {
-    teamEraLinks?: Map<number, string>;
+    teamEraLinks?: Map<number, string[]>;
     competitionLink?: string;
   } = {},
 ): MockProxy<TpLinksService> {
   const tpLinks = mock<TpLinksService>();
   tpLinks.teamEraLinks.mockResolvedValue(
-    options.teamEraLinks ?? new Map<number, string>(),
+    options.teamEraLinks ?? new Map<number, string[]>(),
   );
   tpLinks.competitionLink.mockResolvedValue(options.competitionLink);
   return tpLinks;

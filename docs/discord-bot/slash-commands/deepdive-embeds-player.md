@@ -273,9 +273,12 @@ The last line, set off by a blank line, is a `Show in TP` link to the roster pag
 player's team era: the team in the `Team:` line, in the player's era. It is
 shown only for a player who is not retired or dead (TP's team page lists only
 current players; a death recorded in match events counts) and when that team
-era is recorded with exactly one UUID TP roster id (TP does not open a roster
-page by a numeric id). It is left out when the lookup times out or fails, or
-when the description has no room left for it; it never shortens another line.
+era is recorded with a UUID TP roster id (TP does not open a roster page by a
+numeric id). A team era recorded with several different UUIDs gets one link
+per roster, ordered by UUID: `Show in TP: Roster A · Roster B` (nothing
+stored says which roster is which). It is left out when the lookup times out
+or fails, or when the description has no room left for all of it; it never
+shows only some of its links and never shortens another line.
 
 ## Button ordering
 
