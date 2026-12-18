@@ -1127,8 +1127,8 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           resolve: (scope) => deps.playerSppInMatch.resolve(scope),
         },
         matchesWithSpp: {
-          // Each match counts once per player, under the same rules as
-          // sppInMatch: every sppInMatch entry for a player is one match here.
+          // Counts the matches a player gained SPP in, under the same rules as
+          // sppInMatch: a match counts once however much SPP was gained.
           supportsLeague: true,
           supportsEra: true,
           supportsCompetition: true,

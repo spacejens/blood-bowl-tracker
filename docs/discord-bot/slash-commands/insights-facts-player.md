@@ -54,7 +54,8 @@ how a fact path is chosen and which scope options apply.
   as in a merged final), each with its race and coach, followed by the
   match date, the match category, and the competition with its era; the era is
   left out when the request is scoped to one era. Star players are not ranked,
-  and a match in which the player gained no SPP is never listed.
+  a match in which the player gained no SPP is never listed, and a match
+  recorded with no opposing team is left out.
 - `player.toplist.matchesWithSpp` — players ranked by the number of matches in
   which they gained star player points. A match counts once, however much SPP
   the player gained in it, under the same rules as `player.toplist.sppInMatch`:
