@@ -11,7 +11,8 @@ import { GivenUpEventsFormatterService } from './given-up-events-formatter.servi
 
 /**
  * The most open give-ups one reply lists. Two buttons each, five to a row,
- * gives four rows, inside Discord's 5-row limit; pagination is out of scope.
+ * gives four rows, inside Discord's 5-row limit. The reply is not paginated:
+ * give-ups beyond those listed show only in its "not shown" count.
  * Fewer are listed when their rows would not fit the embed description whole;
  * the rows listed, their buttons and the "not shown" count always agree.
  */

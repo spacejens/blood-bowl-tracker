@@ -40,7 +40,7 @@
 // the BBL/TP importers (and batch 001) set it. With
 // nothing referenced, there is nothing to redeclare.
 //
-// Not renamed (already consistent, or out of scope):
+// Not renamed (already consistent, or kept as named):
 // Korpen 1-9, Moot Mania 2-4, NAA/NAA 2, Ogretoberfest 2-9/11/13, Chaos Cup
 // 2-7, Minor Season 18/19/21-23/25, Dungeon Bowl 1, Major Season 19-24,
 // Stunty Leeg 1/2, the one-off cups (Blitzmania!, Champions of..., Fright

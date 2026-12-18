@@ -64,10 +64,9 @@ export class TpFeedParserService {
     if (title.startsWith(':trophy:') && title.includes('Award')) {
       return this.parseCompetitionTrophy(embed, message.id);
     }
-    // Recognised, deliberately out of scope. "Match Event" is the shared
-    // author name of every in-match event (MVP, casualty, touchdown, ...),
-    // which are distinguished only by icon and value text — none of which
-    // this feature needs, since the whole category is out of scope.
+    // Recognised and ignored. "Match Event" is the shared author name of
+    // every in-match event (MVP, casualty, touchdown, ...), distinguished
+    // only by icon and value text; the feed imports no in-match event.
     // "Registration confirmed" is a coach registering for a competition: it
     // names no team, roster or match, so there is nothing to import from it.
     if (

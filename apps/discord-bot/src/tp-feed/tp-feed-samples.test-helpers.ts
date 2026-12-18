@@ -232,7 +232,7 @@ export function competitionTrophyMessage(): Message {
   });
 }
 
-/** Recognised but deliberately out of scope. */
+/** Recognised and ignored by the parser. */
 export function matchScheduledMessage(): Message {
   return sampleMessage({
     title: ':calendar:  Match scheduled',
@@ -249,7 +249,7 @@ export function matchScheduledMessage(): Message {
   });
 }
 
-/** The generic in-match event embed — recognised, deliberately out of scope. */
+/** The generic in-match event embed — recognised and ignored by the parser. */
 export function matchEventMessage(): Message {
   return sampleMessage({
     author: {
@@ -283,7 +283,7 @@ export function nonWebhookMessage(): Message {
 }
 
 /**
- * Recognised but deliberately out of scope: a coach registering for a
+ * Recognised and ignored by the parser: a coach registering for a
  * competition. It names no team, roster or match.
  */
 export function registrationConfirmedMessage(): Message {
