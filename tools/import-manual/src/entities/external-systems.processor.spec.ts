@@ -654,13 +654,12 @@ describe('ExternalSystemsProcessor', () => {
         },
       ],
       [
-        'teams eraExternalIds',
+        'teams era externalIds',
         (d) => {
           d.teams = [
             {
               name: 'T',
-              eras: [{ system: 'Name', id: 'e' }],
-              eraExternalIds: [missing],
+              eras: [{ system: 'Name', id: 'e', externalIds: [missing] }],
               externalIds: [],
             },
           ];

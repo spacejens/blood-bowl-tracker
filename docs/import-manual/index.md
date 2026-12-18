@@ -348,7 +348,7 @@ because that batch creates the rows.
 
 ### Teams
 
-`teams` entries, including the team-era ids `eraExternalIds` attaches, are
+`teams` entries, including the team-era ids an `eras` item can carry, are
 described in [Teams section](teams.md).
 
 ### Trophies

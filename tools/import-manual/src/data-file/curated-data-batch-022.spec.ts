@@ -19,6 +19,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const key = (ref: ExternalRef) => `${ref.system}|${ref.id}`;
 
+/** The external ids of the team era an entry's one era resolves to. */
+const eraIds = (entry: { eras: { externalIds?: ExternalRef[] }[] }) =>
+  entry.eras.flatMap((era) => era.externalIds ?? []);
+
 describe('curated batch 022 TP team-era UUIDs', () => {
   const teams = () => readBatch(BATCH_022).teams;
 
@@ -48,10 +52,9 @@ describe('curated batch 022 TP team-era UUIDs', () => {
     expect(teams()).toHaveLength(COVERED_TEAM_ERAS);
   });
 
-  it('spells out only name, one era, its era ids and the matching ids', () => {
+  it('spells out only name, one era with its ids and the matching ids', () => {
     for (const entry of readRawBatch(BATCH_022).teams) {
       expect(Object.keys(entry).sort()).toEqual([
-        'eraExternalIds',
         'eras',
         'externalIds',
         'name',
@@ -79,8 +82,8 @@ describe('curated batch 022 TP team-era UUIDs', () => {
 
   it('gives each entry hyphenated lower-case UUIDs as its team-era ids', () => {
     for (const entry of teams()) {
-      expect(entry.eraExternalIds?.length, entry.name).toBeGreaterThan(0);
-      for (const ref of entry.eraExternalIds ?? []) {
+      expect(eraIds(entry).length, entry.name).toBeGreaterThan(0);
+      for (const ref of eraIds(entry)) {
         expect(ref.system, entry.name).toBe('tourplay.net');
         expect(ref.id, entry.name).toMatch(UUID);
       }
@@ -89,7 +92,7 @@ describe('curated batch 022 TP team-era UUIDs', () => {
 
   it('gives more than one UUID only to the one team era with two TP rosters', () => {
     const withSeveral = teams()
-      .filter((entry) => (entry.eraExternalIds ?? []).length > 1)
+      .filter((entry) => eraIds(entry).length > 1)
       .map((entry) => entry.name);
 
     expect(withSeveral).toEqual([TWO_UUID_TEAM]);
@@ -97,9 +100,7 @@ describe('curated batch 022 TP team-era UUIDs', () => {
 
   it('uses each numeric id and each UUID once', () => {
     const numericIds = teams().flatMap((entry) => entry.externalIds.map(key));
-    const uuids = teams().flatMap((entry) =>
-      (entry.eraExternalIds ?? []).map(key),
-    );
+    const uuids = teams().flatMap((entry) => eraIds(entry).map(key));
 
     expect(new Set(numericIds).size).toBe(numericIds.length);
     expect(new Set(uuids).size).toBe(uuids.length);

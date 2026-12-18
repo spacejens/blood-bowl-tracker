@@ -274,7 +274,7 @@ describe('TeamsProcessor', () => {
     expect(teams.upsert).not.toHaveBeenCalled();
   });
 
-  it('passes eraExternalIds through as the era external ids of the upsert', async () => {
+  it("passes an era's externalIds through as the era external ids of the upsert", async () => {
     teams.upsert.mockResolvedValue({
       id: 7,
       name: 'Redfoot Juniorz',
@@ -297,8 +297,7 @@ describe('TeamsProcessor', () => {
     data.teams = [
       {
         name: 'Redfoot Juniorz',
-        eras: [{ system: 'Name', id: 'Third era' }],
-        eraExternalIds: eraRefs,
+        eras: [{ system: 'Name', id: 'Third era', externalIds: eraRefs }],
         externalIds: teamRefs,
       },
     ];
@@ -329,7 +328,7 @@ describe('TeamsProcessor', () => {
     );
   });
 
-  it('leaves eraExternalIds out of the upsert when the entry has none', async () => {
+  it('leaves eraExternalIds out of the upsert when no era has externalIds', async () => {
     teams.upsert.mockResolvedValue({
       id: 7,
       name: 'T',

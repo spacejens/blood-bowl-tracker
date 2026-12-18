@@ -46,6 +46,10 @@ export class TeamsProcessor {
       if (!race.ok || !coach.ok || eras === undefined) {
         continue;
       }
+      // The schema allows an era's externalIds only when it is the entry's
+      // one era, so they all name the team era that era resolves to.
+      const eraExternalIds =
+        entry.eras.length === 1 ? entry.eras[0].externalIds : undefined;
       const upserted = await this.teamsImport.upsert(
         {
           name: entry.name,
@@ -55,13 +59,11 @@ export class TeamsProcessor {
           raceId: race.id,
           coachId: coach.id,
           eras,
-          // The schema allows these only beside exactly one era, so they all
-          // name the team era that era resolves to.
-          ...(entry.eraExternalIds === undefined
+          ...(eraExternalIds === undefined
             ? {}
             : {
                 eraExternalIds: this.refResolver.toExternalIds(
-                  entry.eraExternalIds,
+                  eraExternalIds,
                   ctx.systemIds,
                 ),
               }),

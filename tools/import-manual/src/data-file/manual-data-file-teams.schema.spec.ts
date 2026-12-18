@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ManualDataFileSchema } from './manual-data-file.schema';
 
 const era = { system: 'Name', id: 'Third era' };
+const otherEra = { system: 'Name', id: 'Fourth era' };
 const uuid = {
   system: 'tourplay.net',
   id: '11106fa7-2679-4ed5-9846-8f8c0902c86e',
@@ -12,68 +13,64 @@ const entry = {
   externalIds: [{ system: 'tourplay.net', id: '46578' }],
 };
 
-describe('ManualDataFileSchema teams eraExternalIds', () => {
-  it('keeps eraExternalIds beside exactly one era', () => {
+describe('ManualDataFileSchema teams era externalIds', () => {
+  it('keeps an era externalIds when it is the only era', () => {
     expect(
       ManualDataFileSchema.parse({
-        teams: [{ ...entry, eras: [era], eraExternalIds: [uuid] }],
-      }).teams[0].eraExternalIds,
-    ).toEqual([uuid]);
+        teams: [{ ...entry, eras: [{ ...era, externalIds: [uuid] }] }],
+      }).teams[0].eras,
+    ).toEqual([{ ...era, externalIds: [uuid] }]);
   });
 
-  it('leaves an omitted eraExternalIds undefined', () => {
+  it('leaves an omitted era externalIds undefined', () => {
     expect(
       ManualDataFileSchema.parse({ teams: [{ ...entry, eras: [era] }] })
-        .teams[0].eraExternalIds,
+        .teams[0].eras[0].externalIds,
     ).toBeUndefined();
   });
 
   it.each([
-    ['no era', undefined],
-    ['an empty era list', []],
-    ['two eras', [era, { system: 'Name', id: 'Fourth era' }]],
-  ])('rejects eraExternalIds with %s', (_label, eras) => {
+    ['first', [{ ...era, externalIds: [uuid] }, otherEra]],
+    ['second', [era, { ...otherEra, externalIds: [uuid] }]],
+  ])('rejects externalIds on the %s of two eras', (_label, eras) => {
     const result = ManualDataFileSchema.safeParse({
-      teams: [{ ...entry, eras, eraExternalIds: [uuid] }],
+      teams: [{ ...entry, eras }],
     });
 
     expect(result.success).toBe(false);
     expect(result.error?.issues).toContainEqual(
       expect.objectContaining({
-        message: 'eraExternalIds needs exactly one era',
-        path: ['teams', 0, 'eraExternalIds'],
+        message: 'an era with externalIds needs to be the only era',
+        path: ['teams', 0, 'eras'],
       }),
     );
   });
 
-  it('rejects an empty eraExternalIds list', () => {
+  it('rejects an empty era externalIds list', () => {
     expect(
       ManualDataFileSchema.safeParse({
-        teams: [{ ...entry, eras: [era], eraExternalIds: [] }],
+        teams: [{ ...entry, eras: [{ ...era, externalIds: [] }] }],
       }).success,
     ).toBe(false);
   });
 
-  it('rejects an eraExternalIds ref without an id', () => {
+  it('rejects an era externalIds ref without an id', () => {
     expect(
       ManualDataFileSchema.safeParse({
         teams: [
           {
             ...entry,
-            eras: [era],
-            eraExternalIds: [{ system: 'tourplay.net' }],
+            eras: [{ ...era, externalIds: [{ system: 'tourplay.net' }] }],
           },
         ],
       }).success,
     ).toBe(false);
   });
 
-  it('still accepts several eras when eraExternalIds is absent', () => {
+  it('still accepts several eras when none has externalIds', () => {
     expect(
       ManualDataFileSchema.safeParse({
-        teams: [
-          { ...entry, eras: [era, { system: 'Name', id: 'Fourth era' }] },
-        ],
+        teams: [{ ...entry, eras: [era, otherEra] }],
       }).success,
     ).toBe(true);
   });
