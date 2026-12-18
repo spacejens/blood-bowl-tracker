@@ -20,7 +20,10 @@ depend on it, so a change here reaches bulk and live imports together.
   `fetch failed` (what the [api-client](../api-client/index.md) rethrows once
   its retries run out), a request timeout, or a socket-level error code
   anywhere in the thrown error's `cause` chain. An HTTP error status is a
-  settled answer and stays a data error. A transport failure's recorded message
+  settled answer and stays a data error, except a 502, 503 or 504: the proxy
+  in front of the API answered it on every one of the api-client's retries
+  while the API was restarting or briefly gone, so it is recorded as
+  `transport` too. A transport failure's recorded message
   also names what its `cause` chain says (`transportCauseSuffix`): the error
   code and message of up to four object causes, plus the bytes sent and
   received when a cause is a socket error that reports them. undici's bare `fetch failed` does not say why the
