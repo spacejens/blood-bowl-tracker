@@ -369,6 +369,48 @@ describe('ResilientFetchService', () => {
       ).toBe(3);
     });
 
+    it('fails an in-flight request that exhausts after the breaker tripped with the stored error, even once another in-flight request has succeeded', async () => {
+      const requestTo = (path: string): Request =>
+        new Request(`http://localhost:3000${path}`, {
+          method: 'POST',
+          body: '{}',
+        });
+      let succeed!: (response: Response) => void;
+      let failFirstAttempt!: (error: unknown) => void;
+      let slowCalls = 0;
+      fetchMock.mockImplementation((request: Request): unknown => {
+        if (request.url.endsWith('/ok')) {
+          return new Promise<Response>((resolve) => {
+            succeed = resolve;
+          });
+        }
+        if (request.url.endsWith('/slow') && slowCalls++ === 0) {
+          return new Promise<Response>((_resolve, reject) => {
+            failFirstAttempt = reject;
+          });
+        }
+        return Promise.reject(new TypeError('fetch failed'));
+      });
+      const inFlightSuccess = service.fetch(requestTo('/ok'), {});
+      const inFlightFailure = Promise.allSettled([
+        service.fetch(requestTo('/slow'), {}),
+      ]);
+      await settle();
+      await settle();
+      const unreachable = reasonOf(await settle());
+      expect(unreachable).toBeInstanceOf(ApiUnreachableError);
+
+      succeed(makeResponse(200));
+      await inFlightSuccess;
+      failFirstAttempt(new TypeError('fetch failed'));
+      const [[slowResult]] = await Promise.all([
+        inFlightFailure,
+        vi.advanceTimersByTimeAsync(ALL_BACKOFF_MS),
+      ]);
+
+      expect(reasonOf(slowResult)).toBe(unreachable);
+    });
+
     it('counts a request whose every attempt got a gateway status, returning that response until the third', async () => {
       fetchMock.mockImplementation((): unknown =>
         Promise.resolve(makeResponse(503)),
@@ -386,6 +428,38 @@ describe('ResilientFetchService', () => {
         ((unreachable as ApiUnreachableError).cause as Error).message,
       ).toBe('the API answered HTTP 503 on every attempt');
     });
+
+    it.each([
+      ['resolves', undefined],
+      ['rejects', new Error('already errored')],
+    ])(
+      'cancels the final gateway response when the breaker trips and its cancel %s',
+      async (_outcome, cancelFailure) => {
+        fetchMock.mockImplementation((): unknown =>
+          Promise.resolve(makeResponse(503)),
+        );
+        await settle();
+        await settle();
+        const finalResponse = makeResponse(503);
+        const cancelSpy = vi.spyOn(
+          finalResponse.body as ReadableStream,
+          'cancel',
+        );
+        if (cancelFailure !== undefined) {
+          cancelSpy.mockRejectedValue(cancelFailure);
+        }
+        fetchMock.mockReset();
+        for (let attempt = 0; attempt < 5; attempt++) {
+          fetchMock.mockResolvedValueOnce(makeResponse(503));
+        }
+        fetchMock.mockResolvedValue(finalResponse);
+
+        const third = await settle();
+
+        expect(reasonOf(third)).toBeInstanceOf(ApiUnreachableError);
+        expect(cancelSpy).toHaveBeenCalledTimes(1);
+      },
+    );
 
     it.each([200, 302, 400, 500])(
       'starts counting again after a request the API answered with %i',

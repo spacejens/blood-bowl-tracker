@@ -100,17 +100,23 @@ export class ResilientFetchService {
   /**
    * Counts one more request that used all its retries, and answers the error
    * to throw for it: `cause` itself, or ApiUnreachableError once the count
-   * reaches MAX_CONSECUTIVE_EXHAUSTED_REQUESTS.
+   * reaches MAX_CONSECUTIVE_EXHAUSTED_REQUESTS. Once the API counts as
+   * unreachable it counts nothing more and answers the stored error.
    */
   private countExhausted(cause: unknown): unknown {
+    // Requests already in flight when the breaker trips can still exhaust
+    // afterwards, even when another in-flight request has since succeeded and
+    // restarted the count. They all surface the first error, so the run
+    // reports the count and cause from the moment the API was declared
+    // unreachable.
+    if (this.unreachable !== undefined) {
+      return this.unreachable;
+    }
     this.consecutiveExhausted += 1;
     if (this.consecutiveExhausted < MAX_CONSECUTIVE_EXHAUSTED_REQUESTS) {
       return cause;
     }
-    // Requests already in flight when the breaker trips can still exhaust
-    // afterwards; they all surface the first error, so the run reports the
-    // count and cause from the moment the API was declared unreachable.
-    this.unreachable ??= new ApiUnreachableError({
+    this.unreachable = new ApiUnreachableError({
       consecutiveFailures: this.consecutiveExhausted,
       cause,
     });
