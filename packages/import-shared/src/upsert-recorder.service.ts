@@ -1,4 +1,7 @@
-import type { ImportError } from '@blood-bowl-tracker/api-contract';
+import {
+  ApiUnreachableError,
+  type ImportError,
+} from '@blood-bowl-tracker/api-contract';
 import { Injectable } from '@nestjs/common';
 
 /** Options for {@link UpsertRecorderService.record}. */
@@ -40,7 +43,9 @@ export class UpsertRecorderService {
    * that never got the server's answer is recorded with kind `transport`;
    * any other failure, an HTTP error status included, carries no kind and so
    * counts as `data`. A transport failure's message is followed by what its
-   * cause chain says (see `transportCauseSuffix`).
+   * cause chain says (see `transportCauseSuffix`). An ApiUnreachableError is
+   * rethrown, not recorded: the API being gone is not this item's failure, and
+   * the run has to stop.
    */
   async record<T>({
     run,
@@ -51,6 +56,7 @@ export class UpsertRecorderService {
     try {
       return await run();
     } catch (error) {
+      this.rethrowIfApiUnreachable(error);
       const message =
         buildErrorMessage(error) + this.transportCauseSuffix(error);
       errors.push(
@@ -65,6 +71,38 @@ export class UpsertRecorderService {
   /** An Error's message, or anything else's string form. */
   messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
+  }
+
+  /**
+   * The ApiUnreachableError the thrown error is, or carries in its cause
+   * chain; undefined when there is none. The chain matters because
+   * packages/import's ImportRunnerService wraps a failed external-system
+   * upsert in an Error of its own.
+   */
+  findApiUnreachable(error: unknown): ApiUnreachableError | undefined {
+    let link = error;
+    for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth++) {
+      if (link instanceof ApiUnreachableError) {
+        return link;
+      }
+      if (typeof link !== 'object' || link === null) {
+        return undefined;
+      }
+      link = (link as { cause?: unknown }).cause;
+    }
+    return undefined;
+  }
+
+  /**
+   * Throws the ApiUnreachableError the error carries, if any. Every catch
+   * site that turns a failure into an ImportError calls this first, so the
+   * run stops instead of recording the API being gone against one item.
+   */
+  rethrowIfApiUnreachable(error: unknown): void {
+    const unreachable = this.findApiUnreachable(error);
+    if (unreachable !== undefined) {
+      throw unreachable;
+    }
   }
 
   /**

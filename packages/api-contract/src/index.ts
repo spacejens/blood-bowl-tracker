@@ -1,3 +1,5 @@
+export type { ApiUnreachableErrorOptions } from './api-unreachable-error';
+export { ApiUnreachableError } from './api-unreachable-error';
 export { contract } from './contract';
 export type { ResolveResult } from './resolve-procedure';
 export { ResolveResultSchema } from './resolve-procedure';

@@ -1,4 +1,7 @@
-import type { ImportError } from '@blood-bowl-tracker/api-contract';
+import {
+  ApiUnreachableError,
+  type ImportError,
+} from '@blood-bowl-tracker/api-contract';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -288,6 +291,95 @@ describe('UpsertRecorderService', () => {
       expect(recorder.transportCauseSuffix(thrown)).toBe(
         ' (caused by: UND_ERR_SOCKET: other side closed)',
       );
+    });
+  });
+
+  describe('an unreachable API', () => {
+    const unreachable = new ApiUnreachableError({
+      consecutiveFailures: 3,
+      cause: new TypeError('fetch failed'),
+    });
+
+    it('finds the error itself', () => {
+      expect(recorder.findApiUnreachable(unreachable)).toBe(unreachable);
+    });
+
+    it('finds it in the cause chain', () => {
+      const wrapped = new Error('Failed to upsert external system "BBL"', {
+        cause: new Error('middle', { cause: unreachable }),
+      });
+
+      expect(recorder.findApiUnreachable(wrapped)).toBe(unreachable);
+    });
+
+    it.each([
+      ['another error', new TypeError('fetch failed')],
+      ['a non-object', 'plain'],
+      ['undefined', undefined],
+      ['null', null],
+    ])('finds nothing in %s', (_label, thrown) => {
+      expect(recorder.findApiUnreachable(thrown)).toBeUndefined();
+    });
+
+    it('still finds it four wrappers deep', () => {
+      let deep: unknown = unreachable;
+      for (let i = 0; i < 4; i++) {
+        deep = new Error(`link ${i}`, { cause: deep });
+      }
+
+      expect(recorder.findApiUnreachable(deep)).toBe(unreachable);
+    });
+
+    it('stops looking after five links', () => {
+      let deep: unknown = unreachable;
+      for (let i = 0; i < 5; i++) {
+        deep = new Error(`link ${i}`, { cause: deep });
+      }
+
+      expect(recorder.findApiUnreachable(deep)).toBeUndefined();
+    });
+
+    it('rethrowIfApiUnreachable throws the link it finds and ignores anything else', () => {
+      let thrown: unknown;
+      try {
+        recorder.rethrowIfApiUnreachable(
+          new Error('x', { cause: unreachable }),
+        );
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBe(unreachable);
+      expect(() =>
+        recorder.rethrowIfApiUnreachable(new Error('x')),
+      ).not.toThrow();
+    });
+
+    it('record rethrows it instead of recording an error', async () => {
+      await expect(
+        recorder.record({
+          run: () => Promise.reject(unreachable),
+          item: { id: 1 },
+          errors,
+          buildErrorMessage: () => 'unused',
+        }),
+      ).rejects.toBe(unreachable);
+      expect(errors).toEqual([]);
+    });
+
+    it('record rethrows the ApiUnreachableError itself, not its wrapper, when it sits in a cause chain', async () => {
+      const wrapper = new Error('Failed to upsert external system "BBL"', {
+        cause: unreachable,
+      });
+
+      await expect(
+        recorder.record({
+          run: () => Promise.reject(wrapper),
+          item: { id: 1 },
+          errors,
+          buildErrorMessage: () => 'unused',
+        }),
+      ).rejects.toBe(unreachable);
+      expect(errors).toEqual([]);
     });
   });
 });

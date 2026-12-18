@@ -4,10 +4,12 @@ import type {
   TpHiredStarPlayer,
   TpMatchImportResult,
 } from '@blood-bowl-tracker/api-contract';
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import {
   ImportResultService,
   ImportRunnerService,
   TP_EXTERNAL_SYSTEM_NAME,
+  UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
@@ -98,12 +100,14 @@ describe('TpMatchFilesImportService', () => {
   let sourceReader: MockProxy<TpSourceReader>;
   let importRunner: MockProxy<ImportRunnerService>;
   let importResults: ReturnType<typeof mockImportResultService>;
+  let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
     sourceReader = mock<TpSourceReader>();
     importRunner = mock<ImportRunnerService>();
     importResults = mockImportResultService();
+    recorder = mock<UpsertRecorderService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpMatchFilesImportService,
@@ -113,6 +117,7 @@ describe('TpMatchFilesImportService', () => {
         { provide: TpSourceReader, useValue: sourceReader },
         { provide: ImportRunnerService, useValue: importRunner },
         { provide: ImportResultService, useValue: importResults },
+        { provide: UpsertRecorderService, useValue: recorder },
       ],
     }).compile();
     service = moduleRef.get(TpMatchFilesImportService);
@@ -316,6 +321,20 @@ describe('TpMatchFilesImportService', () => {
       imported: 0,
       errors: [],
     });
+  });
+
+  it('stops on an unreachable API instead of recording a failed scan', async () => {
+    const unreachable = new ApiUnreachableError({
+      consecutiveFailures: 3,
+      cause: new TypeError('fetch failed'),
+    });
+    sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(1)]));
+    importRunner.recordUpsertResult.mockRejectedValue(unreachable);
+    recorder.rethrowIfApiUnreachable.mockImplementation(() => {
+      throw unreachable;
+    });
+
+    await expect(service.importMatchFiles(OPTIONS)).rejects.toBe(unreachable);
   });
 
   it('records one error when the file scan fails part-way', async () => {

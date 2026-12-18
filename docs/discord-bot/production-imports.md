@@ -108,7 +108,9 @@ To run an import against production:
    `Import finished without data errors, but <N> transport failure(s) ...`
    (records the later BBL and TP passes are expected to import); continue to
    the next command for those. The continuation applies only to a pass
-   followed by another pass. After the final BBL or TP pass, re-run it until
+   followed by another pass. An exit 3 (`Import stopped early: …`) means the
+   API stayed unreachable: stop, check the tunnel and the Fly machine, then
+   re-run that same command. After the final BBL or TP pass, re-run it until
    its output lists no transport failures before stopping the tunnel: exit 2
    means only transport failures remain, while exit 1 with transport failures
    listed also means data errors, which are handled on their own (a re-run may

@@ -30,7 +30,7 @@ export interface PlayerLookup {
  * caller's `errors`; here it is recorded directly, because a miss here turns
  * into warnings and skipped records further down the run. A failed chunk is
  * still answered as not found, so the caller's own not-found handling applies
- * to it.
+ * to it. An unreachable API is rethrown instead, so the run stops.
  */
 @Injectable()
 export class PlayerLookupService {
@@ -66,6 +66,7 @@ export class PlayerLookupService {
     try {
       results = await this.client.players.lookupBatch([...chunk]);
     } catch (error) {
+      this.recorder.rethrowIfApiUnreachable(error);
       const importError = this.importResults.error({
         item: { kind: 'player', refCount: chunk.length },
         message:

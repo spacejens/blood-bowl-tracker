@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { ApiUnreachableAbortService } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -113,6 +114,9 @@ describe('AppModule', () => {
     );
     expect(moduleRef.get(TpOfficialTeamsFilesImportService)).toBeInstanceOf(
       TpOfficialTeamsFilesImportService,
+    );
+    expect(moduleRef.get(ApiUnreachableAbortService)).toBeInstanceOf(
+      ApiUnreachableAbortService,
     );
   });
 });

@@ -4,6 +4,7 @@ import type { TpMatchEmbeddedPlayer } from '@blood-bowl-tracker/api-contract';
 import { runApp } from '@blood-bowl-tracker/cli-shared';
 import type { ImportError, ImportRunSummary } from '@blood-bowl-tracker/import';
 import {
+  ApiUnreachableAbortService,
   ImportResultService,
   ImportRunSummaryService,
 } from '@blood-bowl-tracker/import';
@@ -346,4 +347,5 @@ void runApp({
     return summary.exitCode;
   },
   failureLabel: 'Import failed:',
+  abortHandler: ApiUnreachableAbortService,
 });

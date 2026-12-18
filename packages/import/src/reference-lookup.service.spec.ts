@@ -1,3 +1,4 @@
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import {
   ImportResultService,
   UpsertRecorderService,
@@ -15,6 +16,11 @@ const ref = { externalSystemId: 1, externalId: 'id:47' };
 const other = { externalSystemId: 1, externalId: 'id:48' };
 
 describe('ReferenceLookupService', () => {
+  const unreachable = new ApiUnreachableError({
+    consecutiveFailures: 3,
+    cause: new TypeError('fetch failed'),
+  });
+
   let service: ReferenceLookupService;
   let resolver: MockProxy<ExternalIdResolverService>;
   let importResults: MockProxy<ImportResultService>;
@@ -103,5 +109,13 @@ describe('ReferenceLookupService', () => {
     );
 
     consoleError.mockRestore();
+  });
+
+  it('rethrows an unreachable API instead of answering an empty lookup', async () => {
+    resolver.resolveBatch.mockRejectedValue(unreachable);
+
+    await expect(
+      service.lookupMap('race', [{ externalSystemId: 1, externalId: 'r1' }]),
+    ).rejects.toBe(unreachable);
   });
 });

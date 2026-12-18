@@ -1,5 +1,6 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
+import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import {
   ImportResultService,
   UpsertRecorderService,
@@ -16,6 +17,11 @@ import type { ImportError } from './types';
 const ref = (externalId: string) => ({ externalSystemId: 1, externalId });
 
 describe('PlayerLookupService', () => {
+  const unreachable = new ApiUnreachableError({
+    consecutiveFailures: 3,
+    cause: new TypeError('fetch failed'),
+  });
+
   let service: PlayerLookupService;
   let client: DeepMockProxy<ApiClient>;
   let recorder: MockProxy<UpsertRecorderService>;
@@ -157,5 +163,18 @@ describe('PlayerLookupService', () => {
       teamEraId: 1,
       eraId: 2,
     });
+  });
+
+  it('rethrows an unreachable API instead of answering the chunk as not found', async () => {
+    recorder.rethrowIfApiUnreachable.mockImplementation(() => {
+      throw unreachable;
+    });
+    client.players.lookupBatch.mockRejectedValue(unreachable);
+    const errors: ImportError[] = [];
+
+    await expect(
+      service.lookupMany([{ externalSystemId: 1, externalId: 'p1' }], errors),
+    ).rejects.toBe(unreachable);
+    expect(errors).toEqual([]);
   });
 });

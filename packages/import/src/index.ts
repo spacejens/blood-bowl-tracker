@@ -1,4 +1,5 @@
 export { AdvancementCostsImportService } from './advancement-costs-import.service';
+export { ApiUnreachableAbortService } from './api-unreachable-abort.service';
 export type { BatchBuffer } from './batch-buffer.service';
 export { DEFAULT_BATCH_CHUNK_SIZE } from './batch-buffer.service';
 export { BountiesImportService } from './bounties-import.service';
@@ -78,4 +79,5 @@ export {
   JourneymanRuleService,
   NameExternalIdService,
   RosterCopyPrecedenceService,
+  UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';

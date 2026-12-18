@@ -2,7 +2,7 @@ import { INestApplicationContext } from '@nestjs/common';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { runApp } from './run-app';
+import { type RunAbortHandler, runApp } from './run-app';
 
 type CreateApplicationContext = (
   module: unknown,
@@ -37,6 +37,12 @@ vi.mock('@nestjs/core', () => ({
 
 class TestModule {}
 
+class TestAbortHandler implements RunAbortHandler {
+  onAbort(): number | undefined {
+    return undefined;
+  }
+}
+
 interface TestOutcome {
   readonly value: string;
 }
@@ -46,13 +52,15 @@ const OUTCOME: TestOutcome = { value: 'done' };
 describe('runApp', () => {
   let createApplicationContext: Mock<CreateApplicationContext>;
   let close: ReturnType<typeof vi.fn>;
+  let get: ReturnType<typeof vi.fn>;
   let app: INestApplicationContext;
   let errorLog: ReturnType<typeof vi.spyOn>;
   let exit: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     close = vi.fn().mockResolvedValue(undefined);
-    app = { close } as unknown as INestApplicationContext;
+    get = vi.fn();
+    app = { close, get } as unknown as INestApplicationContext;
     createApplicationContext = vi
       .fn<CreateApplicationContext>()
       .mockResolvedValue(app);
@@ -215,6 +223,120 @@ describe('runApp', () => {
     });
 
     expect(errorLog).toHaveBeenCalledWith('Review failed:', error);
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it('does not resolve an abort handler when none is given', async () => {
+    await runApp({
+      module: TestModule,
+      run: vi.fn().mockRejectedValue(new Error('run failed')),
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+    });
+
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('resolves the abort handler before the run and ends with the code it returns, without the failure label', async () => {
+    const error = new Error('unreachable');
+    const onAbort = vi
+      .fn<(thrown: unknown) => number | undefined>()
+      .mockReturnValue(3);
+    get.mockReturnValue({ onAbort });
+    const run = vi.fn().mockRejectedValue(error);
+
+    await runApp({
+      module: TestModule,
+      run,
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+      abortHandler: TestAbortHandler,
+    });
+
+    expect(get).toHaveBeenCalledWith(TestAbortHandler);
+    expect(get.mock.invocationCallOrder[0]).toBeLessThan(
+      run.mock.invocationCallOrder[0],
+    );
+    expect(onAbort).toHaveBeenCalledWith(error);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(errorLog).not.toHaveBeenCalled();
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledWith(3);
+  });
+
+  it('prints the failure label and exits 1 when the abort handler does not claim the error', async () => {
+    const error = new Error('run failed');
+    get.mockReturnValue({ onAbort: () => undefined });
+
+    await runApp({
+      module: TestModule,
+      run: vi.fn().mockRejectedValue(error),
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+      abortHandler: TestAbortHandler,
+    });
+
+    expect(errorLog).toHaveBeenCalledWith('Import failed:', error);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it('exits 1 with the failure label when the context cannot be created, abort handler or not', async () => {
+    const error = new Error('no context');
+    createApplicationContext.mockRejectedValue(error);
+
+    await runApp({
+      module: TestModule,
+      run: vi.fn(),
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+      abortHandler: TestAbortHandler,
+    });
+
+    expect(get).not.toHaveBeenCalled();
+    expect(errorLog).toHaveBeenCalledWith('Import failed:', error);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it('prints the failure label with the original error and exits 1 when the abort handler throws', async () => {
+    const error = new Error('run failed');
+    get.mockReturnValue({
+      onAbort: () => {
+        throw new Error('handler broke');
+      },
+    });
+
+    await runApp({
+      module: TestModule,
+      run: vi.fn().mockRejectedValue(error),
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+      abortHandler: TestAbortHandler,
+    });
+
+    expect(errorLog).toHaveBeenCalledWith('Import failed:', error);
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it('prints the failure label with the error and exits 1, with the context closed, when the abort handler cannot be resolved', async () => {
+    const error = new Error('no such provider');
+    get.mockImplementation(() => {
+      throw error;
+    });
+    const run = vi.fn();
+
+    await runApp({
+      module: TestModule,
+      run,
+      onOutcome: () => undefined,
+      failureLabel: 'Import failed:',
+      abortHandler: TestAbortHandler,
+    });
+
+    expect(run).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(errorLog).toHaveBeenCalledWith('Import failed:', error);
     expect(exit).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledWith(1);
   });

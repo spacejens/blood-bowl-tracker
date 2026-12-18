@@ -2,7 +2,10 @@
 
 import { runApp } from '@blood-bowl-tracker/cli-shared';
 import type { ImportRunSummary } from '@blood-bowl-tracker/import';
-import { ImportRunSummaryService } from '@blood-bowl-tracker/import';
+import {
+  ApiUnreachableAbortService,
+  ImportRunSummaryService,
+} from '@blood-bowl-tracker/import';
 import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
@@ -245,4 +248,5 @@ void runApp({
     return summary.exitCode;
   },
   failureLabel: 'Import failed:',
+  abortHandler: ApiUnreachableAbortService,
 });

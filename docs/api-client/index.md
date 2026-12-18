@@ -20,6 +20,14 @@ calling a deployed api-server's `/rpc` endpoint (see [API](../api/index.md)).
   the retry reports a newly inserted player as already existing, and the TP
   bulk import's lasting-injury history backfill, which only covers players the
   run inserted, then skips that player.
+  It also notices an API that is down: once 3 requests in a row have used
+  all their retries without the API answering (every attempt threw, or every
+  attempt got a 502, 503 or 504 from the proxy in front of it), it throws
+  `ApiUnreachableError` (from `packages/api-contract`) and fails every later
+  request at once with that same error, so an import stops instead of
+  waiting out the retries for every remaining record. Any answer from the
+  API, a 4xx or a bare 500 included, starts the count again; a request the
+  caller aborted neither counts nor resets it.
 
 ## Rules
 
