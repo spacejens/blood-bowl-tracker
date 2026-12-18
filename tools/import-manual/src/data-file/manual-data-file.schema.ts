@@ -198,13 +198,27 @@ const CoachEntrySchema = z.object({
   externalIds,
 });
 
-const TeamEntrySchema = z.object({
-  name: z.string().min(1),
-  race: ExternalRefSchema.optional(),
-  coach: ExternalRefSchema.optional(),
-  eras: z.array(ExternalRefSchema).default([]),
-  externalIds,
-});
+/**
+ * A team. `eraExternalIds` are ids of the team era its one `eras` entry
+ * resolves to (a TP roster id names a team era, not the team), so, as in the
+ * team upsert, they are only allowed beside exactly one era.
+ */
+const TeamEntrySchema = z
+  .object({
+    name: z.string().min(1),
+    race: ExternalRefSchema.optional(),
+    coach: ExternalRefSchema.optional(),
+    eras: z.array(ExternalRefSchema).default([]),
+    eraExternalIds: z.array(ExternalRefSchema).min(1).optional(),
+    externalIds,
+  })
+  .refine(
+    (entry) => entry.eraExternalIds === undefined || entry.eras.length === 1,
+    {
+      message: 'eraExternalIds needs exactly one era',
+      path: ['eraExternalIds'],
+    },
+  );
 
 /**
  * A competition belonging to at most one era. Every field except
