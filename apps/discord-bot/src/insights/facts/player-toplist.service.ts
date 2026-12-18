@@ -84,6 +84,7 @@ export class PlayerToplistService {
           'Players by lasting injuries suffered',
         countTrophiesByPlayer: 'Players by trophies won',
         topPlayersByTotalSpp: 'Players by total SPP',
+        topPlayersByMatchesWithSpp: 'Players by matches with SPP gained',
       },
       timeoutMessage: PLAYER_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: PLAYER_TOPLIST_NO_DATA_MESSAGE,
@@ -193,6 +194,13 @@ export class PlayerToplistService {
 
   resolveTotalSpp(scope: FactScope) {
     return this.resolvers.topPlayersByTotalSpp(this.playersQueries, scope);
+  }
+
+  resolveMatchesWithSpp(scope: FactScope) {
+    return this.resolvers.topPlayersByMatchesWithSpp(
+      this.playersQueries,
+      scope,
+    );
   }
 
   resolveTrophiesWon(scope: FactScope) {

@@ -430,6 +430,18 @@ export class PlayersQueriesService {
   }
 
   /**
+   * Players ranked by the number of matches in which they gained SPP, most
+   * first — see SppInMatchService.topPlayersByMatchesWithSpp. Each match is
+   * one `topPlayersBySppInMatch` entry for that player.
+   */
+  topPlayersByMatchesWithSpp(
+    scope: FactScope,
+    limit: number,
+  ): Promise<{ playerId: number; name: string; count: number }[]> {
+    return this.sppInMatch.topPlayersByMatchesWithSpp(scope, limit);
+  }
+
+  /**
    * One team's players ranked by total Star Player Points, most first.
    *
    * Uses the stored `players.spp_total` — the same number the player deepdive

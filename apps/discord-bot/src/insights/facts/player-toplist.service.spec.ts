@@ -60,7 +60,8 @@ type PlayerCountMethod =
   | 'countSeriousInjuriesSufferedByPlayer'
   | 'countLastingInjuriesSufferedByPlayer'
   | 'countTrophiesByPlayer'
-  | 'topPlayersByTotalSpp';
+  | 'topPlayersByTotalSpp'
+  | 'topPlayersByMatchesWithSpp';
 
 interface PlayerCase {
   describeName: string;
@@ -221,6 +222,19 @@ const cases: PlayerCase[] = [
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 44 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 12 }],
     expectedTitle: 'Players by total SPP',
+  },
+  {
+    describeName: 'resolveMatchesWithSpp',
+    method: 'topPlayersByMatchesWithSpp',
+    resolve: (service, scope) => service.resolveMatchesWithSpp(scope),
+    rows: [
+      { playerId: 1, name: 'Griff Oberwald', count: 41 },
+      { playerId: 2, name: 'Morg n Thorg', count: 41 },
+      { playerId: 3, name: 'Zug', count: 17 },
+    ],
+    eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 12 }],
+    competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 6 }],
+    expectedTitle: 'Players by matches with SPP gained',
   },
   {
     describeName: 'resolveTrophiesWon',
