@@ -347,10 +347,8 @@ an emblem named after its old numeric roster id, and checked against the
 downloaded roster files and the production database. Each entry matches
 its team by the era roster's numeric id, names that one era, and attaches
 the UUID as an id of that team era (see [Teams section](teams.md)).
-All 61 such team eras are covered. One of them, Drakenhof Biteclub in the
-Third era, has two TP rosters in that era and so two UUIDs; the bot shows
-no link for a team era with more than one UUID. It applies after the
-source importers and after batch 021, in a plain `apply`.
+All 61 such team eras are covered. It applies after the source importers
+and after batch 021, in a plain `apply`.
 
 ## Changing curated data
 
