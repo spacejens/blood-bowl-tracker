@@ -1,0 +1,93 @@
+// Batch 022: the UUID TP roster id of each older TP team era that had only
+// a numeric one.
+//
+// The Discord bot's "Show in TP" link needs a team era's UUID tourplay.net
+// id. TP rosters from the Second Dungeon Bowl, Third and Fourth eras were
+// downloaded under their old numeric ids, and no downloaded file names their
+// UUID. Each competition's Participants page on TP lists every team with a
+// link to its roster by UUID and an emblem image named after its old numeric
+// roster id; this batch was read from those pages once, by hand, and checked
+// against the downloaded roster files and the production database.
+//
+// ENTRY SHAPE: one entry per team era. `externalIds` holds the era roster's
+// numeric tourplay.net id(s), which match the existing team; `eras` names the
+// one era, and that era's own `externalIds` hold the UUID(s) the team era
+// gets. `name` repeats the team's current name, because a team entry always
+// sets it.
+//
+// Team eras still without a UUID (no Participants page lists them):
+//   none
+//
+// It references teams the TP importer creates, so it applies after the source
+// importers and after batch 021, in a plain `apply`.
+//
+// curated-data-batch-022.spec.ts checks its shape.
+{
+  externalSystems: [
+    { name: 'tourplay.net', category: 'imported_data_source' },
+    { name: 'Name', category: 'bookkeeping' },
+  ],
+  teams: [
+    { name: 'Danse Macabre', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: '16914c03-3ff7-4371-a368-aa5748268f62' }] }], externalIds: [{ system: 'tourplay.net', id: '24754' }] },
+    { name: 'Djungeltrauman', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: 'fa6230fb-f63b-45e4-b9aa-7a1416153c25' }] }], externalIds: [{ system: 'tourplay.net', id: '68691' }] },
+    { name: 'Firestarters', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: '2240f7ce-7237-4446-a7d6-d2b437fc5aeb' }] }], externalIds: [{ system: 'tourplay.net', id: '24801' }] },
+    { name: 'Kallebäcks Komposterare', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: 'a5b75d39-2521-4676-92ef-7b2bdd5f27fc' }] }], externalIds: [{ system: 'tourplay.net', id: '24070' }] },
+    { name: 'Lustrian Lacayo', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: '0dc3a9f0-9d2c-4071-8265-39545df8a88c' }] }], externalIds: [{ system: 'tourplay.net', id: '24663' }] },
+    { name: 'Predatory Ruffians', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: 'f497b758-3b7c-4675-8e9b-4100708a83d7' }] }], externalIds: [{ system: 'tourplay.net', id: '115809' }] },
+    { name: 'Redfoot Stoodent Klub', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: '8a828336-e482-499d-9a9f-ed8ca9045861' }] }], externalIds: [{ system: 'tourplay.net', id: '24661' }] },
+    { name: 'Ryet Razors', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: 'cfb008ee-063b-4181-ba8b-a6d395f87108' }] }], externalIds: [{ system: 'tourplay.net', id: '60677' }] },
+    { name: 'Thunder Mountain Fire Eaters', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: '12ed3ee5-5e5f-43e2-bbf1-34ca2e253652' }] }], externalIds: [{ system: 'tourplay.net', id: '40695' }] },
+    { name: 'Tjärnö Shadowdancers', eras: [{ system: 'Name', id: 'Second Dungeon Bowl era', externalIds: [{ system: 'tourplay.net', id: '40201233-146c-4939-b56b-cd5fd84e0d6c' }] }], externalIds: [{ system: 'tourplay.net', id: '25180' }] },
+    { name: 'Amaxon Gorgons', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '7e414cc4-f8e7-4910-886a-a31b58dc0198' }] }], externalIds: [{ system: 'tourplay.net', id: '41171' }] },
+    { name: 'Appenzeller Yodelers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'b6d1635f-9488-4338-8a44-c9f91add298d' }] }], externalIds: [{ system: 'tourplay.net', id: '150975' }] },
+    { name: 'Aröd Astronauts', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'd9b98224-eadd-486f-9082-2c556079cb81' }] }], externalIds: [{ system: 'tourplay.net', id: '84127' }] },
+    { name: 'Bifrost Bryggmästare', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '3dfbb78e-6c08-4364-9775-f3622fbe8b3f' }] }], externalIds: [{ system: 'tourplay.net', id: '83553' }] },
+    { name: 'Boulderclub Blueberries', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'ba3e723f-936a-4cfb-bd5d-1669bef8784c' }] }], externalIds: [{ system: 'tourplay.net', id: '48369' }] },
+    { name: 'Brunnsbo Rams', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '313086aa-6f37-4437-97bf-2c4b9bc30c85' }] }], externalIds: [{ system: 'tourplay.net', id: '40271' }] },
+    { name: 'Caledor Nobles', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '3f782250-e3b9-4899-a00e-ffcec6904e3f' }] }], externalIds: [{ system: 'tourplay.net', id: '138922' }] },
+    { name: 'Calvin Creek Chameleons', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '3add1e5a-dfad-49ff-b39d-32fdaf76b2f3' }] }], externalIds: [{ system: 'tourplay.net', id: '39627' }] },
+    { name: 'Castlewood Penguins', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '94fb8e50-91df-4324-a6ae-ef4c5bb3f734' }] }], externalIds: [{ system: 'tourplay.net', id: '141940' }] },
+    { name: 'Circus Rothenburg', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '5b56953a-2023-4704-8249-dd55f2fa35db' }] }], externalIds: [{ system: 'tourplay.net', id: '40190' }] },
+    { name: 'Colette Crusaders', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '3cb79853-41a2-4548-a7e0-959897fcd733' }] }], externalIds: [{ system: 'tourplay.net', id: '141018' }] },
+    { name: 'Conquerors of the Sun', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'bb2e755c-80c1-4b66-9355-2a0ca2c1e9ce' }] }], externalIds: [{ system: 'tourplay.net', id: '58983' }] },
+    { name: 'Dalsland Treehuggers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'd7d00436-1d9f-4b3c-afbd-2f1e1e07c388' }] }], externalIds: [{ system: 'tourplay.net', id: '40002' }] },
+    { name: 'Delirium Clan', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '0cd6d645-3640-4335-bfb2-9fb2bd92a080' }] }], externalIds: [{ system: 'tourplay.net', id: '60160' }] },
+    { name: 'Drakenhof Biteclub', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'a9ab8a5c-6773-4909-af27-29db955d9d48' }, { system: 'tourplay.net', id: 'ec8e0acd-7a2b-421c-a6d2-294b13179f22' }] }], externalIds: [{ system: 'tourplay.net', id: '36047' }, { system: 'tourplay.net', id: '58917' }] },
+    { name: 'Eagles', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'dfb79fd7-5046-4bb7-99ad-c0a0ee3f0c42' }] }], externalIds: [{ system: 'tourplay.net', id: '58982' }] },
+    { name: 'Elfyville Canaries', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '835dcac8-3474-423d-86c5-2eea741d704c' }] }], externalIds: [{ system: 'tourplay.net', id: '141908' }] },
+    { name: 'Evervain Egrets', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '2ed57a6b-154c-40b7-9b70-05081b593577' }] }], externalIds: [{ system: 'tourplay.net', id: '141984' }] },
+    { name: 'Fortymaimers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '6d6a1b07-f70d-4a7e-95b5-2e335f647f63' }] }], externalIds: [{ system: 'tourplay.net', id: '139243' }] },
+    { name: 'Gnaget', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'd73f3938-95b9-4e5a-aca9-5c2a7868a4bb' }] }], externalIds: [{ system: 'tourplay.net', id: '84020' }] },
+    { name: 'Gothenburg Gnomads', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'e1d77a18-751d-460e-9c2c-89f09e9e1ddd' }] }], externalIds: [{ system: 'tourplay.net', id: '84157' }] },
+    { name: 'Gyttjevrålarna', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'd92ffd1d-0832-472a-bc55-b288b41a67be' }] }], externalIds: [{ system: 'tourplay.net', id: '85424' }] },
+    { name: 'Hallands Halver', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '0b7e3ced-5d02-49cd-880f-e25091697eb2' }] }], externalIds: [{ system: 'tourplay.net', id: '41177' }] },
+    { name: 'Kings of Chaos', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'b2b45379-ad5a-4506-b9bc-5aa9ddabee95' }] }], externalIds: [{ system: 'tourplay.net', id: '84579' }] },
+    { name: 'Kislev Ursa Cossacks', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '5f3c3d08-1955-4149-84c1-b00d67053a85' }] }], externalIds: [{ system: 'tourplay.net', id: '83957' }] },
+    { name: 'Landala Suns', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '92cd52bc-c44c-4b4d-8dbc-3cc1153fcc36' }] }], externalIds: [{ system: 'tourplay.net', id: '39522' }] },
+    { name: 'Lysekil Lovecursers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '854f4d11-7d23-4f70-9b4a-012683e57b37' }] }], externalIds: [{ system: 'tourplay.net', id: '109285' }] },
+    { name: 'Mad Marsh Mashers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'ebead168-1644-460f-b82c-df6c113c2d4d' }] }], externalIds: [{ system: 'tourplay.net', id: '47062' }] },
+    { name: 'Manchesthair United', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '036d3b9e-0c4a-4cb6-8766-2012830d380f' }] }], externalIds: [{ system: 'tourplay.net', id: '96069' }] },
+    { name: 'Marstens IF Mrglgrlgrlgrl', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '55153d96-9118-4040-96ea-e7956a82103c' }] }], externalIds: [{ system: 'tourplay.net', id: '85439' }] },
+    { name: 'Mega Molochs', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'a3a671cc-ccc9-4b4a-8ba8-e164ad888fa9' }] }], externalIds: [{ system: 'tourplay.net', id: '39931' }] },
+    { name: 'Men In Tights', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'fd9fec2a-0ad5-4be3-aba9-f5f4b65de20e' }] }], externalIds: [{ system: 'tourplay.net', id: '40158' }] },
+    { name: 'Mölndal Matadors', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '9f7906fd-c59a-4adf-970a-894fe664e71f' }] }], externalIds: [{ system: 'tourplay.net', id: '109548' }] },
+    { name: 'Mölndals Galtar', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '8750f111-e221-4a4a-8914-d2e7b5084464' }] }], externalIds: [{ system: 'tourplay.net', id: '59812' }] },
+    { name: 'Nuln Cannonballs', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'de93be5d-af18-4330-8fee-1f5787b734ba' }] }], externalIds: [{ system: 'tourplay.net', id: '41063' }] },
+    { name: 'Purple Pain', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '98206c08-fe40-4a0c-a513-a7ce38349ffb' }] }], externalIds: [{ system: 'tourplay.net', id: '110052' }] },
+    { name: 'Rambergets Glada Sniglar', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '97968a79-0ad1-45e9-ab8b-4d374f7ecb22' }] }], externalIds: [{ system: 'tourplay.net', id: '111345' }] },
+    { name: 'Redfoot Juniorz', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '38199950-97a5-4802-a237-89bbfba7270d' }] }], externalIds: [{ system: 'tourplay.net', id: '46578' }] },
+    { name: 'Riesenheim Godstealers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'a190a2b4-7da7-4438-8e7e-cb54a9c788ee' }] }], externalIds: [{ system: 'tourplay.net', id: '46577' }] },
+    { name: 'Shambletown Peddlers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '4c67ef3d-d995-461d-9d3f-2b361361fb8a' }] }], externalIds: [{ system: 'tourplay.net', id: '47268' }] },
+    { name: 'Shroom Gorge Mushy Gitz', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '85d177c4-162f-4ea7-aa32-0bc8260eebfb' }] }], externalIds: [{ system: 'tourplay.net', id: '58913' }] },
+    { name: 'Solängen Badgers', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: 'c33a7cb4-831c-49da-813b-3155d71478fc' }] }], externalIds: [{ system: 'tourplay.net', id: '84213' }] },
+    { name: 'The Amazing Graces', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '5a4fcb19-4504-4b6e-a272-0d94835f4d07' }] }], externalIds: [{ system: 'tourplay.net', id: '38364' }] },
+    { name: 'Toltorp Titans', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '2e54edfd-ac7f-434f-b534-925223962265' }] }], externalIds: [{ system: 'tourplay.net', id: '46579' }] },
+    { name: 'Zhufbar Miners', eras: [{ system: 'Name', id: 'Third era', externalIds: [{ system: 'tourplay.net', id: '4129d6dc-0c40-4f04-892f-759c8b5b5cdc' }] }], externalIds: [{ system: 'tourplay.net', id: '110604' }] },
+    { name: 'Kallebäcks Kalebasser', eras: [{ system: 'Name', id: 'Fourth era', externalIds: [{ system: 'tourplay.net', id: 'eec59f4a-4c74-4488-be6b-5b35651ab0da' }] }], externalIds: [{ system: 'tourplay.net', id: '165280' }] },
+    { name: 'Masthugget Lucky Cocks', eras: [{ system: 'Name', id: 'Fourth era', externalIds: [{ system: 'tourplay.net', id: 'd37b002c-1a0d-4d9b-b04b-7bcc06bba907' }] }], externalIds: [{ system: 'tourplay.net', id: '167599' }] },
+    { name: 'Mega Molochs', eras: [{ system: 'Name', id: 'Fourth era', externalIds: [{ system: 'tourplay.net', id: 'b9fc4aac-d43b-4687-b8b0-70c4a7ec31d0' }] }], externalIds: [{ system: 'tourplay.net', id: '178828' }] },
+    { name: 'Redfoot Old Skool', eras: [{ system: 'Name', id: 'Fourth era', externalIds: [{ system: 'tourplay.net', id: '5ccf7eb2-28e5-446c-84df-adca685757a6' }] }], externalIds: [{ system: 'tourplay.net', id: '168446' }] },
+    { name: 'Santa\'s Little Helpers', eras: [{ system: 'Name', id: 'Fourth era', externalIds: [{ system: 'tourplay.net', id: 'd3b241e7-1238-4f9a-a978-f9b451fafc77' }] }], externalIds: [{ system: 'tourplay.net', id: '179567' }] },
+    { name: 'Skärhamn City Stinkers', eras: [{ system: 'Name', id: 'Fourth era', externalIds: [{ system: 'tourplay.net', id: 'e844fa73-4818-4ff0-85fe-9ed77928f623' }] }], externalIds: [{ system: 'tourplay.net', id: '179769' }] },
+  ],
+}

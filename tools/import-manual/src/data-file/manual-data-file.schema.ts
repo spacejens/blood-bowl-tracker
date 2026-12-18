@@ -198,13 +198,35 @@ const CoachEntrySchema = z.object({
   externalIds,
 });
 
-const TeamEntrySchema = z.object({
-  name: z.string().min(1),
-  race: ExternalRefSchema.optional(),
-  coach: ExternalRefSchema.optional(),
-  eras: z.array(ExternalRefSchema).default([]),
-  externalIds,
+/**
+ * An era of a team. Its `externalIds` are ids of the team era it resolves to
+ * (a TP roster id names a team era, not the team).
+ */
+const TeamEraSchema = ExternalRefSchema.extend({
+  externalIds: z.array(ExternalRefSchema).min(1).optional(),
 });
+
+/**
+ * A team. As in the team upsert, an era's `externalIds` are only allowed when
+ * the entry names exactly one era, so they always belong to that era.
+ */
+const TeamEntrySchema = z
+  .object({
+    name: z.string().min(1),
+    race: ExternalRefSchema.optional(),
+    coach: ExternalRefSchema.optional(),
+    eras: z.array(TeamEraSchema).default([]),
+    externalIds,
+  })
+  .refine(
+    (entry) =>
+      entry.eras.length === 1 ||
+      entry.eras.every((era) => era.externalIds === undefined),
+    {
+      message: 'an era with externalIds needs to be the only era',
+      path: ['eras'],
+    },
+  );
 
 /**
  * A competition belonging to at most one era. Every field except

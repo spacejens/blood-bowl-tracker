@@ -273,4 +273,87 @@ describe('TeamsProcessor', () => {
     expect(count).toBe(0);
     expect(teams.upsert).not.toHaveBeenCalled();
   });
+
+  it("passes an era's externalIds through as the era external ids of the upsert", async () => {
+    teams.upsert.mockResolvedValue({
+      id: 7,
+      name: 'Redfoot Juniorz',
+      raceId: 40,
+      coachId: 12,
+      eras: [{ id: 3, eraId: 50 }],
+      createdAt: new Date(),
+      created: false,
+    });
+    refResolver.resolveOptionalRef.mockResolvedValue({
+      ok: true,
+      id: undefined,
+    });
+    refResolver.resolveRefs.mockResolvedValue([50]);
+    const eraRefs = [
+      { system: 'tourplay.net', id: '11106fa7-2679-4ed5-9846-8f8c0902c86e' },
+    ];
+    const teamRefs = [{ system: 'tourplay.net', id: '46578' }];
+    const data = emptyData();
+    data.teams = [
+      {
+        name: 'Redfoot Juniorz',
+        eras: [{ system: 'Name', id: 'Third era', externalIds: eraRefs }],
+        externalIds: teamRefs,
+      },
+    ];
+    const ctx = makeContext(data);
+    const cannedEraIds = [{ externalSystemId: 5, externalId: 'canned:uuid' }];
+    const cannedTeamIds = [{ externalSystemId: 5, externalId: 'canned:46578' }];
+    refResolver.toExternalIds
+      .calledWith(eraRefs, ctx.systemIds)
+      .mockReturnValue(cannedEraIds);
+    refResolver.toExternalIds
+      .calledWith(teamRefs, ctx.systemIds)
+      .mockReturnValue(cannedTeamIds);
+
+    const count = await processor.process(ctx);
+
+    expect(count).toBe(1);
+    expect(teams.upsert).toHaveBeenCalledWith(
+      {
+        name: 'Redfoot Juniorz',
+        renameExisting: true,
+        raceId: undefined,
+        coachId: undefined,
+        eras: [50],
+        eraExternalIds: cannedEraIds,
+        externalIds: cannedTeamIds,
+      },
+      ctx.errors,
+    );
+  });
+
+  it('leaves eraExternalIds out of the upsert when no era has externalIds', async () => {
+    teams.upsert.mockResolvedValue({
+      id: 7,
+      name: 'T',
+      raceId: 40,
+      coachId: 12,
+      eras: [],
+      createdAt: new Date(),
+      created: false,
+    });
+    refResolver.resolveOptionalRef.mockResolvedValue({
+      ok: true,
+      id: undefined,
+    });
+    refResolver.resolveRefs.mockResolvedValue([]);
+    refResolver.toExternalIds.mockReturnValue([]);
+    const data = emptyData();
+    data.teams = [
+      { name: 'T', eras: [], externalIds: [{ system: 'Name', id: 't' }] },
+    ];
+
+    await processor.process(makeContext(data));
+
+    expect(Object.keys(teams.upsert.mock.calls[0][0])).not.toContain(
+      'eraExternalIds',
+    );
+    expect(refResolver.toExternalIds).toHaveBeenCalledTimes(1);
+  });
 });

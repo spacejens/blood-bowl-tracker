@@ -48,11 +48,23 @@ import { curatedPicks, runSourceStandIn } from './source-stand-in.test-helpers';
  * batch 002 has entries that reference rows only they create; those fail with
  * recorded errors, so a plain apply stops there and the suite asserts the
  * errors are of the two known kinds and the same on both runs rather than
- * empty. Trophy awards in the later batches fail the same way and are
- * asserted the same way.
+ * empty. Trophy awards, and the team entries that name TP teams by their
+ * roster ids, in the later batches fail the same way and are asserted the
+ * same way.
  */
 
 const DATA = join(__dirname, '../data');
+
+/**
+ * The errors batches after the stopping point may record without the real
+ * BBL/TP importers: references to players and competitions only they create,
+ * and team entries that match a TP team by roster id, which the harness
+ * would have to create without a race or coach.
+ */
+const LATER_BATCH_KNOWN_ERRORS = [
+  /^Cannot (?:import (?:award of trophy ".+"|the advancement order of player (?:tloeg\.bbleague\.se|tourplay\.net) \d+)|(?:fill in|record the lasting reductions of) player tourplay\.net \d+): could not resolve reference (?:tloeg\.bbleague\.se|tourplay\.net)\|\d+\.$/,
+  /^Failed to import team ".+": .*Cannot create new teams: missing required field\(s\): .+$/,
+];
 
 interface RunOutcome {
   seed: BatchRunOutcome;
@@ -164,8 +176,9 @@ describe('the importer sequence, run twice (real Postgres, real api-server)', ()
   it('imports the batches after the stopping point with only the known errors, both times', () => {
     // A later batch may also name trophy awards, advancement orders and
     // incomplete-player fills and lasting-reduction repairs, whose players
-    // only the real BBL/TP importers create; those are the only errors
-    // allowed, and a re-run must report the same ones.
+    // only the real BBL/TP importers create, and team entries matched by TP
+    // roster ids; those are the only errors allowed, and a re-run must
+    // report the same ones.
     expect(second.later).toHaveLength(first.later.length);
     first.later.forEach((result, index) => {
       const firstMessages = messages(result.errors);
@@ -173,9 +186,10 @@ describe('the importer sequence, run twice (real Postgres, real api-server)', ()
         firstMessages,
       );
       for (const message of firstMessages) {
-        expect(message).toMatch(
-          /^Cannot (?:import (?:award of trophy ".+"|the advancement order of player (?:tloeg\.bbleague\.se|tourplay\.net) \d+)|(?:fill in|record the lasting reductions of) player tourplay\.net \d+): could not resolve reference (?:tloeg\.bbleague\.se|tourplay\.net)\|\d+\.$/,
-        );
+        expect(
+          LATER_BATCH_KNOWN_ERRORS.some((pattern) => pattern.test(message)),
+          message,
+        ).toBe(true);
       }
     });
   });

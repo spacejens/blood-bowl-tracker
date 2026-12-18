@@ -32,6 +32,7 @@ tools/import-manual/data/batches/
   019-trophy-sort-order/
   020-tp-ended-competition-fills/
   021-curate-coach-names/
+  022-tp-team-era-uuids/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -334,6 +335,20 @@ number. That coach's `Name`-system id is left out, because it would spell out
 the full name. The source importers set a coach's name only when they create
 the coach, so the names stick when they run again. It applies after the
 source importers and after batch 020, in a plain `apply`.
+
+### 022-tp-team-era-uuids
+
+Gives 61 older TP team eras (Second Dungeon Bowl, Third and Fourth era)
+the UUID `tourplay.net` roster id the Discord bot's "Show in TP" link
+needs; they had only the old numeric roster id, and no downloaded TP file
+names their UUID. It was read once, by hand, from each competition's
+Participants page on TP, which pairs a team's roster link (by UUID) with
+an emblem named after its old numeric roster id, and checked against the
+downloaded roster files and the production database. Each entry matches
+its team by the era roster's numeric id, names that one era, and attaches
+the UUID as an id of that team era (see [Teams section](teams.md)).
+All 61 such team eras are covered. It applies after the source importers
+and after batch 021, in a plain `apply`.
 
 ## Changing curated data
 
