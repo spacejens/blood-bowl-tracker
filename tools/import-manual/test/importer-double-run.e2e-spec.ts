@@ -48,7 +48,9 @@ import { curatedPicks, runSourceStandIn } from './source-stand-in.test-helpers';
  * batch 002 has entries that reference rows only they create; those fail with
  * recorded errors, so a plain apply stops there and the suite asserts the
  * errors are of the two known kinds and the same on both runs rather than
- * empty. Trophy awards, and the team entries that name TP teams by their roster ids, in the later batches fail the same way and are asserted the same way.
+ * empty. Trophy awards, and the team entries that name TP teams by their
+ * roster ids, in the later batches fail the same way and are asserted the
+ * same way.
  */
 
 const DATA = join(__dirname, '../data');
@@ -175,8 +177,8 @@ describe('the importer sequence, run twice (real Postgres, real api-server)', ()
     // A later batch may also name trophy awards, advancement orders and
     // incomplete-player fills and lasting-reduction repairs, whose players
     // only the real BBL/TP importers create, and team entries matched by TP
-    // roster ids; those are the only errors
-    // allowed, and a re-run must report the same ones.
+    // roster ids; those are the only errors allowed, and a re-run must
+    // report the same ones.
     expect(second.later).toHaveLength(first.later.length);
     first.later.forEach((result, index) => {
       const firstMessages = messages(result.errors);
