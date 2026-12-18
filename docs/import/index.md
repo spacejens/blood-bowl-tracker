@@ -32,7 +32,8 @@ to reach a deployed api-server. A change here reaches all importers at once.
     per data error on stderr. Data errors win over transport failures.
   - **exit 2** — no data errors, but at least one transport failure (a call
     that never completed because of a network- or socket-level failure,
-    client to server or server to database, which a re-run is expected to
+    client to server or server to database, or that got a 502, 503 or 504
+    on every one of the api-client's retries, which a re-run is expected to
     fix):
     `Import finished without data errors, but <N> transport failure(s) kept records from being imported; re-running the import is expected to fix them:`
     and the list on stderr.
@@ -53,7 +54,10 @@ to reach a deployed api-server. A change here reaches all importers at once.
   the run stops and ends with:
   - **exit 3** — `Import stopped early: the API could not be reached after <N> consecutive requests that had used all their retries. Records sent before that were imported; re-running the import is expected to import the rest.`
     on stderr. The errors the run collected before stopping are not
-    printed; a re-run reproduces any real data error.
+    printed; a re-run reproduces any real data error. A request whose
+    retries all failed that is not yet the third in a row (a short restart
+    or deploy) does not stop the run: it is recorded as a transport
+    failure, so the run can still end with exit 2.
 - **Entity import services** — coaches, teams, players, matches, trophies,
   bounties and the rest, each calling api-client.
 - **The shared upsert plumbing** (`createUpsertImportServiceBase`). For

@@ -134,12 +134,50 @@ describe('UpsertRecorderService', () => {
       ]);
     });
 
-    it('leaves an HTTP error status as data', async () => {
-      const httpError = Object.assign(new Error('Internal server error'), {
-        code: 'INTERNAL_SERVER_ERROR',
-        status: 500,
+    // The shape oRPC's client throws for an HTTP error status: a string
+    // `code` and a numeric `status`.
+    const withStatus = (status: unknown, message = 'Service Unavailable') =>
+      Object.assign(new Error(message), {
+        code: 'SERVICE_UNAVAILABLE',
+        status,
       });
-      expect(await recordFailure(httpError)).toEqual(data);
+
+    it.each([502, 503, 504])(
+      'tags an HTTP %i that outlasted the retries as transport',
+      async (status) => {
+        expect(await recordFailure(withStatus(status))).toEqual([
+          {
+            item: 1,
+            message: 'failed',
+            kind: 'transport',
+          },
+        ]);
+      },
+    );
+
+    it('tags a wrapper whose cause is a gateway status error as transport', async () => {
+      const thrown = new Error('Failed to upsert external system "BBL"', {
+        cause: withStatus(503),
+      });
+      expect(await recordFailure(thrown)).toEqual([
+        {
+          item: 1,
+          message:
+            'failed (caused by: SERVICE_UNAVAILABLE: Service Unavailable)',
+          kind: 'transport',
+        },
+      ]);
+    });
+
+    it.each([500, 400, 404, 429])(
+      'leaves an HTTP %i as data',
+      async (status) => {
+        expect(await recordFailure(withStatus(status))).toEqual(data);
+      },
+    );
+
+    it('leaves a non-numeric gateway status as data', async () => {
+      expect(await recordFailure(withStatus('503'))).toEqual(data);
     });
 
     it('leaves an arbitrary Error as data', async () => {
@@ -379,6 +417,26 @@ describe('UpsertRecorderService', () => {
           buildErrorMessage: () => 'unused',
         }),
       ).rejects.toBe(unreachable);
+      expect(errors).toEqual([]);
+    });
+
+    it('record rethrows an ApiUnreachableError whose cause is a gateway status error', async () => {
+      const gatewayUnreachable = new ApiUnreachableError({
+        consecutiveFailures: 3,
+        cause: Object.assign(
+          new Error('the API answered HTTP 503 on every attempt'),
+          { status: 503 },
+        ),
+      });
+
+      await expect(
+        recorder.record({
+          run: () => Promise.reject(gatewayUnreachable),
+          item: { id: 1 },
+          errors,
+          buildErrorMessage: () => 'unused',
+        }),
+      ).rejects.toBe(gatewayUnreachable);
       expect(errors).toEqual([]);
     });
   });

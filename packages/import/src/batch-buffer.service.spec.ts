@@ -297,3 +297,67 @@ describe('BatchBufferService', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// UpsertRecorderService is constructor-free, pure exception classification,
+// so it is passed real here, alongside a mocked ImportResultService, to show
+// a gateway status that outlasted the retries tags a failed batch transport.
+describe('BatchBufferService with the real UpsertRecorderService', () => {
+  let service: BatchBufferService;
+  let importResults: MockProxy<ImportResultService>;
+
+  beforeEach(async () => {
+    importResults = mock<ImportResultService>();
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        BatchBufferService,
+        UpsertRecorderService,
+        { provide: ImportResultService, useValue: importResults },
+      ],
+    }).compile();
+    service = moduleRef.get(BatchBufferService);
+  });
+
+  it('tags every item of a batch request that got a 503 as transport', async () => {
+    const gatewayError = Object.assign(new Error('Service Unavailable'), {
+      code: 'SERVICE_UNAVAILABLE',
+      status: 503,
+    });
+    importResults.error
+      .mockReturnValueOnce({
+        item: { name: 'a' },
+        message:
+          'Failed to import thing "a": batch request failed: Service Unavailable',
+      })
+      .mockReturnValueOnce({
+        item: { name: 'b' },
+        message:
+          'Failed to import thing "b": batch request failed: Service Unavailable',
+      });
+    const errors: ImportError[] = [];
+    const buffer = service.create<TestItem>({
+      upsertBatch: () => Promise.reject(gatewayError),
+      errors,
+      buildErrorMessage: (item, message) =>
+        `Failed to import thing "${item.name}": ${message}`,
+      chunkSize: 2,
+    });
+
+    await service.add(buffer, { name: 'a' });
+    await service.add(buffer, { name: 'b' });
+
+    expect(errors).toEqual([
+      {
+        item: { name: 'a' },
+        message:
+          'Failed to import thing "a": batch request failed: Service Unavailable',
+        kind: 'transport',
+      },
+      {
+        item: { name: 'b' },
+        message:
+          'Failed to import thing "b": batch request failed: Service Unavailable',
+        kind: 'transport',
+      },
+    ]);
+  });
+});

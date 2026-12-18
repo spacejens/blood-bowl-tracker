@@ -26,6 +26,15 @@ const NETWORK_ERROR_CODES = new Set([
   'ENETUNREACH',
 ]);
 
+/**
+ * HTTP statuses that mean the proxy in front of the API answered, not the
+ * API itself: it was restarting or briefly gone. They mirror the statuses
+ * packages/api-client's ResilientFetchService retries (import-shared cannot
+ * depend on api-client), so one that reaches the recorder has outlasted
+ * those retries, and a re-run is expected to import the record.
+ */
+const GATEWAY_STATUSES = new Set([502, 503, 504]);
+
 /** How many links of an error's `cause` chain are inspected. */
 const MAX_CAUSE_DEPTH = 5;
 
@@ -40,9 +49,11 @@ const MAX_CAUSE_DEPTH = 5;
 export class UpsertRecorderService {
   /**
    * The call's own value, or undefined after recording its failure. A call
-   * that never got the server's answer is recorded with kind `transport`;
-   * any other failure, an HTTP error status included, carries no kind and so
-   * counts as `data`. A transport failure's message is followed by what its
+   * that never got the API's answer is recorded with kind `transport`: a
+   * network- or socket-level failure, or a 502, 503 or 504 from the proxy in
+   * front of the API that outlasted the retries. Any other failure, every
+   * other HTTP error status included, carries no kind and so counts as
+   * `data`. A transport failure's message is followed by what its
    * cause chain says (see `transportCauseSuffix`). An ApiUnreachableError is
    * rethrown, not recorded: the API being gone is not this item's failure, and
    * the run has to stop.
@@ -185,15 +196,24 @@ export class UpsertRecorderService {
 
   /**
    * undici's `TypeError: fetch failed` (what the api-client's resilient fetch
-   * rethrows once its retries run out), a request timeout, or a socket-level
-   * error code.
+   * rethrows once its retries run out), a request timeout, a socket-level
+   * error code, or a gateway status (502, 503, 504) that every one of the
+   * api-client's retries got. Any other HTTP status is a settled answer from
+   * the API and is not transport.
    */
   private isTransportLink(link: object): boolean {
     if (link instanceof TypeError && link.message === 'fetch failed') {
       return true;
     }
-    const { name, code } = link as { name?: unknown; code?: unknown };
+    const { name, code, status } = link as {
+      name?: unknown;
+      code?: unknown;
+      status?: unknown;
+    };
     if (name === 'TimeoutError') {
+      return true;
+    }
+    if (typeof status === 'number' && GATEWAY_STATUSES.has(status)) {
       return true;
     }
     return (
