@@ -268,6 +268,9 @@ export function stubFactTreeDeps(): FactTreeDeps {
   );
   playerToplist.resolveTimesSentOff.mockResolvedValue('player times sent off');
   playerToplist.resolveTotalSpp.mockResolvedValue('player total spp');
+  playerToplist.resolveMatchesWithSpp.mockResolvedValue(
+    'player matches with spp',
+  );
   playerToplist.resolveTrophiesWon.mockResolvedValue('player trophies won');
 
   const raceToplist = mock<RaceToplistService>();
