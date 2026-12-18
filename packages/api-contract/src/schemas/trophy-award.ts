@@ -57,6 +57,4 @@ export const UpsertTrophyAwardSchema = z
     message: 'teamEraId is required for a team award (playerId is null)',
     path: ['teamEraId'],
   });
-
-export type TrophyAward = z.infer<typeof TrophyAwardSchema>;
 export type UpsertTrophyAward = z.infer<typeof UpsertTrophyAwardSchema>;

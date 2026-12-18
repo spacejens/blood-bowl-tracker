@@ -63,6 +63,3 @@ export type SyncPositionRulesSetKeywordsResult = z.infer<
 export type PositionRulesSetKeywordRef = z.infer<
   typeof PositionRulesSetKeywordRefSchema
 >;
-export type ListPositionRulesSetKeywords = z.infer<
-  typeof ListPositionRulesSetKeywordsSchema
->;

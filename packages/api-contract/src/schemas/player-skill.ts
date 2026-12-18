@@ -163,4 +163,3 @@ export type SyncPlayerSkillsResult = z.infer<
   typeof SyncPlayerSkillsResultSchema
 >;
 export type PlayerSkillRef = z.infer<typeof PlayerSkillRefSchema>;
-export type ListPlayerSkills = z.infer<typeof ListPlayerSkillsSchema>;

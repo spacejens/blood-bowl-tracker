@@ -114,6 +114,5 @@ export const TpRosterImportResultSchema = z.object({
 });
 
 export type TpMatchEmbeddedPlayer = z.infer<typeof TpMatchEmbeddedPlayerSchema>;
-export type ImportTpRoster = z.infer<typeof ImportTpRosterSchema>;
 export type TpImportedPlayer = z.infer<typeof TpImportedPlayerSchema>;
 export type TpRosterImportResult = z.infer<typeof TpRosterImportResultSchema>;

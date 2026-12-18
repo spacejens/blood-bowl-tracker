@@ -59,5 +59,4 @@ export const TpMatchImportResultSchema = z.object({
 
 export type TpBracketMatch = z.infer<typeof TpBracketMatchSchema>;
 export type TpHiredStarPlayer = z.infer<typeof TpHiredStarPlayerSchema>;
-export type ImportTpMatch = z.infer<typeof ImportTpMatchSchema>;
 export type TpMatchImportResult = z.infer<typeof TpMatchImportResultSchema>;

@@ -22,6 +22,4 @@ export const UpsertSkillSchema = z.object({
   renameExisting: RenameExistingSchema,
   externalIds: z.array(ExternalIdSchema).min(1),
 });
-
-export type Skill = z.infer<typeof SkillSchema>;
 export type UpsertSkill = z.infer<typeof UpsertSkillSchema>;

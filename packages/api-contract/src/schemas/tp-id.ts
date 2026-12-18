@@ -15,5 +15,3 @@ const TP_ID_PATTERN =
  * is rejected.
  */
 export const TpIdSchema = z.string().regex(TP_ID_PATTERN);
-
-export type TpId = z.infer<typeof TpIdSchema>;
