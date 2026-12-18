@@ -564,4 +564,141 @@ describe('SppInMatchService (real Postgres)', () => {
     expect(rows.map((row) => row.teamName)).toEqual([`Home ${two.eraId}`]);
     expect(rows[0].eraName).toBe('Era Two');
   });
+
+  describe('players by matches with SPP gained', () => {
+    it('counts each match once per player, however many SPP events it has, most matches first', async () => {
+      const league = await seedLeague(db, 'One');
+      const reavers = await joinEra(
+        db,
+        await seedTeam(db, 'Reavers'),
+        league.eraId,
+      );
+      const orcs = await joinEra(db, await seedTeam(db, 'Orcs'), league.eraId);
+      const lineman = await seedPosition(db, false);
+      const griff = await seedPlayer(db, {
+        name: 'Griff',
+        teamEraId: reavers,
+        positionId: lineman,
+      });
+      const varag = await seedPlayer(db, {
+        name: 'Varag',
+        teamEraId: orcs,
+        positionId: lineman,
+      });
+      await playMatch(db, {
+        competitionId: league.competitionId,
+        day: 1,
+        sides: [
+          {
+            teamEraId: reavers,
+            events: [
+              { playerId: griff, sppValue: 3 },
+              { playerId: griff, sppValue: 4 },
+            ],
+          },
+          { teamEraId: orcs, events: [{ playerId: varag, sppValue: 2 }] },
+        ],
+      });
+      await playMatch(db, {
+        competitionId: league.competitionId,
+        day: 2,
+        sides: [
+          { teamEraId: reavers, events: [{ playerId: griff, sppValue: 1 }] },
+          { teamEraId: orcs, events: [] },
+        ],
+      });
+
+      await expect(service.topPlayersByMatchesWithSpp({}, 21)).resolves.toEqual(
+        [
+          { playerId: griff, name: 'Griff', count: 2 },
+          { playerId: varag, name: 'Varag', count: 1 },
+        ],
+      );
+    });
+
+    it('does not count zero-SPP matches, star players or one-sided matches', async () => {
+      const league = await seedLeague(db, 'One');
+      const reavers = await joinEra(
+        db,
+        await seedTeam(db, 'Reavers'),
+        league.eraId,
+      );
+      const orcs = await joinEra(db, await seedTeam(db, 'Orcs'), league.eraId);
+      const griff = await seedPlayer(db, {
+        name: 'Griff',
+        teamEraId: reavers,
+        positionId: await seedPosition(db, false),
+      });
+      const morg = await seedPlayer(db, {
+        name: 'Morg',
+        teamEraId: orcs,
+        positionId: await seedPosition(db, true),
+      });
+      await playMatch(db, {
+        competitionId: league.competitionId,
+        day: 1,
+        sides: [
+          {
+            teamEraId: reavers,
+            events: [
+              { playerId: griff, sppValue: 2 },
+              { playerId: griff, sppValue: -2 },
+              { playerId: griff, sppValue: null },
+            ],
+          },
+          { teamEraId: orcs, events: [{ playerId: morg, sppValue: 5 }] },
+        ],
+      });
+      await playMatch(db, {
+        competitionId: league.competitionId,
+        day: 2,
+        sides: [
+          { teamEraId: reavers, events: [{ playerId: griff, sppValue: 3 }] },
+        ],
+      });
+
+      await expect(service.topPlayersByMatchesWithSpp({}, 21)).resolves.toEqual(
+        [],
+      );
+    });
+
+    it('scopes to one era', async () => {
+      const one = await seedLeague(db, 'One');
+      const two = await seedLeague(db, 'Two');
+      const lineman = await seedPosition(db, false);
+      for (const league of [one, two]) {
+        const home = await joinEra(
+          db,
+          await seedTeam(db, `Home ${league.eraId}`),
+          league.eraId,
+        );
+        const away = await joinEra(
+          db,
+          await seedTeam(db, `Away ${league.eraId}`),
+          league.eraId,
+        );
+        const scorer = await seedPlayer(db, {
+          name: `Scorer ${league.eraId}`,
+          teamEraId: home,
+          positionId: lineman,
+        });
+        await playMatch(db, {
+          competitionId: league.competitionId,
+          day: 1,
+          sides: [
+            { teamEraId: home, events: [{ playerId: scorer, sppValue: 3 }] },
+            { teamEraId: away, events: [] },
+          ],
+        });
+      }
+
+      const rows = await service.topPlayersByMatchesWithSpp(
+        { eraId: two.eraId },
+        21,
+      );
+      expect(rows.map((row) => [row.name, row.count])).toEqual([
+        [`Scorer ${two.eraId}`, 1],
+      ]);
+    });
+  });
 });
