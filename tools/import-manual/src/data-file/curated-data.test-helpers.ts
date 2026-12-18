@@ -179,3 +179,6 @@ function collectSystems(value: unknown, names: Set<string>): void {
 
 /** Batch 021: coaches renamed to a first name plus last-name initial, where a source importer created them under a bare first name or a full name. */
 export const BATCH_021 = 'batches/021-curate-coach-names';
+
+/** Batch 022: the UUID TP roster id of each older TP team era that had only a numeric one, read from TP's competition Participants pages. */
+export const BATCH_022 = 'batches/022-tp-team-era-uuids';

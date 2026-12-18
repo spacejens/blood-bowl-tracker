@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  BATCH_022,
+  listBatches,
+  readBatch,
+  readRawBatch,
+} from './curated-data.test-helpers';
+import type { ExternalRef } from './manual-data-file.schema';
+
+/** Team eras the Participants pages gave a verified UUID for. */
+const COVERED_TEAM_ERAS = 61;
+
+/** The one team era with two TP rosters in its era, and so two UUIDs. */
+const TWO_UUID_TEAM = 'Drakenhof Biteclub';
+
+const TP_ERAS = ['Second Dungeon Bowl era', 'Third era', 'Fourth era'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const key = (ref: ExternalRef) => `${ref.system}|${ref.id}`;
+
+describe('curated batch 022 TP team-era UUIDs', () => {
+  const teams = () => readBatch(BATCH_022).teams;
+
+  it('holds only teams and the systems they reference', () => {
+    expect(Object.keys(readRawBatch(BATCH_022)).sort()).toEqual([
+      'externalSystems',
+      'teams',
+    ]);
+  });
+
+  it('declares each external system as an earlier batch does', () => {
+    const earlier = listBatches()
+      .filter((name) => name < BATCH_022)
+      .flatMap((name) => readBatch(name).externalSystems);
+    const declared = readBatch(BATCH_022).externalSystems;
+
+    expect(declared.map((system) => system.name).sort()).toEqual([
+      'Name',
+      'tourplay.net',
+    ]);
+    for (const system of declared) {
+      expect(earlier).toContainEqual(system);
+    }
+  });
+
+  it('has one entry per covered team era', () => {
+    expect(teams()).toHaveLength(COVERED_TEAM_ERAS);
+  });
+
+  it('spells out only name, one era, its era ids and the matching ids', () => {
+    for (const entry of readRawBatch(BATCH_022).teams) {
+      expect(Object.keys(entry).sort()).toEqual([
+        'eraExternalIds',
+        'eras',
+        'externalIds',
+        'name',
+      ]);
+    }
+  });
+
+  it('names exactly one TP era per entry', () => {
+    for (const entry of teams()) {
+      expect(entry.eras).toHaveLength(1);
+      expect(entry.eras[0].system).toBe('Name');
+      expect(TP_ERAS).toContain(entry.eras[0].id);
+    }
+  });
+
+  it('matches each team only by numeric tourplay.net roster ids', () => {
+    for (const entry of teams()) {
+      expect(entry.externalIds.length).toBeGreaterThan(0);
+      for (const ref of entry.externalIds) {
+        expect(ref.system, entry.name).toBe('tourplay.net');
+        expect(ref.id, entry.name).toMatch(/^\d+$/);
+      }
+    }
+  });
+
+  it('gives each entry hyphenated lower-case UUIDs as its team-era ids', () => {
+    for (const entry of teams()) {
+      expect(entry.eraExternalIds?.length, entry.name).toBeGreaterThan(0);
+      for (const ref of entry.eraExternalIds ?? []) {
+        expect(ref.system, entry.name).toBe('tourplay.net');
+        expect(ref.id, entry.name).toMatch(UUID);
+      }
+    }
+  });
+
+  it('gives more than one UUID only to the one team era with two TP rosters', () => {
+    const withSeveral = teams()
+      .filter((entry) => (entry.eraExternalIds ?? []).length > 1)
+      .map((entry) => entry.name);
+
+    expect(withSeveral).toEqual([TWO_UUID_TEAM]);
+  });
+
+  it('uses each numeric id and each UUID once', () => {
+    const numericIds = teams().flatMap((entry) => entry.externalIds.map(key));
+    const uuids = teams().flatMap((entry) =>
+      (entry.eraExternalIds ?? []).map(key),
+    );
+
+    expect(new Set(numericIds).size).toBe(numericIds.length);
+    expect(new Set(uuids).size).toBe(uuids.length);
+  });
+
+  it('keeps the name the last earlier batch curates for the same team', () => {
+    const curated = new Map<string, string>();
+    for (const name of listBatches().filter((batch) => batch < BATCH_022)) {
+      for (const team of readBatch(name).teams) {
+        for (const ref of team.externalIds) {
+          curated.set(key(ref), team.name);
+        }
+      }
+    }
+
+    for (const entry of teams()) {
+      for (const ref of entry.externalIds) {
+        const name = curated.get(key(ref));
+        if (name !== undefined) {
+          expect(entry.name, key(ref)).toBe(name);
+        }
+      }
+    }
+  });
+});
