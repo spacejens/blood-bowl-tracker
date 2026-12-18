@@ -303,13 +303,10 @@ describe('BatchBufferService', () => {
 // a gateway status that outlasted the retries tags a failed batch transport.
 describe('BatchBufferService with the real UpsertRecorderService', () => {
   let service: BatchBufferService;
+  let importResults: MockProxy<ImportResultService>;
 
   beforeEach(async () => {
-    const importResults = mock<ImportResultService>();
-    importResults.error.mockImplementation((args) => ({
-      item: args.item,
-      message: args.message,
-    }));
+    importResults = mock<ImportResultService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BatchBufferService,
@@ -325,6 +322,17 @@ describe('BatchBufferService with the real UpsertRecorderService', () => {
       code: 'SERVICE_UNAVAILABLE',
       status: 503,
     });
+    importResults.error
+      .mockReturnValueOnce({
+        item: { name: 'a' },
+        message:
+          'Failed to import thing "a": batch request failed: Service Unavailable',
+      })
+      .mockReturnValueOnce({
+        item: { name: 'b' },
+        message:
+          'Failed to import thing "b": batch request failed: Service Unavailable',
+      });
     const errors: ImportError[] = [];
     const buffer = service.create<TestItem>({
       upsertBatch: () => Promise.reject(gatewayError),
