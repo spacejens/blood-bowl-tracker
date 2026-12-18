@@ -27,8 +27,9 @@ import { UnspentSppDecisionService } from '../spp/unspent-spp-decision.service';
  *
  * Enforced here rather than in the database for the same reason
  * `MatchCategoryMismatchError` is: Postgres cannot cross-reference
- * `trophies` from a plain `check()` on `trophy_awards`, and a trigger was
- * judged not worth the complexity (see `packages/db/src/schema/trophy-awards.ts`).
+ * `trophies` from a plain `check()` on `trophy_awards`, and a trigger would
+ * cost more complexity than this one check is worth (see
+ * `packages/db/src/schema/game-data/trophy-awards.ts`).
  * It always signals a bug in the calling importer, never an
  * expected-and-skippable condition.
  */
@@ -297,7 +298,8 @@ export class TrophyAwardsService {
    * A player award may leave it out, and this reads the winning player's own
    * `teamEraId` instead. That is a strict 1:1 derivation, not a guess: a
    * player never changes teams, so the award's team era *is* the player's own
-   * (see `packages/db/src/schema/trophy-awards.ts`). Deriving it here is what
+   * (see `packages/db/src/schema/game-data/trophy-awards.ts`).
+   * Deriving it here is what
    * lets a caller that only knows the player — `tools/import-manual`'s
    * curated trophy awards, which resolve a player by external id — record an
    * award without a second round trip just to learn one team era.

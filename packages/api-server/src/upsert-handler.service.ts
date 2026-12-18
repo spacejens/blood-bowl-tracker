@@ -93,9 +93,10 @@ export class UpsertHandlerService {
    * {@link run} for an entity whose contract declares no CONFLICT error,
    * because its natural key is enforced by a database constraint and so can
    * never match more than one row. `trophyAwards.upsert` is the only caller:
-   * its unique constraint (see packages/db/src/schema/trophy-awards.ts) makes
-   * an ambiguous match impossible, but it can still reject a payload whose
-   * player id does not fit the trophy's recipient kind, so BAD_REQUEST
+   * its unique constraint (see
+   * packages/db/src/schema/game-data/trophy-awards.ts)
+   * makes an ambiguous match impossible, but it can still reject a payload
+   * whose player id does not fit the trophy's recipient kind, so BAD_REQUEST
    * remains. Deliberately a distinct method rather than an optional
    * `conflictErrorClass`, so the omission is visible at every call site.
    */

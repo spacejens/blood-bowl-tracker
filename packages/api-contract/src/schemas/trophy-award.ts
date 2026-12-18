@@ -5,8 +5,9 @@ import { z } from 'zod';
  *
  * `teamEraId` is set even for player awards (a player never changes teams, so
  * the award's team era is the player's own) — see
- * `packages/db/src/schema/trophy-awards.ts`. There is no external-ids field:
- * this is a pure link row, identified by the four ids it points at.
+ * `packages/db/src/schema/game-data/trophy-awards.ts`.
+ * There is no external-ids field: this is a pure link row, identified by the
+ * four ids it points at.
  */
 export const TrophyAwardSchema = z.object({
   id: z.number(),
@@ -32,9 +33,10 @@ export const TrophyAwardSchema = z.object({
  * `teamEraId` is optional only when `playerId` names a player: the stored row
  * still always carries a team era (a player never changes teams, so a player
  * award's team era is the player's own — see
- * `packages/db/src/schema/trophy-awards.ts`), but that value is a strict 1:1
- * consequence of the player's own row, so `TrophyAwardsService` derives it
- * server-side rather than making every caller look it up first. A caller that
+ * `packages/db/src/schema/game-data/trophy-awards.ts`),
+ * but that value is a strict 1:1 consequence of the player's own row, so
+ * `TrophyAwardsService` derives it server-side rather than making every
+ * caller look it up first. A caller that
  * already knows the team era may still supply it, and its value wins. A team
  * award has no player to derive from, so it must still state one — which the
  * refinement below, not the service, rejects.

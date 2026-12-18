@@ -39,8 +39,9 @@ export function upsertProcedureWithoutConflict<
 /**
  * Upsert contract procedure with BAD_REQUEST but WITHOUT the CONFLICT error.
  * Used only by trophyAwards.upsert: its natural key is enforced by a database
- * unique constraint (see packages/db/src/schema/trophy-awards.ts), so more
- * than one existing row can never match and there is nothing to conflict
+ * unique constraint (see
+ * packages/db/src/schema/game-data/trophy-awards.ts), so more than one
+ * existing row can never match and there is nothing to conflict
  * between — but the upsert can still reject a payload whose player id does
  * not fit the trophy's recipient kind, which is a BAD_REQUEST. Distinct from
  * `upsertProcedureWithoutConflict` (which declares no errors at all) so

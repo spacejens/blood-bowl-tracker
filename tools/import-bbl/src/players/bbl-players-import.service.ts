@@ -95,7 +95,7 @@ export class BblPlayersImportService {
      * The team era each imported player belongs to, keyed by pid. A player
      * never changes teams, so this is also the team era a trophy award for
      * that player is recorded under (see
-     * `packages/db/src/schema/trophy-awards.ts`).
+     * `packages/db/src/schema/game-data/trophy-awards.ts`).
      */
     teamEraIdsByPid: Map<string, number>;
     /**
