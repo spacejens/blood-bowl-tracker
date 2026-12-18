@@ -101,6 +101,13 @@ describe('TpLinkLineService', () => {
       ).toBe('Show in TP: [BB2016](u)');
     });
 
+    it("continues an era's letters past Z", () => {
+      const urls = Array.from({ length: 28 }, (_, index) => `u${index}`);
+      expect(line.perEra([{ label: 'Era', urls }])).toMatch(
+        / · \[Era \(AA\)\]\(u26\) · \[Era \(AB\)\]\(u27\)$/,
+      );
+    });
+
     it('writes no line without links', () => {
       expect(line.perEra([])).toBeUndefined();
     });

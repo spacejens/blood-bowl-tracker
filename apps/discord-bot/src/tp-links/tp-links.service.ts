@@ -101,7 +101,7 @@ export class TpLinksService {
           // UUID, so ordering the URLs orders them by UUID.
           links.set(
             teamEraId,
-            this.distinctUrls(urls).sort((a, b) => a.localeCompare(b)),
+            this.distinctUrls(urls).sort((a, b) => (a < b ? -1 : 1)),
           );
         }
         return links;
