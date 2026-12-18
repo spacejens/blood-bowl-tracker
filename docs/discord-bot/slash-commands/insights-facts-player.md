@@ -55,6 +55,12 @@ how a fact path is chosen and which scope options apply.
   match date, the match category, and the competition with its era; the era is
   left out when the request is scoped to one era. Star players are not ranked,
   and a match in which the player gained no SPP is never listed.
+- `player.toplist.matchesWithSpp` — players ranked by the number of matches in
+  which they gained star player points. A match counts once, however much SPP
+  the player gained in it, under the same rules as `player.toplist.sppInMatch`:
+  every entry that toplist lists for a player is one match counted here. A
+  match in which the player's SPP sums to zero does not count, star players are
+  not ranked, and a match recorded with no opposing team is left out.
 - `player.toplist.trophies.won` — players ranked by number of trophies won.
   Counts only player-level trophy awards (MVP, most casualties, ...) credited
   to the player; team-level trophies are never counted toward any player. A

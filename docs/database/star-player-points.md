@@ -44,10 +44,12 @@ pairs by the SPP the player gained in that one match, and team-and-match pairs
 by the SPP all of the team's players gained together in that match. Each row
 carries the team, every opposing team (several in a merged final, still one
 row per player or team and match, with the SPP counted once), the match date
-and category, and the competition and era.
-Both rankings count only the acting player's events, apply no action-type restriction,
-drop sums of zero and leave star players out. Both scope by league, era,
-competition or match category through the acting side's team era.
+and category, and the competition and era. A third ranking counts, per player,
+the matches with a non-zero sum: the player-and-match pairs of the first
+ranking, counted per player.
+All three rankings count only the acting player's events, apply no action-type
+restriction, drop sums of zero and leave star players out. All three scope by
+league, era, competition or match category through the acting side's team era.
 
 ## Advancement costs
 
