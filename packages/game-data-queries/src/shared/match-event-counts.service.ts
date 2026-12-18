@@ -119,8 +119,7 @@ export class MatchEventCountsService {
    * game, tend to dominate these rankings outright. The filter lives here rather
    * than in the shared `matchEventFilter` because the per-team and per-coach
    * counters do not join `players` at all, and `countMatchEventsForPlayer`
-   * deliberately keeps stars (see the design spec's "Deliberately left
-   * unchanged").
+   * keeps stars: it counts one named player, so neither problem arises there.
    */
   async countMatchEventsByPlayer(
     options: CountMatchEventsOptions,

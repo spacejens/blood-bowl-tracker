@@ -27,8 +27,7 @@ export interface OngoingSppEntry {
  * per-event figure to carry — they have not been imported at all. The result is
  * an estimate, deliberately: the interception group covers deflections and the
  * casualty group covers every severity, each priced at one representative
- * value, so a small residual imprecision is expected and accepted (see the
- * design doc's "Known limitations").
+ * value, so a small residual imprecision is expected and accepted.
  *
  * A negative shortfall is clamped to 0: more imported than the source claims is
  * an inconsistency, never a reason to subtract SPP from the estimate. A group

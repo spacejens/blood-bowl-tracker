@@ -50,7 +50,7 @@ async function makeService(
 
 describe('MatchEventStratificationService', () => {
   describe('listStrata', () => {
-    it('lists the six strata from the design, in report order', async () => {
+    it('lists the six strata in report order', async () => {
       const service = await makeService(mockDb());
 
       expect(service.listStrata().map((stratum) => stratum.id)).toEqual([

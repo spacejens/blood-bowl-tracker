@@ -126,10 +126,10 @@ describe('HealedInjuryStratificationService', () => {
     const rendered = new PgDialect().sqlToQuery(where).sql;
     // The top-level condition is `and(noInjury(), exists(everInjured))`. If
     // this were `or(...)` instead, a currently-injured player (who fails
-    // `noInjury()`) could still be sampled via the `exists` half alone —
-    // exactly the "healed" stratum wrongly including still-injured players
-    // failure mode the design is meant to avoid. Asserting the literal ` and `
-    // token immediately before `exists (` pins the join as AND rather than OR.
+    // `noInjury()`) could still be sampled via the `exists` half alone, so
+    // the "healed" stratum would wrongly include still-injured players.
+    // Asserting the literal ` and ` token immediately before `exists (` pins
+    // the join as AND rather than OR.
     expect(rendered).toMatch(/\)\s+and\s+\(exists \(/i);
     expect(rendered.toLowerCase()).not.toContain(') or (exists (');
   });

@@ -80,7 +80,7 @@ describe('EntityComponentsService', () => {
   });
 
   it('gives each destination type its own button colour', () => {
-    // One entry per destination type, in the design's mapping-table order.
+    // One entry per destination type.
     const cases: [ButtonCustomIdPrefix, ButtonStyle][] = [
       [ERA_BUTTON_CUSTOM_ID_PREFIX, ButtonStyle.Secondary],
       [COMPETITION_BUTTON_CUSTOM_ID_PREFIX, ButtonStyle.Secondary],
@@ -111,7 +111,7 @@ describe('EntityComponentsService', () => {
   });
 
   it('gives each destination type its own button emoji', () => {
-    // One entry per destination type, in the design's mapping-table order.
+    // One entry per destination type.
     const cases: [ButtonCustomIdPrefix, string][] = [
       [ERA_BUTTON_CUSTOM_ID_PREFIX, '🕰️'],
       [COACH_BUTTON_CUSTOM_ID_PREFIX, '📋'],
@@ -144,7 +144,7 @@ describe('EntityComponentsService', () => {
   });
 
   it('returns each destination type its own emoji for a prefix', () => {
-    // One case per destination type, in the design's mapping-table order.
+    // One case per destination type.
     const cases: [ButtonCustomIdPrefix, string][] = [
       [ERA_BUTTON_CUSTOM_ID_PREFIX, '🕰️'],
       [COACH_BUTTON_CUSTOM_ID_PREFIX, '📋'],

@@ -24,8 +24,9 @@ import { MatchScopeFilterService } from '../shared/match-scope-filter.service';
 /**
  * A player's Star Player Points total: the sum of the per-event awards
  * already stored on `match_events.spp_value` at import time. Nothing is
- * re-derived here — that is the whole point of storing the value per event
- * (see docs/plans/2026-08-11-standardised-spp-totals-design.md).
+ * re-derived here: each event's value was resolved when it was imported (see
+ * `sppValue` in `packages/db/src/schema/game-data/match-events.ts`), so a
+ * total is a plain sum.
  *
  * Only events where the player is the ACTING participant count: SPP is
  * earned by doing something, never by having something done to you.
