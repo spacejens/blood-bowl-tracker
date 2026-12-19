@@ -149,6 +149,7 @@ export function stubFactTreeDeps(): FactTreeDeps {
     'team competitions played',
   );
   teamToplist.resolveErasActive.mockResolvedValue('team eras active');
+  teamToplist.resolvePlayersTotal.mockResolvedValue('team players total');
   teamToplist.resolveTouchdownsScored.mockResolvedValue(
     'team touchdowns scored',
   );

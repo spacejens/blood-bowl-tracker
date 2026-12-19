@@ -574,6 +574,18 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             resolve: () => deps.teamToplist.resolveErasActive(),
           },
         },
+        // Every player the team has had, whatever their status; journeymen
+        // and star players are left out. A player row has no competition or
+        // match, so only the league and era scopes apply.
+        players: {
+          total: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: false,
+            resolve: (scope) => deps.teamToplist.resolvePlayersTotal(scope),
+          },
+        },
         trophies: {
           won: {
             // Counts every trophy_awards row tied to the team - team-level

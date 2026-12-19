@@ -127,6 +127,9 @@ function makeFactTreeMocks(): FactTreeMocks {
   teamToplist.resolveErasActive.mockResolvedValue(
     sampleEmbedReply('Teams by eras active', '1. 40 grinders — 3'),
   );
+  teamToplist.resolvePlayersTotal.mockResolvedValue(
+    sampleEmbedReply('Teams by players', '1. 40 grinders — 31'),
+  );
   teamToplist.resolveTouchdownsScored.mockResolvedValue(
     sampleEmbedReply('Teams by touchdowns scored', '1. 40 grinders — 15'),
   );

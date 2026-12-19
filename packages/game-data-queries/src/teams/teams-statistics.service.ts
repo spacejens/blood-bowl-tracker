@@ -3,6 +3,7 @@ import {
   and,
   competitions,
   competitionTeams,
+  count,
   countDistinct,
   DB,
   desc,
@@ -10,6 +11,8 @@ import {
   eras,
   matches,
   matchTeams,
+  players,
+  positions,
   teamEras,
   teams,
 } from '@blood-bowl-tracker/db';
@@ -192,6 +195,46 @@ export class TeamsStatisticsService {
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .groupBy(teams.id, teams.name)
       .orderBy(desc(countDistinct(teamEras.eraId)))
+      .limit(limit);
+  }
+
+  /**
+   * Teams ranked by how many players they have had: every player row of the
+   * team whatever its status, so dead, retired and departed players count
+   * too. Journeymen (temporary fill-ins) and star players (hired for a match,
+   * not part of the team) are left out. A player row has no competition or
+   * match, so only the league and era scopes apply; unscoped, a team's
+   * players across all its eras are summed.
+   */
+  async countPlayersByTeam(
+    scope: FactScope,
+    limit: number,
+  ): Promise<{ teamId: number; name: string; count: number }[]> {
+    return this.db
+      .select({
+        teamId: teams.id,
+        name: teams.name,
+        count: count(players.id),
+      })
+      .from(players)
+      .innerJoin(positions, eq(positions.id, players.positionId))
+      .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
+      .innerJoin(eras, eq(eras.id, teamEras.eraId))
+      .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(
+        and(
+          eq(players.isJourneyman, false),
+          eq(positions.isStarPlayer, false),
+          scope.leagueId === undefined
+            ? undefined
+            : eq(eras.leagueId, scope.leagueId),
+          scope.eraId === undefined
+            ? undefined
+            : eq(teamEras.eraId, scope.eraId),
+        ),
+      )
+      .groupBy(teams.id, teams.name)
+      .orderBy(desc(count(players.id)))
       .limit(limit);
   }
 

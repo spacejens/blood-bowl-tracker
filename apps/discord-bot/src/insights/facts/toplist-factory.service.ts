@@ -13,9 +13,9 @@ export interface CountedRow {
 
 /**
  * The service methods a toplist factory can bind to: those taking an optional
- * era and competition and resolving to named counts. The three team toplists
- * with narrower signatures (matches played, competitions played, eras active)
- * do not fit and stay hand-written.
+ * era and competition and resolving to named counts. The team toplists with
+ * narrower scopes (the match counts, competitions played, eras active,
+ * players) stay hand-written.
  */
 export type ScopedCountMethods<TService> = {
   [K in keyof TService]: TService[K] extends (

@@ -48,14 +48,15 @@ type TeamFactoryMethod =
   | 'countDeathsSufferedByTeam'
   | 'countTrophiesByTeam';
 
-/** The six team toplists TeamToplistService still writes by hand. */
+/** The seven team toplists TeamToplistService still writes by hand. */
 type TeamHandWrittenMethod =
   | 'countMatchesPlayedByTeam'
   | 'countMatchesWonByTeam'
   | 'countMatchesLostByTeam'
   | 'countMatchesDrawnByTeam'
   | 'countCompetitionsByTeam'
-  | 'countErasByTeam';
+  | 'countErasByTeam'
+  | 'countPlayersByTeam';
 
 interface MadeService {
   service: TeamToplistService;
@@ -328,6 +329,18 @@ const handWrittenCases: HandWrittenCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 3 }],
     expectedTitle: 'Teams by eras active',
   },
+  {
+    describeName: 'resolvePlayersTotal',
+    method: 'countPlayersByTeam',
+    resolve: (service, scope) =>
+      service.resolvePlayersTotal(scope as FactScope),
+    rows: [
+      { teamId: 1, name: '40 grinders', count: 31 },
+      { teamId: 2, name: 'Reikland Reavers', count: 24 },
+    ],
+    eraRows: [{ teamId: 1, name: '40 grinders', count: 14 }],
+    expectedTitle: 'Teams by players',
+  },
 ];
 
 describe.each(factoryCases)(
@@ -457,7 +470,7 @@ describe('TeamToplistService row formatting', () => {
 describe.each(handWrittenCases)(
   'TeamToplistService.$describeName',
   ({ method, resolve, rows, expectedTitle, eraRows, competitionRows }) => {
-    // These six resolvers take a narrower scope than the factory's table
+    // These seven resolvers take a narrower scope than the factory's table
     // allows, so TeamToplistService still writes them by hand against the
     // mocked LeaderboardService.
     it('wires the embed title and per-row deepdive button id', async () => {
@@ -619,5 +632,25 @@ describe('TeamToplistService.resolveErasActive', () => {
     });
     await service.resolveErasActive();
     expect(queryFn).toHaveBeenCalledWith(TOPLIST_FETCH_LIMIT);
+  });
+});
+
+describe('TeamToplistService.resolvePlayersTotal', () => {
+  it('passes the league and era scope through to the query verbatim', async () => {
+    const statistics = mock<TeamsStatisticsService>();
+    const queryFn = statistics.countPlayersByTeam;
+    queryFn.mockResolvedValue([]);
+    const teamContext = mock<TeamContextService>();
+    teamContext.attachSuffixes.mockResolvedValue([]);
+    const { service, leaderboard } = await makeService(statistics, teamContext);
+    leaderboard.resolveToplist.mockImplementation(async (options) => {
+      await options.fetchRows(TOPLIST_FETCH_LIMIT);
+      return 'canned';
+    });
+    await service.resolvePlayersTotal({ leagueId: 9, eraId: 20 });
+    expect(queryFn).toHaveBeenCalledWith(
+      { leagueId: 9, eraId: 20 },
+      TOPLIST_FETCH_LIMIT,
+    );
   });
 });

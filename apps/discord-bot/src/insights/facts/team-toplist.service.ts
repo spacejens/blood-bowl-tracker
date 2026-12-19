@@ -23,14 +23,13 @@ import type {
 import { ToplistFactoryService } from './toplist-factory.service';
 
 /**
- * `countMatchesPlayedByTeam`, `countCompetitionsByTeam`, and `countErasByTeam`
- * take fewer parameters than the (eraId?, competitionId?) shape the factory
- * binds to, but a function accepting fewer optional parameters is still
- * assignable to one expecting more, so `ScopedCountMethods<TeamsStatisticsService>`
- * would otherwise include them too. Naming the 15 uniform methods explicitly
- * keeps those three out and still gets checked against `ScopedCountMethods`
- * via `satisfies` below, so a genuinely mismatched entry still fails to
- * compile.
+ * The toplists with a narrower scope than the table above allows (the match
+ * counts, competitions played, eras active and players) stay out of the
+ * factory, yet most of their count methods still match the
+ * `ScopedCountMethods<TeamsStatisticsService>` shape by type, so a type-derived
+ * list would include them. Naming the 15 uniform methods explicitly keeps them
+ * out and still gets checked against `ScopedCountMethods` via `satisfies`
+ * below, so a genuinely mismatched entry still fails to compile.
  */
 const _teamToplistMethods = [
   'countTouchdownsScoredByTeam',
@@ -219,36 +218,15 @@ export class TeamToplistService {
   }
 
   /**
-   * The three toplists below take a narrower scope than the table above
-   * allows (matches played and competitions played are era-scoped only; eras
-   * active is unscoped), so they stay hand-written rather than widening their
-   * public signatures to accept a competitionId they would ignore.
+   * The toplists below take a narrower scope than the table above allows:
+   * matches played, the match outcomes and competitions played take league,
+   * era and match category; players total takes league and era; eras active
+   * takes none. They stay hand-written rather than widening their public
+   * signatures to accept a competitionId they would ignore, and since they
+   * differ only in title and backing count they share this one builder. Same
+   * precedent as CoachToplistService.resolveGapToplist.
    */
-  resolveMatchesPlayed(
-    scope: FactScope,
-  ): Promise<string | InteractionReplyOptions> {
-    return this.leaderboard.resolveToplist<TeamToplistRow>({
-      title: 'Teams by matches played',
-      fetchRows: async (limit) =>
-        this.decorateTeamRows(
-          await this.statistics.countMatchesPlayedByTeam(scope, limit),
-        ),
-      timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
-      entityLink: this.teamLink,
-      formatRow: (row) => this.formatTeamRow(row),
-    });
-  }
-
-  /**
-   * The three match-outcome toplists differ only in title and backing count,
-   * so they share one private builder rather than repeating the same
-   * resolveToplist call three times. Same precedent as
-   * CoachToplistService.resolveGapToplist. They stay hand-written (rather than
-   * joining the toplist factory) to sit next to resolveMatchesPlayed, whose
-   * league/era/category-only scope they share.
-   */
-  private resolveMatchOutcomeToplist(options: {
+  private resolveTeamCountToplist(options: {
     title: string;
     fetchRows: (limit: number) => Promise<TeamToplistRow[]>;
   }): Promise<string | InteractionReplyOptions> {
@@ -263,10 +241,20 @@ export class TeamToplistService {
     });
   }
 
+  resolveMatchesPlayed(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
+    return this.resolveTeamCountToplist({
+      title: 'Teams by matches played',
+      fetchRows: (limit) =>
+        this.statistics.countMatchesPlayedByTeam(scope, limit),
+    });
+  }
+
   resolveMatchesWon(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveMatchOutcomeToplist({
+    return this.resolveTeamCountToplist({
       title: 'Teams by matches won',
       fetchRows: (limit) => this.statistics.countMatchesWonByTeam(scope, limit),
     });
@@ -275,7 +263,7 @@ export class TeamToplistService {
   resolveMatchesLost(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveMatchOutcomeToplist({
+    return this.resolveTeamCountToplist({
       title: 'Teams by matches lost',
       fetchRows: (limit) =>
         this.statistics.countMatchesLostByTeam(scope, limit),
@@ -285,7 +273,7 @@ export class TeamToplistService {
   resolveMatchesDrawn(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveMatchOutcomeToplist({
+    return this.resolveTeamCountToplist({
       title: 'Teams by matches drawn',
       fetchRows: (limit) =>
         this.statistics.countMatchesDrawnByTeam(scope, limit),
@@ -295,28 +283,30 @@ export class TeamToplistService {
   resolveCompetitionsPlayed(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.leaderboard.resolveToplist<TeamToplistRow>({
+    return this.resolveTeamCountToplist({
       title: 'Teams by competitions played',
-      fetchRows: async (limit) =>
-        this.decorateTeamRows(
-          await this.statistics.countCompetitionsByTeam(scope, limit),
-        ),
-      timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
-      entityLink: this.teamLink,
-      formatRow: (row) => this.formatTeamRow(row),
+      fetchRows: (limit) =>
+        this.statistics.countCompetitionsByTeam(scope, limit),
     });
   }
 
   resolveErasActive(): Promise<string | InteractionReplyOptions> {
-    return this.leaderboard.resolveToplist<TeamToplistRow>({
+    return this.resolveTeamCountToplist({
       title: 'Teams by eras active',
-      fetchRows: async (limit) =>
-        this.decorateTeamRows(await this.statistics.countErasByTeam(limit)),
-      timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
-      entityLink: this.teamLink,
-      formatRow: (row) => this.formatTeamRow(row),
+      fetchRows: (limit) => this.statistics.countErasByTeam(limit),
+    });
+  }
+
+  /**
+   * Every player the team has had, whatever their status; journeymen and
+   * star players are left out by the query.
+   */
+  resolvePlayersTotal(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
+    return this.resolveTeamCountToplist({
+      title: 'Teams by players',
+      fetchRows: (limit) => this.statistics.countPlayersByTeam(scope, limit),
     });
   }
 
