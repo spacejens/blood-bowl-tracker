@@ -269,7 +269,7 @@ imported.
 TP's roster names no era. An era passed explicitly is used once it is found
 in the database. An unknown one is not imported. Otherwise the team's race
 is looked up by its TP race code, and the race's ongoing eras (eras it is
-linked to with no end date) decide it:
+linked to with no end date, or whose last day is not yet past in UTC) decide it:
 
 - exactly one: that era is used;
 - none: the team is not imported;

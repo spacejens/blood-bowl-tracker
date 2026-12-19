@@ -28,6 +28,7 @@ import {
   TeamsQueriesModule,
   TrophiesQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
+import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { Module } from '@nestjs/common';
 
 import { DatabaseTimeoutService } from '../database-timeout.service';
@@ -85,6 +86,7 @@ const GAME_DATA_MODULES = [
   CompetitionsQueriesModule,
   LeaguesQueriesModule,
   ErasQueriesModule,
+  GameRulesModule,
   DateToplistModule,
   OnThisDateModule,
   PlayerContextNamesModule,

@@ -1,4 +1,5 @@
 import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Injectable } from '@nestjs/common';
 
 export interface PlayerStatusLineInput {
@@ -34,24 +35,21 @@ const ERA_BOUND_STATUSES: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>([
  * for a player whose death is not recorded in match events (that case gets
  * the killer line instead).
  *
- * Whether the era has ended is decided here, at display time, and never
- * stored. An era has ended once its end date is strictly before today's
- * date, read in UTC. An era ending today still counts as running.
+ * Whether the era has ended is decided here, at display time, by
+ * `EraEndDateService`, and never stored.
  */
 @Injectable()
 export class PlayerStatusLineService {
+  constructor(private readonly eraEndDate: EraEndDateService) {}
+
   build({ status, eraEndDate, today }: PlayerStatusLineInput): string {
     if (status === null) {
       return 'Status: Unknown';
     }
     const label = STATUS_LABELS[status];
-    return ERA_BOUND_STATUSES.has(status) && this.eraEnded(eraEndDate, today)
+    return ERA_BOUND_STATUSES.has(status) &&
+      this.eraEndDate.hasEnded(eraEndDate, today)
       ? `Status: ${label} until the end of the era`
       : `Status: ${label}`;
-  }
-
-  private eraEnded(eraEndDate: string | null, today: Date): boolean {
-    // Fixed-width YYYY-MM-DD strings compare chronologically as plain strings.
-    return eraEndDate !== null && eraEndDate < today.toISOString().slice(0, 10);
   }
 }

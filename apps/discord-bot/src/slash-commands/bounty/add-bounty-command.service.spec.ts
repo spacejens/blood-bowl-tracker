@@ -9,6 +9,7 @@ import {
   PlayersQueriesService,
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import type {
   Attachment,
@@ -23,6 +24,7 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
+import { ClockService } from '../../shared/clock.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { AddBountyCommandService } from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
@@ -88,6 +90,7 @@ describe('AddBountyCommandService', () => {
   let autocomplete: MockProxy<BountyAutocompleteService>;
   let photos: MockProxy<BountyPhotoService>;
   let config: MockProxy<DiscordBotConfigService>;
+  let clock: MockProxy<ClockService>;
 
   beforeEach(async () => {
     registry = mock<SlashCommandRegistryService>();
@@ -100,10 +103,14 @@ describe('AddBountyCommandService', () => {
     autocomplete = mock<BountyAutocompleteService>();
     photos = mock<BountyPhotoService>();
     config = mock<DiscordBotConfigService>();
+    clock = mock<ClockService>();
+    clock.now.mockReturnValue(new Date('2023-06-12T10:00:00.000Z'));
     const moduleRef = await Test.createTestingModule({
       providers: [
         AddBountyCommandService,
         BountyOptionIdService,
+        EraEndDateService,
+        { provide: ClockService, useValue: clock },
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: PlayersQueriesService, useValue: players },
         { provide: TeamsQueriesService, useValue: teams },
@@ -356,12 +363,30 @@ describe('AddBountyCommandService', () => {
       },
     );
 
-    it('refuses a player whose era has ended', async () => {
+    it('refuses a player whose era ended before today', async () => {
       players.findById.mockResolvedValue({
         ...PLAYER,
-        eraEndDate: '2023-06-10',
+        eraEndDate: '2023-06-11',
       });
       await expectRefused('eraEnded');
+    });
+
+    it('accepts a player on the last day of their era', async () => {
+      players.findById.mockResolvedValue({
+        ...PLAYER,
+        eraEndDate: '2023-06-12',
+      });
+      await service.execute(interaction({}));
+      expect(bounties.create).toHaveBeenCalled();
+    });
+
+    it('accepts a player whose era has an end date still ahead', async () => {
+      players.findById.mockResolvedValue({
+        ...PLAYER,
+        eraEndDate: '2023-12-31',
+      });
+      await service.execute(interaction({}));
+      expect(bounties.create).toHaveBeenCalled();
     });
 
     it('refuses a typed team name', async () => {

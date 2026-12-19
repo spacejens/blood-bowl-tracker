@@ -143,7 +143,7 @@ Configuration is supplied through an environment file in the app directory.
      point picked for local testing.
    - `RANDOM_INSIGHTS_FILTER_CURRENT_ERA_PROBABILITY` — percent chance
      (integer 0-100) that an era- or competition-scoped insight draws only
-     from ongoing eras (those with no end date). Like
+     from ongoing eras (those with no end date or whose last day is not yet past). Like
      `RANDOM_INSIGHTS_FILTER_PROBABILITY`, the template's value is a
      local-testing starting point; how varied the posts in a live channel
      should feel is worth deciding deliberately for that audience.
