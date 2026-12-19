@@ -15,9 +15,9 @@ per-target resolver services listed at the end of
 
 The era name as
 the title, then its league, its start–end dates (an ongoing era is marked
-as still running), its rules sets (comma-joined, or "None recorded"), and a
-chronological list of the era's competitions, one line per competition
-naming it and its type. Competitions are ordered by their earliest
+as still running), its rules sets (comma-joined, or "None recorded"), and,
+under a `Competitions:` heading, a chronological list of the era's
+competitions, one line per competition naming it and its type. Competitions are ordered by their earliest
 recorded match; competitions with no played matches yet sort last. An era
 with no competitions shows a short "nothing played yet" message instead of a
 list. Every listed competition is rendered as a drill-down button to that
@@ -154,8 +154,8 @@ identically to the position deepdive's own keywords section below.
 
 ### Hiring teams
 
-After the keywords, a blank line and one line per team that has ever hired
-them, most-hires-first (ties broken by team name — the query itself supplies
+After the keywords, a blank line, a `Hiring teams:` heading and one line per
+team that has ever hired them, most-hires-first (ties broken by team name — the query itself supplies
 this order, so the description and the buttons can never disagree), with its
 race and coach and how many times it hired the star.
 

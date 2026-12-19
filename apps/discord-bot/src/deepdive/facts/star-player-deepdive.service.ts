@@ -162,6 +162,7 @@ export class StarPlayerDeepdiveService {
       ...(hires.length === 0
         ? [DEEPDIVE_STAR_PLAYER_NO_HIRES_MESSAGE]
         : [
+            'Hiring teams:',
             ...hires.map((hire) => this.formatHire(hire)),
             ...(overflowNote === null ? [] : [overflowNote]),
           ]),

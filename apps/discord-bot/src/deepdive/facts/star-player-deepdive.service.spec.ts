@@ -323,6 +323,7 @@ describe('StarPlayerDeepdiveService', () => {
           description: [
             STUB_STAT_LINE,
             '',
+            'Hiring teams:',
             'Reikland Reavers (Human, Rita) — 1,234 hires',
             'Gouged Eye (Orc, Bob) — 1 hire',
           ].join('\n'),
@@ -361,7 +362,7 @@ describe('StarPlayerDeepdiveService', () => {
 
     const description = (result as { embeds: { description: string }[] })
       .embeds[0].description;
-    const hireLines = description.split('\n\n')[1].split('\n');
+    const hireLines = description.split('\n\n')[1].split('\n').slice(1);
     expect(hireLines[0]).toContain('Reikland Reavers');
   });
 
@@ -384,6 +385,7 @@ describe('StarPlayerDeepdiveService', () => {
       [
         STUB_STAT_LINE,
         '',
+        'Hiring teams:',
         'Reikland Reavers (Human, Rita) — 1,234 hires',
         'Gouged Eye (Orc, Bob) — 1 hire',
         '…and 3 more without a link.',
@@ -447,6 +449,7 @@ describe('StarPlayerDeepdiveService', () => {
       [
         DEEPDIVE_STAR_PLAYER_NO_CHARACTERISTICS_MESSAGE,
         '',
+        'Hiring teams:',
         'Reikland Reavers (Human, Rita) — 1,234 hires',
         'Gouged Eye (Orc, Bob) — 1 hire',
       ].join('\n'),
@@ -541,6 +544,7 @@ describe('StarPlayerDeepdiveService', () => {
         'BB2016: MA 7 ST 4 AG 4 AV 8',
         'BB2020: MA 7 ST 4 AG 2+ PA 3+ AV 9+',
         '',
+        'Hiring teams:',
         'Reikland Reavers (Human, Rita) — 1,234 hires',
         'Gouged Eye (Orc, Bob) — 1 hire',
       ].join('\n'),
