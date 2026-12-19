@@ -1615,6 +1615,9 @@ importers:
       '@blood-bowl-tracker/domain-enums':
         specifier: workspace:*
         version: link:../../packages/domain-enums
+      '@blood-bowl-tracker/game-rules':
+        specifier: workspace:*
+        version: link:../../packages/game-rules
       '@blood-bowl-tracker/import':
         specifier: workspace:*
         version: link:../../packages/import

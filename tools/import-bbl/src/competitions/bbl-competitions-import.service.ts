@@ -1,5 +1,6 @@
 import type { Era, UpsertCompetition } from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import type {
   ImportError,
   ImportResult,
@@ -111,6 +112,7 @@ export class BblCompetitionsImportService {
     private readonly lookup: ReferenceLookupService,
     private readonly competitionType: CompetitionTypeService,
     private readonly resolvedReferences: ResolvedReferencesService,
+    private readonly eraEndDate: EraEndDateService,
   ) {}
 
   /**
@@ -469,12 +471,11 @@ export class BblCompetitionsImportService {
   }
 
   /**
-   * Find the first configured era whose curated [startDate, endDate) range
-   * (start inclusive, end exclusive; a null endDate is open-ended) contains
+   * Find the first configured era whose curated range, from its start date
+   * to its last day (both inclusive; a null endDate is open-ended), contains
    * the given date, and resolve its name to a DB id. Config array order
    * decides ties; an era with autoAssignByDate false, or one the eras step
-   * did not return, is skipped. ISO date strings compare correctly
-   * lexicographically. `eraName` is the name of the era whose date range
+   * did not return, is skipped. `eraName` is the name of the era whose date range
    * contains the date (undefined if none does); `eraId` is that era's known
    * DB id (undefined if no era's range contains the date, or if it does but
    * the era has no known id).
@@ -488,7 +489,7 @@ export class BblCompetitionsImportService {
     eraName: string | undefined;
     eraId: number | undefined;
   } {
-    const day = this.toIsoDay(date);
+    const day = this.eraEndDate.isoDayOf(date);
     for (const era of eras) {
       if (era.dates.autoAssignByDate === false) {
         continue;
@@ -497,10 +498,7 @@ export class BblCompetitionsImportService {
       if (curated === undefined) {
         continue;
       }
-      if (
-        day >= curated.startDate &&
-        (curated.endDate === null || day < curated.endDate)
-      ) {
+      if (this.eraEndDate.containsDay(curated, day)) {
         return {
           eraName: era.identity.name,
           eraId: eraIds.get(era.identity.name),

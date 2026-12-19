@@ -52,7 +52,8 @@
           },
           dates: {
             // Required boolean. true: a competition whose earliest match date
-            // falls in the curated era's [startDate, endDate) is automatically
+            // falls between the curated era's startDate and endDate (both
+            // inclusive: endDate is the era's last day) is automatically
             // assigned to this era. false: this era is never reached by that
             // automatic scan -- only through its competitions overrides below
             // (see First Stunty Leeg era for an example).
@@ -177,7 +178,7 @@
                 bblId: '74',
                 type: 'season',
                 startDate: '2023-06-14',
-                endDate: '2023-06-15',
+                endDate: '2023-06-14',
               },
             ],
           },

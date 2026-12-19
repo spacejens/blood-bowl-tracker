@@ -33,6 +33,7 @@ tools/import-manual/data/batches/
   020-tp-ended-competition-fills/
   021-curate-coach-names/
   022-tp-team-era-uuids/
+  023-era-end-dates/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -349,6 +350,16 @@ its team by the era roster's numeric id, names that one era, and attaches
 the UUID as an id of that team era (see [Teams section](teams.md)).
 All 61 such team eras are covered. It applies after the source importers
 and after batch 021, in a plain `apply`.
+
+### 023-era-end-dates
+
+Moves the end dates of the First, Second and Third eras to the day before
+the next era starts (`2021-08-31`, `2023-06-14`, `2025-12-31`). An era's end
+date is its last day, inclusive, and batch 001 ended each of these eras on
+the next era's start day, so that day belonged to both. Each entry restates
+only the name, the end date and the era's `Name` id.
+`curated-data-batch-023.spec.ts` checks each end date against the next era's
+start date in batch 001. It applies after batch 022, in a plain `apply`.
 
 ## Changing curated data
 

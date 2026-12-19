@@ -1,4 +1,5 @@
 import type { Era } from '@blood-bowl-tracker/api-contract';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import type {
   ImportError,
   ImportResult,
@@ -83,9 +84,9 @@ export const erasConfig: EraConfig[] = [
  */
 export const erasByName = new Map<string, Era>(
   [
-    era({ name: 'Living rulebook', endDate: '2021-09-01' }),
+    era({ name: 'Living rulebook', endDate: '2021-08-31' }),
     era({ name: 'BB2020', startDate: '2021-09-01' }),
-    era({ name: 'Stunty', endDate: '2021-09-01' }),
+    era({ name: 'Stunty', endDate: '2021-08-31' }),
     era({ name: 'Main', startDate: '2016-01-01', endDate: '2017-01-01' }),
     era({ name: 'Side', startDate: '2016-01-01', endDate: '2017-01-01' }),
     era({ name: 'GBBL 1', startDate: '2019-08-03', endDate: '2019-11-13' }),
@@ -233,6 +234,8 @@ export async function makeService(
       // Pure, constructor-free miss tagging: passed real so the specs assert
       // the actual transport tag.
       ResolvedReferencesService,
+      // Pure, constructor-free era date rules: passed real so the specs assert the actual boundaries.
+      EraEndDateService,
     ],
   }).compile();
 
