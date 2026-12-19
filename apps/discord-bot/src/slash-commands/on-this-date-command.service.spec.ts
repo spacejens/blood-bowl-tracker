@@ -66,7 +66,7 @@ describe('OnThisDateCommandService', () => {
     });
     insightsCommand.toFactScope.mockReturnValue({});
     insightsCommand.applyScopeSuffix.mockImplementation((reply) => reply);
-    insightsCommand.autocompleteScopeOption.mockResolvedValue(null);
+    insightsCommand.autocompleteScopeOption.mockResolvedValue(undefined);
 
     registry = mockDeep<SlashCommandRegistryService>();
 
@@ -75,7 +75,7 @@ describe('OnThisDateCommandService', () => {
     buttonId = mockDeep<DateButtonIdService>();
     buttonId.decode.mockReturnValue({
       monthDay: { month: 2, day: 29 },
-      scopeToken: null,
+      scopeToken: undefined,
     });
 
     insightsCommand.resolveScopeById.mockResolvedValue({
@@ -137,7 +137,7 @@ describe('OnThisDateCommandService', () => {
   });
 
   it('rejects an unparseable date instead of falling back to today', async () => {
-    monthDay.parse.mockReturnValue(null);
+    monthDay.parse.mockReturnValue(undefined);
 
     const reply = await service.execute(interaction('not-a-date'));
 
@@ -285,7 +285,7 @@ describe('OnThisDateCommandService', () => {
   });
 
   it('falls back to the invalid-date message on an undecodable customId', async () => {
-    buttonId.decode.mockReturnValue(null);
+    buttonId.decode.mockReturnValue(undefined);
 
     const reply = await service.handleDateButton(
       buttonInteraction('onthisdate:nonsense'),

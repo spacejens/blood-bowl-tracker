@@ -238,11 +238,11 @@ export class InsightsCommandService implements OnModuleInit {
    * buttons.
    */
   async resolveScopeById(
-    token: DateButtonScopeToken | null,
+    token: DateButtonScopeToken | undefined,
   ): Promise<
     { kind: 'ok'; resolved: ResolvedScope } | { kind: 'error'; message: string }
   > {
-    if (token === null) {
+    if (token === undefined) {
       // No scope segment: either nothing was chosen, or the button predates
       // scope tokens. Both resolve like a fresh unscoped command.
       return { kind: 'ok', resolved: await this.defaultScope() };
@@ -511,7 +511,7 @@ export class InsightsCommandService implements OnModuleInit {
     interaction: AutocompleteInteraction,
   ): Promise<{ name: string; value: string }[]> {
     const scopeChoices = await this.autocompleteScopeOption(interaction);
-    if (scopeChoices !== null) {
+    if (scopeChoices !== undefined) {
       return scopeChoices;
     }
     const focused = interaction.options.getFocused(true);
@@ -523,12 +523,12 @@ export class InsightsCommandService implements OnModuleInit {
 
   /**
    * Autocomplete for the shared league/era/competition scope options, or
-   * `null` when the focused option is not one of them (the fact category
+   * `undefined` when the focused option is not one of them (the fact category
    * path, or a command-specific option like `/onthisdate`'s free-text date).
    */
   async autocompleteScopeOption(
     interaction: AutocompleteInteraction,
-  ): Promise<{ name: string; value: string }[] | null> {
+  ): Promise<{ name: string; value: string }[] | undefined> {
     const focused = interaction.options.getFocused(true);
     if (focused.name === 'league') {
       // Offered whether or not a default league is configured, so the option
@@ -562,7 +562,7 @@ export class InsightsCommandService implements OnModuleInit {
       );
       return this.choiceLabels.datedScopeChoices(competitions);
     }
-    return null;
+    return undefined;
   }
 
   private pickRandom(leaves: FactLeaf[]): FactLeaf {

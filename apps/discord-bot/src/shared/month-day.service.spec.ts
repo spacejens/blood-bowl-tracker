@@ -52,7 +52,7 @@ describe('MonthDayService', () => {
     ])('rejects invalid input "%s"', (input: string) => {
       const result = service.parse(input);
 
-      expect(result).toBeNull();
+      expect(result).toBeUndefined();
     });
   });
 

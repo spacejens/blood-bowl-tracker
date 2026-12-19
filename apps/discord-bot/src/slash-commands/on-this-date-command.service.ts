@@ -84,10 +84,10 @@ export class OnThisDateCommandService implements OnModuleInit {
         ? this.monthDay.today()
         : this.monthDay.parse(dateOption);
     const scopeResult =
-      monthDay === null
-        ? null
+      monthDay === undefined
+        ? undefined
         : await this.insightsCommand.resolveScopeOptions(interaction);
-    return monthDay === null || scopeResult === null
+    return monthDay === undefined || scopeResult === undefined
       ? ON_THIS_DATE_INVALID_DATE_MESSAGE
       : this.replyFor(monthDay, scopeResult);
   }
@@ -106,7 +106,7 @@ export class OnThisDateCommandService implements OnModuleInit {
     const decoded = this.buttonId.decode(idPart);
     // Defensive: Discord only ever returns an id DateButtonIdService itself
     // produced, so this path should be unreachable in practice.
-    if (decoded === null) {
+    if (decoded === undefined) {
       return ON_THIS_DATE_INVALID_DATE_MESSAGE;
     }
     const scopeResult = await this.insightsCommand.resolveScopeById(
