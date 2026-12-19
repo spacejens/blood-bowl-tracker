@@ -23,4 +23,17 @@ describe('MatchCategoryLabelService', () => {
   ] as const)('renders %s as %s', (category, expected) => {
     expect(service.label(category)).toBe(expected);
   });
+
+  describe('notableLabel', () => {
+    it('is undefined for a normal match, which needs no label', () => {
+      expect(service.notableLabel('normal')).toBeUndefined();
+    });
+
+    it.each([
+      ['cup_final', 'Cup Final'],
+      ['season_final', 'Season Final'],
+    ] as const)('labels %s as %s', (category, expected) => {
+      expect(service.notableLabel(category)).toBe(expected);
+    });
+  });
 });

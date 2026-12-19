@@ -96,15 +96,9 @@ export class ExpensiveMistakesToplistService {
     });
   }
 
-  /**
-   * The parenthesised suffix: the date alone for a `normal` match, or the
-   * date plus the category label for a knock-out stage (e.g. "Season
-   * Final"). Labelling the overwhelming majority of rows "Normal" would be
-   * noise rather than information, so only the notable stages get one.
-   */
+  /** The parenthesised suffix: the date, plus the label of a knock-out stage. */
   private suffix(row: { date: string; category: MatchCategory }): string {
-    return row.category === 'normal'
-      ? row.date
-      : `${row.date}, ${this.categoryLabel.label(row.category)}`;
+    const label = this.categoryLabel.notableLabel(row.category);
+    return label === undefined ? row.date : `${row.date}, ${label}`;
   }
 }
