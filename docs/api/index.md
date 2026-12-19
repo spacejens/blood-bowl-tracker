@@ -32,10 +32,11 @@ api-client.
 
 - Newly imported data must exist in the contract before an importer can send
   it or a consumer can read it.
-- A change here reaches `packages/api-server`, `packages/api-client`,
-  `packages/game-data`, `packages/import`, `packages/import-shared` and, for
-  the TP wire shapes, `packages/parse-tp` and `packages/import-tp-live`
-  together.
+- A change here reaches `apps/discord-bot`, `packages/api-server`,
+  `packages/api-client`, `packages/game-data`, `packages/game-data-queries`,
+  `packages/import`, `packages/import-shared`, `packages/manual-batch`,
+  `tools/import-bbl`, `tools/import-manual`, `tools/import-tp` and, for the TP
+  wire shapes, `packages/parse-tp` and `packages/import-tp-live` together.
 - Its only workspace dependency is `packages/domain-enums`, which its Zod
   enums are built from. Built only on that and external libraries, it is
   allowed on both sides of the

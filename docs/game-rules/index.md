@@ -21,6 +21,14 @@ implementation here means a rule change reaches both together.
 - **Reported pricing** — `ReportedAdvancementPricingService` prices
   advancements whose kind a report fixes (a TP feed report or a roster
   snapshot), the way the server's order check prices a fill.
+- **Lasting reduction** — `LastingReductionService` works out how many
+  lasting reductions one characteristic shows: how far its value sits on the
+  worse side of the position's baseline once the player's increases are
+  counted.
+- **Incomplete-player gaps** — `INCOMPLETE_PLAYER_GAPS`, what makes a
+  player's imported data incomplete. It is the one definition every reader
+  uses, so a player the manual fill accepts as incomplete is exactly one the
+  bot counts.
 - **Limits** — `MAX_DEDUCED`, the most new advancements whose orders are
   searched, and `FREE_EXTRA_SKILL_NAMES`, the skills gained as free extras
   that never take an advancement number.

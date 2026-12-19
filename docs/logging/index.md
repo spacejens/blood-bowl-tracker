@@ -2,8 +2,9 @@
 
 `packages/logging` holds `ErrorLogService`, the way code running inside
 the Discord bot's process logs an unexpected caught exception. `apps/discord-bot`,
-`packages/discord-client`, `packages/db` (`AdvisoryLockService`) and
-`packages/api-server` (`RpcMiddleware`) all use it, so the same failure looks
+`packages/discord-client`, `packages/db` (`AdvisoryLockService`),
+`packages/api-server` (`RpcMiddleware`) and `packages/game-events` (the game
+event dispatcher) all use it, so the same failure looks
 the same in `fly logs` wherever it was caught.
 
 ## Why it exists
@@ -40,7 +41,8 @@ that caught the error:
 
 There is no `LoggingModule`. The service has no dependencies, so each module
 whose providers use it lists `ErrorLogService` in its own `providers`, as
-`DiscordClientModule`, `AdvisoryLockModule` and `ApiServerModule` do.
+`DiscordClientModule`, `AdvisoryLockModule`, `ApiServerModule` and
+`GameEventDispatchModule` do.
 
 Log calls that pass only a string, with no error object, do not need it.
 
