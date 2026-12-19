@@ -39,6 +39,17 @@ how a fact path is chosen and which scope options apply.
   matches the trophy count on that team's own `/deepdive`. A trophy
   award is not a match event, so a match category cannot scope this count.
 
+## Players
+
+- `team.toplist.players.total` — teams ranked by how many players they have
+  had. Every player of the team counts whatever their status, so dead,
+  retired and departed players are included: it is a history count, not the
+  current roster. Journeymen (temporary fill-ins) and star players (hired for
+  a match rather than part of the team) are left out. It takes the league
+  and era scopes, and without one sums the team's players across all its
+  eras; it takes neither competition nor match category, since a player has
+  no competition or match of its own.
+
 ## Touchdowns
 
 - `team.toplist.touchdowns.scored` — teams ranked by number of touchdowns

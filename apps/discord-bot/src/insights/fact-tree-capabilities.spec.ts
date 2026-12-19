@@ -314,10 +314,22 @@ describe('buildFactTree competition capabilities', () => {
       expect(leaf.supportsCompetition).toBe(false);
     }
   });
+
+  it('scopes team.toplist.players.total to league and era only', () => {
+    const tree = buildFactTree(stubFactTreeDeps());
+    const leaf = factTreeNavigation.resolvePath(
+      tree,
+      'team.toplist.players.total',
+    ) as FactLeaf;
+    expect(leaf.supportsLeague).toBe(true);
+    expect(leaf.supportsEra).toBe(true);
+    expect(leaf.supportsCompetition).toBe(false);
+    expect(leaf.supportsMatchCategory).toBe(false);
+  });
 });
 
 describe('buildFactTree match category capabilities', () => {
-  it('excludes exactly the thirty leaves that are not scoped to matches', () => {
+  it('excludes exactly the thirty-one leaves that are not scoped to matches', () => {
     const tree = buildFactTree(stubFactTreeDeps());
     const unsupported = factTreeNavigation
       .collectLeaves(tree)
@@ -329,6 +341,7 @@ describe('buildFactTree match category capabilities', () => {
         factTreeNavigation.resolvePath(tree, 'coach.toplist.trophies.won'),
         factTreeNavigation.resolvePath(tree, 'team.toplist.eras.active'),
         factTreeNavigation.resolvePath(tree, 'team.toplist.trophies.won'),
+        factTreeNavigation.resolvePath(tree, 'team.toplist.players.total'),
         factTreeNavigation.resolvePath(tree, 'player.toplist.trophies.won'),
         ...[
           'coach.toplist.bounties.posted',
@@ -370,7 +383,7 @@ describe('buildFactTree match category capabilities', () => {
         ),
       ]),
     );
-    expect(unsupported).toHaveLength(30);
+    expect(unsupported).toHaveLength(31);
   });
 
   it('supports the match category on every other leaf', () => {
