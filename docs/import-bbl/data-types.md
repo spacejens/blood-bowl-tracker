@@ -253,6 +253,6 @@ the same way.
 
 ## See also
 
-- [file-format.md](./file-format.md) — working notes on the source HTML format.
+- [file-format.md](./file-format.md) — the source HTML format.
 - [bounties.md](./bounties.md) — the bounty pages and how they are imported.
 - [prototype.md](./prototype.md) — note on the earlier prototype implementation.

@@ -1,8 +1,7 @@
 # `teams/<rulesSet>/rosters_masters?ruleSet=<n>.json` (official team list)
 
-Temporary notes on TP's official team list response, used to coordinate
-between development sessions. **Remove an entry once its detail is fully
-encoded in code** — the code is the source of truth at that point.
+TP's official team list response: its shape and the quirks the official-teams
+import depends on.
 
 See [file-format.md](./file-format.md) for the other pages. Unlike every other
 file documented there, this one is not per competition: it is TP's canonical,

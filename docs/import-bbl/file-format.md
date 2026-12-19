@@ -1,8 +1,7 @@
-# BBL source file format — working notes
+# BBL source file format
 
-Temporary notes on the BBL `wget` mirror format, used to coordinate between
-development sessions. **Remove an entry once its detail is fully encoded in
-code** — the code is the source of truth at that point.
+What the BBL `wget` mirror's HTML pages look like and the quirks the BBL
+importer depends on that its parsing code does not make obvious.
 
 ## General
 
