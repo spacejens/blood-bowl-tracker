@@ -12,7 +12,7 @@
 // directory already creates them, and this file references them by the
 // tloeg.bbleague.se numeric ids that file declares.
 //
-// Values per the design spec, docs/plans/2026-08-11-standardised-spp-totals-design.md:
+// Award values per rules set:
 //   CRP / CRP+ / BB2016 : touchdown 3, casualty 2, completion 1,
 //                         interception 2, MVP 5 (no deflection -- the event
 //                         type did not exist)

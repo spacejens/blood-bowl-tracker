@@ -3,6 +3,8 @@
 The `player.toplist.*` facts of [`/insights`](insights.md), which describes
 how a fact path is chosen and which scope options apply.
 
+## Scoring and passing
+
 - `player.toplist.mvps` — players ranked by number of MVP awards won. Counts MVP
   awards per player, so a player credited with more than one MVP in a single
   match has each award counted.
@@ -14,6 +16,9 @@ how a fact path is chosen and which scope options apply.
   made. Counts interception events credited to the player.
 - `player.toplist.deflections` — players ranked by number of passes deflected.
   Counts pass-deflection events credited to the player.
+
+## Casualties and injuries
+
 - `player.toplist.casualties.caused` — players ranked by casualties inflicted.
   Counts every casualty event credited to the acting player, from a plain
   knock-out through serious injuries and deaths.
@@ -33,12 +38,21 @@ how a fact path is chosen and which scope options apply.
 - `player.toplist.injuries.lasting.suffered` — players ranked by lasting
   injuries suffered. Counts only the career-spanning consequences — a niggling
   injury or a lasting characteristic reduction — credited to the victim player.
+
+## Deaths
+
 - `player.toplist.deaths.caused` — players ranked by opponents killed. Counts
   fatal events credited to the acting player.
+
+## Fouls and sending off
+
 - `player.toplist.fouls.committed` — players ranked by fouls committed. Counts
   foul events credited to the acting player.
 - `player.toplist.sent_off` — players ranked by times sent off. Counts match
   events that sent this player off.
+
+## SPP and matches
+
 - `player.toplist.totalSpp` — players ranked by total star player points. For
   the unfiltered, league, and era views this is the same stored total the
   player's own [`/deepdive`](deepdive.md) shows on its
@@ -62,11 +76,17 @@ how a fact path is chosen and which scope options apply.
   every entry that toplist lists for a player is one match counted here. A
   match in which the player's SPP sums to zero does not count, star players are
   not ranked, and a match recorded with no opposing team is left out.
+
+## Trophies
+
 - `player.toplist.trophies.won` — players ranked by number of trophies won.
   Counts only player-level trophy awards (MVP, most casualties, ...) credited
   to the player; team-level trophies are never counted toward any player. A
   trophy award is not a match event, so a match category cannot scope this
   count.
+
+## Bounties
+
 - `player.toplist.bounties.placed` — players ranked by the total gold of the
   [bounties](../../game-concepts/bounties/index.md) placed on them. Every
   bounty counts except a removed one.

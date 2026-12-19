@@ -176,10 +176,9 @@ export class PlayerDeathService {
       // event with no named killer at all.
     }
 
-    // One selection rule covers both remaining branches of the design: an
-    // explicitly recorded acting side narrows to exactly that row, and an
-    // unrecorded one leaves every side except the victim's own as a
-    // candidate.
+    // One selection rule covers both remaining cases: an explicitly recorded
+    // acting side narrows to exactly that row, and an unrecorded one leaves
+    // every side except the victim's own as a candidate.
     const candidates =
       event.actingMatchTeamId === null
         ? await this.candidatesExcludingVictim(

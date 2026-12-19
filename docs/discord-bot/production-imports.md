@@ -11,6 +11,8 @@ alone does not justify an unrestricted RPC surface on the open internet) and
 over a persistent WireGuard peer via `flyctl wireguard create` (more standing
 setup than an occasional, developer-initiated import run needs).
 
+## Ports and tokens
+
 The tunnel listens on `localhost:3001` — deliberately not the `3000` the
 local docker-compose stack binds, so a production import that runs for an
 hour or more does not block local development in the meantime. An
@@ -19,6 +21,8 @@ while its local-development `apiBaseUrl` stays `http://localhost:3000`. The
 bearer token differs too: production `apiToken` values come from the
 `IMPORT_*_API_TOKEN` secrets in `apps/discord-bot/.env.production`, not from
 the local `.env`.
+
+## Config files
 
 Each importer therefore keeps a second, git-ignored config file next to its
 default one:
@@ -35,6 +39,8 @@ identical and only the values differ. Setting `IMPORT_CONFIG_ENV=production`
 for a run makes that tool read its `.production.json5` file; unset (or any
 other value) reads the default one. This mirrors the
 `.env` / `.env.production` split used for the bot itself.
+
+## Running an import
 
 To run an import against production:
 
@@ -78,43 +84,48 @@ To run an import against production:
    the production machine's own listening port (see `fly.toml`), which is
    unrelated to this change and stays `3000`.
 
-4. In a second terminal, for a full import into an empty database — the
-   last-resort recovery path when no usable backup exists (see
+4. In a second terminal, run the importers. For a full import into an empty
+   database — the last-resort recovery path when no usable backup exists (see
    [Restoring a backup into production](production-restore.md#when-to-use-it)),
-   not a routine run — run the importers in the same order the `deploy-local`
-   skill's full import uses locally — manual batch 001, BBL, TP, remaining
-   manual batches, then BBL and TP again — each from its own tool directory.
-   The second BBL and TP run is part of the sequence: both importers read the
-   advancement costs in batch 004, which exist only once the remaining batches
-   are applied (see
-   [import-manual batches](../import-manual/batches.md#operating-procedure)).
-   Before the first command, confirm the database really is a scratch build:
-   the `game_data.manual_import_batches` ledger has no rows, and every other
+   not a routine run — the order is the one the `deploy-local` skill's full
+   import uses locally, each from its own tool directory: manual batch 001,
+   BBL, TP, remaining manual batches, then BBL and TP again. The second BBL
+   and TP run is part of the sequence: both importers read the advancement
+   costs in batch 004, which exist only once the remaining batches are applied
+   (see [import-manual batches](../import-manual/batches.md#operating-procedure)).
+
+   **Confirm the database is a scratch build** before the first command: the
+   `game_data.manual_import_batches` ledger has no rows, and every other
    `game_data` table has no rows either (a read-only query against production
    answers it; the `deploy-production` skill's full-import guard holds the
-   query that sums every table). The query reads
-   `DATABASE_URL` from `apps/discord-bot/.env.production`, but the importers
-   write through the deployed API, so run it from the main checkout's copy of
-   that file (the one pushed to Fly) and first confirm that copy has been
-   applied to Fly since its `DATABASE_URL` last changed. An empty ledger
-   beside real data means a plain `apply` would re-import batches 001 and 002
-   over later curation.
-   Run the commands one at a time and read each result before starting the
-   next — pasting the whole block as one input would carry on past a failure.
-   Stop after any non-zero exit of a manual `apply`. After a BBL or TP run,
-   stop on any non-zero exit except a collected result without
-   `Import failed:`, which is an exit 1 that prints
-   `Import completed with <N> errors:`, or an exit 2 that prints
-   `Import finished without data errors, but <N> transport failure(s) ...`
-   (records the later BBL and TP passes are expected to import); continue to
-   the next command for those. The continuation applies only to a pass
-   followed by another pass. An exit 3 (`Import stopped early: …`) means the
-   API stayed unreachable: stop, check the tunnel and the Fly machine, then
-   re-run that same command. After the final BBL or TP pass, re-run it until
-   its output lists no transport failures before stopping the tunnel: exit 2
-   means only transport failures remain, while exit 1 with transport failures
-   listed also means data errors, which are handled on their own (a re-run may
-   clear some of them, and the pass still exits 1 while any remain):
+   query that sums every table). The query reads `DATABASE_URL` from
+   `apps/discord-bot/.env.production`, but the importers write through the
+   deployed API, so run it from the main checkout's copy of that file (the one
+   pushed to Fly) and first confirm that copy has been applied to Fly since
+   its `DATABASE_URL` last changed. An empty ledger beside real data means a
+   plain `apply` would re-import batches 001 and 002 over later curation.
+
+   **Run and read each command.** Run the commands one at a time and read each
+   result before starting the next — pasting the whole block as one input
+   would carry on past a failure. What to do after each result:
+
+   - A manual `apply` that exits non-zero: stop.
+   - A BBL or TP run that exits 1 printing `Import completed with <N> errors:`
+     (a collected result without `Import failed:`), or exits 2 printing
+     `Import finished without data errors, but <N> transport failure(s) ...`:
+     continue to the next command (records the later BBL and TP passes are
+     expected to import). The continuation applies only to a pass followed by
+     another pass.
+   - Any other non-zero exit of a BBL or TP run: stop. An exit 3 (`Import
+     stopped early: …`) means the API stayed unreachable: check the tunnel and
+     the Fly machine, then re-run that same command.
+   - After the final BBL or TP pass: re-run it until its output lists no
+     transport failures before stopping the tunnel. Exit 2 means only
+     transport failures remain, while exit 1 with transport failures listed
+     also means data errors, which are handled on their own (a re-run may
+     clear some of them, and the pass still exits 1 while any remain).
+
+   The full sequence:
 
    ```bash
    ( cd tools/import-manual && IMPORT_CONFIG_ENV=production node dist/main.js apply 001-initial-seed )
@@ -132,7 +143,7 @@ To run an import against production:
 
 5. Stop the tunnel (Ctrl-C) when the imports are done.
 
-Common failures:
+## Common failures
 
 - **`ECONNREFUSED` on `localhost:3001`** — the tunnel is not running, or it
   died. Check the `flyctl proxy` terminal. A locally running docker-compose
@@ -143,6 +154,8 @@ Common failures:
 - **Wrong data imported** — `IMPORT_CONFIG_ENV` was not set (or was set in a
   different shell than the one that ran the tool), so the default config file
   was used.
+
+## The `deploy-production` skill
 
 The `deploy-production` skill automates this flow: it opens the tunnel,
 runs the importers in the order above with `IMPORT_CONFIG_ENV=production`,

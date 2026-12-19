@@ -5,9 +5,10 @@ thin RPC transport layer in `packages/api-server` (hosted in-process by
 `apps/discord-bot`) and described by a shared [oRPC](https://orpc.dev/)
 contract in `packages/api-contract`. This section documents general concepts
 that apply across the whole API, plus the `packages/api-contract` and
-`packages/api-server` packages themselves (see Packages below) — it does not
-enumerate every procedure (see `packages/api-contract/src/contract.ts` for
-that level of detail).
+`packages/api-server` packages themselves (see Packages below). It describes
+the conventions procedures follow, naming procedures only where a convention
+needs an example or has an exception (see `packages/api-contract/src/contract.ts`
+for the full list).
 
 - [RPC conventions](rpc-conventions.md) — the standard shape procedures
   follow (upsert) and how errors are reported.
@@ -32,10 +33,11 @@ api-client.
 
 - Newly imported data must exist in the contract before an importer can send
   it or a consumer can read it.
-- A change here reaches `packages/api-server`, `packages/api-client`,
-  `packages/game-data`, `packages/import`, `packages/import-shared` and, for
-  the TP wire shapes, `packages/parse-tp` and `packages/import-tp-live`
-  together.
+- A change here reaches `apps/discord-bot`, `packages/api-server`,
+  `packages/api-client`, `packages/game-data`, `packages/game-data-queries`,
+  `packages/import`, `packages/import-shared`, `packages/manual-batch`,
+  `tools/import-bbl`, `tools/import-manual`, `tools/import-tp` and, for the TP
+  wire shapes, `packages/parse-tp` and `packages/import-tp-live` together.
 - Its only workspace dependency is `packages/domain-enums`, which its Zod
   enums are built from. Built only on that and external libraries, it is
   allowed on both sides of the

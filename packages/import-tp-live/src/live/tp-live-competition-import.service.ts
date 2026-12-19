@@ -126,50 +126,30 @@ export class TpLiveCompetitionImportService {
   ) {}
 
   /**
-   * Import one competition from TP's live API. The steps are: fetch its
-   * whole bracket (for the competition's name and dates), fetch every
-   * category's inscriptions, and import each registered team live, always
-   * (keeping rosters current). Then fetch its awards and import everything
-   * through the same server-side core `tpCompetitions.import` uses. A failed
-   * awards fetch still imports the competition, with no awards. A failed
-   * inscriptions fetch still imports the competition, with no teams, only
-   * when `era` is given explicitly; without one, it leaves no teams to
-   * resolve an era from, so the competition stage fails instead. Either
-   * fetch failure is reported in its own stage. With no era given, the
-   * competition is imported under the one era its registered teams were
-   * imported under; teams that disagree, or none resolving one, fail the
-   * competition stage, while the teams stay imported. Every failure is
-   * reported in the returned results, never thrown. A TP block
-   * (`TpBlockedError`) is the one exception: it is rethrown at once, so no
-   * further team or match is attempted against a TP that refuses every
-   * request; a block met during the match backfill has its
-   * `backfillInterrupted` set first, so a retry knows to force the backfill
-   * of a competition that now exists. Once the competition is imported,
-   * every completed match of its bracket is backfilled — reusing the
-   * bracket already fetched — when the competition was newly created or
-   * `forceMatchBackfill` is set; the backfill reports its own failures in
-   * `matchesBackfill` and never fails the import. Last, once
-   * the competition is imported and finished (TP returned at least one
-   * award), the trophies TP does not record itself are awarded, after the
-   * match backfill. They are skipped, with one error, when that backfill
-   * reported errors, since a missing match would skew them for good; when no
-   * backfill ran they rely on the matches imported earlier. That stage
-   * reports its own failures in `extraTrophyAwards` and never fails the
-   * import. Last of all, once the competition is imported, every registered
-   * team's players, and every player the match backfill imported, have their
-   * SPP total and adjustment settled through `TpLiveSppAdjustmentsService`,
-   * after the match backfill (the backfill re-imports their rosters),
-   * reported in `sppAdjustments`. A failed awards or inscriptions fetch
-   * leaves the competition's finished state unknown, so its stored end date
-   * is left as stored.
+   * Import one competition from TP's live API: fetch its bracket, registered
+   * teams and awards, then import them through the shared core
+   * `tpCompetitions.import` also uses. See
+   * docs/import-tp-live/competition-import.md for the stage order. Stages with
+   * non-obvious conditions: registered teams are always imported live,
+   * keeping rosters current; the match backfill runs only when the
+   * competition was newly created or `forceMatchBackfill` is set; extra
+   * trophy awards need a finished competition and are skipped with one error
+   * when the backfill reported errors, since a missing match would skew them
+   * for good; SPP settlement follows the backfill because it re-imports
+   * rosters.
    *
-   * With `onlyIfNew`, the competition's slug is looked up first and an
-   * already imported competition returns `skipped: 'already-imported'`
-   * before any TP request. A new competition whose inscriptions fetch
-   * succeeded but listed no registered teams, so no era can be resolved,
-   * returns its usual no-era result plus `skipped: 'deferred'`; disagreeing
-   * eras, teams resolving no era and a failed inscriptions fetch stay
-   * failures.
+   * Failures are reported in the returned results, never thrown. The one
+   * exception is `TpBlockedError`, rethrown at once so no further request is
+   * made against a TP that refuses them; one met during the backfill has
+   * `backfillInterrupted` set first, so a retry knows to force the backfill.
+   * A failed inscriptions fetch fails the competition stage unless `era` is
+   * given. A failed awards or inscriptions fetch leaves the stored end date
+   * as is, since the finished state is then unknown.
+   *
+   * With `onlyIfNew`, an already imported competition returns
+   * `skipped: 'already-imported'` before any TP request. A new competition
+   * whose inscriptions listed no registered teams, so no era resolves,
+   * returns its usual no-era result plus `skipped: 'deferred'`.
    *
    * Each call keeps its own fetch notes (`TpFetchNotes`) for its whole run,
    * so a roster or match page is fetched from TP once per run even though

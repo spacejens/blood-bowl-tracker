@@ -494,7 +494,7 @@ alike — see [Keyword target decoding](./keyword-target-decoding.md).
 - [import-tp-live](../import-tp-live/index.md) — the server-side team/player import behind `tpRosters.import` and the live team import, and the server-side match import behind `tpMatches.import` and the live match import (see its [match-import.md](../import-tp-live/match-import.md)).
 - [official-teams-import.md](../import-tp-live/official-teams-import.md) — the server-side official team list import behind `tpOfficialTeams.import` and the live official-teams import.
 - [official-teams-requests.md](./official-teams-requests.md) — how the official team list is split into requests and how to read the timing summary.
-- [file-format.md](./file-format.md) — working notes on the source JSON format.
+- [file-format.md](./file-format.md) — the source JSON format.
 - [keyword-target-decoding.md](./keyword-target-decoding.md) — type-3
   `Hatred`/`Animosity` skill-attribute decoding and skillMasterId curation.
 - [unconfirmed-advancement-orders.md](./unconfirmed-advancement-orders.md) — the 19 TP players that had no automatically confirmed order, which of them were confirmed from the TP feed, and why the rest are not.

@@ -17,9 +17,8 @@ import { UNIQUE_SKILL_MARKER } from './skill-markers';
  * without a Passing characteristic keeps dropping the field entirely.
  *
  * Skills are appended after a single space with no separating punctuation:
- * an em dash was considered and rejected as confusable with the `N+`
- * characteristic notation this same line already uses. `skills` is expected
- * to already be in display order (`listByPosition` orders by skill name), so
+ * an em dash would be confusable with the `N+` characteristic notation this
+ * same line already uses. `skills` is expected to already be in display order (`listByPosition` orders by skill name), so
  * a star's `unique`-category skill falls wherever its name sorts rather than
  * always leading or trailing the list -- only the `★ ` marker distinguishes
  * it, not its position.

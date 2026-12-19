@@ -10,7 +10,8 @@
  * Consistency with the owning competition's `type` (e.g. `cup_final` only on
  * a cup, `season_*` only on a season) is NOT enforced in the database —
  * Postgres cannot cross-reference another table in a plain `check()`, and a
- * trigger was judged not worth the complexity. It is validated in
+ * trigger would cost more complexity than this one check is worth. It is
+ * validated in
  * `MatchesService.upsert` (packages/game-data) instead.
  */
 export const MATCH_CATEGORIES = [

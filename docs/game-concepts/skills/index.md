@@ -116,13 +116,12 @@ Some gained skills are **free extras**: the player has them without having
 spent SPP, and they are not among the player's advancements, so they cost
 nothing and do not raise the price of later advancements. Being a free extra
 is recorded beside the skill's source, not instead of it: the source still
-says chosen, random or advancement as the source system reported. Three kinds
+says chosen, random or advancement as the source system reported. Four kinds
 are known:
 
 - **Hatred** (BB2025) is only ever gained on top of a player's advancements,
   so every gained Hatred is a free extra. A player can hate several keywords,
-  and each of those Hatred skills is free. TP also flags its extra skills
-  itself, and every skill it flags is recorded as a free extra.
+  and each of those Hatred skills is free.
 - **Loner** gained as a skill is a free extra. A Loner can be gained for
   reasons other than being a [Journeyman](../../glossary.md#journeyman), and
   is then a free extra; the source is trusted to add it only where it
@@ -130,6 +129,8 @@ are known:
   skill the server keeps while the player is marked as a journeyman (see
   [Journeymen](../players/index.md#journeymen)). A Loner that came with the
   position is a starting skill, not a free extra.
+- **A skill TP flags as extra.** TP flags its extra skills itself, and every
+  skill it flags is recorded as a free extra.
 - **A skill a [trophy award](../trophies/index.md#trophy-award) grants**
   (Gudarnas Förkämpe's mutation). Neither BBL nor TP marks it as free; the
   award naming the skill is what marks it, whichever was recorded first. A

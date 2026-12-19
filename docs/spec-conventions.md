@@ -101,7 +101,7 @@ Each spec file should:
 - **Define or reference terms** — link to `glossary.md` for central terms; define inline if introducing something new (and add it to the glossary separately)
 - **State rules and constraints** — domain invariants the code must respect but doesn't explain on its own (e.g. "a team may not have more than 16 players on its roster")
 - **Record decisions and rationale** — the _why_ behind non-obvious design choices
-- **Reference code directly when appropriate** — e.g. "see `src/teams/team.entity.ts`" instead of duplicating what the code already expresses
+- **Reference code directly when appropriate** — e.g. "see `packages/db/src/schema/game-data/teams.ts`" instead of duplicating what the code already expresses
 
 Specs deliberately omit:
 

@@ -40,6 +40,13 @@ all four at once.
     [manual-batch](../manual-batch/index.md)'s lenient flavour, and it still
     shapes no entry: each tool still reads what a curated entry means itself.
 
+It depends on cli-shared, config-loader, domain-enums and manual-batch, and
+on `packages/db` at runtime: `createReviewAppModule` wires `DbModule` from the
+review config's database URL, and `ExternalSystemLookupService` queries
+`external_systems`. Like the review tools themselves, it reads the database
+directly as a local-only developer aid (see the
+[client/server boundary](../architecture.md#clientserver-boundary)).
+
 ## What it never owns
 
 It deliberately carries no BBL/TP parsing or interpretation logic. Raw-source

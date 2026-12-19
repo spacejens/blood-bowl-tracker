@@ -65,7 +65,7 @@ export class CompetitionGroupsService {
    * names a competition group, but tools/import-manual derives one under the
    * synthetic "Name" system from the group's curated name, which is what lets
    * its two separate import processes resolve the same group onto the same row
-   * (see packages/db/src/schema/competition-groups.ts).
+   * (see packages/db/src/schema/game-data/competition-groups.ts).
    */
   async upsert(
     data: UpsertCompetitionGroup,

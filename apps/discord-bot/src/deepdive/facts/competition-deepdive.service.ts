@@ -325,10 +325,11 @@ export class CompetitionDeepdiveService {
    * predicate. Checks `playerId` and `playerName` rather than trusting
    * `recipientKind` alone: `trophy_awards` carries no database constraint
    * preventing a `player`-kind row from having a null `playerId` or
-   * `playerName` (see `packages/db/src/schema/trophy-awards.ts`), so a row
-   * like that is treated as a team award — using `teamName`/`teamId`, which
-   * are never null — rather than rendering a `null` label or a broken
-   * button. Mirrors `TrophyDeepdiveService.isTeamRecipient`.
+   * `playerName` (see `packages/db/src/schema/game-data/trophy-awards.ts`),
+   * so a row like that is treated as a team award — using
+   * `teamName`/`teamId`, which are never null — rather than rendering a
+   * `null` label or a broken button. Mirrors
+   * `TrophyDeepdiveService.isTeamRecipient`.
    */
   private isTeamAward(award: CompetitionTrophyAward): boolean {
     return (

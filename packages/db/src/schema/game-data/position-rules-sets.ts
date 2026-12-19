@@ -12,10 +12,10 @@ import { rulesSets } from './rules-sets';
  * and BB2025; a Bodyguard loses a point of Move), so characteristics cannot
  * live on `positions`.
  *
- * Named for the association rather than narrowly for "characteristics" on
- * purpose: later work under the parent issue may add further per-rules-set
- * columns here or reference this table's id, instead of each needing its own
- * position/rules-set join table.
+ * Named for the association rather than narrowly for "characteristics":
+ * further per-rules-set position data belongs here, as extra columns or as a
+ * table referencing this one's id, rather than in another position/rules-set
+ * join table.
  *
  * A missing row for a pair means the position did not exist under that rules
  * set — no explicit "not applicable" marker is needed.

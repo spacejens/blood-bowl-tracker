@@ -319,7 +319,8 @@ pnpm --filter @blood-bowl-tracker/game-events run verify
 
 The package's own tests are unit tests. The dispatcher's real-Postgres e2e
 (`game-event-dispatch.e2e-spec.ts`), the pruner's
-(`game-event-pruning.e2e-spec.ts`) and the outbox e2e live in
-`packages/game-data/test`, because they need the shared Postgres test harness
-there; run them with
+(`game-event-pruning.e2e-spec.ts`), the replay's
+(`game-event-replay.e2e-spec.ts`) and the outbox's
+(`game-events-outbox.e2e-spec.ts`) live in `packages/game-data/test`, because
+they need the shared Postgres test harness there; run them with
 `pnpm --filter @blood-bowl-tracker/game-data run test:e2e`.

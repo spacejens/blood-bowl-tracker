@@ -3,6 +3,8 @@
 The `team.toplist.*` facts of [`/insights`](insights.md), which describes
 how a fact path is chosen and which scope options apply.
 
+## Matches
+
 - `team.toplist.matches.played` — teams ranked by number of matches played.
 - `team.toplist.matches.won` — teams ranked by number of matches won. Counts
   matches whose recorded winner is that team.
@@ -22,6 +24,9 @@ how a fact path is chosen and which scope options apply.
   [Per-match averages](../../insights/per-match-averages.md).
 - `team.toplist.matches.eventful.ascending` — the same average, least
   eventful first. Same 5-match floor and scopes.
+
+## Competitions, eras and trophies
+
 - `team.toplist.competitions.played` — teams ranked by number of distinct
   competitions entered.
 - `team.toplist.eras.active` — teams ranked by number of distinct eras they
@@ -33,6 +38,9 @@ how a fact path is chosen and which scope options apply.
   most casualties, ...) won by one of its players, so an unfiltered listing
   matches the trophy count on that team's own `/deepdive`. A trophy
   award is not a match event, so a match category cannot scope this count.
+
+## Touchdowns
+
 - `team.toplist.touchdowns.scored` — teams ranked by number of touchdowns
   scored. Counts touchdown events credited to the team.
 - `team.toplist.touchdowns.average.scored.descending` — teams ranked by
@@ -51,12 +59,18 @@ how a fact path is chosen and which scope options apply.
   opponents' touchdowns are conceded. Same 5-match floor and scopes.
 - `team.toplist.touchdowns.average.conceded.ascending` — the same conceded
   average, lowest first. Same 5-match floor and scopes.
+
+## Passing
+
 - `team.toplist.completions` — teams ranked by number of passes completed.
   Counts completed-pass events credited to the team.
 - `team.toplist.interceptions` — teams ranked by number of interceptions made.
   Counts interception events credited to the team.
 - `team.toplist.deflections` — teams ranked by number of passes deflected.
   Counts pass-deflection events credited to the team.
+
+## Casualties
+
 - `team.toplist.casualties.caused` — teams ranked by casualties inflicted.
   Counts every casualty event credited to the acting team, from a plain
   knock-out through serious injuries and deaths.
@@ -77,6 +91,9 @@ how a fact path is chosen and which scope options apply.
   scopes.
 - `team.toplist.casualties.average.suffered.ascending` — the same average,
   lowest first. Same 5-match floor and scopes.
+
+## Serious injuries
+
 - `team.toplist.injuries.serious.caused` — teams ranked by serious injuries
   inflicted. Counts serious-injury events credited to the acting team.
 - `team.toplist.injuries.serious.suffered` — teams ranked by serious injuries
@@ -97,6 +114,9 @@ how a fact path is chosen and which scope options apply.
   floor and scopes.
 - `team.toplist.injuries.serious.average.suffered.ascending` — the same
   average, lowest first. Same 5-match floor and scopes.
+
+## Lasting injuries
+
 - `team.toplist.injuries.lasting.caused` — teams ranked by lasting injuries
   inflicted. Counts casualty events credited to the acting team whose outcome,
   on the same event, is a niggling injury or a lasting characteristic
@@ -119,6 +139,9 @@ how a fact path is chosen and which scope options apply.
   floor and scopes.
 - `team.toplist.injuries.lasting.average.suffered.ascending` — the same
   average, lowest first. Same 5-match floor and scopes.
+
+## Deaths
+
 - `team.toplist.deaths.caused` — teams ranked by opponents killed. Counts fatal
   events credited to the acting team.
 - `team.toplist.deaths.suffered` — teams ranked by players killed. Counts match
@@ -133,10 +156,16 @@ how a fact path is chosen and which scope options apply.
   `team.toplist.deaths.suffered`. Same 5-match floor and scopes.
 - `team.toplist.deaths.average.suffered.ascending` — the same average, lowest
   first. Same 5-match floor and scopes.
+
+## Fouls and sending off
+
 - `team.toplist.fouls.committed` — teams ranked by fouls committed. Counts foul
   events credited to the acting team.
 - `team.toplist.sent_off` — teams ranked by players sent off. Counts match
   events that sent a player off, credited to the team that player belongs to.
+
+## Expensive mistakes
+
 - `team.toplist.expensiveMistakes.total` — teams ranked by the total money lost
   to expensive mistakes across their history (the amounts lost are summed, not
   the events counted). Amounts render with a thousands
@@ -144,6 +173,9 @@ how a fact path is chosen and which scope options apply.
 - `team.toplist.expensiveMistakes.biggest` — individual expensive-mistake events
   ranked by amount, each row showing the losing team and the ISO `YYYY-MM-DD`
   date of the match it occurred in. A team can appear more than once.
+
+## SPP
+
 - `team.toplist.sppInMatch` — teams ranked by the most star player points
   their players gained together in one single match. Sums the SPP of every
   event the team's players acted in within that match, so each entry is one
@@ -154,6 +186,9 @@ how a fact path is chosen and which scope options apply.
   the competition with its era; the era is left out when the request is
   scoped to one era. Star players' SPP is not counted, and a match in which
   the team's players gained no SPP is never listed.
+
+## Bounties
+
 - `team.toplist.bounties.posted` — teams ranked by the total gold they have
   put up as [bounties](../../game-concepts/bounties/index.md). Every bounty
   counts except a removed one; a bounty with no known paying team counts

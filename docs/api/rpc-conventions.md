@@ -152,8 +152,8 @@ names the winner of a `manual`-kind trophy by the player's external id,
 which the [BBL](../glossary.md#bbl)/[TP](../glossary.md#tp) importers created in an earlier phase.
 
 Players also expose `lookupBatch`, a variant of `resolveBatch` whose found
-answer also carries the player's current team era (`teamEraId`) and that team
-era's era (`eraId`) (`PlayerLookupResultSchema` in
+answer also carries the player's current team era and its era (see
+`PlayerLookupResultSchema` in
 `packages/api-contract/src/schemas/player-lookup.ts`). The
 [BBL importer](../import-bbl/index.md#playerreferencesmodule) uses it to link
 match events, bounties and trophy awards to players that are already in the
@@ -193,10 +193,8 @@ shaped this way instead of as an upsert, and its exact result shape.
 
 ### Caller-authored syncs
 
-A sync that writes a caller-authored batch — `sppAwardValues.sync`,
-`advancementCosts.sync`, `positions.syncRaceEras`, `positionRulesSets.sync`,
-`positionRulesSetKeywords.sync`,
-`positionRulesSetSkillCategories.sync` and `skillRulesSets.sync` among them —
+A sync that writes a caller-authored batch (for example
+`sppAwardValues.sync`, `advancementCosts.sync` or `positions.syncRaceEras`)
 validates the whole batch before writing anything. A batch that
 names one natural key twice, or an entry that references a row that does not
 exist, fails the whole call with `BAD_REQUEST` naming the offending entry,
@@ -214,20 +212,19 @@ so a caller always sends the complete set.
 `players.fillIncomplete` writes one caller-authored player at a time: the
 complete data a manual import batch supplies for an existing TP player whose
 import left it incomplete. Every check runs before anything is written, and a
-refusal is `BAD_REQUEST`: a player that is not a non-star TP player, an entry
-that contradicts a stored value, characteristics no rules set of his era
-allows, advancements the SPP he reports as spent cannot pay for, or a player
-already complete with different data. Re-sending the data of a player already
-complete with exactly that data answers `unchanged` and writes nothing.
+refusal is `BAD_REQUEST`. Re-sending the data of a player already complete
+with exactly that data answers `unchanged` and writes nothing.
 
 `players.recordLastingReductions` records the lasting stat reductions of one
-TP player who is no longer incomplete and has none stored. The caller sends
-only the player id: the server derives the counts from his stored
-characteristics and characteristic increases against his position's start
-values, writes only the five reduction counts, and answers `recorded`. It
-answers `unchanged`, writing nothing, when a reduction is already stored or
-his stored data shows none. A player that does not exist, is not a non-star
-TP player, or is still incomplete is refused with `BAD_REQUEST`.
+TP player. The caller sends only the player id: the server derives the counts
+from the player's stored data. It refuses a player who does not exist, is not
+a TP player, is a star player or is still incomplete, with `BAD_REQUEST`; these
+checks run first. For any other player it answers `unchanged`, writing nothing,
+when a reduction is already stored or the stored data shows none.
+
+The procedures are declared in `packages/api-contract/src/contract.ts`; their
+checks and refusals are in the services under
+`packages/game-data/src/player-fill/`.
 
 ### Read-only procedures
 
@@ -280,22 +277,16 @@ outcome — all server-side, through the same `packages/import-tp-live` module
 thrown, so it declares no contract errors either.
 
 `tpCompetitions.import` is the same shape again, for a competition: it takes
-the competition's tournament id and name, its matches' dates, its era name,
-its registered teams' TP roster ids and its parsed awards. It then upserts
-the competition, links those teams and records its trophy awards, all
-server-side through `packages/import-tp-live`. See
-[import-tp-live's competition import](../import-tp-live/competition-import.md).
+one competition's data and upserts the competition, links its teams and
+records its trophy awards, all server-side through `packages/import-tp-live`.
+See [import-tp-live's competition import](../import-tp-live/competition-import.md).
 It also declares no contract errors.
 
 `tpOfficialTeams.import` is the same shape for TP's official team list: it
-takes one rules set's name, its parsed races (official and legacy, with their
-positions, stars, characteristics, skill references, keyword codes and
-primary and secondary skill categories), optional skill names for the
-referenced `skillMasterId`s and the external system name, and writes the
-races, positions, characteristics, keywords, starting skills and skill
-categories server-side through `packages/import-tp-live`. Besides one
-`ImportResult` per stage it returns every position's characteristics, which a
-caller importing hired star players needs. See [import-tp-live's official team
+imports one rules set's races and their positions server-side through
+`packages/import-tp-live`. Besides one `ImportResult` per stage it returns
+every position's characteristics, which a caller importing hired star players
+needs. See [import-tp-live's official team
 list import](../import-tp-live/official-teams-import.md). It also declares no
 contract errors.
 

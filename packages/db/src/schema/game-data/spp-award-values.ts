@@ -11,7 +11,7 @@ import { rulesSets } from './rules-sets';
  * under one rules set — the standardised award table BBL-sourced events are
  * scored from. TP-sourced events never consult it: TP reports its own
  * per-event figure, which already reflects race and random-event exceptions
- * this table does not model (see docs/plans/2026-08-11-standardised-spp-totals-design.md).
+ * this table does not model.
  *
  * `raceId` is nullable and means "baseline": a NULL row applies to every race
  * of that rules set that has no more specific row, and a non-null row

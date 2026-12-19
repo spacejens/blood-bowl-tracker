@@ -1,8 +1,8 @@
-# TP source file format — working notes
+# TP source file format
 
-Temporary notes on TP's JSON API response mirror, used to coordinate between
-development sessions. **Remove an entry once its detail is fully encoded in
-code** — the code is the source of truth at that point.
+What TP's JSON API responses look like and the quirks the importers depend on
+that the parsing code does not make obvious. The parsers in `packages/parse-tp`
+are the source of truth for which fields are read.
 
 One page per source file type, plus the notes that apply across all of them:
 

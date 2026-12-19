@@ -96,10 +96,11 @@ Match events are a partial exception to "an upsert writes only the fields the
 payload actually contains": `matchId` is always required, but it identifies
 which match the event belongs to rather than describing the event itself, so
 it does not count as row data written by the overlay. A match event payload
-must also always classify the event by including at least one of `eventType`,
-`actionType`, or `consequenceType` — an `externalIds`-only payload is rejected
-by validation before it reaches the upsert at all, since there would be
-nothing to classify the event as.
+must also classify the event by including at least one classifying field: an
+`externalIds`-only payload is rejected by validation before it reaches the
+upsert at all, since there would be nothing to classify the event as. See
+`UpsertMatchEventSchema` in
+`packages/api-contract/src/schemas/match-event.ts`.
 
 ## External IDs
 
@@ -136,10 +137,8 @@ era its one era resolves to (a TP roster, for example, belongs to one team
 era). They are attached to that team era the same way: missing ones are
 added, and an ID already attached to a different team era is skipped with a
 logged warning (the link is cosmetic, so an ownership conflict does not fail
-the upsert), including one a concurrent import attached after the lookup, in
-which case the IDs are retried one at a time so the non-conflicting ones are
-still stored. Any other database error still fails the upsert. They need
-exactly one era in `eras`.
+the upsert). They need exactly one era in `eras`. See `TeamsService` in
+`packages/game-data/src/teams/teams.service.ts`.
 
 ## Cross-entity references in manual data files
 

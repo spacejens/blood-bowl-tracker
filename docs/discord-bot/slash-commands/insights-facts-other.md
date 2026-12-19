@@ -4,6 +4,8 @@ The `stats` fact and the race, position, skill, star player, era, trophy,
 competition group and date facts of [`/insights`](insights.md), which
 describes how a fact path is chosen and which scope options apply.
 
+## Stats
+
 - `stats` — a combined embed of entity counts (title "Statistics"): leagues,
   eras, external systems, rules sets, races, positions, coaches, competitions
   (with a season/cup breakdown), teams, players, matches, and match events.
@@ -19,6 +21,8 @@ describes how a fact path is chosen and which scope options apply.
   name list); and Races, Positions,
   Coaches, Competitions, Teams, Players, Matches, and Match events are each
   scoped to the selected era.
+
+## Races
 
 - `race.toplist.teams.descending` — races ranked by how many teams have ever
   chosen them, most-chosen first. The count is always the race's all-time
@@ -44,6 +48,9 @@ describes how a fact path is chosen and which scope options apply.
   played by teams of that race. A drawn match between two teams of the same
   race adds 2 to that race's total, matching how `race.toplist.matches.played`
   counts.
+
+## Positions
+
 - `position.toplist.players` — positions ranked by number of players who have
   held them, most first. Each row reads `<position> (<race>)`, because
   position names repeat across races — nearly every race has a "Lineman" — so
@@ -54,6 +61,9 @@ describes how a fact path is chosen and which scope options apply.
   view. League and era scopes narrow the count through the player's own team
   era — when they actually played, not when the rules made the position
   available.
+
+## Skills
+
 - `skill.toplist.players.any` — skills ranked by how many players have them,
   most common first (title "Skills by players who have them"). Counts a skill
   however the player came by it: a starting skill from their position as
@@ -80,6 +90,9 @@ describes how a fact path is chosen and which scope options apply.
   rolled as an advancement (title "Skills by players who had them randomly
   rolled as an advancement"), counted and scoped the same way as the chosen
   list above.
+
+## Star players
+
 - `starPlayers.list` — a single embed listing every star player that has been
   hired at least once (title "Star players"), name-ascending. A star position
   that has never been hired has nothing to show and is excluded. Each listed
@@ -106,6 +119,9 @@ describes how a fact path is chosen and which scope options apply.
   _which_ teams those are lives. It takes none of the scope options, for the
   same "star player exception" reason as `starPlayers.toplist.hires.total`
   above.
+
+## Eras
+
 - `eras.list` — a single embed listing every recorded era in chronological
   order by start date, regardless of league (ties broken by league, then era
   name). Each line reads `<era> (<league>): <start> – <end>`
@@ -117,6 +133,9 @@ describes how a fact path is chosen and which scope options apply.
   note counting the eras left without a link. A league scope narrows
   the list to that league's eras; an era scope makes no sense because the fact
   exists to list all eras.
+
+## Trophies
+
 - `trophies.list` — a single embed listing every trophy in the curated
   catalog (title "Trophies"), ordered by the trophies'
   [sort order](../../game-concepts/trophies/index.md), then (for trophies
@@ -133,6 +152,9 @@ describes how a fact path is chosen and which scope options apply.
   through its group's league, and a league-direct trophy through that league
   itself. The fact exists to list the whole catalog, so narrower scopes make no
   sense.
+
+## Competition groups
+
 - `competitionGroups.list` — a single embed listing every recurring
   competition group in the catalog (title "Competition groups"), ordered by
   league and then by group name. Each line reads
@@ -146,6 +168,9 @@ competitions`). Each listed group also gets a button that opens that
   counting the groups left without a link. A league scope narrows
   the list; the fact exists to list the whole catalog, so narrower scopes make
   no sense.
+
+## Dates
+
 - `date.toplist.matches.descending` — calendar dates (a month and a day, across
   every recorded year — the same "on this date" scoping `/onthisdate` uses)
   ranked by how many matches were played on them, busiest first. Rows read

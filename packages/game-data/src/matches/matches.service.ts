@@ -32,8 +32,9 @@ export class MatchUpsertConflictError extends UpsertConflictError {}
  * A match's category does not fit its competition's type (e.g. `cup_final`
  * on a season, or any `season_*` stage on a cup). Enforced here rather than
  * in the database: Postgres cannot cross-reference `competitions` from a
- * plain `check()` on `matches`, and a trigger was judged not worth the
- * complexity (see docs/plans and packages/db/src/schema/matches.ts).
+ * plain `check()` on `matches`, and a trigger would cost more complexity than
+ * this one check is worth (see `MATCH_CATEGORIES` in
+ * `@blood-bowl-tracker/domain-enums`).
  */
 export class MatchCategoryMismatchError extends GameDataError {}
 

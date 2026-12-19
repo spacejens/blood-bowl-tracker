@@ -3,6 +3,8 @@
 The `coach.toplist.*` facts of [`/insights`](insights.md), which describes
 how a fact path is chosen and which scope options apply.
 
+## Matches, teams and eras
+
 - `coach.toplist.matches.played` — coaches ranked by number of matches played.
 - `coach.toplist.matches.won` — coaches ranked by number of matches won.
   Counts matches whose recorded winner is one of the coach's own teams.
@@ -19,12 +21,18 @@ how a fact path is chosen and which scope options apply.
   teams have existed across. It takes none of the scope options: scoping to a
   single era would always yield 0 or 1, so era scoping in particular makes no
   sense.
+
+## Fouls and sending off
+
 - `coach.toplist.fouls.committed` — coaches ranked by fouls committed. Counts
   foul events credited to the acting team, attributed to that team's coach.
 - `coach.toplist.sent_off` — coaches ranked by players sent off. Counts match
   events that sent a player off, credited to the team that player belongs to,
   summed over every team the coach has coached (the same events as
   `team.toplist.sent_off`).
+
+## Touchdowns
+
 - `coach.toplist.touchdowns.scored` — coaches ranked by touchdowns scored.
   Counts touchdown events credited to the acting team, summed over every team
   the coach has coached.
@@ -47,12 +55,18 @@ how a fact path is chosen and which scope options apply.
   three opponents' touchdowns are conceded.
 - `coach.toplist.touchdowns.average.conceded.ascending` — the same conceded
   average, lowest first.
+
+## Passing
+
 - `coach.toplist.completions` — coaches ranked by passes completed, counted the
   same way.
 - `coach.toplist.interceptions` — coaches ranked by interceptions made, counted
   the same way.
 - `coach.toplist.deflections` — coaches ranked by passes deflected, counted the
   same way.
+
+## Casualties and injuries caused
+
 - `coach.toplist.casualties.caused` — coaches ranked by casualties inflicted.
   Counts the same events as `team.toplist.casualties.caused` (a foul earns no
   casualty credit), summed over every team the coach has coached.
@@ -62,6 +76,9 @@ how a fact path is chosen and which scope options apply.
   inflicted, counted the same way as `team.toplist.injuries.lasting.caused`.
 - `coach.toplist.deaths.caused` — coaches ranked by opponents killed, counted
   the same way as `team.toplist.deaths.caused`.
+
+## Casualties and injuries suffered
+
 - `coach.toplist.casualties.suffered` — coaches ranked by casualties suffered,
   counted as `team.toplist.casualties.suffered` and summed over their teams.
 - `coach.toplist.injuries.serious.suffered` — coaches ranked by serious injuries
@@ -70,6 +87,9 @@ how a fact path is chosen and which scope options apply.
   suffered, counted the same way as `team.toplist.injuries.lasting.suffered`.
 - `coach.toplist.deaths.suffered` — coaches ranked by their own players killed,
   counted the same way as `team.toplist.deaths.suffered`.
+
+## Casualty and death averages
+
 - `coach.toplist.casualties.average.caused.descending` — coaches ranked by
   average casualties inflicted per match, highest first.
 - `coach.toplist.casualties.average.caused.ascending` — the same average,
@@ -102,11 +122,17 @@ how a fact path is chosen and which scope options apply.
   average deaths suffered per match, highest first.
 - `coach.toplist.deaths.average.suffered.ascending` — the same average, lowest
   first.
+
+## Trophies
+
 - `coach.toplist.trophies.won` — coaches ranked by number of trophies their
   teams have won. Counts every recorded trophy award tied to any of the
   coach's teams, including player awards (MVP, most casualties, ...) won by
   one of their players, summed across all of the coach's teams. A trophy award
   is not a match event, so a match category cannot scope this count.
+
+## Time between matches
+
 - `coach.toplist.timeBetweenMatches.longest.descending` — coaches ranked by the
   longest gap between two of their consecutive matches, longest first, shown in
   whole days. Coaches with fewer than two matches in scope are excluded (they
@@ -121,6 +147,9 @@ how a fact path is chosen and which scope options apply.
   across all of their consecutive matches, smallest first, shown in whole days.
   Same exclusions as above, plus the same minimum-5-matches floor
   as `.longest.ascending`.
+
+## Bounties
+
 - `coach.toplist.bounties.posted` — coaches ranked by the total gold their
   teams have put up as [bounties](../../game-concepts/bounties/index.md),
   summed across all of the coach's teams. Every bounty counts except a

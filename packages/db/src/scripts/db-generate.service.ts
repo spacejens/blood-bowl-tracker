@@ -85,10 +85,10 @@ export class DbGenerateService {
     // change. versioning() then runs second and sees the row exactly as it
     // will be written (with updated_at already bumped for a real change, or
     // untouched for a no-op), so its built-in no-op guard and its history
-    // INSERT (which uses NEW) both see accurate data. Reversing this order
-    // was tried and rejected: versioning's history INSERT would then capture
-    // NEW before set_updated_at's bump, writing a stale updated_at into the
-    // new history row. See docs/database.md "History tracking".
+    // INSERT (which uses NEW) both see accurate data. In the reverse order,
+    // versioning's history INSERT would capture NEW before set_updated_at's
+    // bump, writing a stale updated_at into the new history row. See
+    // docs/database.md "History tracking".
     return [
       `DROP TRIGGER IF EXISTS ${tableName}_versioning ON ${trackedTable};`,
       `CREATE TRIGGER ${tableName}_versioning\n  BEFORE INSERT OR UPDATE OR DELETE ON ${trackedTable}\n  FOR EACH ROW EXECUTE PROCEDURE versioning(\n    'history_period', '${historyRelation}',\n    true, true, true, false, true, 'history_version'\n  );`,

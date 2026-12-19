@@ -75,25 +75,18 @@ announced have no photo, so their settlement messages have none either.
 
 The bot settles bounties from [game events](../game-events/index.md) with the
 `bounty-settlement` subscriber and announces each settlement in the same
-channel. The rules are in
+channel. Each event settles the bounties of its player (an era's end: every
+active bounty in the era) that are still open or have escaped, plus, for a kill
+with a known killer's team, ones already marked killed. That kill claims them;
+a kill without one, or a death, marks them killed; a retirement or an era's end marks
+active ones escaped. The exact event-to-outcome rules are in
 `apps/discord-bot/src/bounty-settlement/bounty-settlement-rules.service.ts`.
-Each event settles the bounties of its player (an era's end, those of every
-player with an active bounty in the era) that currently have one of the
-listed outcomes:
-
-| Event                                   | Settles bounties that are                          | To                |
-| --------------------------------------- | -------------------------------------------------- | ----------------- |
-| `player_killed` with a killer's team    | active, killed, escaped_retired, escaped_era_ended | claimed           |
-| `player_killed` without a killer's team | active, escaped_retired, escaped_era_ended         | killed            |
-| `player_status_changed` to dead         | active, escaped_retired, escaped_era_ended         | killed            |
-| `player_status_changed` to retired      | active                                             | escaped_retired   |
-| `era_ended`                             | active                                             | escaped_era_ended |
 
 A claimed bounty records the killer's team and, when known, the killing
-player and the match. The listed outcomes never include the target outcome,
-`claimed` or `removed`, so redelivering an event finds nothing left to
-settle, a claimed bounty never changes and a removed one is never revived.
-Other status changes settle nothing.
+player and the match. The outcomes an event settles from never include the
+target outcome, `claimed` or `removed`, so redelivering an event finds nothing
+left to settle, a claimed bounty never changes and a removed one is never
+revived. Other status changes settle nothing.
 
 ### The message
 

@@ -16,8 +16,9 @@ import { trophies } from './trophies';
  * need no join through `players`. `player_id` is set only when the referenced
  * trophy's `recipient_kind` is `'player'` — an application-level invariant,
  * not a check constraint, because Postgres cannot cross-reference `trophies`
- * in a plain `check()` and a trigger was judged not worth the complexity (the
- * same reasoning as `matches.match_category`, see `matches.ts`).
+ * in a plain `check()` and a trigger would cost more complexity than this one
+ * check is worth (the same reasoning as `matches.match_category`, see
+ * `matches.ts`).
  *
  * There is deliberately no `trophy_awards_external_ids` table: this is a pure
  * link row, dedup'd on the natural key

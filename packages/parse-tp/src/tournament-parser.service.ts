@@ -12,9 +12,9 @@ export interface TpTournamentPhase {
  * The subset of a TP `tournament_<slug>.json` body this tool cares about.
  * `ruleSet` is TP's opaque numeric rule-set code (no human-readable name
  * exists anywhere in the data). Other tournament fields (scoring rules, etc.)
- * are intentionally ignored until a future sub-issue needs them. Phases and
- * category ids are read: phases classify a match's bracket stage, and a
- * category's id is what its inscriptions are requested by.
+ * are not read: nothing uses them. Phases and category ids are read: phases
+ * classify a match's bracket stage, and a category's id is what its
+ * inscriptions are requested by.
  */
 export interface TpTournament {
   id: number;
