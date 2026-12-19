@@ -11,8 +11,9 @@ calling a deployed api-server's `/rpc` endpoint (see [API](../api/index.md)).
   JSON5 connection section their config service reads through
   [import](../import/index.md)'s `createImportConfigServiceBase`.
   `ApiClientConfigService` (reading `API_BASE_URL`, default
-  `http://localhost:3000`) is registered by `forRootAsync`, but nothing
-  injects it: the URL a client uses is always the one passed in.
+  `http://localhost:3000`) is registered by `forRootAsync`. The module
+  does not inject it; a caller's options factory can, to supply the base URL.
+  The URL a client uses is always the one the options factory passes in.
 - **The client bootstrap** — `createApiClient` builds the client as the
   module's `useFactory`, the bootstrap case of `CLAUDE.md`'s "Service vs. loose
   function" (case 3).
