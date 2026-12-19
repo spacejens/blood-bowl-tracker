@@ -631,7 +631,7 @@ describe('BountiesQueriesService (real Postgres)', () => {
       });
       await expect(
         queries.findClaimant({ teamEraId, playerId: null }),
-      ).resolves.toEqual({ teamId, teamName: 'Test Team', player: null });
+      ).resolves.toEqual({ teamId, teamName: 'Test Team', player: undefined });
       await expect(
         queries.findClaimant({ teamEraId: teamEraId + 1000, playerId: null }),
       ).resolves.toBeUndefined();

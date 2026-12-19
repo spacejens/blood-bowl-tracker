@@ -10,7 +10,7 @@ import {
   TITLE,
 } from './bounty-settlement-announcer.test-helpers';
 
-const CLAIMANT = { teamId: 5, teamName: 'Crushers', player: null };
+const CLAIMANT = { teamId: 5, teamName: 'Crushers', player: undefined };
 const SETTLED = { playerId: 2, settledAt: SETTLED_AT, silent: false };
 
 describe('BountySettlementAnnouncerService corrections', () => {

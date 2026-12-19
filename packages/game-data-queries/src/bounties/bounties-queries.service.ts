@@ -118,7 +118,8 @@ export interface DeepdiveBounty {
 export interface BountyClaimant {
   teamId: number;
   teamName: string;
-  player: { id: number; name: string } | null;
+  /** The killing player; undefined when none is recorded or the row is gone. */
+  player: { id: number; name: string } | undefined;
 }
 
 /**
@@ -356,7 +357,8 @@ export class BountiesQueriesService {
 
   /**
    * The team behind a claiming team era and, when one is given, the claiming
-   * player's name; `undefined` when the team era does not exist.
+   * player's name. `undefined` when the team era does not exist; `player` is
+   * undefined when no killer is recorded or their row is missing.
    */
   async findClaimant(claim: {
     teamEraId: number;
@@ -369,11 +371,11 @@ export class BountiesQueriesService {
       .where(eq(teamEras.id, claim.teamEraId));
     const team = teamRows[0];
     if (team === undefined) return undefined;
-    if (claim.playerId === null) return { ...team, player: null };
+    if (claim.playerId === null) return { ...team, player: undefined };
     const playerRows = await this.db
       .select({ id: players.id, name: players.name })
       .from(players)
       .where(eq(players.id, claim.playerId));
-    return { ...team, player: playerRows[0] ?? null };
+    return { ...team, player: playerRows[0] };
   }
 }

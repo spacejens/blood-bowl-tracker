@@ -340,7 +340,7 @@ describe('BountiesQueriesService', () => {
 
       await expect(
         service.findClaimant({ teamEraId: 9, playerId: null }),
-      ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player: null });
+      ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player: undefined });
       expect(chains).toHaveLength(1);
     });
 
@@ -358,7 +358,7 @@ describe('BountiesQueriesService', () => {
 
       await expect(
         service.findClaimant({ teamEraId: 9, playerId: 3 }),
-      ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player: null });
+      ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player: undefined });
     });
   });
 });
