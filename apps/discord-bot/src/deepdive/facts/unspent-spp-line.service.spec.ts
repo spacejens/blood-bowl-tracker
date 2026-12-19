@@ -60,7 +60,7 @@ describe('UnspentSppLineService', () => {
       known({
         unspentMin: 40,
         unspentMax: 40,
-        cheapestNextCost: null,
+        cheapestNextCost: undefined,
         coversAnother: 'no',
       }),
       'Unspent SPP: 40 (no further advancements available)',
@@ -70,7 +70,7 @@ describe('UnspentSppLineService', () => {
       known({
         unspentMin: 38,
         unspentMax: 40,
-        cheapestNextCost: null,
+        cheapestNextCost: undefined,
         coversAnother: 'no',
       }),
       'Unspent SPP: 38–40 (no further advancements available)',
@@ -82,7 +82,7 @@ describe('UnspentSppLineService', () => {
     ],
     [
       'zero with no further advancement, still with no note',
-      known({ unspentMin: 0, unspentMax: 0, cheapestNextCost: null }),
+      known({ unspentMin: 0, unspentMax: 0, cheapestNextCost: undefined }),
       'Unspent SPP: 0',
     ],
     [

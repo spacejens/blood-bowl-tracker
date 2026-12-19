@@ -288,7 +288,7 @@ describe('UnspentSppService under fixed thresholds', () => {
     expect(result).toMatchObject({
       spentMin: 176,
       unspentMin: 24,
-      cheapestNextCost: null,
+      cheapestNextCost: undefined,
       coversAnother: 'no',
       storedVerdict: 'none_stored',
       storedUnspentSpp: null,
@@ -477,7 +477,7 @@ describe("UnspentSppService with a league's granted skill", () => {
       spentMin: 301,
       spentMax: 301,
       unspentMin: 19,
-      cheapestNextCost: null,
+      cheapestNextCost: undefined,
       coversAnother: 'no',
       storedVerdict: 'none_stored',
       storedUnspentSpp: null,

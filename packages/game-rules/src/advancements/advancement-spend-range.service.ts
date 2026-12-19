@@ -107,17 +107,17 @@ export class AdvancementSpendRangeService {
   }
 
   /**
-   * The cheapest cost of any kind at this advancement number, or null when
-   * the table has none.
+   * The cheapest cost of any kind at this advancement number, or undefined
+   * when the table has none.
    */
   cheapestCostAt(
     costs: ApplicableAdvancementCost[],
     advancementNumber: number,
-  ): number | null {
+  ): number | undefined {
     const matching = costs
       .filter((cost) => cost.advancementNumber === advancementNumber)
       .map((cost) => cost.sppCost);
-    return matching.length === 0 ? null : Math.min(...matching);
+    return matching.length === 0 ? undefined : Math.min(...matching);
   }
 
   /**
@@ -175,14 +175,14 @@ export class AdvancementSpendRangeService {
 
   /**
    * `matrix[i][n - 1]` is the one cost `pick` takes from `choices[i][n - 1]`,
-   * or null when there is none to pick from.
+   * or undefined when there is none to pick from.
    */
   private pickEach(
     choices: number[][][],
     pick: CostPicker,
-  ): (number | null)[][] {
+  ): (number | undefined)[][] {
     return choices.map((row) =>
-      row.map((fitting) => (fitting.length === 0 ? null : pick(fitting))),
+      row.map((fitting) => (fitting.length === 0 ? undefined : pick(fitting))),
     );
   }
 
@@ -206,7 +206,7 @@ export class AdvancementSpendRangeService {
    * N never exceeds the highest advancement number in the cost table.
    */
   private bestTotal(
-    matrix: (number | null)[][],
+    matrix: (number | undefined)[][],
     better: TotalComparer,
   ): number | undefined {
     const count = matrix.length;
@@ -220,7 +220,7 @@ export class AdvancementSpendRangeService {
       const row = matrix[this.bitCount(used)];
       for (let slot = 0; slot < count; slot++) {
         const cost = row[slot];
-        if ((used & (1 << slot)) !== 0 || cost === null) {
+        if ((used & (1 << slot)) !== 0 || cost === undefined) {
           continue;
         }
         const next = used | (1 << slot);

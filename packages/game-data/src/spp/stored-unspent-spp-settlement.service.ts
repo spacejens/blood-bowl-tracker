@@ -7,7 +7,7 @@ export interface StoredFigure {
   /** `players.unspent_spp`; null when nothing is stored. */
   stored: number | null;
   /** Each fitting rules set's own cheapest next cost. */
-  nextCosts: (number | null)[];
+  nextCosts: (number | undefined)[];
 }
 
 /**
@@ -48,9 +48,12 @@ export class StoredUnspentSppSettlementService {
   }
 
   /** `yes` or `no` only when every rules set says so, otherwise `maybe`. */
-  private verdict(stored: number, nextCosts: (number | null)[]): CoversAnother {
+  private verdict(
+    stored: number,
+    nextCosts: (number | undefined)[],
+  ): CoversAnother {
     const verdicts = nextCosts.map((cost): CoversAnother =>
-      cost !== null && stored >= cost ? 'yes' : 'no',
+      cost !== undefined && stored >= cost ? 'yes' : 'no',
     );
     if (verdicts.length === 0) {
       return 'no';

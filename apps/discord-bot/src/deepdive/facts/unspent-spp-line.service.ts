@@ -91,7 +91,7 @@ export class UnspentSppLineService {
     if (result.unspentMax <= 0) {
       return undefined;
     }
-    if (result.cheapestNextCost === null) {
+    if (result.cheapestNextCost === undefined) {
       return 'no further advancements available';
     }
     return VERDICTS[result.coversAnother];

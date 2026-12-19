@@ -72,15 +72,17 @@ describe('UnspentSppCombinationService', () => {
     });
 
     it('has no next cost when no fitting rules set prices one', () => {
-      const result = service.combine(30, [fits({ cheapestNextCost: null })]);
+      const result = service.combine(30, [
+        fits({ cheapestNextCost: undefined }),
+      ]);
 
-      expect(result).toMatchObject({ cheapestNextCost: null });
+      expect(result).toMatchObject({ cheapestNextCost: undefined });
     });
   });
 
   describe('coversAnother', () => {
     it('is no when there is no further advancement', () => {
-      expect(service.coversAnother(10, 20, null)).toBe('no');
+      expect(service.coversAnother(10, 20, undefined)).toBe('no');
     });
 
     it('is no when even the largest unspent figure falls short', () => {
