@@ -3,8 +3,7 @@
 `/deepdive` is a lookup and drill-down command for a single recorded subject.
 Today it supports these targets — an era, a coach, a team, a player, a star
 player, a race, a position, a competition, a competition group, a trophy, and
-a league — and is designed to grow further optional, mutually exclusive
-targets in future work.
+a league — each as an optional, mutually exclusive argument.
 
 Every reply is private, visible only to whoever ran the command or clicked the
 drill-down button that opened it. In a server channel, the reply has a Share
@@ -27,9 +26,15 @@ are plain messages with no embed, so they have no headline to prefix.
 
 The command takes optional string arguments, each autocompleted by name: `era`,
 `coach`, `team`, `player`, `star-player`, `race`, `position`, `competition`,
-`competition-group`, `trophy` and `league`. A suggestion carries a disambiguator
-wherever names repeat, identifying the entity the way the insights toplists
-do. Position names repeat across races (nearly every race has a "Lineman"), so
+`competition-group`, `trophy` and `league`.
+
+The [default league](insights.md#default-league) setting does not affect
+`/deepdive`: every deepdive names its own target.
+
+### Autocomplete
+
+A suggestion carries a disambiguator wherever names repeat, identifying the
+entity the way the insights toplists do. Position names repeat across races (nearly every race has a "Lineman"), so
 a position names its race, and a position available to several races produces
 one suggestion per race, all selecting the same position. A position with no
 race recorded is not suggested, since there would be no race to name, and star
@@ -42,15 +47,13 @@ for the context-carrying ones,
 `apps/discord-bot/src/slash-commands/autocomplete-choice-label.service.ts`,
 which hold each type's format.
 
-The [default league](insights.md#default-league) setting does not affect
-`/deepdive`: every deepdive names its own target.
+### Validation
 
 The command validates its arguments:
 
 - **No argument** — the bot replies with a short usage prompt, because a
   deepdive needs a target. This is framed as "specify a target", not a hard
-  validation error, so the command can add targets later without changing this
-  contract.
+  validation error.
 - **More than one argument** (e.g. both `era` and `coach`) — the bot rejects
   the call with an error message instead of guessing which target was
   intended.
