@@ -1,5 +1,6 @@
 import { BountiesModule } from '@blood-bowl-tracker/game-data';
 import { BountiesQueriesModule } from '@blood-bowl-tracker/game-data-queries';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { BountyAnnouncementsModule } from '../../bounty-announcements/bounty-announcements.module';
@@ -45,6 +46,7 @@ import { RemoveBountyCommandService } from './remove-bounty-command.service';
     BountyPhotoService,
     BountyReplyService,
     AutocompleteChoiceLabelService,
+    ErrorLogService,
   ],
 })
 export class BountyModule {}

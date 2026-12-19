@@ -1,3 +1,4 @@
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { ButtonInteraction, RepliableInteraction } from 'discord.js';
@@ -8,6 +9,8 @@ import {
   RESTJSONErrorCodes,
 } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
@@ -113,18 +116,17 @@ function shareClick({
 
 describe('ShareReplyService', () => {
   let service: ShareReplyService;
-  let logError: ReturnType<typeof vi.spyOn>;
+  let errorLog: MockProxy<ErrorLogService>;
 
   beforeEach(async () => {
-    logError = vi
-      .spyOn(Logger.prototype, 'error')
-      .mockImplementation(() => undefined);
+    errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         ShareReplyService,
         ShareButtonService,
         ChannelPostPermissionService,
         InteractionReplyShapeService,
+        { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();
     service = moduleRef.get(ShareReplyService);
@@ -433,6 +435,7 @@ describe('ShareReplyService', () => {
           flags: 64,
         });
         expect(click.deleteReply).not.toHaveBeenCalled();
+        expect(errorLog.logError).not.toHaveBeenCalled();
       },
     );
 
@@ -452,23 +455,40 @@ describe('ShareReplyService', () => {
 
     it('leaves the private reply alone and does not throw when the explanation cannot be sent either', async () => {
       const click = shareClick();
-      click.send.mockRejectedValue(new Error('network down'));
-      click.followUp.mockRejectedValue(new Error('interaction expired'));
+      const postFailure = new Error('network down');
+      const followUpFailure = new Error('interaction expired');
+      click.send.mockRejectedValue(postFailure);
+      click.followUp.mockRejectedValue(followUpFailure);
 
       await expect(service.share(click.interaction)).resolves.toBe(
         ALREADY_ANSWERED_REPLY,
       );
       expect(click.deleteReply).not.toHaveBeenCalled();
-      expect(logError).toHaveBeenCalledTimes(2);
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.any(Logger),
+        'Failed to share a reply, outcome unknown',
+        postFailure,
+      );
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.any(Logger),
+        'Failed to explain a failed share',
+        followUpFailure,
+      );
     });
 
     it('logs a failure it could not explain', async () => {
       const click = shareClick();
-      click.send.mockRejectedValue(new Error('network down'));
+      const failure = new Error('network down');
+      click.send.mockRejectedValue(failure);
 
       await service.share(click.interaction);
 
-      expect(logError).toHaveBeenCalledTimes(1);
+      expect(errorLog.logError).toHaveBeenCalledTimes(1);
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.any(Logger),
+        'Failed to share a reply, outcome unknown',
+        failure,
+      );
     });
 
     it('keeps refusing a repeat after a failure that does not show whether Discord posted, such as a lost response', async () => {
@@ -496,7 +516,8 @@ describe('ShareReplyService', () => {
 
     it('says privately that nothing was posted, and may be retried, after a Discord error that is not a permission refusal', async () => {
       const click = shareClick();
-      click.send.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownChannel));
+      const error = apiError(RESTJSONErrorCodes.UnknownChannel);
+      click.send.mockRejectedValue(error);
 
       await expect(service.share(click.interaction)).resolves.toBe(
         ALREADY_ANSWERED_REPLY,
@@ -505,6 +526,11 @@ describe('ShareReplyService', () => {
         content: SHARE_FAILED_MESSAGE,
         flags: 64,
       });
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.any(Logger),
+        'Failed to share a reply',
+        error,
+      );
     });
   });
 
