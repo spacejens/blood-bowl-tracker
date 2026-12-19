@@ -23,15 +23,13 @@ import type {
 import { ToplistFactoryService } from './toplist-factory.service';
 
 /**
- * `countMatchesPlayedByTeam`, `countCompetitionsByTeam`, `countErasByTeam`
- * and `countPlayersByTeam` stay out of the factory: the first three take
- * fewer parameters than the (eraId?, competitionId?) shape the factory
- * binds to, but a function accepting fewer optional parameters is still
- * assignable to one expecting more, so `ScopedCountMethods<TeamsStatisticsService>`
- * would otherwise include them too; the last does not support a competition.
- * Naming the 15 uniform methods explicitly keeps those four out and still
- * gets checked against `ScopedCountMethods` via `satisfies` below, so a
- * genuinely mismatched entry still fails to compile.
+ * The toplists with a narrower scope than the table above allows (the match
+ * counts, competitions played, eras active and players) stay out of the
+ * factory, yet most of their count methods still match the
+ * `ScopedCountMethods<TeamsStatisticsService>` shape by type, so a type-derived
+ * list would include them. Naming the 15 uniform methods explicitly keeps them
+ * out and still gets checked against `ScopedCountMethods` via `satisfies`
+ * below, so a genuinely mismatched entry still fails to compile.
  */
 const _teamToplistMethods = [
   'countTouchdownsScoredByTeam',
