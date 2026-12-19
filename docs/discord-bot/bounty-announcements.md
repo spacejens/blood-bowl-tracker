@@ -76,9 +76,9 @@ announced have no photo, so their settlement messages have none either.
 The bot settles bounties from [game events](../game-events/index.md) with the
 `bounty-settlement` subscriber and announces each settlement in the same
 channel. Each event settles the bounties of its player (an era's end: every
-active bounty in the era) that are still open or have escaped. A kill with a
-known killer's team claims them, even ones already marked killed; a kill
-without one, or a death, marks them killed; a retirement or an era's end marks
+active bounty in the era) that are still open or have escaped, plus, for a kill
+with a known killer's team, ones already marked killed. That kill claims them;
+a kill without one, or a death, marks them killed; a retirement or an era's end marks
 active ones escaped. The exact event-to-outcome rules are in
 `apps/discord-bot/src/bounty-settlement/bounty-settlement-rules.service.ts`.
 
