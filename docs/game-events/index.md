@@ -49,7 +49,8 @@ with its event.
 
 An era's `end_event_published` flag records that its `era_ended` event was
 published. `EraEndEventsService` sets it with a plain update, in the same
-transaction as the event, on every era whose end date is before today and
+transaction as the event, on every era whose end date is before today (today's UTC date; see
+[Era dates](../database.md#era-dates)) and
 whose flag is still unset, and publishes an event for each era that update
 returned. A concurrent run's update waits for those row locks, then matches
 nothing, so each era's end is published once. No importer or API input writes

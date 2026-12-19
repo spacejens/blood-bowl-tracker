@@ -355,7 +355,7 @@ and after batch 021, in a plain `apply`.
 
 Moves the end dates of the First, Second and Third eras to the day before
 the next era starts (`2021-08-31`, `2023-06-14`, `2025-12-31`). An era's end
-date is its last day, inclusive, and batch 001 ended each of these eras on
+date is its last day, inclusive (see [Era dates](../database.md#era-dates)), and batch 001 ended each of these eras on
 the next era's start day, so that day belonged to both. Each entry restates
 only the name, the end date and the era's `Name` id.
 `curated-data-batch-023.spec.ts` checks each end date against the next era's
