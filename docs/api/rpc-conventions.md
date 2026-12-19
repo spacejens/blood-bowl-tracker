@@ -217,8 +217,10 @@ with exactly that data answers `unchanged` and writes nothing.
 
 `players.recordLastingReductions` records the lasting stat reductions of one
 TP player. The caller sends only the player id: the server derives the counts
-from the player's stored data. It answers `unchanged`, writing nothing, when a
-reduction is already stored or the stored data shows none.
+from the player's stored data. It refuses a player who does not exist, is not
+a TP player, is a star player or is still incomplete, with `BAD_REQUEST`; these
+checks run first. For any other player it answers `unchanged`, writing nothing,
+when a reduction is already stored or the stored data shows none.
 
 The procedures are declared in `packages/api-contract/src/contract.ts`; their
 checks and refusals are in the services under
