@@ -207,6 +207,76 @@ describe('TeamsStatisticsService', () => {
       expect(chains[0].where).not.toHaveBeenCalled();
     });
 
+    it('countPlayersByTeam returns the rows the query resolves to, counting player rows', async () => {
+      const rows = [
+        { teamId: 1, name: '40 grinders', count: 31 },
+        { teamId: 2, name: 'Reikland Reavers', count: 24 },
+      ];
+      const { db, chains } = await build(rows);
+      await expect(
+        service.countPlayersByTeam(FACT_SCOPE_ALL_TIME, 21),
+      ).resolves.toEqual(rows);
+      expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['teamId', 'name', 'count']);
+      const fields = firstCallArg(db.select) as { count: unknown };
+      expect(extractJoinColumns(fields.count)).toEqual(['players.id']);
+      expect(chains[0].limit).toHaveBeenCalledWith(21);
+    });
+
+    it('countPlayersByTeam joins each player to its position, team era, era and team', async () => {
+      const { chains } = await build([]);
+      await service.countPlayersByTeam(FACT_SCOPE_ALL_TIME, 21);
+      expect(chains[0].innerJoin).toHaveBeenCalledTimes(4);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+      ).toEqual(['positions.id', 'players.position_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+      ).toEqual(['team_eras.id', 'players.team_era_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
+      ).toEqual(['eras.id', 'team_eras.era_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
+      ).toEqual(['teams.id', 'team_eras.team_id']);
+    });
+
+    it('countPlayersByTeam leaves out journeymen and star players when unscoped', async () => {
+      const { chains } = await build([]);
+      await service.countPlayersByTeam(FACT_SCOPE_ALL_TIME, 21);
+      const where = firstCallArg(chains[0].where);
+      expect(extractJoinColumns(where)).toEqual([
+        'players.is_journeyman',
+        'positions.is_star_player',
+      ]);
+      expect(extractAllFilterValues(where)).toEqual([false, false]);
+    });
+
+    it('countPlayersByTeam filters by league and era when given', async () => {
+      const { chains } = await build([]);
+      await service.countPlayersByTeam({ leagueId: 9, eraId: 20 }, 21);
+      const where = firstCallArg(chains[0].where);
+      expect(extractJoinColumns(where)).toEqual([
+        'players.is_journeyman',
+        'positions.is_star_player',
+        'eras.league_id',
+        'team_eras.era_id',
+      ]);
+      expect(extractAllFilterValues(where)).toEqual([false, false, 9, 20]);
+    });
+
+    it('countPlayersByTeam ignores a competition and match category, which a player row does not have', async () => {
+      const { chains } = await build([]);
+      await service.countPlayersByTeam(
+        { competitionId: 30, category: 'cup_final' },
+        21,
+      );
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        false,
+        false,
+      ]);
+    });
+
     it('countTrophiesByTeam returns the rows TrophyAwardCountsService resolves to', async () => {
       const rows = [
         { teamId: 1, name: '40 grinders', count: 5 },
