@@ -4,6 +4,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MessageFlags } from 'discord.js';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { NumberFormatterService } from '../shared/number-formatter.service';
 
 /** Discord's limit on a message's text. */
 const MAX_MESSAGE_LENGTH = 2000;
@@ -31,14 +32,18 @@ export class TpImportShutdownNoticeService {
     private readonly discordClient: DiscordClientService,
     private readonly config: DiscordBotConfigService,
     private readonly errorLog: ErrorLogService,
+    private readonly numbers: NumberFormatterService,
   ) {}
 
   async announceWaiting({
     descriptions,
     maxWaitMs,
   }: TpImportShutdownWait): Promise<void> {
-    const imports = this.imports(descriptions.length, 'running TP import');
-    const seconds = Math.round(maxWaitMs / 1000);
+    const imports = this.numbers.counted(
+      descriptions.length,
+      'running TP import',
+    );
+    const seconds = this.numbers.count(Math.round(maxWaitMs / 1000));
     await this.announce(
       [
         `Restart delayed: waiting up to ${seconds} s for ${imports} to finish.`,
@@ -49,12 +54,8 @@ export class TpImportShutdownNoticeService {
 
   async announceInterrupted(count: number): Promise<void> {
     await this.announce(
-      `Restarting now: ${this.imports(count, 'TP import')} had not finished when the wait ran out.`,
+      `Restarting now: ${this.numbers.counted(count, 'TP import')} had not finished when the wait ran out.`,
     );
-  }
-
-  private imports(count: number, noun: string): string {
-    return `${count} ${noun}${count === 1 ? '' : 's'}`;
   }
 
   private async announce(text: string): Promise<void> {

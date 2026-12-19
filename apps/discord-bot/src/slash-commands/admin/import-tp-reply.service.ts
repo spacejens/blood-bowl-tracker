@@ -4,6 +4,7 @@ import type { InteractionReplyOptions } from 'discord.js';
 import { MessageFlags, time, TimestampStyles } from 'discord.js';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { ErrorListFitService } from '../../tp-import/error-list-fit.service';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import type {
@@ -49,6 +50,7 @@ export class ImportTpReplyService {
   constructor(
     private readonly failure: TpImportFailureService,
     private readonly errorListFit: ErrorListFitService,
+    private readonly numbers: NumberFormatterService,
   ) {}
 
   /**
@@ -74,8 +76,7 @@ export class ImportTpReplyService {
   }
 
   private channelErrorNote(count: number): string {
-    const noun = count === 1 ? 'error' : 'errors';
-    return `\n\n${ERRORS_HEADER}\n${count} ${noun} reported. The details are in the bot's server log.`;
+    return `\n\n${ERRORS_HEADER}\n${this.numbers.counted(count, 'error')} reported. The details are in the bot's server log.`;
   }
 
   /**

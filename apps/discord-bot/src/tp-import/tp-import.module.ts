@@ -3,6 +3,7 @@ import { ImportTpLiveModule } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { NumberFormatterService } from '../shared/number-formatter.service';
 import { ErrorListFitService } from './error-list-fit.service';
 import { TpImportDispatchService } from './tp-import-dispatch.service';
 import { TpImportFailureService } from './tp-import-failure.service';
@@ -23,6 +24,10 @@ import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.servi
  * reach Discord through the `@Global()` `DiscordClientModule` and
  * `DiscordBotConfigService`.
  *
+ * `NumberFormatterService` is stateless, so this module's instance, which the
+ * failure, error-list and shutdown-notice services count with and which it
+ * exports, is harmless next to the other modules' own instances.
+ *
  * `ImportTpLiveModule` needs `TP_CONNECTION_PROVIDER` and packages/db's
  * `DB`, both supplied by `@Global()` modules `AppModule` registers
  * (`TpConnectionModule`, `DbModule`).
@@ -36,12 +41,14 @@ import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.servi
     TpImportShutdownService,
     TpImportShutdownNoticeService,
     ErrorLogService,
+    NumberFormatterService,
   ],
   exports: [
     TpImportDispatchService,
     TpImportFailureService,
     ErrorListFitService,
     TpImportShutdownService,
+    NumberFormatterService,
   ],
 })
 export class TpImportModule {}

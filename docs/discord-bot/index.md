@@ -308,8 +308,8 @@ once Discord no longer lets the bot update its private reply; see
 
 ### Number formatting
 
-Every count in `/insights`, `/deepdive` and `/onthisdate` replies goes through
-`NumberFormatterService`
+Every count in `/insights`, `/deepdive` and `/onthisdate` replies, and in the
+admin, debug and TP-import output, goes through `NumberFormatterService`
 (`apps/discord-bot/src/shared/number-formatter.service.ts`), so equivalent
 numbers look the same in every reply: counts are grouped with thousands
 separators (`1,234`), and a counted noun agrees with its number (`1 day`,

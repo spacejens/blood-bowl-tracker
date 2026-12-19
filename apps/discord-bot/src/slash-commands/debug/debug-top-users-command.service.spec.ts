@@ -10,6 +10,7 @@ import { mockDeep } from 'vitest-mock-extended';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { DEBUG_NO_USAGE_RECORDED_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import {
   DebugTopUsersCommandService,
@@ -58,6 +59,7 @@ describe('DebugTopUsersCommandService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         DebugTopUsersCommandService,
+        NumberFormatterService,
         { provide: InteractionEventsQueryService, useValue: events },
         { provide: SlashCommandRegistryService, useValue: registry },
       ],
@@ -170,6 +172,29 @@ describe('DebugTopUsersCommandService', () => {
       kind: 'command',
       sinceDays: 7,
       limit: MAX_DEBUG_TOP_USERS,
+    });
+  });
+
+  it("groups thousands in a user's interaction count and agrees the noun", async () => {
+    events.topUsers.mockResolvedValue([
+      topUserRow({ username: 'alice', interactionCount: 1234 }),
+      topUserRow({
+        discordUserId: '200',
+        username: 'bob',
+        interactionCount: 1,
+      }),
+    ]);
+
+    const reply = await service.execute(interaction({}));
+
+    expect(reply).toEqual({
+      embeds: [
+        {
+          title: 'Top bot users',
+          description: '1. alice — 1,234 interactions\n2. bob — 1 interaction',
+        },
+      ],
+      flags: MessageFlags.Ephemeral,
     });
   });
 

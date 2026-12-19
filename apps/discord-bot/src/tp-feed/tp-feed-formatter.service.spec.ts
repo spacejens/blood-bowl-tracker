@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { NumberFormatterService } from '../shared/number-formatter.service';
 import { ErrorListFitService } from '../tp-import/error-list-fit.service';
 import type { TeamInfo, TpFeedImportFailure } from './tp-feed-event';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
@@ -21,7 +22,11 @@ describe('TpFeedFormatterService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpFeedFormatterService, ErrorListFitService],
+      providers: [
+        TpFeedFormatterService,
+        ErrorListFitService,
+        NumberFormatterService,
+      ],
     }).compile();
     service = moduleRef.get(TpFeedFormatterService);
   });

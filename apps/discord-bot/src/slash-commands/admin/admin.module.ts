@@ -2,6 +2,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { TpPathsModule } from '@blood-bowl-tracker/tp-paths';
 import { Module } from '@nestjs/common';
 
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { TpImportModule } from '../../tp-import/tp-import.module';
 import { SlashCommandRegistryModule } from '../slash-command-registry.module';
 import { GivenUpEventsButtonHandlerService } from './given-up-events-button-handler.service';
@@ -29,6 +30,8 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * `CommandDeferralService` and `ADMIN_COMMAND_ROLE_ID` from the `@Global()`
  * `DiscordClientModule`.
  * `ErrorLogService` is dependency-free and logs unexpected exceptions.
+ * `NumberFormatterService` is stateless, so this module's own instance is
+ * harmless next to the other modules' instances.
  */
 @Module({
   imports: [SlashCommandRegistryModule, TpImportModule, TpPathsModule],
@@ -41,6 +44,7 @@ import { ImportTpReplyService } from './import-tp-reply.service';
     GivenUpEventsButtonsService,
     GivenUpEventsButtonHandlerService,
     ErrorLogService,
+    NumberFormatterService,
   ],
 })
 export class AdminModule {}

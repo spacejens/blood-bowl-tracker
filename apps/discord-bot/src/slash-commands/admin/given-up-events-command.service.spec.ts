@@ -9,6 +9,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { GIVEN_UP_EVENTS_NONE_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { GIVE_UP_REPLAY_CUSTOM_ID_PREFIX } from './admin-custom-ids';
 import { GivenUpEventsButtonsService } from './given-up-events-buttons.service';
@@ -55,6 +56,7 @@ describe('GivenUpEventsCommandService', () => {
       providers: [
         GivenUpEventsCommandService,
         GivenUpEventsFormatterService,
+        NumberFormatterService,
         GivenUpEventsButtonsService,
         { provide: GameEventGiveUpService, useValue: giveUps },
         { provide: SlashCommandRegistryService, useValue: registry },

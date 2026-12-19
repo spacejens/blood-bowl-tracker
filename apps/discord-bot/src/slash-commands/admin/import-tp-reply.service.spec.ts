@@ -8,6 +8,7 @@ import { MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { ErrorListFitService } from '../../tp-import/error-list-fit.service';
 import type { TpImportOutcome } from '../../tp-import/tp-import-dispatch.service';
 import { TpImportFailureService } from '../../tp-import/tp-import-failure.service';
@@ -46,6 +47,7 @@ describe('ImportTpReplyService', () => {
         ImportTpReplyService,
         TpImportFailureService,
         ErrorListFitService,
+        NumberFormatterService,
       ],
     }).compile();
     service = moduleRef.get(ImportTpReplyService);

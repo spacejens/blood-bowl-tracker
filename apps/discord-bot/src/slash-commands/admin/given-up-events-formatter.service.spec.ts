@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
   GivenUpEventsFormatterService,
   MAX_GIVE_UP_ROW_ERROR_LENGTH,
@@ -37,7 +38,7 @@ describe('GivenUpEventsFormatterService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [GivenUpEventsFormatterService],
+      providers: [GivenUpEventsFormatterService, NumberFormatterService],
     }).compile();
     service = moduleRef.get(GivenUpEventsFormatterService);
   });
@@ -46,6 +47,12 @@ describe('GivenUpEventsFormatterService', () => {
     expect(service.select([giveUp()]).description).toBe(
       `1. \`bounty-settlement\` gave up on \`player_killed\` event 12 (tp-import, <t:${occurredUnix}:f>)\n` +
         `Given up <t:${givenUpUnix}:f> after 4 attempts: boom`,
+    );
+  });
+
+  it('says "attempt" when it gave up after a single attempt', () => {
+    expect(service.select([giveUp({ attempts: 1 })]).description).toContain(
+      'after 1 attempt: boom',
     );
   });
 

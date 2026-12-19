@@ -14,6 +14,7 @@ import type {
 } from '@blood-bowl-tracker/import-tp-live';
 import { Injectable } from '@nestjs/common';
 
+import { NumberFormatterService } from '../shared/number-formatter.service';
 import type { TpImportOutcome } from './tp-import-dispatch.service';
 
 /** One reported stage: what it is and what it did. */
@@ -63,15 +64,28 @@ interface LabelledResult {
 
 /** The official team list's write stages, in reporting order. */
 const OFFICIAL_TEAMS_WRITE_STAGES = [
-  { key: 'races', label: 'races' },
-  { key: 'positions', label: 'positions' },
-  { key: 'characteristics', label: 'characteristics' },
-  { key: 'keywords', label: 'keywords' },
-  { key: 'startingSkills', label: 'starting skills' },
-  { key: 'skillCategories', label: 'skill categories' },
+  { key: 'races', label: 'races', singular: 'race' },
+  { key: 'positions', label: 'positions', singular: 'position' },
+  {
+    key: 'characteristics',
+    label: 'characteristics',
+    singular: 'characteristic',
+  },
+  { key: 'keywords', label: 'keywords', singular: 'keyword' },
+  {
+    key: 'startingSkills',
+    label: 'starting skills',
+    singular: 'starting skill',
+  },
+  {
+    key: 'skillCategories',
+    label: 'skill categories',
+    singular: 'skill category',
+  },
 ] as const satisfies readonly {
   key: keyof TpOfficialTeamsImportResult;
   label: string;
+  singular: string;
 }[];
 
 /** What an import that did nothing on purpose says about itself. */
@@ -100,10 +114,13 @@ const SKIP_NOTES = {
  * stages. A match or competition import's SPP adjustments, settled last, get
  * the last row.
  *
- * Pure, with no dependencies, so specs may pass it real.
+ * Pure, depending only on the pure `NumberFormatterService`, so specs may pass
+ * both real.
  */
 @Injectable()
 export class TpImportFailureService {
+  constructor(private readonly numbers: NumberFormatterService) {}
+
   assess(outcome: TpImportOutcome): TpImportAssessment {
     const { failed, ...summary } = this.summarize(outcome);
     return { ...summary, status: this.status(failed, summary.errors) };
@@ -280,7 +297,7 @@ export class TpImportFailureService {
       rows: [
         {
           label,
-          summary: `${imported} of ${teams.length} imported, ${players} players`,
+          summary: `${this.numbers.count(imported)} of ${this.numbers.count(teams.length)} imported, ${this.numbers.counted(players, 'player')}`,
         },
       ],
       errors: teams.flatMap((team) => [
@@ -337,13 +354,17 @@ export class TpImportFailureService {
   }
 
   private rulesSetSummary(rulesSet: TpLiveOfficialTeamsRulesSetResult): string {
-    const fetched = `fetched ${rulesSet.fetch.imported} races`;
+    const fetched = `fetched ${this.numbers.counted(rulesSet.fetch.imported, 'race')}`;
     const { write } = rulesSet;
     if (write === undefined) {
       return `${fetched}, nothing written`;
     }
-    const written = OFFICIAL_TEAMS_WRITE_STAGES.map(
-      (stage) => `${write[stage.key].imported} ${stage.label}`,
+    const written = OFFICIAL_TEAMS_WRITE_STAGES.map((stage) =>
+      this.numbers.counted(
+        write[stage.key].imported,
+        stage.singular,
+        stage.label,
+      ),
     ).join(', ');
     return `${fetched}; wrote ${written}`;
   }
@@ -353,7 +374,7 @@ export class TpImportFailureService {
     return {
       rows: stages.map(({ label, result }) => ({
         label,
-        summary: `${result.imported} imported`,
+        summary: `${this.numbers.count(result.imported)} imported`,
       })),
       errors: stages.flatMap(({ label, result }) =>
         this.labelled(label, result),

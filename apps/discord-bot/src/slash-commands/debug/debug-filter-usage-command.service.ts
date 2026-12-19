@@ -8,6 +8,7 @@ import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { DEBUG_NO_USAGE_RECORDED_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import type {
   FilterUsageReport,
@@ -49,6 +50,7 @@ export class DebugFilterUsageCommandService implements OnModuleInit {
   constructor(
     private readonly filterUsage: FilterUsageReportService,
     private readonly registry: SlashCommandRegistryService,
+    private readonly numbers: NumberFormatterService,
   ) {}
 
   onModuleInit(): void {
@@ -122,8 +124,7 @@ export class DebugFilterUsageCommandService implements OnModuleInit {
   }
 
   private plainOnlyRow(user: PlainOnlyUser): string {
-    const noun = user.eligibleCount === 1 ? 'invocation' : 'invocations';
-    return `- ${user.username} — ${user.eligibleCount} ${noun}`;
+    return `- ${user.username} — ${this.numbers.counted(user.eligibleCount, 'invocation')}`;
   }
 
   /**
