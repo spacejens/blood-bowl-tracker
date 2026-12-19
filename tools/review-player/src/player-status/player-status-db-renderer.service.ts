@@ -1,10 +1,17 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, eq, eras, players, sql, teamEras } from '@blood-bowl-tracker/db';
+import {
+  DB,
+  eq,
+  eras,
+  players,
+  sql,
+  teamEras,
+  UTC_TODAY,
+} from '@blood-bowl-tracker/db';
 import { HtmlService } from '@blood-bowl-tracker/review-harness';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { SampledPlayer } from '../shared/review.types';
-import { UTC_TODAY } from './utc-today';
 
 /** How a NULL `players.status` reads: not reported, which is not "active". */
 const UNKNOWN = 'unknown (no source reported a status)';

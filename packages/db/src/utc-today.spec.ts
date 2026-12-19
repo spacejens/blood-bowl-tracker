@@ -1,4 +1,4 @@
-import { PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
 import { UTC_TODAY } from './utc-today';

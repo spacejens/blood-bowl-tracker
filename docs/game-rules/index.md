@@ -29,6 +29,11 @@ implementation here means a rule change reaches both together.
   player's imported data incomplete. It is the one definition every reader
   uses, so a player the manual fill accepts as incomplete is exactly one the
   bot counts.
+- **Era end dates** — `EraEndDateService` is the one definition of what an
+  era's end date means: the era's last day, inclusive. It answers whether an
+  era has ended (only once that day is before today's UTC date), whether a
+  day falls inside an era, and the instant an era is over (00:00 UTC the day
+  after). The Discord bot and the BBL importer use it.
 - **Limits** — `MAX_DEDUCED`, the most new advancements whose orders are
   searched, and `FREE_EXTRA_SKILL_NAMES`, the skills gained as free extras
   that never take an advancement number.
@@ -36,10 +41,11 @@ implementation here means a rule change reaches both together.
   `AdvancementCandidatesInput` and `SpendRange`.
 
 Consumers: game-data uses the candidates, spend range, limits, lasting
-reduction and incomplete-player gaps; import-manual-planner-cli uses reported
-pricing, lasting reduction and the limits, and the gaps through game-data's
-`INCOMPLETE_PLAYER_CRITERIA`. An agreement spec ties
-reported pricing to the server's order check inside this package.
+reduction and incomplete-player gaps; the Discord bot and import-bbl use the
+era end dates; import-manual-planner-cli uses reported pricing, lasting
+reduction and the limits, and the gaps through game-data's
+`INCOMPLETE_PLAYER_CRITERIA`. An agreement spec ties reported pricing to the
+server's order check inside this package.
 
 The package exports `GameRulesModule`, which provides and exports every
 service. `packages/game-data` imports it through its `SppModule` and

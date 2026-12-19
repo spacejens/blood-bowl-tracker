@@ -17,6 +17,7 @@ export type {
   ReportedSkillStep,
   RulesSetPricingInput,
 } from './advancements/reported-pricing.types';
+export { EraEndDateService } from './eras/era-end-date.service';
 export { GameRulesModule } from './game-rules.module';
 export { LastingReductionService } from './lasting-reductions/lasting-reduction.service';
 export type { IncompletePlayerColumn } from './players/incomplete-player-gaps';
