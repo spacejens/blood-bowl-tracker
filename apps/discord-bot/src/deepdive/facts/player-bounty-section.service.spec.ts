@@ -165,17 +165,14 @@ describe('PlayerBountySectionService', () => {
     );
   });
 
-  it('shows nothing and logs when the query times out', async () => {
+  it('shows nothing, and logs nothing, when the query times out', async () => {
     stubDatabaseTimeoutOnce(databaseTimeout);
 
     await expect(service.build(7)).resolves.toBeUndefined();
 
     expect(bountyLine.build).not.toHaveBeenCalled();
-    expect(errorLog.logWarn).toHaveBeenCalledWith(
-      expect.anything(),
-      'Failed to look up the bounties of player 7',
-      'timed out',
-    );
+    expect(errorLog.logWarn).not.toHaveBeenCalled();
+    expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
   it('shows nothing and logs when the query fails', async () => {

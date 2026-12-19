@@ -23,9 +23,9 @@ const TIMED_OUT = null;
  * Gathers what the player deepdive's bounty line needs and builds it.
  *
  * The line is supplementary, like the unspent SPP line, so this never
- * rejects: a timed-out or failed bounty lookup is logged and leaves the line
- * out, and a failed or timed-out guild lookup is logged and leaves the line
- * unlinked.
+ * rejects: a timed-out bounty lookup leaves the line out silently, a failed
+ * one is logged and leaves it out, and a failed or timed-out guild lookup
+ * (which waits on Discord) is logged and leaves the line unlinked.
  * Discord is asked for the bounties channel's guild only when the player has
  * a bounty to show.
  */
@@ -54,19 +54,20 @@ export class PlayerBountySectionService {
   }
 
   private async findBounties(playerId: number): Promise<DeepdiveBounty[]> {
-    const summary = `Failed to look up the bounties of player ${playerId}`;
     try {
+      // A timeout falls back silently, like every other database lookup
+      // guarded by DatabaseTimeoutService.
       const rows = await this.databaseTimeout.run(
         this.bountiesQueries.findDeepdiveSummary(playerId),
         null,
       );
-      if (rows === null) {
-        this.errorLog.logWarn(this.logger, summary, 'timed out');
-        return [];
-      }
-      return rows;
+      return rows ?? [];
     } catch (error) {
-      this.errorLog.logError(this.logger, summary, error);
+      this.errorLog.logError(
+        this.logger,
+        `Failed to look up the bounties of player ${playerId}`,
+        error,
+      );
       return [];
     }
   }
