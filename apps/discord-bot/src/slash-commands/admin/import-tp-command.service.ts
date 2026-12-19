@@ -60,7 +60,8 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * its own reply before releasing its registration, because the shutdown
  * disconnects from Discord next. A retriggered import's stand-in cannot be
  * replied to that way, so its reply shows only if the dispatcher delivers it
- * before the process ends.
+ * before the process ends. See docs/discord-bot/slash-commands/import-tp.md
+ * "When the bot restarts".
  *
  * An import that throws is logged and answered with the unexpected-failure
  * embed (posted without the error's message if it has to go to the channel)

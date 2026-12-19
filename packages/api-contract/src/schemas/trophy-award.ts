@@ -36,8 +36,7 @@ export const TrophyAwardSchema = z.object({
  * `packages/db/src/schema/game-data/trophy-awards.ts`),
  * but that value is a strict 1:1 consequence of the player's own row, so
  * `TrophyAwardsService` derives it server-side rather than making every
- * caller look it up first. A caller that
- * already knows the team era may still supply it, and its value wins. A team
+ * caller look it up first. A caller that already knows the team era may still supply it, and its value wins. A team
  * award has no player to derive from, so it must still state one — which the
  * refinement below, not the service, rejects.
  *

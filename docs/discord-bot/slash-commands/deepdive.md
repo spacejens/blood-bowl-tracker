@@ -34,26 +34,37 @@ The [default league](insights.md#default-league) setting does not affect
 ### Autocomplete
 
 A suggestion carries a disambiguator wherever names repeat, identifying the
-entity the way the insights toplists do. Position names repeat across races (nearly every race has a "Lineman"), so
-a position names its race, and a position available to several races produces
-one suggestion per race, all selecting the same position. A position with no
-race recorded is not suggested, since there would be no race to name, and star
-positions are excluded from `position` suggestions — they are looked up via
-`star-player` instead. Discord caps a suggestion's label at 100 characters, so
-an over-long label is cut short with `…`, losing the end of its context first
-and the name itself only when the name alone is too long. Labels are built
-in `apps/discord-bot/src/slash-commands/deepdive-autocomplete.service.ts` and,
+entity the way the insights toplists do:
+
+- **Team** — `Name (Race, Coach)`.
+- **Player** — `Name (Position, Team, Race, Era, Coach)`.
+- **Coach** — `Name (2021-09-01 – 2023-06-10)`, the span of their recorded
+  matches, or the bare name when they have no matches yet.
+- **Era and competition** — `Name (League, 2021-09-01 – present)`.
+- **Trophy** — `Name (Competition Group, League)`, or `Name (League)` when
+  awarded directly.
+- **Competition group** — `Name (League)`.
+- **Position** — names its race. Position names repeat across races (nearly
+  every race has a "Lineman"), and a position available to several races
+  produces one suggestion per race, all selecting the same position.
+- **Star player, race and league** — the bare name.
+
+A position with no race recorded is not suggested, since there would be no
+race to name, and star positions are excluded from `position` suggestions —
+they are looked up via `star-player` instead. Discord caps a suggestion's
+label at 100 characters, so an over-long label is cut short with `…`, losing
+the end of its context first and the name itself only when the name alone is
+too long. Labels are built in
+`apps/discord-bot/src/slash-commands/deepdive-autocomplete.service.ts` and,
 for the context-carrying ones,
-`apps/discord-bot/src/slash-commands/autocomplete-choice-label.service.ts`,
-which hold each type's format.
+`apps/discord-bot/src/slash-commands/autocomplete-choice-label.service.ts`.
 
 ### Validation
 
 The command validates its arguments:
 
 - **No argument** — the bot replies with a short usage prompt, because a
-  deepdive needs a target. This is framed as "specify a target", not a hard
-  validation error.
+  deepdive needs a target.
 - **More than one argument** (e.g. both `era` and `coach`) — the bot rejects
   the call with an error message instead of guessing which target was
   intended.

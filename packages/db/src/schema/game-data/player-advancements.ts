@@ -57,8 +57,9 @@ export const playerCharacteristicEnum = gameData.enum(
  *
  * A characteristic row (source `characteristic`) names a `characteristic` and
  * carries no skill or variant and is never a free extra. `removed` flags a
- * row the source no longer reports, or a recruited journeyman's starting
- * Loner, because tracked rows cannot be deleted; every reader filters it out.
+ * characteristic row the source no longer reports, or a recruited
+ * journeyman's starting Loner, because tracked rows cannot be deleted; every
+ * reader filters it out. A skill row the sync omits is left in place.
  *
  * `isFreeExtra` marks a gained skill the player has without having spent SPP
  * on it and that is not one of their advancements, so it costs nothing and

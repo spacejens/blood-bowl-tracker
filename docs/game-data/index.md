@@ -22,9 +22,8 @@ deliberate exception (see Rules).
   (`GameEventOriginContextService.run`); otherwise a write with an event to
   publish throws `MissingGameEventOriginError` and rolls back.
 - **Server-side only.** Client-side tools reach it through
-  `packages/api-client` and the RPC API (see the
-  [client/server boundary](../architecture.md#clientserver-boundary)). The one
-  deliberate exception is `tools/import-manual-planner-cli`, a local-only
+  `packages/api-client` and the RPC API. The one deliberate
+  exception is `tools/import-manual-planner-cli`, a local-only
   developer aid that uses `INCOMPLETE_PLAYER_CRITERIA` from this package (see
   [architecture](../architecture.md#clientserver-boundary)).
 - **Bot-only reads live elsewhere.** A read only `apps/discord-bot` uses

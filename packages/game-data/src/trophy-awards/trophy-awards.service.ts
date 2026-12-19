@@ -299,8 +299,7 @@ export class TrophyAwardsService {
    * `teamEraId` instead. That is a strict 1:1 derivation, not a guess: a
    * player never changes teams, so the award's team era *is* the player's own
    * (see `packages/db/src/schema/game-data/trophy-awards.ts`).
-   * Deriving it here is what
-   * lets a caller that only knows the player — `tools/import-manual`'s
+   * Deriving it here is what lets a caller that only knows the player — `tools/import-manual`'s
    * curated trophy awards, which resolve a player by external id — record an
    * award without a second round trip just to learn one team era.
    *

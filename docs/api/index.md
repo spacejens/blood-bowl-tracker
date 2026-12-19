@@ -6,8 +6,9 @@ thin RPC transport layer in `packages/api-server` (hosted in-process by
 contract in `packages/api-contract`. This section documents general concepts
 that apply across the whole API, plus the `packages/api-contract` and
 `packages/api-server` packages themselves (see Packages below). It describes
-the conventions procedures follow, naming procedures only as examples (see
-`packages/api-contract/src/contract.ts` for the full list).
+the conventions procedures follow, naming procedures only where a convention
+needs an example or has an exception (see `packages/api-contract/src/contract.ts`
+for the full list).
 
 - [RPC conventions](rpc-conventions.md) — the standard shape procedures
   follow (upsert) and how errors are reported.

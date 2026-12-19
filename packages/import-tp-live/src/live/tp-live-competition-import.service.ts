@@ -126,10 +126,11 @@ export class TpLiveCompetitionImportService {
   ) {}
 
   /**
-   * Import one competition from TP's live API: its bracket, registered teams
-   * and awards, then the shared core `tpCompetitions.import` also uses. See
-   * docs/import-tp-live/competition-import.md for the stage order. Stages
-   * with non-obvious conditions: registered teams are always imported live,
+   * Import one competition from TP's live API: fetch its bracket, registered
+   * teams and awards, then import them through the shared core
+   * `tpCompetitions.import` also uses. See
+   * docs/import-tp-live/competition-import.md for the stage order. Stages with
+   * non-obvious conditions: registered teams are always imported live,
    * keeping rosters current; the match backfill runs only when the
    * competition was newly created or `forceMatchBackfill` is set; extra
    * trophy awards need a finished competition and are skipped with one error
