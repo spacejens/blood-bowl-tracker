@@ -37,56 +37,39 @@ export const playerCharacteristicEnum = gameData.enum(
  * Every advancement-relevant row one player has, starting skills included,
  * tagged with how they came by it.
  *
- * Anchored directly to `players.id` rather than reached through the player's
- * position: a player's own skill set diverges from their position's the
- * moment they take an advancement, and a star player hired by several teams
- * is a separate `players` row per hire.
+ * Anchored directly to `players.id` rather than the player's position: a
+ * player's skill set diverges from their position's at the first
+ * advancement, and a star player hired by several teams is a separate
+ * `players` row per hire.
  *
  * `attributeValue` carries a skill variant that is not part of the skill's
- * own identity — e.g. Hatred's target race, or Loner's roll number — the same
- * purpose it serves on `position_rules_set_skills`. It is needed at the
- * player level too because BB2025's Hatred can be picked more than once by
- * the same player, each time against a different target, which is why it
- * participates in the unique constraint below.
+ * own identity — e.g. Hatred's target race, or Loner's roll number. BB2025's
+ * Hatred can be picked more than once by the same player, each time against
+ * a different target, so it participates in the unique constraint below.
  *
- * `advancementOrder` is a presentation-order proxy (TP's array position)
- * unless confirmed, not a verified sequence; it is the real sequence only
- * where `orderConfirmed` says so (see below). It is only ever meaningful for
- * a gained row (`advancement`, `chosen` or `random`) or a characteristic row
- * — a `starting` row always leaves it null, since a starting skill set has no
- * sequence. A free extra may carry the number its source listed it at, but
- * that number is outside the paid numbering and is never confirmed.
- *
- * No cross-table category validation happens here or in PlayerSkillsService:
- * a gained row (`advancement`, `chosen` or `random`) is deliberately NOT
- * checked against the skill's `skill_rules_sets` category (e.g. rejecting a
- * `trait` or `unique` skill
- * that no advancement can grant under the base rules). Imported data is
- * trusted as the external source's own record, because house rules and
- * competition-specific quirks can legitimately produce a combination that
- * looks impossible.
+ * `advancementOrder` is one numbering shared by skills and characteristic
+ * increases, null meaning unknown. It is a presentation-order proxy (TP's
+ * array position) unless `orderConfirmed` says it is the real sequence: only
+ * confirmed entries are pinned by the cost model, and an unconfirmed order
+ * never overwrites a confirmed one. A `starting` row leaves it null; a free
+ * extra may carry its source's number, outside the paid numbering and never
+ * confirmed.
  *
  * A characteristic row (source `characteristic`) names a `characteristic` and
- * carries no skill, no variant and is never a free extra. `advancementOrder`
- * is one numbering shared by skills and characteristic increases, null meaning
- * unknown. `orderConfirmed` says that order is the real sequence: only
- * confirmed entries are pinned by the cost model, and an unconfirmed order
- * never overwrites a confirmed one. `removed` flags a characteristic row the
- * source no longer reports, or a recruited journeyman's starting Loner,
- * because tracked rows cannot be deleted; every reader filters it out.
+ * carries no skill or variant and is never a free extra. `removed` flags a
+ * row the source no longer reports, or a recruited journeyman's starting
+ * Loner, because tracked rows cannot be deleted; every reader filters it out.
  *
  * `isFreeExtra` marks a gained skill the player has without having spent SPP
  * on it and that is not one of their advancements, so it costs nothing and
  * does not raise the price of later advancements. It is independent of
- * `source`, which keeps saying chosen/random/advancement as the source
- * system reported. PlayerSkillsService sets it for a skill the entry flags
- * (TP's `isExtra`), for a skill one of the player's own trophy awards
- * grants, and for every non-`starting` Hatred or Loner (a Loner gained
- * without SPP being spent; BB2025 grants Hatred only on top of a player's
- * advancements; a player may hate several keywords, one row each). `sync` and
- * a new trophy award only ever set it; changing or clearing an award's
- * granted skill unmarks that skill's rows for the winner, unless it is Hatred
- * or Loner or another award of the same player still grants it.
+ * `source`, which stays as the source system reported. `PlayerSkillsService`
+ * decides when it is set and cleared; see docs/game-concepts/skills/index.md
+ * "Player skills" for which skills are free extras.
+ *
+ * A gained row is not validated against the skill's `skill_rules_sets`
+ * category: house rules and competition quirks can produce combinations
+ * that look impossible, so imported data is trusted.
  */
 const playerAdvancementsTable = historyTrackedTable({
   schema: gameData,

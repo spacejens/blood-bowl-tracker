@@ -284,52 +284,28 @@ export class WaitForPrReviewFiltersService {
    * Deliberately CodeRabbit-specific — this failure mode and its comment
    * shape are CodeRabbit's own behaviour, unlike review detection above.
    *
-   * Also excludes any comment carrying `RECENT_REVIEW_START_MARKER` — i.e.
-   * CodeRabbit's own rolling walkthrough comment. That comment's prose (a
-   * summary, a changes table) can incidentally contain this filter's phrase
-   * — notably on a PR whose diff is *about* rate-limit detection, where the
-   * walkthrough's own summary of the change could match `rate-limit` despite
-   * the same comment already reporting a clean, completed review — which
-   * would otherwise abort the wait on a false positive before any real
-   * review or genuine rate-limit notice exists. A genuine rate-limit notice
-   * is always a short, separate comment, or a bounded section behind its own
-   * distinct markers (see `rateLimitEditFilter`), and never carries the
-   * walkthrough markers, so this guard costs nothing in real detection.
-   * Same rationale as `commentUpdateFailedFilter`'s identical guard below.
+   * Excludes any comment carrying `RECENT_REVIEW_START_MARKER`, CodeRabbit's
+   * rolling walkthrough comment. Its prose can incidentally contain this
+   * filter's phrase, e.g. on a PR whose diff is about rate-limit detection,
+   * which would abort the wait on a false positive. A genuine notice never
+   * carries walkthrough markers, so the guard costs nothing in real
+   * detection. `commentUpdateFailedFilter` has the same guard.
    *
-   * Also excludes any comment carrying `COMMAND_REPLY_MARKER` — see that
-   * constant's doc comment for why a manual-trigger command reply must
-   * never be matched here.
+   * Excludes any comment carrying `COMMAND_REPLY_MARKER`; see that
+   * constant's doc comment for why a manual-trigger command reply must never
+   * be matched here.
    *
-   * Also excludes any comment carrying `RATE_LIMIT_EDIT_START_MARKER` — the
-   * rolling walkthrough comment CodeRabbit edits a rate-limit block into,
-   * which `rateLimitEditFilter` and `rateLimitEditComment` own exclusively.
-   * The `RECENT_REVIEW_START_MARKER` exclusion above does not cover it: a
-   * pass rate-limited before any review has completed carries the rate-limit
-   * markers with no `recent_review` section yet. Without this guard both
-   * detectors match that one comment, and they report it under *different*
-   * ids — this filter under the raw GitHub comment id, the rolling detector
-   * under a composite id pairing that raw id with a section fingerprint — so
-   * whichever id the caller round-trips as `excludeCommentId` suppresses only
-   * one of the two, and the wait alternates between them forever. Preventing
-   * the double match here keeps the two id spaces disjoint, and leaves the
-   * rolling detector's content fingerprint free to keep distinguishing a
-   * genuinely new rate-limit edit from an already-seen one.
+   * Excludes any comment carrying `RATE_LIMIT_EDIT_START_MARKER`, which
+   * `rateLimitEditFilter` and `rateLimitEditComment` own. A pass rate-limited
+   * before any review completed carries those markers with no
+   * `recent_review` section, so the exclusion above does not cover it.
+   * Without this one both detectors match that comment under different ids
+   * (the raw comment id here, a composite id there), `excludeCommentId`
+   * suppresses only one, and the wait alternates between them forever.
    *
-   * Two consequences follow, both acceptable because the fail-safe direction
-   * is always "wait continues / eventually times out", never a false
-   * positive:
-   * - If the REST call behind `rateLimitEditFilter` fails or times out on a
-   *   given poll, this exclusion means the GraphQL path no longer reports
-   *   that rate limit either, so the poll simply finds nothing and the wait
-   *   continues to its next poll (or eventual timeout) rather than losing
-   *   correctness, since a later poll's REST call can still succeed.
-   * - This exclusion matches on the start marker alone, while
-   *   `rateLimitEditFilter` requires a *paired* start-and-end marker plus a
-   *   phrase match against the extracted section — so a comment carrying the
-   *   start marker without its matching end marker (e.g. a body truncated
-   *   mid-edit) is excluded here but may not be positively matched by the
-   *   REST side either, a narrow case neither detector catches on that poll.
+   * Both gaps this leaves — a poll whose REST call fails, and a start marker
+   * without its end marker — fail safe: that poll finds nothing and the wait
+   * continues, never a false positive.
    */
   private rateLimitFilter(options: WaitForPrReviewFilterOptions): string {
     const excludeClause =
