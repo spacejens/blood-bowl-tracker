@@ -334,8 +334,11 @@ The same concept is shown the same way in every reply:
   seconds, built with discord.js `time()` and `TimestampStyles`, so each
   reader sees them in their own time zone.
 - **Bold** marks section headings in the text-style debug and admin replies
-  (`/importtp`, `/debugfilterusage`) only. Usernames are never bold, and
-  deepdive and list embeds stay plain.
+  (`/importtp`, `/debugfilterusage`), and the gp amounts, the total and the
+  claiming team in the bounties-channel wanted and settlement posts, which
+  are styled as posters (see [Bounty announcements](bounty-announcements.md)).
+  Usernames are never bold, and deepdive and list embeds, bounty command
+  replies, autocomplete labels and toplists stay plain.
 - **Star player points** are written as `SPP` in labels and headings.
 - **Titles** are sentence case (`Star players`, `Top bot users`).
 

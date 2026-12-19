@@ -146,6 +146,10 @@ export class BountySettlementMessageService {
     }
   }
 
+  /**
+   * The outcome line. The claiming team is bold on purpose, as part of the
+   * bounties channel's poster styling; the killer stays plain.
+   */
   private outcomeLine(settlement: BountySettlement): string {
     const { claimant, player } = settlement;
     switch (settlement.outcome) {
