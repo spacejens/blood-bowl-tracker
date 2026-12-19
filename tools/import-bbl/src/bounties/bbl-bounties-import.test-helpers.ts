@@ -1,4 +1,5 @@
 import type { UpsertBounty } from '@blood-bowl-tracker/api-contract';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import type {
   BatchBuffer,
   ImportError,
@@ -207,6 +208,7 @@ export async function makeService(
   const moduleRef = await Test.createTestingModule({
     providers: [
       BblBountiesImportService,
+      EraEndDateService,
       { provide: BblSourceReader, useValue: mocks.sourceReader },
       { provide: BountyPageParser, useValue: mocks.parser },
       { provide: BountiesImportService, useValue: mocks.bountiesImport },

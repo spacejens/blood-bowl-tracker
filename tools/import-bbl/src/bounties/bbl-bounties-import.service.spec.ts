@@ -22,7 +22,7 @@ const bblId = (externalId: string) => [
 
 describe('BblBountiesImportService', () => {
   describe('active-page bounties', () => {
-    it("imports a bounty as escaped on the end date of the player's ended era", async () => {
+    it("imports a bounty as escaped at the end of the player's ended era (the start of the day after its last day)", async () => {
       const { service, captured } = await makeService([[activeCard()]]);
 
       await service.importBounties(options());
@@ -34,7 +34,7 @@ describe('BblBountiesImportService', () => {
           amount: 70000,
           reason: 'Olaf need a good stomping!',
           outcome: 'escaped_era_ended',
-          settledAt: new Date('2024-06-30'),
+          settledAt: new Date('2024-07-01T00:00:00.000Z'),
           externalIds: bblId('4482-dri-1'),
         },
       ]);
@@ -47,6 +47,22 @@ describe('BblBountiesImportService', () => {
         options({
           erasByName: new Map([
             ['Ongoing', era({ id: PLAYER_ERA_ID, endDate: null })],
+          ]),
+        }),
+      );
+
+      expect(captured).toHaveLength(1);
+      expect(captured[0].outcome).toBe('active');
+      expect('settledAt' in captured[0]).toBe(false);
+    });
+
+    it("leaves a bounty active when the player's era ends on a day still ahead", async () => {
+      const { service, captured } = await makeService([[activeCard()]]);
+
+      await service.importBounties(
+        options({
+          erasByName: new Map([
+            ['Future', era({ id: PLAYER_ERA_ID, endDate: '2999-12-31' })],
           ]),
         }),
       );

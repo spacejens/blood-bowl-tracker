@@ -1,3 +1,4 @@
+import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { ImportModule } from '@blood-bowl-tracker/import';
 import { Module } from '@nestjs/common';
 
@@ -8,7 +9,7 @@ import { BblBountyTeamEraService } from './bbl-bounty-team-era.service';
 import { BountyPageParser } from './bounty-page-parser';
 
 @Module({
-  imports: [SourceModule, ImportModule],
+  imports: [SourceModule, ImportModule, GameRulesModule],
   providers: [
     BountyPageParser,
     BblBountyKillerService,

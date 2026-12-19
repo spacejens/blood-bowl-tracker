@@ -98,10 +98,11 @@ A fallback is not reported as an error.
   changed in the same run, the stored killer stays until a run resolves the
   killer again.
 - **Active card:** the importer applies the general era rule. If the
-  bountied player's era has an end date, the bounty escaped when the era
-  ended (settled on that end date). If the era has no end date, the bounty
-  stays active. All BBL eras have ended, so in practice every active-page
-  bounty is imported as escaped.
+  bountied player's era has ended (its last day is before today, UTC), the
+  bounty escaped when the era ended, settled at 00:00 UTC on the day after
+  the era's end date, the same instant the bot's own era-end settlement
+  uses. Otherwise the bounty stays active. All BBL eras have ended, so in
+  practice every active-page bounty is imported as escaped.
 
 ### Skips and errors
 

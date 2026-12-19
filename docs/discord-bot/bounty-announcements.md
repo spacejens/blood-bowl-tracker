@@ -148,7 +148,10 @@ copied.
 
 Every player an event concerns is settled first, and only then is each one
 announced, so a Discord failure never keeps a settlement from being stored.
-The event's `occurredAt` is the settlement instant. The announcer finds the
+The event's `occurredAt` is the settlement instant, except for an ended era,
+which settles at 00:00 UTC on the day after the era's end date (the instant a
+BBL import stores too); it is worked out from the era, so a retry uses the
+same instant. The announcer finds the
 player's bounties by that instant, so a retry after a failure posts what was
 not posted yet and replaces what was posted, which can replace a message a
 second time. A wanted announcement that cannot be taken down fails the run
