@@ -19,9 +19,12 @@ API and the Discord bot share. It is used directly, in-process, by
   caller of such a writer must run inside a game event origin context
   (`GameEventOriginContextService.run`); otherwise a write with an event to
   publish throws `MissingGameEventOriginError` and rolls back.
-- **Server-side only.** Client-side tools never import it; they reach it
-  through `packages/api-client` and the RPC API (see the
-  [client/server boundary](../architecture.md#clientserver-boundary)).
+- **Server-side only.** Client-side tools reach it through
+  `packages/api-client` and the RPC API (see the
+  [client/server boundary](../architecture.md#clientserver-boundary)). The one
+  deliberate exception is `tools/import-manual-planner-cli`, a local-only
+  developer aid that uses `INCOMPLETE_PLAYER_CRITERIA` from this package (see
+  [architecture](../architecture.md#clientserver-boundary)).
 - **Bot-only reads live elsewhere.** A read only `apps/discord-bot` uses
   belongs in [game-data-queries](../game-data-queries/index.md), which depends
   on this package one-way; this package never imports it. A read an importer

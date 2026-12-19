@@ -87,7 +87,7 @@ Re-importing everything is not a way to apply a change.
 
 ## History tracking
 
-Every table in `packages/db/src/schema` but two (see below) — both the `game_data` schema
+Every table in `packages/db/src/schema` but three (see below) — both the `game_data` schema
 (`packages/db/src/schema/game-data/`) and the `discord_bot_usage` schema
 (`packages/db/src/schema/discord-bot-usage/`, see
 [discord-bot-usage](discord-bot-usage/index.md)) — is built with `historyTrackedTable()`
