@@ -1,5 +1,4 @@
 import type { ImportResult } from '@blood-bowl-tracker/api-contract';
-import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import type {
   TpImportProgress,
@@ -140,7 +139,6 @@ describe('TpImportDispatchService', () => {
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill: false,
     });
   });
@@ -155,7 +153,6 @@ describe('TpImportDispatchService', () => {
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournamentSlug: 's30',
       era: undefined,
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill: false,
     });
   });
@@ -175,7 +172,6 @@ describe('TpImportDispatchService', () => {
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournamentSlug: 's31',
       era: undefined,
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       onlyIfNew: true,
       forceMatchBackfill: false,
       onProgress: undefined,
@@ -211,7 +207,6 @@ describe('TpImportDispatchService', () => {
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill: true,
     });
   });
@@ -262,7 +257,6 @@ describe('TpImportDispatchService', () => {
       matchId: '576264',
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
   });
 
@@ -297,7 +291,6 @@ describe('TpImportDispatchService', () => {
       matchId: '576264',
       tournamentSlug: 's30',
       era: undefined,
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill: true,
     });
   });
@@ -313,7 +306,6 @@ describe('TpImportDispatchService', () => {
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournamentSlug: 's30',
       era: undefined,
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill: true,
     });
   });
@@ -335,7 +327,6 @@ describe('TpImportDispatchService', () => {
       matchId: '670570',
       tournamentSlug: 's31',
       era: undefined,
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
     expect(matchImport.importMatch).not.toHaveBeenCalled();
   });
@@ -353,7 +344,6 @@ describe('TpImportDispatchService', () => {
     expect(teamImport.importTeam).toHaveBeenCalledWith({
       rosterId: '163386',
       era: undefined,
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
   });
 
@@ -368,8 +358,6 @@ describe('TpImportDispatchService', () => {
       kind: 'officialTeams',
       result: OFFICIAL_TEAMS_RESULT,
     });
-    expect(officialTeamsImport.importOfficialTeams).toHaveBeenCalledWith({
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
-    });
+    expect(officialTeamsImport.importOfficialTeams).toHaveBeenCalledWith();
   });
 });

@@ -123,11 +123,10 @@ describe('TpOfficialTeamsImportService', () => {
       rulesSet: 'BB2020',
       races,
       skillMasters,
-      externalSystemName: 'TP',
     });
 
     expect(context.resolve).toHaveBeenCalledWith(
-      expect.objectContaining({ rulesSet: 'BB2020', externalSystemName: 'TP' }),
+      expect.objectContaining({ rulesSet: 'BB2020' }),
     );
     expect(racesUpsert.upsertRaces).toHaveBeenCalledWith(
       expect.objectContaining({ races, context: officialTeamsContext() }),
@@ -193,7 +192,6 @@ describe('TpOfficialTeamsImportService', () => {
     const result = await service.importOfficialTeams({
       rulesSet: 'BB2020',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(result.races.errors).toEqual([
@@ -217,7 +215,6 @@ describe('TpOfficialTeamsImportService', () => {
     const result = await service.importOfficialTeams({
       rulesSet: 'BB2020',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(result.skillCategories.errors).toEqual([
@@ -231,7 +228,6 @@ describe('TpOfficialTeamsImportService', () => {
     await service.importOfficialTeams({
       rulesSet: 'BB2020',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(skillRefs.resolve).toHaveBeenCalledWith(
@@ -248,7 +244,6 @@ describe('TpOfficialTeamsImportService', () => {
     const result = await service.importOfficialTeams({
       rulesSet: 'BB2016',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(racesUpsert.upsertRaces).not.toHaveBeenCalled();
@@ -282,7 +277,6 @@ describe('TpOfficialTeamsImportService', () => {
     const result = await service.importOfficialTeams({
       rulesSet: 'BB2020',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(result.timings).toEqual(
@@ -303,7 +297,6 @@ describe('TpOfficialTeamsImportService', () => {
     const result = await service.importOfficialTeams({
       rulesSet: 'BB2020',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(result.timings?.map(({ stage }) => stage)).toEqual(ALL_STAGES);
@@ -316,7 +309,6 @@ describe('TpOfficialTeamsImportService', () => {
     const result = await service.importOfficialTeams({
       rulesSet: 'BB2016',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(result.timings).toEqual([{ stage: 'context', ms: 4 }]);

@@ -17,8 +17,6 @@ import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
 
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
-
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
 const teamImported: TpLiveTeamImportResult = {
@@ -79,7 +77,6 @@ describe('TpCompetitionMatchesBackfillService', () => {
     service.backfill({
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       bracket,
     });
@@ -96,7 +93,6 @@ describe('TpCompetitionMatchesBackfillService', () => {
       matchId: '1',
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       bracket: BRACKET,
     });
@@ -112,7 +108,6 @@ describe('TpCompetitionMatchesBackfillService', () => {
     await service.backfill({
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       bracket: BRACKET,
       notes,
@@ -464,7 +459,6 @@ describe('TpCompetitionMatchesBackfillService', () => {
     await service.backfill({
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       bracket: BRACKET,
       onProgress,
@@ -485,7 +479,6 @@ describe('TpCompetitionMatchesBackfillService', () => {
       service.backfill({
         tournamentSlug: 's30',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         bracket: BRACKET,
         onProgress,

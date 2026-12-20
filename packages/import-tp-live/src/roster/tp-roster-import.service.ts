@@ -24,8 +24,6 @@ export interface ImportRosterOptions {
   roster: TpRoster;
   /** The era to import the team under, by name. */
   era: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /** This roster's players seen only in match snapshots (bulk import only). */
   matchEmbeddedPlayers?: TpMatchEmbeddedPlayer[];
   /**
@@ -150,7 +148,6 @@ export class TpRosterImportService {
   async importRoster({
     roster,
     era,
-    externalSystemName,
     matchEmbeddedPlayers = [],
     rawContent,
     deferSppTotal,
@@ -163,7 +160,6 @@ export class TpRosterImportService {
     const context = await this.rosterContext.resolve({
       roster,
       era,
-      externalSystemName,
       errors: teamErrors,
     });
     if (context === undefined) {

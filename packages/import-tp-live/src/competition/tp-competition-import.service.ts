@@ -18,7 +18,7 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
  */
 export interface ImportCompetitionOptions extends Omit<
   ImportTpCompetition,
-  'awards'
+  'awards' | 'externalSystemName'
 > {
   /**
    * The competition's parsed awards; empty for one with none yet. Undefined
@@ -86,14 +86,12 @@ export class TpCompetitionImportService {
     era,
     participantRosterIds,
     awards,
-    externalSystemName,
   }: ImportCompetitionOptions): Promise<TpCoreCompetitionImportResult> {
     const competitionErrors: ImportError[] = [];
     const competition = await this.upsert.upsertCompetition({
       tournament,
       playedDates,
       era,
-      externalSystemName,
       overlayExisting: true,
       finished: awards === undefined ? undefined : awards.length > 0,
       errors: competitionErrors,

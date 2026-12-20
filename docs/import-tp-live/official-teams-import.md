@@ -24,9 +24,7 @@ which writes one rules set at a time.
 
 ```ts
 const { rulesSets } =
-  await tpLiveOfficialTeamsImportService.importOfficialTeams({
-    externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
-  });
+  await tpLiveOfficialTeamsImportService.importOfficialTeams();
 for (const { rulesSet, fetch, write } of rulesSets) {
   // fetch: races fetched + fetch/parse failures; write: one ImportResult per stage
 }
@@ -118,7 +116,6 @@ them.
 
 ## External system
 
-Like the other live imports, the live import registers everything under the
-`externalSystemName` its caller passes, with no default;
-`tpOfficialTeams.import` takes the name as input too. Every caller in this
-repository passes `TP_EXTERNAL_SYSTEM_NAME`.
+Like the other live imports, the live import registers everything under TP's
+external system, `TP_EXTERNAL_SYSTEM` from `packages/domain-enums`; callers do
+not pass it.

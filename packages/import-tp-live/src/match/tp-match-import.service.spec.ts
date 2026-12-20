@@ -79,7 +79,6 @@ describe('TpMatchImportService', () => {
       match: tpMatch(),
       bracket,
       competitionTpId: COMPETITION_TP_ID,
-      externalSystemName: 'TP',
     });
 
   it('resolves the context, then imports the match, its participation, events and outcome', async () => {
@@ -94,7 +93,6 @@ describe('TpMatchImportService', () => {
     expect(context.resolve).toHaveBeenCalledWith({
       match: tpMatch(),
       competitionTpId: COMPETITION_TP_ID,
-      externalSystemName: 'TP',
       errors: [],
     });
     expect(matchUpsert.upsertMatch).toHaveBeenCalledWith({
@@ -231,7 +229,6 @@ describe('TpMatchImportService', () => {
         content,
         bracket,
         competitionTpId: COMPETITION_TP_ID,
-        externalSystemName: 'TP',
       });
 
       expect(parser.parse).toHaveBeenCalledWith(content);
@@ -247,7 +244,6 @@ describe('TpMatchImportService', () => {
         content: {},
         bracket,
         competitionTpId: COMPETITION_TP_ID,
-        externalSystemName: 'TP',
       });
 
       expect(result.match).toEqual({

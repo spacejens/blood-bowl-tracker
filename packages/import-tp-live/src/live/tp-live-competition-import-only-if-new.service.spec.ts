@@ -111,7 +111,6 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
   const importIfNew = () =>
     service.importCompetition({
       tournamentSlug: 's31',
-      externalSystemName: 'TP',
       onlyIfNew: true,
     });
 
@@ -130,7 +129,6 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
     });
     expect(slugLookup.isImportedWithTeams).toHaveBeenCalledWith({
       tournamentSlug: 's31',
-      externalSystemName: 'TP',
     });
     expect(fetcher.createSession).not.toHaveBeenCalled();
     expect(bracketFetch.fetchBracket).not.toHaveBeenCalled();
@@ -198,7 +196,6 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
   it('does not defer a competition with no registered teams without onlyIfNew', async () => {
     const result = await service.importCompetition({
       tournamentSlug: 's31',
-      externalSystemName: 'TP',
     });
 
     expect(result.skipped).toBeUndefined();

@@ -39,8 +39,6 @@ export interface ImportLiveMatchOptions {
    * from the home team's race's one ongoing era when omitted.
    */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /**
    * The scrape-tp session to fetch through, so every request of the import
    * is paced as one visit. A fresh session is started when omitted.
@@ -65,7 +63,6 @@ interface FinishCompetitionOptions {
   tournamentSlug: string;
   bracket: TpBracket;
   era: string;
-  externalSystemName: string;
   competition: UpsertedTpCompetition;
   /**
    * Whether the import's match backfill reported errors that block the
@@ -174,7 +171,6 @@ export class TpLiveMatchImportService {
     matchId,
     tournamentSlug,
     era,
-    externalSystemName,
     session,
     forceMatchBackfill = false,
     onProgress,
@@ -188,7 +184,6 @@ export class TpLiveMatchImportService {
           matchId,
           tournamentSlug,
           era,
-          externalSystemName,
           session: visit,
           notes,
         });
@@ -218,7 +213,6 @@ export class TpLiveMatchImportService {
               },
               playedDates: bracket.playedDates,
               era: ready.era,
-              externalSystemName,
               errors: competitionErrors,
             });
       const competition = this.importResults.result({
@@ -238,7 +232,6 @@ export class TpLiveMatchImportService {
         await this.matchData.writeMatch({
           match: ready.match,
           bracket,
-          externalSystemName,
         });
       const imported: TpLiveMatchImportResult = {
         competition,
@@ -260,7 +253,6 @@ export class TpLiveMatchImportService {
         tournamentSlug,
         categoryIds: bracket.tournament.categoryIds,
         era: ready.era,
-        externalSystemName,
         session: visit,
         competition: upserted,
         notes,
@@ -269,7 +261,6 @@ export class TpLiveMatchImportService {
       const backfilledMatches = await this.matchesBackfill.backfill({
         tournamentSlug,
         era: ready.era,
-        externalSystemName,
         session: visit,
         bracket,
         notes,
@@ -284,7 +275,6 @@ export class TpLiveMatchImportService {
             tournamentSlug,
             bracket,
             era: ready.era,
-            externalSystemName,
             competition: upserted,
             matchesBackfillFailed: backfilledMatches.awardsBlocked,
           })
@@ -336,7 +326,6 @@ export class TpLiveMatchImportService {
     tournamentSlug,
     bracket,
     era,
-    externalSystemName,
     competition,
     matchesBackfillFailed,
   }: FinishCompetitionOptions): Promise<ImportResult> {
@@ -351,7 +340,6 @@ export class TpLiveMatchImportService {
       },
       playedDates: bracket.playedDates,
       era,
-      externalSystemName,
       overlayExisting: true,
       finished: true,
       errors,

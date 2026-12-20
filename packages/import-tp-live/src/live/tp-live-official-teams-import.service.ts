@@ -17,8 +17,6 @@ import { TpOfficialTeamsFetchService } from './tp-official-teams-fetch.service';
 
 /** Options for {@link TpLiveOfficialTeamsImportService.importOfficialTeams}. */
 export interface ImportLiveOfficialTeamsOptions {
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /**
    * The scrape-tp session to fetch through, so every rules set's request is
    * paced as one visit to the teams page. A fresh session is started when
@@ -30,7 +28,6 @@ export interface ImportLiveOfficialTeamsOptions {
 /** Options for importing one rules set's official team list. */
 interface ImportRulesSetOptions {
   rulesSet: string;
-  externalSystemName: string;
   session: TpFetchSession | undefined;
 }
 
@@ -66,22 +63,20 @@ export class TpLiveOfficialTeamsImportService {
    * for: TP's teams page is one page with a tab per rules set, so one import
    * covers them all. Each rules set is fetched through one shared session,
    * parsed, then written in-process through the same TpOfficialTeamsImportService
-   * `tpOfficialTeams.import` uses, under the given external system name.
+   * `tpOfficialTeams.import` uses, under TP's external system.
    * Every failure is reported in that rules set's result, never thrown, and
    * never stops the other rules sets. A TP block (`TpBlockedError`) is the
    * one exception: it is rethrown at once, so no further rules set is
    * attempted against a TP that refuses every request.
    */
   async importOfficialTeams({
-    externalSystemName,
     session,
-  }: ImportLiveOfficialTeamsOptions): Promise<TpLiveOfficialTeamsImportResult> {
+  }: ImportLiveOfficialTeamsOptions = {}): Promise<TpLiveOfficialTeamsImportResult> {
     let visit = session;
     const rulesSets: TpLiveOfficialTeamsRulesSetResult[] = [];
     for (const rulesSet of this.officialTeamsPaths.knownRulesSets()) {
       const outcome = await this.importRulesSet({
         rulesSet,
-        externalSystemName,
         session: visit,
       });
       rulesSets.push(outcome.result);
@@ -92,7 +87,6 @@ export class TpLiveOfficialTeamsImportService {
 
   private async importRulesSet({
     rulesSet,
-    externalSystemName,
     session,
   }: ImportRulesSetOptions): Promise<{
     result: TpLiveOfficialTeamsRulesSetResult;
@@ -112,7 +106,6 @@ export class TpLiveOfficialTeamsImportService {
       const write = await this.officialTeamsImport.importOfficialTeams({
         rulesSet,
         races,
-        externalSystemName,
       });
       return {
         result: {

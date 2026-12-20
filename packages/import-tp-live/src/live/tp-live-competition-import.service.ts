@@ -35,8 +35,6 @@ export interface ImportLiveCompetitionOptions {
    * is imported under the one era they agree on (see `importCompetition`).
    */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /**
    * The scrape-tp session to fetch through, so every request of the import
    * is paced as one visit. A fresh session is started when omitted.
@@ -159,7 +157,6 @@ export class TpLiveCompetitionImportService {
   async importCompetition({
     tournamentSlug,
     era,
-    externalSystemName,
     session,
     forceMatchBackfill = false,
     onProgress,
@@ -172,7 +169,6 @@ export class TpLiveCompetitionImportService {
         onlyIfNew &&
         (await this.slugLookup.isImportedWithTeams({
           tournamentSlug,
-          externalSystemName,
         }))
       ) {
         return { ...this.nothingImported(), skipped: 'already-imported' };
@@ -196,7 +192,6 @@ export class TpLiveCompetitionImportService {
         tournamentSlug,
         categoryIds: bracket.tournament.categoryIds,
         era,
-        externalSystemName,
         session: visit,
         notes,
         onProgress,
@@ -246,7 +241,6 @@ export class TpLiveCompetitionImportService {
         era: competitionEra,
         participantRosterIds: participantRosterIds ?? [],
         awards,
-        externalSystemName,
       });
       const imported: TpLiveCompetitionImportResult = {
         competition: this.withErrors({
@@ -276,7 +270,6 @@ export class TpLiveCompetitionImportService {
         ? await this.matchesBackfill.backfill({
             tournamentSlug,
             era: competitionEra,
-            externalSystemName,
             session: visit,
             bracket,
             notes,

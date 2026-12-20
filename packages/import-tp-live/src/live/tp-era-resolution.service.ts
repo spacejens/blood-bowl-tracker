@@ -1,4 +1,5 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   ErasService,
   ExternalSystemsService,
@@ -16,8 +17,6 @@ export interface ResolveEraOptions {
   roster: TpRoster;
   /** The era the caller names explicitly; auto-resolved when omitted. */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /** Where a resolution failure is recorded. */
   errors: ImportError[];
 }
@@ -48,16 +47,11 @@ export class TpEraResolutionService {
   async resolveEra({
     roster,
     era,
-    externalSystemName,
     errors,
   }: ResolveEraOptions): Promise<string | undefined> {
     const tpSystem = await this.recorder.record({
-      run: () =>
-        this.externalSystems.upsert({
-          name: externalSystemName,
-          category: 'imported_data_source',
-        }),
-      item: { externalSystems: [externalSystemName] },
+      run: () => this.externalSystems.upsert(TP_EXTERNAL_SYSTEM),
+      item: { externalSystems: [TP_EXTERNAL_SYSTEM.name] },
       errors,
       buildErrorMessage: (error) => this.recorder.messageOf(error),
     });

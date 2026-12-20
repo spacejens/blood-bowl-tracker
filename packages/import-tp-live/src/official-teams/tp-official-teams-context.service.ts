@@ -1,5 +1,8 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
-import { NAME_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
+import {
+  NAME_EXTERNAL_SYSTEM,
+  TP_EXTERNAL_SYSTEM,
+} from '@blood-bowl-tracker/domain-enums';
 import {
   ErasService,
   ExternalSystemsService,
@@ -29,8 +32,6 @@ export interface TpOfficialTeamsContext {
 /** Options for {@link TpOfficialTeamsContextService.resolve}. */
 export interface ResolveOfficialTeamsContextOptions {
   rulesSet: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   errors: ImportError[];
 }
 
@@ -56,22 +57,18 @@ export class TpOfficialTeamsContextService {
    */
   async resolve({
     rulesSet,
-    externalSystemName,
     errors,
   }: ResolveOfficialTeamsContextOptions): Promise<
     TpOfficialTeamsContext | undefined
   > {
     const systemIds = await this.recorder.record({
       run: async () => {
-        const tp = await this.externalSystems.upsert({
-          name: externalSystemName,
-          category: 'imported_data_source',
-        });
+        const tp = await this.externalSystems.upsert(TP_EXTERNAL_SYSTEM);
         const name = await this.externalSystems.upsert(NAME_EXTERNAL_SYSTEM);
         return { tpSystemId: tp.system.id, nameSystemId: name.system.id };
       },
       item: {
-        externalSystems: [externalSystemName, NAME_EXTERNAL_SYSTEM.name],
+        externalSystems: [TP_EXTERNAL_SYSTEM.name, NAME_EXTERNAL_SYSTEM.name],
       },
       errors,
       buildErrorMessage: (error) => this.recorder.messageOf(error),
@@ -112,7 +109,7 @@ export class TpOfficialTeamsContextService {
       errors.push(
         this.importResults.error({
           item: { rulesSet },
-          message: `Rules set "${rulesSet}" is declared by no era imported from ${externalSystemName}; its races and positions are imported without era availability.`,
+          message: `Rules set "${rulesSet}" is declared by no era imported from ${TP_EXTERNAL_SYSTEM.name}; its races and positions are imported without era availability.`,
         }),
       );
     }

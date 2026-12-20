@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import type { ExternalSystem } from '@blood-bowl-tracker/db';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   ErasService,
   ExternalSystemsService,
@@ -18,7 +19,6 @@ import { mock } from 'vitest-mock-extended';
 import { TpEraResolutionService } from './tp-era-resolution.service';
 
 const TP_SYSTEM_ID = 1;
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
 
 const roster: TpRoster = {
   id: '163386',
@@ -68,7 +68,6 @@ describe('TpEraResolutionService', () => {
       service.resolveEra({
         roster,
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBe('Fourth era');
@@ -76,10 +75,7 @@ describe('TpEraResolutionService', () => {
       externalSystemId: TP_SYSTEM_ID,
       externalId: 'Fourth era',
     });
-    expect(externalSystems.upsert).toHaveBeenCalledWith({
-      name: EXTERNAL_SYSTEM_NAME,
-      category: 'imported_data_source',
-    });
+    expect(externalSystems.upsert).toHaveBeenCalledWith(TP_EXTERNAL_SYSTEM);
     expect(errors).toEqual([]);
   });
 
@@ -90,7 +86,6 @@ describe('TpEraResolutionService', () => {
       service.resolveEra({
         roster,
         era: 'Ghost era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -110,7 +105,6 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBe('Fourth era');
@@ -128,7 +122,6 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -151,7 +144,6 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -174,7 +166,6 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -194,12 +185,14 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBeUndefined();
     expect(errors).toEqual([
-      { item: { externalSystems: [EXTERNAL_SYSTEM_NAME] }, message: 'db down' },
+      {
+        item: { externalSystems: [TP_EXTERNAL_SYSTEM.name] },
+        message: 'db down',
+      },
     ]);
   });
 
@@ -210,7 +203,6 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         errors,
       }),
     ).resolves.toBeUndefined();

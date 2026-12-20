@@ -28,7 +28,6 @@ const OPTIONS: ImportCompetitionOptions = {
   era: 'Fourth era',
   participantRosterIds: ['163386'],
   awards: [AWARD],
-  externalSystemName: 'TP',
 };
 const failure: ImportError = { item: 1, message: 'boom' };
 
@@ -75,7 +74,6 @@ describe('TpCompetitionImportService', () => {
       tournament: OPTIONS.tournament,
       playedDates: OPTIONS.playedDates,
       era: 'Fourth era',
-      externalSystemName: 'TP',
       overlayExisting: true,
       finished: true,
       errors: [],

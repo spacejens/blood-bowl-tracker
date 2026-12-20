@@ -21,8 +21,6 @@ import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
 import { TpMatchFetchService } from './tp-match-fetch.service';
 
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
-
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
 const teamImported: TpLiveTeamImportResult = {
@@ -83,7 +81,6 @@ describe('TpLiveMatchTeamsImportService', () => {
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
       era,
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
   it("imports an unfinished match's home team, then its away team in the home team's era, through one fresh session, without error", async () => {
@@ -101,14 +98,12 @@ describe('TpLiveMatchTeamsImportService', () => {
     expect(teamImport.importTeam).toHaveBeenNthCalledWith(1, {
       rosterId: HOME_ROSTER_ID,
       era: undefined,
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       matchEmbeddedPlayers: [],
     });
     expect(teamImport.importTeam).toHaveBeenNthCalledWith(2, {
       rosterId: AWAY_ROSTER_ID,
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       matchEmbeddedPlayers: [],
     });
@@ -139,7 +134,6 @@ describe('TpLiveMatchTeamsImportService', () => {
     await service.importMatchTeams({
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session: given,
     });
 

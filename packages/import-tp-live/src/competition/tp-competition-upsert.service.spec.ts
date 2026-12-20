@@ -3,6 +3,7 @@ import type {
   TpCompetitionTournament,
 } from '@blood-bowl-tracker/api-contract';
 import type { ExternalSystem } from '@blood-bowl-tracker/db';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import type { CompetitionWithTeamEras } from '@blood-bowl-tracker/game-data';
 import {
   CompetitionsService,
@@ -99,15 +100,11 @@ describe('TpCompetitionUpsertService', () => {
     service = moduleRef.get(TpCompetitionUpsertService);
   });
 
-  const upsert = ({
-    externalSystemName = 'TP',
-    finished,
-  }: { externalSystemName?: string; finished?: boolean } = {}) =>
+  const upsert = ({ finished }: { finished?: boolean } = {}) =>
     service.upsertCompetition({
       tournament: TOURNAMENT,
       playedDates: DATES,
       era: 'Fourth era',
-      externalSystemName,
       ...(finished === undefined ? {} : { finished }),
       errors,
     });
@@ -117,7 +114,6 @@ describe('TpCompetitionUpsertService', () => {
       tournament: TOURNAMENT,
       playedDates,
       era: 'Fourth era',
-      externalSystemName: 'TP',
       overlayExisting: true,
       ...(finished === undefined ? {} : { finished }),
       errors,
@@ -142,10 +138,7 @@ describe('TpCompetitionUpsertService', () => {
 
   it('creates a new, unfinished competition under its matched group, with the derived name, era, type and start date, and no end date', async () => {
     await expect(upsert()).resolves.toEqual(upsertedCompetition());
-    expect(externalSystems.upsert).toHaveBeenCalledWith({
-      name: 'TP',
-      category: 'imported_data_source',
-    });
+    expect(externalSystems.upsert).toHaveBeenCalledWith(TP_EXTERNAL_SYSTEM);
     expect(eras.resolve).toHaveBeenCalledWith({
       externalSystemId: 1,
       externalId: 'Fourth era',
@@ -281,15 +274,6 @@ describe('TpCompetitionUpsertService', () => {
     await expect(upsert()).resolves.toEqual(
       upsertedCompetition({ created: true }),
     );
-  });
-
-  it('registers the TP system under the name it is given', async () => {
-    await upsert({ externalSystemName: 'tourplay' });
-
-    expect(externalSystems.upsert).toHaveBeenCalledWith({
-      name: 'tourplay',
-      category: 'imported_data_source',
-    });
   });
 
   it('leaves name, era, type, dates and group untouched when the competition is already imported', async () => {
@@ -625,7 +609,10 @@ describe('TpCompetitionUpsertService', () => {
 
     await expect(upsert()).resolves.toBeUndefined();
     expect(errors).toEqual([
-      { item: { externalSystems: ['TP'] }, message: 'db down' },
+      {
+        item: { externalSystems: [TP_EXTERNAL_SYSTEM.name] },
+        message: 'db down',
+      },
     ]);
   });
 
@@ -658,7 +645,6 @@ describe('TpCompetitionUpsertService', () => {
         tournament: TOURNAMENT,
         playedDates: [],
         era: 'Fourth era',
-        externalSystemName: 'TP',
         overlayExisting: true,
         errors,
       }),
@@ -756,7 +742,6 @@ describe('TpCompetitionUpsertService', () => {
       tournament: TOURNAMENT,
       playedDates: [],
       era: 'Fourth era',
-      externalSystemName: 'TP',
       errors,
     });
 

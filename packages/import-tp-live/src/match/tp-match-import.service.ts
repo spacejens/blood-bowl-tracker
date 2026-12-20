@@ -26,8 +26,6 @@ export interface ImportMatchOptions {
   bracket: TpBracketMatch[];
   /** TP's id of the match's competition, which must already be imported. */
   competitionTpId: number;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
 }
 
 /** Options for {@link TpMatchImportService.importRawMatch}. */
@@ -101,13 +99,11 @@ export class TpMatchImportService {
     match,
     bracket,
     competitionTpId,
-    externalSystemName,
   }: ImportMatchOptions): Promise<TpMatchImportResult> {
     const matchErrors: ImportError[] = [];
     const context = await this.context.resolve({
       match,
       competitionTpId,
-      externalSystemName,
       errors: matchErrors,
     });
     if (context === undefined) {

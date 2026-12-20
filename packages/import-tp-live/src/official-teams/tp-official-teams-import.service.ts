@@ -26,7 +26,7 @@ import { TpOfficialTeamsContextService } from './tp-official-teams-context.servi
  */
 export interface ImportOfficialTeamsOptions extends Omit<
   ImportTpOfficialTeams,
-  'skillMasters'
+  'skillMasters' | 'externalSystemName'
 > {
   /**
    * Names for referenced skillMasterIds, when the caller has them; an id
@@ -72,14 +72,12 @@ export class TpOfficialTeamsImportService {
     rulesSet,
     races,
     skillMasters = [],
-    externalSystemName,
   }: ImportOfficialTeamsOptions): Promise<TpOfficialTeamsImportResult> {
     const timings: TpOfficialTeamsStageTiming[] = [];
     const raceErrors: ImportError[] = [];
     const context = await this.timed(timings, 'context', () =>
       this.context.resolve({
         rulesSet,
-        externalSystemName,
         errors: raceErrors,
       }),
     );

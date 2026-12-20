@@ -23,8 +23,6 @@ import { TpInscriptionsFetchService } from './tp-inscriptions-fetch.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import { TpLiveTeamImportService } from './tp-live-team-import.service';
 
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
-
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
 const teamImported: TpLiveTeamImportResult = {
@@ -104,7 +102,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         tournamentSlug: 's30',
         categoryIds: [22308],
         era,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
       });
 
@@ -127,13 +124,11 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       expect(teamImport.importTeam).toHaveBeenNthCalledWith(1, {
         rosterId: '163386',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
       });
       expect(teamImport.importTeam).toHaveBeenNthCalledWith(2, {
         rosterId: '179769',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
       });
     });
@@ -144,7 +139,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       await service.importRegisteredTeams({
         tournamentSlug: 's30',
         categoryIds: [22308],
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         notes,
       });
@@ -209,7 +203,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       await service.importRegisteredTeams({
         tournamentSlug: 's30',
         categoryIds: [22308],
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         onProgress,
       });
@@ -228,7 +221,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       await service.importRegisteredTeams({
         tournamentSlug: 's30',
         categoryIds: [22308],
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         onProgress,
       });
@@ -243,7 +235,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         tournamentSlug: 's30',
         categoryIds: [22308],
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         competition: upsertedCompetition({ created: true }),
       });
@@ -307,7 +298,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         tournamentSlug: 's30',
         categoryIds: [22308],
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         competition: upsertedCompetition({ created: true }),
         notes,
@@ -426,7 +416,6 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         tournamentSlug: 's30',
         categoryIds: [22308],
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         competition: upsertedCompetition(),
         onProgress,

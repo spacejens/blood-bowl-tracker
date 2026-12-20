@@ -40,7 +40,6 @@ describe('RpcRouterFactoryService tpRosters router', () => {
     ).toHaveBeenCalledWith({
       content: raw,
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [],
       deferSppTotal: true,
       legacyTpId: '220540',

@@ -49,7 +49,6 @@ describe('RpcRouterFactoryService tpMatches router', () => {
       content: raw,
       bracket,
       competitionTpId: 18442,
-      externalSystemName: 'TP',
     });
   });
 });

@@ -1,4 +1,3 @@
-import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import type {
   TpImportProgressListener,
@@ -127,7 +126,6 @@ export class TpImportDispatchService {
           result: await this.competitionImport.importCompetition({
             tournamentSlug: page.tournamentSlug,
             era,
-            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
             forceMatchBackfill:
               page.kind === 'competitionScores' || forceMatchBackfill === true,
             onProgress,
@@ -140,7 +138,6 @@ export class TpImportDispatchService {
           result: await this.competitionImport.importCompetition({
             tournamentSlug: page.tournamentSlug,
             era,
-            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
             // A forced backfill is a retry after a TP block interrupted this
             // import's own backfill: the competition exists now, created by
             // that attempt, so "only if new" would wrongly skip it.
@@ -158,7 +155,6 @@ export class TpImportDispatchService {
             matchId: page.matchId,
             tournamentSlug: page.tournamentSlug,
             era,
-            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
             forceMatchBackfill,
             onProgress,
           }),
@@ -172,7 +168,6 @@ export class TpImportDispatchService {
             matchId: page.matchId,
             tournamentSlug: page.tournamentSlug,
             era,
-            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
           }),
         };
       case 'roster':
@@ -182,15 +177,12 @@ export class TpImportDispatchService {
           result: await this.teamImport.importTeam({
             rosterId: page.rosterId,
             era,
-            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
           }),
         };
       case 'officialTeams':
         return {
           kind: 'officialTeams',
-          result: await this.officialTeamsImport.importOfficialTeams({
-            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
-          }),
+          result: await this.officialTeamsImport.importOfficialTeams(),
         };
     }
   }
