@@ -57,6 +57,13 @@ The same driver-isolation reason keeps these here:
 `@blood-bowl-tracker/db/test-helpers` subpath; see
 [Testing](../architecture.md#testing) for why it lives here.
 
+The same subpath carries the real-Postgres e2e harness every e2e suite shares:
+`setup`/`teardown` (Vitest globalSetup, one migrated container per run with its
+URL in `TEST_DATABASE_URL`), `connectTestDb` and `testDatabaseUrl`. Each suite's
+`test/global-setup.ts` and `test/e2e-database.ts` only re-export them; its
+`vitest.e2e.config.ts` stays its own, since the suites differ in timeouts and
+transform.
+
 ## Dependencies
 
 Its workspace dependencies are `packages/domain-enums` (for the Drizzle enums)
