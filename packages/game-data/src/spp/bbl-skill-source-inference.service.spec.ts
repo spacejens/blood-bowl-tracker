@@ -29,8 +29,8 @@ import {
   crpCosts,
 } from './unspent-spp.test-helpers';
 import type {
+  AdvancementRow,
   ApplicableAdvancementCost,
-  PlayerSkillEntry,
   RulesSetAdvancementInput,
 } from './unspent-spp.types';
 
@@ -46,7 +46,7 @@ function gained(
   skillId: number,
   source: PlayerSkillSource = 'advancement',
   isFreeExtra = false,
-): PlayerSkillEntry {
+): AdvancementRow {
   return {
     id: skillId,
     skillId,
@@ -58,7 +58,7 @@ function gained(
 }
 
 /** A characteristic increase row, unordered unless overridden. */
-function increase(overrides: Partial<PlayerSkillEntry> = {}): PlayerSkillEntry {
+function increase(overrides: Partial<AdvancementRow> = {}): AdvancementRow {
   return {
     id: 900,
     skillId: null,
@@ -74,7 +74,7 @@ function increase(overrides: Partial<PlayerSkillEntry> = {}): PlayerSkillEntry {
 function inputFor(
   rulesSetId: number,
   costs: ApplicableAdvancementCost[],
-  skills: PlayerSkillEntry[],
+  skills: AdvancementRow[],
 ): RulesSetAdvancementInput {
   return {
     rulesSetId,
@@ -96,11 +96,11 @@ function inputFor(
   };
 }
 
-const bb2020 = (skills: PlayerSkillEntry[]) =>
+const bb2020 = (skills: AdvancementRow[]) =>
   inputFor(BB2020, bb2020Costs(), skills);
-const bb2025 = (skills: PlayerSkillEntry[]) =>
+const bb2025 = (skills: AdvancementRow[]) =>
   inputFor(BB2025, bb2025Costs(), skills);
-const crp = (skills: PlayerSkillEntry[]) => inputFor(CRP, crpCosts(), skills);
+const crp = (skills: AdvancementRow[]) => inputFor(CRP, crpCosts(), skills);
 
 /** A BBL snapshot whose total less its unspent figure is `spent`. */
 function spending(spent: number): UnspentSppSnapshot {

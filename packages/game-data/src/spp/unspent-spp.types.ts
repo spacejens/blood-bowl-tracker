@@ -5,8 +5,8 @@ import type {
 
 export type {
   AdvancementCandidatesInput,
+  AdvancementRow,
   ApplicableAdvancementCost,
-  PlayerSkillEntry,
 } from '@blood-bowl-tracker/game-rules';
 
 /** Why a player's unspent SPP cannot be worked out. */

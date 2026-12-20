@@ -5,14 +5,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type {
   AdvancementCandidatesInput,
   AdvancementOption,
+  AdvancementRow,
   ApplicableAdvancementCost,
-  PlayerSkillEntry,
 } from './advancement.types';
 import { AdvancementKindCandidatesService } from './advancement-kind-candidates.service';
 
 let nextId = 1;
 
-function gained(overrides: Partial<PlayerSkillEntry> = {}): PlayerSkillEntry {
+function gained(overrides: Partial<AdvancementRow> = {}): AdvancementRow {
   return {
     id: nextId++,
     skillId: 101,
@@ -24,7 +24,7 @@ function gained(overrides: Partial<PlayerSkillEntry> = {}): PlayerSkillEntry {
   };
 }
 
-function increase(overrides: Partial<PlayerSkillEntry> = {}): PlayerSkillEntry {
+function increase(overrides: Partial<AdvancementRow> = {}): AdvancementRow {
   return gained({ skillId: null, source: 'characteristic', ...overrides });
 }
 

@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AdvancementOrderDeductionService } from './advancement-order-deduction.service';
 import type {
+  AdvancementRow,
   ApplicableAdvancementCost,
-  PlayerSkillEntry,
   RulesSetAdvancementInput,
 } from './unspent-spp.types';
 
@@ -46,8 +46,8 @@ const FLAT: ApplicableAdvancementCost[] = [1, 2, 3].flatMap((n) => [
 
 function row(
   id: number,
-  overrides: Partial<PlayerSkillEntry> = {},
-): PlayerSkillEntry {
+  overrides: Partial<AdvancementRow> = {},
+): AdvancementRow {
   return {
     id,
     skillId: 100 + id,
@@ -59,12 +59,12 @@ function row(
   };
 }
 
-function increaseRow(id: number): PlayerSkillEntry {
+function increaseRow(id: number): AdvancementRow {
   return row(id, { skillId: null, source: 'characteristic' });
 }
 
 function rulesSet(
-  rows: PlayerSkillEntry[],
+  rows: AdvancementRow[],
   costs: ApplicableAdvancementCost[],
 ): RulesSetAdvancementInput {
   return {

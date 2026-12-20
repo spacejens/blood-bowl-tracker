@@ -7,7 +7,7 @@ import type { SpendCheckOrder } from '../spp/advancement-order-spend-check.servi
 import { AdvancementOrderSpendCheckService } from '../spp/advancement-order-spend-check.service';
 import { UnspentSppService } from '../spp/unspent-spp.service';
 import type {
-  PlayerSkillEntry as AdvancementRow,
+  AdvancementRow,
   RulesSetAdvancementInput,
 } from '../spp/unspent-spp.types';
 import type { PlannedFillRow } from './player-fill.types';

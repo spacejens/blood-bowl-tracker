@@ -22,16 +22,18 @@ import type {
   SkillCategory,
 } from '@blood-bowl-tracker/domain-enums';
 import { AdvancementKindCandidatesService } from '@blood-bowl-tracker/game-rules';
-import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
+import {
+  AdvancementSpendRangeService,
+  type StoredAdvancementCost,
+} from '@blood-bowl-tracker/game-rules';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AdvancementPricingModelService } from './advancement-pricing-model.service';
 import { StoredUnspentSppSettlementService } from './stored-unspent-spp-settlement.service';
 import type {
-  ApplicableAdvancementCost,
+  AdvancementRow,
   FittingOutcome,
   ModelledUnspentSpp,
-  PlayerSkillEntry,
   RulesSetAdvancementInput,
   RulesSetOutcome,
   UnspentSppResult,
@@ -55,21 +57,15 @@ interface PricedPlayer extends PlayerFacts {
   sppTotal: number;
 }
 
-/** A cost row with the rules set and league it belongs to. */
-interface StoredCost extends ApplicableAdvancementCost {
-  rulesSetId: number;
-  leagueId: number | null;
-}
-
 /** Everything loaded for a batch of players, indexed for per-player lookup. */
 interface UnspentSppLookups {
   rulesSetIdsByEra: Map<number, number[]>;
-  skillsByPlayer: Map<number, PlayerSkillEntry[]>;
+  skillsByPlayer: Map<number, AdvancementRow[]>;
   /** Rules set id -> skill id -> the skill's category under that rules set. */
   categoriesByRulesSet: Map<number, Map<number, SkillCategory>>;
   /** `positionId|rulesSetId` -> category -> the position's access to it. */
   accessByPositionRulesSet: Map<string, Map<SkillCategory, SkillAccess>>;
-  costs: StoredCost[];
+  costs: StoredAdvancementCost[];
 }
 
 /**
@@ -376,7 +372,7 @@ export class UnspentSppService {
       skillsByPlayer: this.group(
         skillRows,
         (row) => row.playerId,
-        (row): PlayerSkillEntry => ({
+        (row): AdvancementRow => ({
           id: row.id,
           skillId: row.skillId,
           source: row.source,

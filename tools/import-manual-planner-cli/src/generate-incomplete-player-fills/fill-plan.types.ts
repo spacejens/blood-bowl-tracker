@@ -1,6 +1,5 @@
 import type { CharacteristicLine } from '@blood-bowl-tracker/api-contract';
 import type {
-  AdvancementKind,
   CharacteristicFormat,
   NAME_EXTERNAL_SYSTEM_NAME,
   PlayerCharacteristic,
@@ -15,6 +14,7 @@ import {
   type ReportedSelection,
   type ReportedSkillStep,
   type RulesSetPricingInput,
+  type StoredAdvancementCost,
 } from '@blood-bowl-tracker/game-rules';
 import type { LastingInjuryRepairEntry as SharedLastingInjuryRepairEntry } from '@blood-bowl-tracker/manual-batch';
 
@@ -382,15 +382,7 @@ export interface PositionAccessRow {
  * One `advancement_costs` row that applies to a candidate's era: a rules
  * set's own row (no league) or a row of the era's league.
  */
-export interface AdvancementCostRow {
-  eraId: number;
-  rulesSetId: number;
-  leagueId: number | null;
-  advancementNumber: number;
-  advancementKind: AdvancementKind;
-  skillId: number | null;
-  sppCost: number;
-}
+export type AdvancementCostRow = StoredAdvancementCost & { eraId: number };
 
 /** One stat-reduction match event of a candidate. */
 export interface StatReductionEventRow {

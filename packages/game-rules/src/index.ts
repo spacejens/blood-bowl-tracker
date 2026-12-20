@@ -1,7 +1,7 @@
 export type {
   AdvancementCandidatesInput,
+  AdvancementRow,
   ApplicableAdvancementCost,
-  PlayerSkillEntry,
 } from './advancements/advancement.types';
 export { AdvancementKindCandidatesService } from './advancements/advancement-kind-candidates.service';
 export {
@@ -11,11 +11,13 @@ export {
 export { AdvancementSpendRangeService } from './advancements/advancement-spend-range.service';
 export { ReportedAdvancementPricingService } from './advancements/reported-advancement-pricing.service';
 export type {
+  PricingCostRow,
   PricingOutcome,
   ReportedCharacteristicStep,
   ReportedSelection,
   ReportedSkillStep,
   RulesSetPricingInput,
+  StoredAdvancementCost,
 } from './advancements/reported-pricing.types';
 export { EraEndDateService } from './eras/era-end-date.service';
 export { GameRulesModule } from './game-rules.module';

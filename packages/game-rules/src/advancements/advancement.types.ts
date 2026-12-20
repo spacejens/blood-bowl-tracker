@@ -27,7 +27,7 @@ export interface AdvancementOption {
 }
 
 /** One advancement row of a player, as the advancement rules read it. */
-export interface PlayerSkillEntry {
+export interface AdvancementRow {
   /** The `player_advancements` row id, so a caller can pin a particular row. */
   id: number;
   /** Null for a characteristic increase. */
@@ -46,7 +46,7 @@ export interface AdvancementCandidatesInput {
    * Every advancement row the player has, starting skills and characteristic
    * increases included.
    */
-  skills: PlayerSkillEntry[];
+  skills: AdvancementRow[];
   /** Each skill's category under this rules set; a skill with none is absent. */
   skillCategories: ReadonlyMap<number, SkillCategory>;
   /**
