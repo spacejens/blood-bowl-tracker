@@ -143,15 +143,17 @@ describe('RandomInsightsScopeService', () => {
 
   it('does not treat an era that has not started as ongoing', async () => {
     const notStarted = { ...ONGOING_ERA, id: 4, startDate: '2026-12-01' };
-    eras.listErasWithLeague.mockResolvedValue([notStarted, FINISHED_ERA]);
+    // With no ongoing era the pick falls back to the full list, where index 0
+    // is the finished era; a start-blind filter would pick notStarted instead.
+    eras.listErasWithLeague.mockResolvedValue([FINISHED_ERA, notStarted]);
     rolls(true, true);
     picks(0, 0);
     expect(await service.pickScope()).toEqual({
       era: {
-        id: notStarted.id,
-        name: notStarted.name,
-        startDate: notStarted.startDate,
-        endDate: notStarted.endDate,
+        id: FINISHED_ERA.id,
+        name: FINISHED_ERA.name,
+        startDate: FINISHED_ERA.startDate,
+        endDate: FINISHED_ERA.endDate,
       },
     });
   });
