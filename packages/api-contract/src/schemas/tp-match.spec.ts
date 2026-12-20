@@ -64,31 +64,32 @@ describe('TpBracketMatchSchema', () => {
 });
 
 describe('ImportTpMatchSchema', () => {
-  it('accepts raw match JSON, its bracket, competition TP id and system name', () => {
+  it('accepts raw match JSON, its bracket, competition TP id', () => {
     const parsed = ImportTpMatchSchema.parse({
       match: { matchId: 662796, anything: ['raw'] },
       bracket: [bracketMatch],
       competitionTpId: 18442,
-      externalSystemName: 'TP',
     });
     expect(parsed.match).toEqual({ matchId: 662796, anything: ['raw'] });
     expect(parsed.bracket).toEqual([bracketMatch]);
   });
 
-  it('rejects an empty external system name or a missing competition', () => {
+  it('accepts and drops an externalSystemName an older client still sends', () => {
+    const parsed = ImportTpMatchSchema.parse({
+      match: {},
+      bracket: [],
+      competitionTpId: 1,
+      externalSystemName: 'tourplay.net',
+    });
+
+    expect(parsed).not.toHaveProperty('externalSystemName');
+  });
+
+  it('rejects a missing competition', () => {
     expect(
       ImportTpMatchSchema.safeParse({
         match: {},
         bracket: [],
-        competitionTpId: 1,
-        externalSystemName: '',
-      }).success,
-    ).toBe(false);
-    expect(
-      ImportTpMatchSchema.safeParse({
-        match: {},
-        bracket: [],
-        externalSystemName: 'TP',
       }).success,
     ).toBe(false);
   });

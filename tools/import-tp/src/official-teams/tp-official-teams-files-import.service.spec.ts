@@ -8,7 +8,6 @@ import type { ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
-  TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -166,7 +165,6 @@ describe('TpOfficialTeamsFilesImportService', () => {
       rulesSet: 'BB2020',
       races: [ORC, ORC_LEGACY],
       skillMasters: [{ skillMasterId: 41, name: 'Block', isElite: false }],
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
     const [second] = importRunner.recordUpsertResult.mock.calls[1];
     expect(second.item).toEqual({ rulesSet: 'BB2020', races: ['Dwarf'] });
@@ -247,7 +245,6 @@ describe('TpOfficialTeamsFilesImportService', () => {
           rulesSet: 'BB2020',
           races: [ORC, ORC_LEGACY],
           skillMasters,
-          externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
         },
       ],
       [
@@ -255,7 +252,6 @@ describe('TpOfficialTeamsFilesImportService', () => {
           rulesSet: 'BB2020',
           races: [DWARF],
           skillMasters,
-          externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
         },
       ],
       [
@@ -263,7 +259,6 @@ describe('TpOfficialTeamsFilesImportService', () => {
           rulesSet: 'BB2020',
           races: [ELF],
           skillMasters,
-          externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
         },
       ],
     ]);

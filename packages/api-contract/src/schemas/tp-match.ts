@@ -28,8 +28,6 @@ export const ImportTpMatchSchema = z.object({
   bracket: z.array(TpBracketMatchSchema),
   /** TP's id of the match's competition (its tournament id), already imported. */
   competitionTpId: z.number().int(),
-  /** The name TP's external system is registered under. */
-  externalSystemName: z.string().min(1),
 });
 
 /** A star player a match's team hired through its inducements, by DB id. */

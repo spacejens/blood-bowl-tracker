@@ -206,7 +206,6 @@ Input:
   era: string,
   participantRosterIds: string[], // every registered team's TP roster id
   awards: TpCompetitionAward[],   // { id, awardType, name?, rosterId, fallbackRosterId? }; empty when none yet
-  externalSystemName: string,
 }
 ```
 

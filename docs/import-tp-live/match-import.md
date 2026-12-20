@@ -278,7 +278,6 @@ and a live one import a match through the same core. Input:
   match: unknown,        // one TP match exactly as TP's API returns it; parsed server-side
   bracket: TpBracketMatch[], // every match in the match's competition, itself included
   competitionTpId: number,   // TP's tournament id; must already be imported
-  externalSystemName: string,
 }
 ```
 

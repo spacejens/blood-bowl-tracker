@@ -384,19 +384,16 @@ describe('resolve procedures', () => {
     expect(errorCodesOf(contract.tpRosters.import)).toEqual([]);
   });
 
-  it('tpRosters.import takes raw roster JSON plus its era and external system', () => {
+  it('tpRosters.import takes raw roster JSON plus its era', () => {
     const inputSchema = contract.tpRosters.import['~orpc']
       .inputSchema as z.ZodType;
     expect(
       inputSchema.safeParse({
         roster: { id: 1 },
         era: 'Fourth era',
-        externalSystemName: 'TP',
       }).success,
     ).toBe(true);
-    expect(
-      inputSchema.safeParse({ roster: {}, era: 'Fourth era' }).success,
-    ).toBe(false);
+    expect(inputSchema.safeParse({ roster: {} }).success).toBe(false);
   });
 
   it('exposes tpCompetitions.import declaring no errors', () => {
@@ -409,7 +406,7 @@ describe('resolve procedures', () => {
     expect(errorCodesOf(contract.tpMatches.import)).toEqual([]);
   });
 
-  it('tpMatches.import takes raw match JSON plus its bracket, competition and external system', () => {
+  it('tpMatches.import takes raw match JSON plus its bracket, competition', () => {
     const inputSchema = contract.tpMatches.import['~orpc']
       .inputSchema as z.ZodType;
     expect(
@@ -417,14 +414,12 @@ describe('resolve procedures', () => {
         match: { matchId: 1 },
         bracket: [],
         competitionTpId: 18442,
-        externalSystemName: 'TP',
       }).success,
     ).toBe(true);
     expect(
       inputSchema.safeParse({
         match: {},
         bracket: [],
-        externalSystemName: 'TP',
       }).success,
     ).toBe(false);
   });
@@ -434,19 +429,16 @@ describe('resolve procedures', () => {
     expect(errorCodesOf(contract.tpOfficialTeams.import)).toEqual([]);
   });
 
-  it('tpOfficialTeams.import takes one rules set of parsed races plus its external system', () => {
+  it('tpOfficialTeams.import takes one rules set of parsed races', () => {
     const inputSchema = contract.tpOfficialTeams.import['~orpc']
       .inputSchema as z.ZodType;
     expect(
       inputSchema.safeParse({
         rulesSet: 'BB2025',
         races: [],
-        externalSystemName: 'TP',
       }).success,
     ).toBe(true);
-    expect(
-      inputSchema.safeParse({ races: [], externalSystemName: 'TP' }).success,
-    ).toBe(false);
+    expect(inputSchema.safeParse({ races: [] }).success).toBe(false);
   });
 
   it('defines players.fillIncomplete with a BAD_REQUEST error', () => {

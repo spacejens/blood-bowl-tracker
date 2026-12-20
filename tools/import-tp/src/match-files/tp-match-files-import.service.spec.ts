@@ -8,7 +8,6 @@ import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import {
   ImportResultService,
   ImportRunnerService,
-  TP_EXTERNAL_SYSTEM_NAME,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
@@ -161,7 +160,6 @@ describe('TpMatchFilesImportService', () => {
         },
       ],
       competitionTpId: 18442,
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
   });
 

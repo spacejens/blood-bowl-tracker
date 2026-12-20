@@ -150,8 +150,6 @@ export const ImportTpOfficialTeamsSchema = z.object({
    * it as a TP external id.
    */
   skillMasters: z.array(TpSkillMasterNameSchema).default([]),
-  /** The name TP's external system is registered under. */
-  externalSystemName: z.string().min(1),
 });
 
 /** One position's characteristics under one rules set, as written. */

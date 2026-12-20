@@ -24,7 +24,6 @@ describe('RpcRouterFactoryService tpCompetitions router', () => {
       era: 'Fourth era',
       participantRosterIds: ['179769'],
       awards,
-      externalSystemName: 'TP',
     });
 
     expect(result).toEqual(outcome);
@@ -36,7 +35,6 @@ describe('RpcRouterFactoryService tpCompetitions router', () => {
       era: 'Fourth era',
       participantRosterIds: ['179769'],
       awards,
-      externalSystemName: 'TP',
     });
   });
 });

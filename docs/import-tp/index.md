@@ -211,7 +211,7 @@ from the catalog fails for that row.
   (era, team key), since a roster file appears under every competition its
   team played in; the freshest [copy](./file-format-rosters.md#roster-copies)
   is sent. Each call sends the file's raw content, its era (from the directory
-  it was found in), the configured external system name, and the roster's
+  it was found in) and the roster's
   match-snapshot-only players. The server upserts the team (keyed by
   roster id and name; race resolved by TP external id, skipped with an error if
   unresolved; coach upserted from the roster's own coach id and name, created

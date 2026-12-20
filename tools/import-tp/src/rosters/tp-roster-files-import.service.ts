@@ -11,7 +11,6 @@ import {
   ImportResultService,
   ImportRunnerService,
   RosterCopyPrecedenceService,
-  TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
@@ -127,7 +126,6 @@ export class TpRosterFilesImportService {
             this.client.tpRosters.import({
               roster: entry.content,
               era: entry.era,
-              externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
               // spp_total is written by the reported-adjustments step, its
               // only writer in this run.
               deferSppTotal: true,

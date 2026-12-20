@@ -21,7 +21,6 @@ const input = {
       fallbackRosterId: '220540',
     },
   ],
-  externalSystemName: 'TP',
 };
 
 describe('ImportTpCompetitionSchema', () => {
@@ -45,14 +44,19 @@ describe('ImportTpCompetitionSchema', () => {
     ).toBe(false);
   });
 
-  it('rejects an empty era or external system name', () => {
+  it('rejects an empty era', () => {
     expect(
       ImportTpCompetitionSchema.safeParse({ ...input, era: '' }).success,
     ).toBe(false);
-    expect(
-      ImportTpCompetitionSchema.safeParse({ ...input, externalSystemName: '' })
-        .success,
-    ).toBe(false);
+  });
+
+  it('accepts and drops an externalSystemName an older client still sends', () => {
+    const parsed = ImportTpCompetitionSchema.parse({
+      ...input,
+      externalSystemName: 'tourplay.net',
+    });
+
+    expect(parsed).not.toHaveProperty('externalSystemName');
   });
 
   it('rejects a numeric award fallback roster id', () => {

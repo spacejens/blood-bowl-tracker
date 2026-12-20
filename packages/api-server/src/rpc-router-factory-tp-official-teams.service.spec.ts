@@ -62,7 +62,6 @@ describe('RpcRouterFactoryService tpOfficialTeams router', () => {
     const result = await call(harness.router.tpOfficialTeams.import, {
       rulesSet: 'BB2025',
       races,
-      externalSystemName: 'TP',
     });
 
     expect(result).toEqual(outcome);
@@ -72,7 +71,6 @@ describe('RpcRouterFactoryService tpOfficialTeams router', () => {
       rulesSet: 'BB2025',
       races,
       skillMasters: [],
-      externalSystemName: 'TP',
     });
   });
 });

@@ -26,7 +26,7 @@ import { TpOfficialTeamsContextService } from './tp-official-teams-context.servi
  */
 export interface ImportOfficialTeamsOptions extends Omit<
   ImportTpOfficialTeams,
-  'skillMasters' | 'externalSystemName'
+  'skillMasters'
 > {
   /**
    * Names for referenced skillMasterIds, when the caller has them; an id

@@ -18,7 +18,7 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
  */
 export interface ImportCompetitionOptions extends Omit<
   ImportTpCompetition,
-  'awards' | 'externalSystemName'
+  'awards'
 > {
   /**
    * The competition's parsed awards; empty for one with none yet. Undefined
