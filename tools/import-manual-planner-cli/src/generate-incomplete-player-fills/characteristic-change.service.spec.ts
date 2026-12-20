@@ -3,22 +3,28 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { CharacteristicChangeService } from './characteristic-change.service';
 import type {
-  CharacteristicFormats,
+  CharacteristicFormatsByKey,
   CharacteristicKey,
-  CharacteristicLine,
+  CharacteristicLineByKey,
   ReductionCounts,
 } from './fill-plan.types';
 
-const LINE: CharacteristicLine = { ma: 6, st: 3, ag: 3, pa: 4, av: 9 };
-const TARGET: CharacteristicFormats = {
+const LINE: CharacteristicLineByKey = { ma: 6, st: 3, ag: 3, pa: 4, av: 9 };
+const TARGET: CharacteristicFormatsByKey = {
   ma: 'bare',
   st: 'bare',
   ag: 'plus',
   pa: 'plus_zero_legal',
   av: 'plus',
 };
-const BARE_LINE: CharacteristicLine = { ma: 6, st: 3, ag: 3, pa: null, av: 8 };
-const BARE: CharacteristicFormats = {
+const BARE_LINE: CharacteristicLineByKey = {
+  ma: 6,
+  st: 3,
+  ag: 3,
+  pa: null,
+  av: 8,
+};
+const BARE: CharacteristicFormatsByKey = {
   ma: 'bare',
   st: 'bare',
   ag: 'bare',
@@ -38,7 +44,7 @@ describe('CharacteristicChangeService', () => {
   });
 
   describe('improve', () => {
-    it.each<[CharacteristicKey, CharacteristicLine]>([
+    it.each<[CharacteristicKey, CharacteristicLineByKey]>([
       ['ma', { ...LINE, ma: 7 }],
       ['st', { ...LINE, st: 4 }],
       ['av', { ...LINE, av: 10 }],
@@ -273,7 +279,7 @@ describe('CharacteristicChangeService', () => {
   });
 
   describe('worsen', () => {
-    it.each<[CharacteristicKey, CharacteristicLine]>([
+    it.each<[CharacteristicKey, CharacteristicLineByKey]>([
       ['ma', { ...LINE, ma: 5 }],
       ['st', { ...LINE, st: 2 }],
       ['av', { ...LINE, av: 8 }],
@@ -323,7 +329,7 @@ describe('CharacteristicChangeService', () => {
       ).toEqual(LINE);
     });
 
-    it.each<[string, CharacteristicLine, CharacteristicKey]>([
+    it.each<[string, CharacteristicLineByKey, CharacteristicKey]>([
       ['MA 1', { ...LINE, ma: 1 }, 'ma'],
       ['target-number AV 3+', { ...LINE, av: 3 }, 'av'],
       ['target-number AG 6+', { ...LINE, ag: 6 }, 'ag'],

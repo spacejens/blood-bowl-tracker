@@ -7,24 +7,24 @@ import {
 import type {
   CharacteristicEvent,
   CharacteristicEventKind,
-  CharacteristicFormats,
+  CharacteristicFormatsByKey,
   CharacteristicKey,
-  CharacteristicLine,
+  CharacteristicLineByKey,
   ReplayOutcome,
 } from './fill-plan.types';
 import { CHARACTERISTIC_KEYS } from './fill-plan.types';
 
 export interface ReplayInput {
   /** The position's start line. */
-  line: CharacteristicLine;
-  formats: CharacteristicFormats;
+  line: CharacteristicLineByKey;
+  formats: CharacteristicFormatsByKey;
   /** The increases and proven reductions, in any order. */
   events: readonly CharacteristicEvent[];
 }
 
 /** A line one ordering reached, with how often reductions worsened the characteristic. */
 interface ReplayState {
-  line: CharacteristicLine;
+  line: CharacteristicLineByKey;
   worsened: number;
 }
 
@@ -32,7 +32,7 @@ interface ApplyStep {
   state: ReplayState;
   order: readonly CharacteristicEventKind[];
   key: CharacteristicKey;
-  formats: CharacteristicFormats;
+  formats: CharacteristicFormatsByKey;
 }
 
 /**

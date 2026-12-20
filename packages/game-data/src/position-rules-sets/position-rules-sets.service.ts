@@ -1,6 +1,7 @@
 import type {
   CharacteristicLine,
   PositionRulesSetEntry,
+  RulesSetFormats,
   SyncPositionRulesSets,
   SyncPositionRulesSetsResult,
 } from '@blood-bowl-tracker/api-contract';
@@ -20,7 +21,6 @@ import {
   rulesSets,
   sql,
 } from '@blood-bowl-tracker/db';
-import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { CharacteristicFormatValidationService } from '../shared/characteristic-format-validation.service';
@@ -35,19 +35,10 @@ import { PositionValidationError } from '../shared/position-validation-error';
  * `passingFormat` is 'absent' has no Passing characteristic at all, and its
  * consumer omits the field rather than rendering a placeholder.
  */
-export interface PositionCharacteristics {
+export interface PositionCharacteristics
+  extends RulesSetFormats, CharacteristicLine {
   rulesSetId: number;
   rulesSetName: string;
-  moveFormat: CharacteristicFormat;
-  move: number;
-  strengthFormat: CharacteristicFormat;
-  strength: number;
-  agilityFormat: CharacteristicFormat;
-  agility: number;
-  passingFormat: CharacteristicFormat;
-  passing: number | null;
-  armourFormat: CharacteristicFormat;
-  armour: number;
 }
 
 /**
@@ -60,7 +51,7 @@ export interface PositionCharacteristics {
  * "no baseline" is a real, renderable outcome: the formats are still known,
  * so the values are shown, just without any up/down comparison.
  */
-export interface PositionCharacteristicsContext {
+export interface PositionCharacteristicsContext extends RulesSetFormats {
   /**
    * The rules set whose formats — and whose baseline, when there is one —
    * this context describes. Exposed so a caller that needs other per-rules-set
@@ -70,11 +61,6 @@ export interface PositionCharacteristicsContext {
    * answer.
    */
   rulesSetId: number;
-  moveFormat: CharacteristicFormat;
-  strengthFormat: CharacteristicFormat;
-  agilityFormat: CharacteristicFormat;
-  passingFormat: CharacteristicFormat;
-  armourFormat: CharacteristicFormat;
   baseline: CharacteristicLine | undefined;
 }
 

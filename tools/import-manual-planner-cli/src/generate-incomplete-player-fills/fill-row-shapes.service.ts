@@ -1,15 +1,18 @@
+import type {
+  CharacteristicLine,
+  RulesSetFormats,
+} from '@blood-bowl-tracker/api-contract';
 import { Injectable } from '@nestjs/common';
 
 import type {
-  CharacteristicFormats,
-  CharacteristicLine,
+  CharacteristicFormatsByKey,
+  CharacteristicLineByKey,
 } from './fill-plan.types';
-import type { FormatColumns, LineColumns } from './fill-query.types';
 
 /** Turns the columns the fill queries select into the planner's row fields. */
 @Injectable()
 export class FillRowShapesService {
-  line(row: LineColumns): CharacteristicLine {
+  line(row: CharacteristicLine): CharacteristicLineByKey {
     return {
       ma: row.move,
       st: row.strength,
@@ -19,7 +22,7 @@ export class FillRowShapesService {
     };
   }
 
-  formats(row: FormatColumns): CharacteristicFormats {
+  formats(row: RulesSetFormats): CharacteristicFormatsByKey {
     return {
       ma: row.moveFormat,
       st: row.strengthFormat,

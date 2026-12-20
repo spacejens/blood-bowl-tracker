@@ -2,9 +2,9 @@ import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 
 import type {
-  CharacteristicFormats,
+  CharacteristicFormatsByKey,
   CharacteristicKey,
-  CharacteristicLine,
+  CharacteristicLineByKey,
   ReductionCounts,
 } from './fill-plan.types';
 import { CHARACTERISTIC_KEYS } from './fill-plan.types';
@@ -27,21 +27,21 @@ const TARGET_ARMOUR_FLOOR = 3;
 const BARE_FLOOR = 1;
 
 export interface ImproveInput {
-  line: CharacteristicLine;
-  formats: CharacteristicFormats;
+  line: CharacteristicLineByKey;
+  formats: CharacteristicFormatsByKey;
   characteristic: CharacteristicKey;
 }
 
 export interface ReduceInput {
   /** The position's start line, which the reductions are counted from. */
-  line: CharacteristicLine;
-  formats: CharacteristicFormats;
+  line: CharacteristicLineByKey;
+  formats: CharacteristicFormatsByKey;
   reductions: ReductionCounts;
 }
 
 export interface WorsenInput {
-  line: CharacteristicLine;
-  formats: CharacteristicFormats;
+  line: CharacteristicLineByKey;
+  formats: CharacteristicFormatsByKey;
   characteristic: CharacteristicKey;
   /** How many reductions have already worsened this characteristic. */
   worsened: number;
@@ -64,7 +64,7 @@ export interface WorsenInput {
 @Injectable()
 export class CharacteristicChangeService {
   /** The line with one increase applied; undefined when it cannot be applied. */
-  improve(input: ImproveInput): CharacteristicLine | undefined {
+  improve(input: ImproveInput): CharacteristicLineByKey | undefined {
     const { line, formats, characteristic } = input;
     const value = line[characteristic];
     const format = formats[characteristic];
@@ -89,7 +89,7 @@ export class CharacteristicChangeService {
    * characteristic is at its floor, has no value, or was already worsened
    * REDUCTION_CAP times.
    */
-  worsen(input: WorsenInput): CharacteristicLine {
+  worsen(input: WorsenInput): CharacteristicLineByKey {
     const { line, formats, characteristic: key, worsened } = input;
     const next = { ...line };
     const value = line[key];
@@ -106,7 +106,7 @@ export class CharacteristicChangeService {
     return next;
   }
 
-  reduce(input: ReduceInput): CharacteristicLine {
+  reduce(input: ReduceInput): CharacteristicLineByKey {
     let line = { ...input.line };
     for (const characteristic of CHARACTERISTIC_KEYS) {
       const count = Math.min(input.reductions[characteristic], REDUCTION_CAP);

@@ -1,17 +1,12 @@
-import type { CharacteristicLine } from '@blood-bowl-tracker/api-contract';
-import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
+import type {
+  CharacteristicLine,
+  RulesSetFormats,
+} from '@blood-bowl-tracker/api-contract';
 import { Injectable } from '@nestjs/common';
 
 import { CharacteristicFormatMismatchError } from './characteristic-format-mismatch-error';
 
-/** The rules set's five format columns, as loaded for validation. */
-export interface RulesSetFormats {
-  moveFormat: CharacteristicFormat;
-  strengthFormat: CharacteristicFormat;
-  agilityFormat: CharacteristicFormat;
-  passingFormat: CharacteristicFormat;
-  armourFormat: CharacteristicFormat;
-}
+export type { RulesSetFormats } from '@blood-bowl-tracker/api-contract';
 
 /**
  * One complete characteristic line, whoever it belongs to. An alias of the

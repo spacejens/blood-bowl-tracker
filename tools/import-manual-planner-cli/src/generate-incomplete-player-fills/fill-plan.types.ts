@@ -1,3 +1,4 @@
+import type { CharacteristicLine } from '@blood-bowl-tracker/api-contract';
 import type {
   AdvancementKind,
   CharacteristicFormat,
@@ -30,8 +31,12 @@ export {
   type CharacteristicKey,
 } from './characteristic-keys';
 
-/** A characteristic line; `pa` is null exactly when the rules set has no Passing. */
-export interface CharacteristicLine {
+/**
+ * A characteristic line; `pa` is null exactly when the rules set has no
+ * Passing. Keyed by the short stat names the planner works in;
+ * `FillRowShapesService` maps the contract's `CharacteristicLine` to it.
+ */
+export interface CharacteristicLineByKey {
   ma: number;
   st: number;
   ag: number;
@@ -39,13 +44,13 @@ export interface CharacteristicLine {
   av: number;
 }
 
-export type CharacteristicFormats = Record<
+export type CharacteristicFormatsByKey = Record<
   CharacteristicKey,
   CharacteristicFormat
 >;
 
 /** An incomplete, non-star TP player, as stored. */
-export interface CandidateRow {
+export interface CandidateRow extends CharacteristicLine {
   playerId: number;
   tpId: string;
   teamId: number;
@@ -55,11 +60,6 @@ export interface CandidateRow {
   unspentSpp: number | null;
   status: PlayerStatus | null;
   isJourneyman: boolean;
-  move: number;
-  strength: number;
-  agility: number;
-  passing: number | null;
-  armour: number;
 }
 
 /** One stored, non-removed advancement row of a candidate. */
@@ -78,8 +78,8 @@ export interface PositionRulesSetRow {
   positionId: number;
   eraId: number;
   rulesSetId: number;
-  line: CharacteristicLine;
-  formats: CharacteristicFormats;
+  line: CharacteristicLineByKey;
+  formats: CharacteristicFormatsByKey;
 }
 
 /** One starting skill of a position-rules-set row; `nameId` is its Name-system id. */
@@ -165,8 +165,8 @@ export interface ProfileSkill {
 
 /** A position's one certain line, formats and starting skills in an era. */
 export interface PositionProfile {
-  line: CharacteristicLine;
-  formats: CharacteristicFormats;
+  line: CharacteristicLineByKey;
+  formats: CharacteristicFormatsByKey;
   skills: ProfileSkill[];
 }
 
@@ -248,8 +248,8 @@ export type LastingInjuryRepairEntry = SharedLastingInjuryRepairEntry;
  * the last-listed rules set and no start line.
  */
 export interface RepairRulesSetContext {
-  formats: CharacteristicFormats;
-  baseline: CharacteristicLine | null;
+  formats: CharacteristicFormatsByKey;
+  baseline: CharacteristicLineByKey | null;
 }
 
 /**
@@ -257,7 +257,7 @@ export interface RepairRulesSetContext {
  * and none stored, with what the server derives his reductions from.
  */
 export interface LastingInjuryRepairCandidate extends LastingInjuryRepairEntry {
-  line: CharacteristicLine;
+  line: CharacteristicLineByKey;
   /** One element per active characteristic increase he has. */
   increases: CharacteristicKey[];
   /** Null when his era lists no rules set. */
@@ -319,7 +319,7 @@ export interface CharacteristicEvent {
 
 /** The line a replay of characteristic events gives, or why it gives none. */
 export type ReplayOutcome =
-  | { kind: 'replayed'; line: CharacteristicLine }
+  | { kind: 'replayed'; line: CharacteristicLineByKey }
   | { kind: 'unapplicable' }
   | { kind: 'order-uncertain' };
 

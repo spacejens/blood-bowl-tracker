@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import type { RulesSet, RulesSetFormats, UpsertRulesSet } from './rules-set';
 import {
   CharacteristicFormatSchema,
+  RulesSetFormatsSchema,
   RulesSetSchema,
   UpsertRulesSetSchema,
 } from './rules-set';
@@ -130,5 +132,47 @@ describe('rules set schemas', () => {
         externalIds: [{ externalSystemId: 1, externalId: 'CRP' }],
       }).success,
     ).toBe(false);
+  });
+
+  it('RulesSetFormatsSchema parses the five characteristic formats', () => {
+    const formats = {
+      moveFormat: 'bare',
+      strengthFormat: 'bare',
+      agilityFormat: 'plus',
+      passingFormat: 'absent',
+      armourFormat: 'plus',
+    };
+    expect(RulesSetFormatsSchema.parse(formats)).toEqual(formats);
+  });
+
+  it('RulesSetFormatsSchema requires every format', () => {
+    expect(() =>
+      RulesSetFormatsSchema.parse({
+        moveFormat: 'bare',
+        strengthFormat: 'bare',
+        agilityFormat: 'plus',
+        passingFormat: 'plus',
+      }),
+    ).toThrow();
+  });
+
+  it('RulesSetSchema and UpsertRulesSetSchema carry the shared formats', () => {
+    expectTypeOf<
+      Pick<RulesSet, keyof RulesSetFormats>
+    >().toEqualTypeOf<RulesSetFormats>();
+    expectTypeOf<Pick<UpsertRulesSet, keyof RulesSetFormats>>().toEqualTypeOf<
+      Partial<RulesSetFormats>
+    >();
+    expect(Object.keys(RulesSetSchema.shape)).toEqual([
+      'id',
+      'name',
+      'moveFormat',
+      'strengthFormat',
+      'agilityFormat',
+      'passingFormat',
+      'armourFormat',
+      'lastingInjuriesNeverHeal',
+      'createdAt',
+    ]);
   });
 });

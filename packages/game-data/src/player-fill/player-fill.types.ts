@@ -1,4 +1,5 @@
 import type {
+  CharacteristicLine,
   ExternalId,
   PlayerLastingInjuries,
 } from '@blood-bowl-tracker/api-contract';
@@ -28,12 +29,7 @@ export interface PlannedFillRow {
 export type StoredFillRow = StoredPlayerAdvancement;
 
 /** The player columns a fill writes, as stored. */
-export interface StoredFillFields {
-  move: number;
-  strength: number;
-  agility: number;
-  passing: number | null;
-  armour: number;
+export interface StoredFillFields extends CharacteristicLine {
   sppTotal: number | null;
   sppAdjustment: number | null;
   unspentSpp: number | null;

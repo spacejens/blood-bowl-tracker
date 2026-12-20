@@ -1752,6 +1752,9 @@ importers:
 
   tools/import-manual-planner-cli:
     dependencies:
+      '@blood-bowl-tracker/api-contract':
+        specifier: workspace:*
+        version: link:../../packages/api-contract
       '@blood-bowl-tracker/cli-shared':
         specifier: workspace:*
         version: link:../../packages/cli-shared
