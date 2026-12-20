@@ -64,7 +64,7 @@ describe('TpBracketMatchSchema', () => {
 });
 
 describe('ImportTpMatchSchema', () => {
-  it('accepts raw match JSON, its bracket, competition TP id', () => {
+  it('accepts raw match JSON, its bracket and competition TP id', () => {
     const parsed = ImportTpMatchSchema.parse({
       match: { matchId: 662796, anything: ['raw'] },
       bracket: [bracketMatch],

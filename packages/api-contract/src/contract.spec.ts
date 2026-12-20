@@ -406,7 +406,7 @@ describe('resolve procedures', () => {
     expect(errorCodesOf(contract.tpMatches.import)).toEqual([]);
   });
 
-  it('tpMatches.import takes raw match JSON plus its bracket, competition', () => {
+  it('tpMatches.import takes raw match JSON plus its bracket and competition', () => {
     const inputSchema = contract.tpMatches.import['~orpc']
       .inputSchema as z.ZodType;
     expect(

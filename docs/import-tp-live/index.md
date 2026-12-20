@@ -283,9 +283,8 @@ pass it.
 ## The `tpRosters.import` procedure
 
 Input: the roster JSON exactly as TP's API returns it (parsed server-side),
-the era name, and optionally the roster's players seen only in match
-snapshots, and optionally
-`deferSppTotal`: when true the players' `spp_total` is left alone, because the
+the era name, optionally the roster's players seen only in match snapshots,
+and optionally `deferSppTotal`: when true the players' `spp_total` is left alone, because the
 caller writes it afterwards through `players.syncReportedSppAdjustments` (the
 bulk importer does). The live import does not defer: it stores TP's raw total
 and, in a match or competition import, overwrites it in-process with the

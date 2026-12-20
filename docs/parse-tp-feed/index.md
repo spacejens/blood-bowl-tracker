@@ -44,8 +44,8 @@ hire, fire and temporary retirement notifications.
 The parser takes `TpFeedEmbedLike`, a structural type with only `author`,
 `fields` and `footer`. discord.js's `Embed` and the raw REST JSON a tool
 fetches both satisfy it, so this package needs no Discord library: besides
-`@nestjs/common` it uses only domain-enums. It is pure, with no I/O and no logging: each caller
-reports a failure in its own way.
+`@nestjs/common` it uses only `packages/domain-enums`. It is pure, with no I/O
+and no logging: each caller reports a failure in its own way.
 
 ## Dependency rules
 
