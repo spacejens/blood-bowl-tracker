@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 
 import { GitRootsService } from '@blood-bowl-tracker/cli-shared';
 import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
 
 /** The session currently allowed to trigger reviews; `null` when free. */
 export interface ReviewLockHolder {
@@ -43,6 +44,20 @@ export const EMPTY_REVIEW_LOCK_STATE: ReviewLockState = {
   holder: null,
   queue: [],
 };
+
+const HolderSchema = z.object({
+  id: z.string().min(1),
+  acquiredAt: z.string(),
+  heartbeatAt: z.string(),
+});
+
+const QueueEntrySchema = z.object({
+  id: z.string().min(1),
+  enqueuedAt: z.string(),
+});
+
+/** The file's top level; each part is checked on its own below. */
+const StateFileSchema = z.object({ holder: z.unknown(), queue: z.unknown() });
 
 /** Repo-relative, resolved against the MAIN checkout so worktrees share it. */
 const REVIEW_LOCK_STATE_PATH = '.claude/review-lock/state.json';
@@ -126,34 +141,19 @@ export class ReviewLockStateService {
     } catch {
       return EMPTY_REVIEW_LOCK_STATE;
     }
-    if (parsed === null || typeof parsed !== 'object') {
+    const file = StateFileSchema.safeParse(parsed);
+    if (!file.success) {
       return EMPTY_REVIEW_LOCK_STATE;
     }
-    const { holder, queue } = parsed as {
-      holder?: unknown;
-      queue?: unknown;
-    };
     return {
-      holder: this.parseHolder(holder),
-      queue: this.parseQueue(queue),
+      holder: this.parseHolder(file.data.holder),
+      queue: this.parseQueue(file.data.queue),
     };
   }
 
   private parseHolder(value: unknown): ReviewLockHolder | null {
-    if (value === null || typeof value !== 'object') {
-      return null;
-    }
-    const { id, acquiredAt, heartbeatAt } = value as {
-      id?: unknown;
-      acquiredAt?: unknown;
-      heartbeatAt?: unknown;
-    };
-    return typeof id === 'string' &&
-      id !== '' &&
-      typeof acquiredAt === 'string' &&
-      typeof heartbeatAt === 'string'
-      ? { id, acquiredAt, heartbeatAt }
-      : null;
+    const holder = HolderSchema.safeParse(value);
+    return holder.success ? holder.data : null;
   }
 
   /** Malformed entries are dropped individually; the rest keep their order. */
@@ -161,19 +161,10 @@ export class ReviewLockStateService {
     if (!Array.isArray(value)) {
       return [];
     }
-    const entries: ReviewLockQueueEntry[] = [];
-    for (const item of value as readonly unknown[]) {
-      if (item === null || typeof item !== 'object') continue;
-      const { id, enqueuedAt } = item as { id?: unknown; enqueuedAt?: unknown };
-      if (
-        typeof id === 'string' &&
-        id !== '' &&
-        typeof enqueuedAt === 'string'
-      ) {
-        entries.push({ id, enqueuedAt });
-      }
-    }
-    return entries;
+    return value.flatMap((item: unknown) => {
+      const entry = QueueEntrySchema.safeParse(item);
+      return entry.success ? [entry.data] : [];
+    });
   }
 
   /**

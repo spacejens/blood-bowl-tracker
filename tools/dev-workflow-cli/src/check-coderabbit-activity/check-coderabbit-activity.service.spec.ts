@@ -57,6 +57,17 @@ describe('CheckCoderabbitActivityService', () => {
     });
   });
 
+  it('returns only the two flags when the output carries extra fields', async () => {
+    processRunner.run.mockResolvedValue(
+      ghResult('{"hasActivity":true,"noReviewSeat":false,"extra":1}\n'),
+    );
+
+    await expect(service.run('634')).resolves.toEqual({
+      hasActivity: true,
+      noReviewSeat: false,
+    });
+  });
+
   it('tolerates surrounding whitespace in the printed output', async () => {
     processRunner.run.mockResolvedValue(
       ghResult('  {"hasActivity":true,"noReviewSeat":false}  \n'),
@@ -119,6 +130,7 @@ describe('CheckCoderabbitActivityService', () => {
 
   it.each([
     ['null', 'null'],
+    ['an array', '[true,false]'],
     ['an empty object', '{}'],
     ['a missing noReviewSeat', '{"hasActivity":true}'],
     ['a missing hasActivity', '{"noReviewSeat":false}'],

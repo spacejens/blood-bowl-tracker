@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { ManualBatchLayoutService } from '@blood-bowl-tracker/manual-batch';
 import { Injectable } from '@nestjs/common';
 import JSON5 from 'json5';
+import { z } from 'zod';
+
+/** A batch file's top level: an object of sections, each read on its own. */
+const BatchFileSchema = z.record(z.string(), z.unknown());
 
 /**
  * The mechanical half of reading the hand-curated data batches that
@@ -79,12 +83,8 @@ export class ManualBatchReaderService {
       return {};
     }
     try {
-      const parsed: unknown = JSON5.parse(raw);
-      return typeof parsed === 'object' &&
-        parsed !== null &&
-        !Array.isArray(parsed)
-        ? (parsed as Record<string, unknown>)
-        : {};
+      const parsed = BatchFileSchema.safeParse(JSON5.parse(raw));
+      return parsed.success ? parsed.data : {};
     } catch {
       return {};
     }

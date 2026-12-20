@@ -210,6 +210,24 @@ describe('ReviewLockStateService', () => {
     });
   });
 
+  it('keeps only the known fields of the holder and of each queue entry', async () => {
+    writeState(
+      JSON.stringify({
+        holder: { ...HOLDER_STATE.holder, extra: true },
+        queue: [{ ...HOLDER_STATE.queue[0], extra: 1 }],
+        extra: 'ignored',
+      }),
+    );
+
+    await expect(service.read()).resolves.toEqual(HOLDER_STATE);
+  });
+
+  it('treats a top-level JSON array as the empty state', async () => {
+    writeState(JSON.stringify([HOLDER_STATE]));
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
   it('creates the directory lazily and writes the mutated state', async () => {
     const result = await service.mutate(() => ({
       state: HOLDER_STATE,
