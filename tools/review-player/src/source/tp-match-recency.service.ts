@@ -1,4 +1,5 @@
 import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 /** A legacy numeric TP id, as opposed to a UUID. */
@@ -56,7 +57,10 @@ export interface TpLatestSnapshot<T> {
  */
 @Injectable()
 export class TpMatchRecencyService {
-  constructor(private readonly idOrder: TpIdOrderService) {}
+  constructor(
+    private readonly idOrder: TpIdOrderService,
+    private readonly properties: LenientPropertyService,
+  ) {}
 
   /**
    * When a raw match was played: `scoreResume.startInstant` (a completed
@@ -65,9 +69,12 @@ export class TpMatchRecencyService {
    */
   playedAt(match: unknown): number | null {
     const candidates = [
-      this.property(this.property(match, 'scoreResume'), 'startInstant'),
-      this.property(match, 'scheduledDate'),
-      this.property(match, 'createdInstant'),
+      this.properties.property(
+        this.properties.property(match, 'scoreResume'),
+        'startInstant',
+      ),
+      this.properties.property(match, 'scheduledDate'),
+      this.properties.property(match, 'createdInstant'),
     ];
     for (const candidate of candidates) {
       if (typeof candidate === 'string') {
@@ -126,11 +133,5 @@ export class TpMatchRecencyService {
       return a.playedAt - b.playedAt;
     }
     return this.idOrder.compare(a.matchId, b.matchId);
-  }
-
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
   }
 }

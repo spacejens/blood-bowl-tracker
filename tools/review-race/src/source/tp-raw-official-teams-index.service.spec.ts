@@ -1,4 +1,5 @@
 import { TpFilesReaderService } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -29,6 +30,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpRawOfficialTeamsIndexService,
+        // Pure and dependency-free, so passed real rather than mocked.
+        LenientPropertyService,
         { provide: TpFilesReaderService, useValue: tpFiles },
         { provide: RaceReviewConfigService, useValue: config },
       ],

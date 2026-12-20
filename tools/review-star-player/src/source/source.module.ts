@@ -1,7 +1,10 @@
 import { ManualBatchModule } from '@blood-bowl-tracker/manual-batch';
 import { BblMirrorReaderModule } from '@blood-bowl-tracker/read-bbl-mirror';
 import { ReadTpFilesModule } from '@blood-bowl-tracker/read-tp-files';
-import { ManualBatchReaderService } from '@blood-bowl-tracker/review-harness';
+import {
+  LenientPropertyService,
+  ManualBatchReaderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Module } from '@nestjs/common';
 
 import { NameMatcherModule } from '../shared/name-matcher.module';
@@ -30,6 +33,7 @@ const SOURCES = [
   BblMirrorReaderService,
   BblRawStarPlayerPageService,
   BblSkillEntryService,
+  LenientPropertyService,
   ManualBatchReaderService,
   ManualRawDataService,
   TpRawStarPlayerIndexService,

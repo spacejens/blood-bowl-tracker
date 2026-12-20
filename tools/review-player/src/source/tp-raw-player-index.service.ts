@@ -2,6 +2,7 @@ import {
   TpFileNameService,
   TpFilesReaderService,
 } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
@@ -228,6 +229,7 @@ export class TpRawPlayerIndexService {
     private readonly tpFiles: TpFilesReaderService,
     private readonly names: TpFileNameService,
     private readonly recency: TpMatchRecencyService,
+    private readonly properties: LenientPropertyService,
   ) {}
 
   async aggregateFor(externalId: string): Promise<TpRawPlayerAggregate | null> {
@@ -360,7 +362,7 @@ export class TpRawPlayerIndexService {
       }
     }
     for (const event of this.arrayProperty(file, 'matchEvents')) {
-      const lineUpId = this.property(event, 'lineUpId');
+      const lineUpId = this.properties.property(event, 'lineUpId');
       const player =
         typeof lineUpId === 'number' ? players.get(lineUpId) : undefined;
       if (player !== undefined) {
@@ -376,13 +378,13 @@ export class TpRawPlayerIndexService {
   ): void {
     const { matchId, playedAt, fileName } = source;
     const stamp: TpMatchStamp = { matchId, playedAt };
-    const id = this.property(entry, 'id');
-    const name = this.property(entry, 'name');
+    const id = this.properties.property(entry, 'id');
+    const name = this.properties.property(entry, 'name');
     if (typeof id !== 'number' || typeof name !== 'string') {
       return;
     }
-    const position = this.property(entry, 'position');
-    const total = this.property(entry, 'totalStarPlayerPoints');
+    const position = this.properties.property(entry, 'position');
+    const total = this.properties.property(entry, 'totalStarPlayerPoints');
     const existing = players.get(id);
     const player: Accumulator = existing ?? {
       lineUpId: id,
@@ -434,11 +436,11 @@ export class TpRawPlayerIndexService {
   }
 
   private absorbEvent(player: Accumulator, event: unknown): void {
-    const type = this.property(event, 'matchEventType');
+    const type = this.properties.property(event, 'matchEventType');
     if (typeof type === 'number') {
       player.eventCounts.set(type, (player.eventCounts.get(type) ?? 0) + 1);
     }
-    const starPoints = this.property(event, 'starPoints');
+    const starPoints = this.properties.property(event, 'starPoints');
     if (typeof starPoints === 'number') {
       player.starPointsFromEvents += starPoints;
     }
@@ -473,7 +475,7 @@ export class TpRawPlayerIndexService {
     fileName: string,
   ): void {
     for (const entry of this.arrayProperty(file, 'lineUps')) {
-      const id = this.property(entry, 'id');
+      const id = this.properties.property(entry, 'id');
       const move = this.numberProperty(entry, 'ma');
       if (typeof id !== 'number' || move === null) {
         continue;
@@ -500,34 +502,34 @@ export class TpRawPlayerIndexService {
         nigglingInjuries: this.numberProperty(entry, 'nigglingInjuries'),
         canPlayNextGame: this.booleanProperty(entry, 'canPlayNextGame'),
         templateMove: this.numberProperty(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
           'ma',
         ),
         templateStrength: this.numberProperty(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
           'st',
         ),
         templateAgility: this.numberProperty(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
           'ag',
         ),
         templatePassing: this.numberProperty(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
           'pa',
         ),
         templateArmour: this.numberProperty(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
           'av',
         ),
         templateKeywordCodes: this.templateKeywordCodes(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
         ),
         templatePositionTypes: this.numberProperty(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
           'positionTypes',
         ),
         templateIsBigGuy: this.templateIsBigGuy(
-          this.property(entry, 'lineUpMaster'),
+          this.properties.property(entry, 'lineUpMaster'),
         ),
         status: this.statusOf(entry, fileName),
       });
@@ -607,7 +609,7 @@ export class TpRawPlayerIndexService {
   }
 
   private numberProperty(value: unknown, key: string): number | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'number' ? property : null;
   }
 
@@ -618,7 +620,7 @@ export class TpRawPlayerIndexService {
    * themselves, non-numeric entries dropped.
    */
   private numberArrayProperty(value: unknown, key: string): number[] | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     if (property === undefined) {
       return null;
     }
@@ -631,24 +633,21 @@ export class TpRawPlayerIndexService {
   }
 
   private booleanProperty(value: unknown, key: string): boolean | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'boolean' ? property : null;
   }
 
   private lineUpsOf(file: unknown, key: string): unknown[] {
-    const roster = this.property(this.property(file, key), 'roster');
+    const roster = this.properties.property(
+      this.properties.property(file, key),
+      'roster',
+    );
     return this.arrayProperty(roster, 'lineUps');
   }
 
   private arrayProperty(value: unknown, key: string): unknown[] {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return Array.isArray(property) ? property : [];
-  }
-
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
   }
 
   /** One file's JSON, or null when it is missing or unparseable. */

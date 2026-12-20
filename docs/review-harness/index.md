@@ -39,6 +39,12 @@ all four at once.
     and `review-star-player`. The batch and file listing is
     [manual-batch](../manual-batch/index.md)'s lenient flavour, and it still
     shapes no entry: each tool still reads what a curated entry means itself.
+  - `LenientPropertyService` — the one lenient field read every review tool
+    uses on raw source data: `undefined` for a value that is not an object or
+    lacks the key, never a throw. The tools parse raw files leniently on
+    purpose rather than with schemas, so one malformed field degrades only
+    what shows it and the rest of the panel still renders. Each tool provides
+    it in its `SourceModule`, beside its raw-source services.
 
 It depends on cli-shared, config-loader, domain-enums and manual-batch, and
 on `packages/db` at runtime: `createReviewAppModule` wires `DbModule` from the
@@ -50,8 +56,9 @@ directly as a local-only developer aid (see the
 ## What it never owns
 
 It deliberately carries no BBL/TP parsing or interpretation logic. Raw-source
-parsing, comparison predicates and label tables stay duplicated per tool,
-which is what keeps each review tool independent of importer logic: a bug in
+parsing, comparison predicates and label tables stay duplicated per tool
+(the lenient field read above is shared because it knows no field name or
+meaning), which is what keeps each review tool independent of importer logic: a bug in
 this scaffolding cannot "agree with itself" against a raw source, because the
 scaffolding never touches a source's meaning.
 

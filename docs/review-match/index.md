@@ -29,7 +29,7 @@ writing, JSON5 config loading, the `DataTypeReviewer`/`Stratifier` plug-in
 contracts and the app-module wiring) is shared on purpose with
 the other review tools via [`packages/review-harness`](../review-harness/index.md): a
 bug there cannot "agree with itself" against a raw source, because that code
-never touches a source's meaning. Locating and byte-decoding a BBL mirror file
+never touches a source's meaning. Reading one field of a raw file leniently is shared too, via `LenientPropertyService`: it knows no field name, and every check of what a field holds stays in this tool, so one malformed field degrades only that field. Locating and byte-decoding a BBL mirror file
 is shared on the same basis, via [`packages/read-bbl-mirror`](../read-bbl-mirror/index.md): it carries no
 BBL-page-type awareness or HTML parsing, so depending on it does not weaken
 the boundary above. Locating, listing and parsing download-tp's files is shared via [`packages/read-tp-files`](../read-tp-files/index.md), which carries no TP file interpretation. Depending on `packages/domain-enums` for match

@@ -1,3 +1,4 @@
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 /** The two rosters a TP `match_<id>.json` embeds its line-ups under. */
@@ -18,13 +19,15 @@ const INSCRIPTION_KEYS = ['inscriptionLocal', 'inscriptionVisitor'] as const;
  */
 @Injectable()
 export class TpRawPlayerNameResolverService {
+  constructor(private readonly properties: LenientPropertyService) {}
+
   /** Line-up id -> player name, across both teams' embedded rosters. */
   namesFrom(file: unknown): Map<number, string> {
     const names = new Map<number, string>();
     for (const key of INSCRIPTION_KEYS) {
       for (const entry of this.lineUpsOf(file, key)) {
-        const id = this.property(entry, 'id');
-        const name = this.property(entry, 'name');
+        const id = this.properties.property(entry, 'id');
+        const name = this.properties.property(entry, 'name');
         if (typeof id === 'number' && typeof name === 'string') {
           names.set(id, name);
         }
@@ -39,14 +42,11 @@ export class TpRawPlayerNameResolverService {
   }
 
   private lineUpsOf(file: unknown, key: string): unknown[] {
-    const roster = this.property(this.property(file, key), 'roster');
-    const lineUps = this.property(roster, 'lineUps');
+    const roster = this.properties.property(
+      this.properties.property(file, key),
+      'roster',
+    );
+    const lineUps = this.properties.property(roster, 'lineUps');
     return Array.isArray(lineUps) ? lineUps : [];
-  }
-
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
   }
 }

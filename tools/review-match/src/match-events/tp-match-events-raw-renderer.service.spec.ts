@@ -1,4 +1,7 @@
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  LenientPropertyService,
+} from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -52,6 +55,8 @@ async function makeServiceWith(
       { provide: TpRawWeatherLabelsService, useValue: mocks.weather },
       { provide: TpRawPlayerNameResolverService, useValue: mocks.players },
       HtmlService,
+      // Pure and dependency-free, so passed real rather than mocked.
+      LenientPropertyService,
     ],
   }).compile();
   return moduleRef.get(TpMatchEventsRawRendererService);

@@ -2,6 +2,7 @@ import {
   TP_TEAMS_DIR,
   TpFilesReaderService,
 } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { StarPlayerReviewConfigService } from '../config/review-star-player-config.service';
@@ -159,6 +160,7 @@ export class TpRawStarPlayerIndexService {
     private readonly config: StarPlayerReviewConfigService,
     private readonly names: StarPlayerNameMatcherService,
     private readonly tpFiles: TpFilesReaderService,
+    private readonly properties: LenientPropertyService,
   ) {}
 
   async starFor(name: string): Promise<TpRawStarPlayer | null> {
@@ -218,12 +220,12 @@ export class TpRawStarPlayerIndexService {
         CANONICAL_ROSTER_TYPES.has(rosterType) ||
         (rosterType === EXPERIMENTAL_ROSTER_TYPE &&
           CANONICAL_EXPERIMENTAL_TEAM_RACES.has(
-            String(this.property(roster, 'teamRace')),
+            String(this.properties.property(roster, 'teamRace')),
           ))
       );
     });
     for (const raw of source.stars) {
-      const name = this.property(raw, 'position');
+      const name = this.properties.property(raw, 'position');
       if (typeof name !== 'string' || name === '') {
         continue;
       }
@@ -237,7 +239,7 @@ export class TpRawStarPlayerIndexService {
         skills: this.skillRefs(raw),
         keywordCodes: this.keywordCodes(raw),
         positionTypes: this.number(raw, 'positionTypes'),
-        isBigGuy: this.property(raw, 'isBigGuy') === true,
+        isBigGuy: this.properties.property(raw, 'isBigGuy') === true,
       });
       stars.set(name, star);
     }
@@ -268,7 +270,7 @@ export class TpRawStarPlayerIndexService {
       (code) => (mask & code) !== 0,
     );
     const isBigGuy =
-      this.property(entry, 'isBigGuy') === true ||
+      this.properties.property(entry, 'isBigGuy') === true ||
       (mask & DB2021_BIG_GUY_BIT) !== 0;
     return [
       ...new Set([
@@ -281,12 +283,12 @@ export class TpRawStarPlayerIndexService {
 
   private skillRefs(entry: unknown): TpRawSkillRef[] {
     return this.arrayProperty(entry, 'skills').flatMap((skill) => {
-      const skillMasterId = this.property(skill, 'skillMasterId');
+      const skillMasterId = this.properties.property(skill, 'skillMasterId');
       if (typeof skillMasterId !== 'number') {
         return [];
       }
-      const value = this.property(
-        this.property(skill, 'skillAttributeMaster'),
+      const value = this.properties.property(
+        this.properties.property(skill, 'skillAttributeMaster'),
         'value',
       );
       return [
@@ -301,7 +303,7 @@ export class TpRawStarPlayerIndexService {
   private eligibleTeamRaces(star: unknown, rosters: unknown[]): string[] {
     const codes: string[] = [];
     for (const roster of rosters) {
-      const code = this.property(roster, 'teamRace');
+      const code = this.properties.property(roster, 'teamRace');
       if (
         typeof code !== 'string' ||
         code === '' ||
@@ -348,28 +350,22 @@ export class TpRawStarPlayerIndexService {
 
   /** A bitmask field, treating anything non-numeric as no bits set. */
   private mask(value: unknown, key: string): number {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'number' ? property : 0;
   }
 
   private number(value: unknown, key: string): number | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'number' ? property : null;
   }
 
   private string(value: unknown, key: string): string | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'string' && property !== '' ? property : null;
   }
 
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
-  }
-
   private arrayProperty(value: unknown, key: string): unknown[] {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return Array.isArray(property) ? property : [];
   }
 

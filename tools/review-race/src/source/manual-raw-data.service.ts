@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import {
+  LenientPropertyService,
   ManualBatchReaderService,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/review-harness';
@@ -86,6 +87,7 @@ export class ManualRawDataService {
   constructor(
     private readonly config: RaceReviewConfigService,
     private readonly batches: ManualBatchReaderService,
+    private readonly properties: LenientPropertyService,
   ) {}
 
   async races(): Promise<ManualRaceEntry[]> {
@@ -103,7 +105,9 @@ export class ManualRawDataService {
   /** The `positions` entries that state race/era availability. */
   async availability(): Promise<ManualAvailabilityEntry[]> {
     const entries = (await this.batchSection('positions'))
-      .filter((entry) => this.property(entry, 'raceEras') !== undefined)
+      .filter(
+        (entry) => this.properties.property(entry, 'raceEras') !== undefined,
+      )
       .flatMap((entry) => {
         const name = this.string(entry, 'name');
         return name === null
@@ -127,8 +131,8 @@ export class ManualRawDataService {
   async characteristics(): Promise<ManualCharacteristicsEntry[]> {
     const entries = (await this.batchSection('positionRulesSets')).flatMap(
       (entry) => {
-        const position = this.ref(this.property(entry, 'position'));
-        const rulesSet = this.ref(this.property(entry, 'rulesSet'));
+        const position = this.ref(this.properties.property(entry, 'position'));
+        const rulesSet = this.ref(this.properties.property(entry, 'rulesSet'));
         if (position === null || rulesSet === null) {
           return [];
         }
@@ -159,8 +163,8 @@ export class ManualRawDataService {
   async positionSkills(): Promise<ManualPositionSkillsEntry[]> {
     const entries = (await this.batchSection('positionRulesSetSkills')).flatMap(
       (entry) => {
-        const position = this.ref(this.property(entry, 'position'));
-        const rulesSet = this.ref(this.property(entry, 'rulesSet'));
+        const position = this.ref(this.properties.property(entry, 'position'));
+        const rulesSet = this.ref(this.properties.property(entry, 'rulesSet'));
         if (position === null || rulesSet === null) {
           return [];
         }
@@ -220,13 +224,13 @@ export class ManualRawDataService {
    * attributeValue }` for a skill with a roll target (e.g. Secret Weapon).
    */
   private positionSkillRefs(entry: unknown): ManualPositionSkillRef[] {
-    const raw = this.property(entry, 'skills');
+    const raw = this.properties.property(entry, 'skills');
     return (Array.isArray(raw) ? raw : []).flatMap((value) => {
       const plain = this.ref(value);
       if (plain !== null) {
         return [{ skill: plain, attributeValue: null }];
       }
-      const wrapped = this.ref(this.property(value, 'skill'));
+      const wrapped = this.ref(this.properties.property(value, 'skill'));
       if (wrapped === null) {
         return [];
       }
@@ -238,16 +242,16 @@ export class ManualRawDataService {
   private raceEras(
     entry: unknown,
   ): { race: ManualExternalIdRef; era: ManualExternalIdRef }[] {
-    const raw = this.property(entry, 'raceEras');
+    const raw = this.properties.property(entry, 'raceEras');
     return (Array.isArray(raw) ? raw : []).flatMap((pair) => {
-      const race = this.ref(this.property(pair, 'race'));
-      const era = this.ref(this.property(pair, 'era'));
+      const race = this.ref(this.properties.property(pair, 'race'));
+      const era = this.ref(this.properties.property(pair, 'era'));
       return race === null || era === null ? [] : [{ race, era }];
     });
   }
 
   private refs(entry: unknown, key: string): ManualExternalIdRef[] {
-    const raw = this.property(entry, key);
+    const raw = this.properties.property(entry, key);
     return (Array.isArray(raw) ? raw : []).flatMap((value) => {
       const ref = this.ref(value);
       return ref === null ? [] : [ref];
@@ -256,7 +260,7 @@ export class ManualRawDataService {
 
   private ref(value: unknown): ManualExternalIdRef | null {
     const system = this.string(value, 'system');
-    const id = this.property(value, 'id');
+    const id = this.properties.property(value, 'id');
     if (system === null || (typeof id !== 'string' && typeof id !== 'number')) {
       return null;
     }
@@ -264,19 +268,13 @@ export class ManualRawDataService {
   }
 
   private string(value: unknown, key: string): string | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'string' && property !== '' ? property : null;
   }
 
   private number(value: unknown, key: string): number | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'number' ? property : null;
-  }
-
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
   }
 
   /** An entry's identity by its external ids: '' when it has none. */

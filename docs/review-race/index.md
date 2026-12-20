@@ -30,6 +30,7 @@ Walking the curated batches is shared via `packages/review-harness`'s
 `ManualBatchReaderService`. It shapes no entry, so every reading of what a curated entry
 means still happens in this tool; it only lists the batches and their files in order,
 parses them (JSON5) and pools each top-level array.
+Reading one field of a raw file leniently is shared too, via `LenientPropertyService`: it knows no field name, and every check of what a field holds stays in this tool, so one malformed field degrades only that field.
 
 The manual curation data under `tools/import-manual/data/batches/` — every batch, pooled in
 order, a later batch's entry replacing an earlier one with the same key — is treated here as a **raw source**, not as part of the

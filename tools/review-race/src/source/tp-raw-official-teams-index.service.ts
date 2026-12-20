@@ -2,6 +2,7 @@ import {
   TP_TEAMS_DIR,
   TpFilesReaderService,
 } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { RaceReviewConfigService } from '../config/review-race-config.service';
@@ -179,6 +180,7 @@ export class TpRawOfficialTeamsIndexService {
   constructor(
     private readonly config: RaceReviewConfigService,
     private readonly tpFiles: TpFilesReaderService,
+    private readonly properties: LenientPropertyService,
   ) {}
 
   async raceFor(teamRaceCode: string): Promise<TpRawOfficialRace | null> {
@@ -223,8 +225,8 @@ export class TpRawOfficialTeamsIndexService {
     source: AbsorbSource,
   ): void {
     const { roster, rulesSet } = source;
-    const teamRaceCode = this.property(roster, 'teamRace');
-    const rosterType = this.property(roster, 'teamRosterType');
+    const teamRaceCode = this.properties.property(roster, 'teamRace');
+    const rosterType = this.properties.property(roster, 'teamRosterType');
     if (
       typeof rosterType !== 'number' ||
       typeof teamRaceCode !== 'string' ||
@@ -237,7 +239,7 @@ export class TpRawOfficialTeamsIndexService {
     ) {
       return;
     }
-    const raceName = this.property(roster, 'name');
+    const raceName = this.properties.property(roster, 'name');
     const race: TpRawOfficialRace = races.get(teamRaceCode) ?? {
       teamRaceCode,
       raceName: typeof raceName === 'string' ? raceName : null,
@@ -325,7 +327,7 @@ export class TpRawOfficialTeamsIndexService {
 
   /** A bitmask field, treating anything non-numeric as no bits set. */
   private mask(value: unknown, key: string): number {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'number' ? property : 0;
   }
 
@@ -337,13 +339,13 @@ export class TpRawOfficialTeamsIndexService {
     entry: unknown,
     source: EntrySource,
   ): TpRawOfficialPosition | null {
-    const id = this.property(entry, 'id');
-    const name = this.property(entry, 'position');
-    const move = this.property(entry, 'ma');
-    const strength = this.property(entry, 'st');
-    const agility = this.property(entry, 'ag');
-    const passing = this.property(entry, 'pa');
-    const armour = this.property(entry, 'av');
+    const id = this.properties.property(entry, 'id');
+    const name = this.properties.property(entry, 'position');
+    const move = this.properties.property(entry, 'ma');
+    const strength = this.properties.property(entry, 'st');
+    const agility = this.properties.property(entry, 'ag');
+    const passing = this.properties.property(entry, 'pa');
+    const armour = this.properties.property(entry, 'av');
     if (
       typeof name !== 'string' ||
       typeof move !== 'number' ||
@@ -364,7 +366,7 @@ export class TpRawOfficialTeamsIndexService {
       skills: this.skillRefs(entry),
       keywordCodes: this.keywordCodes(entry),
       positionTypes: this.numberProperty(entry, 'positionTypes'),
-      isBigGuy: this.property(entry, 'isBigGuy') === true,
+      isBigGuy: this.properties.property(entry, 'isBigGuy') === true,
       specialRuleName: this.stringProperty(entry, 'specialRuleName'),
     };
   }
@@ -394,7 +396,7 @@ export class TpRawOfficialTeamsIndexService {
       (code) => (mask & code) !== 0,
     );
     const isBigGuy =
-      this.property(entry, 'isBigGuy') === true ||
+      this.properties.property(entry, 'isBigGuy') === true ||
       (mask & DB2021_BIG_GUY_BIT) !== 0;
     return [
       ...new Set([
@@ -408,12 +410,12 @@ export class TpRawOfficialTeamsIndexService {
   /** One entry's `skills[]`, defensively shaped. */
   private skillRefs(entry: unknown): TpRawSkillRef[] {
     return this.arrayProperty(entry, 'skills').flatMap((skill) => {
-      const skillMasterId = this.property(skill, 'skillMasterId');
+      const skillMasterId = this.properties.property(skill, 'skillMasterId');
       if (typeof skillMasterId !== 'number') {
         return [];
       }
-      const attribute = this.property(skill, 'skillAttributeMaster');
-      const value = this.property(attribute, 'value');
+      const attribute = this.properties.property(skill, 'skillAttributeMaster');
+      const value = this.properties.property(attribute, 'value');
       return [
         {
           skillMasterId,
@@ -424,12 +426,12 @@ export class TpRawOfficialTeamsIndexService {
   }
 
   private stringProperty(value: unknown, key: string): string | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'string' && property !== '' ? property : null;
   }
 
   private numberProperty(value: unknown, key: string): number | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'number' ? property : null;
   }
 
@@ -446,13 +448,7 @@ export class TpRawOfficialTeamsIndexService {
   }
 
   private arrayProperty(value: unknown, key: string): unknown[] {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return Array.isArray(property) ? property : [];
-  }
-
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
   }
 }

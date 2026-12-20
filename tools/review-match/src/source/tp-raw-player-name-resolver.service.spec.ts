@@ -1,3 +1,4 @@
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -26,7 +27,11 @@ describe('TpRawPlayerNameResolverService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpRawPlayerNameResolverService],
+      providers: [
+        TpRawPlayerNameResolverService,
+        // Pure and dependency-free, so passed real rather than mocked.
+        LenientPropertyService,
+      ],
     }).compile();
     service = moduleRef.get(TpRawPlayerNameResolverService);
   });

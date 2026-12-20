@@ -2,6 +2,7 @@ import {
   TpFileNameService,
   TpFilesReaderService,
 } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
@@ -126,6 +127,7 @@ export class TpRawPlayerSkillsIndexService {
     private readonly skillMasterNames: TpSkillMasterNamesService,
     private readonly tpFiles: TpFilesReaderService,
     private readonly names: TpFileNameService,
+    private readonly properties: LenientPropertyService,
   ) {}
 
   async advancementsFor(
@@ -181,7 +183,7 @@ export class TpRawPlayerSkillsIndexService {
     file: unknown,
   ): Promise<void> {
     for (const entry of this.arrayProperty(file, 'lineUps')) {
-      const id = this.property(entry, 'id');
+      const id = this.properties.property(entry, 'id');
       if (typeof id !== 'number') {
         continue;
       }
@@ -213,7 +215,7 @@ export class TpRawPlayerSkillsIndexService {
   }
 
   private async advancements(entry: unknown): Promise<TpRawPlayerAdvancements> {
-    const template = this.property(entry, 'lineUpMaster');
+    const template = this.properties.property(entry, 'lineUpMaster');
     const hasTemplate = typeof template === 'object' && template !== null;
     const startingSkills = (
       await Promise.all(
@@ -229,8 +231,8 @@ export class TpRawPlayerSkillsIndexService {
           if (base === undefined) {
             return [];
           }
-          const isRandom = this.property(skill, 'isRandom');
-          const isExtra = this.property(skill, 'isExtra');
+          const isRandom = this.properties.property(skill, 'isRandom');
+          const isExtra = this.properties.property(skill, 'isExtra');
           return [
             {
               ...base,
@@ -251,17 +253,18 @@ export class TpRawPlayerSkillsIndexService {
 
   /** One skill ref, or nothing when the entry has no usable id. */
   private async skill(skill: unknown): Promise<TpRawPlayerSkill[]> {
-    const skillMasterId = this.property(skill, 'skillMasterId');
+    const skillMasterId = this.properties.property(skill, 'skillMasterId');
     if (typeof skillMasterId !== 'number') {
       return [];
     }
-    const skillMaster = this.property(skill, 'skillMaster');
-    const name = this.property(skillMaster, 'name');
-    const value = this.property(
-      this.property(skill, 'skillAttributeMaster'),
+    const skillMaster = this.properties.property(skill, 'skillMaster');
+    const name = this.properties.property(skillMaster, 'name');
+    const value = this.properties.property(
+      this.properties.property(skill, 'skillAttributeMaster'),
       'value',
     );
-    const localIsElite = this.property(skillMaster, 'isElite') === true;
+    const localIsElite =
+      this.properties.property(skillMaster, 'isElite') === true;
     const master = await this.skillMasterNames.masterFor(skillMasterId);
     return [
       {
@@ -320,19 +323,13 @@ export class TpRawPlayerSkillsIndexService {
   }
 
   private numberProperty(value: unknown, key: string): number | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'number' ? property : null;
   }
 
   private arrayProperty(value: unknown, key: string): unknown[] {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return Array.isArray(property) ? property : [];
-  }
-
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
   }
 
   /** One file's JSON, or null when it is missing or unparseable. */
