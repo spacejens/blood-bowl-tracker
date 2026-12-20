@@ -267,7 +267,9 @@ both inclusive, as UTC calendar days; a null `end_date` means the era is
 still running. Consecutive eras of the same kind therefore never share a
 day: an era ends the day before the next one starts. An era has ended only
 once its end date is before today's UTC date, so an era ending today, or
-with an end date still ahead, is running. The instant an era is over is
+with an end date still ahead, has not ended. An era is running once its
+start date is on or before today's UTC date and until it has ended; an era
+curated ahead of time is not running yet. The instant an era is over is
 00:00 UTC on the day after its end date; bounties that escape because their
 era ended are settled at that instant. In TypeScript the rules live in
 `EraEndDateService` (packages/game-rules); in SQL, compare `end_date` with
