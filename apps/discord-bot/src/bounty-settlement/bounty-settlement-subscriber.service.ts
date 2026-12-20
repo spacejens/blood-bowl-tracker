@@ -80,6 +80,12 @@ export class BountySettlementSubscriberService implements GameEventSubscriber {
    * UTC on the day after its last day, the same instant a BBL import
    * stores), otherwise the event's own `occurredAt`. Derived from the era
    * row, so a redelivery settles at the same instant.
+   *
+   * BBL-imported era-end escapes carry that same instant, so a redelivered
+   * era_ended event for an era whose bounties were imported from BBL also
+   * picks those up when matching by `settledAt`. That is accepted: a
+   * redelivery of an era end is rare, and the guard it would need is not
+   * worth the extra state.
    */
   private async settledAt(event: StoredGameEvent): Promise<Date> {
     if (event.type !== 'era_ended') {
