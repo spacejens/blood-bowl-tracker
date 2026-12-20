@@ -32,6 +32,11 @@ describe('LenientPropertyService', () => {
     expect(service.property(value, 'a')).toBeUndefined();
   });
 
+  it('reads inherited keys as any object, since only the value type is checked', () => {
+    expect(service.property({}, 'constructor')).toBe(Object);
+    expect(service.property({}, '__proto__')).toBe(Object.prototype);
+  });
+
   it('reads an array by index key, as any object', () => {
     expect(service.property(['first'], '0')).toBe('first');
   });

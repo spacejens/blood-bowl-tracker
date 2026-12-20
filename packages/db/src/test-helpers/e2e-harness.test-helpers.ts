@@ -7,8 +7,8 @@ import {
 } from './pg-integration-db.test-helpers.js';
 
 /**
- * The shared harness of every real-Postgres e2e suite (game-data,
- * game-data-queries, import-manual): one ephemeral Postgres per run, started
+ * The shared harness of every real-Postgres e2e suite: one ephemeral
+ * Postgres per run, started
  * and migrated by Vitest's globalSetup, with its URL published through the
  * environment to every spec file.
  *

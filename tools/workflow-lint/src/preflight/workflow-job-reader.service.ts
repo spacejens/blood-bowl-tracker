@@ -22,7 +22,7 @@ const OptionalTextSchema = z.string().optional().catch(undefined);
 /** `env:` keeps only its string values; anything not a mapping reads as empty. */
 const EnvSchema = z
   .record(z.string(), z.unknown())
-  .catch({})
+  .catch(() => ({}))
   .transform((env) =>
     Object.fromEntries(
       Object.entries(env).filter(
@@ -39,7 +39,7 @@ const StepSchema = z
     uses: OptionalTextSchema,
     env: EnvSchema,
   })
-  .catch({ env: {} });
+  .catch(() => ({ env: {} }));
 
 /** `environment:` is either a name or a mapping with a `name` key. */
 const EnvironmentSchema = z

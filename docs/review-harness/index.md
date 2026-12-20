@@ -62,11 +62,11 @@ directly as a local-only developer aid (see the
 ## What it never owns
 
 It deliberately carries no BBL/TP parsing or interpretation logic. Raw-source
-parsing, comparison predicates and label tables stay duplicated per tool
-(the lenient field read above is shared because it knows no field name or
-meaning), which is what keeps each review tool independent of importer logic: a bug in
-this scaffolding cannot "agree with itself" against a raw source, because the
-scaffolding never touches a source's meaning.
+parsing, comparison predicates and label tables stay duplicated per tool (the
+lenient field read above is shared because it knows no field name or
+meaning), which is what keeps each review tool independent of importer logic:
+a bug in this scaffolding cannot "agree with itself" against a raw source,
+because the scaffolding never touches a source's meaning.
 
 ## Why abstract base classes
 

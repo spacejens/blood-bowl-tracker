@@ -71,6 +71,8 @@ describe('WorkflowJobReaderService', () => {
       '  a:',
       '    steps:',
       '      - name: 3',
+      '        run: 1',
+      '        uses: [x]',
       '        env:',
       '          N: 1',
       '          S: text',

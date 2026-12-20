@@ -93,10 +93,20 @@ describe('e2e harness', () => {
   });
 
   it('starts and migrates one container, then publishes its URL', async () => {
+    let urlWhileMigrating: string | undefined = 'not recorded';
+    pgMocks().getMigratedTestDb.mockImplementation(() => {
+      urlWhileMigrating = process.env[TEST_DATABASE_URL_ENV];
+      return Promise.resolve(db);
+    });
+
     await setup();
 
     expect(pgMocks().getMigratedTestDb).toHaveBeenCalledWith('postgres://test');
     expect(pgMocks().closeTestDb).toHaveBeenCalledWith(db);
+    expect(
+      pgMocks().getMigratedTestDb.mock.invocationCallOrder[0],
+    ).toBeLessThan(pgMocks().closeTestDb.mock.invocationCallOrder[0]);
+    expect(urlWhileMigrating).toBeUndefined();
     expect(process.env[TEST_DATABASE_URL_ENV]).toBe('postgres://test');
   });
 

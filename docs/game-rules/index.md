@@ -38,7 +38,10 @@ implementation here means a rule change reaches both together.
   searched, and `FREE_EXTRA_SKILL_NAMES`, the skills gained as free extras
   that never take an advancement number.
 - **Types** — the inputs and outputs of those services, such as
-  `AdvancementCandidatesInput` and `SpendRange`.
+  `AdvancementCandidatesInput` and `SpendRange`, plus the shared row types:
+  `AdvancementRow` (one advancement of a player), `PricingCostRow` (an
+  applicable cost row with its league) and `StoredAdvancementCost` (that row
+  with its rules set, as stored).
 
 Consumers: game-data uses the candidates, spend range, limits, lasting
 reduction and incomplete-player gaps; the Discord bot and import-bbl use the

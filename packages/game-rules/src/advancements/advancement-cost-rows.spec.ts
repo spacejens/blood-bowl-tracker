@@ -1,4 +1,7 @@
-import type { AdvancementKind } from '@blood-bowl-tracker/domain-enums';
+import type {
+  AdvancementKind,
+  PlayerSkillSource,
+} from '@blood-bowl-tracker/domain-enums';
 import { describe, expectTypeOf, it } from 'vitest';
 
 import type {
@@ -29,7 +32,15 @@ describe('advancement cost rows', () => {
   });
 
   it('names one advancement row of a player', () => {
-    expectTypeOf<AdvancementRow>().toHaveProperty('orderConfirmed');
-    expectTypeOf<AdvancementRow['skillId']>().toEqualTypeOf<number | null>();
+    interface Row {
+      id: number;
+      skillId: number | null;
+      source: PlayerSkillSource;
+      isFreeExtra: boolean;
+      advancementOrder: number | null;
+      orderConfirmed: boolean;
+    }
+    expectTypeOf<AdvancementRow>().toExtend<Row>();
+    expectTypeOf<Row>().toExtend<AdvancementRow>();
   });
 });

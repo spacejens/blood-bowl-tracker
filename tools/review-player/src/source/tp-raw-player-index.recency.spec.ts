@@ -68,7 +68,8 @@ describe('TpRawPlayerIndexService match recency', () => {
       providers: [
         TpRawPlayerIndexService,
         TpFileNameService,
-        // A pure chain, so passed real rather than mocked.
+        // A pure chain, so passed real rather than mocked;
+        // LenientPropertyService is part of it through TpMatchRecencyService.
         TpMatchRecencyService,
         TpIdOrderService,
         LenientPropertyService,
