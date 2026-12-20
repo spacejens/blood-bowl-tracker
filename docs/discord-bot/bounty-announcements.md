@@ -41,8 +41,9 @@ bounties on one player at once still leave exactly one announcement.
 - One line per active bounty, oldest first: the amount, the paying team ("a
   mysterious stranger" when nobody knows who paid) and the reason.
 - A total of all the player's active bounties. Each gp amount and the total
-  are bold, as poster styling; the same amounts are plain everywhere else the
-  bot shows them.
+  are bold, as poster styling, in announcements and in settlement posts alike
+  (both are built from the same lines); the same amounts are plain everywhere
+  else the bot shows them.
 - Buttons to the deepdives of the player and of each known paying team, as on
   insight and deepdive replies. A click is answered privately to whoever
   clicked.
