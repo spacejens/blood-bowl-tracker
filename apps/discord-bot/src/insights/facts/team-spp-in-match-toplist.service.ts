@@ -142,13 +142,11 @@ export class TeamSppInMatchToplistService {
       scope.eraId === undefined
         ? `${row.competitionName} (${row.eraName})`
         : row.competitionName;
-    const matchDetails = [
-      row.date,
-      this.categoryLabel.notableLabel(row.category),
+    const matchDetails = this.categoryLabel.matchDetails({
+      date: row.date,
+      category: row.category,
       competition,
-    ]
-      .filter((part): part is string => part !== undefined)
-      .join(', ');
+    });
     return (
       `${row.rank}. ${row.teamName}${row.teamSuffix} — ${this.numbers.count(row.count)} SPP — ` +
       `vs ${this.opponentList.format(row.opponents)} — ${matchDetails}`

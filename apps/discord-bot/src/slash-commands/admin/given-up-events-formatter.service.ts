@@ -38,9 +38,9 @@ export interface GivenUpEventsSelection {
  * first row is always included; if it alone is too long its error is
  * shortened further.
  *
- * Pure text assembly depending only on the pure `NumberFormatterService`, so specs for its consumers pass it
- * as a real provider (see CLAUDE.md, "A pure, dependency-free formatting
- * service is the other [exception]").
+ * Pure text assembly depending only on the pure `NumberFormatterService`
+ * (CLAUDE.md's pure-chain carve-out), so specs for its consumers pass both
+ * real.
  */
 @Injectable()
 export class GivenUpEventsFormatterService {

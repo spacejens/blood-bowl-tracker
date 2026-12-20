@@ -163,6 +163,18 @@ describe('GivenUpEventsCommandService', () => {
     );
   });
 
+  it('groups a large hidden count with thousands separators', async () => {
+    giveUps.listUnresolved.mockResolvedValue(
+      Array.from({ length: 1010 }, (_, i) => giveUp(i + 1)),
+    );
+
+    const reply = await service.execute();
+
+    expect(embedOf(reply).footer?.text).toBe(
+      '1,000 more not shown. Resolve some and run /givenupevents again.',
+    );
+  });
+
   it('shows no footer for exactly ten', async () => {
     giveUps.listUnresolved.mockResolvedValue(
       Array.from({ length: MAX_LISTED_GIVE_UPS }, (_, i) => giveUp(i + 1)),

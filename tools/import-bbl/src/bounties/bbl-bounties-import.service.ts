@@ -276,15 +276,18 @@ export class BblBountiesImportService {
         this.skipCard(card, run, `the player's era (id ${eraId}) is unknown.`);
         return undefined;
       }
-      if (
-        era.endDate === null ||
-        !this.eraEndDate.hasEnded(era.endDate, new Date())
-      ) {
+      const { endDate } = era;
+      // A bounty in a running era stays active: one with no end date, or
+      // one whose last day is not yet past.
+      if (endDate === null) {
+        return { outcome: 'active' };
+      }
+      if (!this.eraEndDate.hasEnded(endDate, new Date())) {
         return { outcome: 'active' };
       }
       return {
         outcome: 'escaped_era_ended',
-        settledAt: this.eraEndDate.endInstant(era.endDate),
+        settledAt: this.eraEndDate.endInstant(endDate),
       };
     }
 

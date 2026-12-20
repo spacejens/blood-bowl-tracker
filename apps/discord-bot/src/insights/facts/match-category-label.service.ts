@@ -23,4 +23,19 @@ export class MatchCategoryLabelService {
   notableLabel(category: MatchCategory): string | undefined {
     return category === 'normal' ? undefined : this.label(category);
   }
+
+  /**
+   * The comma-separated match details of a toplist row: the date, the
+   * category when it is a knock-out stage (see `notableLabel`), and the
+   * competition.
+   */
+  matchDetails(match: {
+    date: string;
+    category: MatchCategory;
+    competition: string;
+  }): string {
+    return [match.date, this.notableLabel(match.category), match.competition]
+      .filter((part): part is string => part !== undefined)
+      .join(', ');
+  }
 }

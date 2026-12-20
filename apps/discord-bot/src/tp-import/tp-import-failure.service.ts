@@ -64,27 +64,27 @@ interface LabelledResult {
 
 /** The official team list's write stages, in reporting order. */
 const OFFICIAL_TEAMS_WRITE_STAGES = [
-  { key: 'races', label: 'races', singular: 'race' },
-  { key: 'positions', label: 'positions', singular: 'position' },
+  { key: 'races', plural: 'races', singular: 'race' },
+  { key: 'positions', plural: 'positions', singular: 'position' },
   {
     key: 'characteristics',
-    label: 'characteristics',
+    plural: 'characteristics',
     singular: 'characteristic',
   },
-  { key: 'keywords', label: 'keywords', singular: 'keyword' },
+  { key: 'keywords', plural: 'keywords', singular: 'keyword' },
   {
     key: 'startingSkills',
-    label: 'starting skills',
+    plural: 'starting skills',
     singular: 'starting skill',
   },
   {
     key: 'skillCategories',
-    label: 'skill categories',
+    plural: 'skill categories',
     singular: 'skill category',
   },
 ] as const satisfies readonly {
   key: keyof TpOfficialTeamsImportResult;
-  label: string;
+  plural: string;
   singular: string;
 }[];
 
@@ -346,7 +346,7 @@ export class TpImportFailureService {
           ...(write === undefined
             ? []
             : OFFICIAL_TEAMS_WRITE_STAGES.flatMap((stage) =>
-                this.labelled(`${prefix} ${stage.label}`, write[stage.key]),
+                this.labelled(`${prefix} ${stage.plural}`, write[stage.key]),
               )),
         ];
       }),
@@ -363,7 +363,7 @@ export class TpImportFailureService {
       this.numbers.counted(
         write[stage.key].imported,
         stage.singular,
-        stage.label,
+        stage.plural,
       ),
     ).join(', ');
     return `${fetched}; wrote ${written}`;

@@ -1,5 +1,6 @@
 import { EraEndEventsService } from '@blood-bowl-tracker/game-data';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Logger } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
@@ -35,6 +36,7 @@ describe('EraEndClockService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         EraEndClockService,
+        EraEndDateService,
         { provide: EraEndEventsService, useValue: eraEndEvents },
         { provide: GameEventOriginContextService, useValue: originContext },
         { provide: ClockService, useValue: clock },

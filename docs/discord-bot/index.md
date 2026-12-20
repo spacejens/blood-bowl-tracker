@@ -144,10 +144,10 @@ Configuration is supplied through an environment file in the app directory.
    - `RANDOM_INSIGHTS_FILTER_CURRENT_ERA_PROBABILITY` — percent chance
      (integer 0-100) that an era- or competition-scoped insight draws only
      from ongoing eras (those that have started and have no end date or a last
-     day not yet past). Like
-     `RANDOM_INSIGHTS_FILTER_PROBABILITY`, the template's value is a
-     local-testing starting point; how varied the posts in a live channel
-     should feel is worth deciding deliberately for that audience.
+     day not yet past). Like `RANDOM_INSIGHTS_FILTER_PROBABILITY`, the
+     template's value is a local-testing starting point; how varied the posts
+     in a live channel should feel is worth deciding deliberately for that
+     audience.
    - `TP_FEED_SOURCE_DISCORD_CHANNEL_ID` — optional, and unset by default. The
      channel TP's own Discord integration posts its league notifications into.
      Set it and the bot parses those notifications; left unset, the feature is

@@ -185,7 +185,10 @@ export class ReportedAdvancementPricingService {
     return SKILL_KINDS[step.selection][step.category];
   }
 
-  /** The one price of the kind at the number; undefined with none, or several that differ. */
+  /**
+   * The one price of the kind at the number; undefined with none, or several
+   * that differ.
+   */
   private costAt(at: {
     costs: readonly PricingCostRow[];
     kind: AdvancementKind;

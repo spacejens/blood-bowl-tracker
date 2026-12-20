@@ -5,6 +5,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { ChatInputCommandInteraction } from 'discord.js';
 
 import { IMPORT_TP_UNDERWAY_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 
 /** At most one progress update is sent per this many milliseconds. */
 export const IMPORT_TP_PROGRESS_INTERVAL_MS = 2_000;
@@ -49,6 +50,7 @@ export class ImportTpProgressService {
   constructor(
     private readonly replyProgress: ReplyProgressService,
     private readonly errorLog: ErrorLogService,
+    private readonly numbers: NumberFormatterService,
   ) {}
 
   /** Records one progress report, showing it now or once the interval is up. */
@@ -148,7 +150,7 @@ export class ImportTpProgressService {
   private text(run: ProgressRun): string {
     const lines = [...run.stages.values()].map(
       ({ stage, done, total }) =>
-        `${STAGE_LABELS[stage]}: ${done}/${total}${done === total ? ' ✓' : ''}`,
+        `${STAGE_LABELS[stage]}: ${this.numbers.count(done)}/${this.numbers.count(total)}${done === total ? ' ✓' : ''}`,
     );
     return `${IMPORT_TP_UNDERWAY_MESSAGE}\n\n${lines.join('\n')}`;
   }

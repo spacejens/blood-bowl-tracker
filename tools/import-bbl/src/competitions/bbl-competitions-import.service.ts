@@ -381,7 +381,7 @@ export class BblCompetitionsImportService {
         errors.push(
           this.importResults.error({
             item: competition,
-            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in no configured era.`,
+            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.eraEndDate.isoDayOf(range.earliestDate)} falls in no configured era.`,
           }),
         );
         return undefined;
@@ -391,7 +391,7 @@ export class BblCompetitionsImportService {
           eraLookup,
           this.importResults.error({
             item: competition,
-            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in the configured era "${eraName}", which could not be resolved.`,
+            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.eraEndDate.isoDayOf(range.earliestDate)} falls in the configured era "${eraName}", which could not be resolved.`,
           }),
         ),
       );
@@ -401,8 +401,8 @@ export class BblCompetitionsImportService {
     return {
       type,
       eraId,
-      startDate: this.toIsoDay(range.earliestDate),
-      endDate: this.toIsoDay(range.latestDate),
+      startDate: this.eraEndDate.isoDayOf(range.earliestDate),
+      endDate: this.eraEndDate.isoDayOf(range.latestDate),
     };
   }
 
@@ -449,8 +449,8 @@ export class BblCompetitionsImportService {
     if (dates.length > 0) {
       const range = this.dateRange.computeRange(dates);
       return {
-        startDate: this.toIsoDay(range.earliestDate),
-        endDate: this.toIsoDay(range.latestDate),
+        startDate: this.eraEndDate.isoDayOf(range.earliestDate),
+        endDate: this.eraEndDate.isoDayOf(range.latestDate),
       };
     }
     if (override.startDate === undefined) {
@@ -463,11 +463,6 @@ export class BblCompetitionsImportService {
       return undefined;
     }
     return { startDate: override.startDate, endDate: override.endDate };
-  }
-
-  /** A Date as the ISO `YYYY-MM-DD` day string the API contract expects. */
-  private toIsoDay(date: Date): string {
-    return date.toISOString().slice(0, 10);
   }
 
   /**

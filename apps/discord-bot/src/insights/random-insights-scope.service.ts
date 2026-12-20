@@ -23,8 +23,8 @@ const FILTER_DIMENSIONS = ['era', 'competition'] as const;
  * exactly one era or competition.
  *
  * Era and competition scoping are additionally weighted towards ongoing eras
- * (those whose last day is not yet past), because recent data is what channel members care
- * about most.
+ * (started, and with a last day not yet past), because recent data is what
+ * channel members care about most.
  *
  * When a default league is configured, every outcome stays inside it: the
  * unfiltered outcome is that league, and eras and competitions are drawn from

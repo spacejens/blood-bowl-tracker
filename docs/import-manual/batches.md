@@ -321,10 +321,10 @@ prove, 5 whose lasting injuries certainly still apply, and 11 from
 downloaded TP match and roster snapshots. 10 of them are marked journeymen.
 The other 116 incomplete players at the time stay incomplete, each for a
 reason the generator reports (for example lasting injuries that may have
-healed, or a snapshot order that cannot be told). It is generated the same way as batch
-016, with both `--feed-channel` and `--snapshots`, from a restored
-production backup in which no competition counts as ongoing, and applies
-after the source importers and after batch 019, in a plain `apply`.
+healed, or a snapshot order that cannot be told). It is generated the same way
+as batch 016, with both `--feed-channel` and `--snapshots`, from a restored
+production backup in which no competition counts as ongoing, and applies after
+the source importers and after batch 019, in a plain `apply`.
 
 ### 021-curate-coach-names
 
@@ -368,12 +368,12 @@ day resolves to the earlier era and BBL bounty `settledAt` shifts by a day.
 
 Never edit an applied batch — not even to fix a typo. Put the change in a new
 batch with the next free number, restating only what changes; an entry
-overlays the existing row (see [Data files](index.md#data-files)). An entry that restates a race, star player
-or keyword should carry exactly the external ids the earlier entry has: the
-review tools match a later batch's entry to an earlier one by their full set
-of external ids. The importer refuses to run when an applied batch's content
-no longer matches what was recorded, and when a recorded batch has been
-renamed or removed.
+overlays the existing row (see [Data files](index.md#data-files)). An entry that
+restates a race, star player or keyword should carry exactly the external ids
+the earlier entry has: the review tools match a later batch's entry to an
+earlier one by their full set of external ids. The importer refuses to run when
+an applied batch's content no longer matches what was recorded, and when a
+recorded batch has been renamed or removed.
 
 Two exceptions have been made. Batch 009 (see its entry) was extended so a
 scratch import can apply it. Batch 001 was extended once to carry the league,

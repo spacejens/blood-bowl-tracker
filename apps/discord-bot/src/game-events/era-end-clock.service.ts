@@ -1,5 +1,6 @@
 import { EraEndEventsService } from '@blood-bowl-tracker/game-data';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
@@ -26,6 +27,7 @@ export class EraEndClockService {
     private readonly clock: ClockService,
     private readonly registry: SchedulerRegistry,
     private readonly errorLog: ErrorLogService,
+    private readonly eraEndDate: EraEndDateService,
   ) {}
 
   start(): void {
@@ -42,7 +44,7 @@ export class EraEndClockService {
   /** One run; a failure is logged, never thrown into the timer. */
   async tick(): Promise<void> {
     try {
-      const today = this.clock.now().toISOString().slice(0, 10);
+      const today = this.eraEndDate.isoDayOf(this.clock.now());
       const published = await this.originContext.run('clock', () =>
         this.eraEndEvents.publishEndedEras(today),
       );

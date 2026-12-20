@@ -1,6 +1,7 @@
 // Batch 023: an era's end date is its last day, inclusive, so consecutive
 // eras must not share a day. Batch 001 ended the First, Second and Third
-// eras on the day the next one starts; each now ends the day before.
+// eras on the day the next one starts; each ends the day before the next era
+// starts.
 //
 // Each entry carries only the name, the corrected end date and the era's
 // Name id, which matches the existing row; every other field is left as the
