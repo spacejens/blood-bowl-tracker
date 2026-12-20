@@ -1,3 +1,4 @@
+import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { ImportModule } from '@blood-bowl-tracker/import';
 import { Module } from '@nestjs/common';
 
@@ -8,7 +9,13 @@ import { BblCompetitionsImportService } from './bbl-competitions-import.service'
 import { CompetitionListPageParser } from './competition-list-page-parser';
 
 @Module({
-  imports: [ImportModule, SourceModule, EraConfigModule, MatchesModule],
+  imports: [
+    GameRulesModule,
+    ImportModule,
+    SourceModule,
+    EraConfigModule,
+    MatchesModule,
+  ],
   providers: [CompetitionListPageParser, BblCompetitionsImportService],
   exports: [BblCompetitionsImportService],
 })

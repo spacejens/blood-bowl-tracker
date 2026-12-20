@@ -497,7 +497,7 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       spentMax: 301,
       unspentMin: 19,
       unspentMax: 19,
-      cheapestNextCost: null,
+      cheapestNextCost: undefined,
       coversAnother: 'no',
       storedVerdict: 'none_stored',
       storedUnspentSpp: null,

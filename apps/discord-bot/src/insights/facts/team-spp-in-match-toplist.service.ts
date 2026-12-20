@@ -131,7 +131,8 @@ export class TeamSppInMatchToplistService {
 
   /**
    * An era-scoped toplist already names the era in its headline, so the
-   * competition's era is repeated only when the scope does not fix one.
+   * competition's era is repeated only when the scope does not fix one. The
+   * match category appears only for a knock-out stage, not a normal match.
    */
   private formatRow(
     row: TeamSppInMatchToplistRow & { rank: number },
@@ -141,10 +142,14 @@ export class TeamSppInMatchToplistService {
       scope.eraId === undefined
         ? `${row.competitionName} (${row.eraName})`
         : row.competitionName;
+    const matchDetails = this.categoryLabel.matchDetails({
+      date: row.date,
+      category: row.category,
+      competition,
+    });
     return (
       `${row.rank}. ${row.teamName}${row.teamSuffix} — ${this.numbers.count(row.count)} SPP — ` +
-      `vs ${this.opponentList.format(row.opponents)} — ` +
-      `${row.date}, ${this.categoryLabel.label(row.category)}, ${competition}`
+      `vs ${this.opponentList.format(row.opponents)} — ${matchDetails}`
     );
   }
 }

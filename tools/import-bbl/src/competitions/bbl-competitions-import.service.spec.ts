@@ -291,7 +291,7 @@ describe('BblCompetitionsImportService', () => {
     );
   });
 
-  it('treats an era start date as inclusive and the previous era end date as exclusive', async () => {
+  it('assigns a competition starting on an era’s last day to that era', async () => {
     const { service, mocks } = await makeService(
       mockBblSourceReaderByType({ se: [page('se', { s: '66' })] }),
     );
@@ -305,13 +305,47 @@ describe('BblCompetitionsImportService', () => {
       upsertedCompetition(42),
     );
 
-    // The canned range starts on 2011-12-07, the day one era ends (exclusive)
-    // and the next begins (inclusive).
+    // The canned range starts on 2011-12-07, the Living rulebook era's last
+    // day; the next era starts the day after.
     await service.importCompetitions({
       erasByName: new Map([
         [
           'Living rulebook',
           era({ name: 'Living rulebook', endDate: '2011-12-07' }),
+        ],
+        ['BB2020', era({ name: 'BB2020', startDate: '2011-12-08' })],
+      ]),
+    });
+
+    expect(
+      mocks.competitionsImport.upsertCompetitionResult,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ eraId: 100 }),
+      expect.any(Array),
+    );
+  });
+
+  it('assigns a competition starting the day after an era’s last day to the next era', async () => {
+    const { service, mocks } = await makeService(
+      mockBblSourceReaderByType({ se: [page('se', { s: '66' })] }),
+    );
+    mocks.listParser.extractCompetitions.mockReturnValue([
+      { bblId: '1', name: 'Major Season 1' },
+    ]);
+    mocks.matchListReader.getMatchesByCompetitionId.mockResolvedValue(
+      matchesByCompetition({ '1': [new Date(Date.UTC(2011, 11, 7))] }),
+    );
+    mocks.competitionsImport.upsertCompetitionResult.mockResolvedValue(
+      upsertedCompetition(42),
+    );
+
+    // The canned range starts on 2011-12-07, the day after the Living
+    // rulebook era's last day and the next era's first day.
+    await service.importCompetitions({
+      erasByName: new Map([
+        [
+          'Living rulebook',
+          era({ name: 'Living rulebook', endDate: '2011-12-06' }),
         ],
         ['BB2020', era({ name: 'BB2020', startDate: '2011-12-07' })],
       ]),

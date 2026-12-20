@@ -29,7 +29,7 @@ export type DateButtonScopeToken =
  * league applied.
  *
  * Both directions live here so the format cannot drift between them. `decode`
- * returning `null` is defensive only — Discord only ever hands back an id
+ * returning `undefined` is defensive only — Discord only ever hands back an id
  * this service itself produced.
  */
 @Injectable()
@@ -43,25 +43,27 @@ export class DateButtonIdService {
 
   decode(
     idPart: string,
-  ): { monthDay: MonthDay; scopeToken: DateButtonScopeToken | null } | null {
+  ):
+    | { monthDay: MonthDay; scopeToken: DateButtonScopeToken | undefined }
+    | undefined {
     const segments = idPart.split(':');
     if (segments.length > 3) {
-      return null;
+      return undefined;
     }
     const monthDay = this.monthDay.parse(segments[0]);
-    if (monthDay === null) {
-      return null;
+    if (monthDay === undefined) {
+      return undefined;
     }
     if (segments.length === 1) {
-      return { monthDay, scopeToken: null };
+      return { monthDay, scopeToken: undefined };
     }
     if (segments.length === 2) {
       return segments[1] === 'all'
         ? { monthDay, scopeToken: { kind: 'all' } }
-        : null;
+        : undefined;
     }
     const scopeToken = this.decodeScope(segments[1], segments[2]);
-    return scopeToken === null ? null : { monthDay, scopeToken };
+    return scopeToken === undefined ? undefined : { monthDay, scopeToken };
   }
 
   private pad(value: number): string {
@@ -94,23 +96,23 @@ export class DateButtonIdService {
   private decodeScope(
     kind: string,
     value: string,
-  ): DateButtonScopeToken | null {
+  ): DateButtonScopeToken | undefined {
     if (kind === 'matchCategory') {
       const category = MATCH_CATEGORIES.find((entry) => entry === value);
       return category === undefined
-        ? null
+        ? undefined
         : { kind: 'matchCategory', value: category };
     }
     // A strict digits-only check, not just Number.isInteger: Number('') is 0,
     // and Number(' 5 ')/Number('0x5')/Number('5.0') all coerce to valid
     // integers too, none of which this service's own `encode` ever produces.
     if (!/^\d+$/.test(value)) {
-      return null;
+      return undefined;
     }
     const id = Number(value);
     if (kind === 'league' || kind === 'era' || kind === 'competition') {
       return { kind, id };
     }
-    return null;
+    return undefined;
   }
 }

@@ -5,6 +5,7 @@ import type { APIEmbed, InteractionReplyOptions } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
 import { GIVEN_UP_EVENTS_NONE_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { GivenUpEventsButtonsService } from './given-up-events-buttons.service';
 import { GivenUpEventsFormatterService } from './given-up-events-formatter.service';
@@ -36,6 +37,7 @@ export class GivenUpEventsCommandService implements OnModuleInit {
     private readonly formatter: GivenUpEventsFormatterService,
     private readonly buttons: GivenUpEventsButtonsService,
     private readonly registry: SlashCommandRegistryService,
+    private readonly numbers: NumberFormatterService,
   ) {}
 
   onModuleInit(): void {
@@ -69,7 +71,7 @@ export class GivenUpEventsCommandService implements OnModuleInit {
     };
     if (hidden > 0) {
       embed.footer = {
-        text: `${hidden} more not shown. Resolve some and run /givenupevents again.`,
+        text: `${this.numbers.count(hidden)} more not shown. Resolve some and run /givenupevents again.`,
       };
     }
     return {

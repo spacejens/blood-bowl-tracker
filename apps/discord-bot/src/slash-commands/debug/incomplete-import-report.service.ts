@@ -2,6 +2,7 @@ import type { IncompleteImportTeamRow } from '@blood-bowl-tracker/game-data-quer
 import { Injectable } from '@nestjs/common';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 
 /** One coach's affected team-eras, already sorted, with their total. */
 interface CoachGroup {
@@ -38,6 +39,8 @@ interface PagingContext {
  */
 @Injectable()
 export class IncompleteImportReportService {
+  constructor(private readonly numbers: NumberFormatterService) {}
+
   buildPages(
     rows: readonly IncompleteImportTeamRow[],
     budget: number = MAX_DESCRIPTION_LENGTH,
@@ -52,7 +55,7 @@ export class IncompleteImportReportService {
     for (const group of groups) {
       this.placeCoach(
         context,
-        `${group.coachName} — ${group.total} incomplete`,
+        `${group.coachName} — ${this.numbers.count(group.total)} incomplete`,
         group.teams.map((team) => this.teamLine(team)),
       );
     }
@@ -94,11 +97,11 @@ export class IncompleteImportReportService {
       0,
     );
     const teams = new Set(rows.map((row) => row.teamId)).size;
-    return `Incomplete players: ${players} · Teams: ${teams} · Coaches: ${coachCount}`;
+    return `Incomplete players: ${this.numbers.count(players)} · Teams: ${this.numbers.count(teams)} · Coaches: ${this.numbers.count(coachCount)}`;
   }
 
   private teamLine(team: IncompleteImportTeamRow): string {
-    return `• ${team.teamName} (${team.raceName}, ${team.eraName}) — ${team.incompletePlayerCount} incomplete`;
+    return `• ${team.teamName} (${team.raceName}, ${team.eraName}) — ${this.numbers.count(team.incompletePlayerCount)} incomplete`;
   }
 
   /**

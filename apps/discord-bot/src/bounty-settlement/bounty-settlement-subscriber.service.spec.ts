@@ -1,6 +1,10 @@
 import { BountiesService } from '@blood-bowl-tracker/game-data';
-import { BountiesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import {
+  BountiesQueriesService,
+  ErasQueriesService,
+} from '@blood-bowl-tracker/game-data-queries';
 import type { StoredGameEvent } from '@blood-bowl-tracker/game-events';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -12,29 +16,43 @@ import { BountySettlementSubscriberService } from './bounty-settlement-subscribe
 
 const occurredAt = new Date('2026-12-11T06:00:00Z');
 
+const eraEndInstant = new Date('2026-01-01T00:00:00.000Z');
+
 describe('BountySettlementSubscriberService', () => {
   let service: BountySettlementSubscriberService;
   let bounties: MockProxy<BountiesService>;
   let bountiesQueries: MockProxy<BountiesQueriesService>;
   let announcer: MockProxy<BountySettlementAnnouncerService>;
+  let erasQueries: MockProxy<ErasQueriesService>;
 
   beforeEach(async () => {
     bounties = mock<BountiesService>();
     bountiesQueries = mock<BountiesQueriesService>();
     announcer = mock<BountySettlementAnnouncerService>();
+    erasQueries = mock<ErasQueriesService>();
     bounties.settleForPlayer.mockResolvedValue([]);
     announcer.announce.mockResolvedValue(undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         BountySettlementSubscriberService,
         BountySettlementRulesService,
+        EraEndDateService,
         { provide: BountiesService, useValue: bounties },
         { provide: BountiesQueriesService, useValue: bountiesQueries },
         { provide: BountySettlementAnnouncerService, useValue: announcer },
+        { provide: ErasQueriesService, useValue: erasQueries },
       ],
     }).compile();
     service = moduleRef.get(BountySettlementSubscriberService);
   });
+
+  const stubEra = () =>
+    erasQueries.findById.mockResolvedValue({
+      id: 5,
+      name: 'Third era',
+      startDate: '2023-06-15',
+      endDate: '2025-12-31',
+    });
 
   it('subscribes to the events that settle bounties', () => {
     expect(service.name).toBe('bounty-settlement');
@@ -82,7 +100,8 @@ describe('BountySettlementSubscriberService', () => {
   });
 
   it('plans the settlement of a killed player to accept bounties that escaped when the era ended', async () => {
-    const eraEndedAt = new Date('2026-12-01T00:00:00Z');
+    const eraEndedAt = new Date('2026-01-01T00:00:00.000Z');
+    stubEra();
     bountiesQueries.findPlayerIdsToSettleInEra.mockResolvedValue([4]);
     await service.handle({
       id: 8,
@@ -144,6 +163,7 @@ describe('BountySettlementSubscriberService', () => {
   });
 
   it('settles every player to settle in an ended era before announcing them, in order', async () => {
+    stubEra();
     bountiesQueries.findPlayerIdsToSettleInEra.mockResolvedValue([4, 7]);
     const calls: string[] = [];
     bounties.settleForPlayer.mockImplementation(({ playerId }) => {
@@ -164,7 +184,7 @@ describe('BountySettlementSubscriberService', () => {
     });
 
     expect(bountiesQueries.findPlayerIdsToSettleInEra.mock.calls).toEqual([
-      [{ eraId: 5, settledAt: occurredAt }],
+      [{ eraId: 5, settledAt: eraEndInstant }],
     ]);
     expect(calls).toEqual(['settle 4', 'settle 7', 'announce 4', 'announce 7']);
     expect(bounties.settleForPlayer).toHaveBeenCalledWith({
@@ -172,13 +192,51 @@ describe('BountySettlementSubscriberService', () => {
       from: ['active'],
       outcome: 'escaped_era_ended',
       claim: null,
-      settledAt: occurredAt,
+      settledAt: eraEndInstant,
     });
     expect(announcer.announce).toHaveBeenCalledWith({
       playerId: 7,
-      settledAt: occurredAt,
+      settledAt: eraEndInstant,
       silent: false,
     });
+  });
+
+  it('settles an ended era at its occurredAt when the era cannot be found', async () => {
+    erasQueries.findById.mockResolvedValue(undefined);
+    bountiesQueries.findPlayerIdsToSettleInEra.mockResolvedValue([]);
+
+    await service.handle({
+      id: 1,
+      origin: 'clock',
+      occurredAt,
+      type: 'era_ended',
+      payload: { eraId: 5 },
+    });
+
+    expect(bountiesQueries.findPlayerIdsToSettleInEra).toHaveBeenCalledWith({
+      eraId: 5,
+      settledAt: occurredAt,
+    });
+  });
+
+  it('settles a death at the event occurredAt without looking up an era', async () => {
+    await service.handle({
+      id: 1,
+      origin: 'tp-live',
+      occurredAt,
+      type: 'player_killed',
+      payload: {
+        playerId: 4,
+        matchId: 9,
+        killerPlayerId: 6,
+        killerTeamEraId: 12,
+      },
+    });
+
+    expect(erasQueries.findById).not.toHaveBeenCalled();
+    expect(bounties.settleForPlayer).toHaveBeenCalledWith(
+      expect.objectContaining({ settledAt: occurredAt }),
+    );
   });
 
   it('settles and announces nothing when an ended era has no player to settle', async () => {

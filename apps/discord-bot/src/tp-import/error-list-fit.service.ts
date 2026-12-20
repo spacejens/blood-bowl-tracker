@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
+import { NumberFormatterService } from '../shared/number-formatter.service';
+
 /**
  * Fits a list of error lines, rendered one per line, into a character
  * budget: the reply or message that shows them has a hard Discord length
@@ -13,11 +15,14 @@ import { Injectable } from '@nestjs/common';
  * (or there is a single line, so nothing is hidden) is the first line alone
  * cut to the budget and the note left off.
  *
- * Shared by `/importtp`'s reply and the TP feed's failure post. Pure and
- * dependency-free, so specs of its consumers may pass it real.
+ * Shared by `/importtp`'s reply and the TP feed's failure post. Pure,
+ * depending only on the pure `NumberFormatterService`, so specs of its
+ * consumers may pass both real.
  */
 @Injectable()
 export class ErrorListFitService {
+  constructor(private readonly numbers: NumberFormatterService) {}
+
   fit(lines: string[], budget: number): string[] {
     if (lines.length === 0) {
       return lines;
@@ -56,8 +61,6 @@ export class ErrorListFitService {
   }
 
   private omittedNote(omitted: number): string {
-    return omitted === 1
-      ? '…and 1 more error not shown.'
-      : `…and ${omitted} more errors not shown.`;
+    return `…and ${this.numbers.counted(omitted, 'more error', 'more errors')} not shown.`;
   }
 }

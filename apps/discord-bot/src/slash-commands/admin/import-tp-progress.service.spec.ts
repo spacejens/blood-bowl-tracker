@@ -7,6 +7,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { IMPORT_TP_UNDERWAY_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
   IMPORT_TP_PROGRESS_INTERVAL_MS,
   ImportTpProgressService,
@@ -30,6 +31,7 @@ describe('ImportTpProgressService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ImportTpProgressService,
+        NumberFormatterService,
         { provide: ReplyProgressService, useValue: replyProgress },
         { provide: ErrorLogService, useValue: errorLog },
       ],
@@ -47,6 +49,15 @@ describe('ImportTpProgressService', () => {
 
     expect(replyProgress.update.mock.calls).toEqual([
       [interaction, `${TOP}Teams: 0/12`],
+    ]);
+  });
+
+  it('groups large progress counts with thousands separators', async () => {
+    service.report(interaction, { stage: 'matches', done: 1234, total: 12000 });
+    await service.settle(interaction);
+
+    expect(replyProgress.update.mock.calls).toEqual([
+      [interaction, `${TOP}Matches: 1,234/12,000`],
     ]);
   });
 

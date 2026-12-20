@@ -1,0 +1,29 @@
+// Batch 023: an era's end date is its last day, inclusive, so consecutive
+// eras must not share a day. Batch 001 ended the First, Second and Third
+// eras on the day the next one starts; each ends the day before the next era
+// starts.
+//
+// Each entry carries only the name, the corrected end date and the era's
+// Name id, which matches the existing row; every other field is left as the
+// database has it. It references nothing a source importer creates, and
+// applies after batch 022, in a plain `apply`.
+{
+  externalSystems: [{ name: 'Name', category: 'bookkeeping' }],
+  eras: [
+    {
+      name: 'First era',
+      endDate: '2021-08-31',
+      externalIds: [{ system: 'Name', id: 'First era' }],
+    },
+    {
+      name: 'Second era',
+      endDate: '2023-06-14',
+      externalIds: [{ system: 'Name', id: 'Second era' }],
+    },
+    {
+      name: 'Third era',
+      endDate: '2025-12-31',
+      externalIds: [{ system: 'Name', id: 'Third era' }],
+    },
+  ],
+}

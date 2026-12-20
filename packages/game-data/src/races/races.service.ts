@@ -9,10 +9,14 @@ import {
   DB,
   eq,
   eras,
+  gte,
   isNull,
+  lte,
+  or,
   raceEras,
   raceExternalIds,
   races,
+  UTC_TODAY,
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -31,8 +35,9 @@ export class RacesService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /**
-   * The eras this race can be played in that are still ongoing (no end
-   * date), oldest first. A race belongs to Dungeon Bowl or to normal play,
+   * The eras this race can be played in that are ongoing: started (start
+   * date not after today in UTC) and with no end date or a last day not yet
+   * past, oldest first. A race belongs to Dungeon Bowl or to normal play,
    * never both, so more than one result means the race is genuinely
    * ambiguous across two overlapping eras of the same kind — a caller
    * needing exactly one decides what to do about that.
@@ -42,7 +47,13 @@ export class RacesService {
       .select({ id: eras.id, name: eras.name })
       .from(raceEras)
       .innerJoin(eras, eq(eras.id, raceEras.eraId))
-      .where(and(eq(raceEras.raceId, raceId), isNull(eras.endDate)))
+      .where(
+        and(
+          eq(raceEras.raceId, raceId),
+          lte(eras.startDate, UTC_TODAY),
+          or(isNull(eras.endDate), gte(eras.endDate, UTC_TODAY)),
+        ),
+      )
       .orderBy(eras.startDate, eras.name);
   }
 

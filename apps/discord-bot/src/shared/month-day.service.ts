@@ -43,20 +43,20 @@ export class MonthDayService {
   constructor(private readonly clock: ClockService) {}
 
   /**
-   * Parses a string as a month/day pair in MM-DD format. Returns null if the
-   * input has the wrong shape (anything other than two digits, a hyphen, two
-   * digits), an out-of-range month (outside 1 to 12) or day (outside 1 to the
-   * number of days that month can have), or a calendar impossibility like
-   * 02-30. The caller rejects null with a message rather than silently falling
-   * back to today.
+   * Parses a string as a month/day pair in MM-DD format. Returns undefined if
+   * the input has the wrong shape (anything other than two digits, a hyphen,
+   * two digits), an out-of-range month (outside 1 to 12) or day (outside 1 to
+   * the number of days that month can have), or a calendar impossibility like
+   * 02-30. The caller rejects undefined with a message rather than silently
+   * falling back to today.
    */
-  parse(value: string): MonthDay | null {
+  parse(value: string): MonthDay | undefined {
     const match = MONTH_DAY_PATTERN.exec(value);
     const month = match === null ? 0 : Number(match[1]);
     const day = match === null ? 0 : Number(match[2]);
     const valid =
       month >= 1 && month <= 12 && day >= 1 && day <= DAYS_IN_MONTH[month];
-    return valid ? { month, day } : null;
+    return valid ? { month, day } : undefined;
   }
 
   /**

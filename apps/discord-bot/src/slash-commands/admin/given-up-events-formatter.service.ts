@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { time, TimestampStyles } from 'discord.js';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 
 /**
  * The longest last error a row shows, in characters. Ten rows of about 170
@@ -37,12 +38,14 @@ export interface GivenUpEventsSelection {
  * first row is always included; if it alone is too long its error is
  * shortened further.
  *
- * Pure text assembly with no dependencies, so specs for its consumers pass it
- * as a real provider (see CLAUDE.md, "A pure, dependency-free formatting
- * service is the other [exception]").
+ * Pure text assembly depending only on the pure `NumberFormatterService`
+ * (CLAUDE.md's pure-chain carve-out), so specs for its consumers pass both
+ * real.
  */
 @Injectable()
 export class GivenUpEventsFormatterService {
+  constructor(private readonly numbers: NumberFormatterService) {}
+
   select(giveUps: UnresolvedGameEventGiveUp[]): GivenUpEventsSelection {
     const shown: UnresolvedGameEventGiveUp[] = [];
     const rows: string[] = [];
@@ -91,7 +94,7 @@ export class GivenUpEventsFormatterService {
     const givenUp = time(giveUp.givenUpAt, TimestampStyles.LongDateShortTime);
     return (
       `${number}. \`${giveUp.subscriber}\` gave up on \`${giveUp.eventType}\` event ${giveUp.eventId} (${giveUp.eventOrigin}, ${occurred})\n` +
-      `Given up ${givenUp} after ${giveUp.attempts} attempts: ${this.error(giveUp.lastError, maxErrorLength)}`
+      `Given up ${givenUp} after ${this.numbers.counted(giveUp.attempts, 'attempt')}: ${this.error(giveUp.lastError, maxErrorLength)}`
     );
   }
 

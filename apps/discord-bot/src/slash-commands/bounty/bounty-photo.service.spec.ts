@@ -1,8 +1,11 @@
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Attachment } from 'discord.js';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { MAX_BOUNTY_PHOTO_BYTES } from './bounty-limits';
 import { BountyPhotoService } from './bounty-photo.service';
@@ -20,13 +23,18 @@ function attachment(fields: Partial<Attachment>): Attachment {
 describe('BountyPhotoService', () => {
   let service: BountyPhotoService;
   let fetchMock: Mock;
+  let errorLog: MockProxy<ErrorLogService>;
 
   beforeEach(async () => {
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
+    errorLog = mock<ErrorLogService>();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
-      providers: [BountyPhotoService],
+      providers: [
+        BountyPhotoService,
+        { provide: ErrorLogService, useValue: errorLog },
+      ],
     }).compile();
     service = moduleRef.get(BountyPhotoService);
   });
@@ -170,13 +178,16 @@ describe('BountyPhotoService', () => {
   });
 
   it('reports a download that fails', async () => {
-    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+    const failure = new TypeError('fetch failed');
+    fetchMock.mockRejectedValue(failure);
 
     await expect(service.download(attachment({}))).resolves.toEqual({
       error: 'photoDownloadFailed',
     });
-    expect(Logger.prototype.warn).toHaveBeenCalledWith(
-      'Downloading bounty photo Grim on the pitch.PNG failed: fetch failed',
+    expect(errorLog.logWarn).toHaveBeenCalledWith(
+      expect.any(Logger),
+      'Downloading bounty photo Grim on the pitch.PNG failed',
+      failure,
     );
   });
 
@@ -186,8 +197,10 @@ describe('BountyPhotoService', () => {
     await expect(service.download(attachment({}))).resolves.toEqual({
       error: 'photoDownloadFailed',
     });
-    expect(Logger.prototype.warn).toHaveBeenCalledWith(
-      'Downloading bounty photo Grim on the pitch.PNG failed: boom',
+    expect(errorLog.logWarn).toHaveBeenCalledWith(
+      expect.any(Logger),
+      'Downloading bounty photo Grim on the pitch.PNG failed',
+      'boom',
     );
   });
 });

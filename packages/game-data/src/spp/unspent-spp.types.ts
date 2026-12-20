@@ -35,7 +35,7 @@ export interface KnownUnspentSpp {
   spentMax: number;
   unspentMin: number;
   unspentMax: number;
-  cheapestNextCost: number | null;
+  cheapestNextCost: number | undefined;
   coversAnother: CoversAnother;
   /**
    * `settled` when the stored figure lies inside the modelled range and the
@@ -65,7 +65,7 @@ export interface FittingOutcome {
   advancementsGained: number;
   spentMin: number;
   spentMax: number;
-  cheapestNextCost: number | null;
+  cheapestNextCost: number | undefined;
   coversAnother: CoversAnother;
 }
 

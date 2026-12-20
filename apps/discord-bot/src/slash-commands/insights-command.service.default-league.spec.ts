@@ -76,7 +76,7 @@ describe('InsightsCommandService — the default league', () => {
     it('applies the default league to a button that carries no scope', async () => {
       const { service, defaultLeague } = harness;
       defaultLeague.resolve.mockResolvedValue(DEFAULT);
-      await expect(service.resolveScopeById(null)).resolves.toEqual({
+      await expect(service.resolveScopeById(undefined)).resolves.toEqual({
         kind: 'ok',
         resolved: { league: DEFAULT, leagueIsDefault: true },
       });

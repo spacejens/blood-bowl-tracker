@@ -13,7 +13,7 @@ import type {
 
 /** What one rules set makes of the steps. */
 type RulesSetPrice =
-  | { kind: 'costs'; costs: (number | null)[] }
+  | { kind: 'costs'; costs: (number | undefined)[] }
   | { kind: 'granted-skill' }
   | { kind: 'category-mismatch' };
 
@@ -80,7 +80,9 @@ export class ReportedAdvancementPricingService {
     if (lists.some((list) => JSON.stringify(list) !== first)) {
       return { kind: 'disagree' };
     }
-    const stepCosts = lists[0].filter((cost): cost is number => cost !== null);
+    const stepCosts = lists[0].filter(
+      (cost): cost is number => cost !== undefined,
+    );
     if (stepCosts.length !== lists[0].length) {
       return { kind: 'unpriced' };
     }
@@ -124,7 +126,7 @@ export class ReportedAdvancementPricingService {
     rulesSet: RulesSetPricingInput,
   ): RulesSetPrice {
     const fixed = this.isFixedThreshold(rulesSet.costs);
-    const costs: (number | null)[] = [];
+    const costs: (number | undefined)[] = [];
     for (const [at, step] of steps.entries()) {
       if (step.kind === 'skill') {
         if (this.isGranted(step, rulesSet.costs)) {
@@ -137,7 +139,7 @@ export class ReportedAdvancementPricingService {
       const kind = fixed ? 'table_roll' : this.kindOf(step);
       costs.push(
         kind === undefined
-          ? null
+          ? undefined
           : this.costAt({ costs: rulesSet.costs, kind, number: at + 1 }),
       );
     }
@@ -183,12 +185,15 @@ export class ReportedAdvancementPricingService {
     return SKILL_KINDS[step.selection][step.category];
   }
 
-  /** The one price of the kind at the number; null with none, or several that differ. */
+  /**
+   * The one price of the kind at the number; undefined with none, or several
+   * that differ.
+   */
   private costAt(at: {
     costs: readonly PricingCostRow[];
     kind: AdvancementKind;
     number: number;
-  }): number | null {
+  }): number | undefined {
     const prices = new Set(
       at.costs
         .filter(
@@ -198,6 +203,6 @@ export class ReportedAdvancementPricingService {
         )
         .map((cost) => cost.sppCost),
     );
-    return prices.size === 1 ? [...prices][0] : null;
+    return prices.size === 1 ? [...prices][0] : undefined;
   }
 }

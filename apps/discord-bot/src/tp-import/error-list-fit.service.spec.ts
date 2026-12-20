@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { NumberFormatterService } from '../shared/number-formatter.service';
 import { ErrorListFitService } from './error-list-fit.service';
 
 /** Length of lines joined one per line, as the consumers render them. */
@@ -11,7 +12,7 @@ describe('ErrorListFitService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [ErrorListFitService],
+      providers: [ErrorListFitService, NumberFormatterService],
     }).compile();
     service = moduleRef.get(ErrorListFitService);
   });
@@ -46,6 +47,13 @@ describe('ErrorListFitService', () => {
       lines[0],
       '…and 3 more errors not shown.',
     ]);
+  });
+
+  it('groups thousands in the count of omitted errors', () => {
+    const lines = Array.from({ length: 1235 }, () => 'y');
+    const note = '…and 1,234 more errors not shown.';
+
+    expect(service.fit(lines, joined(['y', note]))).toEqual(['y', note]);
   });
 
   it('says "error" when exactly one was left out', () => {

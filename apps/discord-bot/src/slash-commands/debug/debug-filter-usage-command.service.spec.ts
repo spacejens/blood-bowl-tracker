@@ -7,6 +7,7 @@ import { mockDeep } from 'vitest-mock-extended';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { DEBUG_NO_USAGE_RECORDED_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { DebugFilterUsageCommandService } from './debug-filter-usage-command.service';
 import { FilterUsageReportService } from './filter-usage-report.service';
@@ -41,6 +42,7 @@ describe('DebugFilterUsageCommandService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         DebugFilterUsageCommandService,
+        NumberFormatterService,
         { provide: FilterUsageReportService, useValue: filterUsage },
         { provide: SlashCommandRegistryService, useValue: registry },
       ],

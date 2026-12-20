@@ -1,4 +1,5 @@
 import type { MessagePhoto } from '@blood-bowl-tracker/discord-client';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Attachment } from 'discord.js';
 
@@ -30,6 +31,8 @@ const DOWNLOAD_TIMEOUT_MS = 15_000;
 export class BountyPhotoService {
   private readonly logger = new Logger(BountyPhotoService.name);
 
+  constructor(private readonly errorLog: ErrorLogService) {}
+
   async download(
     attachment: Attachment,
   ): Promise<{ photo: MessagePhoto } | { error: BountyErrorKind }> {
@@ -54,8 +57,10 @@ export class BountyPhotoService {
         },
       };
     } catch (error) {
-      this.logger.warn(
-        `Downloading bounty photo ${attachment.name} failed: ${error instanceof Error ? error.message : String(error)}`,
+      this.errorLog.logWarn(
+        this.logger,
+        `Downloading bounty photo ${attachment.name} failed`,
+        error,
       );
       return { error: 'photoDownloadFailed' };
     }

@@ -16,7 +16,8 @@ import { BountySettlementSubscriberService } from './bounty-settlement-subscribe
  * `BountiesQueriesModule` reads them back. `BountyAnnouncementsModule`
  * supplies the wanted announcement refresh and the shared bounty line
  * formatting; `InsightsModule` the player lookup, drill-down buttons and
- * number formatting. `ChannelMessageService` and `DiscordBotConfigService`
+ * number formatting, and, through its re-exports, `ErasQueriesService` and
+ * `EraEndDateService`. `ChannelMessageService` and `DiscordBotConfigService`
  * come from `@Global()` modules `AppModule` registers.
  */
 @Module({

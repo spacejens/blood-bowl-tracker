@@ -39,7 +39,8 @@ channel (see [Slash commands](../index.md#slash-commands)).
 
 The bounty is refused when the player is dead or retired (a temporarily
 retired player, or one whose status is unknown, can still get one), when the
-player's era has ended, when the
+player's era has ended (its last day is before today, UTC; see
+[Database](../../database.md#era-dates)), when the
 paying team is the player's own team, or when the paying team did not play
 in the player's era: the paying team era is always the team's team era in
 the same era as the player's team. Adding never replaces an existing bounty;

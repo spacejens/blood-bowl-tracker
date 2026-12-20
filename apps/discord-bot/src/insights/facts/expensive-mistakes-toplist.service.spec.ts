@@ -265,7 +265,7 @@ describe('ExpensiveMistakesToplistService.resolveBiggest', () => {
     const { service, leaderboard, categoryLabel } =
       await makeService(statistics);
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
-    categoryLabel.label.mockReturnValue('Season Final');
+    categoryLabel.notableLabel.mockReturnValue('Season Final');
     await service.resolveBiggest({});
     const formatRow = capturedFormatRow(leaderboard);
     expect(

@@ -89,7 +89,8 @@ describe('StoredUnspentSppSettlementService', () => {
 
   it('says no when no further advancement exists', () => {
     expect(
-      service.settle(RANGE, { stored: 10, nextCosts: [null] }).coversAnother,
+      service.settle(RANGE, { stored: 10, nextCosts: [undefined] })
+        .coversAnother,
     ).toBe('no');
     expect(
       service.settle(RANGE, { stored: 10, nextCosts: [] }).coversAnother,

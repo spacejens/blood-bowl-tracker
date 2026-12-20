@@ -48,7 +48,8 @@ words:
   to name a killer from.
 - `Status: Unknown`, when no source has reported a status.
 
-An era has ended once its end date is before today (read in UTC). An era
+An era has ended once its end date is before today (read in UTC; see
+[Era dates](../../database.md#era-dates)). An era
 ending today still counts as running, and an ongoing era (no end date) never
 counts as ended. This is worked out each time the
 deepdive is shown, never stored.

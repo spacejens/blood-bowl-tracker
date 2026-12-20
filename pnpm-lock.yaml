@@ -266,6 +266,9 @@ importers:
       '@blood-bowl-tracker/game-events':
         specifier: workspace:*
         version: link:../../packages/game-events
+      '@blood-bowl-tracker/game-rules':
+        specifier: workspace:*
+        version: link:../../packages/game-rules
       '@blood-bowl-tracker/import-tp-live':
         specifier: workspace:*
         version: link:../../packages/import-tp-live
@@ -1615,6 +1618,9 @@ importers:
       '@blood-bowl-tracker/domain-enums':
         specifier: workspace:*
         version: link:../../packages/domain-enums
+      '@blood-bowl-tracker/game-rules':
+        specifier: workspace:*
+        version: link:../../packages/game-rules
       '@blood-bowl-tracker/import':
         specifier: workspace:*
         version: link:../../packages/import

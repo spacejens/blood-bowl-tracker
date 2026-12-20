@@ -143,10 +143,11 @@ Configuration is supplied through an environment file in the app directory.
      point picked for local testing.
    - `RANDOM_INSIGHTS_FILTER_CURRENT_ERA_PROBABILITY` — percent chance
      (integer 0-100) that an era- or competition-scoped insight draws only
-     from ongoing eras (those with no end date). Like
-     `RANDOM_INSIGHTS_FILTER_PROBABILITY`, the template's value is a
-     local-testing starting point; how varied the posts in a live channel
-     should feel is worth deciding deliberately for that audience.
+     from ongoing eras (those that have started and have no end date or a last
+     day not yet past). Like `RANDOM_INSIGHTS_FILTER_PROBABILITY`, the
+     template's value is a local-testing starting point; how varied the posts
+     in a live channel should feel is worth deciding deliberately for that
+     audience.
    - `TP_FEED_SOURCE_DISCORD_CHANNEL_ID` — optional, and unset by default. The
      channel TP's own Discord integration posts its league notifications into.
      Set it and the bot parses those notifications; left unset, the feature is
@@ -308,8 +309,8 @@ once Discord no longer lets the bot update its private reply; see
 
 ### Number formatting
 
-Every count in `/insights`, `/deepdive` and `/onthisdate` replies goes through
-`NumberFormatterService`
+Every count in `/insights`, `/deepdive` and `/onthisdate` replies, and in the
+admin, debug and TP-import output, goes through `NumberFormatterService`
 (`apps/discord-bot/src/shared/number-formatter.service.ts`), so equivalent
 numbers look the same in every reply: counts are grouped with thousands
 separators (`1,234`), and a counted noun agrees with its number (`1 day`,
@@ -334,8 +335,11 @@ The same concept is shown the same way in every reply:
   seconds, built with discord.js `time()` and `TimestampStyles`, so each
   reader sees them in their own time zone.
 - **Bold** marks section headings in the text-style debug and admin replies
-  (`/importtp`, `/debugfilterusage`) only. Usernames are never bold, and
-  deepdive and list embeds stay plain.
+  (`/importtp`, `/debugfilterusage`), and the gp amounts, the total and the
+  claiming team in the bounties-channel wanted and settlement posts, which
+  are styled as posters (see [Bounty announcements](bounty-announcements.md)).
+  Usernames are never bold, and deepdive and list embeds, bounty command
+  replies, autocomplete labels and toplists stay plain.
 - **Star player points** are written as `SPP` in labels and headings.
 - **Titles** are sentence case (`Star players`, `Top bot users`).
 

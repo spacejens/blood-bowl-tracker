@@ -10,6 +10,7 @@ import {
   PlayersQueriesService,
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import type { Attachment, ChatInputCommandInteraction } from 'discord.js';
 import { ApplicationCommandOptionType } from 'discord.js';
@@ -17,6 +18,7 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { BountyAnnouncementService } from '../../bounty-announcements/bounty-announcement.service';
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
+import { ClockService } from '../../shared/clock.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
 import { MAX_BOUNTY_AMOUNT, MAX_BOUNTY_REASON_LENGTH } from './bounty-limits';
@@ -65,6 +67,8 @@ export class AddBountyCommandService implements OnModuleInit {
     private readonly autocomplete: BountyAutocompleteService,
     private readonly photos: BountyPhotoService,
     private readonly config: DiscordBotConfigService,
+    private readonly eraEndDate: EraEndDateService,
+    private readonly clock: ClockService,
   ) {}
 
   onModuleInit(): void {
@@ -187,7 +191,7 @@ export class AddBountyCommandService implements OnModuleInit {
   /**
    * Checks the player and paying team in the order an admin would fix them:
    * the player exists and can still be killed (alive and in an era that has
-   * not ended), the team exists and is not
+   * not ended: its last day is not yet past), the team exists and is not
    * the player's own, and the team played in the player's era.
    */
   private async resolveTarget(values: {
@@ -205,7 +209,7 @@ export class AddBountyCommandService implements OnModuleInit {
     if (player.status === 'dead' || player.status === 'retired') {
       return { error: 'playerGone' };
     }
-    if (player.eraEndDate !== null) {
+    if (this.eraEndDate.hasEnded(player.eraEndDate, this.clock.now())) {
       return { error: 'eraEnded' };
     }
     const teamId = this.optionId.parse(values.teamValue);

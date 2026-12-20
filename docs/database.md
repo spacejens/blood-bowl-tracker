@@ -260,6 +260,21 @@ every write path is safe to repeat:
   batches supply (see
   [batches](import-manual/batches.md#operating-procedure)).
 
+## Era dates
+
+`eras.start_date` is an era's first day and `eras.end_date` its last day,
+both inclusive, as UTC calendar days; a null `end_date` means the era is
+still running. Consecutive eras of the same kind never share a day, but a
+gap may separate them. An era has ended only once its end date is before
+today's UTC date, so an era ending today, or with an end date still ahead,
+has not ended. An era is running once its start date is on or before
+today's UTC date and until it has ended; an era curated ahead of time is
+not running yet. The instant an era is over is 00:00 UTC on the day after
+its end date; bounties that escape because their era ended are settled at
+that instant. In TypeScript the rules live in `EraEndDateService`
+(packages/game-rules); in SQL, compare `end_date` with `UTC_TODAY`
+(packages/db).
+
 ## Entity storage
 
 - [Star Player Points](database/star-player-points.md) — SPP award values,

@@ -2,11 +2,13 @@ import {
   CompetitionsQueriesService,
   ErasQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { ClockService } from '../shared/clock.service';
 import { DefaultLeagueService } from './default-league.service';
 import { RandomInsightsScopeService } from './random-insights-scope.service';
 import { RandomSourceService } from './random-source.service';
@@ -31,6 +33,7 @@ describe('RandomInsightsScopeService', () => {
   let random: MockProxy<RandomSourceService>;
   let eras: MockProxy<ErasQueriesService>;
   let competitions: MockProxy<CompetitionsQueriesService>;
+  let clock: MockProxy<ClockService>;
   let defaultLeague: MockProxy<DefaultLeagueService>;
   let service: RandomInsightsScopeService;
 
@@ -59,12 +62,16 @@ describe('RandomInsightsScopeService', () => {
       },
     ]);
 
+    clock = mock<ClockService>();
+    clock.now.mockReturnValue(new Date('2026-06-01T12:00:00.000Z'));
     defaultLeague = mock<DefaultLeagueService>();
     defaultLeague.resolve.mockResolvedValue(undefined);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         RandomInsightsScopeService,
+        EraEndDateService,
+        { provide: ClockService, useValue: clock },
         { provide: DefaultLeagueService, useValue: defaultLeague },
         { provide: DiscordBotConfigService, useValue: config },
         { provide: RandomSourceService, useValue: random },
@@ -117,6 +124,38 @@ describe('RandomInsightsScopeService', () => {
     });
     expect(eras.listErasWithLeague).toHaveBeenCalledWith({});
     expect(random.rollPercent).toHaveBeenCalledWith(75);
+  });
+
+  it('treats an era whose last day is still ahead as ongoing', async () => {
+    const endingLater = { ...FINISHED_ERA, id: 3, endDate: '2026-12-31' };
+    eras.listErasWithLeague.mockResolvedValue([FINISHED_ERA, endingLater]);
+    rolls(true, true);
+    picks(0, 0);
+    expect(await service.pickScope()).toEqual({
+      era: {
+        id: endingLater.id,
+        name: endingLater.name,
+        startDate: endingLater.startDate,
+        endDate: endingLater.endDate,
+      },
+    });
+  });
+
+  it('does not treat an era that has not started as ongoing', async () => {
+    const notStarted = { ...ONGOING_ERA, id: 4, startDate: '2026-12-01' };
+    // With no ongoing era the pick falls back to the full list, where index 0
+    // is the finished era; a start-blind filter would pick notStarted instead.
+    eras.listErasWithLeague.mockResolvedValue([FINISHED_ERA, notStarted]);
+    rolls(true, true);
+    picks(0, 0);
+    expect(await service.pickScope()).toEqual({
+      era: {
+        id: FINISHED_ERA.id,
+        name: FINISHED_ERA.name,
+        startDate: FINISHED_ERA.startDate,
+        endDate: FINISHED_ERA.endDate,
+      },
+    });
   });
 
   it('scopes to any era when the current-era roll misses', async () => {

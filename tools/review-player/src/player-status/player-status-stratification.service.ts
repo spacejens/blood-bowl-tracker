@@ -11,6 +11,7 @@ import {
   players,
   positions,
   sql,
+  UTC_TODAY,
 } from '@blood-bowl-tracker/db';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
@@ -21,7 +22,6 @@ import type {
   StratumSampleRequest,
 } from '../shared/player-stratifier';
 import type { ReviewPlayer, ReviewStratum } from '../shared/review.types';
-import { UTC_TODAY } from './utc-today';
 
 const ACTIVE_RUNNING = 'status-active-running-era';
 const DEAD = 'status-dead';

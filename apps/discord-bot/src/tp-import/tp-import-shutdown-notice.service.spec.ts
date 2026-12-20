@@ -8,6 +8,7 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { NumberFormatterService } from '../shared/number-formatter.service';
 import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.service';
 
 const DEBUG_CHANNEL = 'debug-channel';
@@ -31,6 +32,7 @@ describe('TpImportShutdownNoticeService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpImportShutdownNoticeService,
+        NumberFormatterService,
         { provide: DiscordClientService, useValue: discordClient },
         { provide: DiscordBotConfigService, useValue: config },
         { provide: ErrorLogService, useValue: errorLog },

@@ -274,7 +274,9 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
 
   it('renders player, SPP, both teams, date, category and competition with its era', async () => {
     const { service, leaderboard, categoryLabel } = await makeService();
-    categoryLabel.label.mockReturnValue('Season Final');
+    categoryLabel.matchDetails.mockReturnValue(
+      '2020-03-01, Season Final, Season 1 (Era 3)',
+    );
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
 
     await service.resolve({});
@@ -292,12 +294,16 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     ).toBe(
       '1. Griff Oberwald (Blitzer) — 12 SPP — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) — 2020-03-01, Season Final, Season 1 (Era 3)',
     );
-    expect(categoryLabel.label).toHaveBeenCalledWith('season_final');
+    expect(categoryLabel.matchDetails).toHaveBeenCalledWith({
+      date: '2020-03-01',
+      category: 'season_final',
+      competition: 'Season 1 (Era 3)',
+    });
   });
 
-  it('leaves the era out when the toplist is already scoped to one era', async () => {
+  it('leaves the era out, and the category of a normal match, when the toplist is scoped to one era', async () => {
     const { service, leaderboard, categoryLabel } = await makeService();
-    categoryLabel.label.mockReturnValue('Normal');
+    categoryLabel.matchDetails.mockReturnValue('2020-03-01, Season 1');
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
 
     await service.resolve({ eraId: 20 });
@@ -314,13 +320,20 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
         rank: 2,
       }),
     ).toBe(
-      '2. Griff Oberwald (Blitzer) — 12 SPP — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) — 2020-03-01, Normal, Season 1',
+      '2. Griff Oberwald (Blitzer) — 12 SPP — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) — 2020-03-01, Season 1',
     );
+    expect(categoryLabel.matchDetails).toHaveBeenCalledWith({
+      date: '2020-03-01',
+      category: 'normal',
+      competition: 'Season 1',
+    });
   });
 
   it('names every opponent of a merged match in the row text', async () => {
     const { service, leaderboard, categoryLabel } = await makeService();
-    categoryLabel.label.mockReturnValue('Season Final');
+    categoryLabel.matchDetails.mockReturnValue(
+      '2020-03-01, Season Final, Season 1 (Era 3)',
+    );
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
 
     await service.resolve({});

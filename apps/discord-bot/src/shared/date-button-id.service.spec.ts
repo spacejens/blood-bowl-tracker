@@ -63,14 +63,14 @@ describe('DateButtonIdService', () => {
     });
   });
 
-  it('returns null for a two-segment id that is not the all-leagues token', () => {
-    expect(service.decode('02-29:everything')).toBeNull();
+  it('returns undefined for a two-segment id that is not the all-leagues token', () => {
+    expect(service.decode('02-29:everything')).toBeUndefined();
   });
 
   it('decodes an unscoped id, delegating the date to MonthDayService', () => {
     expect(service.decode('02-29')).toEqual({
       monthDay: LEAP_DAY,
-      scopeToken: null,
+      scopeToken: undefined,
     });
     expect(monthDay.parse).toHaveBeenCalledWith('02-29');
   });
@@ -113,38 +113,38 @@ describe('DateButtonIdService', () => {
     );
   });
 
-  it('returns null when the date part is not a real calendar date', () => {
-    monthDay.parse.mockReturnValue(null);
-    expect(service.decode('02-30')).toBeNull();
+  it('returns undefined when the date part is not a real calendar date', () => {
+    monthDay.parse.mockReturnValue(undefined);
+    expect(service.decode('02-30')).toBeUndefined();
   });
 
-  it('returns null for an unknown scope kind', () => {
-    expect(service.decode('02-29:coach:5')).toBeNull();
+  it('returns undefined for an unknown scope kind', () => {
+    expect(service.decode('02-29:coach:5')).toBeUndefined();
   });
 
-  it('returns null for a non-numeric entity id', () => {
-    expect(service.decode('02-29:league:abc')).toBeNull();
+  it('returns undefined for a non-numeric entity id', () => {
+    expect(service.decode('02-29:league:abc')).toBeUndefined();
   });
 
-  it('returns null for entity ids that Number() would coerce but encode never produces', () => {
-    expect(service.decode('02-29:league:')).toBeNull();
-    expect(service.decode('02-29:league:-5')).toBeNull();
-    expect(service.decode('02-29:league: 5')).toBeNull();
-    expect(service.decode('02-29:league:5.0')).toBeNull();
-    expect(service.decode('02-29:league:0x5')).toBeNull();
+  it('returns undefined for entity ids that Number() would coerce but encode never produces', () => {
+    expect(service.decode('02-29:league:')).toBeUndefined();
+    expect(service.decode('02-29:league:-5')).toBeUndefined();
+    expect(service.decode('02-29:league: 5')).toBeUndefined();
+    expect(service.decode('02-29:league:5.0')).toBeUndefined();
+    expect(service.decode('02-29:league:0x5')).toBeUndefined();
   });
 
-  it('returns null for a match category that is not a real one', () => {
-    expect(service.decode('02-29:matchCategory:brawl')).toBeNull();
+  it('returns undefined for a match category that is not a real one', () => {
+    expect(service.decode('02-29:matchCategory:brawl')).toBeUndefined();
   });
 
-  it('returns null when the id has the wrong number of segments', () => {
-    expect(service.decode('02-29:league')).toBeNull();
-    expect(service.decode('02-29:league:5:extra')).toBeNull();
+  it('returns undefined when the id has the wrong number of segments', () => {
+    expect(service.decode('02-29:league')).toBeUndefined();
+    expect(service.decode('02-29:league:5:extra')).toBeUndefined();
   });
 
-  it('returns null for an all-leagues token with a trailing segment', () => {
-    expect(service.decode('02-29:all:extra')).toBeNull();
-    expect(service.decode('02-29:all:5')).toBeNull();
+  it('returns undefined for an all-leagues token with a trailing segment', () => {
+    expect(service.decode('02-29:all:extra')).toBeUndefined();
+    expect(service.decode('02-29:all:5')).toBeUndefined();
   });
 });

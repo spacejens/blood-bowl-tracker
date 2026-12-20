@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 import type {
   ButtonInteraction,
@@ -97,6 +98,7 @@ export class ShareReplyService {
     private readonly shareButton: ShareButtonService,
     private readonly postPermission: ChannelPostPermissionService,
     private readonly replyShape: InteractionReplyShapeService,
+    private readonly errorLog: ErrorLogService,
   ) {}
 
   async share(
@@ -215,8 +217,10 @@ export class ShareReplyService {
         flags: MessageFlags.Ephemeral,
       });
     } catch (error) {
-      this.logger.error(
-        `Failed to explain a failed share: ${error instanceof Error ? error.message : String(error)}`,
+      this.errorLog.logError(
+        this.logger,
+        'Failed to explain a failed share',
+        error,
       );
     }
   }
@@ -232,11 +236,13 @@ export class ShareReplyService {
       if (BOT_REFUSED_ERROR_CODES.has(error.code)) {
         return SHARE_BOT_CANNOT_POST_MESSAGE;
       }
-      this.logger.error(`Failed to share a reply: ${error.message}`);
+      this.errorLog.logError(this.logger, 'Failed to share a reply', error);
       return SHARE_FAILED_MESSAGE;
     }
-    this.logger.error(
-      `Failed to share a reply, outcome unknown: ${error instanceof Error ? error.message : String(error)}`,
+    this.errorLog.logError(
+      this.logger,
+      'Failed to share a reply, outcome unknown',
+      error,
     );
     return SHARE_OUTCOME_UNKNOWN_MESSAGE;
   }

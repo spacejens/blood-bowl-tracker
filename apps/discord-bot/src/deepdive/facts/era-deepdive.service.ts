@@ -104,10 +104,13 @@ export class EraDeepdiveService {
         : 'None recorded';
     const competitionLines =
       comps.length > 0
-        ? comps.map(
-            (comp) =>
-              `${comp.name} (${this.competitionTypeLabel.label(comp.type)}): ${this.dateRangeFormatter.format(comp.startDate, comp.endDate)}`,
-          )
+        ? [
+            'Competitions:',
+            ...comps.map(
+              (comp) =>
+                `${comp.name} (${this.competitionTypeLabel.label(comp.type)}): ${this.dateRangeFormatter.format(comp.startDate, comp.endDate)}`,
+            ),
+          ]
         : [DEEPDIVE_NO_COMPETITIONS_MESSAGE];
 
     const { components, overflowNote } =

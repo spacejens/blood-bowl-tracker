@@ -40,7 +40,10 @@ bounties on one player at once still leave exactly one announcement.
   `/addbounty` or `/editbounty` (see [Bounty commands](slash-commands/bounties.md)).
 - One line per active bounty, oldest first: the amount, the paying team ("a
   mysterious stranger" when nobody knows who paid) and the reason.
-- A total of all the player's active bounties.
+- A total of all the player's active bounties. Each gp amount and the total
+  are bold, as poster styling, in announcements and in settlement posts alike
+  (both are built from the same lines); the same amounts are plain everywhere
+  else the bot shows them.
 - Buttons to the deepdives of the player and of each known paying team, as on
   insight and deepdive replies. A click is answered privately to whoever
   clicked.
@@ -148,12 +151,14 @@ copied.
 
 Every player an event concerns is settled first, and only then is each one
 announced, so a Discord failure never keeps a settlement from being stored.
-The event's `occurredAt` is the settlement instant. The announcer finds the
-player's bounties by that instant, so a retry after a failure posts what was
-not posted yet and replaces what was posted, which can replace a message a
-second time. A wanted announcement that cannot be taken down fails the run
-after its messages were posted; the retry replaces them, finding the wanted
-photo still in place. An era's players are found as those with an active
+The event's `occurredAt` is the settlement instant, except for an ended era,
+which settles at 00:00 UTC on the day after the era's end date (the instant a
+BBL import stores too); it is worked out from the era, so a retry uses the
+same instant. The announcer finds the player's bounties by that instant, so
+a retry after a failure posts what was not posted yet and replaces what was
+posted, which can replace a message a second time. A wanted announcement
+that cannot be taken down fails the run after its messages were posted; the
+retry replaces them, finding the wanted photo still in place. An era's players are found as those with an active
 bounty in the era plus those already settled as escaped at that instant, so
 players settled before a failure are announced on the retry. A failure is
 logged, naming the channel, player and message ids, and rethrown: the

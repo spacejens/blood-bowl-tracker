@@ -98,7 +98,7 @@ describe('BountySettlementMessageService', () => {
   it('names an unknown payer a mysterious stranger and links no team for it', () => {
     const body = build({
       bounties: [bounty({ payingTeamId: null, payingTeamName: null })],
-      claimant: { teamId: 7, teamName: 'Orc Crushers', player: null },
+      claimant: { teamId: 7, teamName: 'Orc Crushers', player: undefined },
     });
 
     expect(texts(body)[1]).toBe(
@@ -112,7 +112,7 @@ describe('BountySettlementMessageService', () => {
 
   it('names only the claimant team when the killer is unknown', () => {
     const body = build({
-      claimant: { teamId: 7, teamName: 'Orc Crushers', player: null },
+      claimant: { teamId: 7, teamName: 'Orc Crushers', player: undefined },
     });
 
     expect(texts(body)[0]).toBe(

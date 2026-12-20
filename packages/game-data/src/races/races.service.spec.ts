@@ -192,14 +192,26 @@ describe('RacesService', () => {
       await expect(service.listOngoingEras(7)).resolves.toEqual([]);
     });
 
-    it("keeps only the race's eras that have no end date", async () => {
+    it("keeps only the race's eras with no end date or a last day not yet past", async () => {
       const { chains } = await build([]);
 
       await service.listOngoingEras(7);
 
       const where = firstCallArg(chains[0].where);
       expect(extractAllFilterValues(where)).toEqual([7]);
-      expect(sqlText(where).match(/is null/g)).toHaveLength(1);
+      const text = sqlText(where);
+      expect(text.match(/is null/g)).toHaveLength(1);
+      expect(text).toContain('>=');
+      expect(text).toContain("now() at time zone 'UTC'");
+    });
+
+    it('excludes eras that have not started yet', async () => {
+      const { chains } = await build([]);
+
+      await service.listOngoingEras(7);
+
+      const text = sqlText(firstCallArg(chains[0].where));
+      expect(text.match(/ <= \(now\(\) at time zone 'UTC'\)/g)).toHaveLength(1);
     });
 
     it('orders eras chronologically by start date, then name', async () => {

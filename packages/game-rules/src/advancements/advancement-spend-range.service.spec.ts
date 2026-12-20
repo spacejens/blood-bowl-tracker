@@ -193,8 +193,8 @@ describe('AdvancementSpendRangeService', () => {
       expect(service.cheapestCostAt(BY_KIND, 3)).toBe(6);
     });
 
-    it('is null when the table has no such number', () => {
-      expect(service.cheapestCostAt(FIXED, 7)).toBeNull();
+    it('is undefined when the table has no such number', () => {
+      expect(service.cheapestCostAt(FIXED, 7)).toBeUndefined();
     });
   });
 

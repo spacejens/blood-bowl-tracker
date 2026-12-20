@@ -33,6 +33,7 @@ tools/import-manual/data/batches/
   020-tp-ended-competition-fills/
   021-curate-coach-names/
   022-tp-team-era-uuids/
+  023-era-end-dates/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase
@@ -317,13 +318,13 @@ now that Major Season 31 and Ogretoberfest 14 have ended; earlier runs left
 the players of their teams alone as players of ongoing competitions: 89 too
 low on SPP to have advanced, 14 whose advancements the TP feed reports
 prove, 5 whose lasting injuries certainly still apply, and 11 from
-downloaded TP match and roster snapshots. 10 of them are marked journeymen. The other 116
-incomplete players at the time stay incomplete, each for a reason the
-generator reports (for example lasting injuries that may have healed, or a
-snapshot order that cannot be told). It is generated the same way as batch
-016, with both `--feed-channel` and `--snapshots`, from a restored
-production backup in which no competition counts as ongoing, and applies
-after the source importers and after batch 019, in a plain `apply`.
+downloaded TP match and roster snapshots. 10 of them are marked journeymen.
+The other 116 incomplete players at the time stay incomplete, each for a
+reason the generator reports (for example lasting injuries that may have
+healed, or a snapshot order that cannot be told). It is generated the same way
+as batch 016, with both `--feed-channel` and `--snapshots`, from a restored
+production backup in which no competition counts as ongoing, and applies after
+the source importers and after batch 019, in a plain `apply`.
 
 ### 021-curate-coach-names
 
@@ -350,16 +351,28 @@ the UUID as an id of that team era (see [Teams section](teams.md)).
 All 61 such team eras are covered. It applies after the source importers
 and after batch 021, in a plain `apply`.
 
+### 023-era-end-dates
+
+Moves the end dates of the First, Second and Third eras to the day before
+the next era starts (`2021-08-31`, `2023-06-14`, `2025-12-31`). An era's end
+date is its last day, inclusive (see [Era dates](../database.md#era-dates)),
+and batch 001 ended each of these eras on the next era's start day, so that
+day belonged to both. Each entry restates only the name, the end date and the
+era's `Name` id; `curated-data-batch-023.spec.ts` checks each end date
+against the next era's start date in batch 001. It applies after batch 022,
+in a plain `apply`, and before the next BBL import: until then 2021-09-01
+and 2023-06-15 belong to two eras, so a competition first played on such a
+day resolves to the earlier era and BBL bounty `settledAt` shifts by a day.
+
 ## Changing curated data
 
 Never edit an applied batch — not even to fix a typo. Put the change in a new
-batch with the next free number, restating only what
-changes; an entry overlays the existing row (see
-[Data files](index.md#data-files)). An entry that restates a race, star player
-or keyword should carry exactly the external ids the earlier entry has: the
-review tools match a later batch's entry to an earlier one by their full set
-of external ids. The importer refuses to run when an
-applied batch's content no longer matches what was recorded, and when a
+batch with the next free number, restating only what changes; an entry
+overlays the existing row (see [Data files](index.md#data-files)). An entry that
+restates a race, star player or keyword should carry exactly the external ids
+the earlier entry has: the review tools match a later batch's entry to an
+earlier one by their full set of external ids. The importer refuses to run when
+an applied batch's content no longer matches what was recorded, and when a
 recorded batch has been renamed or removed.
 
 Two exceptions have been made. Batch 009 (see its entry) was extended so a

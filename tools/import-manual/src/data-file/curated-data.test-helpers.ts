@@ -182,3 +182,9 @@ export const BATCH_021 = 'batches/021-curate-coach-names';
 
 /** Batch 022: the UUID TP roster id of each older TP team era that had only a numeric one, read from TP's competition Participants pages. */
 export const BATCH_022 = 'batches/022-tp-team-era-uuids';
+
+/**
+ * Batch 023: the end dates of the First, Second and Third eras moved to the
+ * day before the next era starts, so no day belongs to two eras.
+ */
+export const BATCH_023 = 'batches/023-era-end-dates';

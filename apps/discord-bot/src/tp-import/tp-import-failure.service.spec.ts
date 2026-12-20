@@ -6,6 +6,7 @@ import type {
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { NumberFormatterService } from '../shared/number-formatter.service';
 import type { TpImportAssessment } from './tp-import-failure.service';
 import { TpImportFailureService } from './tp-import-failure.service';
 
@@ -41,7 +42,7 @@ describe('TpImportFailureService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpImportFailureService],
+      providers: [TpImportFailureService, NumberFormatterService],
     }).compile();
     service = moduleRef.get(TpImportFailureService);
   });
@@ -349,6 +350,71 @@ describe('TpImportFailureService', () => {
         { label: 'Team 7', message: 'no coach' },
         { label: 'Team 7 players', message: 'unknown position' },
       ]);
+    });
+
+    it('uses singular nouns for a single imported player and a single team', () => {
+      const result = service.assess({
+        kind: 'competition',
+        tournamentSlug: 's30',
+        result: {
+          competition: imported(1),
+          teams: [{ ...team(1), rosterId: '7' }],
+          participation: imported(0),
+          trophyAwards: imported(0),
+          extraTrophyAwards: imported(0),
+          sppAdjustments: imported(0),
+          era: 'Fourth era',
+        },
+      });
+
+      expect(result.rows).toContainEqual({
+        label: 'Teams',
+        summary: '1 of 1 imported, 1 player',
+      });
+    });
+
+    it('describes an official team list with one of each stage written in the singular', () => {
+      const result = service.assess({
+        kind: 'officialTeams',
+        result: {
+          rulesSets: [
+            {
+              rulesSet: 'BB2025',
+              fetch: imported(1),
+              write: {
+                races: imported(1),
+                positions: imported(1),
+                characteristics: imported(1),
+                keywords: imported(1),
+                startingSkills: imported(1),
+                skillCategories: imported(1),
+                positionCharacteristics: [],
+              },
+            },
+          ],
+        },
+      });
+
+      expect(result.rows).toEqual([
+        {
+          label: 'Rules set BB2025',
+          summary:
+            'fetched 1 race; wrote 1 race, 1 position, 1 characteristic, 1 keyword, 1 starting skill, 1 skill category',
+        },
+      ]);
+    });
+
+    it('groups thousands in a stage row', () => {
+      const result = service.assess({
+        kind: 'roster',
+        rosterId: '7',
+        result: team(1234),
+      });
+
+      expect(result.rows).toContainEqual({
+        label: 'Players',
+        summary: '1,234 imported',
+      });
     });
 
     it('assesses an official team list with no rules set written as failed', () => {

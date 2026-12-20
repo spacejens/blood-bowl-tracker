@@ -12,6 +12,7 @@ import { ApplicationCommandOptionType, MessageFlags } from 'discord.js';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { DEBUG_NO_USAGE_RECORDED_MESSAGE } from '../../error-messages';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 
 /**
@@ -64,6 +65,7 @@ export class DebugTopUsersCommandService implements OnModuleInit {
   constructor(
     private readonly events: InteractionEventsQueryService,
     private readonly registry: SlashCommandRegistryService,
+    private readonly numbers: NumberFormatterService,
   ) {}
 
   onModuleInit(): void {
@@ -125,11 +127,10 @@ export class DebugTopUsersCommandService implements OnModuleInit {
   /** One ranked line per user, in the order the query returned them. */
   private describe(rows: TopUserRow[]): string {
     return rows
-      .map((row, index) => {
-        const noun =
-          row.interactionCount === 1 ? 'interaction' : 'interactions';
-        return `${index + 1}. ${row.username} — ${row.interactionCount} ${noun}`;
-      })
+      .map(
+        (row, index) =>
+          `${index + 1}. ${row.username} — ${this.numbers.counted(row.interactionCount, 'interaction')}`,
+      )
       .join('\n');
   }
 

@@ -159,7 +159,7 @@ Samples players per source (BBL and TP) across twenty-four strata, grouped below
 
 - **17. Active, running era** — `playersPerStratum` players whose stored
   status is `active` and whose era has no end date or one not yet
-  passed.
+  passed (see [Era dates](../database.md#era-dates)).
 - **18. Dead** — `playersPerStratum` players whose stored status is `dead`.
 - **19. Retired** — `playersPerStratum` players whose stored status is
   `retired`.
@@ -169,7 +169,8 @@ Samples players per source (BBL and TP) across twenty-four strata, grouped below
   (NULL: no source reported one).
 - **22. Active, ended era** — `playersPerStratum` players whose stored status
   is `active` and whose era's end date is set and earlier than today's
-  date in UTC, matching the bot's player status line.
+  date in UTC, matching the bot's player status line (see
+  [Era dates](../database.md#era-dates)).
 
   None of these six is a finding on its own: they exist so a run always
   shows each status, including the rare ones (TP and especially BBL have

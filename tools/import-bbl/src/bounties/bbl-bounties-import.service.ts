@@ -3,6 +3,7 @@ import type {
   UpsertBounty,
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import type {
   BatchBuffer,
   ImportError,
@@ -88,6 +89,7 @@ export class BblBountiesImportService {
     private readonly externalSystemBootstrap: ExternalSystemBootstrapService,
     private readonly importResults: ImportResultService,
     private readonly pageParseError: PageParseErrorService,
+    private readonly eraEndDate: EraEndDateService,
   ) {}
 
   /**
@@ -274,9 +276,19 @@ export class BblBountiesImportService {
         this.skipCard(card, run, `the player's era (id ${eraId}) is unknown.`);
         return undefined;
       }
-      return era.endDate === null
-        ? { outcome: 'active' }
-        : { outcome: 'escaped_era_ended', settledAt: new Date(era.endDate) };
+      const { endDate } = era;
+      // A bounty in a running era stays active: one with no end date, or
+      // one whose last day is not yet past.
+      if (endDate === null) {
+        return { outcome: 'active' };
+      }
+      if (!this.eraEndDate.hasEnded(endDate, new Date())) {
+        return { outcome: 'active' };
+      }
+      return {
+        outcome: 'escaped_era_ended',
+        settledAt: this.eraEndDate.endInstant(endDate),
+      };
     }
 
     const { matchId, collectingTeamCode } = card.paid;

@@ -14,6 +14,7 @@ import {
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { SlashCommandRegistryModule } from '../slash-command-registry.module';
 import { DebugFilterUsageCommandService } from './debug-filter-usage-command.service';
 import { DebugIncompleteImportCommandService } from './debug-incomplete-import-command.service';
@@ -50,6 +51,8 @@ import { OptionValueResolverService } from './option-value-resolver.service';
  * CompetitionGroupsQueriesModule's only by-id lookup is findByIdWithLeague.
  * `ErrorLogService` is dependency-free and logs OptionValueResolverService's
  * failed lookups.
+ * `NumberFormatterService` is stateless, so this module's own instance is
+ * harmless next to the other modules' instances.
  */
 @Module({
   imports: [
@@ -73,6 +76,7 @@ import { OptionValueResolverService } from './option-value-resolver.service';
     DebugRetriggerHandlerService,
     DebugTopUsersCommandService,
     DebugFilterUsageCommandService,
+    NumberFormatterService,
     FilterUsageReportService,
     OptionValueResolverService,
     ErrorLogService,

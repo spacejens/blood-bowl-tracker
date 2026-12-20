@@ -38,9 +38,9 @@ export class UnspentSppCombinationService {
     const spentMax = Math.max(...fits.map((fit) => fit.spentMax));
     const nextCosts = fits
       .map((fit) => fit.cheapestNextCost)
-      .filter((cost): cost is number => cost !== null);
+      .filter((cost): cost is number => cost !== undefined);
     const cheapestNextCost =
-      nextCosts.length === 0 ? null : Math.min(...nextCosts);
+      nextCosts.length === 0 ? undefined : Math.min(...nextCosts);
     return {
       status: 'known',
       totalSpp,
@@ -63,9 +63,9 @@ export class UnspentSppCombinationService {
   coversAnother(
     unspentMin: number,
     unspentMax: number,
-    cheapestNextCost: number | null,
+    cheapestNextCost: number | undefined,
   ): CoversAnother {
-    if (cheapestNextCost === null || unspentMax < cheapestNextCost) {
+    if (cheapestNextCost === undefined || unspentMax < cheapestNextCost) {
       return 'no';
     }
     return unspentMin >= cheapestNextCost ? 'yes' : 'maybe';

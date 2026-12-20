@@ -167,8 +167,9 @@ pages (id/name) plus each competition's `p=ma&so=s&s=<id>` match-list page
 (dates). Keyed by the numeric BBL id (`s` param) under the BBL
 external system (`tloeg.bbleague.se`). `type` is `cup` when the match dates
 span 3 days or fewer, else `season`; `eraId` is the first configured era
-whose curated date range (the dates the eras step returned) contains the
-earliest match date, considering only eras with `autoAssignByDate: true`
+whose curated date range (the dates the eras step returned, start and end
+both inclusive: an era's end date is its last day) contains the earliest
+match date, considering only eras with `autoAssignByDate: true`
 that the eras step returned — an era with `autoAssignByDate: false` is reached
 only through its `competitions.overrides` entries. A competition listed in
 an era's `competitions.overrides` is instead hard-assigned that era and

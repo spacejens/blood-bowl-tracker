@@ -1,5 +1,6 @@
 import type { Era, UpsertCompetition } from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import type {
   ImportError,
   ImportResult,
@@ -111,6 +112,7 @@ export class BblCompetitionsImportService {
     private readonly lookup: ReferenceLookupService,
     private readonly competitionType: CompetitionTypeService,
     private readonly resolvedReferences: ResolvedReferencesService,
+    private readonly eraEndDate: EraEndDateService,
   ) {}
 
   /**
@@ -379,7 +381,7 @@ export class BblCompetitionsImportService {
         errors.push(
           this.importResults.error({
             item: competition,
-            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in no configured era.`,
+            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.eraEndDate.isoDayOf(range.earliestDate)} falls in no configured era.`,
           }),
         );
         return undefined;
@@ -389,7 +391,7 @@ export class BblCompetitionsImportService {
           eraLookup,
           this.importResults.error({
             item: competition,
-            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.toIsoDay(range.earliestDate)} falls in the configured era "${eraName}", which could not be resolved.`,
+            message: `Skipping competition "${competition.name}" (id ${competition.bblId}): its earliest match date ${this.eraEndDate.isoDayOf(range.earliestDate)} falls in the configured era "${eraName}", which could not be resolved.`,
           }),
         ),
       );
@@ -399,8 +401,8 @@ export class BblCompetitionsImportService {
     return {
       type,
       eraId,
-      startDate: this.toIsoDay(range.earliestDate),
-      endDate: this.toIsoDay(range.latestDate),
+      startDate: this.eraEndDate.isoDayOf(range.earliestDate),
+      endDate: this.eraEndDate.isoDayOf(range.latestDate),
     };
   }
 
@@ -447,8 +449,8 @@ export class BblCompetitionsImportService {
     if (dates.length > 0) {
       const range = this.dateRange.computeRange(dates);
       return {
-        startDate: this.toIsoDay(range.earliestDate),
-        endDate: this.toIsoDay(range.latestDate),
+        startDate: this.eraEndDate.isoDayOf(range.earliestDate),
+        endDate: this.eraEndDate.isoDayOf(range.latestDate),
       };
     }
     if (override.startDate === undefined) {
@@ -463,18 +465,12 @@ export class BblCompetitionsImportService {
     return { startDate: override.startDate, endDate: override.endDate };
   }
 
-  /** A Date as the ISO `YYYY-MM-DD` day string the API contract expects. */
-  private toIsoDay(date: Date): string {
-    return date.toISOString().slice(0, 10);
-  }
-
   /**
-   * Find the first configured era whose curated [startDate, endDate) range
-   * (start inclusive, end exclusive; a null endDate is open-ended) contains
+   * Find the first configured era whose curated range, from its start date
+   * to its last day (both inclusive; a null endDate is open-ended), contains
    * the given date, and resolve its name to a DB id. Config array order
    * decides ties; an era with autoAssignByDate false, or one the eras step
-   * did not return, is skipped. ISO date strings compare correctly
-   * lexicographically. `eraName` is the name of the era whose date range
+   * did not return, is skipped. `eraName` is the name of the era whose date range
    * contains the date (undefined if none does); `eraId` is that era's known
    * DB id (undefined if no era's range contains the date, or if it does but
    * the era has no known id).
@@ -488,7 +484,7 @@ export class BblCompetitionsImportService {
     eraName: string | undefined;
     eraId: number | undefined;
   } {
-    const day = this.toIsoDay(date);
+    const day = this.eraEndDate.isoDayOf(date);
     for (const era of eras) {
       if (era.dates.autoAssignByDate === false) {
         continue;
@@ -497,10 +493,7 @@ export class BblCompetitionsImportService {
       if (curated === undefined) {
         continue;
       }
-      if (
-        day >= curated.startDate &&
-        (curated.endDate === null || day < curated.endDate)
-      ) {
+      if (this.eraEndDate.containsDay(curated, day)) {
         return {
           eraName: era.identity.name,
           eraId: eraIds.get(era.identity.name),

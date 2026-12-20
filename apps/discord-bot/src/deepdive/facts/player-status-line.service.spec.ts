@@ -1,4 +1,5 @@
 import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -14,7 +15,7 @@ describe('PlayerStatusLineService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [PlayerStatusLineService],
+      providers: [PlayerStatusLineService, EraEndDateService],
     }).compile();
     service = moduleRef.get(PlayerStatusLineService);
   });

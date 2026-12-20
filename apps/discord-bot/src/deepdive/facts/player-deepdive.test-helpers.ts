@@ -28,6 +28,7 @@ import {
   StarPlayersService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -79,7 +80,8 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * `NumberFormatterService` a further link under `PlayerKillsSectionService`,
  * plus the dependency-free `EventCountLinesService`,
  * `CharacteristicDisplayFormattingService`, `PlayerSkillsSectionService`,
- * `PlayerKeywordsSectionService`, `PlayerStatusLineService` and
+ * `PlayerKeywordsSectionService`, `PlayerStatusLineService` (over
+ * `EraEndDateService`) and
  * `PlayerLastingInjuriesLineService` (over `NumberFormatterService`), plus the
  * chain `PlayerSppSectionService` → `UnspentSppLineService` (over
  * `NumberFormatterService`). This follows
@@ -380,6 +382,7 @@ export async function makeService({
       PlayerSkillsSectionService,
       PlayerKeywordsSectionService,
       PlayerStatusLineService,
+      EraEndDateService,
       // Pure, over NumberFormatterService: passed real for the same reason.
       PlayerLastingInjuriesLineService,
       // A pure chain of its own: the total section and its unspent line,

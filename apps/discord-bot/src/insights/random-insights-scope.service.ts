@@ -2,9 +2,11 @@ import {
   CompetitionsQueriesService,
   ErasQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Injectable } from '@nestjs/common';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { ClockService } from '../shared/clock.service';
 import type { ResolvedScope } from '../slash-commands/insights-command.service';
 import { DefaultLeagueService } from './default-league.service';
 import { RandomSourceService } from './random-source.service';
@@ -21,8 +23,8 @@ const FILTER_DIMENSIONS = ['era', 'competition'] as const;
  * exactly one era or competition.
  *
  * Era and competition scoping are additionally weighted towards ongoing eras
- * (those with no end date), because recent data is what channel members care
- * about most.
+ * (started, and with a last day not yet past), because recent data is what
+ * channel members care about most.
  *
  * When a default league is configured, every outcome stays inside it: the
  * unfiltered outcome is that league, and eras and competitions are drawn from
@@ -36,6 +38,8 @@ export class RandomInsightsScopeService {
     private readonly erasQueries: ErasQueriesService,
     private readonly competitionsQueries: CompetitionsQueriesService,
     private readonly defaultLeague: DefaultLeagueService,
+    private readonly clock: ClockService,
+    private readonly eraEndDate: EraEndDateService,
   ) {}
 
   /**
@@ -101,7 +105,10 @@ export class RandomInsightsScopeService {
     const preferCurrent = this.random.rollPercent(
       this.config.getRandomInsightsFilterCurrentEraProbability(),
     );
-    const ongoing = all.filter((era) => era.endDate === null);
+    const today = this.eraEndDate.isoDayOf(this.clock.now());
+    const ongoing = all.filter((era) =>
+      this.eraEndDate.containsDay(era, today),
+    );
     return preferCurrent && ongoing.length > 0 ? ongoing : all;
   }
 

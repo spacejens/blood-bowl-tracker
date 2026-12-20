@@ -183,7 +183,8 @@ how a fact path is chosen and which scope options apply.
   separator and a `gp` suffix (e.g. `150,000 gp`).
 - `team.toplist.expensiveMistakes.biggest` — individual expensive-mistake events
   ranked by amount, each row showing the losing team and the ISO `YYYY-MM-DD`
-  date of the match it occurred in. A team can appear more than once.
+  date of the match it occurred in and, for a knock-out stage, its category.
+  A team can appear more than once.
 
 ## SPP
 
@@ -191,12 +192,14 @@ how a fact path is chosen and which scope options apply.
   their players gained together in one single match. Sums the SPP of every
   event the team's players acted in within that match, so each entry is one
   team in one match, and a team with several outstanding matches appears
-  several times. Each entry names the team and the opposing team (every opposing team when
-  the match had several, as in a merged final), each with
-  its race and coach, followed by the match date, the match category, and
-  the competition with its era; the era is left out when the request is
-  scoped to one era. Star players' SPP is not counted, and a match in which
-  the team's players gained no SPP is never listed.
+  several times. Each entry names the team and the opposing team (every
+  opposing team when the match had several, as in a merged final), each with
+  its race and coach, followed by the match date, the match category when it
+  is a knock-out stage (a normal match shows none, as in the
+  expensive-mistakes rows), and the competition with its era; the era is left
+  out when the request is scoped to one era. Star players' SPP is not
+  counted, and a match in which the team's players gained no SPP is never
+  listed.
 
 ## Bounties
 

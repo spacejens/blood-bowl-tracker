@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { IncompleteImportReportService } from './incomplete-import-report.service';
 
 function row(
@@ -57,7 +58,7 @@ describe('IncompleteImportReportService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [IncompleteImportReportService],
+      providers: [IncompleteImportReportService, NumberFormatterService],
     }).compile();
     service = moduleRef.get(IncompleteImportReportService);
   });
@@ -81,6 +82,17 @@ describe('IncompleteImportReportService', () => {
     expect(page.split('\n')[0]).toBe(
       'Incomplete players: 4 · Teams: 1 · Coaches: 1',
     );
+  });
+
+  it('groups thousands in the header and the incomplete counts', () => {
+    const [page] = service.buildPages([row({ incompletePlayerCount: 1234 })]);
+
+    expect(page.split('\n')).toEqual([
+      'Incomplete players: 1,234 · Teams: 1 · Coaches: 1',
+      '',
+      'Skarsnik — 1,234 incomplete',
+      '• Orc Raiders (Orc, Season 3) — 1,234 incomplete',
+    ]);
   });
 
   it('orders coaches by total incomplete players, most first', () => {

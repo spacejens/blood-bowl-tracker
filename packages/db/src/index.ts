@@ -7,6 +7,7 @@ export type { DbOrTx } from './db-or-tx';
 export { LockNotAvailableClassifierService } from './lock-not-available-classifier.service';
 export * from './schema';
 export { isUniqueViolationOn } from './unique-violation';
+export { UTC_TODAY } from './utc-today';
 
 /**
  * drizzle-orm's query-building surface, re-exported so every other workspace
@@ -38,6 +39,7 @@ export {
   isNotNull,
   isNull,
   lt,
+  lte,
   max,
   min,
   ne,

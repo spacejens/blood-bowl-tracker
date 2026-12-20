@@ -30,6 +30,11 @@ const REASON_LENGTHS = [1000, 500, 250, 125];
  * fit, the last bounties collapse into one "…and N more." line, while the
  * total still counts them all.
  *
+ * The gp amounts and the total are bold on purpose: these lines appear only
+ * in the bounties-channel posts, which are styled as wanted posters. Every
+ * other place showing a bounty amount (deepdive line, command replies,
+ * autocomplete labels, toplists) shows it plain.
+ *
  * Pure formatting whose collaborators are pure services, so specs pass
  * them real.
  */
