@@ -105,9 +105,9 @@ export class RandomInsightsScopeService {
     const preferCurrent = this.random.rollPercent(
       this.config.getRandomInsightsFilterCurrentEraProbability(),
     );
-    const now = this.clock.now();
-    const ongoing = all.filter(
-      (era) => !this.eraEndDate.hasEnded(era.endDate, now),
+    const today = this.eraEndDate.isoDayOf(this.clock.now());
+    const ongoing = all.filter((era) =>
+      this.eraEndDate.containsDay(era, today),
     );
     return preferCurrent && ongoing.length > 0 ? ongoing : all;
   }

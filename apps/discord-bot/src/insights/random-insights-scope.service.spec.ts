@@ -141,6 +141,21 @@ describe('RandomInsightsScopeService', () => {
     });
   });
 
+  it('does not treat an era that has not started as ongoing', async () => {
+    const notStarted = { ...ONGOING_ERA, id: 4, startDate: '2026-12-01' };
+    eras.listErasWithLeague.mockResolvedValue([notStarted, FINISHED_ERA]);
+    rolls(true, true);
+    picks(0, 0);
+    expect(await service.pickScope()).toEqual({
+      era: {
+        id: notStarted.id,
+        name: notStarted.name,
+        startDate: notStarted.startDate,
+        endDate: notStarted.endDate,
+      },
+    });
+  });
+
   it('scopes to any era when the current-era roll misses', async () => {
     rolls(true, false);
     // era pick -> index 1 = the finished era, reachable only from the full list.

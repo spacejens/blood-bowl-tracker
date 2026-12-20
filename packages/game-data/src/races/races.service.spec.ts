@@ -205,6 +205,15 @@ describe('RacesService', () => {
       expect(text).toContain("now() at time zone 'UTC'");
     });
 
+    it('excludes eras that have not started yet', async () => {
+      const { chains } = await build([]);
+
+      await service.listOngoingEras(7);
+
+      const text = sqlText(firstCallArg(chains[0].where));
+      expect(text.match(/ <= \(now\(\) at time zone 'UTC'\)/g)).toHaveLength(1);
+    });
+
     it('orders eras chronologically by start date, then name', async () => {
       const { chains } = await build([]);
 

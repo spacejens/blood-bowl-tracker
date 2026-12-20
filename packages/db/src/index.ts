@@ -39,6 +39,7 @@ export {
   isNotNull,
   isNull,
   lt,
+  lte,
   max,
   min,
   ne,
