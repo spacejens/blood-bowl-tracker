@@ -115,17 +115,12 @@ export class TpBracketFetchService {
       if (pages === undefined) {
         return undefined;
       }
-      for (const fixture of pages.flatMap((page) => page.fixtures)) {
-        matches.set(fixture.id, {
-          id: fixture.id,
-          phaseOrder: phase.order,
-          round: fixture.round,
-          homeTeamTpId: fixture.homeTeamTpId,
-          awayTeamTpId: fixture.awayTeamTpId,
-          winner: fixture.winner,
-        });
-        if (fixture.playedDate !== undefined) {
-          playedDates.set(fixture.id, fixture.playedDate);
+      for (const { playedDate, ...match } of pages.flatMap(
+        (page) => page.fixtures,
+      )) {
+        matches.set(match.id, { ...match, phaseOrder: phase.order });
+        if (playedDate !== undefined) {
+          playedDates.set(match.id, playedDate);
         }
       }
     }

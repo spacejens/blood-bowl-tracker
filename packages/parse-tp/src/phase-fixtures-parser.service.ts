@@ -1,3 +1,4 @@
+import type { TpBracketMatch } from '@blood-bowl-tracker/api-contract';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
@@ -6,19 +7,15 @@ import { TpRawIdSchema } from './tp-raw-id.schema';
 
 /**
  * One match as a TP phase fixture list shows it: only what classifying a
- * match's bracket stage and dating its competition need. `playedDate` is
- * `scoreResume.startInstant` when set, else `scheduledDate`; a fixture list
- * carries no `createdInstant`, so an unscheduled, unplayed fixture has none.
+ * match's bracket stage and dating its competition need. It is a bracket
+ * match without its phase's order (the caller knows which phase it fetched)
+ * plus `playedDate`: `scoreResume.startInstant` when set, else
+ * `scheduledDate`; a fixture list carries no `createdInstant`, so an
+ * unscheduled, unplayed fixture has none. `winner` is absent or undefined
+ * when TP records no result yet.
  */
-export interface TpFixture {
-  /** TP's match id: a numeric id's decimal string, or a UUID. */
-  id: string;
-  round: number;
-  /** Each team's TP roster id, in the same string form as `id`. */
-  homeTeamTpId: string;
-  awayTeamTpId: string;
+export interface TpFixture extends Omit<TpBracketMatch, 'phaseOrder'> {
   playedDate: Date | undefined;
-  winner: 'home' | 'away' | 'draw' | undefined;
 }
 
 /** One response of TP's `tournament/<slug>/phases?...` endpoint. */

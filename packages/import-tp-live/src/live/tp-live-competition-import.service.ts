@@ -1,6 +1,7 @@
 import type {
   ImportError,
   ImportResult,
+  TpCompetitionImportResult,
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
@@ -70,16 +71,15 @@ export interface ImportLiveCompetitionOptions {
  */
 export type TpLiveCompetitionImportSkip = 'already-imported' | 'deferred';
 
-/** What one live competition import did, one result per stage. */
-export interface TpLiveCompetitionImportResult {
-  /** The bracket fetch and the competition upsert. */
-  competition: ImportResult;
+/**
+ * What one live competition import did, one result per stage: the
+ * `tpCompetitions.import` stages (`competition` also covers the bracket
+ * fetch, `participation` the inscriptions fetch and `trophyAwards` the
+ * awards fetch), plus the live-only stages below.
+ */
+export interface TpLiveCompetitionImportResult extends TpCompetitionImportResult {
   /** One live team import per registered team, in inscription order. */
   teams: TpLiveCompetitionTeamResult[];
-  /** The inscriptions fetch and linking the registered teams. */
-  participation: ImportResult;
-  /** The awards fetch and recording the trophy awards. */
-  trophyAwards: ImportResult;
   /**
    * Awarding the trophies TP does not record itself (see
    * TpExtraTrophyAwardsService), run only once the competition is finished:

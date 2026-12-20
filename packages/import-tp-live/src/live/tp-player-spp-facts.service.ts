@@ -1,28 +1,22 @@
 import type {
   SppCareerCounts,
+  SyncReportedSppAdjustments,
   TpImportedPlayer,
-  UnspentSppSnapshot,
 } from '@blood-bowl-tracker/api-contract';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 /**
  * What the SPP adjustments sync needs to know about one imported player:
- * its DB id, the career SPP total TP reports for it, and TP's career action
- * counts when the standalone roster carried them. A player seen only in a
+ * its DB id, the career SPP total TP reports for it, TP's career action
+ * counts when the standalone roster carried them, and TP's unspent figure
+ * with the total from the same entry. It is exactly one player entry of the
+ * `players.syncReportedSppAdjustments` input. A player seen only in a
  * match's roster snapshot has no counts; one TP reports no total for is
  * skipped by the sync.
  */
-export interface TpLivePlayerSppFacts {
-  playerId: number;
-  reportedSppTotal?: number;
-  careerCounts?: SppCareerCounts;
-  /**
-   * TP's unspent figure with the total from the same roster or match entry;
-   * absent when no entry of the player carries a figure.
-   */
-  unspentSppSnapshot?: UnspentSppSnapshot;
-}
+export type TpLivePlayerSppFacts =
+  SyncReportedSppAdjustments['players'][number];
 
 /** Options for {@link TpPlayerSppFactsService.collect}. */
 export interface CollectPlayerSppFactsOptions {
