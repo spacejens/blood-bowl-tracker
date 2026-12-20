@@ -45,6 +45,12 @@ all four at once.
     purpose rather than with schemas, so one malformed field degrades only
     what shows it and the rest of the panel still renders. Each tool provides
     it in its `SourceModule`, beside its raw-source services.
+  - `SectionRenderService` — contains a failing section to a failure note
+    (`Rendering failed: …`, or `Rendering failed (<label>): …` when the caller
+    names the section), so the rest of a panel still renders. `renderPair`
+    does the same for a section placed in two parts of a panel. Used by
+    `review-player`, `review-race` and `review-star-player`, each providing it
+    through its `SharedModule`.
 
 It depends on cli-shared, config-loader, domain-enums and manual-batch, and
 on `packages/db` at runtime: `createReviewAppModule` wires `DbModule` from the

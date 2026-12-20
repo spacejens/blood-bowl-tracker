@@ -1,9 +1,11 @@
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  SectionRenderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import type { StarPlayerDataTypeReviewer } from '../shared/data-type-reviewer';
 import type { SampledStarPlayer } from '../shared/review.types';
-import { SectionRenderService } from '../shared/section-render.service';
 import { StarPlayerCharacteristicsDbRendererService } from '../star-player-characteristics/characteristics-db-renderer.service';
 import { StarPlayerCharacteristicsRawRendererService } from '../star-player-characteristics/characteristics-raw-renderer.service';
 import { StarPlayerIdentityDbRendererService } from '../star-player-identity/identity-db-renderer.service';
@@ -45,33 +47,41 @@ export class StarPlayerReviewerService implements StarPlayerDataTypeReviewer {
   ) {}
 
   async getRawSource(star: SampledStarPlayer): Promise<string> {
-    const identity = await this.sections.render('Identity', () =>
-      this.rawIdentity.render(star),
+    const identity = await this.sections.render(
+      () => this.rawIdentity.render(star),
+      'Identity',
     );
-    const characteristics = await this.sections.render('Characteristics', () =>
-      this.rawCharacteristics.render(star),
+    const characteristics = await this.sections.render(
+      () => this.rawCharacteristics.render(star),
+      'Characteristics',
     );
-    const skills = await this.sections.render('Starting skills', () =>
-      this.rawSkills.render(star),
+    const skills = await this.sections.render(
+      () => this.rawSkills.render(star),
+      'Starting skills',
     );
-    const keywords = await this.sections.render('Keywords', () =>
-      this.rawKeywords.render(star),
+    const keywords = await this.sections.render(
+      () => this.rawKeywords.render(star),
+      'Keywords',
     );
     return identity + characteristics + skills + keywords;
   }
 
   async getImportedView(star: SampledStarPlayer): Promise<string> {
-    const identity = await this.sections.render('Identity', () =>
-      this.dbIdentity.render(star),
+    const identity = await this.sections.render(
+      () => this.dbIdentity.render(star),
+      'Identity',
     );
-    const characteristics = await this.sections.render('Characteristics', () =>
-      this.dbCharacteristics.render(star),
+    const characteristics = await this.sections.render(
+      () => this.dbCharacteristics.render(star),
+      'Characteristics',
     );
-    const skills = await this.sections.render('Starting skills', () =>
-      this.dbSkills.render(star),
+    const skills = await this.sections.render(
+      () => this.dbSkills.render(star),
+      'Starting skills',
     );
-    const keywords = await this.sections.render('Keywords', () =>
-      this.dbKeywords.render(star),
+    const keywords = await this.sections.render(
+      () => this.dbKeywords.render(star),
+      'Keywords',
     );
     return (
       this.html.subheading('Identity') +

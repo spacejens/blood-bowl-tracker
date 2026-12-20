@@ -36,6 +36,7 @@ export { ReviewServiceBase } from './review-base.service';
 export type { ReviewConfigServiceConstructor } from './review-config-base.service';
 export { createReviewConfigServiceBase } from './review-config-base.service';
 export { runReviewCli } from './run-review-cli';
+export { SectionRenderService } from './section-render.service';
 export { SkillFormatService } from './skill-format.service';
 export type { Stratifier, StratumSampleRequest } from './stratifier';
 export { STRATIFIERS } from './stratifier';

@@ -1,4 +1,7 @@
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  SectionRenderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { PositionCharacteristicsDbRendererService } from '../position-characteristics/position-characteristics-db-renderer.service';
@@ -10,7 +13,6 @@ import { PositionStartingSkillsRawRendererService } from '../position-starting-s
 import type { RaceDataTypeReviewer } from '../shared/data-type-reviewer';
 import { RacePositionsQueryService } from '../shared/race-positions-query.service';
 import type { SampledRace } from '../shared/review.types';
-import { SectionRenderService } from '../shared/section-render.service';
 
 /**
  * The position-details panel pair: what the race's positions are made of.

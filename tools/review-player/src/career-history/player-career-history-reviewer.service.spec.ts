@@ -1,4 +1,7 @@
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  SectionRenderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -15,7 +18,6 @@ import { PlayerCharacteristicsDbRendererService } from '../player-characteristic
 import { TpPlayerCharacteristicsRawRendererService } from '../player-characteristics/tp-player-characteristics-raw-renderer.service';
 import type { PlayerDataTypeReviewer } from '../shared/data-type-reviewer';
 import type { SampledPlayer } from '../shared/review.types';
-import { SectionRenderService } from '../shared/section-render.service';
 import type { PlayerSppTotals } from '../spp-totals/player-spp-lookup.service';
 import { PlayerSppLookupService } from '../spp-totals/player-spp-lookup.service';
 import { PlayerSppTotalsRendererService } from '../spp-totals/player-spp-totals-renderer.service';

@@ -1,17 +1,17 @@
 import {
   ExternalSystemLookupService,
   HtmlService,
+  SectionRenderService,
 } from '@blood-bowl-tracker/review-harness';
 import { Module } from '@nestjs/common';
 
 import { PlayerProjectionQueryService } from './player-projection-query.service';
-import { SectionRenderService } from './section-render.service';
 
 /**
  * Cross-cutting services both the harness and every data-type module use.
  * Keeping them here (rather than in the harness) is what lets the harness
- * import data-type modules without a cycle. `HtmlService` and
- * `ExternalSystemLookupService` come from `@blood-bowl-tracker/review-harness`;
+ * import data-type modules without a cycle. `HtmlService`,
+ * `ExternalSystemLookupService` and `SectionRenderService` come from `@blood-bowl-tracker/review-harness`;
  * they are still provided here so every data-type module injects them through
  * this one module, alongside this tool's own cross-cutting services.
  */
