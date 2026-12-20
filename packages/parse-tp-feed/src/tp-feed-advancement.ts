@@ -1,10 +1,22 @@
+import type {
+  PlayerCharacteristic,
+  PlayerSkillSource,
+  SkillAccess,
+} from '@blood-bowl-tracker/domain-enums';
+
 /** Whether the player rolled the advancement or picked it. */
-export type TpFeedAdvancementSelection = 'random' | 'chosen';
+export type TpFeedAdvancementSelection = Extract<
+  PlayerSkillSource,
+  'random' | 'chosen'
+>;
 
-export type TpFeedAdvancementCategory =
-  'primary' | 'secondary' | 'characteristics';
+/**
+ * The report's category: a skill access level, or `characteristics`, which
+ * only the feed uses (a characteristic increase is not a skill access).
+ */
+export type TpFeedAdvancementCategory = SkillAccess | 'characteristics';
 
-export type TpFeedCharacteristic = 'MA' | 'ST' | 'AG' | 'PA' | 'AV';
+export type TpFeedCharacteristic = PlayerCharacteristic;
 
 /** What the advancement gave the player, as the report words it. */
 export type TpFeedAdvancementGain =
