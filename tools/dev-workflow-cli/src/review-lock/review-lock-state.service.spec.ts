@@ -222,6 +222,30 @@ describe('ReviewLockStateService', () => {
     await expect(service.read()).resolves.toEqual(HOLDER_STATE);
   });
 
+  it('keeps a valid holder when the queue key is missing', async () => {
+    writeState(JSON.stringify({ holder: HOLDER_STATE.holder }));
+
+    await expect(service.read()).resolves.toEqual({
+      holder: HOLDER_STATE.holder,
+      queue: [],
+    });
+  });
+
+  it('keeps a valid queue when the holder key is missing', async () => {
+    writeState(JSON.stringify({ queue: HOLDER_STATE.queue }));
+
+    await expect(service.read()).resolves.toEqual({
+      holder: null,
+      queue: HOLDER_STATE.queue,
+    });
+  });
+
+  it('treats a primitive JSON root as the empty state', async () => {
+    writeState('42');
+
+    await expect(service.read()).resolves.toEqual(EMPTY_REVIEW_LOCK_STATE);
+  });
+
   it('treats a top-level JSON array as the empty state', async () => {
     writeState(JSON.stringify([HOLDER_STATE]));
 

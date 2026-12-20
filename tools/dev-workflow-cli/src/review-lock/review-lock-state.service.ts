@@ -56,8 +56,14 @@ const QueueEntrySchema = z.object({
   enqueuedAt: z.string(),
 });
 
-/** The file's top level; each part is checked on its own below. */
-const StateFileSchema = z.object({ holder: z.unknown(), queue: z.unknown() });
+/**
+ * The file's top level; each part is checked on its own below. Both keys are
+ * optional so a file holding only one of them keeps that half.
+ */
+const StateFileSchema = z.object({
+  holder: z.unknown().optional(),
+  queue: z.unknown().optional(),
+});
 
 /** Repo-relative, resolved against the MAIN checkout so worktrees share it. */
 const REVIEW_LOCK_STATE_PATH = '.claude/review-lock/state.json';
