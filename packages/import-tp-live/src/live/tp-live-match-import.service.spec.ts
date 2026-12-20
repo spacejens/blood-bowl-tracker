@@ -35,8 +35,6 @@ import type { TpMatchTeamsImport } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
 
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
-
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
 const teamImported: TpLiveTeamImportResult = {
@@ -211,7 +209,6 @@ describe('TpLiveMatchImportService', () => {
     service.importMatch({
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill,
     });
 
@@ -227,7 +224,6 @@ describe('TpLiveMatchImportService', () => {
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
       era: undefined,
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       notes: anyNotes(),
     });
@@ -240,13 +236,11 @@ describe('TpLiveMatchImportService', () => {
       tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
       playedDates: BRACKET.playedDates,
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       errors: [],
     });
     expect(matchData.writeMatch).toHaveBeenCalledWith({
       match: tpMatch(),
       bracket: BRACKET,
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
   });
 
@@ -256,7 +250,6 @@ describe('TpLiveMatchImportService', () => {
     await service.importMatch({
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       forceMatchBackfill: true,
       onProgress,
     });
@@ -276,7 +269,6 @@ describe('TpLiveMatchImportService', () => {
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session: given,
     });
 
@@ -292,7 +284,6 @@ describe('TpLiveMatchImportService', () => {
       service.importMatch({
         matchId: MATCH_TP_ID,
         tournamentSlug: 's30',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session: given,
       });
 
@@ -704,7 +695,6 @@ describe('TpLiveMatchImportService', () => {
         tournamentSlug: 's30',
         categoryIds: [22308],
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         competition: upsertedCompetition({ created: true }),
         notes: anyNotes(),
@@ -712,7 +702,6 @@ describe('TpLiveMatchImportService', () => {
       expect(matchesBackfill.backfill).toHaveBeenCalledWith({
         tournamentSlug: 's30',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         bracket: BRACKET,
         notes: anyNotes(),
@@ -764,7 +753,6 @@ describe('TpLiveMatchImportService', () => {
         tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
         playedDates: BRACKET.playedDates,
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         overlayExisting: true,
         finished: true,
         errors: [],

@@ -24,8 +24,6 @@ import { TpLiveTeamImportService } from './tp-live-team-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchFetchService } from './tp-match-fetch.service';
 
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
-
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
 const teamImported: TpLiveTeamImportResult = {
@@ -103,7 +101,6 @@ describe('TpMatchDataImportService', () => {
   const teamOptions = () => ({
     matchId: MATCH_TP_ID,
     tournamentSlug: 's30',
-    externalSystemName: EXTERNAL_SYSTEM_NAME,
     session,
   });
 
@@ -134,14 +131,12 @@ describe('TpMatchDataImportService', () => {
       expect(teamImport.importTeam).toHaveBeenNthCalledWith(1, {
         rosterId: HOME_ROSTER_ID,
         era: undefined,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         matchEmbeddedPlayers: tpMatch().homeRosterPlayers,
       });
       expect(teamImport.importTeam).toHaveBeenNthCalledWith(2, {
         rosterId: AWAY_ROSTER_ID,
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         matchEmbeddedPlayers: tpMatch().awayRosterPlayers,
       });
@@ -226,14 +221,12 @@ describe('TpMatchDataImportService', () => {
         service.writeMatch({
           match: tpMatch(),
           bracket: BRACKET,
-          externalSystemName: EXTERNAL_SYSTEM_NAME,
         }),
       ).resolves.toEqual(CORE);
       expect(matchImport.importMatch).toHaveBeenCalledWith({
         match: tpMatch(),
         bracket: BRACKET.matches,
         competitionTpId: 18442,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
       });
     });
   });
@@ -264,7 +257,6 @@ describe('TpMatchDataImportService', () => {
         match: tpMatch(),
         bracket: BRACKET.matches,
         competitionTpId: 18442,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
       });
     });
 

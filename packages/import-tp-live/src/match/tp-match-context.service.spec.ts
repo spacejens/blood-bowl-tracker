@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import type { ExternalSystem } from '@blood-bowl-tracker/db';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   CompetitionsService,
   ExternalSystemsService,
@@ -83,16 +84,12 @@ describe('TpMatchContextService', () => {
     service.resolve({
       match: tpMatch(),
       competitionTpId: COMPETITION_TP_ID,
-      externalSystemName: 'TP',
       errors,
     });
 
   it('resolves the TP system, competition, era and both team eras', async () => {
     await expect(resolve()).resolves.toEqual(matchContext());
-    expect(externalSystems.upsert).toHaveBeenCalledWith({
-      name: 'TP',
-      category: 'imported_data_source',
-    });
+    expect(externalSystems.upsert).toHaveBeenCalledWith(TP_EXTERNAL_SYSTEM);
     expect(competitions.resolve).toHaveBeenCalledWith({
       externalSystemId: TP_SYSTEM_ID,
       externalId: String(COMPETITION_TP_ID),
@@ -118,7 +115,10 @@ describe('TpMatchContextService', () => {
 
     await expect(resolve()).resolves.toBeUndefined();
     expect(errors).toEqual([
-      { item: { externalSystems: ['TP'] }, message: 'db down' },
+      {
+        item: { externalSystems: [TP_EXTERNAL_SYSTEM.name] },
+        message: 'db down',
+      },
     ]);
     expect(competitions.resolve).not.toHaveBeenCalled();
   });
@@ -196,7 +196,6 @@ describe('TpMatchContextService', () => {
           ...(legacyId === undefined ? {} : { homeTeamLegacyTpId: legacyId }),
         }),
         competitionTpId: COMPETITION_TP_ID,
-        externalSystemName: 'TP',
         errors,
       });
 
@@ -284,7 +283,6 @@ describe('TpMatchContextService', () => {
             awayTeamLegacyTpId: '220524',
           }),
           competitionTpId: COMPETITION_TP_ID,
-          externalSystemName: 'TP',
           errors,
         }),
       ).resolves.toEqual(
@@ -319,7 +317,6 @@ describe('TpMatchContextService', () => {
       service.resolve({
         match: tpMatch({ homeTeamLegacyTpId: '220540' }),
         competitionTpId: COMPETITION_TP_ID,
-        externalSystemName: 'TP',
         errors,
       }),
     ).resolves.toBeUndefined();

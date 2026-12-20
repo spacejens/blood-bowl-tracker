@@ -4,6 +4,7 @@ import {
   ImportResultService,
   LeaguesImportService,
   NameExternalIdService,
+  TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
@@ -104,7 +105,7 @@ describe('TpLeaguesImportService', () => {
     expect(imported).toBe(1);
     expect(errors).toEqual([]);
     expect(bootstrap).toHaveBeenCalledWith([
-      { name: TP_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' },
+      TP_EXTERNAL_SYSTEM,
       { name: 'Name', category: 'bookkeeping' },
     ]);
     // The Name id is batch 001's, so the TP league lands on the curated

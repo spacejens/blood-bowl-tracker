@@ -21,8 +21,6 @@ export interface BackfillMatchesOptions {
   tournamentSlug: string;
   /** The era the competition is imported under, by name. */
   era: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
   /** The competition's whole bracket, already fetched; never re-fetched here. */
@@ -93,7 +91,6 @@ export class TpCompetitionMatchesBackfillService {
   async backfill({
     tournamentSlug,
     era,
-    externalSystemName,
     session,
     bracket,
     notes,
@@ -115,7 +112,6 @@ export class TpCompetitionMatchesBackfillService {
           matchId,
           tournamentSlug,
           era,
-          externalSystemName,
           session,
           bracket,
           notes,

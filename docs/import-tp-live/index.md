@@ -81,7 +81,6 @@ procedures use it:
 ```ts
 const { team, players } = await tpLiveTeamImportService.importTeam({
   rosterId: '163386',
-  externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
 ```
 
@@ -89,9 +88,6 @@ const { team, players } = await tpLiveTeamImportService.importTeam({
   number in older data, a UUID in newer.
 - `era`: optional. The era to import the team under, by name. If left out,
   it is resolved automatically.
-- `externalSystemName`: required. The name TP's external system is
-  registered under. Callers pass `TP_EXTERNAL_SYSTEM_NAME` from
-  `packages/domain-enums`, the name the bulk import registers TP data under.
 - `session`: optional. A `packages/scrape-tp` session to fetch through. A
   caller importing several teams in one go should pass one session, so their
   requests are paced as one visit. If left out, the import starts its own.
@@ -279,16 +275,16 @@ past in UTC) decide it:
   ongoing eras for one race is a genuine ambiguity — e.g. the race is
   available across two overlapping normal eras — not something to guess at.
 
-The live import registers TP's external system under the
-`externalSystemName` its caller passes; there is no default. Every caller in
-this repository passes `TP_EXTERNAL_SYSTEM_NAME`.
+The live import registers everything under TP's external system,
+`TP_EXTERNAL_SYSTEM` from `packages/domain-enums` (`tourplay.net`, category
+`imported_data_source`), the same row the bulk import uses; callers do not
+pass it.
 
 ## The `tpRosters.import` procedure
 
 Input: the roster JSON exactly as TP's API returns it (parsed server-side),
-the era name, the name TP's external system is registered under, and
-optionally the roster's players seen only in match snapshots, and optionally
-`deferSppTotal`: when true the players' `spp_total` is left alone, because the
+the era name, optionally the roster's players seen only in match snapshots,
+and optionally `deferSppTotal`: when true the players' `spp_total` is left alone, because the
 caller writes it afterwards through `players.syncReportedSppAdjustments` (the
 bulk importer does). The live import does not defer: it stores TP's raw total
 and, in a match or competition import, overwrites it in-process with the

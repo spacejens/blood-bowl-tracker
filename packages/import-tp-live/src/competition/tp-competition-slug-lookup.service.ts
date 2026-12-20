@@ -1,3 +1,4 @@
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   CompetitionsService,
   ExternalSystemsService,
@@ -8,8 +9,6 @@ import { Injectable } from '@nestjs/common';
 export interface IsCompetitionImportedOptions {
   /** The tournament, as named in TP's frontend URLs. */
   tournamentSlug: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
 }
 
 /**
@@ -27,14 +26,10 @@ export class TpCompetitionSlugLookupService {
 
   async isImportedWithTeams({
     tournamentSlug,
-    externalSystemName,
   }: IsCompetitionImportedOptions): Promise<boolean> {
     // Upserting the system is intentional: the import creates the same row
     // anyway, and ExternalSystemsService has no lookup that does not create.
-    const { system } = await this.externalSystems.upsert({
-      name: externalSystemName,
-      category: 'imported_data_source',
-    });
+    const { system } = await this.externalSystems.upsert(TP_EXTERNAL_SYSTEM);
     const competition = await this.competitions.resolve({
       externalSystemId: system.id,
       externalId: tournamentSlug,

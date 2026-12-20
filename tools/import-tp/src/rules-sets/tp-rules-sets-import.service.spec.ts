@@ -5,6 +5,7 @@ import {
   ImportResultService,
   NameExternalIdService,
   RulesSetsImportService,
+  TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
@@ -114,7 +115,7 @@ describe('TpRulesSetsImportService', () => {
     expect(imported).toBe(2);
     expect(errors).toEqual([]);
     expect(bootstrap).toHaveBeenCalledWith([
-      { name: TP_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' },
+      TP_EXTERNAL_SYSTEM,
       { name: 'Name', category: 'bookkeeping' },
     ]);
     // Distinct across the curated eras, first-seen order: LRB6 then BB2020.

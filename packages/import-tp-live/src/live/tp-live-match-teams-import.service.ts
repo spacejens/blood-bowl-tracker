@@ -26,8 +26,6 @@ export interface ImportLiveMatchTeamsOptions {
    * race's one ongoing era when omitted.
    */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /**
    * The scrape-tp session to fetch through, so every request of the import
    * is paced as one visit. A fresh session is started when omitted.
@@ -71,7 +69,6 @@ export class TpLiveMatchTeamsImportService {
     matchId,
     tournamentSlug,
     era,
-    externalSystemName,
     session,
   }: ImportLiveMatchTeamsOptions): Promise<TpLiveMatchTeamsImportResult> {
     try {
@@ -97,7 +94,6 @@ export class TpLiveMatchTeamsImportService {
       const homeTeam = await this.teamImport.importTeam({
         rosterId: match.homeTeamTpId,
         era,
-        externalSystemName,
         session: visit,
         matchEmbeddedPlayers: match.homeRosterPlayers,
       });
@@ -107,7 +103,6 @@ export class TpLiveMatchTeamsImportService {
       const awayTeam = await this.teamImport.importTeam({
         rosterId: match.awayTeamTpId,
         era: homeTeam.era,
-        externalSystemName,
         session: visit,
         matchEmbeddedPlayers: match.awayRosterPlayers,
       });

@@ -5,6 +5,7 @@ import type {
   UpsertCompetition,
 } from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   CompetitionsService,
   ErasService,
@@ -57,8 +58,6 @@ export interface UpsertTpCompetitionOptions {
   playedDates: Date[];
   /** The era to import a new competition under, by name. */
   era: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /**
    * Whether an already-imported competition is overwritten from this call's
    * data instead of left as already stored. With new `playedDates`, its era
@@ -164,18 +163,13 @@ export class TpCompetitionUpsertService {
     tournament,
     playedDates,
     era,
-    externalSystemName,
     overlayExisting = false,
     finished,
     errors,
   }: UpsertTpCompetitionOptions): Promise<UpsertedTpCompetition | undefined> {
     const tpSystem = await this.recorder.record({
-      run: () =>
-        this.externalSystems.upsert({
-          name: externalSystemName,
-          category: 'imported_data_source',
-        }),
-      item: { externalSystems: [externalSystemName] },
+      run: () => this.externalSystems.upsert(TP_EXTERNAL_SYSTEM),
+      item: { externalSystems: [TP_EXTERNAL_SYSTEM.name] },
       errors,
       buildErrorMessage: (error) => this.recorder.messageOf(error),
     });

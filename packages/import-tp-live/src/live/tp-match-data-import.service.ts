@@ -27,8 +27,6 @@ export interface ImportMatchTeamsOptions {
    * race's one ongoing era when omitted.
    */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
   /**
@@ -66,8 +64,6 @@ export interface WriteTpMatchOptions {
   match: TpMatch;
   /** The match's tournament's bracket; its competition must already be imported. */
   bracket: TpBracket;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
 }
 
 /** Options for {@link TpMatchDataImportService.importMatchData}. */
@@ -111,7 +107,6 @@ export class TpMatchDataImportService {
     matchId,
     tournamentSlug,
     era,
-    externalSystemName,
     session,
     notes,
   }: ImportMatchTeamsOptions): Promise<TpMatchTeamsImport> {
@@ -147,7 +142,6 @@ export class TpMatchDataImportService {
     const homeTeam = await this.teamImport.importTeam({
       rosterId: match.homeTeamTpId,
       era,
-      externalSystemName,
       session,
       notes,
       matchEmbeddedPlayers: match.homeRosterPlayers,
@@ -163,7 +157,6 @@ export class TpMatchDataImportService {
     const awayTeam = await this.teamImport.importTeam({
       rosterId: match.awayTeamTpId,
       era: homeTeam.era,
-      externalSystemName,
       session,
       notes,
       matchEmbeddedPlayers: match.awayRosterPlayers,
@@ -183,13 +176,11 @@ export class TpMatchDataImportService {
   writeMatch({
     match,
     bracket,
-    externalSystemName,
   }: WriteTpMatchOptions): Promise<TpMatchImportResult> {
     return this.matchImport.importMatch({
       match,
       bracket: bracket.matches,
       competitionTpId: bracket.tournament.id,
-      externalSystemName,
     });
   }
 
@@ -219,7 +210,6 @@ export class TpMatchDataImportService {
     const core = await this.writeMatch({
       match: ready.match,
       bracket,
-      externalSystemName: teamOptions.externalSystemName,
     });
     return { homeTeam, awayTeam, ...core };
   }

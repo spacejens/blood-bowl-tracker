@@ -8,7 +8,6 @@ import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
-  TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpSkillMaster } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
@@ -152,7 +151,6 @@ export class TpOfficialTeamsFilesImportService {
           rulesSet,
           races,
           skillMasters,
-          externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
         }),
       item: { rulesSet, races: raceNames },
       errors: failureErrors,

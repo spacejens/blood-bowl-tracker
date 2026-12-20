@@ -8,7 +8,6 @@ import {
   ImportResultService,
   ImportRunnerService,
   RosterCopyPrecedenceService,
-  TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
@@ -133,7 +132,6 @@ describe('TpRosterFilesImportService', () => {
     expect(client.tpRosters.import).toHaveBeenCalledWith({
       roster: { raw: '1' },
       era: 'Fourth era',
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
       deferSppTotal: true,
       matchEmbeddedPlayers: [
         {

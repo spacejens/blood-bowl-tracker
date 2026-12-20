@@ -1,4 +1,5 @@
 import type { ExternalSystem } from '@blood-bowl-tracker/db';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   CompetitionsService,
   ExternalSystemsService,
@@ -34,7 +35,6 @@ describe('TpCompetitionSlugLookupService', () => {
 
   const lookup = {
     tournamentSlug: 's31',
-    externalSystemName: 'TP',
   };
 
   it('is true when the slug resolves to a competition that has teams', async () => {
@@ -42,10 +42,7 @@ describe('TpCompetitionSlugLookupService', () => {
     competitions.hasTeams.mockResolvedValue(true);
 
     await expect(service.isImportedWithTeams(lookup)).resolves.toBe(true);
-    expect(externalSystems.upsert).toHaveBeenCalledWith({
-      name: 'TP',
-      category: 'imported_data_source',
-    });
+    expect(externalSystems.upsert).toHaveBeenCalledWith(TP_EXTERNAL_SYSTEM);
     expect(competitions.resolve).toHaveBeenCalledWith({
       externalSystemId: 1,
       externalId: 's31',

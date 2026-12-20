@@ -47,7 +47,6 @@ const input = {
       ],
     },
   ],
-  externalSystemName: 'TP',
 };
 
 describe('ImportTpOfficialTeamsSchema', () => {
@@ -69,16 +68,19 @@ describe('ImportTpOfficialTeamsSchema', () => {
     ]);
   });
 
-  it('rejects an empty rules set or external system name', () => {
+  it('rejects an empty rules set', () => {
     expect(
       ImportTpOfficialTeamsSchema.safeParse({ ...input, rulesSet: '' }).success,
     ).toBe(false);
-    expect(
-      ImportTpOfficialTeamsSchema.safeParse({
-        ...input,
-        externalSystemName: '',
-      }).success,
-    ).toBe(false);
+  });
+
+  it('accepts and drops an externalSystemName an older client still sends', () => {
+    const parsed = ImportTpOfficialTeamsSchema.parse({
+      ...input,
+      externalSystemName: 'tourplay.net',
+    });
+
+    expect(parsed).not.toHaveProperty('externalSystemName');
   });
 
   it('rejects a skill reference with neither an id nor a name', () => {

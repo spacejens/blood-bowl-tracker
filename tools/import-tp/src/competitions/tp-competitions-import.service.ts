@@ -5,7 +5,6 @@ import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
-  TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
@@ -94,7 +93,6 @@ export class TpCompetitionsImportService {
             era: source.era,
             participantRosterIds: rosterIdsByDirectory.get(directory) ?? [],
             awards: awardsByDirectory.get(directory) ?? [],
-            externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
           }),
         item: { competition: tpId },
         errors: tallies.competition.errors,

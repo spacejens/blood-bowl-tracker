@@ -27,7 +27,6 @@ describe('RpcRouterFactoryService tpRosters router', () => {
     const result = await call(harness.router.tpRosters.import, {
       roster: raw,
       era: 'Fourth era',
-      externalSystemName: 'TP',
       deferSppTotal: true,
       legacyTpId: '220540',
       aliasTpIds: ['0f8e4a52-6d3b-4c1e-9a7f-2b5c8d9e1f30'],
@@ -40,7 +39,6 @@ describe('RpcRouterFactoryService tpRosters router', () => {
     ).toHaveBeenCalledWith({
       content: raw,
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [],
       deferSppTotal: true,
       legacyTpId: '220540',

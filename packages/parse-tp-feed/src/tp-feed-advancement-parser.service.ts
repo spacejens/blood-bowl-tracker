@@ -1,3 +1,4 @@
+import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 
 import type {
@@ -18,9 +19,11 @@ const PLAYER_LINE_PATTERN =
 const VALUE_PATTERN =
   /^(?:Random\s+)?(?<category>Primary|Secondary|Characteristics)\s+(?<gain>.+?)\s+★(?<spp>\d+)$/u;
 
-/** "+1 AG" */
-const CHARACTERISTIC_PATTERN =
-  /^(?<delta>[+-]\d+)\s+(?<characteristic>MA|ST|AG|PA|AV)$/u;
+/** "+1 AG": a signed delta, then one of the shared characteristic codes. */
+const CHARACTERISTIC_PATTERN = new RegExp(
+  String.raw`^(?<delta>[+-]\d+)\s+(?<characteristic>${PLAYER_CHARACTERISTICS.join('|')})$`,
+  'u',
+);
 
 const CATEGORIES: Readonly<Record<string, TpFeedAdvancementCategory>> = {
   Primary: 'primary',

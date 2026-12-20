@@ -49,8 +49,6 @@ export const ImportTpRosterSchema = z.object({
   roster: z.unknown(),
   /** The era to import the team under, by name (its TP external id). */
   era: z.string().min(1),
-  /** The name TP's external system is registered under. */
-  externalSystemName: z.string().min(1),
   /** This roster's players seen only in match snapshots, if any. */
   matchEmbeddedPlayers: z.array(TpMatchEmbeddedPlayerSchema).default([]),
   /**

@@ -87,7 +87,6 @@ describe('TpRosterImportService', () => {
     service.importRoster({
       roster: tpRoster(),
       era: 'Fourth era',
-      externalSystemName: 'TP',
     });
 
   it('upserts the team, then its players into the team era for the era', async () => {
@@ -104,7 +103,7 @@ describe('TpRosterImportService', () => {
       ],
     });
     expect(context.resolve).toHaveBeenCalledWith(
-      expect.objectContaining({ era: 'Fourth era', externalSystemName: 'TP' }),
+      expect.objectContaining({ era: 'Fourth era' }),
     );
     expect(playersImport.importPlayers).toHaveBeenCalledWith(
       expect.objectContaining({ teamEraId: 31, matchEmbeddedPlayers: [] }),
@@ -117,7 +116,6 @@ describe('TpRosterImportService', () => {
     await service.importRoster({
       roster: tpRoster(),
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [departed],
     });
 
@@ -130,7 +128,6 @@ describe('TpRosterImportService', () => {
     await service.importRoster({
       roster: tpRoster(),
       era: 'Fourth era',
-      externalSystemName: 'TP',
       deferSppTotal: true,
     });
 
@@ -215,7 +212,6 @@ describe('TpRosterImportService', () => {
     await service.importRawRoster({
       content: { raw: true },
       era: 'Fourth era',
-      externalSystemName: 'TP',
     });
 
     expect(parser.parse).toHaveBeenCalledWith({ raw: true });
@@ -228,7 +224,6 @@ describe('TpRosterImportService', () => {
     await service.importRawRoster({
       content: { raw: true },
       era: 'Fourth era',
-      externalSystemName: 'TP',
       legacyTpId: '220540',
     });
 
@@ -243,7 +238,6 @@ describe('TpRosterImportService', () => {
     await service.importRawRoster({
       content: { raw: true },
       era: 'Fourth era',
-      externalSystemName: 'TP',
       aliasTpIds: ['bdc37d92-e867-4968-b3aa-ced1ff984414'],
     });
 
@@ -260,7 +254,6 @@ describe('TpRosterImportService', () => {
     await service.importRawRoster({
       content: { raw: true },
       era: 'Fourth era',
-      externalSystemName: 'TP',
       eraAliasTpIds: ['bdc37d92-e867-4968-b3aa-ced1ff984414'],
     });
 
@@ -279,7 +272,6 @@ describe('TpRosterImportService', () => {
     const result = await service.importRawRoster({
       content: {},
       era: 'Fourth era',
-      externalSystemName: 'TP',
     });
 
     expect(result.team).toEqual({
@@ -320,7 +312,6 @@ describe('TpRosterImportService', () => {
     service.importRoster({
       roster: tpRoster(),
       era: 'Fourth era',
-      externalSystemName: 'TP',
       rawContent: RAW,
     });
 
@@ -377,7 +368,6 @@ describe('TpRosterImportService', () => {
     await service.importRoster({
       roster: tpRoster(),
       era: 'Fourth era',
-      externalSystemName: 'TP',
       rawContent: RAW,
       confirmNewAdvancements: true,
     });
@@ -419,7 +409,6 @@ describe('TpRosterImportService', () => {
     await service.importRawRoster({
       content: RAW,
       era: 'Fourth era',
-      externalSystemName: 'TP',
     });
 
     expect(playersImport.importPlayers).toHaveBeenCalled();

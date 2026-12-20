@@ -8,7 +8,6 @@ import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
-  TP_EXTERNAL_SYSTEM_NAME,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
@@ -119,7 +118,6 @@ export class TpMatchFilesImportService {
               match: file.content,
               bracket: competition.bracket,
               competitionTpId: competition.tpId,
-              externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
             }),
           item: { match: matchId, competition: competition.tpId },
           errors: tallies.match.errors,

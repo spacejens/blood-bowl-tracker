@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import type { ExternalSystem } from '@blood-bowl-tracker/db';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   ErasService,
   ExternalSystemsService,
@@ -63,7 +64,6 @@ describe('TpRosterContextService', () => {
     service.resolve({
       roster: tpRoster(),
       era: 'Fourth era',
-      externalSystemName: 'TP',
       errors,
     });
 
@@ -74,10 +74,10 @@ describe('TpRosterContextService', () => {
       era: { id: ERA_ID, name: 'Fourth era' },
       rulesSet: RULES_SET,
     });
-    expect(externalSystems.upsert).toHaveBeenNthCalledWith(1, {
-      name: 'TP',
-      category: 'imported_data_source',
-    });
+    expect(externalSystems.upsert).toHaveBeenNthCalledWith(
+      1,
+      TP_EXTERNAL_SYSTEM,
+    );
     expect(externalSystems.upsert).toHaveBeenNthCalledWith(2, {
       name: 'Name',
       category: 'bookkeeping',
@@ -90,27 +90,16 @@ describe('TpRosterContextService', () => {
     expect(errors).toEqual([]);
   });
 
-  it('uses the external system name it is given', async () => {
-    await service.resolve({
-      roster: tpRoster(),
-      era: 'Fourth era',
-      externalSystemName: 'TP-test',
-      errors,
-    });
-
-    expect(externalSystems.upsert).toHaveBeenNthCalledWith(1, {
-      name: 'TP-test',
-      category: 'imported_data_source',
-    });
-  });
-
   it('records one error and resolves nothing when an external system cannot be set up', async () => {
     externalSystems.upsert.mockReset();
     externalSystems.upsert.mockRejectedValue(new Error('db down'));
 
     await expect(resolve()).resolves.toBeUndefined();
     expect(errors).toEqual([
-      { item: { externalSystems: ['TP', 'Name'] }, message: 'db down' },
+      {
+        item: { externalSystems: [TP_EXTERNAL_SYSTEM.name, 'Name'] },
+        message: 'db down',
+      },
     ]);
   });
 

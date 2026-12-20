@@ -8,7 +8,6 @@ import type { ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
-  TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch, TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
@@ -156,7 +155,6 @@ describe('TpCompetitionsImportService', () => {
       era: 'Fourth era',
       participantRosterIds: ['163386', '179769'],
       awards: [AWARD],
-      externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
     });
   });
 

@@ -20,8 +20,6 @@ import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
 import { TpPlayerSppFactsService } from './tp-player-spp-facts.service';
 import { TpRosterFetchService } from './tp-roster-fetch.service';
 
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
-
 const ROSTER: TpRoster = {
   id: '163386',
   teamName: 'Da Boyz',
@@ -91,12 +89,10 @@ describe('TpLiveTeamImportService', () => {
 
     await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       notes,
     });
     await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       notes,
     });
 
@@ -113,7 +109,6 @@ describe('TpLiveTeamImportService', () => {
 
     const result = await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(result).toEqual({
@@ -131,13 +126,11 @@ describe('TpLiveTeamImportService', () => {
     expect(eraResolution.resolveEra).toHaveBeenCalledWith({
       roster: ROSTER,
       era: undefined,
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       errors: [],
     });
     expect(rosterImport.importRoster).toHaveBeenCalledWith({
       roster: ROSTER,
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       rawContent: CONTENT,
       confirmNewAdvancements: true,
     });
@@ -153,7 +146,6 @@ describe('TpLiveTeamImportService', () => {
       });
       await service.importTeam({
         rosterId,
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
       });
       return rosterImport.importRoster.mock.calls[0][0];
     };
@@ -182,15 +174,13 @@ describe('TpLiveTeamImportService', () => {
 
     await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
-    // Exactly { roster, era, externalSystemName, rawContent,
+    // Exactly { roster, era, rawContent,
     // confirmNewAdvancements }: a live team import needs no competition.
     expect(rosterImport.importRoster).toHaveBeenCalledWith({
       roster: ROSTER,
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       rawContent: CONTENT,
       confirmNewAdvancements: true,
     });
@@ -211,7 +201,6 @@ describe('TpLiveTeamImportService', () => {
     await service.importTeam({
       rosterId: '163386',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
     });
 
@@ -235,7 +224,6 @@ describe('TpLiveTeamImportService', () => {
 
     const result = await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(result.team.success).toBe(false);
@@ -265,7 +253,6 @@ describe('TpLiveTeamImportService', () => {
 
     const result = await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(result.team.success).toBe(false);
@@ -282,7 +269,6 @@ describe('TpLiveTeamImportService', () => {
 
     const result = await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(result.team.success).toBe(false);
@@ -312,14 +298,12 @@ describe('TpLiveTeamImportService', () => {
 
     await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       matchEmbeddedPlayers: [departed],
     });
 
     expect(rosterImport.importRoster).toHaveBeenCalledWith({
       roster: ROSTER,
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       matchEmbeddedPlayers: [departed],
       rawContent: CONTENT,
       confirmNewAdvancements: true,
@@ -331,7 +315,6 @@ describe('TpLiveTeamImportService', () => {
 
     await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(rosterImport.importRoster).toHaveBeenCalledWith(
@@ -356,7 +339,6 @@ describe('TpLiveTeamImportService', () => {
 
     const result = await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(result.era).toBeUndefined();
@@ -383,7 +365,6 @@ describe('TpLiveTeamImportService', () => {
 
     const result = await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(sppFacts.collect).toHaveBeenCalledWith({
@@ -398,7 +379,6 @@ describe('TpLiveTeamImportService', () => {
 
     const result = await service.importTeam({
       rosterId: '163386',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
     expect(result.sppPlayers).toEqual([]);
@@ -412,7 +392,6 @@ describe('TpLiveTeamImportService', () => {
     await expect(
       service.importTeam({
         rosterId: '163386',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
       }),
     ).rejects.toBe(blocked);
     expect(rosterImport.importRoster).not.toHaveBeenCalled();

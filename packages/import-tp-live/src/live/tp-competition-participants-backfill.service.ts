@@ -34,8 +34,6 @@ export interface ImportRegisteredTeamsOptions {
    * resolves its own era.
    */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
   /**
@@ -118,7 +116,6 @@ export class TpCompetitionParticipantsBackfillService {
     tournamentSlug,
     categoryIds,
     era,
-    externalSystemName,
     session,
     notes,
     onProgress,
@@ -144,7 +141,6 @@ export class TpCompetitionParticipantsBackfillService {
       const team = await this.teamImport.importTeam({
         rosterId,
         era,
-        externalSystemName,
         session,
         notes,
       });

@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import type { ExternalSystem } from '@blood-bowl-tracker/db';
+import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   ErasService,
   ExternalSystemsService,
@@ -60,8 +61,7 @@ describe('TpOfficialTeamsContextService', () => {
     service = moduleRef.get(TpOfficialTeamsContextService);
   });
 
-  const resolve = () =>
-    service.resolve({ rulesSet: 'BB2020', externalSystemName: 'TP', errors });
+  const resolve = () => service.resolve({ rulesSet: 'BB2020', errors });
 
   it('resolves both external systems, the rules set and its TP eras', async () => {
     await expect(resolve()).resolves.toEqual({
@@ -71,10 +71,10 @@ describe('TpOfficialTeamsContextService', () => {
       rulesSetId: RULES_SET_ID,
       eraIds: [40, 41],
     });
-    expect(externalSystems.upsert).toHaveBeenNthCalledWith(1, {
-      name: 'TP',
-      category: 'imported_data_source',
-    });
+    expect(externalSystems.upsert).toHaveBeenNthCalledWith(
+      1,
+      TP_EXTERNAL_SYSTEM,
+    );
     expect(externalSystems.upsert).toHaveBeenNthCalledWith(2, {
       name: 'Name',
       category: 'bookkeeping',
@@ -96,7 +96,10 @@ describe('TpOfficialTeamsContextService', () => {
 
     await expect(resolve()).resolves.toBeUndefined();
     expect(errors).toEqual([
-      { item: { externalSystems: ['TP', 'Name'] }, message: 'db down' },
+      {
+        item: { externalSystems: [TP_EXTERNAL_SYSTEM.name, 'Name'] },
+        message: 'db down',
+      },
     ]);
     expect(rulesSets.resolve).not.toHaveBeenCalled();
   });
@@ -122,8 +125,7 @@ describe('TpOfficialTeamsContextService', () => {
     expect(errors).toEqual([
       {
         item: { rulesSet: 'BB2020' },
-        message:
-          'Rules set "BB2020" is declared by no era imported from TP; its races and positions are imported without era availability.',
+        message: `Rules set "BB2020" is declared by no era imported from ${TP_EXTERNAL_SYSTEM.name}; its races and positions are imported without era availability.`,
       },
     ]);
   });

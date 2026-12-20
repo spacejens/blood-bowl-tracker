@@ -39,7 +39,6 @@ describe('RpcRouterFactoryService tpMatches router', () => {
       match: raw,
       bracket,
       competitionTpId: 18442,
-      externalSystemName: 'TP',
     });
 
     expect(result).toEqual(outcome);
@@ -49,7 +48,6 @@ describe('RpcRouterFactoryService tpMatches router', () => {
       content: raw,
       bracket,
       competitionTpId: 18442,
-      externalSystemName: 'TP',
     });
   });
 });

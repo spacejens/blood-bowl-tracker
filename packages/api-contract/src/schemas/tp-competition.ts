@@ -66,8 +66,6 @@ export const ImportTpCompetitionSchema = z.object({
   participantRosterIds: z.array(TpIdSchema),
   /** The competition's awards; empty for one with none yet. */
   awards: z.array(TpCompetitionAwardSchema),
-  /** The name TP's external system is registered under. */
-  externalSystemName: z.string().min(1),
 });
 
 /**

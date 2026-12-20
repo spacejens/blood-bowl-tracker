@@ -4,6 +4,7 @@ import {
   ExternalSystemBootstrapService,
   ImportResultService,
   NameExternalIdService,
+  TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import type { TpTournament } from '@blood-bowl-tracker/parse-tp';
@@ -211,7 +212,7 @@ describe('TpErasImportService', () => {
     await service.importEras();
 
     expect(bootstrap).toHaveBeenCalledWith([
-      { name: TP_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' },
+      TP_EXTERNAL_SYSTEM,
       { name: 'Name', category: 'bookkeeping' },
     ]);
     const { imported, errors } = resultArgs(importResults);

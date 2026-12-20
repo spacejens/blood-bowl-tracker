@@ -415,7 +415,6 @@ export function buildTpRostersRoutes(tpRosterImport: TpRosterImportService) {
       tpRosterImport.importRawRoster({
         content: input.roster,
         era: input.era,
-        externalSystemName: input.externalSystemName,
         matchEmbeddedPlayers: input.matchEmbeddedPlayers,
         deferSppTotal: input.deferSppTotal,
         legacyTpId: input.legacyTpId,
@@ -436,7 +435,6 @@ export function buildTpMatchesRoutes(tpMatchImport: TpMatchImportService) {
         content: input.match,
         bracket: input.bracket,
         competitionTpId: input.competitionTpId,
-        externalSystemName: input.externalSystemName,
       }),
     ),
   };

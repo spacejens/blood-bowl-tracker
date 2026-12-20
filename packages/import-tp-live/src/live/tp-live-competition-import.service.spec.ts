@@ -32,8 +32,6 @@ import { TpLiveCompetitionImportService } from './tp-live-competition-import.ser
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 
-const EXTERNAL_SYSTEM_NAME = 'some-external-system';
-
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
 const EXTRAS: ImportResult = { success: true, imported: 2, errors: [] };
@@ -199,7 +197,6 @@ describe('TpLiveCompetitionImportService', () => {
     service.importCompetition({
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
 
   it('fetches the bracket, imports the registered teams, fetches the awards, then imports the competition, through one session', async () => {
@@ -225,7 +222,6 @@ describe('TpLiveCompetitionImportService', () => {
       tournamentSlug: 's30',
       categoryIds: [22308],
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session,
       notes: anyNotes(),
     });
@@ -241,7 +237,6 @@ describe('TpLiveCompetitionImportService', () => {
       era: 'Fourth era',
       participantRosterIds: ['163386', '179769'],
       awards: [AWARD],
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
     });
   });
 
@@ -251,7 +246,6 @@ describe('TpLiveCompetitionImportService', () => {
     await service.importCompetition({
       tournamentSlug: 's30',
       era: 'Fourth era',
-      externalSystemName: EXTERNAL_SYSTEM_NAME,
       session: given,
     });
 
@@ -270,7 +264,6 @@ describe('TpLiveCompetitionImportService', () => {
       service.importCompetition({
         tournamentSlug: 's30',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session: given,
       });
 
@@ -695,7 +688,6 @@ describe('TpLiveCompetitionImportService', () => {
     const importWithoutEra = () =>
       service.importCompetition({
         tournamentSlug: 's30',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
       });
     const noEraFailure = (message: string): ImportResult => ({
       success: false,
@@ -808,7 +800,6 @@ describe('TpLiveCompetitionImportService', () => {
       service.importCompetition({
         tournamentSlug: 's30',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         forceMatchBackfill: true,
       });
 
@@ -818,7 +809,6 @@ describe('TpLiveCompetitionImportService', () => {
       await service.importCompetition({
         tournamentSlug: 's30',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         forceMatchBackfill: true,
         onProgress,
       });
@@ -849,7 +839,6 @@ describe('TpLiveCompetitionImportService', () => {
       expect(matchesBackfill.backfill).toHaveBeenCalledWith({
         tournamentSlug: 's30',
         era: 'Fourth era',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
         session,
         bracket: BRACKET,
         notes: anyNotes(),
@@ -887,7 +876,6 @@ describe('TpLiveCompetitionImportService', () => {
 
       await service.importCompetition({
         tournamentSlug: 's30',
-        externalSystemName: EXTERNAL_SYSTEM_NAME,
       });
 
       expect(matchesBackfill.backfill).toHaveBeenCalledWith(

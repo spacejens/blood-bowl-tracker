@@ -43,13 +43,15 @@ hire, fire and temporary retirement notifications.
 
 The parser takes `TpFeedEmbedLike`, a structural type with only `author`,
 `fields` and `footer`. discord.js's `Embed` and the raw REST JSON a tool
-fetches both satisfy it, so this package depends on nothing but
-`@nestjs/common`. It is pure, with no I/O and no logging: each caller
-reports a failure in its own way.
+fetches both satisfy it, so this package needs no Discord library: besides
+`@nestjs/common` it uses only `packages/domain-enums`. It is pure, with no I/O
+and no logging: each caller reports a failure in its own way.
 
 ## Dependency rules
 
-It depends on no other workspace package. It is used by the server-side
+Its only workspace dependency is `packages/domain-enums`, for the
+characteristic codes, the skill-access levels and the random/chosen selection it
+reports; the feed-only `characteristics` category stays local. It is used by the server-side
 `apps/discord-bot` and the client-side `tools/import-manual-planner-cli`, so it is
 one of the deliberate two-sided packages at the
 [client/server boundary](../architecture.md#clientserver-boundary).

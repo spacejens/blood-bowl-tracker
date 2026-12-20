@@ -86,14 +86,12 @@ export class TpCompetitionImportService {
     era,
     participantRosterIds,
     awards,
-    externalSystemName,
   }: ImportCompetitionOptions): Promise<TpCoreCompetitionImportResult> {
     const competitionErrors: ImportError[] = [];
     const competition = await this.upsert.upsertCompetition({
       tournament,
       playedDates,
       era,
-      externalSystemName,
       overlayExisting: true,
       finished: awards === undefined ? undefined : awards.length > 0,
       errors: competitionErrors,

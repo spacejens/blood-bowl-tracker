@@ -18,7 +18,7 @@ const embedded = {
 };
 
 describe('ImportTpRosterSchema', () => {
-  const base = { roster: {}, era: 'Season 1', externalSystemName: 'TP' };
+  const base = { roster: {}, era: 'Season 1' };
 
   it('keeps a canonical numeric legacyTpId and leaves it absent by default', () => {
     expect(
@@ -70,7 +70,6 @@ describe('ImportTpRosterSchema', () => {
       ImportTpRosterSchema.parse({
         roster: {},
         era: 'Season 1',
-        externalSystemName: 'TP',
         deferSppTotal: true,
       }).deferSppTotal,
     ).toBe(true);
@@ -88,7 +87,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster: { id: '163386', anything: ['raw'] },
       era: 'Fourth era',
-      externalSystemName: 'TP',
     });
     expect(parsed.matchEmbeddedPlayers).toEqual([]);
     expect(parsed.roster).toEqual({ id: '163386', anything: ['raw'] });
@@ -110,7 +108,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster,
       era: 'Fourth era',
-      externalSystemName: 'TP',
     });
     expect(parsed.roster).toStrictEqual(roster);
   });
@@ -119,7 +116,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster: {},
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [{ ...embedded, skills: 'dropped' }],
     });
     expect(parsed.matchEmbeddedPlayers).toEqual([embedded]);
@@ -129,7 +125,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster: {},
       era: 'Third era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [{ ...embedded, skillMasterIds: [103, 151, 156] }],
     });
     expect(parsed.matchEmbeddedPlayers[0].skillMasterIds).toEqual([
@@ -141,7 +136,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster: {},
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [{ ...embedded, state: 8209, isActive: false }],
     });
     expect(parsed.matchEmbeddedPlayers).toEqual([
@@ -153,7 +147,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster: {},
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [{ ...embedded, starPlayerPoints: 4 }],
     });
     expect(parsed.matchEmbeddedPlayers[0].starPlayerPoints).toBe(4);
@@ -163,7 +156,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster: {},
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [embedded],
     });
     expect(parsed.matchEmbeddedPlayers[0].starPlayerPoints).toBeUndefined();
@@ -173,7 +165,6 @@ describe('ImportTpRosterSchema', () => {
     const parsed = ImportTpRosterSchema.parse({
       roster: {},
       era: 'Fourth era',
-      externalSystemName: 'TP',
       matchEmbeddedPlayers: [embedded],
     });
     expect(parsed.matchEmbeddedPlayers[0].state).toBeUndefined();
@@ -185,27 +176,27 @@ describe('ImportTpRosterSchema', () => {
       ImportTpRosterSchema.safeParse({
         roster: {},
         era: 'Fourth era',
-        externalSystemName: 'TP',
         matchEmbeddedPlayers: [{ ...embedded, state }],
       }).success,
     ).toBe(false);
   });
 
-  it('rejects an empty era or external system name', () => {
+  it('rejects an empty era', () => {
     expect(
       ImportTpRosterSchema.safeParse({
         roster: {},
         era: '',
-        externalSystemName: 'TP',
       }).success,
     ).toBe(false);
-    expect(
-      ImportTpRosterSchema.safeParse({
-        roster: {},
-        era: 'Fourth era',
-        externalSystemName: '',
-      }).success,
-    ).toBe(false);
+  });
+
+  it('accepts and drops an externalSystemName an older client still sends', () => {
+    const parsed = ImportTpRosterSchema.parse({
+      ...base,
+      externalSystemName: 'tourplay.net',
+    });
+
+    expect(parsed).not.toHaveProperty('externalSystemName');
   });
 });
 

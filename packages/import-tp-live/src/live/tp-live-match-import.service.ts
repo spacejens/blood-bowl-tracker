@@ -22,6 +22,7 @@ import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpImportProgressListener } from './tp-import-progress';
 import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
 import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
+import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
 import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
@@ -38,8 +39,6 @@ export interface ImportLiveMatchOptions {
    * from the home team's race's one ongoing era when omitted.
    */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /**
    * The scrape-tp session to fetch through, so every request of the import
    * is paced as one visit. A fresh session is started when omitted.
@@ -64,7 +63,6 @@ interface FinishCompetitionOptions {
   tournamentSlug: string;
   bracket: TpBracket;
   era: string;
-  externalSystemName: string;
   competition: UpsertedTpCompetition;
   /**
    * Whether the import's match backfill reported errors that block the
@@ -73,23 +71,20 @@ interface FinishCompetitionOptions {
   matchesBackfillFailed: boolean;
 }
 
-/** What one live match import did, one result per stage. */
-export interface TpLiveMatchImportResult {
+/**
+ * What one live match import did, one result per stage: the match-data
+ * stages (both teams, then the match row, participation, the star players
+ * either team hired, events and outcome — nothing imported for a stage the
+ * shared core did not reach), without the hired star players list, which
+ * only the core's callers read. `competition` is the tournament's bracket
+ * fetch and competition upsert.
+ */
+export interface TpLiveMatchImportResult extends Omit<
+  TpMatchDataImportResult,
+  'hiredStarPlayers'
+> {
   /** The tournament's bracket fetch and competition upsert. */
   competition: ImportResult;
-  homeTeam: TpLiveTeamImportResult;
-  awayTeam: TpLiveTeamImportResult;
-  /**
-   * The star players either team hired through the match's inducements,
-   * imported by the shared core once the competition is upserted; nothing
-   * imported when the core did not run.
-   */
-  starPlayerHires: ImportResult;
-  /** The match fetch, completion check, and the match row itself. */
-  match: ImportResult;
-  participation: ImportResult;
-  events: ImportResult;
-  outcome: ImportResult;
   /**
    * Importing the competition's registered teams, linking them and
    * recording its awards. Present only when the backfill ran: this import
@@ -176,7 +171,6 @@ export class TpLiveMatchImportService {
     matchId,
     tournamentSlug,
     era,
-    externalSystemName,
     session,
     forceMatchBackfill = false,
     onProgress,
@@ -190,7 +184,6 @@ export class TpLiveMatchImportService {
           matchId,
           tournamentSlug,
           era,
-          externalSystemName,
           session: visit,
           notes,
         });
@@ -220,7 +213,6 @@ export class TpLiveMatchImportService {
               },
               playedDates: bracket.playedDates,
               era: ready.era,
-              externalSystemName,
               errors: competitionErrors,
             });
       const competition = this.importResults.result({
@@ -240,7 +232,6 @@ export class TpLiveMatchImportService {
         await this.matchData.writeMatch({
           match: ready.match,
           bracket,
-          externalSystemName,
         });
       const imported: TpLiveMatchImportResult = {
         competition,
@@ -262,7 +253,6 @@ export class TpLiveMatchImportService {
         tournamentSlug,
         categoryIds: bracket.tournament.categoryIds,
         era: ready.era,
-        externalSystemName,
         session: visit,
         competition: upserted,
         notes,
@@ -271,7 +261,6 @@ export class TpLiveMatchImportService {
       const backfilledMatches = await this.matchesBackfill.backfill({
         tournamentSlug,
         era: ready.era,
-        externalSystemName,
         session: visit,
         bracket,
         notes,
@@ -286,7 +275,6 @@ export class TpLiveMatchImportService {
             tournamentSlug,
             bracket,
             era: ready.era,
-            externalSystemName,
             competition: upserted,
             matchesBackfillFailed: backfilledMatches.awardsBlocked,
           })
@@ -338,7 +326,6 @@ export class TpLiveMatchImportService {
     tournamentSlug,
     bracket,
     era,
-    externalSystemName,
     competition,
     matchesBackfillFailed,
   }: FinishCompetitionOptions): Promise<ImportResult> {
@@ -353,7 +340,6 @@ export class TpLiveMatchImportService {
       },
       playedDates: bracket.playedDates,
       era,
-      externalSystemName,
       overlayExisting: true,
       finished: true,
       errors,

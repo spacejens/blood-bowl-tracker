@@ -26,8 +26,6 @@ export interface ImportTeamOptions {
    * race's one ongoing era when omitted.
    */
   era?: string;
-  /** The name TP's external system is registered under. */
-  externalSystemName: string;
   /**
    * The scrape-tp session to fetch through, so a caller importing several
    * teams paces them as one visit. A fresh session is started when omitted.
@@ -102,7 +100,6 @@ export class TpLiveTeamImportService {
   async importTeam({
     rosterId,
     era,
-    externalSystemName,
     session,
     notes,
     matchEmbeddedPlayers,
@@ -127,7 +124,6 @@ export class TpLiveTeamImportService {
       const resolvedEra = await this.eraResolution.resolveEra({
         roster,
         era,
-        externalSystemName,
         errors,
       });
       if (resolvedEra === undefined) {
@@ -138,7 +134,6 @@ export class TpLiveTeamImportService {
         await this.rosterImport.importRoster({
           roster,
           era: resolvedEra,
-          externalSystemName,
           matchEmbeddedPlayers,
           rawContent: content,
           confirmNewAdvancements: true,

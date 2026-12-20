@@ -1,3 +1,4 @@
+import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -119,6 +120,22 @@ describe('TpFeedAdvancementParserService', () => {
         expect(result).toMatchObject({
           ok: true,
           advancement: { gain: { characteristic, delta } },
+        });
+      },
+    );
+
+    it.each(PLAYER_CHARACTERISTICS)(
+      'parses a gain of every shared characteristic: %s',
+      (characteristic) => {
+        const result = service.parse(
+          advancementEmbed(
+            `Random Characteristics \` +1 ${characteristic} \` \` ★16 \``,
+          ),
+        );
+
+        expect(result).toMatchObject({
+          ok: true,
+          advancement: { gain: { characteristic, delta: 1 } },
         });
       },
     );

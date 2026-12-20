@@ -10,7 +10,6 @@ callers are `TpLiveMatchImportService.importMatch(...)`, below, and the
 const result = await tpLiveMatchImportService.importMatch({
   matchId: '662796',
   tournamentSlug: 'tloegbbl-sasong-30',
-  externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
 ```
 
@@ -20,10 +19,6 @@ const result = await tpLiveMatchImportService.importMatch({
 - `era`: optional. The era to import the home team under, by name. The away
   team and the competition follow whichever era the home team was imported
   under.
-- `externalSystemName`: required. The name TP's external system is
-  registered under, passed to both team imports, the competition and the
-  match. Callers pass `TP_EXTERNAL_SYSTEM_NAME` from `packages/domain-enums`,
-  the name the bulk import registers TP data under.
 - `session`: optional. A `packages/scrape-tp` session to fetch through, so
   every request of the import is paced as one visit. A fresh session is
   started when omitted.
@@ -148,7 +143,6 @@ backfills.
 const result = await tpLiveMatchTeamsImportService.importMatchTeams({
   matchId: '670570',
   tournamentSlug: 'tloeg-blood-bowl-league-sasong-31',
-  externalSystemName: TP_EXTERNAL_SYSTEM_NAME,
 });
 ```
 
@@ -284,7 +278,6 @@ and a live one import a match through the same core. Input:
   match: unknown,        // one TP match exactly as TP's API returns it; parsed server-side
   bracket: TpBracketMatch[], // every match in the match's competition, itself included
   competitionTpId: number,   // TP's tournament id; must already be imported
-  externalSystemName: string,
 }
 ```
 

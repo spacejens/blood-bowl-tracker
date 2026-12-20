@@ -72,14 +72,12 @@ export class TpOfficialTeamsImportService {
     rulesSet,
     races,
     skillMasters = [],
-    externalSystemName,
   }: ImportOfficialTeamsOptions): Promise<TpOfficialTeamsImportResult> {
     const timings: TpOfficialTeamsStageTiming[] = [];
     const raceErrors: ImportError[] = [];
     const context = await this.timed(timings, 'context', () =>
       this.context.resolve({
         rulesSet,
-        externalSystemName,
         errors: raceErrors,
       }),
     );
