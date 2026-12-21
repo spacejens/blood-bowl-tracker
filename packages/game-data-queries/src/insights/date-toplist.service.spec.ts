@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, sql } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches, sql } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -120,6 +121,13 @@ describe('DateToplistService', () => {
     );
   });
 
+  it('counts only played matches', async () => {
+    await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
+    expect(
+      containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+    ).toBe(true);
+  });
+
   it('groups the match counts by the extracted month and day', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
     expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
@@ -152,9 +160,9 @@ describe('DateToplistService', () => {
     expect(chains[0].limit).not.toHaveBeenCalled();
   });
 
-  it('applies no filter when the scope is all-time', async () => {
+  it('applies no scope filter when the scope is all-time', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
-    expect(firstCallArg(chains[0].where)).toBeUndefined();
+    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
   });
 
   it.each([

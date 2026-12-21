@@ -10,6 +10,7 @@ import {
   eras,
   inArray,
   isNull,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -173,6 +174,7 @@ export class OnThisDateService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(
         and(
+          isPlayed(matches),
           filter,
           this.matchScopeFilter.build(options.scope),
           this.dateFilter(options),
@@ -190,6 +192,7 @@ export class OnThisDateService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(
         and(
+          isPlayed(matches),
           this.matchScopeFilter.build(options.scope),
           this.dateFilter(options),
         ),
@@ -338,6 +341,7 @@ export class OnThisDateService {
       .innerJoin(positions, eq(positions.id, players.positionId))
       .where(
         and(
+          isPlayed(matches),
           eq(matchEvents.consequenceType, 'death'),
           this.matchScopeFilter.build(options.scope),
           this.dateFilter(options),

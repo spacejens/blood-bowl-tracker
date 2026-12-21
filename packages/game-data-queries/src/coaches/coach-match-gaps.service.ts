@@ -8,8 +8,10 @@ import {
   eq,
   eras,
   isNotNull,
+  isPlayed,
   matches,
   matchTeams,
+  playedAtOf,
   sql,
   teamEras,
   teams,
@@ -44,7 +46,7 @@ export class CoachMatchGapsService {
       .selectDistinct({
         coachId: coaches.id,
         name: coaches.name,
-        playedAt: matches.playedAt,
+        playedAt: playedAtOf(matches),
       })
       .from(matches)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
@@ -54,6 +56,7 @@ export class CoachMatchGapsService {
       .innerJoin(coaches, eq(coaches.id, teams.coachId))
       .where(
         and(
+          isPlayed(matches),
           scope.leagueId === undefined
             ? undefined
             : eq(eras.leagueId, scope.leagueId),

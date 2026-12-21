@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -34,6 +35,16 @@ describe('MatchesQueriesService', () => {
       await expect(service.countAll()).resolves.toBe(5);
       expect(selectedKeys(db.select)).toEqual(['count']);
       expect(chains[0].from).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('countAll played filter', () => {
+    it('countAll counts only played matches', async () => {
+      const { chains } = await build([{ count: 5 }]);
+      await expect(service.countAll()).resolves.toBe(5);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
     });
   });
 
@@ -114,6 +125,22 @@ describe('MatchesQueriesService', () => {
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+    });
+
+    it('countByCompetition counts only played matches', async () => {
+      const { chains } = await build([{ count: 30 }]);
+      await service.countByCompetition(7);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
+    it('countMatchEventsByCompetition counts only events of played matches', async () => {
+      const { chains } = await build([{ count: 500 }]);
+      await service.countMatchEventsByCompetition(7);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
     });
 
     it('countMatchEventsByCompetition returns the match-event count for the competition', async () => {

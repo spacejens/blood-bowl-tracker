@@ -1,10 +1,12 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  and,
   count,
   countDistinct,
   DB,
   eq,
   eras,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -22,8 +24,12 @@ import { countRows } from '../shared/count-all';
 export class MatchesQueriesService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  countAll(): Promise<number> {
-    return countRows(this.db, matches);
+  async countAll(): Promise<number> {
+    const [row] = await this.db
+      .select({ count: count() })
+      .from(matches)
+      .where(isPlayed(matches));
+    return row.count;
   }
 
   countMatchEvents(): Promise<number> {
@@ -74,7 +80,7 @@ export class MatchesQueriesService {
     const [row] = await this.db
       .select({ count: count() })
       .from(matches)
-      .where(eq(matches.competitionId, competitionId));
+      .where(and(isPlayed(matches), eq(matches.competitionId, competitionId)));
     return row.count;
   }
 
@@ -83,7 +89,7 @@ export class MatchesQueriesService {
       .select({ count: countDistinct(matchEvents.id) })
       .from(matchEvents)
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
-      .where(eq(matches.competitionId, competitionId));
+      .where(and(isPlayed(matches), eq(matches.competitionId, competitionId)));
     return row.count;
   }
 }

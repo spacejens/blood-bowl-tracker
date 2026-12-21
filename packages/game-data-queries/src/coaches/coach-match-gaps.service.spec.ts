@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -45,6 +46,19 @@ describe('CoachMatchGapsService', () => {
     expect(db.selectDistinct).toHaveBeenCalledTimes(1);
     expect(db.select).toHaveBeenCalledTimes(2);
     expect(chains[2].limit).toHaveBeenCalledWith(21);
+  });
+
+  it("builds each coach's gap sequence from played matches only", async () => {
+    const { db, chains } = await build([], [], gapRows);
+    await service.getGapBetweenMatchesByCoachDescending(
+      FACT_SCOPE_ALL_TIME,
+      21,
+    );
+    expect(
+      containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+    ).toBe(true);
+    const selected = firstCallArg(db.selectDistinct) as { playedAt: unknown };
+    expect(selected.playedAt).not.toBe(matches.playedAt);
   });
 
   it('computes each gap with a LAG window function partitioned by coach and ordered by match date', async () => {
@@ -123,13 +137,13 @@ describe('CoachMatchGapsService', () => {
     expect(chains[2].having).not.toHaveBeenCalled();
   });
 
-  it('applies no filter when the scope is all-time', async () => {
+  it('applies no scope filter when the scope is all-time', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getGapBetweenMatchesByCoachDescending(
       FACT_SCOPE_ALL_TIME,
       21,
     );
-    expect(firstCallArg(chains[0].where)).toBeUndefined();
+    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
   });
 
   it('filters the match list by era when an eraId is given', async () => {

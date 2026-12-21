@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -109,6 +110,18 @@ describe('OnThisDateService', () => {
       expect(values).toContain(29);
     });
 
+    it('counts only played matches', async () => {
+      const { chains } = await build([{ count: 1 }]);
+      await service.countMatchesPlayed({
+        month: 6,
+        day: 1,
+        scope: { leagueId: 9 },
+      });
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
     it('joins three tables so a scope can narrow it', async () => {
       const { chains } = await build([{ count: 1 }]);
       await service.countMatchesPlayed({
@@ -196,6 +209,22 @@ describe('OnThisDateService', () => {
         killed: 12,
       });
       expect(db.select).toHaveBeenCalledTimes(12);
+    });
+
+    it('counts only events of played matches in every counter', async () => {
+      const { chains } = await build(
+        ...countRows(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
+      );
+      await service.getEventCounts({
+        month: 6,
+        day: 1,
+        scope: { leagueId: 9 },
+      });
+      for (const chain of chains) {
+        expect(
+          containsCondition(firstCallArg(chain.where), isPlayed(matches)),
+        ).toBe(true);
+      }
     });
 
     it('never counts MVP awards', async () => {
@@ -314,6 +343,19 @@ describe('OnThisDateService', () => {
       expect(orderByText).toContain('coalesce');
       expect(orderByText).toContain('desc');
       expect(chains[0].limit).toHaveBeenCalledWith(21);
+    });
+
+    it('lists only victims from played matches', async () => {
+      const { chains } = await build([victimRow]);
+      await service.getTopKilledPlayers({
+        month: 2,
+        day: 29,
+        scope: { leagueId: 9 },
+        limit: 21,
+      });
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
     });
 
     it('selects the match date (in UTC) and era alongside each victim', async () => {

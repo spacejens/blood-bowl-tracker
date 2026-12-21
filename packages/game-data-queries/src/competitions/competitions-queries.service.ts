@@ -11,6 +11,7 @@ import {
   eras,
   externalSystems,
   ilike,
+  isPlayed,
   leagues,
   matches,
   sql,
@@ -157,7 +158,10 @@ export class CompetitionsQueriesService {
         endDate: competitions.endDate,
       })
       .from(competitions)
-      .leftJoin(matches, eq(matches.competitionId, competitions.id))
+      .leftJoin(
+        matches,
+        and(eq(matches.competitionId, competitions.id), isPlayed(matches)),
+      )
       .where(eq(competitions.eraId, eraId))
       .groupBy(competitions.id)
       .orderBy(sql`min(${matches.playedAt}) asc nulls last`);
@@ -205,7 +209,10 @@ export class CompetitionsQueriesService {
       })
       .from(competitions)
       .innerJoin(eras, eq(eras.id, competitions.eraId))
-      .leftJoin(matches, eq(matches.competitionId, competitions.id))
+      .leftJoin(
+        matches,
+        and(eq(matches.competitionId, competitions.id), isPlayed(matches)),
+      )
       .where(eq(competitions.competitionGroupId, competitionGroupId))
       .groupBy(competitions.id, eras.id)
       .orderBy(
