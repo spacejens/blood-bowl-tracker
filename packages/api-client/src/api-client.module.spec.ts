@@ -27,9 +27,9 @@ vi.mock('@orpc/client/fetch', () => ({
   },
 }));
 
-import { ApiClientModule } from './api-client.module';
+import { API_CLIENT, ApiClientModule } from './api-client.module';
 import { ApiClientConfigService } from './api-client-config.service';
-import type { ApiClientFetch } from './client';
+import type { ApiClient, ApiClientFetch } from './client';
 import { ResilientFetchService } from './resilient-fetch.service';
 
 // Composition spec: compiles the real module on purpose (see CLAUDE.md,
@@ -102,5 +102,36 @@ describe('ApiClientModule fetch wiring', () => {
       moduleRef.get(ResilientFetchService),
       rpcLink,
     );
+  });
+
+  it('provides an API client via forRoot', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ApiClientModule.forRoot({
+          baseUrl: 'http://localhost:3000',
+          apiToken: 'a-token',
+        }),
+      ],
+    }).compile();
+
+    const client = moduleRef.get<ApiClient>(API_CLIENT);
+    expect(client.coaches).toBeDefined();
+  });
+
+  it('provides an API client via forRootAsync using ApiClientConfigService', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ApiClientModule.forRootAsync({
+          useFactory: (config: ApiClientConfigService) => ({
+            baseUrl: config.getApiBaseUrl(),
+            apiToken: 'a-token',
+          }),
+          inject: [ApiClientConfigService],
+        }),
+      ],
+    }).compile();
+
+    const client = moduleRef.get<ApiClient>(API_CLIENT);
+    expect(client.coaches).toBeDefined();
   });
 });

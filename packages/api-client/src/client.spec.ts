@@ -1,9 +1,6 @@
-import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
-import { API_CLIENT, ApiClientModule } from './api-client.module';
-import { ApiClientConfigService } from './api-client-config.service';
-import type { ApiClient, ApiClientFetch } from './client';
+import type { ApiClientFetch } from './client';
 import { createApiClient } from './client';
 
 describe('createApiClient', () => {
@@ -216,38 +213,5 @@ describe('createApiClient', () => {
       stubFetch,
     );
     expect(typeof client.externalSystems.upsertBatch).toBe('function');
-  });
-});
-
-describe('ApiClientModule', () => {
-  it('provides an API client via forRoot', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [
-        ApiClientModule.forRoot({
-          baseUrl: 'http://localhost:3000',
-          apiToken: 'a-token',
-        }),
-      ],
-    }).compile();
-
-    const client = moduleRef.get<ApiClient>(API_CLIENT);
-    expect(client.coaches).toBeDefined();
-  });
-
-  it('provides an API client via forRootAsync using ApiClientConfigService', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [
-        ApiClientModule.forRootAsync({
-          useFactory: (config: ApiClientConfigService) => ({
-            baseUrl: config.getApiBaseUrl(),
-            apiToken: 'a-token',
-          }),
-          inject: [ApiClientConfigService],
-        }),
-      ],
-    }).compile();
-
-    const client = moduleRef.get<ApiClient>(API_CLIENT);
-    expect(client.coaches).toBeDefined();
   });
 });
