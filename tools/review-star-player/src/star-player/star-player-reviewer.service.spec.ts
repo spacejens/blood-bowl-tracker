@@ -1,11 +1,13 @@
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  SectionRenderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import type { SampledStarPlayer } from '../shared/review.types';
-import { SectionRenderService } from '../shared/section-render.service';
 import { StarPlayerCharacteristicsDbRendererService } from '../star-player-characteristics/characteristics-db-renderer.service';
 import { StarPlayerCharacteristicsRawRendererService } from '../star-player-characteristics/characteristics-raw-renderer.service';
 import { StarPlayerIdentityDbRendererService } from '../star-player-identity/identity-db-renderer.service';
@@ -91,14 +93,14 @@ describe('StarPlayerReviewerService', () => {
    * `failing`, which yields the failure note.
    */
   function stubSections(failing?: string): void {
-    sections.render.mockImplementation((label) =>
+    sections.render.mockImplementation((_section, label) =>
       Promise.resolve(label === failing ? NOTE : `[${label}]`),
     );
   }
 
   /** What each section callback handed to `SectionRenderService` produces. */
   async function runSectionCallbacks(): Promise<string[]> {
-    return Promise.all(sections.render.mock.calls.map(([, run]) => run()));
+    return Promise.all(sections.render.mock.calls.map(([run]) => run()));
   }
 
   const ASPECTS = [
@@ -125,7 +127,9 @@ describe('StarPlayerReviewerService', () => {
   it('renders each raw section through its own raw renderer, labelled by aspect', async () => {
     await service.getRawSource(star);
 
-    expect(sections.render.mock.calls.map(([label]) => label)).toEqual(ASPECTS);
+    expect(sections.render.mock.calls.map(([, label]) => label)).toEqual(
+      ASPECTS,
+    );
     expect(await runSectionCallbacks()).toEqual([
       '[raw identity]',
       '[raw characteristics]',
@@ -150,7 +154,9 @@ describe('StarPlayerReviewerService', () => {
   it('renders each stored section through its own database renderer, labelled by aspect', async () => {
     await service.getImportedView(star);
 
-    expect(sections.render.mock.calls.map(([label]) => label)).toEqual(ASPECTS);
+    expect(sections.render.mock.calls.map(([, label]) => label)).toEqual(
+      ASPECTS,
+    );
     expect(await runSectionCallbacks()).toEqual([
       '[db identity]',
       '[db characteristics]',

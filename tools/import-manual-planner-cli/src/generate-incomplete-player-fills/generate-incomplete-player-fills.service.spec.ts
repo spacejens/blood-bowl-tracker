@@ -9,7 +9,7 @@ import type { TpRosterSnapshots } from '../read-tp-roster-snapshots/tp-roster-sn
 import { TpRosterSnapshotsStoreService } from '../read-tp-roster-snapshots/tp-roster-snapshots-store.service';
 import { eligibleInput, report } from './fill-plan.test-helpers';
 import {
-  type CharacteristicFormats,
+  type CharacteristicFormatsByKey,
   type FillEntry,
   type FillPlan,
   type FillReport,
@@ -59,7 +59,7 @@ const NONE_LEFT_OUT = { count: 0, players: [] };
 
 const LINE = { ma: 6, st: 3, ag: 3, pa: 4, av: 9 };
 
-const FORMATS: CharacteristicFormats = {
+const FORMATS: CharacteristicFormatsByKey = {
   ma: 'bare',
   st: 'bare',
   ag: 'plus',

@@ -7,7 +7,7 @@ import { Injectable } from '@nestjs/common';
 
 import type {
   CandidateRow,
-  CharacteristicLine,
+  CharacteristicLineByKey,
   FillAdvancement,
   FillEntry,
   PositionProfile,
@@ -16,7 +16,7 @@ import type {
 
 export interface EntryParts {
   candidate: CandidateRow;
-  line: CharacteristicLine;
+  line: CharacteristicLineByKey;
   profile: PositionProfile;
   sppTotal: number;
   unspentSpp: number;
@@ -29,7 +29,7 @@ export interface ContradictionCheck {
   stored: readonly StoredAdvancementRow[];
   profile: PositionProfile;
   /** The line the entry writes. */
-  line: CharacteristicLine;
+  line: CharacteristicLineByKey;
   /** The unspent SPP the entry writes. */
   unspentSpp: number;
 }

@@ -1,3 +1,7 @@
+import type {
+  CharacteristicLine,
+  RulesSetFormats,
+} from '@blood-bowl-tracker/api-contract';
 import type { DbOrTx } from '@blood-bowl-tracker/db';
 import {
   and,
@@ -27,7 +31,6 @@ import type {
   LastingInjuryRepairCandidate,
   RepairRulesSetContext,
 } from './fill-plan.types';
-import type { FormatColumns, LineColumns } from './fill-query.types';
 import {
   INCOMPLETE_PLAYER,
   STAT_REDUCTION_TYPES,
@@ -35,20 +38,20 @@ import {
 } from './fill-query-conditions';
 import { FillRowShapesService } from './fill-row-shapes.service';
 
-interface RepairPlayer extends LineColumns {
+interface RepairPlayer extends CharacteristicLine {
   playerId: number;
   tpId: string;
   positionId: number;
   eraId: number;
 }
 
-interface EraRulesSet extends FormatColumns {
+interface EraRulesSet extends RulesSetFormats {
   eraRulesSetId: number;
   eraId: number;
   rulesSetId: number;
 }
 
-interface PositionLine extends LineColumns {
+interface PositionLine extends CharacteristicLine {
   positionId: number;
   rulesSetId: number;
 }

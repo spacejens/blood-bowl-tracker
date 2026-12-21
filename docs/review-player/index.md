@@ -31,6 +31,7 @@ Walking the curated keyword batches is shared via
 every reading of what a curated keyword means still happens in this tool; it only
 lists the batches and their files in order, parses them (JSON5) and pools each
 top-level array.
+Reading one field of a raw file leniently is shared too, via `LenientPropertyService`: it knows no field name, and every check of what a field holds stays in this tool, so one malformed field degrades only that field. Containing one failing section to a note, so the panel's other sections still render, is shared via `SectionRenderService`.
 The report document is shared the same way: `report-builder.service.ts` and
 `review.service.ts` are thin subclasses of the harness's
 `ReportBuilderBase`/`ReviewServiceBase`, adding only the per-player section — the

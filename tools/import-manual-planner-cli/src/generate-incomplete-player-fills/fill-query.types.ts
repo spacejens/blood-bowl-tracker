@@ -1,5 +1,4 @@
 import type { PgColumn } from '@blood-bowl-tracker/db';
-import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
 
 import type { CandidateRow } from './fill-plan.types';
 
@@ -62,22 +61,4 @@ export interface PaidAdvancementScope {
 export interface PositionEraColumns {
   position: PgColumn;
   era: PgColumn;
-}
-
-/** The five characteristic columns of a player or a position-rules-set row. */
-export interface LineColumns {
-  move: number;
-  strength: number;
-  agility: number;
-  passing: number | null;
-  armour: number;
-}
-
-/** The five characteristic-format columns of a rules set. */
-export interface FormatColumns {
-  moveFormat: CharacteristicFormat;
-  strengthFormat: CharacteristicFormat;
-  agilityFormat: CharacteristicFormat;
-  passingFormat: CharacteristicFormat;
-  armourFormat: CharacteristicFormat;
 }

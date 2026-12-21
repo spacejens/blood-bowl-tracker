@@ -22,7 +22,8 @@ for the full list).
 `packages/api-contract` is the oRPC contract plus the Zod schemas and inferred
 `Upsert*` types for every game entity. It is the single source of truth for
 those shapes, and also owns the one MA/ST/AG/PA/AV line type
-(`CharacteristicLine`) that importers and `packages/game-data` reuse instead
+(`CharacteristicLine`) and the rules set's five characteristic formats
+(`RulesSetFormats`) that importers and `packages/game-data` reuse instead
 of restating, and the TP wire shapes `packages/parse-tp`'s output is typed
 with.
 It also owns `ApiUnreachableError`, which

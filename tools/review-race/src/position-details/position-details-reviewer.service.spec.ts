@@ -1,4 +1,7 @@
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  SectionRenderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -13,7 +16,6 @@ import { PositionStartingSkillsRawRendererService } from '../position-starting-s
 import type { RaceDataTypeReviewer } from '../shared/data-type-reviewer';
 import { RacePositionsQueryService } from '../shared/race-positions-query.service';
 import type { SampledRace } from '../shared/review.types';
-import { SectionRenderService } from '../shared/section-render.service';
 import { PositionDetailsReviewerService } from './position-details-reviewer.service';
 
 const race: SampledRace = {

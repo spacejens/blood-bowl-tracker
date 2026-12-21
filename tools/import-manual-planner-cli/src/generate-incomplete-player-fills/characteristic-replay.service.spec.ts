@@ -5,21 +5,27 @@ import { CharacteristicChangeService } from './characteristic-change.service';
 import { CharacteristicReplayService } from './characteristic-replay.service';
 import type {
   CharacteristicEvent,
-  CharacteristicFormats,
+  CharacteristicFormatsByKey,
   CharacteristicKey,
-  CharacteristicLine,
+  CharacteristicLineByKey,
 } from './fill-plan.types';
 
-const LINE: CharacteristicLine = { ma: 6, st: 3, ag: 3, pa: 4, av: 9 };
-const TARGET: CharacteristicFormats = {
+const LINE: CharacteristicLineByKey = { ma: 6, st: 3, ag: 3, pa: 4, av: 9 };
+const TARGET: CharacteristicFormatsByKey = {
   ma: 'bare',
   st: 'bare',
   ag: 'plus',
   pa: 'plus_zero_legal',
   av: 'plus',
 };
-const BARE_LINE: CharacteristicLine = { ma: 6, st: 3, ag: 3, pa: null, av: 8 };
-const BARE: CharacteristicFormats = {
+const BARE_LINE: CharacteristicLineByKey = {
+  ma: 6,
+  st: 3,
+  ag: 3,
+  pa: null,
+  av: 8,
+};
+const BARE: CharacteristicFormatsByKey = {
   ma: 'bare',
   st: 'bare',
   ag: 'bare',
@@ -62,7 +68,7 @@ describe('CharacteristicReplayService', () => {
 
   function replay(
     events: CharacteristicEvent[],
-    line: CharacteristicLine = LINE,
+    line: CharacteristicLineByKey = LINE,
   ) {
     return service.replay({ line, formats: TARGET, events });
   }

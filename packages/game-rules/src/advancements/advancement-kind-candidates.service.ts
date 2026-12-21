@@ -8,11 +8,11 @@ import { Injectable } from '@nestjs/common';
 import type {
   AdvancementCandidatesInput,
   AdvancementOption,
-  PlayerSkillEntry,
+  AdvancementRow,
 } from './advancement.types';
 
 /** A row that names a skill. */
-type SkillAdvancement = PlayerSkillEntry & { skillId: number };
+type SkillAdvancement = AdvancementRow & { skillId: number };
 
 /**
  * Turns a player's recorded advancements into the options each one could
@@ -71,7 +71,7 @@ export class AdvancementKindCandidatesService {
    */
   private pinned(
     options: AdvancementOption[],
-    entry: PlayerSkillEntry,
+    entry: AdvancementRow,
   ): AdvancementOption[] {
     if (!entry.orderConfirmed || entry.advancementOrder === null) {
       return options;

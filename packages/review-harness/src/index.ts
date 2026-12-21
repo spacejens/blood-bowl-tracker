@@ -7,6 +7,7 @@ export { DATA_TYPE_REVIEWERS } from './data-type-reviewer';
 export { ExternalSystemLookupService } from './external-system-lookup.service';
 export type { TableCell, TableRow } from './html.service';
 export { HtmlService } from './html.service';
+export { LenientPropertyService } from './lenient-property.service';
 export { ManualBatchReaderService } from './manual-batch-reader.service';
 export { createRegistryProvider } from './registry-provider';
 export type {
@@ -35,6 +36,7 @@ export { ReviewServiceBase } from './review-base.service';
 export type { ReviewConfigServiceConstructor } from './review-config-base.service';
 export { createReviewConfigServiceBase } from './review-config-base.service';
 export { runReviewCli } from './run-review-cli';
+export { SectionRenderService } from './section-render.service';
 export { SkillFormatService } from './skill-format.service';
 export type { Stratifier, StratumSampleRequest } from './stratifier';
 export { STRATIFIERS } from './stratifier';

@@ -1,5 +1,6 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
 import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
 
 const CHECK_CODERABBIT_ACTIVITY_USAGE =
   'Usage: node dist/main.js check-coderabbit-activity <pr-number>';
@@ -21,6 +22,12 @@ const CODERABBIT_ACTIVITY_JQ =
   'test("without an assigned coderabbit review seat"; "i"))) | .createdAt] | max) as $notice | ' +
   'if $notice == null then false else ' +
   '([.reviews[]? | select((.author.login // "") | test("coderabbit"; "i")) | .submittedAt] | all(. < $notice)) end)}';
+
+/** What the jq program prints: both flags, nothing else is read. */
+const CoderabbitActivitySchema = z.object({
+  hasActivity: z.boolean(),
+  noReviewSeat: z.boolean(),
+});
 
 export interface CheckCoderabbitActivityResult {
   readonly hasActivity: boolean;
@@ -90,23 +97,14 @@ export class CheckCoderabbitActivityService {
     } catch {
       parsed = undefined;
     }
-    if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      !('hasActivity' in parsed) ||
-      !('noReviewSeat' in parsed) ||
-      typeof parsed.hasActivity !== 'boolean' ||
-      typeof parsed.noReviewSeat !== 'boolean'
-    ) {
+    const activity = CoderabbitActivitySchema.safeParse(parsed);
+    if (!activity.success) {
       // Fail closed rather than guessing: this gates whether a trigger
       // comment gets posted, and an unreadable answer is not a `false`.
       throw new Error(
         `gh pr view ${prNumber} printed unexpected output: '${printed}'`,
       );
     }
-    return {
-      hasActivity: parsed.hasActivity,
-      noReviewSeat: parsed.noReviewSeat,
-    };
+    return activity.data;
   }
 }

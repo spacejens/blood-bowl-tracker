@@ -3,6 +3,7 @@ import {
   TpFilesReaderService,
   TpIdOrderService,
 } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -99,9 +100,11 @@ describe('TpRawPlayerIndexService', () => {
       providers: [
         TpRawPlayerIndexService,
         TpFileNameService,
-        // A pure chain, so passed real rather than mocked.
+        // A pure chain, so passed real rather than mocked;
+        // LenientPropertyService is part of it through TpMatchRecencyService.
         TpMatchRecencyService,
         TpIdOrderService,
+        LenientPropertyService,
         { provide: TpFilesReaderService, useValue: tpFiles },
         { provide: ReviewPlayerConfigService, useValue: config },
       ],

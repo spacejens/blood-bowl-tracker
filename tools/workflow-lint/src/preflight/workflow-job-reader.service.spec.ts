@@ -71,6 +71,8 @@ describe('WorkflowJobReaderService', () => {
       '  a:',
       '    steps:',
       '      - name: 3',
+      '        run: 1',
+      '        uses: [x]',
       '        env:',
       '          N: 1',
       '          S: text',
@@ -98,6 +100,52 @@ describe('WorkflowJobReaderService', () => {
       { env: {} },
       { env: {} },
     ]);
+  });
+
+  it('leaves the environment undefined when its mapping has no string name', () => {
+    const source =
+      'jobs:\n  a:\n    environment:\n      name: 3\n    steps: []\n';
+
+    expect(service.readJob(source, 'a').environment).toBeUndefined();
+  });
+
+  it('leaves the environment undefined when it is neither a name nor a mapping', () => {
+    const source = 'jobs:\n  a:\n    environment: [x]\n    steps: []\n';
+
+    expect(service.readJob(source, 'a').environment).toBeUndefined();
+  });
+
+  it('fails, naming the job, when steps is not a list', () => {
+    expect(() =>
+      service.readJob('jobs:\n  a:\n    steps: nope\n', 'a'),
+    ).toThrow("Job 'a' has no steps list");
+  });
+
+  it('fails, naming the job, when the job is a list rather than a mapping', () => {
+    expect(() =>
+      service.readJob('jobs:\n  a:\n    - steps: []\n', 'a'),
+    ).toThrow("Job 'a' not found");
+  });
+
+  it('fails, naming the job, when the document root or jobs is not a mapping', () => {
+    expect(() => service.readJob('just text\n', 'a')).toThrow(
+      "Job 'a' not found",
+    );
+    expect(() => service.readJob('jobs: [a]\n', 'a')).toThrow(
+      "Job 'a' not found",
+    );
+    expect(() => service.readJob('', 'a')).toThrow("Job 'a' not found");
+  });
+
+  it('reads a job whose id is __proto__ beside an ordinary job', () => {
+    const source =
+      'jobs:\n  a:\n    steps: []\n  __proto__:\n    environment: prod\n    steps:\n      - run: x\n';
+
+    expect(service.readJob(source, '__proto__')).toEqual({
+      environment: 'prod',
+      steps: [{ run: 'x', env: {} }],
+    });
+    expect(service.readJob(source, 'a')).toEqual({ steps: [] });
   });
 
   it('fails, naming the job, when the job is missing', () => {

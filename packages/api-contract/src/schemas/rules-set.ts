@@ -9,16 +9,21 @@ import { ExternalIdSchema } from './external-id';
  */
 export const CharacteristicFormatSchema = z.enum(CHARACTERISTIC_FORMATS);
 
-export const RulesSetSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  // Required, not optional: every rules set that exists has declared all five,
-  // because the columns are NOT NULL with defaults.
+/** A rules set's five characteristic formats, one per characteristic. */
+export const RulesSetFormatsSchema = z.object({
   moveFormat: CharacteristicFormatSchema,
   strengthFormat: CharacteristicFormatSchema,
   agilityFormat: CharacteristicFormatSchema,
   passingFormat: CharacteristicFormatSchema,
   armourFormat: CharacteristicFormatSchema,
+});
+
+export const RulesSetSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  // Required, not optional: every rules set that exists has declared all five,
+  // because the columns are NOT NULL with defaults.
+  ...RulesSetFormatsSchema.shape,
   // Required, like the formats: the column is NOT NULL with a default.
   lastingInjuriesNeverHeal: z.boolean(),
   createdAt: z.coerce.date(),
@@ -29,11 +34,7 @@ export const UpsertRulesSetSchema = z.object({
   // Optional for the same reason `name` is: the upsert overlays only what an
   // entry supplies, so an importer that says nothing about characteristics
   // leaves the stored configuration untouched.
-  moveFormat: CharacteristicFormatSchema.optional(),
-  strengthFormat: CharacteristicFormatSchema.optional(),
-  agilityFormat: CharacteristicFormatSchema.optional(),
-  passingFormat: CharacteristicFormatSchema.optional(),
-  armourFormat: CharacteristicFormatSchema.optional(),
+  ...RulesSetFormatsSchema.partial().shape,
   // Whether niggling injuries and characteristic reductions never heal under
   // the rules set. Optional but not nullable, since the column is NOT NULL:
   // omitting it leaves the stored value alone, and a new rules set gets the
@@ -42,5 +43,6 @@ export const UpsertRulesSetSchema = z.object({
   externalIds: z.array(ExternalIdSchema).min(1),
 });
 
+export type RulesSetFormats = z.infer<typeof RulesSetFormatsSchema>;
 export type RulesSet = z.infer<typeof RulesSetSchema>;
 export type UpsertRulesSet = z.infer<typeof UpsertRulesSetSchema>;

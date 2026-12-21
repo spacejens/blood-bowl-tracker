@@ -1,5 +1,8 @@
 import type { TableCell } from '@blood-bowl-tracker/review-harness';
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  LenientPropertyService,
+} from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { TpRawMatchFileLoaderService } from '../source/tp-raw-match-file-loader.service';
@@ -58,6 +61,7 @@ export class TpMatchEventsRawRendererService {
     private readonly weatherLabels: TpRawWeatherLabelsService,
     private readonly players: TpRawPlayerNameResolverService,
     private readonly html: HtmlService,
+    private readonly properties: LenientPropertyService,
   ) {}
 
   async render(externalId: string): Promise<string> {
@@ -149,10 +153,7 @@ export class TpMatchEventsRawRendererService {
 
   /** The raw `matchEvents` array, or null when the file has no such array. */
   private eventsOf(file: unknown): unknown[] | null {
-    if (typeof file !== 'object' || file === null) {
-      return null;
-    }
-    const events = (file as { matchEvents?: unknown }).matchEvents;
+    const events = this.properties.property(file, 'matchEvents');
     return Array.isArray(events) ? events : null;
   }
 
@@ -204,11 +205,7 @@ export class TpMatchEventsRawRendererService {
     const starPlayers = extraData.starPlayers;
     if (Array.isArray(starPlayers)) {
       const names = starPlayers
-        .map((player) =>
-          typeof player === 'object' && player !== null
-            ? (player as { name?: unknown }).name
-            : undefined,
-        )
+        .map((player) => this.properties.property(player, 'name'))
         .filter((name): name is string => typeof name === 'string');
       if (names.length > 0) {
         parts.push(names.join(', '));

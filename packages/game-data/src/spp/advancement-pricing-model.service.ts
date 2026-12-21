@@ -1,14 +1,13 @@
-import type { AdvancementKind } from '@blood-bowl-tracker/domain-enums';
+import type { StoredAdvancementCost } from '@blood-bowl-tracker/game-rules';
 import { Injectable } from '@nestjs/common';
 
 import type { PricingModel } from './unspent-spp.types';
 
 /** The fields of an `advancement_costs` row the pricing model looks at. */
-export interface PricedCostRow {
-  rulesSetId: number;
-  leagueId: number | null;
-  advancementKind: AdvancementKind;
-}
+export type PricedCostRow = Pick<
+  StoredAdvancementCost,
+  'rulesSetId' | 'leagueId' | 'advancementKind'
+>;
 
 /**
  * How the rules sets of an era price advancements. A rules set whose own

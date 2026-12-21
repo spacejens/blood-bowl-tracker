@@ -3,25 +3,25 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { CharacteristicValidityService } from './characteristic-validity.service';
 import type {
-  CharacteristicFormats,
-  CharacteristicLine,
+  CharacteristicFormatsByKey,
+  CharacteristicLineByKey,
 } from './fill-plan.types';
 
-const BB2020: CharacteristicFormats = {
+const BB2020: CharacteristicFormatsByKey = {
   ma: 'bare',
   st: 'bare',
   ag: 'plus',
   pa: 'plus_zero_legal',
   av: 'plus',
 };
-const CRP: CharacteristicFormats = {
+const CRP: CharacteristicFormatsByKey = {
   ma: 'bare',
   st: 'bare',
   ag: 'bare',
   pa: 'absent',
   av: 'bare',
 };
-const LINE: CharacteristicLine = { ma: 6, st: 3, ag: 3, pa: 4, av: 9 };
+const LINE: CharacteristicLineByKey = { ma: 6, st: 3, ag: 3, pa: 4, av: 9 };
 
 describe('CharacteristicValidityService', () => {
   let service: CharacteristicValidityService;

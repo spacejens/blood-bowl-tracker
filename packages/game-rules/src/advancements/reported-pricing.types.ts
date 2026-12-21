@@ -1,9 +1,10 @@
 import type {
-  AdvancementKind,
   PlayerSkillSource,
   SkillAccess,
   SkillCategory,
 } from '@blood-bowl-tracker/domain-enums';
+
+import type { ApplicableAdvancementCost } from './advancement.types';
 
 /** How a reported advancement was selected: chosen by the coach or rolled. */
 export type ReportedSelection = Extract<PlayerSkillSource, 'chosen' | 'random'>;
@@ -28,13 +29,12 @@ export type ReportedStep = ReportedSkillStep | ReportedCharacteristicStep;
  * One `advancement_costs` row that applies to a player's era: a rules
  * set's own row (no league) or a row of the era's league.
  */
-export interface PricingCostRow {
+export type PricingCostRow = ApplicableAdvancementCost & {
   leagueId: number | null;
-  advancementNumber: number;
-  advancementKind: AdvancementKind;
-  skillId: number | null;
-  sppCost: number;
-}
+};
+
+/** A pricing cost row with the rules set it belongs to, as stored. */
+export type StoredAdvancementCost = PricingCostRow & { rulesSetId: number };
 
 /** What pricing reads about one rules set of a player's era. */
 export interface RulesSetPricingInput {

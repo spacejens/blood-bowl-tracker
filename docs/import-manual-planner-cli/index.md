@@ -244,6 +244,9 @@ on that package.
 
 The package depends on `@blood-bowl-tracker/domain-enums` for the status,
 characteristic-format, skill, advancement-kind and match-event enums, and
+on `@blood-bowl-tracker/api-contract` for the `CharacteristicLine` and
+`RulesSetFormats` shapes the queries select, so the planner's columns cannot
+drift from the contract; it never calls the API. It also depends
 on `@blood-bowl-tracker/parse-tp`, whose `RosterParserService` reads each
 roster copy the way the TP import does, so a copy the import drops is
 unreadable here too. `@blood-bowl-tracker/db` and

@@ -1,4 +1,7 @@
-import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import {
+  HtmlService,
+  SectionRenderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { BblPlayerInfoRawRendererService } from '../player-info/bbl-player-info-raw-renderer.service';
@@ -11,7 +14,6 @@ import { PlayerStatusDbRendererService } from '../player-status/player-status-db
 import { TpPlayerStatusRawRendererService } from '../player-status/tp-player-status-raw-renderer.service';
 import type { PlayerDataTypeReviewer } from '../shared/data-type-reviewer';
 import type { SampledPlayer } from '../shared/review.types';
-import { SectionRenderService } from '../shared/section-render.service';
 
 /**
  * The overview panel pair: who the player is. Each panel stacks identity,

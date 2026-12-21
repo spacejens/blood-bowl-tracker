@@ -2,13 +2,13 @@ import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 
 import type {
-  CharacteristicFormats,
-  CharacteristicLine,
+  CharacteristicFormatsByKey,
+  CharacteristicLineByKey,
 } from './fill-plan.types';
 
 export interface ValidityInput {
-  line: CharacteristicLine;
-  formats: CharacteristicFormats;
+  line: CharacteristicLineByKey;
+  formats: CharacteristicFormatsByKey;
 }
 
 /** The worst die-roll target a target-number characteristic can have. */

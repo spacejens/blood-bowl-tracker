@@ -1,4 +1,5 @@
 import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
+import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -23,6 +24,8 @@ describe('TpMatchRecencyService', () => {
         TpMatchRecencyService,
         // Pure and dependency-free, so passed real rather than mocked.
         TpIdOrderService,
+        // Pure and dependency-free, so passed real rather than mocked.
+        LenientPropertyService,
       ],
     }).compile();
     service = moduleRef.get(TpMatchRecencyService);

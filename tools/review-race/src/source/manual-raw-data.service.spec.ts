@@ -1,6 +1,9 @@
 import { join } from 'node:path';
 
-import { ManualBatchReaderService } from '@blood-bowl-tracker/review-harness';
+import {
+  LenientPropertyService,
+  ManualBatchReaderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -30,6 +33,8 @@ describe('ManualRawDataService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ManualRawDataService,
+        // Pure and dependency-free, so passed real rather than mocked.
+        LenientPropertyService,
         { provide: RaceReviewConfigService, useValue: config },
         { provide: ManualBatchReaderService, useValue: reader },
       ],

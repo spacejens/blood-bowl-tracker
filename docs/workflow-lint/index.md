@@ -85,6 +85,10 @@ workflow files and, for each, checks that the step:
   unconfigured environment when all are empty, fails naming only the empty
   one when one is empty, and succeeds with no output when all are set.
 
+Those tests read a job through `WorkflowJobReaderService`, which parses the
+YAML with `yaml` and checks its shape with zod: a step field or env value
+that is not a string is left out rather than failing the read.
+
 `src/preflight/backup-alert-callers.spec.ts` also checks that every job
 calling `backup-alert.yml` passes a `kind` and `command` that
 `backup-cli` knows. The allowed kind ids are repeated in the spec,

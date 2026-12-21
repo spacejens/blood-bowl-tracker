@@ -1,7 +1,10 @@
 import { ManualBatchModule } from '@blood-bowl-tracker/manual-batch';
 import { BblMirrorReaderModule } from '@blood-bowl-tracker/read-bbl-mirror';
 import { ReadTpFilesModule } from '@blood-bowl-tracker/read-tp-files';
-import { ManualBatchReaderService } from '@blood-bowl-tracker/review-harness';
+import {
+  LenientPropertyService,
+  ManualBatchReaderService,
+} from '@blood-bowl-tracker/review-harness';
 import { Module } from '@nestjs/common';
 
 import { BblPlayerAdvancementsReaderService } from './bbl-player-advancements-reader.service';
@@ -25,6 +28,7 @@ import { TpSkillMasterNamesService } from './tp-skill-master-names.service';
     BblPlayerSkillsCellService,
     BblPlayerAdvancementsReaderService,
     BblUnspentSppReaderService,
+    LenientPropertyService,
     ManualBatchReaderService,
     ManualRawKeywordsService,
     TpMatchRecencyService,

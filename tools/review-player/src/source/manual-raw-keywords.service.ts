@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import {
+  LenientPropertyService,
   ManualBatchReaderService,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/review-harness';
@@ -36,6 +37,7 @@ export class ManualRawKeywordsService {
   constructor(
     private readonly config: ReviewPlayerConfigService,
     private readonly batches: ManualBatchReaderService,
+    private readonly properties: LenientPropertyService,
   ) {}
 
   async all(): Promise<ManualRawKeywordEntry[]> {
@@ -65,7 +67,7 @@ export class ManualRawKeywordsService {
   private tourplayCode(entry: unknown): string | null {
     for (const ref of this.externalIds(entry)) {
       const system = this.string(ref, 'system');
-      const id = this.property(ref, 'id');
+      const id = this.properties.property(ref, 'id');
       if (
         system === TP_EXTERNAL_SYSTEM_NAME &&
         (typeof id === 'string' || typeof id === 'number')
@@ -81,7 +83,7 @@ export class ManualRawKeywordsService {
     return this.externalIds(entry)
       .flatMap((ref) => {
         const system = this.string(ref, 'system');
-        const id = this.property(ref, 'id');
+        const id = this.properties.property(ref, 'id');
         return system !== null &&
           (typeof id === 'string' || typeof id === 'number')
           ? [`${system}|${String(id)}`]
@@ -92,18 +94,12 @@ export class ManualRawKeywordsService {
   }
 
   private externalIds(entry: unknown): unknown[] {
-    const raw = this.property(entry, 'externalIds');
+    const raw = this.properties.property(entry, 'externalIds');
     return Array.isArray(raw) ? raw : [];
   }
 
   private string(value: unknown, key: string): string | null {
-    const property = this.property(value, key);
+    const property = this.properties.property(value, key);
     return typeof property === 'string' && property !== '' ? property : null;
-  }
-
-  private property(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)[key]
-      : undefined;
   }
 }
