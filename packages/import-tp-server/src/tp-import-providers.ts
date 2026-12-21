@@ -4,7 +4,7 @@
  * package can inject them without importing an app-specific module.
  */
 
-/** Where TP lives. Needed only by the live fetch (`ImportTpLiveModule`). */
+/** Where TP lives. Needed only by the live fetch (`ImportTpServerModule`). */
 export const TP_CONNECTION_PROVIDER = Symbol('TP_CONNECTION_PROVIDER');
 
 /**

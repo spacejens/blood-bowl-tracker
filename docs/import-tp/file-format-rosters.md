@@ -3,9 +3,9 @@
 See [file-format.md](./file-format.md) for the other pages. Races, positions
 and star players come from TP's official team list, not from this file — see
 [file-format-official-teams.md](./file-format-official-teams.md) and
-`packages/import-tp-live`'s `TpOfficialRacesUpsertService`/
+`packages/import-tp-server`'s `TpOfficialRacesUpsertService`/
 `TpOfficialPositionsUpsertService` (see
-[docs/import-tp-live/index.md](../import-tp-live/index.md)). Roster files
+[docs/import-tp-server/index.md](../import-tp-server/index.md)). Roster files
 remain the source for teams, players, and (via the
 match/competition directory structure) the teams registered to a competition
 (see `TpCompetitionsImportService` in [index.md](./index.md)).
@@ -72,7 +72,7 @@ players, lastMatchFinishedAt }`:
   coach — see `coachName`.
 - `coachName` — extracted from `player.userNameToShow`, trimmed: the coach's
   display name. The server-side team import (`TpTeamUpsertService` in
-  `packages/import-tp-live`, shared by the live team import and this bulk
+  `packages/import-tp-server`, shared by the live team import and this bulk
   import's `tpRosters.import` call) upserts the coach from `coachTpId` and
   `coachName` — creating it if unknown; an existing coach keeps its stored name —
   so this file supplies the identity link (`coachTpId`). The name comes from
@@ -149,7 +149,7 @@ number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`.
 
 Races and positions are not imported from this file at all — see
 [file-format-official-teams.md](./file-format-official-teams.md) and
-`packages/import-tp-live`'s `TpOfficialRacesUpsertService`/
+`packages/import-tp-server`'s `TpOfficialRacesUpsertService`/
 `TpOfficialPositionsUpsertService`. The team and player import (server-side,
 via `tpRosters.import`)
 still resolves a race or position id from a roster file's `teamRaceCode` /
@@ -211,7 +211,7 @@ standalone file doesn't list. **Hired star players** — named via an
 `inducements_roll` match event's `extraData.starPlayers[]` (see
 [`match_<id>.json`](./file-format-match.md)), not via any field on the
 roster file itself — are imported server-side, inside `tpMatches.import` (see
-[import-tp-live's star player hires](../import-tp-live/match-import.md#star-player-hires)).
+[import-tp-server's star player hires](../import-tp-server/match-import.md#star-player-hires)).
 Each hired star player gets one reused `isStarPlayer: true` Position (a
 bare-name TP external id) and a Player scoped to the hiring roster's team-era
 for the era the hiring match's competition belongs to.

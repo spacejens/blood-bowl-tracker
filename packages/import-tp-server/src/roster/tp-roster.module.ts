@@ -40,7 +40,7 @@ import { TpRosterImportService } from './tp-roster-import.service';
 /**
  * Imports one TP roster straight into the database through
  * packages/game-data. packages/api-server imports it to implement
- * `tpRosters.import`; ImportTpLiveModule imports it for the live import.
+ * `tpRosters.import`; ImportTpServerModule imports it for the live import.
  * Both sync the roster players' skills and characteristic increases
  * (reading the curated keyword catalogue for Hatred/Animosity targets); the
  * live import also deduces the order of new advancements through SppModule.

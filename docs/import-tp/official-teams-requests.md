@@ -70,7 +70,7 @@ Official team list import timing:
   result or failure. It includes network time and any retries
   `ResilientFetchService` made.
 - The **stage durations** come from the server (the result's `timings`; see
-  [import-tp-live's official team list import](../import-tp-live/official-teams-import.md#stage-timings)).
+  [import-tp-server's official team list import](../import-tp-server/official-teams-import.md#stage-timings)).
   If their sum is far below the wall-clock time, look at the network or
   retries, not the database.
 - **failed** means the call produced no result; its error is in the run's

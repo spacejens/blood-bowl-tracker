@@ -119,7 +119,7 @@ Teams, players, competitions, matches and TP's official team list are imported s
 - `TpMatchFilesImportService` sends each match file's raw content to `tpMatches.import`.
 - `TpOfficialTeamsFilesImportService` sends each rules set's parsed races, in chunks (see [official-teams-requests.md](./official-teams-requests.md)), plus the scanned skill names, to `tpOfficialTeams.import`.
 
-All are implemented by `packages/import-tp-live` (see [docs/import-tp-live/index.md](../import-tp-live/index.md)).
+All are implemented by `packages/import-tp-server` (see [docs/import-tp-server/index.md](../import-tp-server/index.md)).
 
 The tool never parses a roster or a match for those upserts; it does parse rosters and matches for competition participation and for the career SPP counts later steps need.
 
@@ -195,7 +195,7 @@ from the catalog fails for that row.
   (see [official-teams-requests.md](./official-teams-requests.md)). Each call
   sends a chunk of that rules set's parsed races and the whole scanned
   `skillMasterId -> name` lookup; the server (see
-  [import-tp-live's official team list import](../import-tp-live/official-teams-import.md))
+  [import-tp-server's official team list import](../import-tp-server/official-teams-import.md))
   upserts the races (variant codes merged by display name), positions and
   stars (race-scoped / bare Name ids, official characteristics winning over
   legacy), their availability in every TP era declaring the rules set, and
@@ -216,14 +216,14 @@ from the catalog fails for that row.
   roster id and name; race resolved by TP external id, skipped with an error if
   unresolved; coach upserted from the roster's own coach id and name, created
   if unknown; an existing coach keeps its stored name — see
-  [import-tp-live/index.md](../import-tp-live/index.md)) and its players. A
+  [import-tp-server/index.md](../import-tp-server/index.md)) and its players. A
   team seen under several eras is sent once per era; the era sync only adds,
   and each team era also records only its own era's roster ids. Returns
   `playerIdsByLineUpId` and `insertedPlayerIds` for the later steps.
 
 ### Player import
 
-`TpRosterPlayersImportService` in `packages/import-tp-live` imports every roster player instance from `lineUps[]`, server-side, in the same `tpRosters.import` call that upserts the team.
+`TpRosterPlayersImportService` in `packages/import-tp-server` imports every roster player instance from `lineUps[]`, server-side, in the same `tpRosters.import` call that upserts the team.
 
 - Each player's team era is the `teamEraId` that call's own team upsert just returned.
 - Players carry only a TP external id (no Name external id — player names aren't unique).
@@ -316,15 +316,15 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
 
 #### Skills and characteristic increases
 
-- `TpRosterPlayerSkillsService` (in `packages/import-tp-live`) writes each roster player's own skills in the same `tpRosters.import` call, naming each skill from the skill masters the roster file itself embeds; an id the file does not name resolves through a skill already carrying it as a TP external id.
-- A roster player's `lineUpMaster.skills` are their starting skills; their own `skills` are the ones gained via advancement, mapped to `random`/`chosen` via TP's `isRandom` flag and numbered as [import-tp-live's Order of advancements](../import-tp-live/index.md#order-of-advancements) describes: they are taken in TP's per-skill row-id order (evidence of the order they were gained, which fits the spend wherever checked) when every one carries a distinct row id, else in list order, and only the reported SPP spend can confirm an order. A gained skill TP flags `isExtra` is recorded as a free extra.
+- `TpRosterPlayerSkillsService` (in `packages/import-tp-server`) writes each roster player's own skills in the same `tpRosters.import` call, naming each skill from the skill masters the roster file itself embeds; an id the file does not name resolves through a skill already carrying it as a TP external id.
+- A roster player's `lineUpMaster.skills` are their starting skills; their own `skills` are the ones gained via advancement, mapped to `random`/`chosen` via TP's `isRandom` flag and numbered as [import-tp-server's Order of advancements](../import-tp-server/index.md#order-of-advancements) describes: they are taken in TP's per-skill row-id order (evidence of the order they were gained, which fits the spend wherever checked) when every one carries a distinct row id, else in list order, and only the reported SPP spend can confirm an order. A gained skill TP flags `isExtra` is recorded as a free extra.
 - A match-embedded-only (departed) player gets no skills at all: their only surviving data is the flat bare-id list described above, with no starting/gained split, no `isRandom`, and no attribute values.
 - Characteristic increases are derived the same way BBL's are: diffing converted characteristics against the position's stored values under the era's rules set, adding back outstanding reductions. They are sent as characteristic entries, one per increase, ordered together with the gained skills.
 
 ### Player facts, hired stars and mercenary availability
 
 - **Hired stars** are imported server-side, inside `tpMatches.import` (see
-  [import-tp-live's star player hires](../import-tp-live/match-import.md#star-player-hires)):
+  [import-tp-server's star player hires](../import-tp-server/match-import.md#star-player-hires)):
   each match's call returns its hired star players' ids, which
   `TpMatchFilesImportService` collects for the SPP and lasting-injury steps.
   Star race/era availability comes from the official team list, not hires.
@@ -332,7 +332,7 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
   career SPP counts off the parsed roster files, keyed by DB player id, for
   the SPP adjustments.
 - **Mercenary availability** is recorded server-side, inside `tpRosters.import`
-  (see [import-tp-live's mercenary availability](../import-tp-live/index.md#mercenary-availability)):
+  (see [import-tp-server's mercenary availability](../import-tp-server/index.md#mercenary-availability)):
   no official-list catalog carries a mercenary Big Guy, so its race/era
   availability is derived from the hires each roster import sees.
 
@@ -353,7 +353,7 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
   whether or not it played), and its parsed awards. The server upserts the
   competition, links those teams (`competition_teams`) and records its team
   trophy awards. See
-  [import-tp-live's competition import](../import-tp-live/competition-import.md).
+  [import-tp-server's competition import](../import-tp-server/competition-import.md).
   Award files whose directory matches no collected competition are reported.
   `TpCompetitionIdResolverService` then resolves every imported
   competition's database id once, for the match files and the
@@ -361,7 +361,7 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
 - **TpMatchFilesImportService** — streams every `match_*.json` again and
   sends each raw to `tpMatches.import` with its competition's TP id and
   bracket; see
-  [import-tp-live's match import](../import-tp-live/match-import.md) for what
+  [import-tp-server's match import](../import-tp-server/match-import.md) for what
   the server does with it (upserting the match, importing the star players
   its teams hired, linking its teams, importing its events — see
   [file-format-match.md](./file-format-match.md) for the full decode table —
@@ -429,10 +429,10 @@ which would take a data migration (see
 6. The roster files and TP's official team list, each scanned and parsed once client-side (the roster import call re-sends each file's raw content, which `TpRosterImportService.importRawRoster` parses a second time, server-side).
 7. The skill-name scan.
 8. The official team list import (races, positions, characteristics, keywords, starting skills and skill categories, sent as chunked `tpOfficialTeams.import` calls per rules set, with a timing summary printed as soon as that step finishes).
-9. Roster import — teams, players and the players' own skills together, one `tpRosters.import` call per distinct era/roster pair (a roster id in more than one era is sent once per era; see [import-tp-live's architecture](../import-tp-live/index.md#what-it-owns)).
+9. Roster import — teams, players and the players' own skills together, one `tpRosters.import` call per distinct era/roster pair (a roster id in more than one era is sent once per era; see [import-tp-server's architecture](../import-tp-server/index.md#what-it-owns)).
 10. Roster player facts (career SPP counts).
 11. Competitions (with their registered teams and trophy awards).
-12. Match files (one `tpMatches.import` call per file, importing the match, its hired star players, its teams, its events and its outcome together — see [import-tp-live's match import](../import-tp-live/match-import.md)).
+12. Match files (one `tpMatches.import` call per file, importing the match, its hired star players, its teams, its events and its outcome together — see [import-tp-server's match import](../import-tp-server/match-import.md)).
 13. SPP adjustments.
 14. The lasting-injury backfill.
 15. Finally, missing trophy awards.
@@ -482,7 +482,7 @@ DB2021 publish `isBigGuy` (Trolls, Minotaurs, and similar Big Guys), so an
 earlier-rules-set entry can still end up with real positional keyword codes,
 including Big Guy. The server-side official team list import resolves every position's codes
 against its own curated keyword catalogue (`TpOfficialKeywordCatalogService`, in
-`packages/import-tp-live`) and syncs the resulting `(position, rules set, keyword)` rows. A code
+`packages/import-tp-server`) and syncs the resulting `(position, rules set, keyword)` rows. A code
 with no curated match is reported once as an import error, naming the position it was first seen
 on and pointing at adding it to `keywords.json5` in a new `tools/import-manual` batch under `data/batches/`; the
 position's other keywords are still written. The same server-side catalogue also decodes a
@@ -491,8 +491,8 @@ alike — see [Keyword target decoding](./keyword-target-decoding.md).
 
 ## Related documentation
 
-- [import-tp-live](../import-tp-live/index.md) — the server-side team/player import behind `tpRosters.import` and the live team import, and the server-side match import behind `tpMatches.import` and the live match import (see its [match-import.md](../import-tp-live/match-import.md)).
-- [official-teams-import.md](../import-tp-live/official-teams-import.md) — the server-side official team list import behind `tpOfficialTeams.import` and the live official-teams import.
+- [import-tp-server](../import-tp-server/index.md) — the server-side team/player import behind `tpRosters.import` and the live team import, and the server-side match import behind `tpMatches.import` and the live match import (see its [match-import.md](../import-tp-server/match-import.md)).
+- [official-teams-import.md](../import-tp-server/official-teams-import.md) — the server-side official team list import behind `tpOfficialTeams.import` and the live official-teams import.
 - [official-teams-requests.md](./official-teams-requests.md) — how the official team list is split into requests and how to read the timing summary.
 - [file-format.md](./file-format.md) — the source JSON format.
 - [keyword-target-decoding.md](./keyword-target-decoding.md) — type-3

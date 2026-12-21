@@ -3,7 +3,7 @@
 `packages/game-data` is the server-side business logic and database access
 for the core game entities: ingestion, and the reads that importers, the RPC
 API and the Discord bot share. It is used directly, in-process, by
-`packages/api-server`, `packages/import-tp-live`, `packages/game-data-queries`
+`packages/api-server`, `packages/import-tp-server`, `packages/game-data-queries`
 and `apps/discord-bot`, and by `tools/import-manual-planner-cli` as a
 deliberate exception (see Rules).
 

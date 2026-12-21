@@ -7,7 +7,7 @@ import { TpTournamentPathsService } from './tp-tournament-paths.service';
 
 /**
  * Which kind of TP frontend page a URL points to, carrying exactly the ids
- * the matching packages/import-tp-live entry point needs to import it. A
+ * the matching packages/import-tp-server entry point needs to import it. A
  * caller passes the fields straight through, adding only `era`/`session`.
  */
 export type TpPageClassification =

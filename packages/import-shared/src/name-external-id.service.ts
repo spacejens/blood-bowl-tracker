@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 /**
  * Every "Name" external-id string format, shared by the bulk importers
  * (through packages/import) and the server-side live TP import
- * (packages/import-tp-live). The strings must be identical on both sides: a
+ * (packages/import-tp-server). The strings must be identical on both sides: a
  * coach, team or position imported live and one imported by a bulk tool have
  * to land on the same row. Each entity kind gets its own self-documenting
  * method (rather than one generic `forBareName`) so call sites read as "the

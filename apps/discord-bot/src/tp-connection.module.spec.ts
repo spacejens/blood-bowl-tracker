@@ -1,5 +1,5 @@
-import type { TpConnectionProvider } from '@blood-bowl-tracker/import-tp-live';
-import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-live';
+import type { TpConnectionProvider } from '@blood-bowl-tracker/import-tp-server';
+import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-server';
 import { ConfigModule } from '@nestjs/config';
 import type { TestingModule } from '@nestjs/testing';
 import { Test } from '@nestjs/testing';

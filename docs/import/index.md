@@ -98,7 +98,7 @@ not _behavior_, and a config object expresses that directly. This is the
 - **Per-entity parsing.** The BBL and TP entity import services look similar
   but genuinely differ in what they extract, so they stay per-tool (see
   [import-bbl](../import-bbl/index.md) and [import-tp](../import-tp/index.md)).
-- **Rules a live import must share.** The server-side `packages/import-tp-live`
+- **Rules a live import must share.** The server-side `packages/import-tp-server`
   deliberately does not depend on this client-side package, so the rules both
   must apply identically live in [import-shared](../import-shared/index.md).
 

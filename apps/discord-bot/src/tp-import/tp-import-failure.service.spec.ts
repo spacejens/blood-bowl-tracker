@@ -2,7 +2,7 @@ import type { ImportResult } from '@blood-bowl-tracker/api-contract';
 import type {
   TpFetchCompetitionImportResult,
   TpFetchTeamImportResult,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 

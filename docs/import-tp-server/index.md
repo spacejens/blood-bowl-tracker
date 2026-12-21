@@ -1,11 +1,13 @@
-# import-tp-live
+# import-tp-server
 
-`packages/import-tp-live` imports one TP team, one completed TP match with
+`packages/import-tp-server` imports one TP team, one completed TP match with
 its teams and competition, one TP competition with its registered teams and
 trophy awards, or TP's official team list for every rules set, straight into
 the database. It is server-side code: it calls `packages/game-data`
-in-process and never goes over RPC. The live entry points and the RPC
-procedures use it:
+in-process and never goes over RPC. It is the server-side half of every
+TP import: the bot's live entry points call it directly, and the RPC
+procedures that `tools/import-tp`'s bulk run calls are implemented with it,
+so both kinds of import share one code path:
 
 - **The live team import**, `TpFetchTeamImportService.importTeam(...)`, which
   fetches a roster from TP's API first. `apps/discord-bot`'s
@@ -54,7 +56,7 @@ procedures use it:
   `TpRosterPlayerSkillsService` and `TpRosterSkillIdsService`, naming each
   skill from the skill masters that JSON embeds.
 - **The live team entry point**: `TpFetchTeamImportService.importTeam(...)`,
-  in `ImportTpLiveModule`.
+  in `ImportTpServerModule`.
 - **SPP adjustments**: `TpPlayerSppFactsService` builds each imported
   player's SPP facts, and `TpSppAdjustmentsService` settles them through
   game-data's `SppAdjustmentsService` at the end of a live match or
@@ -391,7 +393,7 @@ like the bulk importers come from [import-shared](../import-shared/index.md).
 The package reads no config of its own. `TpRosterModule`, `TpMatchModule`
 and `TpCompetitionModule` all need `packages/db`'s `DB`, which the app's
 `DbModule` provides.
-`ImportTpLiveModule` also needs `TP_CONNECTION_PROVIDER`, provided from a
+`ImportTpServerModule` also needs `TP_CONNECTION_PROVIDER`, provided from a
 `@Global()` module: `getBackendApiUrl()` and `getFrontendBaseUrl()`, TP's base
 URLs with trailing slashes included. `apps/discord-bot` provides it from its
 `TpConnectionModule`, built from its `TP_FRONTEND_BASE_URL` and
@@ -402,7 +404,7 @@ these entry points at all; the package itself knows nothing about it.
 ## Development
 
 ```bash
-pnpm --filter @blood-bowl-tracker/import-tp-live run test        # unit tests with coverage
-pnpm --filter @blood-bowl-tracker/import-tp-live run test:watch  # unit tests in watch mode
-pnpm --filter @blood-bowl-tracker/import-tp-live run verify      # build + lint + typecheck + format + test
+pnpm --filter @blood-bowl-tracker/import-tp-server run test        # unit tests with coverage
+pnpm --filter @blood-bowl-tracker/import-tp-server run test:watch  # unit tests in watch mode
+pnpm --filter @blood-bowl-tracker/import-tp-server run verify      # build + lint + typecheck + format + test
 ```

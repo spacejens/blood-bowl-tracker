@@ -263,7 +263,7 @@ different hash — an applied batch was edited.
 One procedure is a coarse, source-specific import rather than an entity
 upsert: `tpRosters.import` takes one TP roster exactly as TP's API returns
 it and upserts its team and players server-side, in-process through
-`packages/import-tp-live`. It exists so a client-only tool can import a
+`packages/import-tp-server`. It exists so a client-only tool can import a
 roster in one call without orchestrating the individual upserts itself, and
 so the same logic runs in-process for the discord-bot's live import. Every
 failure comes back in the result's `ImportResult`s, so it declares no
@@ -274,24 +274,24 @@ retry.
 TP match exactly as TP's API returns it, plus its bracket (every match in its
 competition, for classifying playoff stages) and its competition's TP id, and
 upserts the match, links its teams, imports its events, and resolves its
-outcome — all server-side, through the same `packages/import-tp-live` module
+outcome — all server-side, through the same `packages/import-tp-server` module
 `tpRosters.import` uses. See
-[import-tp-live's match import](../import-tp-live/match-import.md). Like
+[import-tp-server's match import](../import-tp-server/match-import.md). Like
 `tpRosters.import`, every failure comes back in the result rather than being
 thrown, so it declares no contract errors either.
 
 `tpCompetitions.import` is the same shape again, for a competition: it takes
 one competition's data and upserts the competition, links its teams and
-records its trophy awards, all server-side through `packages/import-tp-live`.
-See [import-tp-live's competition import](../import-tp-live/competition-import.md).
+records its trophy awards, all server-side through `packages/import-tp-server`.
+See [import-tp-server's competition import](../import-tp-server/competition-import.md).
 It also declares no contract errors.
 
 `tpOfficialTeams.import` is the same shape for TP's official team list: it
 imports one rules set's races and their positions server-side through
-`packages/import-tp-live`. Besides one `ImportResult` per stage it returns
+`packages/import-tp-server`. Besides one `ImportResult` per stage it returns
 every position's characteristics, which a caller importing hired star players
-needs. See [import-tp-live's official team
-list import](../import-tp-live/official-teams-import.md). It also declares no
+needs. See [import-tp-server's official team
+list import](../import-tp-server/official-teams-import.md). It also declares no
 contract errors.
 
 ## Error responses

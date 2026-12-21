@@ -1,6 +1,6 @@
 export { TpCompetitionModule } from './competition/tp-competition.module';
 export { TpCompetitionImportService } from './competition/tp-competition-import.service';
-export { ImportTpLiveModule } from './import-tp-live.module';
+export { ImportTpServerModule } from './import-tp-server.module';
 export type {
   TpFetchCompetitionImportResult,
   TpFetchCompetitionImportSkip,

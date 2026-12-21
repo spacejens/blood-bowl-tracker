@@ -84,7 +84,7 @@ export type TpMatchEvent =
        * The game turn this foul happened on, when present (absent on some
        * older events). The hard, order-independent key used to pair this
        * foul with the `injury` it caused — see `correlateFouls` in
-       * `packages/import-tp-live`, mirroring `casualty_caused.turnNumber`.
+       * `packages/import-tp-server`, mirroring `casualty_caused.turnNumber`.
        */
       turnNumber?: number;
       /**
@@ -133,7 +133,7 @@ export type TpMatchEvent =
        * the ACTING team (the causer's own roster), following every other
        * event type's convention that the identified `lineUpId` player
        * belongs to `rosterId`. See
-       * `packages/import-tp-live/src/match/events/tp-match-events-correlation.service.ts`
+       * `packages/import-tp-server/src/match/events/tp-match-events-correlation.service.ts`
        * for how this is paired with its `injury` event via `turnNumber`.
        */
       type: 'casualty_caused';

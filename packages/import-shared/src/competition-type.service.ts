@@ -10,7 +10,7 @@ const CUP_MAX_SPAN_DAYS = 3;
 
 /**
  * The cup-versus-season rule every importer classifies a competition by:
- * tools/import-bbl and packages/import-tp-live (which serves both the live
+ * tools/import-bbl and packages/import-tp-server (which serves both the live
  * TP import and tools/import-tp's bulk run). Pure and constructor-free.
  */
 @Injectable()

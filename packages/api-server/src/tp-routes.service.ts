@@ -4,7 +4,7 @@ import {
   TpMatchImportService,
   TpOfficialTeamsImportService,
   TpRosterImportService,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import { Injectable } from '@nestjs/common';
 import { implement } from '@orpc/server';
 

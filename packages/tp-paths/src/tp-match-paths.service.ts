@@ -14,7 +14,7 @@ const MATCH_FRONTEND_PATH = new RegExp(
  * match page: a `TpRequest` holding the API path, the full API URL and the
  * full match page URL under its tournament (sent as the fetch's referer),
  * plus the reverse matcher for match page paths. Shared by
- * tools/download-tp's bulk download and packages/import-tp-live's live match
+ * tools/download-tp's bulk download and packages/import-tp-server's live match
  * import.
  */
 @Injectable()

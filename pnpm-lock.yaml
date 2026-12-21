@@ -269,9 +269,9 @@ importers:
       '@blood-bowl-tracker/game-rules':
         specifier: workspace:*
         version: link:../../packages/game-rules
-      '@blood-bowl-tracker/import-tp-live':
+      '@blood-bowl-tracker/import-tp-server':
         specifier: workspace:*
-        version: link:../../packages/import-tp-live
+        version: link:../../packages/import-tp-server
       '@blood-bowl-tracker/logging':
         specifier: workspace:*
         version: link:../../packages/logging
@@ -428,9 +428,9 @@ importers:
       '@blood-bowl-tracker/game-events':
         specifier: workspace:*
         version: link:../game-events
-      '@blood-bowl-tracker/import-tp-live':
+      '@blood-bowl-tracker/import-tp-server':
         specifier: workspace:*
-        version: link:../import-tp-live
+        version: link:../import-tp-server
       '@blood-bowl-tracker/logging':
         specifier: workspace:*
         version: link:../logging
@@ -1018,7 +1018,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/import-tp-live:
+  packages/import-tp-server:
     dependencies:
       '@blood-bowl-tracker/api-contract':
         specifier: workspace:*

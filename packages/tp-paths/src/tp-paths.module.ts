@@ -10,7 +10,7 @@ import { TpTournamentPathsService } from './tp-tournament-paths.service';
  * TP's URL paths, as TP's own frontend requests them, and the reverse: which
  * kind of TP page a URL points to. Pure path building and matching with no
  * I/O, so both a client-only tool (tools/download-tp) and the server-side
- * live import (packages/import-tp-live) can depend on it.
+ * live import (packages/import-tp-server) can depend on it.
  */
 @Module({
   providers: [

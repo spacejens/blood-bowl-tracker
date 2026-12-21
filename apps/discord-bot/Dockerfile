@@ -19,7 +19,7 @@ COPY packages/game-events/package.json packages/game-events/
 COPY packages/game-rules/package.json packages/game-rules/
 COPY packages/import/package.json packages/import/
 COPY packages/import-shared/package.json packages/import-shared/
-COPY packages/import-tp-live/package.json packages/import-tp-live/
+COPY packages/import-tp-server/package.json packages/import-tp-server/
 COPY packages/logging/package.json packages/logging/
 COPY packages/parse-tp/package.json packages/parse-tp/
 COPY packages/parse-tp-feed/package.json packages/parse-tp-feed/
@@ -54,7 +54,7 @@ COPY packages/game-events/package.json packages/game-events/
 COPY packages/game-rules/package.json packages/game-rules/
 COPY packages/import/package.json packages/import/
 COPY packages/import-shared/package.json packages/import-shared/
-COPY packages/import-tp-live/package.json packages/import-tp-live/
+COPY packages/import-tp-server/package.json packages/import-tp-server/
 COPY packages/logging/package.json packages/logging/
 COPY packages/parse-tp/package.json packages/parse-tp/
 COPY packages/parse-tp-feed/package.json packages/parse-tp-feed/
@@ -78,7 +78,7 @@ COPY --from=builder /build/packages/game-data-queries/dist ./packages/game-data-
 COPY --from=builder /build/packages/game-events/dist ./packages/game-events/dist
 COPY --from=builder /build/packages/game-rules/dist ./packages/game-rules/dist
 COPY --from=builder /build/packages/import-shared/dist ./packages/import-shared/dist
-COPY --from=builder /build/packages/import-tp-live/dist ./packages/import-tp-live/dist
+COPY --from=builder /build/packages/import-tp-server/dist ./packages/import-tp-server/dist
 COPY --from=builder /build/packages/logging/dist ./packages/logging/dist
 COPY --from=builder /build/packages/parse-tp/dist ./packages/parse-tp/dist
 COPY --from=builder /build/packages/parse-tp-feed/dist ./packages/parse-tp-feed/dist

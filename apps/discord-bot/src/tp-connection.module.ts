@@ -1,11 +1,11 @@
-import type { TpConnectionProvider } from '@blood-bowl-tracker/import-tp-live';
-import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-live';
+import type { TpConnectionProvider } from '@blood-bowl-tracker/import-tp-server';
+import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-server';
 import { Global, Module } from '@nestjs/common';
 
 import { DiscordBotConfigService } from './discord-bot-config.service';
 
 /**
- * Supplies packages/import-tp-live's `TP_CONNECTION_PROVIDER` — TP's base
+ * Supplies packages/import-tp-server's `TP_CONNECTION_PROVIDER` — TP's base
  * URLs — from the bot's config. `@Global()` because that package's modules
  * inject the token without importing an app-specific module. Both URLs and
  * the `TP_SCRAPING_ENABLED` switch are read when the provider is built, so a

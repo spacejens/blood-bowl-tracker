@@ -222,7 +222,7 @@ has at least two gained skills and each carries a row id no other one shares,
 the import takes them in that order and lets the spend confirm only orders
 that keep it; otherwise it keeps TP's list order and does not constrain the
 deduction. The ids never confirm an order alone, and increases have none
-(see [Order of advancements](../import-tp-live/index.md#order-of-advancements)).
+(see [Order of advancements](../import-tp-server/index.md#order-of-advancements)).
 
 While `players.is_journeyman` is set, `JourneymanLonerService` keeps one
 starting Loner row for the player. An active one is left as it is, beside any

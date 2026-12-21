@@ -30,7 +30,7 @@ newer ones, carried as a string), across every category, duplicates kept.
 `parseRosterIds()` returns just those roster ids. A competition import links
 these teams to the competition, and links each award to its team through the
 inscription id (see [awards](./file-format-awards.md) and
-[import-tp-live's competition import](../import-tp-live/competition-import.md)).
+[import-tp-server's competition import](../import-tp-server/competition-import.md)).
 
 The rest of each entry is unhandled — `state`, `inscriptionDate`, `categoryId`,
 the other `player` fields (`nafUser`, `nafVerified`, `country`, `language`),

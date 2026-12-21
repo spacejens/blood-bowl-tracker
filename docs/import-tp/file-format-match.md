@@ -21,12 +21,12 @@ classify a competition as a cup or season by their span. Each match is then
 imported as a `Match` row linked to its competition through `tpMatches.import`
 (`tools/import-tp`'s `TpMatchFilesImportService` sends each match file's raw
 content to it; a live match import calls the same shared core — see
-[import-tp-live's match import](../import-tp-live/match-import.md)), carrying
+[import-tp-server's match import](../import-tp-server/match-import.md)), carrying
 only a TP external id (the `matchId` as a string); match names are not unique,
 so they are never used as an external id. A UUID match file carries no trace
 of the match's old numeric id; a match stored under that old id is found by
 its fixture instead (see
-[import-tp-live's match import](../import-tp-live/match-import.md)). The
+[import-tp-server's match import](../import-tp-server/match-import.md)). The
 parser also reads
 `inscriptionLocal.roster.id` / `inscriptionVisitor.roster.id` (the home/away
 team roster ids); the server resolves these to team eras and links them to the
@@ -48,9 +48,9 @@ top-level `round`. `MatchParserService.parse()` additionally exposes these as
 recorded). `TpMatch` extends the contract's `TpBracketMatch`, which carries
 `id`, `phaseOrder`, `round`, `homeTeamTpId`, `awayTeamTpId` and `winner`;
 `phaseType` is a parser-only field and not part of the contract. Decoding
-this into a `MatchCategory` is `packages/import-tp-live`'s
+this into a `MatchCategory` is `packages/import-tp-server`'s
 `TpMatchCategoryService.classify()`'s job (see
-[import-tp-live's match import](../import-tp-live/match-import.md)) — see its
+[import-tp-server's match import](../import-tp-server/match-import.md)) — see its
 doc comment for the full algorithm. Summary, with the evidence behind it:
 
 - `phaseOrder === 1` is always the main phase (regular season, or a cup's
@@ -137,9 +137,9 @@ even in newer files and is not read: the hire belongs to the event's own
 the external id it was first stored under. A `None` `injuryType` is a real,
 imported event (a genuine "Badly Hurt" result — see below).
 
-`packages/import-tp-live`'s match event builders turn each decoded event
+`packages/import-tp-server`'s match event builders turn each decoded event
 into zero, one, or two `UpsertMatchEvent`s (see
-[import-tp-live's match import](../import-tp-live/match-import.md)). Unlike BBL, which correlates
+[import-tp-server's match import](../import-tp-server/match-import.md)). Unlike BBL, which correlates
 separately scraped action/consequence occurrences, TP embeds the
 acting/victim player and team directly on the event for every kind EXCEPT
 casualties — a legitimate, confirmed exception to the original "no
@@ -203,7 +203,7 @@ A code-6 `casualty_caused` event is the ACTION of a specific player breaking
 armor; a code-8 `injury` event is the roll reporting the VICTIM and severity.
 They are TP's one exception to "no correlation needed": the specific
 attacker can only be recovered by pairing the two events after the fact,
-implemented in `packages/import-tp-live/src/match/events/tp-match-events-correlation.service.ts`
+implemented in `packages/import-tp-server/src/match/events/tp-match-events-correlation.service.ts`
 (mirroring where BBL's action/consequence correlation lives), computed once
 per match before its events are dispatched.
 

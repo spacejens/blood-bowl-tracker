@@ -111,7 +111,7 @@ tracked to date, not an architectural limit.
 
 The competition import consumes these ids, both live and through
 `tpCompetitions.import` (see
-[import-tp-live's competition import](../import-tp-live/competition-import.md)).
+[import-tp-server's competition import](../import-tp-server/competition-import.md)).
 It resolves the catalog trophy by `${disambiguator}-${groupName}`, with the
 group coming from the competition's own `competitionGroupId`, either curated
 in tools/import-manual's batch 001, applied before the source importers, or auto-matched from

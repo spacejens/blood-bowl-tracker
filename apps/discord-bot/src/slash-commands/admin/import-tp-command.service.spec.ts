@@ -1,9 +1,9 @@
 import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
-import type { TpImportProgress } from '@blood-bowl-tracker/import-tp-live';
+import type { TpImportProgress } from '@blood-bowl-tracker/import-tp-server';
 import {
   TpBlockedError,
   TpRateLimitedError,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import {

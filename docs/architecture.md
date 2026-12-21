@@ -20,14 +20,14 @@ under `docs/<name>/`; this page only summarizes them.
 - `apps/discord-bot` hosts `packages/api-server`'s `/rpc` endpoint in-process
   and reads through `packages/game-data` and `packages/game-data-queries`
   without a network hop. It also imports TP data on demand through
-  `packages/import-tp-live` (see [discord-bot](discord-bot/index.md#how-it-fits-together)).
+  `packages/import-tp-server` (see [discord-bot](discord-bot/index.md#how-it-fits-together)).
 - `tools/import-*` reach the server over the network: `packages/import` calls
   `packages/api-client`, which calls the hosted api-server's `/rpc` (see
   [import](import/index.md) and [API](api/index.md)).
 - `packages/api-server` dispatches into `packages/game-data` and, for the
-  `tp*.import` procedures, into `packages/import-tp-live`; it has no direct
+  `tp*.import` procedures, into `packages/import-tp-server`; it has no direct
   `packages/db` dependency.
-- `packages/import-tp-live` calls `packages/game-data` in-process and never
+- `packages/import-tp-server` calls `packages/game-data` in-process and never
   goes over RPC, so the bot calls it directly while `tools/import-tp` reaches
   it only through those procedures.
 - `packages/game-data` is pure business logic over `packages/db`, with no
@@ -66,13 +66,13 @@ change — or opens an opportunity — somewhere else, then open the linked page
 for the specifics. Only participants in that pipeline are listed.
 
 - **`tools/download-tp`** (downloader) — fetches TP's API into local JSON files; `tools/import-tp` can only import what it recorded (and not all of that: news, classifications, honours and statistics are download-only). See [download-tp](download-tp/index.md).
-- **`packages/scrape-tp`** (shared fetching) — the one implementation of HTTP requests TP accepts, shared by `tools/download-tp` and `packages/import-tp-live`. See [scrape-tp](scrape-tp/index.md).
-- **`packages/tp-paths`** (shared TP paths) — every TP path the repo requests, and which kind of TP page a URL points to; shared by `tools/download-tp`, `packages/import-tp-live` and `apps/discord-bot`. See [tp-paths](tp-paths/index.md).
-- **`packages/parse-tp`** (shared parsing) — decodes `tools/download-tp`'s JSON for `tools/import-tp` and `packages/import-tp-live`, typed with the contract's TP wire shapes; it has no BBL counterpart. See [parse-tp](parse-tp/index.md).
+- **`packages/scrape-tp`** (shared fetching) — the one implementation of HTTP requests TP accepts, shared by `tools/download-tp` and `packages/import-tp-server`. See [scrape-tp](scrape-tp/index.md).
+- **`packages/tp-paths`** (shared TP paths) — every TP path the repo requests, and which kind of TP page a URL points to; shared by `tools/download-tp`, `packages/import-tp-server` and `apps/discord-bot`. See [tp-paths](tp-paths/index.md).
+- **`packages/parse-tp`** (shared parsing) — decodes `tools/download-tp`'s JSON for `tools/import-tp` and `packages/import-tp-server`, typed with the contract's TP wire shapes; it has no BBL counterpart. See [parse-tp](parse-tp/index.md).
 - **`packages/parse-tp-feed`** (shared TP feed parsing) — classifies and parses the TP feed channel's notifications for the bot's live feed and for `tools/import-manual-planner-cli`'s `read-tp-feed-history`, so a live notification and one read back from history are understood alike. See [parse-tp-feed](parse-tp-feed/index.md).
 - **`packages/read-bbl-mirror`** (shared mirror access) — mechanical BBL mirror file access, without interpretation, for `tools/import-bbl` and every review tool. See [read-bbl-mirror](read-bbl-mirror/index.md).
 - **`packages/read-tp-files`** (shared TP file access) — mechanical access to `tools/download-tp`'s files (layout, listings, filename classification, safe JSON reading), without interpretation, for the TP importer, `tools/import-manual-planner-cli` (which reads roster snapshots through it) and review tools. See [read-tp-files](read-tp-files/index.md).
-- **`packages/import-tp-live`** (TP import, server-side) — imports one TP roster, match, competition or official team list through `packages/game-data`; it backs both the `tp*.import` procedures and the bot's live imports, so a change reaches bulk and live imports together. See [import-tp-live](import-tp-live/index.md).
+- **`packages/import-tp-server`** (TP import, server-side) — imports one TP roster, match, competition or official team list through `packages/game-data`; it backs both the `tp*.import` procedures and the bot's live imports, so a change reaches bulk and live imports together. See [import-tp-server](import-tp-server/index.md).
 - **`packages/import-shared`** (shared import rules) — the I/O-free rules bulk and live imports must apply identically, including the identity-critical Name ids. See [import-shared](import-shared/index.md).
 - **`packages/game-rules`** (shared game rules) — the advancement, lasting-reduction and incomplete-player rules `packages/game-data` and `tools/import-manual-planner-cli` both apply, so a rule change reaches the server and the planner together. See [game-rules](game-rules/index.md).
 - **`packages/manual-batch`** (shared batch layout) — the batch directory layout and the fill and repair entry schemas `tools/import-manual` applies and `tools/import-manual-planner-cli` writes, so a change to what an entry accepts reaches both. See [manual-batch](manual-batch/index.md).
@@ -230,7 +230,7 @@ not shipped as part of any app).
 - **`packages/game-rules`** — pure Blood Bowl rules shared by game-data and client-side tools. See [game-rules](game-rules/index.md).
 - **`packages/import`** — shared import orchestration for the `tools/import-*` CLIs. See [import](import/index.md).
 - **`packages/import-shared`** — the pure import rules bulk and live imports share. See [import-shared](import-shared/index.md).
-- **`packages/import-tp-live`** — server-side import of one TP roster, match, competition or official team list. See [import-tp-live](import-tp-live/index.md).
+- **`packages/import-tp-server`** — server-side import of one TP roster, match, competition or official team list. See [import-tp-server](import-tp-server/index.md).
 - **`packages/manual-batch`** — the manual-import batch layout and the fill and repair entry schemas. See [manual-batch](manual-batch/index.md).
 - **`packages/logging`** — one consistent shape for logging a caught exception. See [logging](logging/index.md).
 - **`packages/parse-tp`** — reusable TP JSON parsing. See [parse-tp](parse-tp/index.md).

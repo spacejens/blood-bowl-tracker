@@ -43,7 +43,7 @@ const STANDINGS_LIST_PAGE_TYPE = 'sr';
  * so a competition this importer had to create without a curated group never
  * reaches this map — its upsert fails with a per-record error instead.
  * BblTrophyAwardsImportService can therefore resolve a trophy against this
- * group id directly, mirroring packages/import-tp-live's
+ * group id directly, mirroring packages/import-tp-server's
  * TpCompetitionTrophyAwardsService.
  *
  * Reported alongside `competitionsByBblId` rather than replacing it: the four

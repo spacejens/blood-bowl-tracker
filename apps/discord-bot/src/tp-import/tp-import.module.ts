@@ -1,5 +1,5 @@
 import { GameEventsModule } from '@blood-bowl-tracker/game-events';
-import { ImportTpLiveModule } from '@blood-bowl-tracker/import-tp-live';
+import { ImportTpServerModule } from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
@@ -28,12 +28,12 @@ import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.servi
  * failure, error-list and shutdown-notice services count with and which it
  * exports, is harmless next to the other modules' own instances.
  *
- * `ImportTpLiveModule` needs `TP_CONNECTION_PROVIDER` and packages/db's
+ * `ImportTpServerModule` needs `TP_CONNECTION_PROVIDER` and packages/db's
  * `DB`, both supplied by `@Global()` modules `AppModule` registers
  * (`TpConnectionModule`, `DbModule`).
  */
 @Module({
-  imports: [ImportTpLiveModule, GameEventsModule],
+  imports: [ImportTpServerModule, GameEventsModule],
   providers: [
     TpImportDispatchService,
     TpImportFailureService,

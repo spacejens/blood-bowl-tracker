@@ -3,7 +3,7 @@
 `packages/scrape-tp` is the one place this repo's code makes HTTP requests to
 TP. It sends plain-HTTP requests to TP's API that TP accepts as coming from a
 browser, and keeps each logical visit's requests paced and cookie-consistent.
-`tools/download-tp` uses it, and so does `packages/import-tp-live`, the live
+`tools/download-tp` uses it, and so does `packages/import-tp-server`, the live
 team and match import the discord-bot's on-demand TP import builds on.
 
 ## Why it exists
@@ -25,7 +25,7 @@ and has no mapping from frontend pages to API endpoints. Callers pass full
 absolute URLs, and the referer that belongs to each request; both consumers
 build these as a `TpRequest` from [tp-paths](../tp-paths/index.md). It
 depends on no other workspace package. A change to how requests look reaches
-`tools/download-tp` and `packages/import-tp-live` (and through it
+`tools/download-tp` and `packages/import-tp-server` (and through it
 `apps/discord-bot`'s `/importtp`) together.
 
 ## Using it

@@ -1,8 +1,8 @@
 import { DB, DbModule } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { DiscordClientModule } from '@blood-bowl-tracker/discord-client';
-import type { TpConnectionProvider } from '@blood-bowl-tracker/import-tp-live';
-import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-live';
+import type { TpConnectionProvider } from '@blood-bowl-tracker/import-tp-server';
+import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-server';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -17,10 +17,10 @@ import { ImportTpCommandService } from './import-tp-command.service';
 
 /**
  * Compiles the real `AdminModule` — and through it the real
- * `TpImportModule`, `ImportTpLiveModule` and `TpPathsModule` — together
+ * `TpImportModule`, `ImportTpServerModule` and `TpPathsModule` — together
  * with the real `TpConnectionModule` and config module (per CLAUDE.md's
  * module-composition exception), to verify the whole graph wires together:
- * in particular that `TP_CONNECTION_PROVIDER` reaches `ImportTpLiveModule`
+ * in particular that `TP_CONNECTION_PROVIDER` reaches `ImportTpServerModule`
  * from the app's `@Global()` module. Only the database is mocked. The global
  * game event dispatch module is supplied by `stubGameEventDispatchModule()`,
  * as `AppModule` supplies the real one.

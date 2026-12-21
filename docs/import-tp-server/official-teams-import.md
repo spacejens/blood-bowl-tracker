@@ -1,12 +1,12 @@
 # Official team list import
 
-`packages/import-tp-live` imports TP's official team list — the races,
+`packages/import-tp-server` imports TP's official team list — the races,
 positions and star players TP publishes per rules set, with their
 characteristics, keywords, starting skills and skill categories — in two
 ways that share one write path:
 
 - **Live**, `TpFetchOfficialTeamsImportService.importOfficialTeams(...)`
-  (in `ImportTpLiveModule`): fetches every rules set TP has an id for
+  (in `ImportTpServerModule`): fetches every rules set TP has an id for
   (`BB2020`, `DB2021`, `BB2025`, from `packages/tp-paths`'
   `TpOfficialTeamsPathsService`) through one scrape-tp session, the way TP's
   teams page requests each tab, and writes each one.

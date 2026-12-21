@@ -4,7 +4,7 @@ TP publishes a skill's parenthetical value as a `skillAttributeMaster`
 with a `type`. Types 0–2 are directly displayable; **type 3 is an opaque
 numeric code** — a keyword code, from the same id space as a position's own
 keyword codes (see [Position keywords](./index.md#position-keywords)).
-`packages/import-tp-live`'s `TpKeywordTargetDecoderService` resolves it
+`packages/import-tp-server`'s `TpKeywordTargetDecoderService` resolves it
 against the curated keyword catalogue (`TpOfficialKeywordCatalogService`, see
 [Position keywords](./index.md#position-keywords))
 for `Hatred` (skillMasterId 307) and `Animosity` (skillMasterId 269) only —
@@ -39,7 +39,7 @@ Every `skillMasterId` an import can name (from the bulk run's skill-name
 scan, sent with the official team list, or from the skill masters a roster
 embeds) is registered as a `tourplay.net`
 external id on the skill it names, at ordinary upsert time — exactly as
-`packages/import-tp-live`'s `TpOfficialPositionsUpsertService` registers every
+`packages/import-tp-server`'s `TpOfficialPositionsUpsertService` registers every
 TP position id on one position row. No curation is needed for those.
 
 A handful of `skillMasterId`s carry no name in any downloaded mirror file at
@@ -47,7 +47,7 @@ all, so the scan can never learn them however much history is downloaded.
 Each is curated instead as a `tourplay.net` external id on the skill it means,
 in `tools/import-manual/data/batches/001-initial-seed/skills.json5` (curate
 a new one in a new batch, see [Batches](../import-manual/batches.md)), and
-`packages/import-tp-live` resolves it through the ordinary external-id
+`packages/import-tp-server` resolves it through the ordinary external-id
 mechanism, in `TpOfficialSkillRefsService` for the official team list's
 starting skills and `TpRosterSkillIdsService` for a roster player's skills.
 Most belong to a skill already known under a different id (TP

@@ -1,5 +1,5 @@
 import { ReplyProgressService } from '@blood-bowl-tracker/discord-client';
-import type { TpImportProgress } from '@blood-bowl-tracker/import-tp-live';
+import type { TpImportProgress } from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 import type { ChatInputCommandInteraction } from 'discord.js';

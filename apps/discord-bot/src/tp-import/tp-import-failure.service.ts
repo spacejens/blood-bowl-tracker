@@ -11,7 +11,7 @@ import type {
   TpFetchOfficialTeamsImportResult,
   TpFetchOfficialTeamsRulesSetResult,
   TpFetchTeamImportResult,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import { Injectable } from '@nestjs/common';
 
 import { NumberFormatterService } from '../shared/number-formatter.service';
