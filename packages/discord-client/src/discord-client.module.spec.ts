@@ -17,6 +17,8 @@ import {
   DEBUG_COMMAND_ROLE_ID,
   DiscordClientModule,
   DiscordClientService,
+  DiscordRestFactoryModule,
+  DiscordRestFactoryService,
 } from './index';
 
 describe('DiscordClientModule', () => {
@@ -27,6 +29,32 @@ describe('DiscordClientModule', () => {
 
   afterEach(() => {
     resetDiscordJsMocks();
+  });
+
+  it.each([
+    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
+    [
+      'forRootAsync',
+      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
+    ],
+  ])('provides DiscordRestFactoryService via %s', async (_name, module) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [module()],
+    }).compile();
+
+    expect(moduleRef.get(DiscordRestFactoryService)).toBeInstanceOf(
+      DiscordRestFactoryService,
+    );
+  });
+
+  it('provides DiscordRestFactoryService through DiscordRestFactoryModule alone', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [DiscordRestFactoryModule],
+    }).compile();
+
+    expect(moduleRef.get(DiscordRestFactoryService)).toBeInstanceOf(
+      DiscordRestFactoryService,
+    );
   });
 
   it.each([

@@ -1,11 +1,13 @@
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mock, type MockProxy } from 'vitest-mock-extended';
 
 vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import type { REST } from 'discord.js';
 import { Routes } from 'discord.js';
 
 import { ChannelMessageService } from './channel-message.service';
@@ -16,6 +18,7 @@ import {
   MockDiscordAPIError,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DiscordRestFactoryService } from './discord-rest-factory.service';
 
 const FORUM = { id: '123', guild_id: '777', type: 15 };
 const MEDIA = { id: '123', guild_id: '777', type: 16 };
@@ -26,16 +29,19 @@ const BODY = { content: 'hello' };
 describe('ChannelMessageService in a forum or media channel', () => {
   let service: ChannelMessageService;
   let discord: DiscordJsMocks;
+  let restFactory: MockProxy<DiscordRestFactoryService>;
 
   beforeEach(async () => {
-    // Clears call history on the module mock's own spies (`REST`, `Routes.*`).
+    // Clears call history on the module mock's own spies (`Routes.*`).
     vi.clearAllMocks();
     discord = installDiscordJsMocks();
-    discord.rest.setToken.mockReturnValue(discord.rest);
+    restFactory = mock<DiscordRestFactoryService>();
+    restFactory.create.mockReturnValue(discord.rest as unknown as REST);
     const moduleRef = await Test.createTestingModule({
       providers: [
         ChannelMessageService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
+        { provide: DiscordRestFactoryService, useValue: restFactory },
       ],
     }).compile();
     service = moduleRef.get(ChannelMessageService);

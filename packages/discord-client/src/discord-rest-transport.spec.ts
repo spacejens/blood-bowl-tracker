@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TLSSocket } from 'node:tls';
 
-import { REST } from 'discord.js';
+import { REST, type RESTOptions } from 'discord.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const GATEWAY_BODY = { url: 'wss://gateway.example.test' };
@@ -98,5 +98,19 @@ describe('discord.js REST transport', () => {
       GATEWAY_BODY,
     );
     expect(requestedPaths).toEqual(['/v10/gateway']);
+  });
+
+  it('fetches the gateway over the global fetch request strategy', async () => {
+    // The request strategy DiscordRestFactoryService gives every client.
+    const rest = new REST({
+      api,
+      version: '10',
+      makeRequest: fetch as unknown as RESTOptions['makeRequest'],
+    });
+
+    await expect(rest.get('/gateway', { auth: false })).resolves.toEqual(
+      GATEWAY_BODY,
+    );
+    expect(requestedPaths.at(-1)).toBe('/v10/gateway');
   });
 });

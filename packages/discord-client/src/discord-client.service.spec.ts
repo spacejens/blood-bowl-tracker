@@ -9,10 +9,10 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import type { REST } from 'discord.js';
 import {
   ApplicationIntegrationType,
   InteractionContextType,
-  REST,
   Routes,
 } from 'discord.js';
 
@@ -23,6 +23,7 @@ import {
   installDiscordJsMocks,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DiscordRestFactoryService } from './discord-rest-factory.service';
 import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import {
@@ -39,6 +40,7 @@ describe('DiscordClientService', () => {
   let service: DiscordClientService;
   let discord: DiscordJsMocks;
   let errorLog: MockProxy<ErrorLogService>;
+  let restFactory: MockProxy<DiscordRestFactoryService>;
 
   const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -59,7 +61,7 @@ describe('DiscordClientService', () => {
   }
 
   beforeEach(async () => {
-    // Clears call history on the module mock's own spies (`Client`, `REST`,
+    // Clears call history on the module mock's own spies (`Client`,
     // `Routes.channelMessages`), which several tests assert on, and on the
     // `Logger.prototype` spies some tests install. The discord.js mocks
     // themselves are built fresh just below.
@@ -74,7 +76,8 @@ describe('DiscordClientService', () => {
     discord.client.application.commands.set.mockResolvedValue(undefined);
     discord.client.destroy.mockResolvedValue(undefined);
     discord.channel.isSendable.mockReturnValue(true);
-    discord.rest.setToken.mockReturnValue(discord.rest);
+    restFactory = mock<DiscordRestFactoryService>();
+    restFactory.create.mockReturnValue(discord.rest as unknown as REST);
     discord.rest.post.mockResolvedValue(undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -96,6 +99,7 @@ describe('DiscordClientService', () => {
         },
         { provide: ShareReplyService, useValue: mock<ShareReplyService>() },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: DiscordRestFactoryService, useValue: restFactory },
       ],
     }).compile();
     service = moduleRef.get(DiscordClientService);
@@ -168,8 +172,7 @@ describe('DiscordClientService', () => {
 
     await service.sendMessageOverRest('123', body);
 
-    expect(REST).toHaveBeenCalledWith({ version: '10' });
-    expect(discord.rest.setToken).toHaveBeenCalledWith('my-token');
+    expect(restFactory.create).toHaveBeenCalledWith('my-token');
     expect(Routes.channelMessages).toHaveBeenCalledWith('123');
     expect(discord.rest.post).toHaveBeenCalledWith(
       '/fake/channels/123/messages',
@@ -193,7 +196,7 @@ describe('DiscordClientService', () => {
     await service.sendMessageOverRest('123', { content: 'one' });
     await service.sendMessageOverRest('456', { content: 'two' });
 
-    expect(REST).toHaveBeenCalledTimes(2);
+    expect(restFactory.create).toHaveBeenCalledTimes(2);
   });
 
   it('destroys the client on module destroy', async () => {

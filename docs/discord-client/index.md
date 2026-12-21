@@ -187,10 +187,11 @@ the message no longer exists or has no image; any other Discord error, or a
 download that fails, is passed to the caller. Reading a message needs **Read
 Message History** in its channel.
 
-All of these go through Discord's REST API with one client per service, so they share
-its rate-limit tracking and never need the gateway session. Unlike
-`sendMessage`, the body is the raw REST shape, which is what a Components V2
-message is written in.
+All of these go through Discord's REST API with one client per service, built
+by `DiscordRestFactoryService` (see [Building a REST client](#building-a-rest-client)),
+so they share its rate-limit tracking and never need the gateway session.
+Unlike `sendMessage`, the body is the raw REST shape, which is what a
+Components V2 message is written in.
 
 `findGuildId(channelId)` resolves the id of the guild a channel belongs to,
 for building a message link, or `undefined` for a channel outside any guild.
@@ -224,6 +225,23 @@ machine after `connect()`. It shares the one discord.js `Client` with
 `DiscordClientService`: the module builds it with `createGatewayClient()`
 and provides it under `DISCORD_GATEWAY_CLIENT`.
 
+## Building a REST client
+
+`DiscordRestFactoryService.create(token)` is the only place a discord.js
+`REST` client is built, both for the bot (`ChannelMessageService`,
+`sendMessageOverRest`) and for the CLI tools, through
+[production-access](../production-access/index.md)'s `DiscordRestService`.
+Every client targets API v10, sends its requests through Node's global
+`fetch`, and aborts and retries (3 times by default) an attempt whose
+response headers take longer than 30 seconds. Reading the response body is
+not bounded by that timeout. Each call builds a new client, so a caller that
+wants discord.js's rate-limit tracking to span several requests keeps the
+client it got, as `ChannelMessageService` does.
+
+`DiscordRestFactoryModule` provides the factory alone, with no bot token or
+gateway client, so a CLI can import it without `DiscordClientModule`, which
+imports it too.
+
 ## Rules
 
 - **No database or business-logic dependency.** Its workspace dependencies
@@ -234,6 +252,10 @@ and provides it under `DISCORD_GATEWAY_CLIENT`.
 - **Transport, kept separate.** It holds reusable Discord client lifecycle
   plumbing, deliberately separate from the business logic built on it (see
   [Key decisions](../architecture.md#key-decisions)).
+- **Shared with the CLI tools only through the REST factory.**
+  [production-access](../production-access/index.md) imports
+  `DiscordRestFactoryModule` so the CLIs build their Discord REST client the
+  same way the bot does; nothing else in this package is meant for tools.
 
 ## Development
 

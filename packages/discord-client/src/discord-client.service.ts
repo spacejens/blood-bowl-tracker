@@ -26,13 +26,13 @@ import {
   ApplicationIntegrationType,
   Client,
   InteractionContextType,
-  REST,
   Routes,
 } from 'discord.js';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import type { CommandDeferralOptions } from './command-deferral.service';
 import { CommandDeferralService } from './command-deferral.service';
+import { DiscordRestFactoryService } from './discord-rest-factory.service';
 import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import type {
   HandledInteractionParameter,
@@ -207,6 +207,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     private readonly replyProgress: ReplyProgressService,
     private readonly shareReply: ShareReplyService,
     private readonly errorLog: ErrorLogService,
+    private readonly restFactory: DiscordRestFactoryService,
   ) {
     // The share button every private reply carries. Registered before any
     // host handler so its reserved customId always wins first-match routing.
@@ -308,7 +309,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * the elected machine, which is exactly what leader election prevents — but
    * it can still post over REST.
    *
-   * The `REST` client is built per call: it is a cheap, stateless object with
+   * The `REST` client is built per call, by `DiscordRestFactoryService`: it is a cheap, stateless object with
    * no connection to open, and this path runs once at standby startup, so
    * caching it as an instance field would buy nothing. If a future caller
    * ever sends repeatedly, promote it to a cached instance field instead —
@@ -322,7 +323,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     channelId: string,
     content: RESTPostAPIChannelMessageJSONBody,
   ): Promise<void> {
-    const rest = new REST({ version: '10' }).setToken(this.token);
+    const rest = this.restFactory.create(this.token);
     await rest.post(Routes.channelMessages(channelId), { body: content });
   }
 

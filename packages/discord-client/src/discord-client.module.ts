@@ -11,6 +11,7 @@ import {
   DISCORD_BOT_TOKEN,
   DiscordClientService,
 } from './discord-client.service';
+import { DiscordRestFactoryModule } from './discord-rest-factory.module';
 import { createGatewayClient, DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
@@ -50,6 +51,7 @@ export class DiscordClientModule {
   static forRoot(options: DiscordClientModuleOptions): DynamicModule {
     return {
       module: DiscordClientModule,
+      imports: [DiscordRestFactoryModule],
       providers: [
         { provide: DISCORD_BOT_TOKEN, useValue: options.token },
         {
@@ -87,6 +89,7 @@ export class DiscordClientModule {
   static forRootAsync(options: DiscordClientModuleAsyncOptions): DynamicModule {
     return {
       module: DiscordClientModule,
+      imports: [DiscordRestFactoryModule],
       providers: [
         {
           provide: DISCORD_BOT_TOKEN,
