@@ -1,7 +1,7 @@
 import type { PlayerSppInMatchRow } from '@blood-bowl-tracker/game-data-queries';
 import { PlayersQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -32,46 +32,6 @@ type DecoratedRow = Omit<PlayerSppInMatchRow, 'opponents'> & {
   opponents: (PlayerSppInMatchRow['opponents'][number] & { suffix: string })[];
 };
 
-interface MadeService {
-  service: PlayerSppInMatchToplistService;
-  playersQueries: MockProxy<PlayersQueriesService>;
-  leaderboard: MockProxy<LeaderboardService>;
-  categoryLabel: MockProxy<MatchCategoryLabelService>;
-  teamContext: MockProxy<TeamContextService>;
-  playerContext: MockProxy<PlayerContextService>;
-}
-
-// NumberFormatterService and OpponentListFormatterService are passed real:
-// pure, dependency-free formatting, as in
-// expensive-mistakes-toplist.service.spec.ts.
-async function makeService(): Promise<MadeService> {
-  const playersQueries = mock<PlayersQueriesService>();
-  const leaderboard = mock<LeaderboardService>();
-  const categoryLabel = mock<MatchCategoryLabelService>();
-  const teamContext = mock<TeamContextService>();
-  const playerContext = mock<PlayerContextService>();
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      PlayerSppInMatchToplistService,
-      NumberFormatterService,
-      OpponentListFormatterService,
-      { provide: PlayersQueriesService, useValue: playersQueries },
-      { provide: LeaderboardService, useValue: leaderboard },
-      { provide: MatchCategoryLabelService, useValue: categoryLabel },
-      { provide: TeamContextService, useValue: teamContext },
-      { provide: PlayerContextService, useValue: playerContext },
-    ],
-  }).compile();
-  return {
-    service: moduleRef.get(PlayerSppInMatchToplistService),
-    playersQueries,
-    leaderboard,
-    categoryLabel,
-    teamContext,
-    playerContext,
-  };
-}
-
 const griffRow: PlayerSppInMatchRow = {
   playerId: 1,
   name: 'Griff Oberwald',
@@ -94,8 +54,38 @@ function capturedOptions(
 }
 
 describe('PlayerSppInMatchToplistService.resolve', () => {
+  // NumberFormatterService and OpponentListFormatterService are passed real:
+  // pure, dependency-free formatting, as in
+  // expensive-mistakes-toplist.service.spec.ts.
+  let service: PlayerSppInMatchToplistService;
+  let playersQueries: MockProxy<PlayersQueriesService>;
+  let leaderboard: MockProxy<LeaderboardService>;
+  let categoryLabel: MockProxy<MatchCategoryLabelService>;
+  let teamContext: MockProxy<TeamContextService>;
+  let playerContext: MockProxy<PlayerContextService>;
+
+  beforeEach(async () => {
+    playersQueries = mock<PlayersQueriesService>();
+    leaderboard = mock<LeaderboardService>();
+    categoryLabel = mock<MatchCategoryLabelService>();
+    teamContext = mock<TeamContextService>();
+    playerContext = mock<PlayerContextService>();
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        PlayerSppInMatchToplistService,
+        NumberFormatterService,
+        OpponentListFormatterService,
+        { provide: PlayersQueriesService, useValue: playersQueries },
+        { provide: LeaderboardService, useValue: leaderboard },
+        { provide: MatchCategoryLabelService, useValue: categoryLabel },
+        { provide: TeamContextService, useValue: teamContext },
+        { provide: PlayerContextService, useValue: playerContext },
+      ],
+    }).compile();
+    service = moduleRef.get(PlayerSppInMatchToplistService);
+  });
+
   it('wires the title, messages and deepdive buttons for the player, both teams and the competition, and returns the leaderboard reply', async () => {
-    const { service, leaderboard } = await makeService();
     const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
@@ -155,8 +145,6 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
   });
 
   it('fetches with the scope and the fetch window the leaderboard asks for', async () => {
-    const { service, playersQueries, leaderboard, teamContext } =
-      await makeService();
     playersQueries.topPlayersBySppInMatch.mockResolvedValue([]);
     teamContext.attachSuffixes.mockResolvedValue([]);
     leaderboard.resolveToplist.mockImplementation(async (options) => {
@@ -173,8 +161,6 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
   });
 
   it('returns no rows when the query finds none', async () => {
-    const { service, playersQueries, leaderboard, teamContext } =
-      await makeService();
     playersQueries.topPlayersBySppInMatch.mockResolvedValue([]);
     teamContext.attachSuffixes.mockResolvedValue([]);
     let fetched: unknown;
@@ -189,8 +175,6 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
   });
 
   it('decorates the player team and every opposing team with race and coach', async () => {
-    const { service, playersQueries, leaderboard, teamContext, playerContext } =
-      await makeService();
     const mergedRow: PlayerSppInMatchRow = {
       ...griffRow,
       opponents: [
@@ -273,7 +257,6 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
   });
 
   it('renders player, SPP, both teams, date, category and competition with its era', async () => {
-    const { service, leaderboard, categoryLabel } = await makeService();
     categoryLabel.matchDetails.mockReturnValue(
       '2020-03-01, Season Final, Season 1 (Era 3)',
     );
@@ -302,7 +285,6 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
   });
 
   it('leaves the era out, and the category of a normal match, when the toplist is scoped to one era', async () => {
-    const { service, leaderboard, categoryLabel } = await makeService();
     categoryLabel.matchDetails.mockReturnValue('2020-03-01, Season 1');
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
 
@@ -330,7 +312,6 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
   });
 
   it('names every opponent of a merged match in the row text', async () => {
-    const { service, leaderboard, categoryLabel } = await makeService();
     categoryLabel.matchDetails.mockReturnValue(
       '2020-03-01, Season Final, Season 1 (Era 3)',
     );

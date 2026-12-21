@@ -52,54 +52,12 @@ function click(
   } as unknown as ButtonInteraction;
 }
 
-/**
- * Builds a freshly-compiled `DebugRetriggerHandlerService` whose
- * `DiscordClientService` mock reports `requiredRoleId` as the given id for
- * every command. Used by the tests that exercise the role check; tests
- * unconcerned with restriction use the `beforeEach` subject, whose client
- * reports no required role.
- */
-async function makeService(requiredRoleId: string | undefined): Promise<{
-  service: DebugRetriggerHandlerService;
-  events: DeepMockProxy<InteractionEventsQueryService>;
-  registry: DeepMockProxy<SlashCommandRegistryService>;
-  discordClient: DeepMockProxy<DiscordClientService>;
-  memberRoleAccess: MockProxy<MemberRoleAccessService>;
-  commandDeferral: MockProxy<CommandDeferralService>;
-}> {
-  const events = mockDeep<InteractionEventsQueryService>();
-  const registry = mockDeep<SlashCommandRegistryService>();
-  const discordClient = mockDeep<DiscordClientService>();
-  discordClient.requiredRoleId.mockReturnValue(requiredRoleId);
-  const memberRoleAccess = mock<MemberRoleAccessService>();
-  const commandDeferral = mock<CommandDeferralService>();
-
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      DebugRetriggerHandlerService,
-      { provide: InteractionEventsQueryService, useValue: events },
-      { provide: SlashCommandRegistryService, useValue: registry },
-      { provide: DiscordClientService, useValue: discordClient },
-      { provide: MemberRoleAccessService, useValue: memberRoleAccess },
-      { provide: CommandDeferralService, useValue: commandDeferral },
-    ],
-  }).compile();
-
-  return {
-    service: moduleRef.get(DebugRetriggerHandlerService),
-    events,
-    registry,
-    discordClient,
-    memberRoleAccess,
-    commandDeferral,
-  };
-}
-
 describe('DebugRetriggerHandlerService', () => {
   let service: DebugRetriggerHandlerService;
   let events: DeepMockProxy<InteractionEventsQueryService>;
   let registry: DeepMockProxy<SlashCommandRegistryService>;
   let discordClient: DeepMockProxy<DiscordClientService>;
+  let memberRoleAccess: MockProxy<MemberRoleAccessService>;
   let commandDeferral: MockProxy<CommandDeferralService>;
 
   beforeEach(async () => {
@@ -107,6 +65,7 @@ describe('DebugRetriggerHandlerService', () => {
     registry = mockDeep<SlashCommandRegistryService>();
     discordClient = mockDeep<DiscordClientService>();
     discordClient.requiredRoleId.mockReturnValue(undefined);
+    memberRoleAccess = mock<MemberRoleAccessService>();
     commandDeferral = mock<CommandDeferralService>();
 
     const moduleRef = await Test.createTestingModule({
@@ -115,10 +74,7 @@ describe('DebugRetriggerHandlerService', () => {
         { provide: InteractionEventsQueryService, useValue: events },
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: DiscordClientService, useValue: discordClient },
-        {
-          provide: MemberRoleAccessService,
-          useValue: mock<MemberRoleAccessService>(),
-        },
+        { provide: MemberRoleAccessService, useValue: memberRoleAccess },
         { provide: CommandDeferralService, useValue: commandDeferral },
       ],
     }).compile();
@@ -303,8 +259,7 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('does not defer the real button interaction when denying a deferEphemeral restricted command', async () => {
-    const { service, events, registry, memberRoleAccess, commandDeferral } =
-      await makeService('role-1');
+    discordClient.requiredRoleId.mockReturnValue('role-1');
     memberRoleAccess.hasRole.mockReturnValue(false);
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'importtp' }),
@@ -603,8 +558,7 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('keeps the ephemeral flag on a restricted command retriggered by a member holding the configured role, and still calls execute', async () => {
-    const { service, events, registry, discordClient, memberRoleAccess } =
-      await makeService('role-1');
+    discordClient.requiredRoleId.mockReturnValue('role-1');
     memberRoleAccess.hasRole.mockReturnValue(true);
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'debuginteractions' }),
@@ -635,8 +589,7 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('keeps the ephemeral flag on an admin-restricted command retriggered by a role holder', async () => {
-    const { service, events, registry, memberRoleAccess } =
-      await makeService('admin-role-1');
+    discordClient.requiredRoleId.mockReturnValue('admin-role-1');
     memberRoleAccess.hasRole.mockReturnValue(true);
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'importtp' }),
@@ -659,8 +612,7 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('denies retriggering a restricted command when the clicking member lacks the configured role, without calling execute', async () => {
-    const { service, events, registry, memberRoleAccess } =
-      await makeService('role-1');
+    discordClient.requiredRoleId.mockReturnValue('role-1');
     memberRoleAccess.hasRole.mockReturnValue(false);
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'debuginteractions' }),
@@ -681,8 +633,6 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('returns an unrestricted command retrigger reply as returned, without checking any role', async () => {
-    const { service, events, registry, memberRoleAccess } =
-      await makeService(undefined);
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'insights' }),
     );
@@ -725,8 +675,7 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('re-checks the real member on a second-order retrigger of a restricted command, allowing a role holder', async () => {
-    const { service, events, registry, discordClient, memberRoleAccess } =
-      await makeService('role-1');
+    discordClient.requiredRoleId.mockReturnValue('role-1');
     // Event 11 is a past click of the retrigger button for event 22 (a
     // restricted command). Event 22 is the original `debuginteractions`
     // invocation being re-retriggered.
@@ -776,8 +725,7 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('re-checks the real member on a second-order retrigger of a restricted command, denying a non-holder', async () => {
-    const { service, events, registry, discordClient, memberRoleAccess } =
-      await makeService('role-1');
+    discordClient.requiredRoleId.mockReturnValue('role-1');
     events.findById.mockImplementation((id) => {
       if (id === 11) {
         return Promise.resolve(
@@ -816,8 +764,6 @@ describe('DebugRetriggerHandlerService', () => {
   });
 
   it('behaves as before (execute called, ephemeral flag preserved) when retriggering a restricted command with no role configured', async () => {
-    const { service, events, registry, memberRoleAccess } =
-      await makeService(undefined);
     events.findById.mockResolvedValue(
       eventRow({ kind: 'command', name: 'debuginteractions' }),
     );

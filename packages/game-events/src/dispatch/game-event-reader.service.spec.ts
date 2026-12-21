@@ -6,7 +6,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { GameEventReaderService } from './game-event-reader.service';
 
@@ -26,16 +26,17 @@ function bindsString(node: unknown, value: string): boolean {
 }
 
 describe('GameEventReaderService', () => {
-  async function build() {
+  let service: GameEventReaderService;
+
+  beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
       providers: [GameEventReaderService],
     }).compile();
-    return moduleRef.get(GameEventReaderService);
-  }
+    service = moduleRef.get(GameEventReaderService);
+  });
 
   describe('next', () => {
     it('reads the first wanted event after the position, below the horizon, in (tx_id, id) order', async () => {
-      const service = await build();
       const row = { id: 7, txId: '900', type: 'era_ended' };
       const { db, chains } = mockDb([row]);
       const result = await service.next(db, {
@@ -63,7 +64,6 @@ describe('GameEventReaderService', () => {
     });
 
     it('returns undefined when nothing is waiting', async () => {
-      const service = await build();
       const { db } = mockDb([]);
       expect(
         await service.next(db, {
@@ -76,7 +76,6 @@ describe('GameEventReaderService', () => {
 
   describe('end', () => {
     it('is the last position below the horizon', async () => {
-      const service = await build();
       const { db, chains } = mockDb([{ txId: '901', eventId: 12 }]);
       expect(await service.end(db)).toEqual({ txId: '901', eventId: 12 });
       expect(chains[0].from).toHaveBeenCalledWith(gameEvents);
@@ -90,7 +89,6 @@ describe('GameEventReaderService', () => {
     });
 
     it('is the start when no finished event exists', async () => {
-      const service = await build();
       const { db } = mockDb([]);
       expect(await service.end(db)).toEqual({ txId: '0', eventId: 0 });
     });
