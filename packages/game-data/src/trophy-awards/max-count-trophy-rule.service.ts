@@ -6,6 +6,7 @@ import {
   desc,
   eq,
   eras,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -97,6 +98,7 @@ export class MaxCountTrophyRuleService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(
         and(
+          isPlayed(matches),
           this.eventTypeFilter.buildAll(types),
           eq(positions.isStarPlayer, false),
           this.positionFilter.build(eligiblePositionIds),

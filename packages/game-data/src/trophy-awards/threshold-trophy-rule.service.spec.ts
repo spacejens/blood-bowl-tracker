@@ -1,7 +1,15 @@
 import type { SQL } from '@blood-bowl-tracker/db';
-import { DB, inArray, positions, sql } from '@blood-bowl-tracker/db';
+import {
+  DB,
+  inArray,
+  isPlayed,
+  matches,
+  positions,
+  sql,
+} from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -148,6 +156,16 @@ describe('CareerThresholdTrophyRuleService', () => {
     expect(
       extractAllFilterValues(firstCallArg(db.chains[2].where)),
     ).not.toContain(7);
+  });
+
+  it('counts only played matches', async () => {
+    const { service, db } = await makeService();
+
+    await service.compute(SPP_OPTIONS);
+
+    expect(
+      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+    ).toBe(true);
   });
 
   it('scopes the candidate query to the league, not to one competition', async () => {

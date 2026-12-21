@@ -1,7 +1,15 @@
 import type { SQL } from '@blood-bowl-tracker/db';
-import { DB, inArray, positions, sql } from '@blood-bowl-tracker/db';
+import {
+  DB,
+  inArray,
+  isPlayed,
+  matches,
+  positions,
+  sql,
+} from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -123,6 +131,22 @@ describe('MaxCountTrophyRuleService', () => {
     expect(values).toContain(42);
     // Star players are excluded from every computed rule.
     expect(values).toContain(false);
+  });
+
+  it('counts only played matches', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 42,
+      role: 'acting',
+      types: TOUCHDOWNS,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(
+      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+    ).toBe(true);
   });
 
   it('fetches one row past the cutoff so an over-cutoff tie is detectable', async () => {

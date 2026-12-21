@@ -1,6 +1,7 @@
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -120,6 +121,17 @@ describe('SppTotalsService.topPlayersBySppSum', () => {
     ).resolves.toEqual(rows);
     expect(db.chains[0].limit).toHaveBeenCalledWith(21);
     expect(db.chains[0].groupBy).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts only played matches', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await service.topPlayersBySppSum({ competitionId: 30 }, 21);
+
+    expect(
+      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+    ).toBe(true);
   });
 
   it('filters by competition and applies no action-type restriction', async () => {

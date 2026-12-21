@@ -7,10 +7,12 @@ import {
   exists,
   gte,
   isNotNull,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
   not,
+  playedAtOf,
   players,
   positions,
   sql,
@@ -150,7 +152,7 @@ export class CareerThresholdTrophyRuleService {
         playerId: sql<number>`${players.id}`.as('player_id'),
         teamEraId: players.teamEraId,
         competitionId: matches.competitionId,
-        playedAt: matches.playedAt,
+        playedAt: playedAtOf(matches).as('played_at'),
         eventId: sql<number>`${matchEvents.id}`.as('event_id'),
         runningTotal: runningTotal.as('running_total'),
       })
@@ -163,6 +165,7 @@ export class CareerThresholdTrophyRuleService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(
         and(
+          isPlayed(matches),
           this.eventTypeFilter.buildAll(types),
           measure === 'spp_sum' ? isNotNull(matchEvents.sppValue) : undefined,
           eq(positions.isStarPlayer, false),

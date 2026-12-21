@@ -1,7 +1,15 @@
 import type { SQL } from '@blood-bowl-tracker/db';
-import { DB, inArray, positions, sql } from '@blood-bowl-tracker/db';
+import {
+  DB,
+  inArray,
+  isPlayed,
+  matches,
+  positions,
+  sql,
+} from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -88,6 +96,23 @@ describe('MaxSppSumTrophyRuleService', () => {
 
     expect(tiedWinners.select).toHaveBeenCalledWith(rows, 4);
     expect(winners).toEqual([{ playerId: 6, teamEraId: 60 }]);
+  });
+
+  it('sums only played matches', async () => {
+    const { service, db } = await makeService([]);
+
+    await service.compute({
+      competitionId: 9,
+      role: 'acting',
+      types: NO_TYPES,
+      excludedTypes: NO_TYPES,
+      eligiblePositionIds: undefined,
+      tieCutoff: 4,
+    });
+
+    expect(
+      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+    ).toBe(true);
   });
 
   it('excludes the curated exclusion types from the sum', async () => {

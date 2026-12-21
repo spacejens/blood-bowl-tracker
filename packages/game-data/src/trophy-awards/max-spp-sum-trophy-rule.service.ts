@@ -6,6 +6,7 @@ import {
   eq,
   eras,
   isNotNull,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -106,6 +107,7 @@ export class MaxSppSumTrophyRuleService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(
         and(
+          isPlayed(matches),
           this.eventTypeFilter.buildAll(types),
           isNotNull(matchEvents.sppValue),
           excluded === undefined
