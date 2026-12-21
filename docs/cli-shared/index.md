@@ -40,22 +40,11 @@ tools share. It has no CLI entry point of its own.
   and [import-manual](../import-manual/index.md) run on it directly, and the
   four review tools through [review-harness](../review-harness/index.md)'s
   `runReviewCli`. Same bootstrap case as `runCli`.
-- **Git roots** — main-checkout and worktree resolution (`GitRootsService`).
-- **Child processes** — running and spawning them (`ChildProcessService`,
-  `ProcessRunnerService`).
-- **Gitignored file lists** — the canonical gitignored file and directory
-  lists.
 - **Production secrets** — the dotenv-based reader for
   `apps/discord-bot/.env.production` (`ProductionEnvFileService`).
 - **Postgres tooling** — the guarded `psql`/`pg_dump`/`pg_restore` runner
   (`PgClientService`), with connection-string redaction
   (`DatabaseUrlRedactorService`).
-- **Local database guard** — `LocalDatabaseGuardService`, which refuses
-  any connection string whose host is not `localhost`, `127.0.0.1` or `::1`
-  (a `host` or `hostaddr` query parameter is refused too), and
-  `DEFAULT_LOCAL_DATABASE_URL`, the docker-compose database.
-  `backup-cli`'s `verify` and `restore` and `import-manual-planner-cli`'s
-  `generate-incomplete-player-fills` use both.
 - **Read-only production queries** — `RunProductionQueryService`, in
   `ProductionQueryModule`: one query from the caller, run against
   production's `DATABASE_URL` in a read-only transaction with a statement
@@ -66,23 +55,24 @@ tools share. It has no CLI entry point of its own.
   token, returning Discord's responses verbatim and never printing the
   token. `production-ops-cli`'s Discord fetches and
   `import-manual-planner-cli`'s `read-tp-feed-history` both use it.
-- **Symlink-safe file writes** — `WriteFileService`, which writes a file at a
-  repo-relative path and refuses any path or symlink that would land outside
-  the worktree or the main checkout. `fs-utils-cli`'s `write-file` and
-  `import-manual-planner-cli`'s `generate-incomplete-player-fills` both use it.
+
+Git roots, child processes, the gitignored file lists, the local database
+guard and symlink-safe file writes live in
+[dev-workflow-shared](../dev-workflow-shared/index.md), which cli-shared
+depends on.
 
 `tools/workflow-lint` uses only `runCli`; the other five use the rest as
 they need it. `CliSharedModule` provides the common services;
-`ChildProcessModule`, `ProductionQueryModule` and `DiscordRestModule` are
-separate, so only the CLIs that need them import them.
+`ProductionQueryModule` and `DiscordRestModule` are separate, so only the
+CLIs that need them import them.
 
 ## Rules
 
 - **Consumed by tools, depends on no tool.** The CLI tools above depend on
   it, as does [review-harness](../review-harness/index.md) for its
   `runReviewCli`, keeping the `tools/* → packages/*` direction intact. It
-  depends on no other workspace package, and must never depend on anything
-  under `tools/`.
+  depends on no workspace package but dev-workflow-shared, and must never
+  depend on anything under `tools/`.
 - **Client-side only.** It is used by tools and the client-side
   review-harness, never by `apps/discord-bot` or the server-side packages.
 

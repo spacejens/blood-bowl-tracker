@@ -11,8 +11,8 @@ that constraint: packaging multi-step logic (a directory sync, a symlink-safe
 file write) behind one tested command is more repeatable and reliable than
 re-deriving the equivalent shell inline every time a skill needs it.
 `write-file` in particular exists because the Claude Code Write tool refuses
-to write through the `docs/plans` symlink. The write itself is cli-shared's
-`WriteFileService` (see [cli-shared](../cli-shared/index.md)).
+to write through the `docs/plans` symlink. The write itself is dev-workflow-shared's
+`WriteFileService` (see [dev-workflow-shared](../dev-workflow-shared/index.md)).
 
 ## Subcommands
 

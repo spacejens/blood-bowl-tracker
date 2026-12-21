@@ -15,8 +15,8 @@ point of its own.
   worktree, the production import configs `production-ops-cli` checks, the
   drift list `dev-workflow-cli`'s `check-drift` compares, the data
   directories symlinked into a worktree, and `ENV_PRODUCTION_PATH`, the
-  production secrets file [production-access](../production-access/index.md)
-  reads. A new tool's gitignored config is added here.
+  production secrets file [cli-shared](../cli-shared/index.md)'s
+  `ProductionEnvFileService` reads. A new tool's gitignored config is added here.
 - **Symlink-safe file writes** — `WriteFileService`, which writes a file at a
   repo-relative path and refuses any path or symlink that would land outside
   the worktree or the main checkout. `fs-utils-cli`'s `write-file` and
@@ -37,16 +37,16 @@ which starts the production tunnel, resolves `ChildProcessService`.
 [fs-utils-cli](../fs-utils-cli/index.md),
 [backup-cli](../backup-cli/index.md),
 [import-manual-planner-cli](../import-manual-planner-cli/index.md),
-production-ops-cli and production-access use it.
+production-ops-cli use it, as does [cli-shared](../cli-shared/index.md).
 
 ## Rules
 
 - **The lowest of the CLI packages.** It depends on no other workspace
-  package. production-access depends on it, never the reverse, and it never
-  depends on [cli-shared](../cli-shared/index.md) or anything under `tools/`.
+  package and nothing under `tools/`. cli-shared depends on it, never the
+  reverse.
 - **No production access.** It names the production secrets file but never
   reads it. Reading production secrets, production databases and Discord
-  belongs to production-access.
+  belongs to cli-shared.
 - **Client-side only.** It is used by tools and client-side packages, never
   by `apps/discord-bot` or the server-side packages.
 
