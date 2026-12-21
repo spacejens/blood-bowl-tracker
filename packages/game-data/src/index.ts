@@ -65,6 +65,7 @@ export type {
 export {
   MatchCategoryMismatchError,
   MatchesService,
+  MatchScheduleConflictError,
   MatchUpsertConflictError,
 } from './matches/matches.service';
 export { PlayerFillModule } from './player-fill/player-fill.module';

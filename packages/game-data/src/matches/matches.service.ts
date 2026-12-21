@@ -11,9 +11,11 @@ import {
   DB,
   eq,
   inArray,
+  isPlayed,
   matches,
   matchExternalIds,
   matchTeams,
+  playedAtOf,
 } from '@blood-bowl-tracker/db';
 import type {
   CompetitionType,
@@ -37,6 +39,13 @@ export class MatchUpsertConflictError extends UpsertConflictError {}
  * `@blood-bowl-tracker/domain-enums`).
  */
 export class MatchCategoryMismatchError extends GameDataError {}
+
+/**
+ * A match upsert sent both `playedAt` and `scheduledAt`. A played match
+ * never keeps a scheduled time (the `matches_scheduled_only_when_unplayed`
+ * check), so the pair is payload feedback rather than a database error.
+ */
+export class MatchScheduleConflictError extends GameDataError {}
 
 /** Competition types each category is allowed on. `normal` fits both. */
 const ALLOWED_COMPETITION_TYPES: Record<
@@ -98,6 +107,7 @@ export class MatchesService {
     data: UpsertMatch,
     { exclusiveExternalSystemId }: MatchUpsertOptions = {},
   ): Promise<{ match: MatchWithTeamEras; created: boolean }> {
+    MatchesService.assertNotBothPlayedAndScheduled(data);
     await this.assertCategoryFitsCompetition(data);
     const { row: match, created } = await upsertByExternalIds<
       typeof matches,
@@ -109,6 +119,9 @@ export class MatchesService {
       values: {
         competitionId: data.competitionId,
         playedAt: data.playedAt,
+        // Setting playedAt completes a planned match: its scheduled time is
+        // cleared in the same write, as the check constraint requires.
+        scheduledAt: data.playedAt === undefined ? data.scheduledAt : null,
         name: data.name,
         category: data.category,
       },
@@ -158,6 +171,8 @@ export class MatchesService {
    * system and all the team eras it is linked to. Lets an
    * importer find a match it stored under another of the source's ids
    * (TP's old numeric match id) before storing it again under a new one.
+   * Only played matches: the source's legacy numeric ids only ever named
+   * played matches.
    */
   async findByFixture({
     competitionId,
@@ -170,11 +185,12 @@ export class MatchesService {
       return [];
     }
     const rows = await this.db
-      .select({ id: matches.id, playedAt: matches.playedAt })
+      .select({ id: matches.id, playedAt: playedAtOf(matches) })
       .from(matches)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .where(
         and(
+          isPlayed(matches),
           eq(matches.competitionId, competitionId),
           eq(matches.name, name),
           inArray(matchTeams.teamEraId, distinctTeamEraIds),
@@ -217,6 +233,15 @@ export class MatchesService {
         .filter((row) => row.matchId === matchId)
         .map((row) => row.teamEraId),
     }));
+  }
+
+  /** Throws when the payload sends a played and a scheduled time together. */
+  private static assertNotBothPlayedAndScheduled(data: UpsertMatch): void {
+    if (data.playedAt !== undefined && data.scheduledAt !== undefined) {
+      throw new MatchScheduleConflictError(
+        'Cannot set both playedAt and scheduledAt on a match: a played match has no scheduled time.',
+      );
+    }
   }
 
   /**

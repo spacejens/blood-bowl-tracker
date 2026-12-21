@@ -562,6 +562,7 @@ describe('RpcRouterFactoryService', () => {
         name: 'Final',
         category: 'season_final',
         playedAt: new Date('2021-09-25'),
+        scheduledAt: null,
         winningMatchTeamId: null,
         createdAt: new Date('2026-01-01'),
         updatedAt: new Date('2026-01-01'),
@@ -586,6 +587,7 @@ describe('RpcRouterFactoryService', () => {
       name: 'Final',
       category: 'season_final',
       playedAt: new Date('2021-09-25'),
+      scheduledAt: null,
       createdAt: new Date('2026-01-01'),
       created: true,
     });
