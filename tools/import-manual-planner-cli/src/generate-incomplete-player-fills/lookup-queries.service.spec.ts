@@ -1,4 +1,4 @@
-import { isPlayed, matches } from '@blood-bowl-tracker/db';
+import { isPlayed, isUpcoming, matches } from '@blood-bowl-tracker/db';
 import {
   containsCondition,
   firstCallArg,
@@ -52,7 +52,7 @@ describe('LookupQueriesService', () => {
       expect(renderedWhere(chains[2]).params).toEqual([1, 2, 3]);
     });
 
-    it('counts a team as playing only through a played match', async () => {
+    it('counts a team as playing through a played or an upcoming match', async () => {
       const { db, chains } = mockDb(
         [{ competitionId: 1, competitionName: 'Major Season 31' }],
         [],
@@ -61,9 +61,9 @@ describe('LookupQueriesService', () => {
 
       await service.ongoingCompetitions(db);
 
-      expect(
-        containsCondition(firstCallArg(chains[2].where), isPlayed(matches)),
-      ).toBe(true);
+      const where = firstCallArg(chains[2].where);
+      expect(containsCondition(where, isPlayed(matches))).toBe(true);
+      expect(containsCondition(where, isUpcoming(matches))).toBe(true);
     });
 
     it('lists nothing when no competition is ongoing', async () => {
