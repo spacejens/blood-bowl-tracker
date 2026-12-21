@@ -39,6 +39,19 @@ describe('UpsertMatchSchema', () => {
     expect(parsed.teamEraIds).toEqual([]);
   });
 
+  it('accepts an optional scheduledAt and coerces it to a Date', () => {
+    const parsed = UpsertMatchSchema.parse({
+      externalIds: [{ externalSystemId: 1, externalId: '7' }],
+      scheduledAt: '2027-01-05T19:00:00Z',
+    });
+    expect(parsed.scheduledAt?.toISOString()).toBe('2027-01-05T19:00:00.000Z');
+    expect(parsed.playedAt).toBeUndefined();
+  });
+
+  it('leaves scheduledAt undefined when absent', () => {
+    expect(UpsertMatchSchema.parse(valid).scheduledAt).toBeUndefined();
+  });
+
   it('coerces an ISO date-time string playedAt to a Date', () => {
     const parsed = UpsertMatchSchema.parse({
       ...valid,
@@ -78,9 +91,39 @@ describe('MatchSchema', () => {
       name: 'Semifinal',
       category: 'season_semi_final',
       playedAt: new Date('2021-09-25'),
+      scheduledAt: null,
       createdAt: new Date('2026-01-01'),
     });
     expect(parsed.name).toBe('Semifinal');
+  });
+});
+
+describe('MatchSchema for a match that is not yet played', () => {
+  const upcoming = {
+    id: 9,
+    competitionId: 2,
+    teamEraIds: [1, 2],
+    name: 'Round 4',
+    category: 'normal',
+    playedAt: null,
+    scheduledAt: '2027-01-05T19:00:00Z',
+    createdAt: '2026-12-21T10:00:00Z',
+  };
+
+  it('accepts a null playedAt with a scheduled time', () => {
+    const parsed = MatchSchema.parse(upcoming);
+    expect(parsed.playedAt).toBeNull();
+    expect(parsed.scheduledAt?.toISOString()).toBe('2027-01-05T19:00:00.000Z');
+  });
+
+  it('accepts a played match with a null scheduledAt', () => {
+    const parsed = MatchSchema.parse({
+      ...upcoming,
+      playedAt: '2026-12-01T19:00:00Z',
+      scheduledAt: null,
+    });
+    expect(parsed.playedAt).toBeInstanceOf(Date);
+    expect(parsed.scheduledAt).toBeNull();
   });
 });
 
@@ -117,6 +160,7 @@ describe('MatchSchema category', () => {
         teamEraIds: [],
         name: 'Final',
         playedAt: new Date('2026-06-13T00:00:00Z'),
+        scheduledAt: null,
         createdAt: new Date('2026-06-13T00:00:00Z'),
       }),
     ).toThrow();

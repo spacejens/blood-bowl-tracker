@@ -3,19 +3,32 @@ import { z } from 'zod';
 
 import { ExternalIdSchema } from './external-id';
 
+/**
+ * A stored match, as `matches.upsert` returns it. `playedAt` is null until
+ * the match is played; `scheduledAt` is when an unplayed match is planned,
+ * and always null once it is played.
+ */
 export const MatchSchema = z.object({
   id: z.number(),
   competitionId: z.number(),
   teamEraIds: z.array(z.number()),
   name: z.string(),
   category: z.enum(MATCH_CATEGORIES),
-  playedAt: z.coerce.date(),
+  playedAt: z.coerce.date().nullable(),
+  scheduledAt: z.coerce.date().nullable(),
   createdAt: z.coerce.date(),
 });
 
+/**
+ * `playedAt` and `scheduledAt` are both optional, but never sent together:
+ * a match with a played time has no schedule (MatchesService rejects the
+ * pair). Sending `playedAt` for a planned match completes it and clears its
+ * scheduled time.
+ */
 export const UpsertMatchSchema = z.object({
   competitionId: z.number().int().optional(),
   playedAt: z.coerce.date().optional(),
+  scheduledAt: z.coerce.date().optional(),
   name: z.string().min(1).optional(),
   category: z.enum(MATCH_CATEGORIES).optional(),
   externalIds: z.array(ExternalIdSchema).min(1),
