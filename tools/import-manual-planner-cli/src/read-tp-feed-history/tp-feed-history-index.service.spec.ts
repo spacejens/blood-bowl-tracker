@@ -1,6 +1,7 @@
 import {
   TpFeedAdvancement,
   TpFeedAdvancementParserService,
+  TpFeedClassifierService,
 } from '@blood-bowl-tracker/parse-tp-feed';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -52,12 +53,14 @@ describe('TpFeedHistoryIndexService', () => {
 
   beforeEach(async () => {
     parser = mock<TpFeedAdvancementParserService>();
-    // SnowflakeOrderService is pure and dependency-free, so it is passed
-    // real (CLAUDE.md's pure decision-service carve-out).
+    // SnowflakeOrderService and TpFeedClassifierService are pure and
+    // dependency-free, so they are passed real (CLAUDE.md's pure
+    // decision-service carve-out).
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpFeedHistoryIndexService,
         SnowflakeOrderService,
+        TpFeedClassifierService,
         { provide: TpFeedAdvancementParserService, useValue: parser },
       ],
     }).compile();
@@ -88,6 +91,21 @@ describe('TpFeedHistoryIndexService', () => {
     it('rejects a webhook message without embeds', () => {
       expect(
         service.isAdvancement(advancementMessage('1', { embeds: [] })),
+      ).toBe(false);
+    });
+
+    it('rejects an advancement-author message whose title marks a kind the feed reads first', () => {
+      expect(
+        service.isAdvancement(
+          advancementMessage('1', {
+            embeds: [
+              {
+                title: ':calendar: Match scheduled',
+                author: { name: 'New skill/characteristic' },
+              },
+            ],
+          }),
+        ),
       ).toBe(false);
     });
   });

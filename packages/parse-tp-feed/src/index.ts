@@ -3,7 +3,6 @@ export type { TpFeedAdvancement } from './tp-feed-advancement';
 export { TpFeedAdvancementParserService } from './tp-feed-advancement-parser.service';
 export { TpFeedClassifierService } from './tp-feed-classifier.service';
 export type { TpFeedEmbedLike } from './tp-feed-embed';
-export { TP_FEED_ADVANCEMENT_AUTHOR } from './tp-feed-embed';
 export type {
   TeamInfo,
   TpFeedClassification,

@@ -1,7 +1,10 @@
-import {
-  TP_FEED_ADVANCEMENT_AUTHOR,
+import type {
   TpFeedAdvancement,
+  TpFeedMessageInput,
+} from '@blood-bowl-tracker/parse-tp-feed';
+import {
   TpFeedAdvancementParserService,
+  TpFeedClassifierService,
 } from '@blood-bowl-tracker/parse-tp-feed';
 import { Injectable } from '@nestjs/common';
 
@@ -67,14 +70,18 @@ export interface TpFeedHistoryIndexInput {
 export class TpFeedHistoryIndexService {
   constructor(
     private readonly advancementParser: TpFeedAdvancementParserService,
+    private readonly classifier: TpFeedClassifierService,
     private readonly snowflakes: SnowflakeOrderService,
   ) {}
 
-  /** Webhook-authored, with a first embed from TP's advancement author. */
+  /**
+   * Whether parse-tp-feed classifies the message as an advancement report,
+   * the same decision the bot's live feed makes.
+   */
   isAdvancement(message: TpFeedMessage): boolean {
     return (
-      message.webhook_id !== undefined &&
-      message.embeds.at(0)?.author?.name === TP_FEED_ADVANCEMENT_AUTHOR
+      this.classifier.classify(this.toFeedInput(message)) ===
+      'new-skill-or-characteristic'
     );
   }
 
@@ -141,6 +148,15 @@ export class TpFeedHistoryIndexService {
       sppCost: found.sppCost,
       valueText: found.valueText,
       rawValue: found.rawValue,
+    };
+  }
+
+  /** The parts of a raw REST message the TP feed classifier reads. */
+  private toFeedInput(message: TpFeedMessage): TpFeedMessageInput {
+    return {
+      id: message.id,
+      fromWebhook: message.webhook_id !== undefined,
+      embed: message.embeds.at(0),
     };
   }
 
