@@ -56,6 +56,16 @@ describe('no-raw-matches-table', () => {
         code: "import { matches } from './fixtures'; function q() { return db.select().from(matches); }",
         filename: 'packages/x/src/s.service.ts',
       },
+      // A parameter that shadows the imported name is not the table.
+      {
+        code: `${IMPORTS} function q(matches) { return matches.length + count(matches); }`,
+        filename: 'packages/x/src/s.service.ts',
+      },
+      // A local namespace that shadows the import is not the db package.
+      {
+        code: "import * as db from '@blood-bowl-tracker/db'; function q(db) { return db.select().from(db.matches); }",
+        filename: 'packages/x/src/s.service.ts',
+      },
       // Allow-listed writer service.
       {
         code: `${IMPORTS} function q() { return db.select().from(matches); }`,
@@ -218,6 +228,12 @@ describe('no-raw-matches-table', () => {
         code: `${IMPORTS} function q() { const f = () => isPlayed(matches); return db.select().from(matches).where(f()); }`,
         filename: 'packages/x/src/s.service.ts',
         errors: [{ message: MESSAGE }],
+      },
+      // A parameter named isPlayed is not the db helper, so it filters nothing.
+      {
+        code: `${IMPORTS} function q(isPlayed) { isPlayed(matches); return db.select().from(matches); }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }, { message: MESSAGE }],
       },
       // Nor does an outer function's filter cover a read in a nested function.
       {

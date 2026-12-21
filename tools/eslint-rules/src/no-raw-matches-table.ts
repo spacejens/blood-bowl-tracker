@@ -1,4 +1,4 @@
-import type { Rule } from 'eslint';
+import type { Rule, Scope } from 'eslint';
 import type * as ESTree from 'estree';
 
 const DB_PACKAGE = '@blood-bowl-tracker/db';
@@ -42,37 +42,32 @@ const WRAPPER_TYPES = new Set([
   'TSTypeAssertion',
 ]);
 
-type DbImports = {
-  /** Local names by exported name, for `import { x as y }`. */
-  named: Map<string, Set<string>>;
-  /** Local names of `import * as db`. */
-  namespaces: Set<string>;
-};
+/** What an identifier bound by an import from the db package refers to. */
+type DbBinding = { kind: 'named'; exportName: string } | { kind: 'namespace' };
 
-function dbImports(program: ESTree.Program): DbImports {
-  const imports: DbImports = { named: new Map(), namespaces: new Set() };
-  for (const statement of program.body) {
-    if (
-      statement.type !== 'ImportDeclaration' ||
-      statement.source.value !== DB_PACKAGE
-    ) {
-      continue;
-    }
-    for (const specifier of statement.specifiers) {
-      if (specifier.type === 'ImportNamespaceSpecifier') {
-        imports.namespaces.add(specifier.local.name);
-      } else if (
-        specifier.type === 'ImportSpecifier' &&
-        specifier.imported.type === 'Identifier'
-      ) {
-        const names =
-          imports.named.get(specifier.imported.name) ?? new Set<string>();
-        names.add(specifier.local.name);
-        imports.named.set(specifier.imported.name, names);
-      }
-    }
+/** The import binding `variable` was declared by, when it is one from the db package. */
+function dbBindingOf(variable: Scope.Variable): DbBinding | undefined {
+  const def = variable.defs[0] as
+    | { type: string; node: ESTree.Node; parent?: ESTree.Node | null }
+    | undefined;
+  if (def?.type !== 'ImportBinding') return undefined;
+  const declaration = def.parent;
+  if (
+    declaration?.type !== 'ImportDeclaration' ||
+    declaration.source.value !== DB_PACKAGE
+  ) {
+    return undefined;
   }
-  return imports;
+  if (def.node.type === 'ImportNamespaceSpecifier') {
+    return { kind: 'namespace' };
+  }
+  if (
+    def.node.type === 'ImportSpecifier' &&
+    def.node.imported.type === 'Identifier'
+  ) {
+    return { kind: 'named', exportName: def.node.imported.name };
+  }
+  return undefined;
 }
 
 const unwrap = (node: ESTree.Node | undefined): ESTree.Node | undefined => {
@@ -89,7 +84,9 @@ const unwrap = (node: ESTree.Node | undefined): ESTree.Node | undefined => {
  * `winning_match_team_id` is NULL until then, which a query that forgets the
  * filter would count as a draw. Tracks `matches` imported from
  * `@blood-bowl-tracker/db`, by name, renamed or through a namespace import
- * (`db.matches`), and reports every reference to it except:
+ * (`db.matches`), resolving each identifier to its binding through scope
+ * analysis so a parameter or local that shares a name is not mistaken for the
+ * import, and reports every reference to it except:
  *
  * - a column access (`matches.id`);
  * - an argument to `isPlayed`/`isUpcoming`/`playedAtOf`;
@@ -130,8 +127,22 @@ export const noRawMatchesTable: Rule.RuleModule = {
       return {};
     }
     const { sourceCode } = context;
-    let imports: DbImports = { named: new Map(), namespaces: new Set() };
     const reported = new Set<ESTree.Node>();
+
+    /**
+     * The db-package import binding an identifier resolves to through scope
+     * analysis, so a parameter or local that merely shares the name is not
+     * mistaken for it.
+     */
+    const bindingOf = (node: ESTree.Identifier): DbBinding | undefined => {
+      let scope: Scope.Scope | null = sourceCode.getScope(node);
+      while (scope) {
+        const variable = scope.set.get(node.name);
+        if (variable) return dbBindingOf(variable);
+        scope = scope.upper;
+      }
+      return undefined;
+    };
 
     /** `name` or `<namespace>.name` refers to the db package's export. */
     const isDbExport = (
@@ -139,15 +150,16 @@ export const noRawMatchesTable: Rule.RuleModule = {
       ...exportNames: string[]
     ): boolean => {
       if (node?.type === 'Identifier') {
-        return exportNames.some((name) =>
-          imports.named.get(name)?.has(node.name),
+        const binding = bindingOf(node);
+        return (
+          binding?.kind === 'named' && exportNames.includes(binding.exportName)
         );
       }
       return (
         node?.type === 'MemberExpression' &&
         !node.computed &&
         node.object.type === 'Identifier' &&
-        imports.namespaces.has(node.object.name) &&
+        bindingOf(node.object)?.kind === 'namespace' &&
         node.property.type === 'Identifier' &&
         exportNames.includes(node.property.name)
       );
@@ -230,9 +242,6 @@ export const noRawMatchesTable: Rule.RuleModule = {
     };
 
     return {
-      Program(program) {
-        imports = dbImports(program);
-      },
       Identifier(node) {
         if (!isDbExport(node, 'matches')) return;
         const parent = node.parent;
