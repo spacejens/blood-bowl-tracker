@@ -126,8 +126,9 @@ export async function makeService(
 
   const bblRaceName = mock<BblRaceNameService>();
   // Canned pass-through: these tests assert which race name the service under
-  // test hands to the canonicalizer and embeds in the position external id, not what the
-  // canonicalizer computes -- that is BblRaceNameService's own spec's job.
+  // test hands to the canonicalizer and embeds in the position external id,
+  // not what the canonicalizer computes -- that is BblRaceNameService's own
+  // spec's job.
   bblRaceName.canonical.mockImplementation((name) => name);
 
   const moduleRef = await Test.createTestingModule({

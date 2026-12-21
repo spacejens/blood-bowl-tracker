@@ -71,32 +71,28 @@ async function makeService(
   rowsByCompetitionId: Map<string, CompetitionTrophyRows>,
   competitionIdsByBblId: Map<string, number> = new Map([['1', 11]]),
 ): Promise<{ service: BblTrophyAwardsImportService; mocks: Mocks }> {
-  const mocks: Omit<Mocks, 'resultSpy'> = {
-    trophyReader: mock<BblCompetitionTrophyReaderService>(),
-    trophiesImport: mock<TrophiesImportService>(),
-    trophyAwardsImport: mock<TrophyAwardsImportService>(),
-    competitionGroupsImport: mock<CompetitionGroupsImportService>(),
-    bootstrap: mock<ExternalSystemBootstrapService>(),
-    lookup: mock<ReferenceLookupService>(),
-  };
-  mocks.trophyReader.getRowsByCompetitionId.mockResolvedValue(
-    rowsByCompetitionId,
-  );
-  mocks.bootstrap.bootstrap.mockResolvedValue({
+  const trophyReader = mock<BblCompetitionTrophyReaderService>();
+  const trophiesImport = mock<TrophiesImportService>();
+  const trophyAwardsImport = mock<TrophyAwardsImportService>();
+  const competitionGroupsImport = mock<CompetitionGroupsImportService>();
+  const bootstrap = mock<ExternalSystemBootstrapService>();
+  const lookup = mock<ReferenceLookupService>();
+  trophyReader.getRowsByCompetitionId.mockResolvedValue(rowsByCompetitionId);
+  bootstrap.bootstrap.mockResolvedValue({
     ok: true,
     ids: [BBL_SYSTEM_ID],
   });
   // Default: every label resolves to trophy 100, every award write succeeds.
-  mocks.trophiesImport.upsert.mockResolvedValue({
+  trophiesImport.upsert.mockResolvedValue({
     id: 100,
   } as never);
-  mocks.trophyAwardsImport.upsert.mockResolvedValue({
+  trophyAwardsImport.upsert.mockResolvedValue({
     id: 500,
   } as never);
-  mockReferenceLookup(mocks.lookup, { competition: competitionIdsByBblId });
+  mockReferenceLookup(lookup, { competition: competitionIdsByBblId });
   // Default: two curated groups. Every fixture competition below is in group
   // 9 ("Major Season") unless a test overrides it.
-  mocks.competitionGroupsImport.listCompetitionGroups.mockResolvedValue([
+  competitionGroupsImport.listCompetitionGroups.mockResolvedValue([
     { id: 9, name: 'Major Season' },
     { id: 10, name: 'Minor Season' },
   ] as never);
@@ -107,22 +103,22 @@ async function makeService(
       ResolvedReferencesService,
       {
         provide: BblCompetitionTrophyReaderService,
-        useValue: mocks.trophyReader,
+        useValue: trophyReader,
       },
-      { provide: TrophiesImportService, useValue: mocks.trophiesImport },
+      { provide: TrophiesImportService, useValue: trophiesImport },
       {
         provide: TrophyAwardsImportService,
-        useValue: mocks.trophyAwardsImport,
+        useValue: trophyAwardsImport,
       },
       {
         provide: CompetitionGroupsImportService,
-        useValue: mocks.competitionGroupsImport,
+        useValue: competitionGroupsImport,
       },
-      { provide: ExternalSystemBootstrapService, useValue: mocks.bootstrap },
+      { provide: ExternalSystemBootstrapService, useValue: bootstrap },
       // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
       // and `result` run for real.
       ImportResultService,
-      { provide: ReferenceLookupService, useValue: mocks.lookup },
+      { provide: ReferenceLookupService, useValue: lookup },
     ],
   }).compile();
 
@@ -130,7 +126,15 @@ async function makeService(
 
   return {
     service: moduleRef.get(BblTrophyAwardsImportService),
-    mocks: { ...mocks, resultSpy },
+    mocks: {
+      trophyReader,
+      trophiesImport,
+      trophyAwardsImport,
+      competitionGroupsImport,
+      bootstrap,
+      resultSpy,
+      lookup,
+    },
   };
 }
 
