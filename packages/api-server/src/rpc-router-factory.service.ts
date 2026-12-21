@@ -21,17 +21,12 @@ import {
   MatchUpsertConflictError,
   PlayersService,
   PlayerUpsertConflictError,
-  PositionRulesSetKeywordsService,
-  PositionRulesSetSkillCategoriesService,
-  PositionRulesSetSkillsService,
-  PositionRulesSetsService,
   PositionsService,
   PositionUpsertConflictError,
   RacesService,
   RaceUpsertConflictError,
   RulesSetsService,
   RulesSetUpsertConflictError,
-  SkillRulesSetsService,
   SkillsService,
   SkillUpsertConflictError,
   TeamsService,
@@ -60,12 +55,6 @@ import { PlayerRoutesService } from './player-routes.service';
 import {
   buildCompetitionGroupsListRoute,
   buildMatchResolveOutcomesRoute,
-  buildPositionRulesSetKeywordsRoutes,
-  buildPositionRulesSetSkillCategoriesRoutes,
-  buildPositionRulesSetSkillsRoutes,
-  buildPositionRulesSetsRoutes,
-  buildPositionSyncRaceErasRoute,
-  buildSkillRulesSetsRoutes,
   buildTpCompetitionsRoutes,
   buildTpMatchesRoutes,
   buildTpOfficialTeamsRoutes,
@@ -78,6 +67,7 @@ import type {
   ResolveProcedure,
   ResolveRouteOptions,
 } from './rpc-router-factory-types';
+import { RulesSetRoutesService } from './rules-set-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -103,13 +93,8 @@ export class RpcRouterFactoryService {
     private readonly matchOutcomes: MatchOutcomesService,
     private readonly playersService: PlayersService,
     private readonly matchEventsService: MatchEventsService,
-    private readonly positionRulesSetsService: PositionRulesSetsService,
-    private readonly positionRulesSetSkillsService: PositionRulesSetSkillsService,
-    private readonly positionRulesSetKeywordsService: PositionRulesSetKeywordsService,
-    private readonly positionRulesSetSkillCategoriesService: PositionRulesSetSkillCategoriesService,
     private readonly skillsService: SkillsService,
     private readonly keywordsService: KeywordsService,
-    private readonly skillRulesSetsService: SkillRulesSetsService,
     private readonly trophiesService: TrophiesService,
     private readonly tpRosterImport: TpRosterImportService,
     private readonly tpMatchImport: TpMatchImportService,
@@ -117,6 +102,7 @@ export class RpcRouterFactoryService {
     private readonly tpOfficialTeamsImport: TpOfficialTeamsImportService,
     private readonly curatedEntityRoutes: CuratedEntityRoutesService,
     private readonly playerRoutes: PlayerRoutesService,
+    private readonly rulesSetRoutes: RulesSetRoutesService,
     private readonly upsertHandler: UpsertHandlerService,
   ) {}
 
@@ -377,10 +363,7 @@ export class RpcRouterFactoryService {
           conflictError: PositionUpsertConflictError,
           unwrap: (r) => ({ entity: r.position, created: r.created }),
         }),
-        ...buildPositionSyncRaceErasRoute(
-          this.upsertHandler,
-          this.positionsService,
-        ),
+        ...this.rulesSetRoutes.positionSyncRaceEras(),
         ...this.buildResolveRoute({
           procedure: contract.positions.resolve,
           service: this.positionsService,
@@ -390,14 +373,8 @@ export class RpcRouterFactoryService {
           service: this.positionsService,
         }),
       },
-      positionRulesSets: buildPositionRulesSetsRoutes(
-        this.upsertHandler,
-        this.positionRulesSetsService,
-      ),
-      positionRulesSetSkills: buildPositionRulesSetSkillsRoutes(
-        this.upsertHandler,
-        this.positionRulesSetSkillsService,
-      ),
+      positionRulesSets: this.rulesSetRoutes.positionRulesSets(),
+      positionRulesSetSkills: this.rulesSetRoutes.positionRulesSetSkills(),
       playerSkills: this.playerRoutes.playerSkills(),
       skills: this.buildStandardEntityRoutes({
         procedures: contract.skills,
@@ -411,19 +388,10 @@ export class RpcRouterFactoryService {
         conflictError: KeywordUpsertConflictError,
         unwrap: (r) => ({ entity: r.keyword, created: r.created }),
       }),
-      positionRulesSetKeywords: buildPositionRulesSetKeywordsRoutes(
-        this.upsertHandler,
-        this.positionRulesSetKeywordsService,
-      ),
+      positionRulesSetKeywords: this.rulesSetRoutes.positionRulesSetKeywords(),
       positionRulesSetSkillCategories:
-        buildPositionRulesSetSkillCategoriesRoutes(
-          this.upsertHandler,
-          this.positionRulesSetSkillCategoriesService,
-        ),
-      skillRulesSets: buildSkillRulesSetsRoutes(
-        this.upsertHandler,
-        this.skillRulesSetsService,
-      ),
+        this.rulesSetRoutes.positionRulesSetSkillCategories(),
+      skillRulesSets: this.rulesSetRoutes.skillRulesSets(),
       rulesSets: this.buildStandardEntityRoutes({
         procedures: contract.rulesSets,
         service: this.rulesSetsService,

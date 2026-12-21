@@ -2,12 +2,6 @@ import { contract } from '@blood-bowl-tracker/api-contract';
 import {
   CompetitionGroupsService,
   MatchOutcomesService,
-  PositionRulesSetKeywordsService,
-  PositionRulesSetSkillCategoriesService,
-  PositionRulesSetSkillsService,
-  PositionRulesSetsService,
-  PositionsService,
-  SkillRulesSetsService,
 } from '@blood-bowl-tracker/game-data';
 import {
   TpCompetitionImportService,
@@ -16,8 +10,6 @@ import {
   TpRosterImportService,
 } from '@blood-bowl-tracker/import-tp-live';
 import { implement } from '@orpc/server';
-
-import type { UpsertHandlerService } from './upsert-handler.service';
 
 /**
  * Route-building for procedures that are fully hand-written forever — they
@@ -35,47 +27,6 @@ import type { UpsertHandlerService } from './upsert-handler.service';
  * only from `RpcRouterFactoryService.build()`, itself a thin `@Injectable()`
  * factory that supplies the real, already-injected dependencies once.
  */
-
-// positionRulesSets: not routed through the upsert handler's `run`/
-// `runWithoutConflict`, for the same reason sppAwardValues.sync is not — a row
-// is keyed by (positionId, rulesSetId) rather than external ids, so there is no
-// CONFLICT to map and no entity+created shape to return. It does still go
-// through the handler's `runSync`, which owns the two classifications this
-// procedure needs: a characteristic format mismatch and a pair named twice in
-// one batch are authored-data feedback the importer reports per entry, so
-// BAD_REQUEST rather than an internal error.
-export function buildPositionRulesSetsRoutes(
-  upsertHandler: UpsertHandlerService,
-  positionRulesSetsService: PositionRulesSetsService,
-) {
-  return {
-    sync: implement(contract.positionRulesSets.sync).handler(
-      ({ input, errors }) =>
-        upsertHandler.runSync(errors, () =>
-          positionRulesSetsService.sync(input),
-        ),
-    ),
-  };
-}
-
-// positions.syncRaceEras: not routed through the upsert handler's `run`/
-// `runWithoutConflict` — it syncs a race/era join, not an upsert with a
-// conflict class. It does go through `runSync`, which maps the service's
-// authored-data rejections — a position that does not exist, and a race/era
-// pair with no race_eras row — to BAD_REQUEST.
-export function buildPositionSyncRaceErasRoute(
-  upsertHandler: UpsertHandlerService,
-  positionsService: PositionsService,
-) {
-  return {
-    syncRaceEras: implement(contract.positions.syncRaceEras).handler(
-      ({ input, errors }) =>
-        upsertHandler.runSync(errors, () =>
-          positionsService.syncRaceEras(input),
-        ),
-    ),
-  };
-}
 
 // matches.resolveOutcomes: not routed through the upsert handler — this
 // procedure has no CONFLICT/BAD_REQUEST error to map. A match whose outcome
@@ -101,98 +52,6 @@ export function buildCompetitionGroupsListRoute(
   return {
     list: implement(contract.competitionGroups.list).handler(() =>
       competitionGroupsService.listAllForApi(),
-    ),
-  };
-}
-
-// skillRulesSets: not routed through the upsert handler's `run`/
-// `runWithoutConflict`, for the same reason positionRulesSets.sync is not — a
-// row is keyed by (skillId, rulesSetId) rather than external ids, so there is
-// no CONFLICT to map and no entity+created shape to return. It does go
-// through `runSync`, which maps the service's authored-data rejections — a
-// pair named twice in one batch, and a skill or rules set that does not
-// exist — to BAD_REQUEST.
-//
-// `list` is plainly read-only and declares no errors. It delegates to
-// `listBySkill`, whose rows also carry the rules set's name; the contract's
-// output schema does not, so that never reaches the caller.
-export function buildSkillRulesSetsRoutes(
-  upsertHandler: UpsertHandlerService,
-  skillRulesSetsService: SkillRulesSetsService,
-) {
-  return {
-    sync: implement(contract.skillRulesSets.sync).handler(({ input, errors }) =>
-      upsertHandler.runSync(errors, () => skillRulesSetsService.sync(input)),
-    ),
-    list: implement(contract.skillRulesSets.list).handler(({ input }) =>
-      skillRulesSetsService.listBySkill(input.skillId),
-    ),
-  };
-}
-
-// positionRulesSetSkills: same shape and same reasoning as skillRulesSets
-// above. `runSync` maps the service's authored-data rejections — a skill the
-// rules set does not have, and a position/rules-set pair with no
-// characteristics recorded yet — to BAD_REQUEST.
-//
-// `list` delegates to `listByPosition`, whose rows also carry the rules set's
-// and the skill's names; the contract's output schema carries neither.
-export function buildPositionRulesSetSkillsRoutes(
-  upsertHandler: UpsertHandlerService,
-  positionRulesSetSkillsService: PositionRulesSetSkillsService,
-) {
-  return {
-    sync: implement(contract.positionRulesSetSkills.sync).handler(
-      ({ input, errors }) =>
-        upsertHandler.runSync(errors, () =>
-          positionRulesSetSkillsService.sync(input),
-        ),
-    ),
-    list: implement(contract.positionRulesSetSkills.list).handler(({ input }) =>
-      positionRulesSetSkillsService.listByPosition(input.positionId),
-    ),
-  };
-}
-
-// positionRulesSetKeywords: same shape and same reasoning as
-// positionRulesSetSkills above. `runSync` maps the service's authored-data
-// rejections -- a position/rules-set pair with no characteristics row, and a
-// batch repeating one natural key -- to BAD_REQUEST. `list` delegates to
-// `listByPosition`, whose rows also carry the rules set's and the keyword's
-// names; the contract's output schema carries the keyword's name but not the
-// rules set's.
-export function buildPositionRulesSetKeywordsRoutes(
-  upsertHandler: UpsertHandlerService,
-  positionRulesSetKeywordsService: PositionRulesSetKeywordsService,
-) {
-  return {
-    sync: implement(contract.positionRulesSetKeywords.sync).handler(
-      ({ input, errors }) =>
-        upsertHandler.runSync(errors, () =>
-          positionRulesSetKeywordsService.sync(input),
-        ),
-    ),
-    list: implement(contract.positionRulesSetKeywords.list).handler(
-      ({ input }) =>
-        positionRulesSetKeywordsService.listByPosition(input.positionId),
-    ),
-  };
-}
-
-// positionRulesSetSkillCategories: same shape as positionRulesSetKeywords
-// above, but sync only. `runSync` maps the service's authored-data
-// rejections to BAD_REQUEST: a pair with no characteristics row, a trait or
-// unique category, a category listed twice, or a pair repeated in the batch.
-export function buildPositionRulesSetSkillCategoriesRoutes(
-  upsertHandler: UpsertHandlerService,
-  positionRulesSetSkillCategoriesService: PositionRulesSetSkillCategoriesService,
-) {
-  return {
-    sync: implement(contract.positionRulesSetSkillCategories.sync).handler(
-      ({ input, errors }) =>
-        upsertHandler.runSync(errors, () =>
-          positionRulesSetSkillCategoriesService.sync(input),
-        ),
     ),
   };
 }

@@ -46,6 +46,7 @@ import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.servi
 import { RpcMiddleware } from './rpc.middleware';
 import { RPC_ROUTER } from './rpc-router.token';
 import { RpcRouterFactoryService } from './rpc-router-factory.service';
+import { RulesSetRoutesService } from './rules-set-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 @Module({
@@ -91,6 +92,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
     RpcRouterFactoryService,
     CuratedEntityRoutesService,
     PlayerRoutesService,
+    RulesSetRoutesService,
     PlayerSkillsSyncRouterService,
     UpsertHandlerService,
     {
