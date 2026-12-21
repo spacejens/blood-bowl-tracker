@@ -1,4 +1,4 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   ExternalSystemBootstrapService,
@@ -7,7 +7,8 @@ import {
   RacesImportService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import {
@@ -23,27 +24,14 @@ import { RaceListPageParser } from './race-list-page-parser';
 import type { BblRace } from './race-page-parser';
 import { RacePageParser } from './race-page-parser';
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; this spec
- * asserts what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged. The
- * deliberately impossible field values make any leftover assertion that reads
- * the returned object instead of the recorded call arguments fail loudly.
- */
-const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-function resultArgs(importResults: MockProxy<ImportResultService>): {
+function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 /**
@@ -114,16 +102,17 @@ interface Mocks {
   listParser: MockProxy<RaceListPageParser>;
   racesImport: MockProxy<RacesImportService>;
   bootstrap: MockProxy<ExternalSystemBootstrapService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   pageParseError: MockProxy<PageParseErrorService>;
   bblRaceName: MockProxy<BblRaceNameService>;
 }
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked. ImportResultService.result and
- * PageParseErrorService.build return canned values (see the constants above);
- * tests assert what this service passes to them, not what they compute.
+ * collaborator mocked except the pure, constructor-free ImportResultService
+ * and NameExternalIdService, which run for real. PageParseErrorService.build
+ * returns a canned value (see the constant above); tests assert what this
+ * service passes to it, not what it computes.
  */
 async function makeService(
   reader: BblSourceReader,
@@ -141,22 +130,6 @@ async function makeService(
 
   const bootstrap = mock<ExternalSystemBootstrapService>();
   bootstrap.bootstrap.mockResolvedValue({ ok: true, ids: [1, 2] });
-
-  const nameExternalId = mock<NameExternalIdService>();
-  // `forRace` is a pure identity passthrough with no branching or formatting,
-  // so there is no algorithm here that can drift out of sync with the real
-  // NameExternalIdService — exempt from the canned-response rule.
-  nameExternalId.forRace.mockImplementation((name) => name);
-
-  const importResults = mock<ImportResultService>();
-  // `error` is a pure identity field copy with no branching or formatting, so
-  // there is no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  importResults.result.mockReturnValue(CANNED_RESULT);
 
   const pageParseError = mock<PageParseErrorService>();
   pageParseError.build.mockReturnValue(CANNED_PAGE_PARSE_ERROR);
@@ -176,8 +149,9 @@ async function makeService(
       { provide: RaceListPageParser, useValue: listParser },
       { provide: RacesImportService, useValue: racesImport },
       { provide: ExternalSystemBootstrapService, useValue: bootstrap },
-      { provide: NameExternalIdService, useValue: nameExternalId },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out).
+      NameExternalIdService,
+      ImportResultService,
       { provide: PageParseErrorService, useValue: pageParseError },
       { provide: BblRaceNameService, useValue: bblRaceName },
     ],
@@ -190,7 +164,7 @@ async function makeService(
       listParser,
       racesImport,
       bootstrap,
-      importResults,
+      resultSpy: vi.spyOn(moduleRef.get(ImportResultService), 'result'),
       pageParseError,
       bblRaceName,
     },
@@ -218,7 +192,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.racesImport.upsert).toHaveBeenCalledWith(
       {
         name: 'Orc',
@@ -271,7 +245,7 @@ describe('BblRacesImportService', () => {
     await service.importRaces();
 
     expect(mocks.racesImport.upsert).toHaveBeenCalledTimes(2);
-    expect(resultArgs(mocks.importResults).imported).toBe(2);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(2);
   });
 
   it('skips team pages that have no race', async () => {
@@ -282,7 +256,7 @@ describe('BblRacesImportService', () => {
     await service.importRaces();
 
     expect(mocks.racesImport.upsert).toHaveBeenCalledTimes(1);
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
   });
 
   it('records an error and continues when a race upsert fails', async () => {
@@ -296,7 +270,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(errors.some((e) => e.message.includes('Orc'))).toBe(true);
   });
@@ -311,7 +285,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(mocks.racesImport.upsert).toHaveBeenCalledTimes(1);
     expect(errors).toEqual([CANNED_PAGE_PARSE_ERROR]);
@@ -333,7 +307,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([CANNED_PAGE_PARSE_ERROR]);
     expect(mocks.pageParseError.build).toHaveBeenCalledWith(
@@ -357,7 +331,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toHaveLength(1);
     // Message is passed through unchanged (this caller adds no prefix): the
     // exact match fails if production stops surfacing the real error text.
@@ -436,7 +410,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    expect(resultArgs(mocks.importResults).imported).toBe(2);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(2);
     expect(mocks.racesImport.upsert).toHaveBeenCalledWith(
       {
         name: 'College of Shadow',
@@ -463,7 +437,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.racesImport.upsert).toHaveBeenCalledTimes(1);
     expect(mocks.racesImport.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Orc' }),
@@ -484,7 +458,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.racesImport.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Retired Race' }),
       expect.any(Array),
@@ -504,7 +478,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(mocks.racesImport.upsert).toHaveBeenCalledTimes(1);
     expect(errors).toEqual([CANNED_PAGE_PARSE_ERROR]);
@@ -529,7 +503,7 @@ describe('BblRacesImportService', () => {
 
     await service.importRaces();
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(errors).toEqual([CANNED_PAGE_PARSE_ERROR]);
     expect(mocks.pageParseError.build).toHaveBeenCalledWith(
@@ -540,12 +514,12 @@ describe('BblRacesImportService', () => {
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
-    const { service } = await makeService(
+    const { service, mocks } = await makeService(
       mockBblSourceReader([page('Orc', '16')]),
     );
 
     const { result } = await service.importRaces();
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 });

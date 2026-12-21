@@ -83,12 +83,6 @@ describe('BblRulesSetsImportService', () => {
     const bootstrap = mock<ExternalSystemBootstrapService>();
     bootstrap.bootstrap.mockResolvedValue({ ok: true, ids: [1, 2] });
 
-    const nameExternalId = mock<NameExternalIdService>();
-    // `forRulesSet` is a pure identity passthrough with no branching or
-    // formatting, so there is no algorithm here that can drift out of sync with
-    // the real NameExternalIdService — exempt from the canned-response rule.
-    nameExternalId.forRulesSet.mockImplementation((name) => name);
-
     const importResults = mock<ImportResultService>();
     importResults.result.mockReturnValue(CANNED_RESULT);
 
@@ -97,7 +91,8 @@ describe('BblRulesSetsImportService', () => {
         BblRulesSetsImportService,
         { provide: RulesSetsImportService, useValue: rulesSetsImport },
         { provide: ExternalSystemBootstrapService, useValue: bootstrap },
-        { provide: NameExternalIdService, useValue: nameExternalId },
+        // Pure and constructor-free (CLAUDE.md carve-out).
+        NameExternalIdService,
         { provide: ImportResultService, useValue: importResults },
       ],
     }).compile();
