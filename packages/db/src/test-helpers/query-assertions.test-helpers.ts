@@ -1,5 +1,12 @@
 import { getColumnTable, getTableName } from '../index.js';
-import { Column, is, Param, SQL, StringChunk } from './drizzle.test-helpers.js';
+import {
+  Column,
+  is,
+  Param,
+  PgDialect,
+  SQL,
+  StringChunk,
+} from './drizzle.test-helpers.js';
 
 /**
  * Shared introspection helpers for specs of services that query through drizzle. The service methods
@@ -139,4 +146,30 @@ export function sqlText(expr: unknown): string {
       is(chunk, StringChunk) ? [chunk.value].flat().join('') : sqlText(chunk),
     )
     .join('');
+}
+
+/**
+ * Whether any SQL node in `haystack` (a captured `.where()` or join ON
+ * condition) renders to the same SQL text as `needle`. Lets a reader's spec
+ * assert that it applied a shared condition such as `isPlayed(matches)`,
+ * wherever in an `and(...)` it sits. Nodes that cannot render on their own
+ * (e.g. ones holding mock objects) are skipped and searched inside.
+ */
+export function containsCondition(haystack: unknown, needle: SQL): boolean {
+  const dialect = new PgDialect();
+  const expected = dialect.sqlToQuery(needle).sql;
+  const renders = (node: SQL): string | undefined => {
+    try {
+      return dialect.sqlToQuery(node).sql;
+    } catch {
+      return undefined;
+    }
+  };
+  const walk = (node: unknown): boolean => {
+    if (is(node, SQL)) {
+      return renders(node) === expected || node.queryChunks.some(walk);
+    }
+    return Array.isArray(node) && node.some(walk);
+  };
+  return walk(haystack);
 }

@@ -1,7 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { and, eq, inArray, players, teamEras } from '../index.js';
 import {
+  and,
+  eq,
+  inArray,
+  isPlayed,
+  isUpcoming,
+  matches,
+  matchTeams,
+  players,
+  teamEras,
+} from '../index.js';
+import {
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -56,5 +67,33 @@ describe('query-assertions test helpers', () => {
       and(inArray(players.name, ['a', 'b']), eq(teamEras.eraId, 20)),
     );
     expect(values).toEqual(['a', 'b', 20]);
+  });
+});
+
+describe('containsCondition', () => {
+  it('finds a condition nested inside and(...)', () => {
+    const where = and(isPlayed(matches), eq(matches.competitionId, 3));
+    expect(containsCondition(where, isPlayed(matches))).toBe(true);
+  });
+
+  it('finds a condition inside a join ON clause', () => {
+    const on = and(eq(matches.id, matchTeams.matchId), isPlayed(matches));
+    expect(containsCondition(on, isPlayed(matches))).toBe(true);
+  });
+
+  it('does not confuse isUpcoming with isPlayed', () => {
+    expect(containsCondition(isUpcoming(matches), isPlayed(matches))).toBe(
+      false,
+    );
+  });
+
+  it('is false for a condition without it', () => {
+    expect(
+      containsCondition(eq(matches.competitionId, 3), isPlayed(matches)),
+    ).toBe(false);
+  });
+
+  it('is false for undefined', () => {
+    expect(containsCondition(undefined, isPlayed(matches))).toBe(false);
   });
 });
