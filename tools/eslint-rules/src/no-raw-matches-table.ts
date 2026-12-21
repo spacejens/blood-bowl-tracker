@@ -248,6 +248,8 @@ export const noRawMatchesTable: Rule.RuleModule = {
         if (
           parent.type === 'ImportSpecifier' ||
           (parent.type as string) === 'TSTypeQuery' ||
+          ((parent.type as string) === 'TSQualifiedName' &&
+            (parent as unknown as { right: unknown }).right === node) ||
           (parent.type === 'MemberExpression' &&
             parent.property === node &&
             !parent.computed) ||

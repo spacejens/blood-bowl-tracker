@@ -66,6 +66,11 @@ describe('no-raw-matches-table', () => {
         code: "import * as db from '@blood-bowl-tracker/db'; function q(db) { return db.select().from(db.matches); }",
         filename: 'packages/x/src/s.service.ts',
       },
+      // The right side of a qualified type name is not a value reference.
+      {
+        code: `${IMPORTS} type T = typeof schema.matches;`,
+        filename: 'packages/x/src/s.service.ts',
+      },
       // Allow-listed writer service.
       {
         code: `${IMPORTS} function q() { return db.select().from(matches); }`,
