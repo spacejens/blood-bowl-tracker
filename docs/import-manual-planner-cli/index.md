@@ -26,7 +26,7 @@ node tools/import-manual-planner-cli/dist/main.js <subcommand>
 
 Run from the repo root. On success, every subcommand prints JSON on stdout; failures print a JSON error on stderr and exit with status 1.
 
-Only `read-tp-feed-history` (for the bot token) requires `apps/discord-bot/.env.production` to be present in the checkout it runs in, synced from the main checkout (see [deploy-production/SKILL.md](../../.claude/skills/deploy-production/SKILL.md)); it reads it through `packages/cli-shared`'s `ProductionEnvFileService`, which never prints a value. It calls Discord through cli-shared's `DiscordRestService`, the same client [production-ops-cli](../production-ops-cli/index.md#running-it)'s Discord subcommands use. `generate-incomplete-player-fills` needs a running local database holding a restored backup, not production access (see below). The two collectors need no database.
+Only `read-tp-feed-history` (for the bot token) requires `apps/discord-bot/.env.production` to be present in the checkout it runs in, synced from the main checkout (see [deploy-production/SKILL.md](../../.claude/skills/deploy-production/SKILL.md)); it reads it through `packages/production-access`'s `ProductionEnvFileService`, which never prints a value. It calls Discord through production-access's `DiscordRestService`, the same client [production-ops-cli](../production-ops-cli/index.md#running-it)'s Discord subcommands use. `generate-incomplete-player-fills` needs a running local database holding a restored backup, not production access (see below). The two collectors need no database.
 
 The evidence the two collectors save lives in the gitignored `tools/import-manual-planner-cli/data/`. Evidence saved in the main checkout's `tools/production-ops-cli/data/` is not moved by any command: move its `tp-feed-<channel-id>/` and `tp-roster-snapshots/` directories into `tools/import-manual-planner-cli/data/` by hand, or run `read-tp-feed-history` and `read-tp-roster-snapshots` again.
 
@@ -38,7 +38,7 @@ with [backup-cli](../backup-cli/index.md)'s `restore`, then run the
 generator. It connects to `LOCAL_DATABASE_URL` (the variable `restore` also
 takes its target from), by default the docker-compose database `restore`
 writes to (`postgres://blood_bowl:blood_bowl@localhost:5433/blood_bowl`). It
-does not read backup-cli's config file. `packages/cli-shared`'s
+does not read backup-cli's config file. `packages/dev-workflow-shared`'s
 `LocalDatabaseGuardService` refuses any host but `localhost`, `127.0.0.1` or
 `::1` before it connects. Connecting applies this checkout's pending
 migrations, so a backup older than the branch is brought up to date. The
@@ -98,7 +98,7 @@ The generated file is checked against manual-batch's fill and repair
 schemas before it is written, and earlier batches are walked through
 manual-batch's layout.
 `section` holds the batch file when no `--out` is given. With `--out`, the
-file is written through cli-shared's `WriteFileService` and `written`
+file is written through dev-workflow-shared's `WriteFileService` and `written`
 reports it. A run with `--out`, no eligible player and no repair writes
 nothing and fails, with the report in the error message so the skipped
 players and their reasons are still visible.
@@ -239,8 +239,8 @@ for what the files show.
 ## Dependency rules
 
 It is a client-side tool. It reads only a local database, through
-`packages/db`, behind cli-shared's localhost-only guard, and Discord only
-through cli-shared's `DiscordRestService`. It shares only the Discord client
+`packages/db`, behind dev-workflow-shared's localhost-only guard, and Discord only
+through production-access's `DiscordRestService`. It shares only the Discord client
 with `tools/production-ops-cli`, so neither tool depends on the other. It
 writes batch files that `tools/import-manual` applies, but does not depend
 on that package.
