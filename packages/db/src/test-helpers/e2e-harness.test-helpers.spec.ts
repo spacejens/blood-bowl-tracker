@@ -120,6 +120,25 @@ describe('e2e harness', () => {
     expect(process.env[TEST_DATABASE_URL_ENV]).toBeUndefined();
   });
 
+  it('propagates a container start failure without migrating or publishing', async () => {
+    const failure = new Error('container failed to start');
+    pgMocks().startTestPostgresContainer.mockRejectedValue(failure);
+
+    await expect(setup()).rejects.toBe(failure);
+    expect(pgMocks().getMigratedTestDb).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
+    expect(process.env[TEST_DATABASE_URL_ENV]).toBeUndefined();
+  });
+
+  it('stops the container and rethrows the close error when closing the database fails', async () => {
+    const failure = new Error('close failed');
+    pgMocks().closeTestDb.mockRejectedValue(failure);
+
+    await expect(setup()).rejects.toBe(failure);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(process.env[TEST_DATABASE_URL_ENV]).toBeUndefined();
+  });
+
   it('stops the container and unpublishes the URL on teardown', async () => {
     await setup();
 
@@ -127,6 +146,19 @@ describe('e2e harness', () => {
 
     expect(stop).toHaveBeenCalledTimes(1);
     expect(process.env[TEST_DATABASE_URL_ENV]).toBeUndefined();
+  });
+
+  it('unpublishes the URL and propagates the stop error when teardown fails, leaving the container stoppable again', async () => {
+    const failure = new Error('stop failed');
+    await setup();
+    stop.mockRejectedValueOnce(failure);
+
+    await expect(teardown()).rejects.toBe(failure);
+    expect(process.env[TEST_DATABASE_URL_ENV]).toBeUndefined();
+
+    await teardown();
+
+    expect(stop).toHaveBeenCalledTimes(2);
   });
 
   it('tears down safely when setup never ran', async () => {
