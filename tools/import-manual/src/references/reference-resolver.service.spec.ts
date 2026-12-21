@@ -13,19 +13,10 @@ import { ReferenceResolverService } from './reference-resolver.service';
 
 describe('ReferenceResolverService', () => {
   let service: ReferenceResolverService;
-  let importResults: MockProxy<ImportResultService>;
   let nameExternalId: MockProxy<NameExternalIdService>;
 
   beforeEach(async () => {
-    importResults = mock<ImportResultService>();
     nameExternalId = mock<NameExternalIdService>();
-    // Identity field copy (`{ item, message }` in, the same out): no branching,
-    // no formatting, nothing that can drift out of sync with the real
-    // ImportResultService — exempt from the canned-response rule.
-    importResults.error.mockImplementation(({ item, message }) => ({
-      item,
-      message,
-    }));
     const moduleRef = await Test.createTestingModule({
       providers: [
         ReferenceResolverService,
@@ -33,7 +24,8 @@ describe('ReferenceResolverService', () => {
           provide: ExternalIdResolverService,
           useValue: mock<ExternalIdResolverService>(),
         },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error` runs for real.
+        ImportResultService,
         { provide: NameExternalIdService, useValue: nameExternalId },
       ],
     }).compile();

@@ -1,4 +1,4 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ExternalSystemBootstrapService,
   ImportResultService,
@@ -13,8 +13,8 @@ import {
   TournamentParserService,
 } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
-import type { MockProxy } from 'vitest-mock-extended';
+import type { MockInstance } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 import type { EraDataConfig } from '../eras/era-data-config.service';
@@ -22,7 +22,6 @@ import { EraDataConfigService } from '../eras/era-data-config.service';
 import {
   LOOKUP_TRANSPORT_ERROR,
   mockEraDataConfigService,
-  mockImportResultService,
   mockReferenceLookupService,
   mockTransportFailedLookup,
 } from '../import-package.test-helpers';
@@ -33,12 +32,7 @@ import { TpCompetitionSourcesService } from './tp-competition-sources.service';
 const TP_SYSTEM_ID = 1;
 const ERA = 'Fourth era';
 
-/** What the mocked ImportResultService.result returns. */
-const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+type ResultSpy = MockInstance<ImportResultService['result']>;
 
 const TOURNAMENT: TpTournament = {
   id: 18442,
@@ -144,8 +138,6 @@ async function makeService({
           },
         },
   );
-  const importResults = mockImportResultService();
-  importResults.result.mockReturnValue(CANNED_RESULT);
   const eraDataConfig = mockEraDataConfigService([ERA]);
   if (getEras !== undefined) {
     eraDataConfig.getEras.mockImplementation(getEras);
@@ -161,7 +153,9 @@ async function makeService({
         provide: ExternalSystemBootstrapService,
         useValue: externalSystemBootstrap,
       },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+      // and `result` run for real.
+      ImportResultService,
       { provide: EraDataConfigService, useValue: eraDataConfig },
       { provide: ReferenceLookupService, useValue: lookup },
       ResolvedReferencesService,
@@ -169,7 +163,7 @@ async function makeService({
   }).compile();
   return {
     service: moduleRef.get(TpCompetitionSourcesService),
-    importResults,
+    resultSpy: vi.spyOn(moduleRef.get(ImportResultService), 'result'),
     tournamentParser,
     matchParser,
     lookup,
@@ -178,17 +172,15 @@ async function makeService({
 }
 
 /** The errors handed to ImportResultService.result; the collector imports nothing. */
-function errorsOf(
-  importResults: MockProxy<ImportResultService>,
-): ImportError[] {
-  const [args] = importResults.result.mock.calls[0];
+function errorsOf(resultSpy: ResultSpy): ImportError[] {
+  const [args] = resultSpy.mock.calls[0];
   expect(args.imported).toBe(0);
   return args.errors;
 }
 
 describe('TpCompetitionSourcesService', () => {
   it('collects a competition directory with its tournament, era and parsed matches', async () => {
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -216,8 +208,8 @@ describe('TpCompetitionSourcesService', () => {
     expect(collected.matchesByCompetitionTpId).toEqual(
       new Map([[18442, [tpMatch('1'), tpMatch('2')]]]),
     );
-    expect(collected.result).toBe(CANNED_RESULT);
-    expect(errorsOf(importResults)).toEqual([]);
+    expect(collected.result).toBe(resultSpy.mock.results[0].value);
+    expect(errorsOf(resultSpy)).toEqual([]);
   });
 
   it('resolves every configured era in one batched call', async () => {
@@ -361,14 +353,14 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('skips a directory with no base tournament file', async () => {
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: [matchFile('sasong-30', tpMatch('1'))],
     });
 
     const collected = await service.collect();
 
     expect(collected.competitionsByTpId.size).toBe(0);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: { era: ERA, competition: 'sasong-30' },
         message:
@@ -378,7 +370,7 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('skips a directory whose tournament file does not parse', async () => {
-    const { service, importResults, tournamentParser } = await makeService({
+    const { service, resultSpy, tournamentParser } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -391,7 +383,7 @@ describe('TpCompetitionSourcesService', () => {
     const collected = await service.collect();
 
     expect(collected.competitionsByTpId.size).toBe(0);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: { era: ERA, competition: 'sasong-30' },
         message:
@@ -401,14 +393,14 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('skips a directory with no dated matches', async () => {
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: [tournamentFile('sasong-30')],
     });
 
     const collected = await service.collect();
 
     expect(collected.competitionsByTpId.size).toBe(0);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: TOURNAMENT,
         message:
@@ -418,7 +410,7 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('skips a directory whose era has no known database id', async () => {
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -429,7 +421,7 @@ describe('TpCompetitionSourcesService', () => {
     const collected = await service.collect();
 
     expect(collected.competitionsByTpId.size).toBe(0);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: TOURNAMENT,
         message:
@@ -439,7 +431,7 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('records the era lookup transport failure and tags the skip transport', async () => {
-    const { service, importResults, lookup } = await makeService({
+    const { service, resultSpy, lookup } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -450,7 +442,7 @@ describe('TpCompetitionSourcesService', () => {
     const collected = await service.collect();
 
     expect(collected.competitionsByTpId.size).toBe(0);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       LOOKUP_TRANSPORT_ERROR,
       {
         item: TOURNAMENT,
@@ -462,7 +454,7 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('records an unparsable match file but still collects the good ones', async () => {
-    const { service, importResults, matchParser } = await makeService({
+    const { service, resultSpy, matchParser } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -480,7 +472,7 @@ describe('TpCompetitionSourcesService', () => {
     expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([
       tpMatch('2'),
     ]);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: { era: ERA, competition: 'sasong-30', filename: 'match_1.json' },
         message:
@@ -490,7 +482,7 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('records one error and collects nothing when the TP system cannot be set up', async () => {
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -502,7 +494,7 @@ describe('TpCompetitionSourcesService', () => {
 
     expect(collected.tpSystemId).toBeUndefined();
     expect(collected.competitionsByTpId.size).toBe(0);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: { externalSystems: [TP_EXTERNAL_SYSTEM_NAME] },
         message: 'db down',
@@ -511,7 +503,7 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('records one error and collects nothing when the era config cannot be read', async () => {
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -524,7 +516,7 @@ describe('TpCompetitionSourcesService', () => {
     const collected = await service.collect();
 
     expect(collected.competitionsByTpId.size).toBe(0);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: { externalSystems: [TP_EXTERNAL_SYSTEM_NAME] },
         message: 'league.eras is missing',
@@ -533,7 +525,7 @@ describe('TpCompetitionSourcesService', () => {
   });
 
   it('keeps the directories collected before a scan failure, recording it', async () => {
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: [
         tournamentFile('sasong-30'),
         matchFile('sasong-30', tpMatch('1')),
@@ -544,7 +536,7 @@ describe('TpCompetitionSourcesService', () => {
     const collected = await service.collect();
 
     expect(collected.competitionsByTpId.has(18442)).toBe(true);
-    expect(errorsOf(importResults)).toEqual([
+    expect(errorsOf(resultSpy)).toEqual([
       {
         item: { scan: 'competition files' },
         message:

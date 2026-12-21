@@ -14,7 +14,6 @@ describe('SkillMasterNameCollectionService', () => {
   let service: SkillMasterNameCollectionService;
   let sourceReader: MockProxy<TpSourceReader>;
   let parser: MockProxy<SkillMasterNamesParserService>;
-  let importResults: MockProxy<ImportResultService>;
 
   function file(filename: string, type: TpSourceFile['type']): TpSourceFile {
     return {
@@ -38,14 +37,13 @@ describe('SkillMasterNameCollectionService', () => {
   beforeEach(async () => {
     sourceReader = mock<TpSourceReader>();
     parser = mock<SkillMasterNamesParserService>();
-    importResults = mock<ImportResultService>();
-    importResults.error.mockImplementation((error) => error);
     const moduleRef = await Test.createTestingModule({
       providers: [
         SkillMasterNameCollectionService,
         { provide: TpSourceReader, useValue: sourceReader },
         { provide: SkillMasterNamesParserService, useValue: parser },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error` runs for real.
+        ImportResultService,
       ],
     }).compile();
     service = moduleRef.get(SkillMasterNameCollectionService);

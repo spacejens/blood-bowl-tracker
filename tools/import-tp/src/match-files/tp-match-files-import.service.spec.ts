@@ -13,11 +13,11 @@ import {
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
-import { mockImportResultService } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import { TpMatchFilesImportService } from './tp-match-files-import.service';
@@ -98,14 +98,13 @@ describe('TpMatchFilesImportService', () => {
   let client: DeepMockProxy<ApiClient>;
   let sourceReader: MockProxy<TpSourceReader>;
   let importRunner: MockProxy<ImportRunnerService>;
-  let importResults: ReturnType<typeof mockImportResultService>;
+  let resultSpy: MockInstance<ImportResultService['result']>;
   let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
     sourceReader = mock<TpSourceReader>();
     importRunner = mock<ImportRunnerService>();
-    importResults = mockImportResultService();
     recorder = mock<UpsertRecorderService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -115,11 +114,14 @@ describe('TpMatchFilesImportService', () => {
         { provide: API_CLIENT, useValue: client },
         { provide: TpSourceReader, useValue: sourceReader },
         { provide: ImportRunnerService, useValue: importRunner },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
         { provide: UpsertRecorderService, useValue: recorder },
       ],
     }).compile();
     service = moduleRef.get(TpMatchFilesImportService);
+    resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
   });
 
   it("sends each match file raw, with its competition's bracket, TP id and system name", async () => {
@@ -173,7 +175,7 @@ describe('TpMatchFilesImportService', () => {
 
     await service.importMatchFiles(OPTIONS);
 
-    expect(importResults.result.mock.calls.map(([args]) => args)).toEqual([
+    expect(resultSpy.mock.calls.map(([args]) => args)).toEqual([
       { imported: 2, errors: [] },
       { imported: 2, errors: [] },
       { imported: 0, errors: [] },
@@ -272,7 +274,7 @@ describe('TpMatchFilesImportService', () => {
 
     expect(result.hiredStarPlayerIds).toEqual([900, 901]);
     expect(result.insertedStarPlayerIds).toEqual([900]);
-    expect(importResults.result).toHaveBeenCalledWith({
+    expect(resultSpy).toHaveBeenCalledWith({
       imported: 3,
       errors: [],
     });
@@ -315,7 +317,7 @@ describe('TpMatchFilesImportService', () => {
 
     await service.importMatchFiles(OPTIONS);
 
-    expect(importResults.result.mock.calls[0][0]).toEqual({
+    expect(resultSpy.mock.calls[0][0]).toEqual({
       imported: 0,
       errors: [],
     });
@@ -344,7 +346,7 @@ describe('TpMatchFilesImportService', () => {
 
     await service.importMatchFiles(OPTIONS);
 
-    expect(importResults.result.mock.calls[0][0]).toEqual({
+    expect(resultSpy.mock.calls[0][0]).toEqual({
       imported: 0,
       errors: [
         {

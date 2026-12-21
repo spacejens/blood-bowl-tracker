@@ -15,7 +15,6 @@ import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { mockImportResultService } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import { TpAwardsReaderService } from './tp-awards-reader.service';
@@ -38,7 +37,6 @@ async function makeService({
     await Promise.resolve();
     yield* files;
   });
-  const importResults = mockImportResultService();
   const moduleRef = await Test.createTestingModule({
     providers: [
       TpAwardsReaderService,
@@ -46,7 +44,9 @@ async function makeService({
       { provide: AwardsParserService, useValue: parser },
       { provide: InscriptionsParserService, useValue: inscriptionsParser },
       { provide: TpAwardTeamLinkService, useValue: awardLink },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+      // and `result` run for real.
+      ImportResultService,
     ],
   }).compile();
   return {
@@ -55,7 +55,6 @@ async function makeService({
     parser,
     inscriptionsParser,
     awardLink,
-    importResults,
   };
 }
 
@@ -296,7 +295,6 @@ describe('TpAwardsReaderService', () => {
       }
       throw new Error('missing era directory');
     });
-    const importResults = mockImportResultService();
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpAwardsReaderService,
@@ -310,7 +308,9 @@ describe('TpAwardsReaderService', () => {
           provide: TpAwardTeamLinkService,
           useValue: mock<TpAwardTeamLinkService>(),
         },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
       ],
     }).compile();
     const service = moduleRef.get(TpAwardsReaderService);

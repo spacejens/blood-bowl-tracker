@@ -4,8 +4,6 @@ import type {
   ResolvableEntityKind,
 } from '@blood-bowl-tracker/import';
 import {
-  ImportResultService,
-  NameExternalIdService,
   ReferenceLookupService,
   ResolvedReferences,
 } from '@blood-bowl-tracker/import';
@@ -14,47 +12,6 @@ import { mock } from 'vitest-mock-extended';
 
 import type { EraDataConfig } from './eras/era-data-config.service';
 import { EraDataConfigService } from './eras/era-data-config.service';
-
-/**
- * A `MockProxy<ImportResultService>` whose `error` returns the item/message it
- * was given. That method is a pure identity field copy with no branching or
- * formatting, so there is no algorithm here that can drift out of sync with
- * the real ImportResultService (see
- * `packages/import-shared/src/import-result.service.ts`) — it is exempt from the
- * canned-response rule. `result`, which derives `success`, is deliberately
- * *not* stubbed here: each spec cans its own ImportResult and asserts what it
- * passed to `result`.
- */
-export function mockImportResultService(): MockProxy<ImportResultService> {
-  const importResults = mock<ImportResultService>();
-  importResults.error.mockImplementation(({ item, message }) => ({
-    item,
-    message,
-  }));
-  return importResults;
-}
-
-/**
- * A `MockProxy<NameExternalIdService>` whose seven `forX(name)` methods return
- * the name they were given. Those are pure identity passthroughs with nothing
- * computed or formatted, so there is no algorithm to drift out of sync with
- * the real NameExternalIdService (see
- * `packages/import-shared/src/name-external-id.service.ts`) — they are exempt from
- * the canned-response rule. `forPosition`, which concatenates a
- * `"raceName: positionName"` template, is deliberately *not* stubbed here:
- * the one spec that needs it cans a value per test.
- */
-export function mockNameExternalIdService(): MockProxy<NameExternalIdService> {
-  const nameExternalId = mock<NameExternalIdService>();
-  nameExternalId.forCoach.mockImplementation((name) => name);
-  nameExternalId.forEra.mockImplementation((name) => name);
-  nameExternalId.forLeague.mockImplementation((name) => name);
-  nameExternalId.forRulesSet.mockImplementation((name) => name);
-  nameExternalId.forTeam.mockImplementation((name) => name);
-  nameExternalId.forRace.mockImplementation((name) => name);
-  nameExternalId.forStarPosition.mockImplementation((name) => name);
-  return nameExternalId;
-}
 
 /**
  * A curated era as the eras step's upsert answers with it: the catalog's
