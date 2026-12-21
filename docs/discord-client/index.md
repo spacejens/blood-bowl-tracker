@@ -236,7 +236,10 @@ and provides it under `DISCORD_GATEWAY_CLIENT`.
 Every client targets API v10, sends its requests through Node's global
 `fetch`, and aborts and retries (3 times by default) an attempt whose
 response headers take longer than 30 seconds. Reading the response body is
-not bounded by that timeout. Each call builds a new client, so a caller that
+not bounded by that timeout. `fetch` reports a reset connection
+inside the `cause` of its error, which discord.js's retry check does not
+read, so the factory rethrows a reset as an `ECONNRESET` error and discord.js
+retries it. Each call builds a new client, so a caller that
 wants discord.js's rate-limit tracking to span several requests keeps the
 client it got, as `ChannelMessageService` does.
 

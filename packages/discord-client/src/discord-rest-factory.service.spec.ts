@@ -30,17 +30,76 @@ describe('DiscordRestFactoryService', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     resetDiscordJsMocks();
   });
 
-  it('builds a v10 client on the global fetch with a 30s timeout', () => {
+  /** The `makeRequest` the factory handed to the `REST` constructor. */
+  function makeRequest(): (url: string, init: object) => Promise<unknown> {
+    service.create('my-token');
+    const options = vi.mocked(REST).mock.calls[0]?.[0] as {
+      makeRequest: (url: string, init: object) => Promise<unknown>;
+    };
+    return options.makeRequest;
+  }
+
+  it('builds a v10 client with a 30s timeout and its own request function', () => {
     service.create('my-token');
 
     expect(REST).toHaveBeenCalledWith({
       version: '10',
       timeout: 30_000,
-      makeRequest: fetch,
+      makeRequest: expect.any(Function) as unknown,
     });
+  });
+
+  it('sends requests through the global fetch and returns its response', async () => {
+    const response = { status: 200 };
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await makeRequest()('https://discord.test/api', {
+      method: 'GET',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith('https://discord.test/api', {
+      method: 'GET',
+    });
+    expect(result).toBe(response);
+  });
+
+  it('surfaces a connection reset hidden in the cause so discord.js retries it', async () => {
+    const reset = Object.assign(new Error('read ECONNRESET'), {
+      code: 'ECONNRESET',
+    });
+    const failure = new TypeError('fetch failed', { cause: reset });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(failure));
+
+    const error = await makeRequest()('https://discord.test/api', {}).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toMatchObject({ code: 'ECONNRESET', cause: failure });
+    expect((error as Error).message).toContain('ECONNRESET');
+  });
+
+  it('rethrows any other failure unchanged', async () => {
+    const failure = new TypeError('fetch failed', {
+      cause: Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }),
+    });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(failure));
+
+    await expect(makeRequest()('https://discord.test/api', {})).rejects.toBe(
+      failure,
+    );
+  });
+
+  it('rethrows a failure that is not an error object unchanged', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('boom'));
+
+    await expect(makeRequest()('https://discord.test/api', {})).rejects.toBe(
+      'boom',
+    );
   });
 
   it('authorizes the client with the given token and returns it', () => {
