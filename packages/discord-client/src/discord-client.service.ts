@@ -309,9 +309,10 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * the elected machine, which is exactly what leader election prevents — but
    * it can still post over REST.
    *
-   * The `REST` client is built per call, by `DiscordRestFactoryService`: it is a cheap, stateless object with
-   * no connection to open, and this path runs once at standby startup, so
-   * caching it as an instance field would buy nothing. If a future caller
+   * The `REST` client is built per call, by `DiscordRestFactoryService`: it
+   * is a cheap, stateless object with no connection to open, and this path
+   * runs once at standby startup, so caching it as an instance field would
+   * buy nothing. If a future caller
    * ever sends repeatedly, promote it to a cached instance field instead —
    * a fresh client per call also means a fresh rate-limit bucket per call,
    * which would lose the shared rate-limit tracking this method exists to

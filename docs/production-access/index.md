@@ -1,9 +1,10 @@
 # production-access
 
 `packages/production-access` is a library package with the guarded
-production access the repo's CLI tools share: production's secrets, its
-database through `psql`/`pg_dump`/`pg_restore`, and Discord's REST API with
-the production bot token. It has no CLI entry point of its own.
+production access the repo's CLI tools share: production's secrets, Postgres
+through `psql`/`pg_dump`/`pg_restore` (production's database, and the local
+databases `backup-cli` restores into), and Discord's REST API with the
+production bot token. It has no CLI entry point of its own.
 
 ## What it owns
 

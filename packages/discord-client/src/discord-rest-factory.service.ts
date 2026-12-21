@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { REST, RESTOptions } from 'discord.js';
+import { REST, type RESTOptions } from 'discord.js';
 
 /** The Discord API version every client is built for. */
 const DISCORD_API_VERSION = '10';

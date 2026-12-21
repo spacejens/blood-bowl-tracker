@@ -56,6 +56,7 @@ Which side of the API each kind of workspace sits on. Unlike "Data flow" above, 
   - `packages/logging` — shared error-log shaping (see [logging](logging/index.md)).
   - `packages/import-shared` — the import rules bulk and live imports share (see [import-shared](import-shared/index.md)).
   - `packages/game-rules` — pure game rules (see [game-rules](game-rules/index.md)).
+  - `packages/discord-client` — the bot's Discord transport, whose `DiscordRestFactoryModule` is the one place a discord.js REST client is built, so the client-side `packages/production-access` shares it (see [discord-client](discord-client/index.md)).
 
 ## Tool/app relationships
 
@@ -110,7 +111,7 @@ that rules out.
 
 **One import tool per source.** Importing data from different upstream applications requires different extraction and transformation logic. Separate tools keep each integration self-contained, sharing common upsert/client-wrapping logic via `packages/import`.
 
-**Client packages stay separate from the business logic that uses them.** `packages/api-client` and `packages/discord-client` hold reusable technical plumbing (API transport, Discord client lifecycle) deliberately kept separate from the business logic built on top of it. `discord-client` has exactly one consumer today, `apps/discord-bot`; `api-client` already has several consumers — `packages/import` and each `tools/import-*` CLI configure it directly. Either way, keeping the transport layer as its own package means no untangling is needed as the set of consumers changes. For the same reason `discord-client` does not record usage itself: it exposes an interaction-handled hook, and `apps/discord-bot` decides what to do with each event. Depending on `packages/domain-enums` for the interaction kind and outcome types does not change this, since it holds constants and types only, no business logic.
+**Client packages stay separate from the business logic that uses them.** `packages/api-client` and `packages/discord-client` hold reusable technical plumbing (API transport, Discord client lifecycle) deliberately kept separate from the business logic built on top of it. `discord-client` has one consumer, `apps/discord-bot`, plus `packages/production-access`, which uses only its REST factory; `api-client` already has several consumers — `packages/import` and each `tools/import-*` CLI configure it directly. Either way, keeping the transport layer as its own package means no untangling is needed as the set of consumers changes. For the same reason `discord-client` does not record usage itself: it exposes an interaction-handled hook, and `apps/discord-bot` decides what to do with each event. Depending on `packages/domain-enums` for the interaction kind and outcome types does not change this, since it holds constants and types only, no business logic.
 
 **`undefined` for an absent value.** A value that is absent, could not be parsed or was not found is `undefined` in every service, so a caller tests one thing. `null` appears only where it mirrors a nullable database column (such as `eras.end_date` or `players.unspent_spp`) or an external API that returns it (such as discord.js's `getString()`), and as the fallback value a `DatabaseTimeoutService` timeout returns.
 

@@ -41,7 +41,7 @@ tools start on, `runCli` and `runApp`. It has no CLI entry point of its own.
   four review tools through [review-harness](../review-harness/index.md)'s
   `runReviewCli`. Same bootstrap case as `runCli`.
 
-The CLI tools' other shared plumbing lives in two packages of its own:
+The CLI tools' other shared plumbing lives in two separate packages:
 worktree and development-workflow helpers in
 [dev-workflow-shared](../dev-workflow-shared/index.md), and production
 secrets, Postgres clients and Discord REST in

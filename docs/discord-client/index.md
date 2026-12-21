@@ -2,8 +2,10 @@
 
 `packages/discord-client` is a NestJS module wrapping discord.js: connecting
 to Discord, registering slash commands, dispatching slash commands and
-message components to their handlers, and posting messages. Its one consumer
-is `apps/discord-bot` (see [discord-bot](../discord-bot/index.md)).
+message components to their handlers, and posting messages. Its consumer is
+`apps/discord-bot` (see [discord-bot](../discord-bot/index.md)); the CLI tools
+use only its REST factory, through
+[production-access](../production-access/index.md).
 
 ## The interaction-handled hook
 
