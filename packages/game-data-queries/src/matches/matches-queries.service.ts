@@ -41,7 +41,8 @@ export class MatchesQueriesService {
       .select({ count: countDistinct(matchTeams.matchId) })
       .from(matchTeams)
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
-      .where(eq(teamEras.eraId, eraId));
+      .innerJoin(matches, eq(matches.id, matchTeams.matchId))
+      .where(and(isPlayed(matches), eq(teamEras.eraId, eraId)));
     return row.count;
   }
 
@@ -51,7 +52,8 @@ export class MatchesQueriesService {
       .from(matchEvents)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matchEvents.matchId))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
-      .where(eq(teamEras.eraId, eraId));
+      .innerJoin(matches, eq(matches.id, matchEvents.matchId))
+      .where(and(isPlayed(matches), eq(teamEras.eraId, eraId)));
     return row.count;
   }
 
@@ -61,7 +63,8 @@ export class MatchesQueriesService {
       .from(matchTeams)
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
-      .where(eq(eras.leagueId, leagueId));
+      .innerJoin(matches, eq(matches.id, matchTeams.matchId))
+      .where(and(isPlayed(matches), eq(eras.leagueId, leagueId)));
     return row.count;
   }
 
@@ -72,7 +75,8 @@ export class MatchesQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matchEvents.matchId))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
-      .where(eq(eras.leagueId, leagueId));
+      .innerJoin(matches, eq(matches.id, matchEvents.matchId))
+      .where(and(isPlayed(matches), eq(eras.leagueId, leagueId)));
     return row.count;
   }
 
