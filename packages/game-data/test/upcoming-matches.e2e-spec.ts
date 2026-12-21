@@ -20,6 +20,8 @@ import {
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { MatchOutcomeResolverService } from '../src/matches/match-outcome-resolver.service';
+import { MatchOutcomesService } from '../src/matches/match-outcomes.service';
 import { MatchesService } from '../src/matches/matches.service';
 import { connectTestDb } from './e2e-database';
 
@@ -92,6 +94,7 @@ async function seed(db: Db): Promise<Fixtures> {
 describe('Upcoming matches (real Postgres)', () => {
   let db: Db;
   let service: MatchesService;
+  let outcomes: MatchOutcomesService;
   let fixtures: Fixtures;
 
   beforeAll(async () => {
@@ -106,9 +109,15 @@ describe('Upcoming matches (real Postgres)', () => {
     await resetGameDataTables(db);
     fixtures = await seed(db);
     const moduleRef = await Test.createTestingModule({
-      providers: [MatchesService, { provide: DB, useValue: db }],
+      providers: [
+        MatchesService,
+        MatchOutcomesService,
+        MatchOutcomeResolverService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     service = moduleRef.get(MatchesService);
+    outcomes = moduleRef.get(MatchOutcomesService);
   });
 
   const plan = () =>
@@ -213,5 +222,23 @@ describe('Upcoming matches (real Postgres)', () => {
         externalSystemId: fixtures.externalSystemId,
       }),
     ).resolves.toEqual([]);
+  });
+
+  it('leaves a planned match out of outcome resolution', async () => {
+    const { match } = await plan();
+
+    const result = await outcomes.resolveForCompetition({
+      competitionId: fixtures.competitionId,
+      overrides: [],
+      tieBreaks: [],
+    });
+
+    expect(result.resolvedMatchIds).not.toContain(match.id);
+    expect(result.unresolvedMatchIds).not.toContain(match.id);
+    const [row] = await db
+      .select()
+      .from(matches)
+      .where(eq(matches.id, match.id));
+    expect(row.winningMatchTeamId).toBeNull();
   });
 });

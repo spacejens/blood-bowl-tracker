@@ -1,7 +1,11 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -35,6 +39,23 @@ describe('MatchOutcomesService', () => {
     { id: 12, matchId: 1, teamEraId: 102, score: 0 },
   ];
   const touchdownRows = [{ matchTeamId: 11, touchdowns: 2 }];
+
+  it('reads only played matches, their teams and their touchdowns', async () => {
+    await build(matchRows, teamRows, touchdownRows);
+    resolver.resolve.mockReturnValue({ resolved: [], unresolvedMatchIds: [] });
+
+    await service.resolveForCompetition({
+      competitionId: 4,
+      overrides: [],
+      tieBreaks: [],
+    });
+
+    for (const chain of chains.slice(0, 3)) {
+      expect(
+        containsCondition(firstCallArg(chain.where), isPlayed(matches)),
+      ).toBe(true);
+    }
+  });
 
   it('hands the resolver the counted scores', async () => {
     await build(matchRows, teamRows, touchdownRows);
