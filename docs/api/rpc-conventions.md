@@ -115,7 +115,7 @@ mechanism itself is `RpcRouterFactoryService`
 (`packages/api-server/src/rpc-router-factory.service.ts`). The hand-written
 procedures live in injectable route services it calls, grouped by family:
 `CuratedEntityRoutesService`, `PlayerRoutesService`, `RulesSetRoutesService`,
-`MatchRoutesService` and `TpLiveRoutesService` (each in
+`MatchRoutesService` and `TpRoutesService` (each in
 `packages/api-server/src/*-routes.service.ts`).
 
 ## Reference resolution
