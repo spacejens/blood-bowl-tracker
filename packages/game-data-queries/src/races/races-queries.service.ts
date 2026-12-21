@@ -10,6 +10,7 @@ import {
   eras,
   ilike,
   inArray,
+  isPlayed,
   matches,
   matchTeams,
   max,
@@ -148,7 +149,7 @@ export class RacesQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(eq(teams.raceId, raceId))
+      .where(and(isPlayed(matches), eq(teams.raceId, raceId)))
       .groupBy(teams.id, teams.name)
       .orderBy(desc(countDistinct(matches.id)))
       .limit(limit);
@@ -215,6 +216,7 @@ export class RacesQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .where(isPlayed(matches))
       .groupBy(teams.raceId)
       .as('race_latest_matches');
   }
@@ -293,6 +295,7 @@ export class RacesQueriesService {
         .innerJoin(matches, eq(matches.id, matchTeams.matchId))
         .where(
           and(
+            isPlayed(matches),
             scope.leagueId === undefined
               ? undefined
               : eq(eras.leagueId, scope.leagueId),

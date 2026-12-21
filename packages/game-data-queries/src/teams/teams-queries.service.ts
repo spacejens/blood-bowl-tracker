@@ -9,6 +9,7 @@ import {
   externalSystems,
   ilike,
   inArray,
+  isPlayed,
   matches,
   matchTeams,
   races,
@@ -146,7 +147,7 @@ export class TeamsQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(eq(teams.id, teamId));
+      .where(and(isPlayed(matches), eq(teams.id, teamId)));
     if (row === undefined || row.start === null || row.end === null) {
       return undefined;
     }

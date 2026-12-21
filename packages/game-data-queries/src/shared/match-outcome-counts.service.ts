@@ -9,6 +9,7 @@ import {
   eras,
   isNotNull,
   isNull,
+  isPlayed,
   matches,
   matchTeams,
   ne,
@@ -46,6 +47,8 @@ export class MatchOutcomeCountsService {
    * The outcome predicate for the side represented by the joined `matchTeams`
    * row. A null `winningMatchTeamId` is a draw for both sides; a non-null one
    * means the side whose `match_teams.id` it equals won and the other lost.
+   * `drawn` relies on the caller's `isPlayed`: an upcoming match's NULL winner
+   * means no result yet.
    */
   private outcomeFilter(outcome: MatchOutcome): SQL | undefined {
     switch (outcome) {
@@ -103,7 +106,13 @@ export class MatchOutcomeCountsService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .innerJoin(coaches, eq(coaches.id, teams.coachId))
-      .where(and(this.outcomeFilter(outcome), this.scopeFilter(scope)))
+      .where(
+        and(
+          isPlayed(matches),
+          this.outcomeFilter(outcome),
+          this.scopeFilter(scope),
+        ),
+      )
       .groupBy(coaches.id, coaches.name)
       .orderBy(desc(countDistinct(matches.id)))
       .limit(limit);
@@ -129,7 +138,13 @@ export class MatchOutcomeCountsService {
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(and(this.outcomeFilter(outcome), this.scopeFilter(scope)))
+      .where(
+        and(
+          isPlayed(matches),
+          this.outcomeFilter(outcome),
+          this.scopeFilter(scope),
+        ),
+      )
       .groupBy(teams.id, teams.name)
       .orderBy(desc(countDistinct(matches.id)))
       .limit(limit);
@@ -160,7 +175,13 @@ export class MatchOutcomeCountsService {
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .innerJoin(races, eq(races.id, teams.raceId))
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
-      .where(and(this.outcomeFilter(outcome), this.scopeFilter(scope)))
+      .where(
+        and(
+          isPlayed(matches),
+          this.outcomeFilter(outcome),
+          this.scopeFilter(scope),
+        ),
+      )
       .groupBy(races.id, races.name)
       .orderBy(desc(countDistinct(matchTeams.id)))
       .limit(limit);

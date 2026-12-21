@@ -1,7 +1,15 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, matches, raceEras, races, teams } from '@blood-bowl-tracker/db';
+import {
+  DB,
+  isPlayed,
+  matches,
+  raceEras,
+  races,
+  teams,
+} from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -181,9 +189,13 @@ describe('RacesQueriesService', () => {
       const { db, chains } = await buildScoped();
       await service.countTeamsByRaceDescending({ eraId: 20 }, 21);
       // chains[1] is the team-count subquery and chains[2] the latest-match
-      // subquery: neither may narrow by the requested era.
+      // subquery: neither may narrow by the requested era. The latest-match
+      // one filters on played matches only, which is not a scope.
       expect(chains[1].where).not.toHaveBeenCalled();
-      expect(chains[2].where).not.toHaveBeenCalled();
+      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([]);
+      expect(extractJoinColumns(firstCallArg(chains[2].where))).toEqual([
+        'matches.played_at',
+      ]);
       expect(firstCallArg(chains[1].from)).toBe(teams);
       expect(extractJoinColumns(firstCallArg(chains[1].groupBy))).toEqual([
         'teams.race_id',
@@ -474,6 +486,36 @@ describe('RacesQueriesService', () => {
       expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
         ['positions.name'],
       );
+    });
+  });
+
+  describe('played matches only', () => {
+    function expectPlayed(chain: QueryChain): void {
+      expect(
+        containsCondition(firstCallArg(chain.where), isPlayed(matches)),
+      ).toBe(true);
+    }
+
+    it('getTopTeamsByMatchesPlayed counts only played matches', async () => {
+      const { chains } = await build([]);
+      await service.getTopTeamsByMatchesPlayed(1, 10);
+      expectPlayed(chains[0]);
+    });
+
+    it('countMatchesPlayedByRace counts only played matches', async () => {
+      const { chains } = await build([]);
+      await service.countMatchesPlayedByRace(FACT_SCOPE_ALL_TIME, 21);
+      expectPlayed(chains[0]);
+    });
+
+    it('the latest-match tiebreaker considers only played matches', async () => {
+      const { chains } = await build([], [], []);
+      await service.countTeamsByRaceDescending(FACT_SCOPE_ALL_TIME, 21);
+      const latest = chains.find(
+        (c) => c.as?.mock.calls[0]?.[0] === 'race_latest_matches',
+      );
+      expect(latest).toBeDefined();
+      expectPlayed(latest as QueryChain);
     });
   });
 

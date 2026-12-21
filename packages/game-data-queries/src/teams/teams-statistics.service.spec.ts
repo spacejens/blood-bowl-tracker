@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -385,6 +386,27 @@ describe('TeamsStatisticsService', () => {
         extractAllFilterValues(firstCallArg(chains[0].innerJoin, 5, 1)),
       ).toContain('cup_final');
       expect(chains[0].limit).toHaveBeenCalledWith(21);
+    });
+  });
+
+  describe('played matches only', () => {
+    it('countMatchesPlayedByTeam counts only played matches', async () => {
+      const { chains } = await build([]);
+      await service.countMatchesPlayedByTeam(FACT_SCOPE_ALL_TIME, 21);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
+    it('countCompetitionsByTeam counts only competitions with a played match of the category', async () => {
+      const { chains } = await build([]);
+      await service.countCompetitionsByTeam({ category: 'cup_final' }, 21);
+      expect(
+        containsCondition(
+          firstCallArg(chains[0].innerJoin, 5, 1),
+          isPlayed(matches),
+        ),
+      ).toBe(true);
     });
   });
 

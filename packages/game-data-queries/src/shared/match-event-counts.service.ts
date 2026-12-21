@@ -9,6 +9,7 @@ import {
   eras,
   inArray,
   isNotNull,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -88,7 +89,8 @@ export class MatchEventCountsService {
   ) {}
 
   /**
-   * The where clause shared by every match-event count: the type filter for
+   * The where clause shared by every match-event count: played matches only,
+   * then the type filter for
    * the given selector's role, optionally narrowed to a league, era,
    * competition and/or match category. `undefined` for any scope field means
    * "no filter", matching the public `count*` signatures. An acting selector's
@@ -99,6 +101,7 @@ export class MatchEventCountsService {
     scope: FactScope,
   ): SQL | undefined {
     return and(
+      isPlayed(matches),
       selector.role === 'acting'
         ? inArray(matchEvents.actionType, selector.types)
         : inArray(matchEvents.consequenceType, selector.types),

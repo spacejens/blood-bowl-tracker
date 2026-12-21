@@ -1,5 +1,6 @@
-import { desc, matches, matchEvents } from '@blood-bowl-tracker/db';
+import { desc, isPlayed, matches, matchEvents } from '@blood-bowl-tracker/db';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -563,6 +564,16 @@ describe('PlayerDeathService', () => {
         desc(matchEvents.id),
       );
       expect(chains[0].limit).toHaveBeenCalledWith(7);
+    });
+
+    it('lists kills from played matches only', async () => {
+      const { service, chains } = await build([], []);
+
+      await service.getKillsInflicted(1, 7);
+
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
     });
 
     it('resolves an identified victim with their position, team, race and coach', async () => {

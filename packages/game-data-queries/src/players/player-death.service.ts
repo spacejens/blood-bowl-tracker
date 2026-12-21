@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   isNull,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -403,7 +404,7 @@ export class PlayerDeathService {
       })
       .from(matchEvents)
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
-      .where(this.killFilter(playerId))
+      .where(and(isPlayed(matches), this.killFilter(playerId)))
       .orderBy(desc(matches.playedAt), desc(matchEvents.id))
       .limit(limit);
   }
