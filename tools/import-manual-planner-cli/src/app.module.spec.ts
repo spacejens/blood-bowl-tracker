@@ -1,8 +1,3 @@
-import {
-  DiscordRestService,
-  PgClientService,
-  ProductionEnvFileService,
-} from '@blood-bowl-tracker/cli-shared';
 import { DATABASE_URL, DB } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import {
@@ -16,6 +11,11 @@ import {
   TpFeedAdvancementParserService,
   TpFeedClassifierService,
 } from '@blood-bowl-tracker/parse-tp-feed';
+import {
+  DiscordRestService,
+  PgClientService,
+  ProductionEnvFileService,
+} from '@blood-bowl-tracker/production-access';
 import { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';

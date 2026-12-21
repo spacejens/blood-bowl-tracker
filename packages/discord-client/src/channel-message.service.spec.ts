@@ -1,12 +1,14 @@
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mock, type MockProxy } from 'vitest-mock-extended';
 
 vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
-import { REST, Routes } from 'discord.js';
+import type { REST } from 'discord.js';
+import { Routes } from 'discord.js';
 
 import { ChannelMessageService } from './channel-message.service';
 import { DISCORD_BOT_TOKEN } from './discord-client.service';
@@ -16,22 +18,26 @@ import {
   MockDiscordAPIError,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DiscordRestFactoryService } from './discord-rest-factory.service';
 
 const TEXT_CHANNEL = { id: '123', guild_id: '777', type: 0 };
 
 describe('ChannelMessageService', () => {
   let service: ChannelMessageService;
   let discord: DiscordJsMocks;
+  let restFactory: MockProxy<DiscordRestFactoryService>;
 
   beforeEach(async () => {
-    // Clears call history on the module mock's own spies (`REST`, `Routes.*`).
+    // Clears call history on the module mock's own spies (`Routes.*`).
     vi.clearAllMocks();
     discord = installDiscordJsMocks();
-    discord.rest.setToken.mockReturnValue(discord.rest);
+    restFactory = mock<DiscordRestFactoryService>();
+    restFactory.create.mockReturnValue(discord.rest as unknown as REST);
     const moduleRef = await Test.createTestingModule({
       providers: [
         ChannelMessageService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
+        { provide: DiscordRestFactoryService, useValue: restFactory },
       ],
     }).compile();
     service = moduleRef.get(ChannelMessageService);
@@ -49,9 +55,8 @@ describe('ChannelMessageService', () => {
     await service.postMessage('123', { content: 'one' });
     await service.postMessage('123', { content: 'two' });
 
-    expect(REST).toHaveBeenCalledTimes(1);
-    expect(REST).toHaveBeenCalledWith({ version: '10' });
-    expect(discord.rest.setToken).toHaveBeenCalledWith('my-token');
+    expect(restFactory.create).toHaveBeenCalledTimes(1);
+    expect(restFactory.create).toHaveBeenCalledWith('my-token');
     expect(discord.rest.get).toHaveBeenCalledTimes(1);
   });
 

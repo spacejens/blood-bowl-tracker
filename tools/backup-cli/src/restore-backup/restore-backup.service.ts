@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
-import { DatabaseUrlRedactorService } from '@blood-bowl-tracker/cli-shared';
 import { LocalDatabaseGuardService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { DatabaseUrlRedactorService } from '@blood-bowl-tracker/production-access';
 import { Injectable } from '@nestjs/common';
 
 import { BackupConfigService } from '../config/backup-config.service';

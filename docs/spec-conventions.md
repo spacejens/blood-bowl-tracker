@@ -43,7 +43,7 @@ docs/
   review-race/             # Tool/how-to: race- and position-data review aid
   review-star-player/      # Tool/how-to: star-player-data review aid
   api-client/              # Tool/how-to: RPC client package
-  cli-shared/              # Tool/how-to: shared CLI plumbing package
+  cli-shared/              # Tool/how-to: shared CLI driver package
   config-loader/           # Tool/how-to: shared JSON5 config loading package
   db/                      # Tool/how-to: Drizzle schema and migrations package
   db-diagram/              # Tool/how-to: SchemaSpy diagram script
@@ -60,6 +60,7 @@ docs/
   mutation-testing/        # Tool/how-to: Stryker mutation testing (pnpm mutate)
   parse-tp/                # Tool/how-to: shared TP parsing package
   parse-tp-feed/           # Tool/how-to: shared TP feed notification classification and parsing package
+  production-access/       # Tool/how-to: shared production-access package
   read-bbl-mirror/         # Tool/how-to: BBL mirror file access package
   read-tp-files/           # Tool/how-to: TP file access package
   review-harness/          # Tool/how-to: shared review-tool scaffolding package
@@ -75,7 +76,7 @@ Every workspace (app, package or tool) has its own documentation folder, named a
 Besides `glossary.md` and this file — tagged `Docs-about-docs` above, since they describe the docs themselves rather than fitting one of the three styles below — `docs/` holds three kinds of document, and different expectations apply to each:
 
 - **Spec docs** — `game-concepts/`, `insights/`, `api/`, `discord-bot/`, and future app subfolders. These are governed by [Spec file conventions](#spec-file-conventions) below: describe why and what, and leave implementation detail to the code.
-- **Tool/how-to docs** — `dev-workflow-cli/`, `production-ops-cli/`, `backup-cli/`, `fs-utils-cli/`, `workflow-lint/`, `download-tp/`, `scrape-tp/`, `game-data-queries/`, `game-events/`, `game-rules/`, `import-bbl/`, `import-manual/`, `import-manual-planner-cli/`, `import-tp/`, `import-tp-live/`, `logging/`, `review-match/`, `review-player/`, `review-race/`, `review-star-player/`, `api-client/`, `cli-shared/`, `config-loader/`, `db/`, `db-diagram/`, `dev-workflow-shared/`, `discord-bot-usage/`, `discord-client/`, `domain-enums/`, `eslint-rules/`, `game-data/`, `import/`, `import-shared/`, `manual-batch/`, `markdownlint-rules/`, `mutation-testing/`, `parse-tp/`, `parse-tp-feed/`, `read-bbl-mirror/`, `read-tp-files/`, `review-harness/`, `tp-paths/`. These document how to configure, run, and operate a tool, or what a shared package owns and which dependency rules it keeps. Implementation detail — configuration schemas, CLI flags, file formats, setup and deployment steps — is expected and appropriate here, not something to omit.
+- **Tool/how-to docs** — `dev-workflow-cli/`, `production-ops-cli/`, `backup-cli/`, `fs-utils-cli/`, `workflow-lint/`, `download-tp/`, `scrape-tp/`, `game-data-queries/`, `game-events/`, `game-rules/`, `import-bbl/`, `import-manual/`, `import-manual-planner-cli/`, `import-tp/`, `import-tp-live/`, `logging/`, `review-match/`, `review-player/`, `review-race/`, `review-star-player/`, `api-client/`, `cli-shared/`, `config-loader/`, `db/`, `db-diagram/`, `dev-workflow-shared/`, `discord-bot-usage/`, `discord-client/`, `domain-enums/`, `eslint-rules/`, `game-data/`, `import/`, `import-shared/`, `manual-batch/`, `markdownlint-rules/`, `mutation-testing/`, `parse-tp/`, `parse-tp-feed/`, `production-access/`, `read-bbl-mirror/`, `read-tp-files/`, `review-harness/`, `tp-paths/`. These document how to configure, run, and operate a tool, or what a shared package owns and which dependency rules it keeps. Implementation detail — configuration schemas, CLI flags, file formats, setup and deployment steps — is expected and appropriate here, not something to omit.
 - **Repo-meta docs** — `architecture.md`, `database.md` (with its `database/` pages) and `development-workflow.md`. These describe the project's own technical stack, cross-workspace rules and development process. No fixed rule set applies; follow the existing style of each file.
 
 One accepted exception: `discord-bot/index.md`, `discord-bot/local-development.md`, `discord-bot/tp-feed-setup.md`, and `discord-bot/production-hosting.md` — together with the `discord-bot/production-*.md` pages it indexes — are how-to content (Discord app creation, local development, TP feed setup, Fly.io/Neon hosting) inside a spec-style folder. That is intentional, not a violation of the spec-style categorization — the folder's conceptual specs are its `slash-commands/*.md` files.

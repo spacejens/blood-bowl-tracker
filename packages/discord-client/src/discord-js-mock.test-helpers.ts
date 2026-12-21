@@ -3,8 +3,8 @@ import { vi } from 'vitest';
 /**
  * Test-only helper. Do not import from production code.
  *
- * `DiscordClientService` constructs a `REST` client per REST call itself, and
- * its specs hand the gateway `Client` to the module through the
+ * `DiscordRestFactoryService` constructs discord.js `REST` clients, and the
+ * specs hand the gateway `Client` to the module through the
  * `DISCORD_GATEWAY_CLIENT` token. Both come from the set built here, so the
  * specs replace the whole `discord.js` module:
  *

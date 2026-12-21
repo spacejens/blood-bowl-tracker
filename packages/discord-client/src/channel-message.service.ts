@@ -1,14 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { APIMessage, RESTPostAPIChannelMessageJSONBody } from 'discord.js';
+import type {
+  APIMessage,
+  REST,
+  RESTPostAPIChannelMessageJSONBody,
+} from 'discord.js';
 import {
   ChannelType,
   DiscordAPIError,
-  REST,
   RESTJSONErrorCodes,
   Routes,
 } from 'discord.js';
 
 import { DISCORD_BOT_TOKEN } from './discord-client.service';
+import { DiscordRestFactoryService } from './discord-rest-factory.service';
 
 /** How long a photo download may take before it is given up. */
 const PHOTO_DOWNLOAD_TIMEOUT_MS = 15_000;
@@ -100,8 +104,11 @@ export class ChannelMessageService {
   /** What Discord said about each channel, kept for the service's lifetime once known. */
   private readonly channels = new Map<string, ChannelInfo>();
 
-  constructor(@Inject(DISCORD_BOT_TOKEN) token: string) {
-    this.rest = new REST({ version: '10' }).setToken(token);
+  constructor(
+    @Inject(DISCORD_BOT_TOKEN) token: string,
+    restFactory: DiscordRestFactoryService,
+  ) {
+    this.rest = restFactory.create(token);
   }
 
   /**

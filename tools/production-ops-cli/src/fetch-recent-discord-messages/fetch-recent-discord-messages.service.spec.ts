@@ -1,4 +1,4 @@
-import { DiscordRestService } from '@blood-bowl-tracker/cli-shared';
+import { DiscordRestService } from '@blood-bowl-tracker/production-access';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';

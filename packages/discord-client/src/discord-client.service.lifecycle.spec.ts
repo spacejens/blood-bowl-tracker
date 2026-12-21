@@ -16,6 +16,7 @@ import {
   installDiscordJsMocks,
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
+import { DiscordRestFactoryService } from './discord-rest-factory.service';
 import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import {
@@ -65,6 +66,10 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
         MemberRoleAccessService,
         { provide: DISCORD_BOT_TOKEN, useValue: 'my-token' },
         { provide: DISCORD_GATEWAY_CLIENT, useValue: discord.client },
+        {
+          provide: DiscordRestFactoryService,
+          useValue: mock<DiscordRestFactoryService>(),
+        },
         HandledInteractionBuilderService,
         InteractionReplyShapeService,
         ShareButtonService,

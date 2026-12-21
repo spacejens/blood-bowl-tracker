@@ -36,7 +36,7 @@ export interface RunProductionQueryResult {
 /**
  * Runs one developer-described, read-only query against production, for
  * `deploy-production`'s "Run read-only queries against production" action.
- * `psql` runs through `cli-shared`'s `PgClientService`: the libpq variables
+ * `psql` runs through `PgClientService`: the libpq variables
  * that could redirect the connection are removed from its environment, the
  * URL is passed as `--dbname`, and the URL is redacted from `stdout` and
  * `stderr`. It is spawned via `execFile`, not a shell, so the query travels

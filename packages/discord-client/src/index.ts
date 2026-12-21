@@ -17,6 +17,8 @@ export {
   DISCORD_BOT_TOKEN,
   DiscordClientService,
 } from './discord-client.service';
+export { DiscordRestFactoryModule } from './discord-rest-factory.module';
+export { DiscordRestFactoryService } from './discord-rest-factory.service';
 export type {
   HandledInteraction,
   InteractionHandledListener,
