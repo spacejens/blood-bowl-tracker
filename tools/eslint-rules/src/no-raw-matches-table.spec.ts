@@ -219,6 +219,12 @@ describe('no-raw-matches-table', () => {
         filename: 'packages/x/src/s.service.ts',
         errors: [{ message: MESSAGE }],
       },
+      // Nor does an outer function's filter cover a read in a nested function.
+      {
+        code: `${IMPORTS} function q() { const played = isPlayed(matches); const f = () => db.select().from(matches); return f(); }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
       // Nor does a top-level filter inside a function for a top-level read.
       {
         code: `${IMPORTS} const f = () => isPlayed(matches); export const q = db.select().from(matches).where(f());`,
