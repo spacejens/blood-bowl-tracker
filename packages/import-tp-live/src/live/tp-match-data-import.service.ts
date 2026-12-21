@@ -11,8 +11,8 @@ import { Injectable } from '@nestjs/common';
 import { TpMatchImportService } from '../match/tp-match-import.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpFetchNotes } from './tp-fetch-notes';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
-import { TpLiveTeamImportService } from './tp-live-team-import.service';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
+import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import { TpMatchFetchService } from './tp-match-fetch.service';
 
 /** Options for {@link TpMatchDataImportService.importTeams}. */
@@ -50,8 +50,8 @@ export interface TpMatchTeamsImport {
    * counted as imported (the match row is written later, if at all).
    */
   matchFetch: ImportResult;
-  homeTeam: TpLiveTeamImportResult;
-  awayTeam: TpLiveTeamImportResult;
+  homeTeam: TpFetchTeamImportResult;
+  awayTeam: TpFetchTeamImportResult;
   /**
    * The match and its teams' era, ready to write; undefined when the fetch,
    * the completion check or either team import failed.
@@ -74,8 +74,8 @@ export interface ImportMatchDataOptions extends ImportMatchTeamsOptions {
 
 /** What importing one match's data did: both teams, then the match's own stages. */
 export interface TpMatchDataImportResult extends TpMatchImportResult {
-  homeTeam: TpLiveTeamImportResult;
-  awayTeam: TpLiveTeamImportResult;
+  homeTeam: TpFetchTeamImportResult;
+  awayTeam: TpFetchTeamImportResult;
 }
 
 /**
@@ -93,7 +93,7 @@ export interface TpMatchDataImportResult extends TpMatchImportResult {
 export class TpMatchDataImportService {
   constructor(
     private readonly matchFetch: TpMatchFetchService,
-    private readonly teamImport: TpLiveTeamImportService,
+    private readonly teamImport: TpFetchTeamImportService,
     private readonly matchImport: TpMatchImportService,
     private readonly importResults: ImportResultService,
   ) {}
@@ -218,7 +218,7 @@ export class TpMatchDataImportService {
     return this.importResults.result({ imported: 0, errors: [] });
   }
 
-  private noTeam(): TpLiveTeamImportResult {
+  private noTeam(): TpFetchTeamImportResult {
     return {
       team: this.nothing(),
       players: this.nothing(),

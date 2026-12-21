@@ -15,7 +15,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { TpOfficialTeamsImportService } from '../official-teams/tp-official-teams-import.service';
-import { TpLiveOfficialTeamsImportService } from './tp-live-official-teams-import.service';
+import { TpFetchOfficialTeamsImportService } from './tp-fetch-official-teams-import.service';
 import { TpOfficialTeamsFetchService } from './tp-official-teams-fetch.service';
 
 const ONE = { success: true, imported: 1, errors: [] };
@@ -33,8 +33,8 @@ const RACES: TpOfficialRace[] = [
   { name: 'Dwarf', teamRaceCode: 'dwarf', isOfficial: true, positions: [] },
 ];
 
-describe('TpLiveOfficialTeamsImportService', () => {
-  let service: TpLiveOfficialTeamsImportService;
+describe('TpFetchOfficialTeamsImportService', () => {
+  let service: TpFetchOfficialTeamsImportService;
   let fetcher: MockProxy<TpFetcherService>;
   let session: MockProxy<TpFetchSession>;
   let officialTeamsFetch: MockProxy<TpOfficialTeamsFetchService>;
@@ -50,7 +50,7 @@ describe('TpLiveOfficialTeamsImportService', () => {
     officialTeamsImport.importOfficialTeams.mockResolvedValue(WRITTEN);
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveOfficialTeamsImportService,
+        TpFetchOfficialTeamsImportService,
         ImportResultService,
         TpOfficialTeamsPathsService,
         { provide: TpFetcherService, useValue: fetcher },
@@ -61,7 +61,7 @@ describe('TpLiveOfficialTeamsImportService', () => {
         },
       ],
     }).compile();
-    service = moduleRef.get(TpLiveOfficialTeamsImportService);
+    service = moduleRef.get(TpFetchOfficialTeamsImportService);
   });
 
   it('fetches and writes every known rules set through one shared session', async () => {

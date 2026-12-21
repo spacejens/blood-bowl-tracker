@@ -15,8 +15,8 @@ import { Injectable } from '@nestjs/common';
 import { TpOfficialTeamsImportService } from '../official-teams/tp-official-teams-import.service';
 import { TpOfficialTeamsFetchService } from './tp-official-teams-fetch.service';
 
-/** Options for {@link TpLiveOfficialTeamsImportService.importOfficialTeams}. */
-export interface ImportLiveOfficialTeamsOptions {
+/** Options for {@link TpFetchOfficialTeamsImportService.importOfficialTeams}. */
+export interface ImportFetchOfficialTeamsOptions {
   /**
    * The scrape-tp session to fetch through, so every rules set's request is
    * paced as one visit to the teams page. A fresh session is started when
@@ -32,7 +32,7 @@ interface ImportRulesSetOptions {
 }
 
 /** What importing one rules set's official team list did. */
-export interface TpLiveOfficialTeamsRulesSetResult {
+export interface TpFetchOfficialTeamsRulesSetResult {
   rulesSet: string;
   /**
    * The fetch: how many races it returned, and its failures -- plus any
@@ -44,12 +44,12 @@ export interface TpLiveOfficialTeamsRulesSetResult {
 }
 
 /** What one live official-teams import did, per rules set. */
-export interface TpLiveOfficialTeamsImportResult {
-  rulesSets: TpLiveOfficialTeamsRulesSetResult[];
+export interface TpFetchOfficialTeamsImportResult {
+  rulesSets: TpFetchOfficialTeamsRulesSetResult[];
 }
 
 @Injectable()
-export class TpLiveOfficialTeamsImportService {
+export class TpFetchOfficialTeamsImportService {
   constructor(
     private readonly fetcher: TpFetcherService,
     private readonly officialTeamsPaths: TpOfficialTeamsPathsService,
@@ -71,9 +71,9 @@ export class TpLiveOfficialTeamsImportService {
    */
   async importOfficialTeams({
     session,
-  }: ImportLiveOfficialTeamsOptions = {}): Promise<TpLiveOfficialTeamsImportResult> {
+  }: ImportFetchOfficialTeamsOptions = {}): Promise<TpFetchOfficialTeamsImportResult> {
     let visit = session;
-    const rulesSets: TpLiveOfficialTeamsRulesSetResult[] = [];
+    const rulesSets: TpFetchOfficialTeamsRulesSetResult[] = [];
     for (const rulesSet of this.officialTeamsPaths.knownRulesSets()) {
       const outcome = await this.importRulesSet({
         rulesSet,
@@ -89,7 +89,7 @@ export class TpLiveOfficialTeamsImportService {
     rulesSet,
     session,
   }: ImportRulesSetOptions): Promise<{
-    result: TpLiveOfficialTeamsRulesSetResult;
+    result: TpFetchOfficialTeamsRulesSetResult;
     session: TpFetchSession | undefined;
   }> {
     const errors: ImportError[] = [];
@@ -136,7 +136,7 @@ export class TpLiveOfficialTeamsImportService {
   private notWritten(
     rulesSet: string,
     errors: ImportError[],
-  ): TpLiveOfficialTeamsRulesSetResult {
+  ): TpFetchOfficialTeamsRulesSetResult {
     return {
       rulesSet,
       fetch: this.importResults.result({ imported: 0, errors }),

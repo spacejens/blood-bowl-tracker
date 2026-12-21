@@ -11,7 +11,7 @@ import {
 } from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
 
-import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
+import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
 
 /**
  * Players per sync call: a bounded write per call, and one failure costs
@@ -19,7 +19,7 @@ import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
  */
 export const SPP_ADJUSTMENTS_CHUNK_SIZE = 500;
 
-/** Options for {@link TpLiveSppAdjustmentsService.settle}. */
+/** Options for {@link TpSppAdjustmentsService.settle}. */
 export interface SettleSppOptions {
   /**
    * Players to leave unsettled, from every entry given: those whose match
@@ -42,7 +42,7 @@ export interface SettleSppOptions {
  * reports is recorded as an error too.
  */
 @Injectable()
-export class TpLiveSppAdjustmentsService {
+export class TpSppAdjustmentsService {
   constructor(
     private readonly sppAdjustments: SppAdjustmentsService,
     private readonly importResults: ImportResultService,
@@ -58,7 +58,7 @@ export class TpLiveSppAdjustmentsService {
    * none remain, the sync is not called.
    */
   async settle(
-    players: TpLivePlayerSppFacts[],
+    players: TpPlayerSppFacts[],
     { excludePlayerIds = [] }: SettleSppOptions = {},
   ): Promise<ImportResult> {
     const excluded = new Set(excludePlayerIds);
@@ -85,8 +85,8 @@ export class TpLiveSppAdjustmentsService {
     return this.importResults.result({ imported, errors });
   }
 
-  private merge(players: TpLivePlayerSppFacts[]): TpLivePlayerSppFacts[] {
-    const byPlayerId = new Map<number, TpLivePlayerSppFacts>();
+  private merge(players: TpPlayerSppFacts[]): TpPlayerSppFacts[] {
+    const byPlayerId = new Map<number, TpPlayerSppFacts>();
     for (const player of players) {
       const existing = byPlayerId.get(player.playerId);
       byPlayerId.set(
@@ -101,9 +101,9 @@ export class TpLiveSppAdjustmentsService {
 
   /** One player's facts from two entries, keeping only the fields set. */
   private combine(
-    first: TpLivePlayerSppFacts,
-    second: Partial<TpLivePlayerSppFacts>,
-  ): TpLivePlayerSppFacts {
+    first: TpPlayerSppFacts,
+    second: Partial<TpPlayerSppFacts>,
+  ): TpPlayerSppFacts {
     const totals = [first.reportedSppTotal, second.reportedSppTotal].filter(
       (total) => total !== undefined,
     );

@@ -18,13 +18,12 @@ import { TpCompetitionMatchesBackfillService } from './live/tp-competition-match
 import { TpCompetitionParticipantsBackfillService } from './live/tp-competition-participants-backfill.service';
 import { TpEraResolutionService } from './live/tp-era-resolution.service';
 import { TpExtraTrophyAwardsService } from './live/tp-extra-trophy-awards.service';
+import { TpFetchCompetitionImportService } from './live/tp-fetch-competition-import.service';
+import { TpFetchMatchImportService } from './live/tp-fetch-match-import.service';
+import { TpFetchMatchTeamsImportService } from './live/tp-fetch-match-teams-import.service';
+import { TpFetchOfficialTeamsImportService } from './live/tp-fetch-official-teams-import.service';
+import { TpFetchTeamImportService } from './live/tp-fetch-team-import.service';
 import { TpInscriptionsFetchService } from './live/tp-inscriptions-fetch.service';
-import { TpLiveCompetitionImportService } from './live/tp-live-competition-import.service';
-import { TpLiveMatchImportService } from './live/tp-live-match-import.service';
-import { TpLiveMatchTeamsImportService } from './live/tp-live-match-teams-import.service';
-import { TpLiveOfficialTeamsImportService } from './live/tp-live-official-teams-import.service';
-import { TpLiveSppAdjustmentsService } from './live/tp-live-spp-adjustments.service';
-import { TpLiveTeamImportService } from './live/tp-live-team-import.service';
 import { TpMatchDataImportService } from './live/tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './live/tp-match-events-imported.service';
 import { TpMatchFetchService } from './live/tp-match-fetch.service';
@@ -32,6 +31,7 @@ import { TpOfficialTeamsFetchService } from './live/tp-official-teams-fetch.serv
 import { TpPlayerSppFactsService } from './live/tp-player-spp-facts.service';
 import { TpRequestFetchService } from './live/tp-request-fetch.service';
 import { TpRosterFetchService } from './live/tp-roster-fetch.service';
+import { TpSppAdjustmentsService } from './live/tp-spp-adjustments.service';
 import { TpMatchModule } from './match/tp-match.module';
 import { TpOfficialTeamsModule } from './official-teams/tp-official-teams.module';
 import { TpRosterModule } from './roster/tp-roster.module';
@@ -67,30 +67,30 @@ import { TpRosterModule } from './roster/tp-roster.module';
     TpRequestFetchService,
     TpRosterFetchService,
     TpEraResolutionService,
-    TpLiveTeamImportService,
+    TpFetchTeamImportService,
     TpPlayerSppFactsService,
-    TpLiveSppAdjustmentsService,
+    TpSppAdjustmentsService,
     TpMatchFetchService,
     TpMatchDataImportService,
     TpMatchEventsImportedService,
     TpCompetitionMatchesBackfillService,
     TpBracketFetchService,
-    TpLiveMatchImportService,
-    TpLiveMatchTeamsImportService,
+    TpFetchMatchImportService,
+    TpFetchMatchTeamsImportService,
     TpAwardsFetchService,
     TpInscriptionsFetchService,
     TpCompetitionParticipantsBackfillService,
     TpExtraTrophyAwardsService,
-    TpLiveCompetitionImportService,
+    TpFetchCompetitionImportService,
     TpOfficialTeamsFetchService,
-    TpLiveOfficialTeamsImportService,
+    TpFetchOfficialTeamsImportService,
   ],
   exports: [
-    TpLiveTeamImportService,
-    TpLiveMatchImportService,
-    TpLiveMatchTeamsImportService,
-    TpLiveCompetitionImportService,
-    TpLiveOfficialTeamsImportService,
+    TpFetchTeamImportService,
+    TpFetchMatchImportService,
+    TpFetchMatchTeamsImportService,
+    TpFetchCompetitionImportService,
+    TpFetchOfficialTeamsImportService,
   ],
 })
 export class ImportTpLiveModule {}

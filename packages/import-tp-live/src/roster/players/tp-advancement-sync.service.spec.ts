@@ -21,8 +21,8 @@ import { mock } from 'vitest-mock-extended';
 
 import type { LiveAdvancementPlan } from './tp-advancement-order.service';
 import { TpAdvancementOrderService } from './tp-advancement-order.service';
-import type { LivePlayerSyncOptions } from './tp-live-advancement-sync.service';
-import { TpLiveAdvancementSyncService } from './tp-live-advancement-sync.service';
+import type { PlayerAdvancementSyncOptions } from './tp-advancement-sync.service';
+import { TpAdvancementSyncService } from './tp-advancement-sync.service';
 
 const PLAYER_ID = 700;
 const INCREASES: PlayerCharacteristicCounts = {
@@ -79,8 +79,8 @@ const RULES_SETS: RulesSetAdvancementInput[] = [
   },
 ];
 
-describe('TpLiveAdvancementSyncService', () => {
-  let service: TpLiveAdvancementSyncService;
+describe('TpAdvancementSyncService', () => {
+  let service: TpAdvancementSyncService;
   let reads: MockProxy<PlayerAdvancementReadsService>;
   let playerSkills: MockProxy<PlayerSkillsService>;
   let order: MockProxy<TpAdvancementOrderService>;
@@ -104,7 +104,7 @@ describe('TpLiveAdvancementSyncService', () => {
     errors = [];
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveAdvancementSyncService,
+        TpAdvancementSyncService,
         { provide: PlayerAdvancementReadsService, useValue: reads },
         { provide: PlayerSkillsService, useValue: playerSkills },
         { provide: TpAdvancementOrderService, useValue: order },
@@ -115,10 +115,10 @@ describe('TpLiveAdvancementSyncService', () => {
         UpsertRecorderService,
       ],
     }).compile();
-    service = moduleRef.get(TpLiveAdvancementSyncService);
+    service = moduleRef.get(TpAdvancementSyncService);
   });
 
-  const syncPlayer = (overrides: Partial<LivePlayerSyncOptions> = {}) =>
+  const syncPlayer = (overrides: Partial<PlayerAdvancementSyncOptions> = {}) =>
     service.syncPlayer({
       player: { id: 5001, name: 'Grim' },
       playerId: PLAYER_ID,

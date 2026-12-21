@@ -10,12 +10,12 @@ import {
 } from '@blood-bowl-tracker/scrape-tp';
 import { Injectable } from '@nestjs/common';
 
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
-import { TpLiveTeamImportService } from './tp-live-team-import.service';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
+import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import { TpMatchFetchService } from './tp-match-fetch.service';
 
-/** Options for {@link TpLiveMatchTeamsImportService.importMatchTeams}. */
-export interface ImportLiveMatchTeamsOptions {
+/** Options for {@link TpFetchMatchTeamsImportService.importMatchTeams}. */
+export interface ImportFetchMatchTeamsOptions {
   /** TP's match id, as the match page URL shows it: a number in older data, a UUID in newer. */
   matchId: string;
   /** The match's tournament, as named in TP's frontend URLs. */
@@ -34,22 +34,22 @@ export interface ImportLiveMatchTeamsOptions {
 }
 
 /** What one live match-teams import did. */
-export interface TpLiveMatchTeamsImportResult {
+export interface TpFetchMatchTeamsImportResult {
   /**
    * The match fetch: only ever failures, never counted as imported (no
    * match row is written).
    */
   match: ImportResult;
-  homeTeam: TpLiveTeamImportResult;
-  awayTeam: TpLiveTeamImportResult;
+  homeTeam: TpFetchTeamImportResult;
+  awayTeam: TpFetchTeamImportResult;
 }
 
 @Injectable()
-export class TpLiveMatchTeamsImportService {
+export class TpFetchMatchTeamsImportService {
   constructor(
     private readonly fetcher: TpFetcherService,
     private readonly matchFetch: TpMatchFetchService,
-    private readonly teamImport: TpLiveTeamImportService,
+    private readonly teamImport: TpFetchTeamImportService,
     private readonly importResults: ImportResultService,
   ) {}
 
@@ -70,7 +70,7 @@ export class TpLiveMatchTeamsImportService {
     tournamentSlug,
     era,
     session,
-  }: ImportLiveMatchTeamsOptions): Promise<TpLiveMatchTeamsImportResult> {
+  }: ImportFetchMatchTeamsOptions): Promise<TpFetchMatchTeamsImportResult> {
     try {
       const visit = session ?? this.fetcher.createSession();
       const matchErrors: ImportError[] = [];
@@ -128,7 +128,7 @@ export class TpLiveMatchTeamsImportService {
     }
   }
 
-  private noTeam(): TpLiveTeamImportResult {
+  private noTeam(): TpFetchTeamImportResult {
     const nothing = () =>
       this.importResults.result({ imported: 0, errors: [] });
     return {

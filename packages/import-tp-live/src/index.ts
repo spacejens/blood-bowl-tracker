@@ -2,26 +2,26 @@ export { TpCompetitionModule } from './competition/tp-competition.module';
 export { TpCompetitionImportService } from './competition/tp-competition-import.service';
 export { ImportTpLiveModule } from './import-tp-live.module';
 export type {
+  TpFetchCompetitionImportResult,
+  TpFetchCompetitionImportSkip,
+  TpFetchCompetitionTeamResult,
+} from './live/tp-fetch-competition-import.service';
+export { TpFetchCompetitionImportService } from './live/tp-fetch-competition-import.service';
+export type { TpFetchMatchImportResult } from './live/tp-fetch-match-import.service';
+export { TpFetchMatchImportService } from './live/tp-fetch-match-import.service';
+export type { TpFetchMatchTeamsImportResult } from './live/tp-fetch-match-teams-import.service';
+export { TpFetchMatchTeamsImportService } from './live/tp-fetch-match-teams-import.service';
+export type {
+  TpFetchOfficialTeamsImportResult,
+  TpFetchOfficialTeamsRulesSetResult,
+} from './live/tp-fetch-official-teams-import.service';
+export { TpFetchOfficialTeamsImportService } from './live/tp-fetch-official-teams-import.service';
+export type { TpFetchTeamImportResult } from './live/tp-fetch-team-import.service';
+export { TpFetchTeamImportService } from './live/tp-fetch-team-import.service';
+export type {
   TpImportProgress,
   TpImportProgressListener,
 } from './live/tp-import-progress';
-export type {
-  TpLiveCompetitionImportResult,
-  TpLiveCompetitionImportSkip,
-  TpLiveCompetitionTeamResult,
-} from './live/tp-live-competition-import.service';
-export { TpLiveCompetitionImportService } from './live/tp-live-competition-import.service';
-export type { TpLiveMatchImportResult } from './live/tp-live-match-import.service';
-export { TpLiveMatchImportService } from './live/tp-live-match-import.service';
-export type { TpLiveMatchTeamsImportResult } from './live/tp-live-match-teams-import.service';
-export { TpLiveMatchTeamsImportService } from './live/tp-live-match-teams-import.service';
-export type {
-  TpLiveOfficialTeamsImportResult,
-  TpLiveOfficialTeamsRulesSetResult,
-} from './live/tp-live-official-teams-import.service';
-export { TpLiveOfficialTeamsImportService } from './live/tp-live-official-teams-import.service';
-export type { TpLiveTeamImportResult } from './live/tp-live-team-import.service';
-export { TpLiveTeamImportService } from './live/tp-live-team-import.service';
 export { TpMatchModule } from './match/tp-match.module';
 export { TpMatchImportService } from './match/tp-match-import.service';
 export { TpOfficialTeamsModule } from './official-teams/tp-official-teams.module';

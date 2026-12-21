@@ -1,13 +1,13 @@
 # Match import
 
 `TpMatchImportService` (in `TpMatchModule`) imports one TP match. Its two
-callers are `TpLiveMatchImportService.importMatch(...)`, below, and the
+callers are `TpFetchMatchImportService.importMatch(...)`, below, and the
 `tpMatches.import` procedure.
 
 ## Importing a match live
 
 ```ts
-const result = await tpLiveMatchImportService.importMatch({
+const result = await tpFetchMatchImportService.importMatch({
   matchId: '662796',
   tournamentSlug: 'tloegbbl-sasong-30',
 });
@@ -140,13 +140,13 @@ backfills.
 ## Importing a match's teams live
 
 ```ts
-const result = await tpLiveMatchTeamsImportService.importMatchTeams({
+const result = await tpFetchMatchTeamsImportService.importMatchTeams({
   matchId: '670570',
   tournamentSlug: 'tloeg-blood-bowl-league-sasong-31',
 });
 ```
 
-`TpLiveMatchTeamsImportService.importMatchTeams(...)` takes the same options
+`TpFetchMatchTeamsImportService.importMatchTeams(...)` takes the same options
 as `importMatch` and imports only the match's two teams: it fetches the
 match, then imports the home team and then the away team through the
 ordinary live team import (see [index.md](index.md#importing-a-team-live)),

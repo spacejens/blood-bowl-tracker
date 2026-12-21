@@ -46,7 +46,7 @@ interface NotImportedOptions {
 
 /**
  * Imports one TP match straight into the database: the shared core of the
- * live import (TpLiveMatchImportService) and the `tpMatches.import`
+ * live import (TpFetchMatchImportService) and the `tpMatches.import`
  * procedure tools/import-tp's bulk run calls once per match file. The
  * match's competition and both teams must already be imported. Every
  * failure is reported in the returned results rather than thrown, except an

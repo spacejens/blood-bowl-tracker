@@ -26,11 +26,11 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpRegisteredTeamsImport } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
+import { TpFetchCompetitionImportService } from './tp-fetch-competition-import.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
-import { TpLiveCompetitionImportService } from './tp-live-competition-import.service';
-import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
+import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
@@ -39,14 +39,14 @@ const SETTLED: ImportResult = { success: true, imported: 4, errors: [] };
 const FIRST_SPP = { playerId: 501, reportedSppTotal: 12 };
 const SECOND_SPP = { playerId: 601, reportedSppTotal: 7 };
 const BACKFILLED_SPP = { playerId: 801, reportedSppTotal: 5 };
-const teamImported: TpLiveTeamImportResult = {
+const teamImported: TpFetchTeamImportResult = {
   team: one,
   players: one,
   era: 'Fourth era',
   teamEra: { id: 31, eraId: 40 },
   sppPlayers: [],
 };
-const teamNotImported: TpLiveTeamImportResult = {
+const teamNotImported: TpFetchTeamImportResult = {
   team: {
     success: false,
     imported: 0,
@@ -102,8 +102,8 @@ const INSCRIPTION_TEAMS: TpInscriptionTeam[] = [
 
 /** Both registered teams, imported with the given results. */
 function registered(
-  first: TpLiveTeamImportResult,
-  second: TpLiveTeamImportResult,
+  first: TpFetchTeamImportResult,
+  second: TpFetchTeamImportResult,
 ): TpRegisteredTeamsImport {
   return {
     rosterIds: ['163386', '179769'],
@@ -129,8 +129,8 @@ const SKIPPED = {
 
 const anyNotes = (): TpFetchNotes => expect.any(TpFetchNotes) as TpFetchNotes;
 
-describe('TpLiveCompetitionImportService', () => {
-  let service: TpLiveCompetitionImportService;
+describe('TpFetchCompetitionImportService', () => {
+  let service: TpFetchCompetitionImportService;
   let fetcher: MockProxy<TpFetcherService>;
   let session: MockProxy<TpFetchSession>;
   let bracketFetch: MockProxy<TpBracketFetchService>;
@@ -139,7 +139,7 @@ describe('TpLiveCompetitionImportService', () => {
   let competitionImport: MockProxy<TpCompetitionImportService>;
   let matchesBackfill: MockProxy<TpCompetitionMatchesBackfillService>;
   let extraTrophyAwards: MockProxy<TpExtraTrophyAwardsService>;
-  let sppAdjustments: MockProxy<TpLiveSppAdjustmentsService>;
+  let sppAdjustments: MockProxy<TpSppAdjustmentsService>;
   let slugLookup: MockProxy<TpCompetitionSlugLookupService>;
 
   beforeEach(async () => {
@@ -166,12 +166,12 @@ describe('TpLiveCompetitionImportService', () => {
     extraTrophyAwards = mock<TpExtraTrophyAwardsService>();
     extraTrophyAwards.computeExtras.mockResolvedValue(EXTRAS);
     extraTrophyAwards.skippedForBackfillErrors.mockReturnValue(SKIPPED);
-    sppAdjustments = mock<TpLiveSppAdjustmentsService>();
+    sppAdjustments = mock<TpSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(SETTLED);
     slugLookup = mock<TpCompetitionSlugLookupService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveCompetitionImportService,
+        TpFetchCompetitionImportService,
         ImportResultService,
         { provide: TpFetcherService, useValue: fetcher },
         { provide: TpBracketFetchService, useValue: bracketFetch },
@@ -186,11 +186,11 @@ describe('TpLiveCompetitionImportService', () => {
           useValue: matchesBackfill,
         },
         { provide: TpExtraTrophyAwardsService, useValue: extraTrophyAwards },
-        { provide: TpLiveSppAdjustmentsService, useValue: sppAdjustments },
+        { provide: TpSppAdjustmentsService, useValue: sppAdjustments },
         { provide: TpCompetitionSlugLookupService, useValue: slugLookup },
       ],
     }).compile();
-    service = moduleRef.get(TpLiveCompetitionImportService);
+    service = moduleRef.get(TpFetchCompetitionImportService);
   });
 
   const importCompetition = () =>

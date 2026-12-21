@@ -17,8 +17,8 @@ import { Injectable } from '@nestjs/common';
 import type { LiveAdvancementPlan } from './tp-advancement-order.service';
 import { TpAdvancementOrderService } from './tp-advancement-order.service';
 
-/** Options for {@link TpLiveAdvancementSyncService.syncPlayer}. */
-export interface LivePlayerSyncOptions {
+/** Options for {@link TpAdvancementSyncService.syncPlayer}. */
+export interface PlayerAdvancementSyncOptions {
   player: { id: number; name: string };
   playerId: number;
   skillEntries: PlayerSkillEntry[];
@@ -58,7 +58,7 @@ export interface LivePlayerSyncOptions {
  * first write and confirmed by the second.
  */
 @Injectable()
-export class TpLiveAdvancementSyncService {
+export class TpAdvancementSyncService {
   constructor(
     private readonly reads: PlayerAdvancementReadsService,
     private readonly playerSkills: PlayerSkillsService,
@@ -73,7 +73,7 @@ export class TpLiveAdvancementSyncService {
    * was deduced; false when the stored rows or free extras could not be read
    * or the first write failed (each recorded as an error).
    */
-  async syncPlayer(options: LivePlayerSyncOptions): Promise<boolean> {
+  async syncPlayer(options: PlayerAdvancementSyncOptions): Promise<boolean> {
     const { player, playerId, skillEntries, increases, errors } = options;
     const stored = await this.recorder.record({
       run: () => this.reads.listStoredAdvancements(playerId),
@@ -122,7 +122,7 @@ export class TpLiveAdvancementSyncService {
 
   /** The plan's entries with the deduced order confirmed, or undefined when none is known. */
   private async deducedEntries(
-    options: LivePlayerSyncOptions,
+    options: PlayerAdvancementSyncOptions,
     { plan, rowIds }: { plan: LiveAdvancementPlan; rowIds: number[] },
   ): Promise<PlayerSkillEntry[] | undefined> {
     const { playerId, player, errors } = options;
@@ -173,7 +173,7 @@ export class TpLiveAdvancementSyncService {
   }
 
   private write(
-    options: LivePlayerSyncOptions,
+    options: PlayerAdvancementSyncOptions,
     entries: PlayerSkillEntry[],
   ): Promise<SyncPlayerSkillsResult | undefined> {
     const { player, playerId, increases, errors } = options;

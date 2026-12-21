@@ -1,19 +1,19 @@
 import type { ImportResult } from '@blood-bowl-tracker/api-contract';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import type {
+  TpFetchCompetitionImportResult,
+  TpFetchMatchImportResult,
+  TpFetchMatchTeamsImportResult,
+  TpFetchOfficialTeamsImportResult,
+  TpFetchTeamImportResult,
   TpImportProgress,
-  TpLiveCompetitionImportResult,
-  TpLiveMatchImportResult,
-  TpLiveMatchTeamsImportResult,
-  TpLiveOfficialTeamsImportResult,
-  TpLiveTeamImportResult,
 } from '@blood-bowl-tracker/import-tp-live';
 import {
-  TpLiveCompetitionImportService,
-  TpLiveMatchImportService,
-  TpLiveMatchTeamsImportService,
-  TpLiveOfficialTeamsImportService,
-  TpLiveTeamImportService,
+  TpFetchCompetitionImportService,
+  TpFetchMatchImportService,
+  TpFetchMatchTeamsImportService,
+  TpFetchOfficialTeamsImportService,
+  TpFetchTeamImportService,
 } from '@blood-bowl-tracker/import-tp-live';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,14 +23,14 @@ import { mock } from 'vitest-mock-extended';
 import { TpImportDispatchService } from './tp-import-dispatch.service';
 
 const one: ImportResult = { success: true, imported: 1, errors: [] };
-const TEAM_RESULT: TpLiveTeamImportResult = {
+const TEAM_RESULT: TpFetchTeamImportResult = {
   team: one,
   players: one,
   era: 'Fourth era',
   teamEra: { id: 31, eraId: 40 },
   sppPlayers: [],
 };
-const COMPETITION_RESULT: TpLiveCompetitionImportResult = {
+const COMPETITION_RESULT: TpFetchCompetitionImportResult = {
   competition: one,
   teams: [],
   participation: one,
@@ -39,7 +39,7 @@ const COMPETITION_RESULT: TpLiveCompetitionImportResult = {
   sppAdjustments: one,
   era: 'Fourth era',
 };
-const MATCH_RESULT: TpLiveMatchImportResult = {
+const MATCH_RESULT: TpFetchMatchImportResult = {
   competition: one,
   homeTeam: TEAM_RESULT,
   awayTeam: TEAM_RESULT,
@@ -50,44 +50,44 @@ const MATCH_RESULT: TpLiveMatchImportResult = {
   outcome: one,
   sppAdjustments: one,
 };
-const MATCH_TEAMS_RESULT: TpLiveMatchTeamsImportResult = {
+const MATCH_TEAMS_RESULT: TpFetchMatchTeamsImportResult = {
   match: { success: true, imported: 0, errors: [] },
   homeTeam: TEAM_RESULT,
   awayTeam: TEAM_RESULT,
 };
-const OFFICIAL_TEAMS_RESULT: TpLiveOfficialTeamsImportResult = {
+const OFFICIAL_TEAMS_RESULT: TpFetchOfficialTeamsImportResult = {
   rulesSets: [],
 };
 
 describe('TpImportDispatchService', () => {
   let service: TpImportDispatchService;
-  let competitionImport: MockProxy<TpLiveCompetitionImportService>;
-  let matchImport: MockProxy<TpLiveMatchImportService>;
-  let matchTeamsImport: MockProxy<TpLiveMatchTeamsImportService>;
-  let teamImport: MockProxy<TpLiveTeamImportService>;
-  let officialTeamsImport: MockProxy<TpLiveOfficialTeamsImportService>;
+  let competitionImport: MockProxy<TpFetchCompetitionImportService>;
+  let matchImport: MockProxy<TpFetchMatchImportService>;
+  let matchTeamsImport: MockProxy<TpFetchMatchTeamsImportService>;
+  let teamImport: MockProxy<TpFetchTeamImportService>;
+  let officialTeamsImport: MockProxy<TpFetchOfficialTeamsImportService>;
   let originContext: MockProxy<GameEventOriginContextService>;
 
   beforeEach(async () => {
-    competitionImport = mock<TpLiveCompetitionImportService>();
-    matchImport = mock<TpLiveMatchImportService>();
-    matchTeamsImport = mock<TpLiveMatchTeamsImportService>();
-    teamImport = mock<TpLiveTeamImportService>();
-    officialTeamsImport = mock<TpLiveOfficialTeamsImportService>();
+    competitionImport = mock<TpFetchCompetitionImportService>();
+    matchImport = mock<TpFetchMatchImportService>();
+    matchTeamsImport = mock<TpFetchMatchTeamsImportService>();
+    teamImport = mock<TpFetchTeamImportService>();
+    officialTeamsImport = mock<TpFetchOfficialTeamsImportService>();
     originContext = mock<GameEventOriginContextService>();
     originContext.run.mockImplementation((_origin, work) => work());
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpImportDispatchService,
         {
-          provide: TpLiveCompetitionImportService,
+          provide: TpFetchCompetitionImportService,
           useValue: competitionImport,
         },
-        { provide: TpLiveMatchImportService, useValue: matchImport },
-        { provide: TpLiveMatchTeamsImportService, useValue: matchTeamsImport },
-        { provide: TpLiveTeamImportService, useValue: teamImport },
+        { provide: TpFetchMatchImportService, useValue: matchImport },
+        { provide: TpFetchMatchTeamsImportService, useValue: matchTeamsImport },
+        { provide: TpFetchTeamImportService, useValue: teamImport },
         {
-          provide: TpLiveOfficialTeamsImportService,
+          provide: TpFetchOfficialTeamsImportService,
           useValue: officialTeamsImport,
         },
         { provide: GameEventOriginContextService, useValue: originContext },

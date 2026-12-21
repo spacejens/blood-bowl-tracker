@@ -3,13 +3,13 @@
 `TpCompetitionImportService` (in `TpCompetitionModule`) imports one TP
 competition: the competition itself, the teams registered to it, and its
 trophy awards. Its two callers are
-`TpLiveCompetitionImportService.importCompetition(...)`, below, and the
+`TpFetchCompetitionImportService.importCompetition(...)`, below, and the
 `tpCompetitions.import` procedure.
 
 ## Importing a competition live
 
 ```ts
-const result = await tpLiveCompetitionImportService.importCompetition({
+const result = await tpFetchCompetitionImportService.importCompetition({
   tournamentSlug: 'tloegbbl-sasong-30',
 });
 ```

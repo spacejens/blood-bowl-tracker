@@ -19,16 +19,16 @@ import type { TpParticipantsBackfillResult } from './tp-competition-participants
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgressListener } from './tp-import-progress';
-import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
-import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
+import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
+import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
-/** Options for {@link TpLiveMatchImportService.importMatch}. */
-export interface ImportLiveMatchOptions {
+/** Options for {@link TpFetchMatchImportService.importMatch}. */
+export interface ImportFetchMatchOptions {
   /** TP's match id, as the match page URL shows it: a number in older data, a UUID in newer. */
   matchId: string;
   /** The match's tournament, as named in TP's frontend URLs. */
@@ -58,7 +58,7 @@ export interface ImportLiveMatchOptions {
   onProgress?: TpImportProgressListener;
 }
 
-/** Options for {@link TpLiveMatchImportService.finishCompetition}. */
+/** Options for {@link TpFetchMatchImportService.finishCompetition}. */
 interface FinishCompetitionOptions {
   tournamentSlug: string;
   bracket: TpBracket;
@@ -79,7 +79,7 @@ interface FinishCompetitionOptions {
  * only the core's callers read. `competition` is the tournament's bracket
  * fetch and competition upsert.
  */
-export interface TpLiveMatchImportResult extends Omit<
+export interface TpFetchMatchImportResult extends Omit<
   TpMatchDataImportResult,
   'hiredStarPlayers'
 > {
@@ -116,7 +116,7 @@ export interface TpLiveMatchImportResult extends Omit<
 }
 
 @Injectable()
-export class TpLiveMatchImportService {
+export class TpFetchMatchImportService {
   constructor(
     private readonly fetcher: TpFetcherService,
     private readonly bracketFetch: TpBracketFetchService,
@@ -126,7 +126,7 @@ export class TpLiveMatchImportService {
     private readonly matchesBackfill: TpCompetitionMatchesBackfillService,
     private readonly importResults: ImportResultService,
     private readonly extraTrophyAwards: TpExtraTrophyAwardsService,
-    private readonly sppAdjustmentsSync: TpLiveSppAdjustmentsService,
+    private readonly sppAdjustmentsSync: TpSppAdjustmentsService,
     private readonly eventsImported: TpMatchEventsImportedService,
   ) {}
 
@@ -159,7 +159,7 @@ export class TpLiveMatchImportService {
    * the finished state unknown, so neither happens. Last, once the match row is
    * written (and after the backfill, when it ran), the SPP total and
    * adjustment of the players whose events it wrote are settled through
-   * `TpLiveSppAdjustmentsService`, reported in `sppAdjustments`; after a
+   * `TpSppAdjustmentsService`, reported in `sppAdjustments`; after a
    * backfill that covers every player it imported, including those seen only
    * in the backfilled matches' snapshots.
    *
@@ -174,7 +174,7 @@ export class TpLiveMatchImportService {
     session,
     forceMatchBackfill = false,
     onProgress,
-  }: ImportLiveMatchOptions): Promise<TpLiveMatchImportResult> {
+  }: ImportFetchMatchOptions): Promise<TpFetchMatchImportResult> {
     let backfilling = false;
     try {
       const visit = session ?? this.fetcher.createSession();
@@ -233,7 +233,7 @@ export class TpLiveMatchImportService {
           match: ready.match,
           bracket,
         });
-      const imported: TpLiveMatchImportResult = {
+      const imported: TpFetchMatchImportResult = {
         competition,
         homeTeam,
         awayTeam,
@@ -367,8 +367,8 @@ export class TpLiveMatchImportService {
    * failed to import) are left unsettled.
    */
   private async settleSpp(
-    teams: TpLiveTeamImportResult[],
-    extraPlayers: TpLivePlayerSppFacts[] = [],
+    teams: TpFetchTeamImportResult[],
+    extraPlayers: TpPlayerSppFacts[] = [],
     excludePlayerIds?: number[],
   ): Promise<ImportResult> {
     const players = [
@@ -385,10 +385,10 @@ export class TpLiveMatchImportService {
   }
 
   /** Every stage reporting nothing imported and no error. */
-  private nothingImported(): TpLiveMatchImportResult {
+  private nothingImported(): TpFetchMatchImportResult {
     const nothing = () =>
       this.importResults.result({ imported: 0, errors: [] });
-    const noTeam = (): TpLiveTeamImportResult => ({
+    const noTeam = (): TpFetchTeamImportResult => ({
       team: nothing(),
       players: nothing(),
       era: undefined,

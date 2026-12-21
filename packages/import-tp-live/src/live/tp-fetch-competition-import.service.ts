@@ -16,17 +16,17 @@ import { TpCompetitionSlugLookupService } from '../competition/tp-competition-sl
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpBracketFetchService } from './tp-bracket-fetch.service';
 import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-backfill.service';
-import type { TpLiveCompetitionTeamResult } from './tp-competition-participants-backfill.service';
+import type { TpFetchCompetitionTeamResult } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpImportProgressListener } from './tp-import-progress';
-import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
+import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
-export type { TpLiveCompetitionTeamResult } from './tp-competition-participants-backfill.service';
+export type { TpFetchCompetitionTeamResult } from './tp-competition-participants-backfill.service';
 
-/** Options for {@link TpLiveCompetitionImportService.importCompetition}. */
-export interface ImportLiveCompetitionOptions {
+/** Options for {@link TpFetchCompetitionImportService.importCompetition}. */
+export interface ImportFetchCompetitionOptions {
   /** The tournament, as named in TP's frontend URLs. */
   tournamentSlug: string;
   /**
@@ -67,7 +67,7 @@ export interface ImportLiveCompetitionOptions {
  * imported, or it is new but has no registered teams yet, so its era cannot
  * be resolved and the import is left for a later call. Neither is a failure.
  */
-export type TpLiveCompetitionImportSkip = 'already-imported' | 'deferred';
+export type TpFetchCompetitionImportSkip = 'already-imported' | 'deferred';
 
 /**
  * What one live competition import did, one result per stage: the
@@ -75,9 +75,9 @@ export type TpLiveCompetitionImportSkip = 'already-imported' | 'deferred';
  * fetch, `participation` the inscriptions fetch and `trophyAwards` the
  * awards fetch), plus the live-only stages below.
  */
-export interface TpLiveCompetitionImportResult extends TpCompetitionImportResult {
+export interface TpFetchCompetitionImportResult extends TpCompetitionImportResult {
   /** One live team import per registered team, in inscription order. */
-  teams: TpLiveCompetitionTeamResult[];
+  teams: TpFetchCompetitionTeamResult[];
   /**
    * Awarding the trophies TP does not record itself (see
    * TpExtraTrophyAwardsService), run only once the competition is finished:
@@ -104,12 +104,12 @@ export interface TpLiveCompetitionImportResult extends TpCompetitionImportResult
    * `forceMatchBackfill` was set, and the competition itself was imported.
    */
   matchesBackfill?: ImportResult;
-  /** Set only when an `onlyIfNew` import did nothing on purpose (see TpLiveCompetitionImportSkip). */
-  skipped?: TpLiveCompetitionImportSkip;
+  /** Set only when an `onlyIfNew` import did nothing on purpose (see TpFetchCompetitionImportSkip). */
+  skipped?: TpFetchCompetitionImportSkip;
 }
 
 @Injectable()
-export class TpLiveCompetitionImportService {
+export class TpFetchCompetitionImportService {
   constructor(
     private readonly fetcher: TpFetcherService,
     private readonly bracketFetch: TpBracketFetchService,
@@ -119,7 +119,7 @@ export class TpLiveCompetitionImportService {
     private readonly matchesBackfill: TpCompetitionMatchesBackfillService,
     private readonly extraTrophyAwards: TpExtraTrophyAwardsService,
     private readonly importResults: ImportResultService,
-    private readonly sppAdjustmentsSync: TpLiveSppAdjustmentsService,
+    private readonly sppAdjustmentsSync: TpSppAdjustmentsService,
     private readonly slugLookup: TpCompetitionSlugLookupService,
   ) {}
 
@@ -161,8 +161,8 @@ export class TpLiveCompetitionImportService {
     forceMatchBackfill = false,
     onProgress,
     onlyIfNew = false,
-  }: ImportLiveCompetitionOptions): Promise<TpLiveCompetitionImportResult> {
-    const teams: TpLiveCompetitionTeamResult[] = [];
+  }: ImportFetchCompetitionOptions): Promise<TpFetchCompetitionImportResult> {
+    const teams: TpFetchCompetitionTeamResult[] = [];
     let backfilling = false;
     try {
       if (
@@ -242,7 +242,7 @@ export class TpLiveCompetitionImportService {
         participantRosterIds: participantRosterIds ?? [],
         awards,
       });
-      const imported: TpLiveCompetitionImportResult = {
+      const imported: TpFetchCompetitionImportResult = {
         competition: this.withErrors({
           result: core.competition,
           errors: competitionErrors,
@@ -369,7 +369,7 @@ export class TpLiveCompetitionImportService {
   }
 
   /** Every stage reporting nothing imported and no error. */
-  private nothingImported(): TpLiveCompetitionImportResult {
+  private nothingImported(): TpFetchCompetitionImportResult {
     const nothing = () =>
       this.importResults.result({ imported: 0, errors: [] });
     return {
@@ -395,7 +395,7 @@ export class TpLiveCompetitionImportService {
     errors,
   }: {
     tournamentSlug: string;
-    teams: TpLiveCompetitionTeamResult[];
+    teams: TpFetchCompetitionTeamResult[];
     errors: ImportError[];
   }): string | undefined {
     const eras = [
