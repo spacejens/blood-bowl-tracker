@@ -1,4 +1,4 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   CoachesImportService,
   ExternalSystemBootstrapService,
@@ -10,14 +10,11 @@ import {
 import type { TpCoach } from '@blood-bowl-tracker/parse-tp';
 import { InscriptionsParserService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
+import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
-import { mock, type MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
-import {
-  asProviderMethod,
-  mockImportResultService,
-  mockNameExternalIdService,
-} from '../import-package.test-helpers';
+import { asProviderMethod } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import { TpCoachesImportService } from './tp-coaches-import.service';
@@ -44,25 +41,14 @@ interface MakeServiceOptions {
  * failures are modelled with `mockImplementationOnce(() => { throw ... })`.
  */
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; this spec
- * asserts what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged.
- */
-const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-function resultArgs(importResults: MockProxy<ImportResultService>): {
+function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 async function makeService({
@@ -72,7 +58,7 @@ async function makeService({
   parseCoaches,
 }: MakeServiceOptions): Promise<{
   service: TpCoachesImportService;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
 }> {
   const sourceReader = mock<TpSourceReader>();
   sourceReader.files.mockImplementation(files);
@@ -91,13 +77,6 @@ async function makeService({
   externalSystemBootstrap.bootstrap.mockImplementation(
     asProviderMethod(bootstrap),
   );
-  const nameExternalId = mockNameExternalIdService();
-  const importResults = mockImportResultService();
-  // The shared helper's mockImportResultService() only provides the exempt
-  // `error` identity mock; `result` is stubbed with a canned value here.
-  // ImportResultService.result's own success derivation is covered by
-  // packages/import-shared/src/import-result.service.spec.ts.
-  importResults.result.mockReturnValue(CANNED_RESULT);
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -109,13 +88,14 @@ async function makeService({
         provide: ExternalSystemBootstrapService,
         useValue: externalSystemBootstrap,
       },
-      { provide: NameExternalIdService, useValue: nameExternalId },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): these run for real.
+      NameExternalIdService,
+      ImportResultService,
     ],
   }).compile();
   return {
     service: moduleRef.get(TpCoachesImportService),
-    importResults,
+    resultSpy: vi.spyOn(moduleRef.get(ImportResultService), 'result'),
   };
 }
 
@@ -198,7 +178,7 @@ describe('TpCoachesImportService', () => {
   it('gives a coach with a nafNumber three external ids', async () => {
     const bootstrap = makeThreeSystemUpsertMock();
     const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFiles([
         inscriptionsFile('Fourth era', 'chaos-cup-8', [
           { id: 'guid-a', name: 'Alice', nafNumber: 19767 },
@@ -210,7 +190,7 @@ describe('TpCoachesImportService', () => {
 
     await service.importCoaches();
 
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toEqual([]);
     expect(upsertCoach).toHaveBeenCalledWith(
@@ -256,7 +236,7 @@ describe('TpCoachesImportService', () => {
   it('dedupes a coach appearing across multiple competitions and eras', async () => {
     const bootstrap = makeThreeSystemUpsertMock();
     const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFiles([
         inscriptionsFile('Fourth era', 'chaos-cup-8', [
           { id: 'dup', name: 'Alice', nafNumber: 1 },
@@ -273,13 +253,13 @@ describe('TpCoachesImportService', () => {
     await service.importCoaches();
 
     expect(upsertCoach).toHaveBeenCalledTimes(2);
-    expect(resultArgs(importResults).imported).toBe(2);
+    expect(resultArgs(resultSpy).imported).toBe(2);
   });
 
   it('records a parse error for one bad inscriptions file but imports the rest', async () => {
     const bootstrap = makeThreeSystemUpsertMock();
     const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFiles([
         {
           era: 'Fourth era',
@@ -301,7 +281,7 @@ describe('TpCoachesImportService', () => {
 
     await service.importCoaches();
 
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toEqual([
       {
@@ -319,7 +299,7 @@ describe('TpCoachesImportService', () => {
   it('ignores non-inscriptions files', async () => {
     const bootstrap = makeThreeSystemUpsertMock();
     const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFiles([
         {
           era: 'Fourth era',
@@ -346,8 +326,8 @@ describe('TpCoachesImportService', () => {
     await service.importCoaches();
 
     expect(upsertCoach).toHaveBeenCalledTimes(1);
-    expect(resultArgs(importResults).errors).toEqual([]);
-    expect(resultArgs(importResults).imported).toBe(1);
+    expect(resultArgs(resultSpy).errors).toEqual([]);
+    expect(resultArgs(resultSpy).imported).toBe(1);
   });
 
   it('records one error and imports nothing when external system bootstrap fails', async () => {
@@ -359,7 +339,7 @@ describe('TpCoachesImportService', () => {
       },
     });
     const upsertCoach = vi.fn();
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFiles([
         inscriptionsFile('Fourth era', 'chaos-cup-8', [
           { id: 'a', name: 'Alice' },
@@ -371,7 +351,7 @@ describe('TpCoachesImportService', () => {
 
     await service.importCoaches();
 
-    const { errors } = resultArgs(importResults);
+    const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
     expect(errors[0].item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name', 'NAF'],
@@ -382,7 +362,7 @@ describe('TpCoachesImportService', () => {
   it('records a diagnostic error but keeps coaches found before a scan failure', async () => {
     const bootstrap = makeThreeSystemUpsertMock();
     const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFilesThatThrow(
         [
           inscriptionsFile('Fourth era', 'chaos-cup-8', [
@@ -399,7 +379,7 @@ describe('TpCoachesImportService', () => {
 
     await service.importCoaches();
 
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toEqual([
       {
@@ -421,7 +401,7 @@ describe('TpCoachesImportService', () => {
         },
       )
       .mockResolvedValue(coachRecord(11));
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFiles([
         inscriptionsFile('Fourth era', 'chaos-cup-8', [
           { id: 'a', name: 'Alice' },
@@ -434,14 +414,14 @@ describe('TpCoachesImportService', () => {
 
     await service.importCoaches();
 
-    expect(resultArgs(importResults).imported).toBe(1);
+    expect(resultArgs(resultSpy).imported).toBe(1);
   });
 
   it('re-runs idempotently, upserting the same coach with identical data', async () => {
     const makeRun = async () => {
       const bootstrap = makeThreeSystemUpsertMock();
       const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
-      const { service, importResults } = await makeService({
+      const { service, resultSpy } = await makeService({
         files: makeFiles([
           inscriptionsFile('Fourth era', 'chaos-cup-8', [
             { id: 'a', name: 'Alice', nafNumber: 1 },
@@ -450,7 +430,7 @@ describe('TpCoachesImportService', () => {
         bootstrap,
         upsertCoach,
       });
-      return { service, importResults, upsertCoach };
+      return { service, resultSpy, upsertCoach };
     };
 
     const first = await makeRun();
@@ -458,8 +438,8 @@ describe('TpCoachesImportService', () => {
     const second = await makeRun();
     await second.service.importCoaches();
 
-    expect(resultArgs(first.importResults).imported).toBe(1);
-    expect(resultArgs(second.importResults).imported).toBe(1);
+    expect(resultArgs(first.resultSpy).imported).toBe(1);
+    expect(resultArgs(second.resultSpy).imported).toBe(1);
     expect(first.upsertCoach.mock.calls[0][0]).toEqual(
       second.upsertCoach.mock.calls[0][0],
     );
@@ -468,7 +448,7 @@ describe('TpCoachesImportService', () => {
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
     const bootstrap = makeThreeSystemUpsertMock();
     const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
-    const { service } = await makeService({
+    const { service, resultSpy } = await makeService({
       files: makeFiles([
         inscriptionsFile('Fourth era', 'chaos-cup-8', [
           { id: 'a', name: 'Alice' },
@@ -480,6 +460,6 @@ describe('TpCoachesImportService', () => {
 
     const { result } = await service.importCoaches();
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(resultSpy.mock.results[0].value);
   });
 });

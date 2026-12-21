@@ -19,17 +19,11 @@ describe('ExternalSystemBootstrapService', () => {
 
   let service: ExternalSystemBootstrapService;
   let externalSystemsImport: MockProxy<ExternalSystemsImportService>;
-  let importResults: MockProxy<ImportResultService>;
   let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
     externalSystemsImport = mock<ExternalSystemsImportService>();
-    importResults = mock<ImportResultService>();
     recorder = mock<UpsertRecorderService>();
-    // Identity field copy (`{ item, message }` in, the same out): no branching,
-    // no formatting, nothing that can drift out of sync with the real
-    // ImportResultService — exempt from the canned-response rule.
-    importResults.error.mockImplementation((args) => args);
     const moduleRef = await Test.createTestingModule({
       providers: [
         ExternalSystemBootstrapService,
@@ -37,7 +31,9 @@ describe('ExternalSystemBootstrapService', () => {
           provide: ExternalSystemsImportService,
           useValue: externalSystemsImport,
         },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
         { provide: UpsertRecorderService, useValue: recorder },
       ],
     }).compile();

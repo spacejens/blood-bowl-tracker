@@ -38,7 +38,6 @@ describe('OfficialTeamsCollectionService', () => {
   let service: OfficialTeamsCollectionService;
   let sourceConfig: MockProxy<SourceConfigService>;
   let parser: MockProxy<OfficialTeamsParserService>;
-  let importResults: MockProxy<ImportResultService>;
   let files: MockProxy<TpFilesReaderService>;
   let errors: ImportError[];
 
@@ -46,20 +45,16 @@ describe('OfficialTeamsCollectionService', () => {
     errors = [];
     sourceConfig = mock<SourceConfigService>();
     parser = mock<OfficialTeamsParserService>();
-    importResults = mock<ImportResultService>();
     files = mock<TpFilesReaderService>();
     sourceConfig.getDataDir.mockReturnValue(DATA_DIR);
-    importResults.error.mockImplementation(({ item, message }) => ({
-      item,
-      message,
-    }));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         OfficialTeamsCollectionService,
         { provide: SourceConfigService, useValue: sourceConfig },
         { provide: OfficialTeamsParserService, useValue: parser },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error` runs for real.
+        ImportResultService,
         { provide: TpFilesReaderService, useValue: files },
       ],
     }).compile();

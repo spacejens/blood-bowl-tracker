@@ -7,7 +7,6 @@ import {
   ANY_LASTING_INJURIES,
   ANY_PLAYER_CHARACTERISTICS,
   CANNED_PAGE_PARSE_ERROR,
-  CANNED_RESULT,
   CHARACTERISTICS,
   makePositionRecord,
   makeService,
@@ -38,9 +37,6 @@ describe('BblPositionsImportService', () => {
       }),
     );
     mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
-    mocks.nameExternalId.forPosition
-      .mockReturnValueOnce('name-id-shadow')
-      .mockReturnValueOnce('name-id-goblin');
 
     const { positionRaceCandidates } = await service.importPositions(
       racesByBblId,
@@ -54,17 +50,7 @@ describe('BblPositionsImportService', () => {
       ],
       'Failed to upsert external system: ',
     );
-    expect(resultArgs(mocks.importResults).imported).toBe(2);
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      1,
-      'College of Shadow',
-      'Goblin Linemen',
-    );
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      2,
-      'Goblin Team',
-      'Goblin Linemen',
-    );
+    expect(resultArgs(mocks.resultSpy).imported).toBe(2);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledWith(
       {
         name: 'Goblin Linemen',
@@ -73,7 +59,7 @@ describe('BblPositionsImportService', () => {
           { externalSystemId: 1, externalId: '33-48' },
           {
             externalSystemId: 2,
-            externalId: 'name-id-shadow',
+            externalId: 'College of Shadow: Goblin Linemen',
           },
         ],
       },
@@ -85,7 +71,7 @@ describe('BblPositionsImportService', () => {
         isStarPlayer: false,
         externalIds: [
           { externalSystemId: 1, externalId: '33-7' },
-          { externalSystemId: 2, externalId: 'name-id-goblin' },
+          { externalSystemId: 2, externalId: 'Goblin Team: Goblin Linemen' },
         ],
       },
       expect.any(Array),
@@ -114,7 +100,6 @@ describe('BblPositionsImportService', () => {
     );
     mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
     mocks.bblRaceName.canonical.mockReturnValue('Underworld Denizens');
-    mocks.nameExternalId.forPosition.mockReturnValue('name-id-underworld');
 
     await service.importPositions(
       new Map([['24', { id: 240, name: 'Underworld Denizens Team' }]]),
@@ -124,17 +109,16 @@ describe('BblPositionsImportService', () => {
     expect(mocks.bblRaceName.canonical).toHaveBeenCalledWith(
       'Underworld Denizens Team',
     );
-    expect(mocks.nameExternalId.forPosition).toHaveBeenCalledWith(
-      'Underworld Denizens',
-      'Underworld Snotling',
-    );
     expect(mocks.positionsImport.upsert).toHaveBeenCalledWith(
       {
         name: 'Underworld Snotling',
         isStarPlayer: false,
         externalIds: [
           { externalSystemId: 1, externalId: '326-24' },
-          { externalSystemId: 2, externalId: 'name-id-underworld' },
+          {
+            externalSystemId: 2,
+            externalId: 'Underworld Denizens: Underworld Snotling',
+          },
         ],
       },
       expect.any(Array),
@@ -172,26 +156,13 @@ describe('BblPositionsImportService', () => {
       }),
     );
     mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
-    mocks.nameExternalId.forPosition
-      .mockReturnValueOnce('name-id-goblin')
-      .mockReturnValueOnce('name-id-norse');
 
     const { positionRaceCandidates } = await service.importPositions(
       racesByBblId,
       teamRaceIdsByCode,
     );
 
-    expect(resultArgs(mocks.importResults).imported).toBe(2);
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      1,
-      'Goblin Team',
-      'Minotaur 2',
-    );
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      2,
-      'Norse Team',
-      'Minotaur 2',
-    );
+    expect(resultArgs(mocks.resultSpy).imported).toBe(2);
     // listed race
     expect(mocks.positionsImport.upsert).toHaveBeenCalledWith(
       {
@@ -199,7 +170,7 @@ describe('BblPositionsImportService', () => {
         isStarPlayer: false,
         externalIds: [
           { externalSystemId: 1, externalId: '60-7' },
-          { externalSystemId: 2, externalId: 'name-id-goblin' },
+          { externalSystemId: 2, externalId: 'Goblin Team: Minotaur 2' },
         ],
       },
       expect.any(Array),
@@ -211,7 +182,7 @@ describe('BblPositionsImportService', () => {
         isStarPlayer: false,
         externalIds: [
           { externalSystemId: 1, externalId: '60-14' },
-          { externalSystemId: 2, externalId: 'name-id-norse' },
+          { externalSystemId: 2, externalId: 'Norse Team: Minotaur 2' },
         ],
       },
       expect.any(Array),
@@ -255,26 +226,13 @@ describe('BblPositionsImportService', () => {
       }),
     );
     mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
-    mocks.nameExternalId.forPosition
-      .mockReturnValueOnce('name-id-goblin')
-      .mockReturnValueOnce('name-id-norse');
 
     const { positionRaceCandidates } = await service.importPositions(
       racesByBblId,
       teamRaceIdsByCode,
     );
 
-    expect(resultArgs(mocks.importResults).imported).toBe(2);
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      1,
-      'Goblin Team',
-      'Minotaur 2',
-    );
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      2,
-      'Norse Team',
-      'Minotaur 2',
-    );
+    expect(resultArgs(mocks.resultSpy).imported).toBe(2);
     // listed race row (unchanged listed-race convention: isStarPlayer false)
     expect(mocks.positionsImport.upsert).toHaveBeenCalledWith(
       {
@@ -282,13 +240,13 @@ describe('BblPositionsImportService', () => {
         isStarPlayer: false,
         externalIds: [
           { externalSystemId: 1, externalId: '60-7' },
-          { externalSystemId: 2, externalId: 'name-id-goblin' },
+          { externalSystemId: 2, externalId: 'Goblin Team: Minotaur 2' },
         ],
       },
       expect.any(Array),
     );
     // extra races merged into one star row with a bare-name external id
-    // (the 'Minotaur 2' entry comes from the exempt forStarPosition mock)
+    // (the 'Minotaur 2' entry is the real forStarPosition name)
     expect(mocks.positionsImport.upsert).toHaveBeenCalledWith(
       {
         name: 'Minotaur 2',
@@ -296,7 +254,7 @@ describe('BblPositionsImportService', () => {
         externalIds: [
           { externalSystemId: 2, externalId: 'Minotaur 2' },
           { externalSystemId: 1, externalId: '60-14' },
-          { externalSystemId: 2, externalId: 'name-id-norse' },
+          { externalSystemId: 2, externalId: 'Norse Team: Minotaur 2' },
         ],
       },
       expect.any(Array),
@@ -347,7 +305,7 @@ describe('BblPositionsImportService', () => {
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
     // Only the 2 listed races import; the resolved race is deduped away.
-    expect(resultArgs(mocks.importResults).imported).toBe(2);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(2);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(2);
   });
 
@@ -373,7 +331,7 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
     expect(errors.some((e) => e.message.includes('Unknown Race'))).toBe(true);
@@ -426,27 +384,14 @@ describe('BblPositionsImportService', () => {
       }),
     );
     mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
-    mocks.nameExternalId.forPosition
-      .mockReturnValueOnce('name-id-norse')
-      .mockReturnValueOnce('name-id-shadow');
 
     const { positionRaceCandidates } = await service.importPositions(
       racesByBblId,
       teamRaceIdsByCode,
     );
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      1,
-      'Norse Team',
-      'Wilhelm Chaney',
-    );
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      2,
-      'College of Shadow',
-      'Wilhelm Chaney',
-    );
     expect(mocks.positionsImport.upsert).toHaveBeenCalledWith(
       {
         name: 'Wilhelm Chaney',
@@ -454,11 +399,11 @@ describe('BblPositionsImportService', () => {
         externalIds: [
           { externalSystemId: 2, externalId: 'Wilhelm Chaney' },
           { externalSystemId: 1, externalId: '99-14' },
-          { externalSystemId: 2, externalId: 'name-id-norse' },
+          { externalSystemId: 2, externalId: 'Norse Team: Wilhelm Chaney' },
           { externalSystemId: 1, externalId: '99-48' },
           {
             externalSystemId: 2,
-            externalId: 'name-id-shadow',
+            externalId: 'College of Shadow: Wilhelm Chaney',
           },
         ],
       },
@@ -501,26 +446,20 @@ describe('BblPositionsImportService', () => {
       }),
     );
     mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
-    mocks.nameExternalId.forPosition.mockReturnValueOnce('name-id-norse');
 
     const { positionRaceCandidates } = await service.importPositions(
       racesByBblId,
       teamRaceIdsByCode,
     );
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
-    expect(mocks.nameExternalId.forPosition).toHaveBeenNthCalledWith(
-      1,
-      'Norse Team',
-      'Norse Catchers',
-    );
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledWith(
       {
         name: 'Norse Catchers',
         isStarPlayer: false,
         externalIds: [
           { externalSystemId: 1, externalId: '121-14' },
-          { externalSystemId: 2, externalId: 'name-id-norse' },
+          { externalSystemId: 2, externalId: 'Norse Team: Norse Catchers' },
         ],
       },
       expect.any(Array),
@@ -551,7 +490,7 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(mocks.positionsImport.upsert).not.toHaveBeenCalled();
     expect(errors.some((e) => e.message.includes('Zolcath the Zoat'))).toBe(
@@ -584,7 +523,7 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(mocks.positionsImport.upsert).not.toHaveBeenCalled();
     expect(errors.some((e) => e.message.includes('Norse Catchers'))).toBe(true);
@@ -629,7 +568,7 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(mocks.positionsImport.upsert).not.toHaveBeenCalled();
     expect(errors.some((e) => e.message.includes('Grotty'))).toBe(true);
@@ -648,7 +587,7 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(mocks.positionsImport.upsert).not.toHaveBeenCalled();
   });
 
@@ -676,7 +615,7 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(errors).toEqual([CANNED_PAGE_PARSE_ERROR]);
     expect(mocks.pageParseError.build).toHaveBeenCalledWith(
@@ -711,9 +650,9 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
-    expect(resultArgs(mocks.importResults).errors).not.toEqual([]);
+    expect(resultArgs(mocks.resultSpy).errors).not.toEqual([]);
     expect(
-      resultArgs(mocks.importResults).errors.some((e) =>
+      resultArgs(mocks.resultSpy).errors.some((e) =>
         e.message.includes('external system'),
       ),
     ).toBe(true);
@@ -755,7 +694,7 @@ describe('BblPositionsImportService', () => {
     await service.importPositions(racesByBblId, teamRaceIdsByCode);
 
     // The listed race still imports; the unresolved team code is recorded.
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(errors.some((e) => e.message.includes('ghost'))).toBe(true);
     expect(errors.find((e) => e.message.includes('ghost'))?.item).toEqual({
@@ -808,7 +747,7 @@ describe('BblPositionsImportService', () => {
 
     await service.importPositions(racesByBblId, teamRaceIdsWithOrphan);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(errors.some((e) => e.message.includes('999'))).toBe(true);
     expect(
@@ -860,7 +799,7 @@ describe('BblPositionsImportService', () => {
     await service.importPositions(racesByBblId, teamRaceIdsWithAlias);
 
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
   });
 
   it('upserts no star row when every resolved race is already listed', async () => {
@@ -899,7 +838,7 @@ describe('BblPositionsImportService', () => {
 
     // Only the listed-race row; no extra merged star row for zero new races.
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
@@ -924,7 +863,7 @@ describe('BblPositionsImportService', () => {
       teamRaceIdsByCode,
     );
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 
   it('records a page-parse error and continues when a player page throws during pre-scan, instead of aborting the whole run', async () => {
@@ -952,7 +891,6 @@ describe('BblPositionsImportService', () => {
       }),
     );
     mocks.positionsImport.upsert.mockResolvedValue(makePositionRecord());
-    mocks.nameExternalId.forPosition.mockReturnValueOnce('name-id-goblin');
 
     const outcome = await service.importPositions(
       racesByBblId,
@@ -964,14 +902,14 @@ describe('BblPositionsImportService', () => {
       'player',
       expect.any(Error),
     );
-    expect(resultArgs(mocks.importResults).errors).toContainEqual(
+    expect(resultArgs(mocks.resultSpy).errors).toContainEqual(
       CANNED_PAGE_PARSE_ERROR,
     );
     // The listed race for the position on the `pt` page still imported
     // normally -- a malformed player page during pre-scan must not abort the
     // whole positions-import run.
-    expect(outcome.result).toBe(CANNED_RESULT);
+    expect(outcome.result).toBe(mocks.resultSpy.mock.results[0].value);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
   });
 });

@@ -1,4 +1,4 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   CompetitionGroupsImportService,
@@ -10,7 +10,7 @@ import {
   TrophyAwardsImportService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import type { BblCompetitionEntry } from '../competitions/bbl-competitions-import.service';
@@ -26,24 +26,14 @@ import {
   type ImportBblTrophyAwardsOptions,
 } from './bbl-trophy-awards-import.service';
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own derivation is covered by
- * packages/import-shared/src/import-result.service.spec.ts; this spec asserts what
- * the service under test passes to result() and that it returns result()'s
- * value unchanged.
- */
-const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+/** Call-through spy on the real ImportResultService.result. */
+type ResultSpy = MockInstance<ImportResultService['result']>;
 
-function resultArgs(importResults: MockProxy<ImportResultService>): {
+function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 interface Mocks {
@@ -52,7 +42,7 @@ interface Mocks {
   trophyAwardsImport: MockProxy<TrophyAwardsImportService>;
   competitionGroupsImport: MockProxy<CompetitionGroupsImportService>;
   bootstrap: MockProxy<ExternalSystemBootstrapService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   lookup: MockProxy<ReferenceLookupService>;
 }
 
@@ -81,35 +71,28 @@ async function makeService(
   rowsByCompetitionId: Map<string, CompetitionTrophyRows>,
   competitionIdsByBblId: Map<string, number> = new Map([['1', 11]]),
 ): Promise<{ service: BblTrophyAwardsImportService; mocks: Mocks }> {
-  const mocks: Mocks = {
-    trophyReader: mock<BblCompetitionTrophyReaderService>(),
-    trophiesImport: mock<TrophiesImportService>(),
-    trophyAwardsImport: mock<TrophyAwardsImportService>(),
-    competitionGroupsImport: mock<CompetitionGroupsImportService>(),
-    bootstrap: mock<ExternalSystemBootstrapService>(),
-    importResults: mock<ImportResultService>(),
-    lookup: mock<ReferenceLookupService>(),
-  };
-  mocks.trophyReader.getRowsByCompetitionId.mockResolvedValue(
-    rowsByCompetitionId,
-  );
-  mocks.bootstrap.bootstrap.mockResolvedValue({
+  const trophyReader = mock<BblCompetitionTrophyReaderService>();
+  const trophiesImport = mock<TrophiesImportService>();
+  const trophyAwardsImport = mock<TrophyAwardsImportService>();
+  const competitionGroupsImport = mock<CompetitionGroupsImportService>();
+  const bootstrap = mock<ExternalSystemBootstrapService>();
+  const lookup = mock<ReferenceLookupService>();
+  trophyReader.getRowsByCompetitionId.mockResolvedValue(rowsByCompetitionId);
+  bootstrap.bootstrap.mockResolvedValue({
     ok: true,
     ids: [BBL_SYSTEM_ID],
   });
-  mocks.importResults.error.mockImplementation((args) => args);
-  mocks.importResults.result.mockReturnValue(CANNED_RESULT);
   // Default: every label resolves to trophy 100, every award write succeeds.
-  mocks.trophiesImport.upsert.mockResolvedValue({
+  trophiesImport.upsert.mockResolvedValue({
     id: 100,
   } as never);
-  mocks.trophyAwardsImport.upsert.mockResolvedValue({
+  trophyAwardsImport.upsert.mockResolvedValue({
     id: 500,
   } as never);
-  mockReferenceLookup(mocks.lookup, { competition: competitionIdsByBblId });
+  mockReferenceLookup(lookup, { competition: competitionIdsByBblId });
   // Default: two curated groups. Every fixture competition below is in group
   // 9 ("Major Season") unless a test overrides it.
-  mocks.competitionGroupsImport.listCompetitionGroups.mockResolvedValue([
+  competitionGroupsImport.listCompetitionGroups.mockResolvedValue([
     { id: 9, name: 'Major Season' },
     { id: 10, name: 'Minor Season' },
   ] as never);
@@ -120,26 +103,38 @@ async function makeService(
       ResolvedReferencesService,
       {
         provide: BblCompetitionTrophyReaderService,
-        useValue: mocks.trophyReader,
+        useValue: trophyReader,
       },
-      { provide: TrophiesImportService, useValue: mocks.trophiesImport },
+      { provide: TrophiesImportService, useValue: trophiesImport },
       {
         provide: TrophyAwardsImportService,
-        useValue: mocks.trophyAwardsImport,
+        useValue: trophyAwardsImport,
       },
       {
         provide: CompetitionGroupsImportService,
-        useValue: mocks.competitionGroupsImport,
+        useValue: competitionGroupsImport,
       },
-      { provide: ExternalSystemBootstrapService, useValue: mocks.bootstrap },
-      { provide: ImportResultService, useValue: mocks.importResults },
-      { provide: ReferenceLookupService, useValue: mocks.lookup },
+      { provide: ExternalSystemBootstrapService, useValue: bootstrap },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+      // and `result` run for real.
+      ImportResultService,
+      { provide: ReferenceLookupService, useValue: lookup },
     ],
   }).compile();
 
+  const resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
+
   return {
     service: moduleRef.get(BblTrophyAwardsImportService),
-    mocks,
+    mocks: {
+      trophyReader,
+      trophiesImport,
+      trophyAwardsImport,
+      competitionGroupsImport,
+      bootstrap,
+      resultSpy,
+      lookup,
+    },
   };
 }
 
@@ -190,8 +185,8 @@ describe('BblTrophyAwardsImportService', () => {
       { trophyId: 100, competitionId: 11, teamEraId: 21, playerId: null },
       expect.anything(),
     );
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
-    expect(outcome.result).toBe(CANNED_RESULT);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
+    expect(outcome.result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 
   it("records a player award under the player's own team era", async () => {
@@ -226,7 +221,7 @@ describe('BblTrophyAwardsImportService', () => {
     ).toEqual([31, 32]);
     // The label is resolved once and reused for both rows.
     expect(mocks.trophiesImport.upsert).toHaveBeenCalledTimes(1);
-    expect(resultArgs(mocks.importResults).imported).toBe(2);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(2);
   });
 
   it('skips a competition that was not imported', async () => {
@@ -239,7 +234,7 @@ describe('BblTrophyAwardsImportService', () => {
     );
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       {
         item: { competition: '1' },
         message:
@@ -257,7 +252,7 @@ describe('BblTrophyAwardsImportService', () => {
 
     await service.importTrophyAwards(options());
 
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       LOOKUP_TRANSPORT_ERROR,
       {
         item: { competition: '1' },
@@ -278,7 +273,7 @@ describe('BblTrophyAwardsImportService', () => {
       options({ competitionEntriesByBblId: new Map() }),
     );
 
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       LOOKUP_TRANSPORT_ERROR,
       {
         item: { competition: '1' },
@@ -302,7 +297,7 @@ describe('BblTrophyAwardsImportService', () => {
     );
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       {
         item: { competition: '1' },
         message:
@@ -322,7 +317,7 @@ describe('BblTrophyAwardsImportService', () => {
 
     const outcome = await service.importTrophyAwards(options());
 
-    expect(outcome.result).toBe(CANNED_RESULT);
+    expect(outcome.result).toBe(mocks.resultSpy.mock.results[0].value);
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
     expect(mocks.trophyReader.getRowsByCompetitionId).not.toHaveBeenCalled();
   });
@@ -335,7 +330,7 @@ describe('BblTrophyAwardsImportService', () => {
     await service.importTrophyAwards(options());
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    const { errors, imported } = resultArgs(mocks.importResults);
+    const { errors, imported } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -360,7 +355,7 @@ describe('BblTrophyAwardsImportService', () => {
     );
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    const { errors, imported } = resultArgs(mocks.importResults);
+    const { errors, imported } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toHaveLength(2);
     expect(errors[0].message).toContain('sew');
@@ -375,7 +370,7 @@ describe('BblTrophyAwardsImportService', () => {
     await service.importTrophyAwards(options());
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       {
         item: { competition: '1', trophy: 'Top Scorer' },
         message:
@@ -398,7 +393,7 @@ describe('BblTrophyAwardsImportService', () => {
 
     await service.importTrophyAwards(options());
 
-    expect(resultArgs(mocks.importResults).errors).toEqual([]);
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
   });
 
   it('skips every row of an unrecognized trophy label, resolving it once', async () => {
@@ -421,7 +416,7 @@ describe('BblTrophyAwardsImportService', () => {
     // plus one bare-label fallback since neither matches a curated trophy.
     expect(mocks.trophiesImport.upsert).toHaveBeenCalledTimes(2);
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
   });
 
   it('does not count an award whose write failed', async () => {
@@ -432,7 +427,7 @@ describe('BblTrophyAwardsImportService', () => {
 
     await service.importTrophyAwards(options());
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
   });
 
   it('memoizes an unresolved label per run and keeps processing later competitions', async () => {
@@ -546,7 +541,7 @@ describe('BblTrophyAwardsImportService', () => {
     // later rows that also referenced it are dropped silently unless a
     // summary error is added for them.
     expect(mocks.trophiesImport.upsert).toHaveBeenCalledTimes(2);
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     const summaryErrors = errors.filter((error) =>
       error.message.includes('2 further'),
     );
@@ -607,7 +602,7 @@ describe('BblTrophyAwardsImportService', () => {
     );
     // The failed composite attempt must not pollute the run's import errors:
     // a self-disambiguating team label legitimately has no composite row.
-    expect(resultArgs(mocks.importResults).errors).toEqual([]);
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
   });
 
   it('does not conflate the same label awarded in two different groups', async () => {
@@ -682,7 +677,7 @@ describe('BblTrophyAwardsImportService', () => {
     await service.importTrophyAwards(options());
 
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toContainEqual({
+    expect(resultArgs(mocks.resultSpy).errors).toContainEqual({
       item: { trophy: 'Unknown Prize' },
       message:
         'Skipped 1 further award row(s) referencing the "Unknown Prize" ' +
@@ -711,6 +706,6 @@ describe('BblTrophyAwardsImportService', () => {
       'Failed to upsert external system: ',
     );
     expect(mocks.trophyReader.getRowsByCompetitionId).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toEqual([bootstrapError]);
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([bootstrapError]);
   });
 });

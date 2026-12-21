@@ -1,5 +1,5 @@
 import type { Era } from '@blood-bowl-tracker/api-contract';
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ExternalSystemBootstrapService,
   ImportResultService,
@@ -9,14 +9,11 @@ import {
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
+import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
-import { mock, type MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
-import {
-  asProviderMethod,
-  curatedEra,
-  mockImportResultService,
-} from '../import-package.test-helpers';
+import { asProviderMethod, curatedEra } from '../import-package.test-helpers';
 import { TpRulesSetsImportService } from './tp-rules-sets-import.service';
 
 interface MakeServiceOptions {
@@ -24,25 +21,14 @@ interface MakeServiceOptions {
   upsertRulesSet: ReturnType<typeof vi.fn>;
 }
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; this spec
- * asserts what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged.
- */
-const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-function resultArgs(importResults: MockProxy<ImportResultService>): {
+function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 async function makeService({
@@ -50,7 +36,7 @@ async function makeService({
   upsertRulesSet,
 }: MakeServiceOptions): Promise<{
   service: TpRulesSetsImportService;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
 }> {
   const rulesSetsImport = mock<RulesSetsImportService>();
   rulesSetsImport.upsert.mockImplementation(asProviderMethod(upsertRulesSet));
@@ -58,17 +44,6 @@ async function makeService({
   externalSystemBootstrap.bootstrap.mockImplementation(
     asProviderMethod(bootstrap),
   );
-  const nameExternalId = mock<NameExternalIdService>();
-  // `forRulesSet` is a pure identity passthrough with no branching or
-  // formatting, so there is no algorithm here that can drift out of sync with
-  // the real NameExternalIdService — exempt from the canned-response rule.
-  nameExternalId.forRulesSet.mockImplementation((name) => name);
-  const importResults = mockImportResultService();
-  // The shared helper's mockImportResultService() only provides the exempt
-  // `error` identity mock; `result` is stubbed with a canned value here.
-  // ImportResultService.result's own success derivation is covered by
-  // packages/import-shared/src/import-result.service.spec.ts.
-  importResults.result.mockReturnValue(CANNED_RESULT);
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -78,13 +53,14 @@ async function makeService({
         provide: ExternalSystemBootstrapService,
         useValue: externalSystemBootstrap,
       },
-      { provide: NameExternalIdService, useValue: nameExternalId },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): these run for real.
+      NameExternalIdService,
+      ImportResultService,
     ],
   }).compile();
   return {
     service: moduleRef.get(TpRulesSetsImportService),
-    importResults,
+    resultSpy: vi.spyOn(moduleRef.get(ImportResultService), 'result'),
   };
 }
 
@@ -104,14 +80,14 @@ describe('TpRulesSetsImportService', () => {
       .fn()
       .mockResolvedValueOnce({ id: 100, name: 'LRB6' })
       .mockResolvedValueOnce({ id: 200, name: 'BB2020' });
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,
     });
 
     await service.importRulesSets(erasByName);
 
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(2);
     expect(errors).toEqual([]);
     expect(bootstrap).toHaveBeenCalledWith([
@@ -145,14 +121,14 @@ describe('TpRulesSetsImportService', () => {
   it('upserts nothing when no era was imported', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertRulesSet = vi.fn();
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,
     });
 
     const outcome = await service.importRulesSets(new Map());
 
-    expect(resultArgs(importResults)).toEqual({ imported: 0, errors: [] });
+    expect(resultArgs(resultSpy)).toEqual({ imported: 0, errors: [] });
     expect(upsertRulesSet).not.toHaveBeenCalled();
     expect(outcome.rulesSetsByName.size).toBe(0);
   });
@@ -166,14 +142,14 @@ describe('TpRulesSetsImportService', () => {
       },
     });
     const upsertRulesSet = vi.fn();
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,
     });
 
     await service.importRulesSets(erasByName);
 
-    const { errors } = resultArgs(importResults);
+    const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toBe('network timeout');
     expect(errors[0].item).toEqual({
@@ -195,14 +171,14 @@ describe('TpRulesSetsImportService', () => {
         errors.push(missingField);
         return Promise.resolve(undefined);
       });
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,
     });
 
     const outcome = await service.importRulesSets(erasByName);
 
-    expect(resultArgs(importResults)).toEqual({
+    expect(resultArgs(resultSpy)).toEqual({
       imported: 1,
       errors: [missingField],
     });
@@ -215,11 +191,14 @@ describe('TpRulesSetsImportService', () => {
       .fn()
       .mockResolvedValueOnce({ id: 100, name: 'LRB6' })
       .mockResolvedValueOnce({ id: 200, name: 'BB2020' });
-    const { service } = await makeService({ bootstrap, upsertRulesSet });
+    const { service, resultSpy } = await makeService({
+      bootstrap,
+      upsertRulesSet,
+    });
 
     const { result } = await service.importRulesSets(erasByName);
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(resultSpy.mock.results[0].value);
   });
 
   it('returns every upserted rules set by name, with its characteristic formats', async () => {

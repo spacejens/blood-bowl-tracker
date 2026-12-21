@@ -1,4 +1,4 @@
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ErasImportService,
   ExternalSystemBootstrapService,
@@ -10,15 +10,11 @@ import {
 import type { TpTournament } from '@blood-bowl-tracker/parse-tp';
 import { TournamentParserService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
+import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import {
-  asProviderMethod,
-  curatedEra,
-  mockImportResultService,
-  mockNameExternalIdService,
-} from '../import-package.test-helpers';
+import { asProviderMethod, curatedEra } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import type { EraDataConfig } from './era-data-config.service';
@@ -47,25 +43,14 @@ const CANNED_TOURNAMENT: TpTournament = {
   categoryIds: [],
 };
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; this spec
- * asserts what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged.
- */
-const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-function resultArgs(importResults: MockProxy<ImportResultService>): {
+function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 async function makeService({
@@ -75,7 +60,7 @@ async function makeService({
   upsertEra,
 }: MakeServiceOptions): Promise<{
   service: TpErasImportService;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   tournamentParser: MockProxy<TournamentParserService>;
 }> {
   const eraDataConfig = mock<EraDataConfigService>();
@@ -100,13 +85,6 @@ async function makeService({
   );
   const tournamentParser = mock<TournamentParserService>();
   tournamentParser.parse.mockReturnValue(CANNED_TOURNAMENT);
-  const nameExternalId = mockNameExternalIdService();
-  const importResults = mockImportResultService();
-  // The shared helper's mockImportResultService() only provides the exempt
-  // `error` identity mock; `result` is stubbed with a canned value here.
-  // ImportResultService.result's own success derivation is covered by
-  // packages/import-shared/src/import-result.service.spec.ts.
-  importResults.result.mockReturnValue(CANNED_RESULT);
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -119,13 +97,14 @@ async function makeService({
         useValue: externalSystemBootstrap,
       },
       { provide: TournamentParserService, useValue: tournamentParser },
-      { provide: NameExternalIdService, useValue: nameExternalId },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): these run for real.
+      NameExternalIdService,
+      ImportResultService,
     ],
   }).compile();
   return {
     service: moduleRef.get(TpErasImportService),
-    importResults,
+    resultSpy: vi.spyOn(moduleRef.get(ImportResultService), 'result'),
     tournamentParser,
   };
 }
@@ -199,7 +178,7 @@ describe('TpErasImportService', () => {
       .fn()
       .mockResolvedValueOnce(thirdEra)
       .mockResolvedValueOnce(fourthEra);
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFiles([
         tournamentFile('Third era', 'tournament_third-cup.json', 20),
@@ -215,7 +194,7 @@ describe('TpErasImportService', () => {
       TP_EXTERNAL_SYSTEM,
       { name: 'Name', category: 'bookkeeping' },
     ]);
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(2);
     expect(errors).toEqual([]);
     expect(upsertEra).toHaveBeenNthCalledWith(
@@ -276,7 +255,7 @@ describe('TpErasImportService', () => {
         return Promise.resolve(undefined);
       })
       .mockResolvedValueOnce(fourthEra);
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFiles([]),
       bootstrap,
@@ -286,7 +265,7 @@ describe('TpErasImportService', () => {
     const { erasByName } = await service.importEras();
 
     expect(upsertEra).toHaveBeenCalledTimes(2);
-    expect(resultArgs(importResults)).toEqual({
+    expect(resultArgs(resultSpy)).toEqual({
       imported: 1,
       errors: [missingField],
     });
@@ -296,7 +275,7 @@ describe('TpErasImportService', () => {
   it('passes silently when one era directory reports a single rule-set code', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       getEras: () => [eras[0]],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 20),
@@ -310,7 +289,7 @@ describe('TpErasImportService', () => {
 
     await service.importEras();
 
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toHaveLength(0);
   });
@@ -348,7 +327,7 @@ describe('TpErasImportService', () => {
   it('records an error but still upserts when an era directory reports mismatched codes', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
-    const { service, importResults, tournamentParser } = await makeService({
+    const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [eras[0]],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 20),
@@ -377,7 +356,7 @@ describe('TpErasImportService', () => {
 
     expect(upsertEra).toHaveBeenCalledTimes(1);
     // Diagnostic error recorded, but the era still imported.
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toEqual([
       {
@@ -391,7 +370,7 @@ describe('TpErasImportService', () => {
   it('lists differing rule-set codes in numeric order', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
-    const { service, importResults, tournamentParser } = await makeService({
+    const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [eras[0]],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 0),
@@ -406,7 +385,7 @@ describe('TpErasImportService', () => {
 
     await service.importEras();
 
-    const { errors } = resultArgs(importResults);
+    const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toContain('codes (9, 100)');
   });
@@ -414,7 +393,7 @@ describe('TpErasImportService', () => {
   it('records a diagnostic error but still upserts when a tournament file fails to parse', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
-    const { service, importResults, tournamentParser } = await makeService({
+    const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [eras[0]],
       files: makeFiles([
         {
@@ -434,7 +413,7 @@ describe('TpErasImportService', () => {
 
     await service.importEras();
 
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toEqual([
       {
@@ -451,7 +430,7 @@ describe('TpErasImportService', () => {
       .fn()
       .mockResolvedValueOnce({ id: 500, name: 'Third era' })
       .mockResolvedValueOnce({ id: 600, name: 'Fourth era' });
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFilesThatThrow(
         [tournamentFile('Third era', 'tournament_third-cup.json', 20)],
@@ -468,7 +447,7 @@ describe('TpErasImportService', () => {
     // Both eras are still upserted from config even though the shared scan
     // aborted after the first era's files, since it errored on the second.
     expect(upsertEra).toHaveBeenCalledTimes(2);
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(2);
     expect(errors).toEqual([
       {
@@ -482,7 +461,7 @@ describe('TpErasImportService', () => {
   it('accumulates every parse failure for an era, not just the last one', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
-    const { service, importResults, tournamentParser } = await makeService({
+    const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [eras[0]],
       files: makeFiles([
         {
@@ -514,7 +493,7 @@ describe('TpErasImportService', () => {
 
     await service.importEras();
 
-    const { imported, errors } = resultArgs(importResults);
+    const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toContain(
@@ -528,7 +507,7 @@ describe('TpErasImportService', () => {
   it('records one error and imports nothing when the era config cannot be read', async () => {
     const bootstrap = vi.fn();
     const upsertEra = vi.fn();
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       getEras: () => {
         throw new Error('TP_ERAS is not set.');
       },
@@ -539,7 +518,7 @@ describe('TpErasImportService', () => {
 
     await service.importEras();
 
-    const { errors } = resultArgs(importResults);
+    const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toContain('TP_ERAS');
     expect(errors[0].item).toEqual({
@@ -558,7 +537,7 @@ describe('TpErasImportService', () => {
       },
     });
     const upsertEra = vi.fn();
-    const { service, importResults } = await makeService({
+    const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFiles([]),
       bootstrap,
@@ -567,7 +546,7 @@ describe('TpErasImportService', () => {
 
     await service.importEras();
 
-    const { errors } = resultArgs(importResults);
+    const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
     expect(errors[0].item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
@@ -581,7 +560,7 @@ describe('TpErasImportService', () => {
       .fn()
       .mockResolvedValueOnce({ id: 500, name: 'Third era' })
       .mockResolvedValueOnce({ id: 600, name: 'Fourth era' });
-    const { service } = await makeService({
+    const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFiles([]),
       bootstrap,
@@ -590,6 +569,6 @@ describe('TpErasImportService', () => {
 
     const { result } = await service.importEras();
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(resultSpy.mock.results[0].value);
   });
 });

@@ -175,7 +175,7 @@ describe('BblPositionsImportService characteristics', () => {
     expect(outcome.characteristicsByPositionId.size).toBe(0);
     // The position's identity still imported; only its characteristics are lost.
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       {
         item: { typId: '33', name: 'Goblin Linemen' },
         message:

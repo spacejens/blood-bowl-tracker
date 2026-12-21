@@ -12,11 +12,11 @@ import {
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
-import { mockImportResultService } from '../import-package.test-helpers';
 import type { RosterEntry } from '../source/roster-collection.service';
 import { TpRosterFilesImportService } from './tp-roster-files-import.service';
 
@@ -92,20 +92,21 @@ describe('TpRosterFilesImportService', () => {
   let service: TpRosterFilesImportService;
   let client: DeepMockProxy<ApiClient>;
   let importRunner: MockProxy<ImportRunnerService>;
-  let importResults: ReturnType<typeof mockImportResultService>;
+  let resultSpy: MockInstance<ImportResultService['result']>;
   let ids: TpIdShapeService;
 
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
     importRunner = mock<ImportRunnerService>();
-    importResults = mockImportResultService();
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpRosterFilesImportService,
         { provide: API_CLIENT, useValue: client },
         { provide: ImportRunnerService, useValue: importRunner },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
         // Pure and dependency-free, so the precedence cases assert the whole path.
         RosterCopyPrecedenceService,
         // Pure and dependency-free (CLAUDE.md carve-out).
@@ -114,6 +115,7 @@ describe('TpRosterFilesImportService', () => {
     }).compile();
     service = moduleRef.get(TpRosterFilesImportService);
     ids = moduleRef.get(TpIdShapeService);
+    resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
   });
 
   it('sends each roster file raw, with its era, system name and match-embedded players', async () => {
@@ -768,36 +770,30 @@ describe('TpRosterFilesImportService', () => {
         players: { success: false, imported: 3, errors: [playerError] },
       }),
     );
-    const cannedTeamResult = {
-      success: false,
-      imported: 2,
-      errors: [teamError],
-    };
-    const cannedPlayerResult = {
-      success: false,
-      imported: 3,
-      errors: [playerError],
-    };
-    importResults.result
-      .mockReturnValueOnce(cannedTeamResult)
-      .mockReturnValueOnce(cannedPlayerResult);
-
     const result = await service.importRosterFiles({
       rosters: [entry('1', 'Fourth era')],
       matchEmbeddedPlayersByRosterId: new Map(),
       legacyIdsByUuid: new Map(),
     });
 
-    expect(importResults.result).toHaveBeenNthCalledWith(1, {
+    expect(resultSpy).toHaveBeenNthCalledWith(1, {
       imported: 2,
       errors: [teamError],
     });
-    expect(importResults.result).toHaveBeenNthCalledWith(2, {
+    expect(resultSpy).toHaveBeenNthCalledWith(2, {
       imported: 3,
       errors: [playerError],
     });
-    expect(result.teamResult).toBe(cannedTeamResult);
-    expect(result.playerResult).toBe(cannedPlayerResult);
+    expect(result.teamResult).toEqual({
+      success: false,
+      imported: 2,
+      errors: [teamError],
+    });
+    expect(result.playerResult).toEqual({
+      success: false,
+      imported: 3,
+      errors: [playerError],
+    });
   });
 
   it('deduplicates identical team and player errors across calls', async () => {
@@ -822,11 +818,11 @@ describe('TpRosterFilesImportService', () => {
       legacyIdsByUuid: new Map(),
     });
 
-    expect(importResults.result).toHaveBeenNthCalledWith(1, {
+    expect(resultSpy).toHaveBeenNthCalledWith(1, {
       imported: 2,
       errors: [teamError],
     });
-    expect(importResults.result).toHaveBeenNthCalledWith(2, {
+    expect(resultSpy).toHaveBeenNthCalledWith(2, {
       imported: 0,
       errors: [playerError],
     });
@@ -860,11 +856,11 @@ describe('TpRosterFilesImportService', () => {
       legacyIdsByUuid: new Map(),
     });
 
-    expect(importResults.result).toHaveBeenNthCalledWith(1, {
+    expect(resultSpy).toHaveBeenNthCalledWith(1, {
       imported: 0,
       errors: [teamErrorA, teamErrorB],
     });
-    expect(importResults.result).toHaveBeenNthCalledWith(2, {
+    expect(resultSpy).toHaveBeenNthCalledWith(2, {
       imported: 0,
       errors: [playerErrorA, playerErrorB],
     });
@@ -883,7 +879,7 @@ describe('TpRosterFilesImportService', () => {
       legacyIdsByUuid: new Map(),
     });
 
-    expect(importResults.result).toHaveBeenNthCalledWith(1, {
+    expect(resultSpy).toHaveBeenNthCalledWith(1, {
       imported: 1,
       errors: [],
     });

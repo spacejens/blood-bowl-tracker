@@ -84,27 +84,19 @@ function rosterFile(
 describe('RosterCollectionService', () => {
   let sourceReader: MockProxy<TpSourceReader>;
   let rosterParser: MockProxy<RosterParserService>;
-  let importResults: MockProxy<ImportResultService>;
   let service: RosterCollectionService;
 
   beforeEach(async () => {
     sourceReader = mock<TpSourceReader>();
     rosterParser = mock<RosterParserService>();
-    importResults = mock<ImportResultService>();
-    // `error` is a pure identity field copy with no branching or formatting,
-    // so there is no algorithm here that can drift out of sync with the real
-    // ImportResultService — exempt from the canned-response rule.
-    importResults.error.mockImplementation((args) => ({
-      item: args.item,
-      message: args.message,
-    }));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         RosterCollectionService,
         { provide: TpSourceReader, useValue: sourceReader },
         { provide: RosterParserService, useValue: rosterParser },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error` runs for real.
+        ImportResultService,
       ],
     }).compile();
     service = moduleRef.get(RosterCollectionService);

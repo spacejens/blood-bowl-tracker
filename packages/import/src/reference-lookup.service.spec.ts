@@ -23,21 +23,17 @@ describe('ReferenceLookupService', () => {
 
   let service: ReferenceLookupService;
   let resolver: MockProxy<ExternalIdResolverService>;
-  let importResults: MockProxy<ImportResultService>;
 
   beforeEach(async () => {
     resolver = mock<ExternalIdResolverService>();
-    importResults = mock<ImportResultService>();
-    importResults.error.mockImplementation((args) => ({
-      item: args.item,
-      message: args.message,
-    }));
     const moduleRef = await Test.createTestingModule({
       providers: [
         ReferenceLookupService,
         UpsertRecorderService,
         { provide: ExternalIdResolverService, useValue: resolver },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
       ],
     }).compile();
     service = moduleRef.get(ReferenceLookupService);

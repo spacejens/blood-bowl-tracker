@@ -6,11 +6,7 @@ import type {
   UpsertRace,
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
-import type {
-  BatchBuffer,
-  ImportError,
-  ImportResult,
-} from '@blood-bowl-tracker/import';
+import type { BatchBuffer, ImportError } from '@blood-bowl-tracker/import';
 import {
   CompetitionsImportService,
   ImportResultService,
@@ -21,6 +17,7 @@ import {
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
+import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { BblMatchDetailReaderService } from '../matches/bbl-match-detail-reader.service';
@@ -33,27 +30,15 @@ import { UpsertFieldNarrowingService } from '../shared/upsert-field-narrowing.se
 import { BblCompetitionStandingsReaderService } from './bbl-competition-standings-reader.service';
 import { BblTeamParticipationImportService } from './bbl-team-participation-import.service';
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; the
- * specs assert what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged. The
- * deliberately impossible field values make any leftover assertion that reads
- * the returned object instead of the recorded call arguments fail loudly.
- */
-export const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+/** Call-through spy on the real ImportResultService.result. */
+export type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-export function resultArgs(importResults: MockProxy<ImportResultService>): {
+export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 /** A resolution with no merged pairs: every match uses its own raw date. */
@@ -76,7 +61,7 @@ export interface Mocks {
   matchesImport: MockProxy<MatchesImportService>;
   matchMerge: MockProxy<MatchMergeService>;
   standingsReader: MockProxy<BblCompetitionStandingsReaderService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
   lookup: MockProxy<ReferenceLookupService>;
 }
@@ -114,9 +99,9 @@ export function makeRaceRecord(id: number) {
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked, seeded with the given fixture data.
- * ImportResultService.result returns a canned value (see CANNED_RESULT
- * above); tests assert what this service passes to it, not what it computes.
+ * collaborator mocked except the pure ImportResultService, which runs for
+ * real with `result` observed through a call-through spy, seeded with the
+ * given fixture data. Tests assert what this service passes to `result`.
  */
 export async function makeService(opts: {
   matches?: Record<string, { bblId: string; date: Date }[]>;
@@ -158,16 +143,6 @@ export async function makeService(opts: {
     ),
   );
 
-  const importResults = mock<ImportResultService>();
-  // `error` is a pure identity field copy with no branching or formatting, so
-  // there is no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  importResults.result.mockReturnValue(CANNED_RESULT);
-
   const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
   // Every competition/team fixture in these specs has a defined eraId/raceId,
   // so the mock simply passes the value through rather than re-deriving the
@@ -199,7 +174,9 @@ export async function makeService(opts: {
         provide: BblCompetitionStandingsReaderService,
         useValue: standingsReader,
       },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+      // and `result` run for real.
+      ImportResultService,
       {
         provide: UpsertFieldNarrowingService,
         useValue: upsertFieldNarrowing,
@@ -208,6 +185,8 @@ export async function makeService(opts: {
       ResolvedReferencesService,
     ],
   }).compile();
+
+  const resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
 
   return {
     service: moduleRef.get(BblTeamParticipationImportService),
@@ -220,7 +199,7 @@ export async function makeService(opts: {
       matchesImport,
       matchMerge,
       standingsReader,
-      importResults,
+      resultSpy,
       upsertFieldNarrowing,
       lookup,
     },

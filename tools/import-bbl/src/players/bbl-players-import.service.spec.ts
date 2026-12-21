@@ -6,7 +6,6 @@ import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test
 import {
   BBL_SYSTEM_ID,
   CANNED_PAGE_PARSE_ERROR,
-  CANNED_RESULT,
   goodPlayer,
   importOptions,
   makeService,
@@ -58,7 +57,7 @@ describe('BblPlayersImportService', () => {
     const { playerIdsByPid, positionsUsedByEra } =
       await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.bootstrap.bootstrap).toHaveBeenCalledWith(
       [{ name: BBL_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' }],
       'Failed to upsert external system: ',
@@ -158,7 +157,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
       { ...team, eras: [500] },
       expect.any(Array),
@@ -248,7 +247,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
       { ...team, eras: [600] },
       expect.any(Array),
@@ -293,7 +292,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     // Pinned to the GBBL era's team era (eraId 700), not the tLoEG pid-range
     // era (500).
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
@@ -342,7 +341,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
       { ...team, eras: [600] },
       expect.any(Array),
@@ -384,7 +383,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     // Pinned to Side (eraId 500), not Main, via team code.
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
       { ...team, eras: [500] },
@@ -433,7 +432,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     // Lands in "Enabled" (eraId 500), proving "Disabled" was genuinely
     // skipped by the range scan rather than merely checked-and-not-matching.
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
@@ -467,7 +466,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
       { ...team, eras: [500] },
       expect.any(Array),
@@ -488,7 +487,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.playersImport.upsertPlayerResult).toHaveBeenCalled();
   });
 
@@ -510,7 +509,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -531,7 +530,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -552,7 +551,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -578,7 +577,7 @@ describe('BblPlayersImportService', () => {
       await service.importPlayers(importOptions);
 
     expect(eraIdsByPid.size).toBe(0);
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toHaveLength(1);
     // Message is passed through with this caller's prefix: the exact match
     // fails if production stops surfacing the real error text.
@@ -601,7 +600,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
     expect(errors).toHaveLength(1);
@@ -629,7 +628,7 @@ describe('BblPlayersImportService', () => {
 
     const { playerIdsByPid } = await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(playerIdsByPid.get('388')).toBe(900);
     expect(mocks.playersImport.upsertPlayerResult).toHaveBeenCalledWith(
       {
@@ -669,7 +668,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -690,7 +689,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
   });
 
@@ -704,7 +703,7 @@ describe('BblPlayersImportService', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -730,7 +729,7 @@ describe('BblPlayersImportService', () => {
       teamsByCode: localTeamsByCode,
     });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -797,8 +796,8 @@ describe('BblPlayersImportService', () => {
 
     // The run resolves rather than rejecting, and still returns the mocked
     // result unchanged.
-    expect(result).toBe(CANNED_RESULT);
-    const { imported, errors } = resultArgs(mocks.importResults);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     // Exactly one error: the pre-pass's catch is silent (no push), so only
     // the main loop's catch records it.
     expect(errors).toEqual([CANNED_PAGE_PARSE_ERROR]);
@@ -823,7 +822,7 @@ describe('BblPlayersImportService', () => {
 
     const { playerIdsByPid } = await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(playerIdsByPid.size).toBe(0);
     expect(mocks.playersImport.upsertPlayerResult).toHaveBeenCalled();
   });
@@ -841,13 +840,13 @@ describe('BblPlayersImportService', () => {
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
-    const { service } = await makeService(
+    const { service, mocks } = await makeService(
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
     );
 
     const { result } = await service.importPlayers(importOptions);
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 
   it('returns each upserted player’s scraped SPP figures', async () => {

@@ -12,7 +12,6 @@ import {
 } from '../shared/reference-lookup-mock.test-helpers';
 import {
   away,
-  CANNED_RESULT,
   competition,
   home,
   makeRaceRecord,
@@ -51,7 +50,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
       {
         ...home,
@@ -169,7 +168,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledTimes(1);
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledWith(
@@ -208,7 +207,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledWith(
       { ...competition, teamEraIds: [1001] },
@@ -230,7 +229,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(mocks.teamsImport.upsert).not.toHaveBeenCalled();
     expect(mocks.competitionsImport.upsertCompetition).not.toHaveBeenCalled();
     expect(mocks.racesImport.upsert).not.toHaveBeenCalled();
@@ -260,7 +259,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledWith(
       { ...competition, teamEraIds: [1001] },
       expect.any(Array),
@@ -283,7 +282,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId: new Map(),
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.racesImport.upsert).not.toHaveBeenCalled();
   });
 
@@ -299,7 +298,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(mocks.competitionsImport.upsertCompetition).not.toHaveBeenCalled();
   });
 
@@ -320,7 +319,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledTimes(1);
   });
 
@@ -371,8 +370,8 @@ describe('BblTeamParticipationImportService', () => {
     });
 
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledTimes(2);
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
-    expect(resultArgs(mocks.importResults).errors).toContainEqual(rejection);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).errors).toContainEqual(rejection);
   });
 
   it('upserts match teams with both resolved team eras', async () => {
@@ -473,7 +472,7 @@ describe('BblTeamParticipationImportService', () => {
 
     expect(mocks.matchesImport.addToBatch).not.toHaveBeenCalled();
     expect(
-      resultArgs(mocks.importResults).errors.some((e) =>
+      resultArgs(mocks.resultSpy).errors.some((e) =>
         e.message.includes('could not resolve both team eras'),
       ),
     ).toBe(true);
@@ -499,7 +498,7 @@ describe('BblTeamParticipationImportService', () => {
 
     expect(mocks.matchesImport.addToBatch).not.toHaveBeenCalled();
     expect(
-      resultArgs(mocks.importResults).errors.some((e) =>
+      resultArgs(mocks.resultSpy).errors.some((e) =>
         e.message.includes('no imported competition id'),
       ),
     ).toBe(true);
@@ -524,7 +523,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toContain(LOOKUP_TRANSPORT_ERROR);
     expect(
       errors.find((e) => e.message.includes('no imported competition id'))
@@ -652,7 +651,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.teamsImport.upsert).toHaveBeenCalledWith(
       {
         ...home,
@@ -685,7 +684,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     // Set union dedupes 'sew': the team is upserted exactly once.
     expect(mocks.teamsImport.upsert).toHaveBeenCalledTimes(1);
     expect(mocks.competitionsImport.upsertCompetition).toHaveBeenCalledWith(
@@ -705,7 +704,7 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(mocks.teamsImport.upsert).not.toHaveBeenCalled();
     expect(
@@ -724,12 +723,12 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(mocks.competitionsImport.upsertCompetition).not.toHaveBeenCalled();
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
-    const { service } = await makeService({
+    const { service, mocks } = await makeService({
       matches: { '1': [{ bblId: 'm1', date: new Date(Date.UTC(2021, 9, 1)) }] },
       matchTeamsByBblId: { m1: matchTeams('m1', 'sew', 'vor') },
     });
@@ -743,6 +742,6 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 });

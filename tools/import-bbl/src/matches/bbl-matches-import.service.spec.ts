@@ -1,5 +1,5 @@
 import type { UpsertCompetition } from '@blood-bowl-tracker/api-contract';
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   MatchesImportService,
@@ -8,7 +8,8 @@ import {
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import {
@@ -26,27 +27,14 @@ import type { MatchMergeResolution } from './match-merge.service';
 import { MatchMergeService } from './match-merge.service';
 import type { BblMatchDetails } from './match-teams-page-parser';
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; this spec
- * asserts what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged. The
- * deliberately impossible field values make any leftover assertion that reads
- * the returned object instead of the recorded call arguments fail loudly.
- */
-const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-function resultArgs(importResults: MockProxy<ImportResultService>): {
+function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 const detail = (bblId: string, name: string): BblMatchDetails => ({
@@ -75,7 +63,7 @@ interface Mocks {
   matchesImport: MockProxy<MatchesImportService>;
   matchMerge: MockProxy<MatchMergeService>;
   matchDetailReader: MockProxy<BblMatchDetailReaderService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   classifier: MockProxy<MatchCategoryClassifierService>;
   categoryConfig: MockProxy<MatchCategoryConfigService>;
   lookup: MockProxy<ReferenceLookupService>;
@@ -130,16 +118,6 @@ async function makeService(
     new Map(Object.entries(detailsById)),
   );
 
-  const importResults = mock<ImportResultService>();
-  // `error` is a pure identity field copy with no branching or formatting, so
-  // there is no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  importResults.result.mockReturnValue(CANNED_RESULT);
-
   const classifier = mock<MatchCategoryClassifierService>();
   classifier.classify.mockReturnValue('normal');
 
@@ -159,12 +137,16 @@ async function makeService(
       { provide: MatchesImportService, useValue: matchesImport },
       { provide: MatchMergeService, useValue: matchMerge },
       { provide: BblMatchDetailReaderService, useValue: matchDetailReader },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error` and
+      // `result` run for real.
+      ImportResultService,
       { provide: MatchCategoryClassifierService, useValue: classifier },
       { provide: MatchCategoryConfigService, useValue: categoryConfig },
       { provide: ReferenceLookupService, useValue: lookup },
     ],
   }).compile();
+
+  const resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
 
   return {
     service: moduleRef.get(BblMatchesImportService),
@@ -173,7 +155,7 @@ async function makeService(
       matchesImport,
       matchMerge,
       matchDetailReader,
-      importResults,
+      resultSpy,
       classifier,
       categoryConfig,
       lookup,
@@ -207,7 +189,7 @@ describe('BblMatchesImportService', () => {
       new Map([['3', competition]]),
     );
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(matchIdsByBblId.get('89')).toBe(7);
     expect(mocks.matchesImport.upsertMatchResult).toHaveBeenCalledWith(
       {
@@ -280,7 +262,7 @@ describe('BblMatchesImportService', () => {
 
     const { matchIdsByBblId } = await service.importMatches(new Map());
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
     expect(errors).toHaveLength(1);
@@ -292,7 +274,7 @@ describe('BblMatchesImportService', () => {
 
     await service.importMatches(new Map());
 
-    expect(mocks.importResults.error).toHaveBeenCalledWith({
+    expect(resultArgs(mocks.resultSpy).errors).toContainEqual({
       item: { competition: '3' },
       message: 'Skipping matches for competition id 3: it was not imported.',
     });
@@ -307,7 +289,7 @@ describe('BblMatchesImportService', () => {
     await service.importMatches(new Map([['3', competition]]));
 
     expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       {
         item: { competition: '3' },
         message: 'Skipping matches for competition id 3: it was not imported.',
@@ -326,7 +308,7 @@ describe('BblMatchesImportService', () => {
 
     await service.importMatches(new Map([['3', competition]]));
 
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       LOOKUP_TRANSPORT_ERROR,
       {
         item: { competition: '3' },
@@ -344,7 +326,7 @@ describe('BblMatchesImportService', () => {
 
     await service.importMatches(new Map());
 
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       LOOKUP_TRANSPORT_ERROR,
       {
         item: { competition: '3' },
@@ -364,7 +346,7 @@ describe('BblMatchesImportService', () => {
     const { matchIdsByBblId, importedMatchesByBblId } =
       await service.importMatches(new Map([['3', competition]]));
 
-    expect(resultArgs(mocks.importResults).imported).toBe(0);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(0);
     expect(matchIdsByBblId.size).toBe(0);
     expect(importedMatchesByBblId.size).toBe(0);
     expect(mocks.matchesImport.upsertMatchResult).toHaveBeenCalledTimes(1);
@@ -411,8 +393,8 @@ describe('BblMatchesImportService', () => {
         ]),
       );
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
-    expect(resultArgs(mocks.importResults).errors).toEqual([]);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
     expect(mocks.matchesImport.upsertMatchResult).toHaveBeenCalledTimes(1);
     expect(mocks.matchesImport.upsertMatchResult).toHaveBeenCalledWith(
       {
@@ -490,7 +472,7 @@ describe('BblMatchesImportService', () => {
     expect(matchIdsByBblId.get('1062')).toBe(600);
     // The unresolved-pair error is recorded by MatchMergeService.resolve().
     expect(
-      resultArgs(mocks.importResults).errors.some((e) =>
+      resultArgs(mocks.resultSpy).errors.some((e) =>
         e.message.includes('1061'),
       ),
     ).toBe(true);
@@ -508,7 +490,7 @@ describe('BblMatchesImportService', () => {
     );
 
     expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(matchIdsByBblId.size).toBe(0);
     expect(errors).toEqual([
@@ -521,11 +503,11 @@ describe('BblMatchesImportService', () => {
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
-    const { service } = await makeService({ '3': [match] }, {});
+    const { service, mocks } = await makeService({ '3': [match] }, {});
 
     const { result } = await service.importMatches(new Map());
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 
   describe('category resolution', () => {
@@ -612,7 +594,7 @@ describe('BblMatchesImportService', () => {
       });
       await service.importMatches(competitionsByBblId);
       expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         {
           item: { match: '1830' },
           message: 'Skipping match 1830: looks like a knock-out stage',
@@ -626,7 +608,7 @@ describe('BblMatchesImportService', () => {
         throw 'plain failure';
       });
       await service.importMatches(competitionsByBblId);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         {
           item: { match: '1830' },
           message: 'Skipping match 1830: plain failure',
@@ -640,7 +622,7 @@ describe('BblMatchesImportService', () => {
       competitionsByBblId = new Map([['55', withoutType]]);
       await service.importMatches(competitionsByBblId);
       expect(mocks.matchesImport.upsertMatchResult).not.toHaveBeenCalled();
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         {
           item: { match: '1830' },
           message:

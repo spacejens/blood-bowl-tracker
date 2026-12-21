@@ -1,27 +1,25 @@
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { OpponentListFormatterService } from './opponent-list-formatter.service';
 
-async function makeService(): Promise<OpponentListFormatterService> {
-  const moduleRef = await Test.createTestingModule({
-    providers: [OpponentListFormatterService],
-  }).compile();
-  return moduleRef.get(OpponentListFormatterService);
-}
-
 describe('OpponentListFormatterService.format', () => {
-  it('writes one opponent with its suffix', async () => {
-    const service = await makeService();
+  let service: OpponentListFormatterService;
 
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [OpponentListFormatterService],
+    }).compile();
+    service = moduleRef.get(OpponentListFormatterService);
+  });
+
+  it('writes one opponent with its suffix', () => {
     expect(
       service.format([{ teamName: 'Gouged Eye', suffix: ' (Orc, Bob)' }]),
     ).toBe('Gouged Eye (Orc, Bob)');
   });
 
-  it('joins two opponents with "and"', async () => {
-    const service = await makeService();
-
+  it('joins two opponents with "and"', () => {
     expect(
       service.format([
         { teamName: 'A', suffix: ' (x)' },
@@ -30,9 +28,7 @@ describe('OpponentListFormatterService.format', () => {
     ).toBe('A (x) and B');
   });
 
-  it('joins three opponents with commas and a final "and"', async () => {
-    const service = await makeService();
-
+  it('joins three opponents with commas and a final "and"', () => {
     expect(
       service.format([
         { teamName: 'A', suffix: ' (x)' },

@@ -4,17 +4,16 @@ import type {
   TpOfficialRace,
   TpOfficialTeamsImportResult,
 } from '@blood-bowl-tracker/api-contract';
-import type { ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
-import { mockImportResultService } from '../import-package.test-helpers';
 import { MonotonicClockService } from './monotonic-clock.service';
 import { officialRace, racePositions } from './official-teams.test-helpers';
 import { TpOfficialStarNormalizerService } from './tp-official-star-normalizer.service';
@@ -26,7 +25,6 @@ import {
 } from './tp-official-teams-chunker.service';
 import { TpOfficialTeamsFilesImportService } from './tp-official-teams-files-import.service';
 
-const CANNED_RESULT: ImportResult = { success: true, imported: -1, errors: [] };
 const ONE = { success: true, imported: 1, errors: [] };
 
 const ORC = officialRace({
@@ -84,7 +82,7 @@ describe('TpOfficialTeamsFilesImportService', () => {
   let service: TpOfficialTeamsFilesImportService;
   let client: DeepMockProxy<ApiClient>;
   let importRunner: MockProxy<ImportRunnerService>;
-  let importResults: MockProxy<ImportResultService>;
+  let resultSpy: MockInstance<ImportResultService['result']>;
   let starNormalizer: MockProxy<TpOfficialStarNormalizerService>;
   let chunker: MockProxy<TpOfficialTeamsChunkerService>;
   let chunkMerge: MockProxy<TpOfficialTeamsChunkMergeService>;
@@ -94,8 +92,6 @@ describe('TpOfficialTeamsFilesImportService', () => {
     client = mockDeep<ApiClient>();
     importRunner = mock<ImportRunnerService>();
     importRunner.recordUpsertResult.mockResolvedValue(outcome());
-    importResults = mockImportResultService();
-    importResults.result.mockReturnValue(CANNED_RESULT);
     starNormalizer = mock<TpOfficialStarNormalizerService>();
     starNormalizer.normalize.mockImplementation((races) => races);
     chunker = mock<TpOfficialTeamsChunkerService>();
@@ -109,7 +105,9 @@ describe('TpOfficialTeamsFilesImportService', () => {
         TpOfficialTeamsFilesImportService,
         { provide: API_CLIENT, useValue: client },
         { provide: ImportRunnerService, useValue: importRunner },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
         { provide: TpOfficialStarNormalizerService, useValue: starNormalizer },
         { provide: TpOfficialTeamsChunkerService, useValue: chunker },
         { provide: TpOfficialTeamsChunkMergeService, useValue: chunkMerge },
@@ -117,6 +115,7 @@ describe('TpOfficialTeamsFilesImportService', () => {
       ],
     }).compile();
     service = moduleRef.get(TpOfficialTeamsFilesImportService);
+    resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
   });
 
   it("normalizes each rules set's races, then chunks them within the position budget", async () => {
@@ -368,7 +367,7 @@ describe('TpOfficialTeamsFilesImportService', () => {
       skillMastersByMasterId: new Map(),
     });
 
-    expect(importResults.result.mock.calls).toEqual([
+    expect(resultSpy.mock.calls).toEqual([
       [{ imported: 1, errors: [] }],
       [{ imported: 2, errors: [] }],
       [{ imported: 3, errors: [] }],
@@ -376,8 +375,16 @@ describe('TpOfficialTeamsFilesImportService', () => {
       [{ imported: 5, errors: [] }],
       [{ imported: 6, errors: [] }],
     ]);
-    expect(result.racesResult).toBe(CANNED_RESULT);
-    expect(result.skillCategoriesResult).toBe(CANNED_RESULT);
+    expect(result.racesResult).toEqual({
+      success: true,
+      imported: 1,
+      errors: [],
+    });
+    expect(result.skillCategoriesResult).toEqual({
+      success: true,
+      imported: 6,
+      errors: [],
+    });
   });
 
   it('sends nothing when there is no official team list', async () => {

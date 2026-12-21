@@ -1,7 +1,7 @@
 import type { TeamSppInMatchRow } from '@blood-bowl-tracker/game-data-queries';
 import { TeamsQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -30,42 +30,6 @@ type DecoratedRow = Omit<TeamSppInMatchRow, 'opponents'> & {
   opponents: (TeamSppInMatchRow['opponents'][number] & { suffix: string })[];
 };
 
-interface MadeService {
-  service: TeamSppInMatchToplistService;
-  teamsQueries: MockProxy<TeamsQueriesService>;
-  leaderboard: MockProxy<LeaderboardService>;
-  categoryLabel: MockProxy<MatchCategoryLabelService>;
-  teamContext: MockProxy<TeamContextService>;
-}
-
-// NumberFormatterService and OpponentListFormatterService are passed real:
-// pure, dependency-free formatting, as in
-// player-spp-in-match-toplist.service.spec.ts.
-async function makeService(): Promise<MadeService> {
-  const teamsQueries = mock<TeamsQueriesService>();
-  const leaderboard = mock<LeaderboardService>();
-  const categoryLabel = mock<MatchCategoryLabelService>();
-  const teamContext = mock<TeamContextService>();
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      TeamSppInMatchToplistService,
-      NumberFormatterService,
-      OpponentListFormatterService,
-      { provide: TeamsQueriesService, useValue: teamsQueries },
-      { provide: LeaderboardService, useValue: leaderboard },
-      { provide: MatchCategoryLabelService, useValue: categoryLabel },
-      { provide: TeamContextService, useValue: teamContext },
-    ],
-  }).compile();
-  return {
-    service: moduleRef.get(TeamSppInMatchToplistService),
-    teamsQueries,
-    leaderboard,
-    categoryLabel,
-    teamContext,
-  };
-}
-
 const reaversRow: TeamSppInMatchRow = {
   teamId: 10,
   teamName: 'Reikland Reavers',
@@ -86,8 +50,35 @@ function capturedOptions(
 }
 
 describe('TeamSppInMatchToplistService.resolve', () => {
+  // NumberFormatterService and OpponentListFormatterService are passed real:
+  // pure, dependency-free formatting, as in
+  // player-spp-in-match-toplist.service.spec.ts.
+  let service: TeamSppInMatchToplistService;
+  let teamsQueries: MockProxy<TeamsQueriesService>;
+  let leaderboard: MockProxy<LeaderboardService>;
+  let categoryLabel: MockProxy<MatchCategoryLabelService>;
+  let teamContext: MockProxy<TeamContextService>;
+
+  beforeEach(async () => {
+    teamsQueries = mock<TeamsQueriesService>();
+    leaderboard = mock<LeaderboardService>();
+    categoryLabel = mock<MatchCategoryLabelService>();
+    teamContext = mock<TeamContextService>();
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        TeamSppInMatchToplistService,
+        NumberFormatterService,
+        OpponentListFormatterService,
+        { provide: TeamsQueriesService, useValue: teamsQueries },
+        { provide: LeaderboardService, useValue: leaderboard },
+        { provide: MatchCategoryLabelService, useValue: categoryLabel },
+        { provide: TeamContextService, useValue: teamContext },
+      ],
+    }).compile();
+    service = moduleRef.get(TeamSppInMatchToplistService);
+  });
+
   it('wires the title, messages and deepdive buttons for the team, the opponent and the competition, and returns the leaderboard reply', async () => {
-    const { service, leaderboard } = await makeService();
     const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
@@ -142,8 +133,6 @@ describe('TeamSppInMatchToplistService.resolve', () => {
   });
 
   it('fetches with the scope and the fetch window the leaderboard asks for', async () => {
-    const { service, teamsQueries, leaderboard, teamContext } =
-      await makeService();
     teamsQueries.topTeamsBySppInMatch.mockResolvedValue([]);
     teamContext.attachSuffixes.mockResolvedValue([]);
     leaderboard.resolveToplist.mockImplementation(async (options) => {
@@ -160,8 +149,6 @@ describe('TeamSppInMatchToplistService.resolve', () => {
   });
 
   it('returns no rows when the query finds none', async () => {
-    const { service, teamsQueries, leaderboard, teamContext } =
-      await makeService();
     teamsQueries.topTeamsBySppInMatch.mockResolvedValue([]);
     teamContext.attachSuffixes.mockResolvedValue([]);
     let fetched: unknown;
@@ -176,8 +163,6 @@ describe('TeamSppInMatchToplistService.resolve', () => {
   });
 
   it('decorates the team and every opposing team with race and coach, and names each row after its team', async () => {
-    const { service, teamsQueries, leaderboard, teamContext } =
-      await makeService();
     const mergedRow: TeamSppInMatchRow = {
       ...reaversRow,
       opponents: [
@@ -244,7 +229,6 @@ describe('TeamSppInMatchToplistService.resolve', () => {
   });
 
   it('renders team, SPP, opponent, date, category and competition with its era', async () => {
-    const { service, leaderboard, categoryLabel } = await makeService();
     categoryLabel.matchDetails.mockReturnValue(
       '2020-03-01, Season Final, Season 1 (Era 3)',
     );
@@ -273,7 +257,6 @@ describe('TeamSppInMatchToplistService.resolve', () => {
   });
 
   it('leaves the era out, and the category of a normal match, when the toplist is scoped to one era', async () => {
-    const { service, leaderboard, categoryLabel } = await makeService();
     categoryLabel.matchDetails.mockReturnValue('2020-03-01, Season 1');
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
 
@@ -301,7 +284,6 @@ describe('TeamSppInMatchToplistService.resolve', () => {
   });
 
   it('names every opponent of a merged match in the row text', async () => {
-    const { service, leaderboard, categoryLabel } = await makeService();
     categoryLabel.matchDetails.mockReturnValue(
       '2020-03-01, Season Final, Season 1 (Era 3)',
     );

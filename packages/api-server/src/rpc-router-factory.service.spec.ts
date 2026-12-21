@@ -83,34 +83,6 @@ describe('RpcRouterFactoryService', () => {
     ).rejects.toThrow('db unavailable');
   });
 
-  it('externalSystems.upsert returns the flat entity with a created flag', async () => {
-    harness.mocks.externalSystemsService.upsert.mockResolvedValue({
-      system: {
-        id: 1,
-        name: 'BBL',
-        category: 'imported_data_source',
-        createdAt: new Date('2026-01-01'),
-        updatedAt: new Date('2026-01-01'),
-        historyVersion: 1,
-        historyPeriod: '["2026-01-01 00:00:00+00",)',
-      },
-      created: false,
-    });
-
-    const result = await call(harness.router.externalSystems.upsert, {
-      name: 'BBL',
-      category: 'imported_data_source',
-    });
-
-    expect(result).toEqual({
-      id: 1,
-      name: 'BBL',
-      category: 'imported_data_source',
-      createdAt: new Date('2026-01-01'),
-      created: false,
-    });
-  });
-
   it('leagues.upsert returns the flat entity with a created flag', async () => {
     harness.mocks.leaguesService.upsert.mockResolvedValue({
       league: {
@@ -404,30 +376,6 @@ describe('RpcRouterFactoryService', () => {
     });
   });
 
-  it('positions.syncRaceEras forwards input and returns the service result unchanged', async () => {
-    harness.mocks.positionsService.syncRaceEras.mockResolvedValue({
-      positionId: 1,
-      raceEraIds: [10, 11],
-    });
-
-    const input = {
-      positionId: 1,
-      raceEras: [
-        { raceId: 7, eraId: 1 },
-        { raceId: 7, eraId: 2 },
-      ],
-    };
-    const result = await call(harness.router.positions.syncRaceEras, input);
-
-    expect(harness.mocks.positionsService.syncRaceEras).toHaveBeenCalledWith(
-      input,
-    );
-    expect(result).toEqual({
-      positionId: 1,
-      raceEraIds: [10, 11],
-    });
-  });
-
   it('positions.upsert throws CONFLICT when the service reports a conflict', async () => {
     harness.mocks.positionsService.upsert.mockRejectedValue(
       new PositionUpsertConflictError(
@@ -680,29 +628,6 @@ describe('RpcRouterFactoryService', () => {
     ).rejects.toThrow('db unavailable');
   });
 
-  it('delegates matches.resolveOutcomes to MatchOutcomesService', async () => {
-    const expected = {
-      competitionId: 7,
-      resolvedMatchIds: [1, 2],
-      unresolvedMatchIds: [3],
-    };
-    harness.mocks.matchOutcomesService.resolveForCompetition.mockResolvedValue(
-      expected,
-    );
-
-    const input = {
-      competitionId: 7,
-      overrides: [],
-      tieBreaks: [{ matchId: 3, winnerTeamEraId: null }],
-    };
-    const result = await call(harness.router.matches.resolveOutcomes, input);
-
-    expect(result).toEqual(expected);
-    expect(
-      harness.mocks.matchOutcomesService.resolveForCompetition,
-    ).toHaveBeenCalledWith(input);
-  });
-
   it('players.upsert returns the flat entity with a created flag', async () => {
     harness.mocks.playersService.upsert.mockResolvedValue({
       player: {
@@ -889,120 +814,6 @@ describe('RpcRouterFactoryService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '1000-vor-td-0' }],
       }),
     ).rejects.toThrow('db unavailable');
-  });
-
-  it('routes sppAwardValues.sync to SppAwardValuesService.sync', async () => {
-    harness.mocks.sppAwardValuesService.sync.mockResolvedValue({
-      sppAwardValueIds: [11],
-    });
-
-    const input = {
-      values: [
-        {
-          rulesSetId: 1,
-          raceId: null,
-          actionType: 'touchdown' as const,
-          sppValue: 3,
-        },
-      ],
-    };
-    const result = await call(harness.router.sppAwardValues.sync, input);
-
-    expect(result).toEqual({ sppAwardValueIds: [11] });
-    expect(harness.mocks.sppAwardValuesService.sync).toHaveBeenCalledWith(
-      input,
-    );
-  });
-
-  describe('positionRulesSets.sync', () => {
-    it('delegates to the position rules sets service', async () => {
-      harness.mocks.positionRulesSetsService.sync.mockResolvedValue({
-        positionRulesSetIds: [21],
-      });
-      const input = {
-        entries: [
-          {
-            positionId: 3,
-            rulesSetId: 4,
-            move: 6,
-            strength: 3,
-            agility: 3,
-            passing: 4,
-            armour: 9,
-          },
-        ],
-      };
-
-      const result = await call(harness.router.positionRulesSets.sync, input);
-
-      expect(result).toEqual({ positionRulesSetIds: [21] });
-      expect(harness.mocks.positionRulesSetsService.sync).toHaveBeenCalledWith(
-        input,
-      );
-    });
-
-    it('maps a format mismatch to BAD_REQUEST', async () => {
-      harness.mocks.positionRulesSetsService.sync.mockRejectedValue(
-        new CharacteristicFormatMismatchError('Rules set 5 has no Passing'),
-      );
-
-      await expect(
-        call(harness.router.positionRulesSets.sync, { entries: [] }),
-      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-    });
-
-    it('lets an unrelated failure through untouched', async () => {
-      harness.mocks.positionRulesSetsService.sync.mockRejectedValue(
-        new Error('connection lost'),
-      );
-
-      await expect(
-        call(harness.router.positionRulesSets.sync, { entries: [] }),
-      ).rejects.toThrow('connection lost');
-    });
-  });
-
-  it('routes players.syncScrapedSppAdjustments to SppAdjustmentsService.syncScrapedAdjustments', async () => {
-    harness.mocks.sppAdjustmentsService.syncScrapedAdjustments.mockResolvedValue(
-      {
-        updatedPlayerIds: [1, 2],
-      },
-    );
-
-    const input = {
-      players: [
-        { playerId: 1, scrapedTotal: 16 },
-        { playerId: 2, scrapedTotal: null },
-      ],
-    };
-    const result = await call(
-      harness.router.players.syncScrapedSppAdjustments,
-      input,
-    );
-
-    expect(result).toEqual({ updatedPlayerIds: [1, 2] });
-    expect(
-      harness.mocks.sppAdjustmentsService.syncScrapedAdjustments,
-    ).toHaveBeenCalledWith(input);
-  });
-
-  it('routes players.syncReportedSppAdjustments to SppAdjustmentsService.syncReportedAdjustments', async () => {
-    harness.mocks.sppAdjustmentsService.syncReportedAdjustments.mockResolvedValue(
-      {
-        updatedPlayerIds: [3],
-      },
-    );
-
-    const input = { players: [{ playerId: 3 }, { playerId: 4 }] };
-    const result = await call(
-      harness.router.players.syncReportedSppAdjustments,
-      input,
-    );
-
-    expect(result).toEqual({ updatedPlayerIds: [3] });
-    expect(
-      harness.mocks.sppAdjustmentsService.syncReportedAdjustments,
-    ).toHaveBeenCalledWith(input);
   });
 
   describe('trophies.upsert', () => {

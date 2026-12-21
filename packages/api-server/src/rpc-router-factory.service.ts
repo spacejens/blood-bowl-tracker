@@ -1,6 +1,5 @@
 import { contract } from '@blood-bowl-tracker/api-contract';
 import {
-  AdvancementCostsService,
   BountiesService,
   BountyUpsertConflictError,
   CoachesService,
@@ -11,51 +10,29 @@ import {
   CompetitionUpsertConflictError,
   ErasService,
   EraUpsertConflictError,
-  ExternalSystemsService,
   KeywordsService,
   KeywordUpsertConflictError,
   LeaguesService,
   LeagueUpsertConflictError,
-  ManualImportBatchesService,
   MatchesService,
   MatchEventsService,
   MatchEventUpsertConflictError,
-  MatchOutcomesService,
   MatchUpsertConflictError,
-  MissingTrophyAwardsService,
-  PlayerFillReductionsRecordService,
-  PlayerFillService,
-  PlayerLastingInjuryBackfillService,
-  PlayerSkillsService,
   PlayersService,
   PlayerUpsertConflictError,
-  PositionRulesSetKeywordsService,
-  PositionRulesSetSkillCategoriesService,
-  PositionRulesSetSkillsService,
-  PositionRulesSetsService,
   PositionsService,
   PositionUpsertConflictError,
   RacesService,
   RaceUpsertConflictError,
   RulesSetsService,
   RulesSetUpsertConflictError,
-  SkillRulesSetsService,
   SkillsService,
   SkillUpsertConflictError,
-  SppAdjustmentsService,
-  SppAwardValuesService,
   TeamsService,
   TeamUpsertConflictError,
   TrophiesService,
-  TrophyAwardsService,
   TrophyUpsertConflictError,
 } from '@blood-bowl-tracker/game-data';
-import {
-  TpCompetitionImportService,
-  TpMatchImportService,
-  TpOfficialTeamsImportService,
-  TpRosterImportService,
-} from '@blood-bowl-tracker/import-tp-live';
 import { Injectable } from '@nestjs/common';
 import type {
   AnySchema,
@@ -66,30 +43,9 @@ import type {
 } from '@orpc/contract';
 import { implement } from '@orpc/server';
 
-import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
-import {
-  buildAdvancementCostsRoutes,
-  buildCompetitionGroupsListRoute,
-  buildExternalSystemsRoutes,
-  buildManualImportBatchesRoutes,
-  buildMatchResolveOutcomesRoute,
-  buildPlayerFillRoute,
-  buildPlayerLookupBatchRoute,
-  buildPlayerSkillsRoutes,
-  buildPlayerSppAdjustmentRoutes,
-  buildPositionRulesSetKeywordsRoutes,
-  buildPositionRulesSetSkillCategoriesRoutes,
-  buildPositionRulesSetSkillsRoutes,
-  buildPositionRulesSetsRoutes,
-  buildPositionSyncRaceErasRoute,
-  buildSkillRulesSetsRoutes,
-  buildSppAwardValuesRoutes,
-  buildTpCompetitionsRoutes,
-  buildTpMatchesRoutes,
-  buildTpOfficialTeamsRoutes,
-  buildTpRostersRoutes,
-  buildTrophyAwardsRoutes,
-} from './rpc-router-factory-hand-written-routes';
+import { CuratedEntityRoutesService } from './curated-entity-routes.service';
+import { MatchRoutesService } from './match-routes.service';
+import { PlayerRoutesService } from './player-routes.service';
 import type {
   ResolvableService,
   ResolveBatchProcedure,
@@ -97,6 +53,8 @@ import type {
   ResolveProcedure,
   ResolveRouteOptions,
 } from './rpc-router-factory-types';
+import { RulesSetRoutesService } from './rules-set-routes.service';
+import { TpLiveRoutesService } from './tp-live-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -110,42 +68,25 @@ export class RpcRouterFactoryService {
   constructor(
     private readonly bountiesService: BountiesService,
     private readonly coachesService: CoachesService,
-    private readonly externalSystemsService: ExternalSystemsService,
     private readonly leaguesService: LeaguesService,
     private readonly racesService: RacesService,
     private readonly rulesSetsService: RulesSetsService,
-    private readonly sppAwardValuesService: SppAwardValuesService,
-    private readonly advancementCostsService: AdvancementCostsService,
-    private readonly sppAdjustmentsService: SppAdjustmentsService,
-    private readonly playerLastingInjuryBackfillService: PlayerLastingInjuryBackfillService,
-    private readonly playerFillService: PlayerFillService,
-    private readonly playerFillReductionsRecordService: PlayerFillReductionsRecordService,
     private readonly erasService: ErasService,
     private readonly positionsService: PositionsService,
     private readonly teamsService: TeamsService,
     private readonly competitionGroupsService: CompetitionGroupsService,
     private readonly competitionsService: CompetitionsService,
     private readonly matchesService: MatchesService,
-    private readonly matchOutcomes: MatchOutcomesService,
     private readonly playersService: PlayersService,
     private readonly matchEventsService: MatchEventsService,
-    private readonly positionRulesSetsService: PositionRulesSetsService,
-    private readonly positionRulesSetSkillsService: PositionRulesSetSkillsService,
-    private readonly positionRulesSetKeywordsService: PositionRulesSetKeywordsService,
-    private readonly positionRulesSetSkillCategoriesService: PositionRulesSetSkillCategoriesService,
-    private readonly playerSkillsService: PlayerSkillsService,
-    private readonly playerSkillsSyncRouter: PlayerSkillsSyncRouterService,
     private readonly skillsService: SkillsService,
     private readonly keywordsService: KeywordsService,
-    private readonly skillRulesSetsService: SkillRulesSetsService,
     private readonly trophiesService: TrophiesService,
-    private readonly trophyAwardsService: TrophyAwardsService,
-    private readonly missingTrophyAwards: MissingTrophyAwardsService,
-    private readonly tpRosterImport: TpRosterImportService,
-    private readonly tpMatchImport: TpMatchImportService,
-    private readonly tpCompetitionImport: TpCompetitionImportService,
-    private readonly tpOfficialTeamsImport: TpOfficialTeamsImportService,
-    private readonly manualImportBatchesService: ManualImportBatchesService,
+    private readonly curatedEntityRoutes: CuratedEntityRoutesService,
+    private readonly playerRoutes: PlayerRoutesService,
+    private readonly rulesSetRoutes: RulesSetRoutesService,
+    private readonly matchRoutes: MatchRoutesService,
+    private readonly tpLiveRoutes: TpLiveRoutesService,
     private readonly upsertHandler: UpsertHandlerService,
   ) {}
 
@@ -381,15 +322,8 @@ export class RpcRouterFactoryService {
           conflictError: PlayerUpsertConflictError,
           unwrap: (r) => ({ entity: r.player, created: r.created }),
         }),
-        ...buildPlayerSppAdjustmentRoutes(
-          this.sppAdjustmentsService,
-          this.playerLastingInjuryBackfillService,
-        ),
-        ...buildPlayerFillRoute(
-          this.upsertHandler,
-          this.playerFillService,
-          this.playerFillReductionsRecordService,
-        ),
+        ...this.playerRoutes.playerSppAdjustment(),
+        ...this.playerRoutes.playerFill(),
         ...this.buildResolveRoute({
           procedure: contract.players.resolve,
           service: this.playersService,
@@ -398,7 +332,7 @@ export class RpcRouterFactoryService {
           procedure: contract.players.resolveBatch,
           service: this.playersService,
         }),
-        ...buildPlayerLookupBatchRoute(this.playersService),
+        ...this.playerRoutes.playerLookupBatch(),
       },
       positions: {
         ...this.buildUpsertRoute({
@@ -413,10 +347,7 @@ export class RpcRouterFactoryService {
           conflictError: PositionUpsertConflictError,
           unwrap: (r) => ({ entity: r.position, created: r.created }),
         }),
-        ...buildPositionSyncRaceErasRoute(
-          this.upsertHandler,
-          this.positionsService,
-        ),
+        ...this.rulesSetRoutes.positionSyncRaceEras(),
         ...this.buildResolveRoute({
           procedure: contract.positions.resolve,
           service: this.positionsService,
@@ -426,19 +357,9 @@ export class RpcRouterFactoryService {
           service: this.positionsService,
         }),
       },
-      positionRulesSets: buildPositionRulesSetsRoutes(
-        this.upsertHandler,
-        this.positionRulesSetsService,
-      ),
-      positionRulesSetSkills: buildPositionRulesSetSkillsRoutes(
-        this.upsertHandler,
-        this.positionRulesSetSkillsService,
-      ),
-      playerSkills: buildPlayerSkillsRoutes(
-        this.upsertHandler,
-        this.playerSkillsService,
-        this.playerSkillsSyncRouter,
-      ),
+      positionRulesSets: this.rulesSetRoutes.positionRulesSets(),
+      positionRulesSetSkills: this.rulesSetRoutes.positionRulesSetSkills(),
+      playerSkills: this.playerRoutes.playerSkills(),
       skills: this.buildStandardEntityRoutes({
         procedures: contract.skills,
         service: this.skillsService,
@@ -451,33 +372,18 @@ export class RpcRouterFactoryService {
         conflictError: KeywordUpsertConflictError,
         unwrap: (r) => ({ entity: r.keyword, created: r.created }),
       }),
-      positionRulesSetKeywords: buildPositionRulesSetKeywordsRoutes(
-        this.upsertHandler,
-        this.positionRulesSetKeywordsService,
-      ),
+      positionRulesSetKeywords: this.rulesSetRoutes.positionRulesSetKeywords(),
       positionRulesSetSkillCategories:
-        buildPositionRulesSetSkillCategoriesRoutes(
-          this.upsertHandler,
-          this.positionRulesSetSkillCategoriesService,
-        ),
-      skillRulesSets: buildSkillRulesSetsRoutes(
-        this.upsertHandler,
-        this.skillRulesSetsService,
-      ),
+        this.rulesSetRoutes.positionRulesSetSkillCategories(),
+      skillRulesSets: this.rulesSetRoutes.skillRulesSets(),
       rulesSets: this.buildStandardEntityRoutes({
         procedures: contract.rulesSets,
         service: this.rulesSetsService,
         conflictError: RulesSetUpsertConflictError,
         unwrap: (r) => ({ entity: r.rulesSet, created: r.created }),
       }),
-      sppAwardValues: buildSppAwardValuesRoutes(
-        this.upsertHandler,
-        this.sppAwardValuesService,
-      ),
-      advancementCosts: buildAdvancementCostsRoutes(
-        this.upsertHandler,
-        this.advancementCostsService,
-      ),
+      sppAwardValues: this.curatedEntityRoutes.sppAwardValues(),
+      advancementCosts: this.curatedEntityRoutes.advancementCosts(),
       eras: this.buildStandardEntityRoutes({
         procedures: contract.eras,
         service: this.erasService,
@@ -499,7 +405,7 @@ export class RpcRouterFactoryService {
           procedure: contract.competitionGroups.resolveBatch,
           service: this.competitionGroupsService,
         }),
-        ...buildCompetitionGroupsListRoute(this.competitionGroupsService),
+        ...this.matchRoutes.competitionGroupsList(),
       },
       competitions: this.buildStandardEntityRoutes({
         procedures: contract.competitions,
@@ -520,7 +426,7 @@ export class RpcRouterFactoryService {
           conflictError: MatchUpsertConflictError,
           unwrap: (r) => ({ entity: r.match, created: r.created }),
         }),
-        ...buildMatchResolveOutcomesRoute(this.matchOutcomes),
+        ...this.matchRoutes.matchResolveOutcomes(),
       },
       matchEvents: {
         ...this.buildUpsertRoute({
@@ -557,23 +463,13 @@ export class RpcRouterFactoryService {
           ({ input }) => this.trophiesService.resolveByName(input.name),
         ),
       },
-      trophyAwards: buildTrophyAwardsRoutes({
-        upsertHandler: this.upsertHandler,
-        trophyAwardsService: this.trophyAwardsService,
-        missingTrophyAwards: this.missingTrophyAwards,
-      }),
-      externalSystems: buildExternalSystemsRoutes(
-        this.upsertHandler,
-        this.externalSystemsService,
-      ),
-      manualImportBatches: buildManualImportBatchesRoutes(
-        this.upsertHandler,
-        this.manualImportBatchesService,
-      ),
-      tpRosters: buildTpRostersRoutes(this.tpRosterImport),
-      tpMatches: buildTpMatchesRoutes(this.tpMatchImport),
-      tpCompetitions: buildTpCompetitionsRoutes(this.tpCompetitionImport),
-      tpOfficialTeams: buildTpOfficialTeamsRoutes(this.tpOfficialTeamsImport),
+      trophyAwards: this.curatedEntityRoutes.trophyAwards(),
+      externalSystems: this.curatedEntityRoutes.externalSystems(),
+      manualImportBatches: this.curatedEntityRoutes.manualImportBatches(),
+      tpRosters: this.tpLiveRoutes.tpRosters(),
+      tpMatches: this.tpLiveRoutes.tpMatches(),
+      tpCompetitions: this.tpLiveRoutes.tpCompetitions(),
+      tpOfficialTeams: this.tpLiveRoutes.tpOfficialTeams(),
     };
   }
 }

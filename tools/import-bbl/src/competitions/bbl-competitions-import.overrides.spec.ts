@@ -54,7 +54,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    expect(resultArgs(mocks.importResults).errors).toHaveLength(0);
+    expect(resultArgs(mocks.resultSpy).errors).toHaveLength(0);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
     ).toHaveBeenCalledWith(
@@ -98,7 +98,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(errors).toHaveLength(0);
     expect(mocks.dateRange.computeRange).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
@@ -197,7 +197,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
@@ -236,7 +236,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toContainEqual(LOOKUP_TRANSPORT_ERROR);
     const miss = errors.find((e) =>
       e.message.includes('could not be resolved'),
@@ -281,7 +281,7 @@ describe('BblCompetitionsImportService overrides', () => {
       erasByName,
     });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(1);
     expect(errors).toHaveLength(0);
     expect(
@@ -339,7 +339,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
     ).toHaveBeenCalledWith(
@@ -389,7 +389,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
     ).toHaveBeenCalledWith(
@@ -444,7 +444,7 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
     ).toHaveBeenCalledWith(

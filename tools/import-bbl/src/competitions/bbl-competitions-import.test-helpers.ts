@@ -1,10 +1,6 @@
 import type { Era } from '@blood-bowl-tracker/api-contract';
 import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
-import type {
-  ImportError,
-  ImportResult,
-  MatchDateRange,
-} from '@blood-bowl-tracker/import';
+import type { ImportError, MatchDateRange } from '@blood-bowl-tracker/import';
 import {
   CompetitionsImportService,
   CompetitionTypeService,
@@ -15,6 +11,7 @@ import {
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
+import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { type EraConfig, EraConfigService } from '../eras/era-config.service';
@@ -28,27 +25,15 @@ import { PageParseErrorService } from '../source/page-parse-error.service';
 import { BblCompetitionsImportService } from './bbl-competitions-import.service';
 import { CompetitionListPageParser } from './competition-list-page-parser';
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; specs assert
- * what the service under test *passes to* result() (via `resultArgs()`) and
- * that it returns result()'s value unchanged. The deliberately impossible
- * field values make any leftover assertion that reads the returned object
- * instead of the recorded call arguments fail loudly.
- */
-export const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+/** Call-through spy on the real ImportResultService.result. */
+export type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-export function resultArgs(importResults: MockProxy<ImportResultService>): {
+export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 /**
@@ -164,7 +149,7 @@ export interface Mocks {
   competitionsImport: MockProxy<CompetitionsImportService>;
   bootstrap: MockProxy<ExternalSystemBootstrapService>;
   eraConfig: MockProxy<EraConfigService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   pageParseError: MockProxy<PageParseErrorService>;
   dateRange: MockProxy<MatchDateRangeService>;
   lookup: MockProxy<ReferenceLookupService>;
@@ -172,9 +157,10 @@ export interface Mocks {
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked. ImportResultService.result and
- * PageParseErrorService.build return canned values (see the constants above);
- * tests assert what this service passes to them, not what they compute. The
+ * collaborator mocked except the pure ImportResultService, which runs for
+ * real with `result` observed through a call-through spy.
+ * PageParseErrorService.build returns a canned value (see the constant
+ * above); tests assert what this service passes to it. The
  * mocked lookup resolves eras by name via `idsByName` (defaulting to
  * `eraIdsByName`); a test wanting different resolution results reconfigures
  * `mocks.lookup` with `mockEraLookup` after construction.
@@ -196,16 +182,6 @@ export async function makeService(
   const eraConfig = mock<EraConfigService>();
   eraConfig.getEras.mockReturnValue(erasConfig);
 
-  const importResults = mock<ImportResultService>();
-  // `error` is a pure identity field copy with no branching or formatting, so
-  // there is no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  importResults.result.mockReturnValue(CANNED_RESULT);
-
   const pageParseError = mock<PageParseErrorService>();
   pageParseError.build.mockReturnValue(CANNED_PAGE_PARSE_ERROR);
 
@@ -224,7 +200,9 @@ export async function makeService(
       { provide: CompetitionsImportService, useValue: competitionsImport },
       { provide: ExternalSystemBootstrapService, useValue: bootstrap },
       { provide: EraConfigService, useValue: eraConfig },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+      // and `result` run for real.
+      ImportResultService,
       { provide: PageParseErrorService, useValue: pageParseError },
       { provide: MatchDateRangeService, useValue: dateRange },
       { provide: ReferenceLookupService, useValue: lookup },
@@ -239,6 +217,8 @@ export async function makeService(
     ],
   }).compile();
 
+  const resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
+
   return {
     service: moduleRef.get(BblCompetitionsImportService),
     mocks: {
@@ -247,7 +227,7 @@ export async function makeService(
       competitionsImport,
       bootstrap,
       eraConfig,
-      importResults,
+      resultSpy,
       pageParseError,
       dateRange,
       lookup,

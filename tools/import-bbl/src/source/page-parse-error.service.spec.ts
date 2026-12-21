@@ -4,34 +4,29 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { PageParseErrorService } from './page-parse-error.service';
 
 describe('PageParseErrorService', () => {
   let service: PageParseErrorService;
-  let importResults: MockProxy<ImportResultService>;
   let recorder: MockProxy<UpsertRecorderService>;
+  let errorSpy: MockInstance<ImportResultService['error']>;
 
   beforeEach(async () => {
-    importResults = mock<ImportResultService>();
     recorder = mock<UpsertRecorderService>();
-    // Identity field copy (`{ item, message }` in, the same out): no branching,
-    // no formatting, nothing that can drift out of sync with the real
-    // ImportResultService — exempt from the canned-response rule.
-    importResults.error.mockImplementation((args) => ({
-      item: args.item,
-      message: args.message,
-    }));
     const moduleRef = await Test.createTestingModule({
       providers: [
         PageParseErrorService,
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out).
+        ImportResultService,
         { provide: UpsertRecorderService, useValue: recorder },
       ],
     }).compile();
     service = moduleRef.get(PageParseErrorService);
+    errorSpy = vi.spyOn(moduleRef.get(ImportResultService), 'error');
   });
 
   it('records the page params and the error message', () => {
@@ -55,7 +50,7 @@ describe('PageParseErrorService', () => {
     expect(() => service.build({ p: 'pl' }, 'player', unreachable)).toThrow(
       unreachable,
     );
-    expect(importResults.error).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 
   it('stringifies a non-Error throw', () => {

@@ -1,7 +1,4 @@
-import {
-  KeywordUpsertConflictError,
-  KeywordValidationError,
-} from '@blood-bowl-tracker/game-data';
+import { KeywordUpsertConflictError } from '@blood-bowl-tracker/game-data';
 import { call } from '@orpc/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -121,60 +118,5 @@ describe('RpcRouterFactoryService keywords routers', () => {
     expect(harness.mocks.keywordsService.resolveBatch).toHaveBeenCalledWith(
       input,
     );
-  });
-
-  it('syncs position keywords straight through to the service', async () => {
-    harness.mocks.positionRulesSetKeywordsService.sync.mockResolvedValue({
-      positionRulesSetKeywordIds: [90],
-    });
-
-    const result = await call(harness.router.positionRulesSetKeywords.sync, {
-      entries: [{ positionId: 3, rulesSetId: 4, keywordId: 7 }],
-    });
-
-    expect(result).toEqual({ positionRulesSetKeywordIds: [90] });
-  });
-
-  it('maps a KeywordValidationError to BAD_REQUEST', async () => {
-    harness.mocks.positionRulesSetKeywordsService.sync.mockRejectedValue(
-      new KeywordValidationError(
-        'Position 3 has no characteristics recorded under rules set 4, so it cannot carry keywords there',
-      ),
-    );
-
-    await expect(
-      call(harness.router.positionRulesSetKeywords.sync, {
-        entries: [{ positionId: 3, rulesSetId: 4, keywordId: 7 }],
-      }),
-    ).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      message:
-        'Position 3 has no characteristics recorded under rules set 4, so it cannot carry keywords there',
-    });
-  });
-
-  it("lists a position's keywords without the rules set name the contract does not carry", async () => {
-    harness.mocks.positionRulesSetKeywordsService.listByPosition.mockResolvedValue(
-      [
-        {
-          rulesSetId: 2,
-          rulesSetName: 'BB2025',
-          keywordId: 3,
-          keywordName: 'Goblin',
-          kind: 'species',
-        },
-      ],
-    );
-
-    const result = await call(harness.router.positionRulesSetKeywords.list, {
-      positionId: 5,
-    });
-
-    expect(
-      harness.mocks.positionRulesSetKeywordsService.listByPosition,
-    ).toHaveBeenCalledWith(5);
-    expect(result).toEqual([
-      { rulesSetId: 2, keywordId: 3, keywordName: 'Goblin', kind: 'species' },
-    ]);
   });
 });

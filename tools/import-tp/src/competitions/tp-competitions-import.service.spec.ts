@@ -4,28 +4,22 @@ import type {
   TpCompetitionAward,
   TpCompetitionImportResult,
 } from '@blood-bowl-tracker/api-contract';
-import type { ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch, TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
-import { mockImportResultService } from '../import-package.test-helpers';
 import type { RosterEntry } from '../source/roster-collection.service';
 import { TpAwardsReaderService } from './tp-awards-reader.service';
 import type { TpCompetitionSource } from './tp-competition-sources.service';
 import { TpCompetitionsImportService } from './tp-competitions-import.service';
 
-const CANNED_RESULT: ImportResult = {
-  success: true,
-  imported: -1,
-  errors: [],
-};
 const AWARD: TpCompetitionAward = {
   id: 24112,
   awardType: 1,
@@ -95,7 +89,7 @@ describe('TpCompetitionsImportService', () => {
   let client: DeepMockProxy<ApiClient>;
   let awardsReader: MockProxy<TpAwardsReaderService>;
   let importRunner: MockProxy<ImportRunnerService>;
-  let importResults: MockProxy<ImportResultService>;
+  let resultSpy: MockInstance<ImportResultService['result']>;
 
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
@@ -103,18 +97,19 @@ describe('TpCompetitionsImportService', () => {
     awardsReader.getAwardsByDirectory.mockResolvedValue(new Map());
     importRunner = mock<ImportRunnerService>();
     importRunner.recordUpsertResult.mockResolvedValue(IMPORTED);
-    importResults = mockImportResultService();
-    importResults.result.mockReturnValue(CANNED_RESULT);
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpCompetitionsImportService,
         { provide: API_CLIENT, useValue: client },
         { provide: TpAwardsReaderService, useValue: awardsReader },
         { provide: ImportRunnerService, useValue: importRunner },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
       ],
     }).compile();
     service = moduleRef.get(TpCompetitionsImportService);
+    resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
   });
 
   it("sends each competition with its dates, era, directory's registered rosters and awards", async () => {
@@ -211,13 +206,13 @@ describe('TpCompetitionsImportService', () => {
       rosters: [],
     });
 
-    expect(importResults.result.mock.calls).toEqual([
+    expect(resultSpy.mock.calls).toEqual([
       [{ imported: 1, errors: [{ item: 1, message: 'no group' }] }],
       [{ imported: 2, errors: [] }],
       [{ imported: 1, errors: [] }],
     ]);
     expect(outcome.importedTpIds).toEqual([18442]);
-    expect(outcome.competitionResult).toBe(CANNED_RESULT);
+    expect(outcome.competitionResult).toBe(resultSpy.mock.results[0].value);
   });
 
   it('counts nothing for a call that failed outright, recording the error in the competition stage', async () => {
@@ -238,7 +233,7 @@ describe('TpCompetitionsImportService', () => {
     });
 
     expect(outcome.importedTpIds).toEqual([]);
-    expect(importResults.result.mock.calls[0]).toEqual([
+    expect(resultSpy.mock.calls[0]).toEqual([
       { imported: 0, errors: [failure] },
     ]);
   });
@@ -254,7 +249,7 @@ describe('TpCompetitionsImportService', () => {
       rosters: [],
     });
 
-    expect(importResults.result.mock.calls[2]).toEqual([
+    expect(resultSpy.mock.calls[2]).toEqual([
       {
         imported: 0,
         errors: [
@@ -279,9 +274,7 @@ describe('TpCompetitionsImportService', () => {
       rosters: [],
     });
 
-    expect(importResults.result.mock.calls[2]).toEqual([
-      { imported: 1, errors: [] },
-    ]);
+    expect(resultSpy.mock.calls[2]).toEqual([{ imported: 1, errors: [] }]);
   });
 
   it('does not report a directory whose awards list is empty', async () => {
@@ -295,9 +288,7 @@ describe('TpCompetitionsImportService', () => {
       rosters: [],
     });
 
-    expect(importResults.result.mock.calls[2]).toEqual([
-      { imported: 0, errors: [] },
-    ]);
+    expect(resultSpy.mock.calls[2]).toEqual([{ imported: 0, errors: [] }]);
   });
 
   it('reports an unreadable awards file in the trophy-awards stage', async () => {
@@ -313,7 +304,7 @@ describe('TpCompetitionsImportService', () => {
       rosters: [],
     });
 
-    expect(importResults.result.mock.calls[2]).toEqual([
+    expect(resultSpy.mock.calls[2]).toEqual([
       { imported: 0, errors: [unreadable] },
     ]);
   });

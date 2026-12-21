@@ -12,7 +12,12 @@ import {
   resetDiscordJsMocks,
 } from './discord-js-mock.test-helpers';
 import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
-import { DiscordClientModule } from './index';
+import {
+  ADMIN_COMMAND_ROLE_ID,
+  DEBUG_COMMAND_ROLE_ID,
+  DiscordClientModule,
+  DiscordClientService,
+} from './index';
 
 describe('DiscordClientModule', () => {
   beforeEach(() => {
@@ -71,5 +76,70 @@ describe('DiscordClientModule', () => {
     expect(moduleRef.get(DISCORD_GATEWAY_CLIENT, { strict: false })).toBe(
       discord.client,
     );
+  });
+
+  it.each([
+    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
+    [
+      'forRootAsync',
+      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
+    ],
+  ])('provides DiscordClientService via %s', async (_name, module) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [module()],
+    }).compile();
+
+    expect(moduleRef.get(DiscordClientService)).toBeInstanceOf(
+      DiscordClientService,
+    );
+  });
+
+  it('provides the debug role id from the async factory', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        DiscordClientModule.forRootAsync({
+          useFactory: () => 'tkn',
+          useDebugRoleIdFactory: () => 'role-1',
+        }),
+      ],
+    }).compile();
+    expect(moduleRef.get(DEBUG_COMMAND_ROLE_ID)).toBe('role-1');
+  });
+
+  it('provides the debug role id given to forRoot', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        DiscordClientModule.forRoot({ token: 'tkn', debugRoleId: 'role-1' }),
+      ],
+    }).compile();
+    expect(moduleRef.get(DEBUG_COMMAND_ROLE_ID)).toBe('role-1');
+  });
+
+  it('provides the admin role id from the async factory', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        DiscordClientModule.forRootAsync({
+          useFactory: () => 'tkn',
+          useAdminRoleIdFactory: () => 'admin-1',
+        }),
+      ],
+    }).compile();
+    expect(moduleRef.get(ADMIN_COMMAND_ROLE_ID)).toBe('admin-1');
+  });
+
+  it('provides the admin role id given to forRoot', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        DiscordClientModule.forRoot({ token: 'tkn', adminRoleId: 'admin-1' }),
+      ],
+    }).compile();
+    expect(moduleRef.get(ADMIN_COMMAND_ROLE_ID)).toBe('admin-1');
+  });
+
+  it('leaves the admin role id unset when forRootAsync has no admin factory', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' })],
+    }).compile();
+    expect(moduleRef.get(ADMIN_COMMAND_ROLE_ID)).toBeUndefined();
   });
 });

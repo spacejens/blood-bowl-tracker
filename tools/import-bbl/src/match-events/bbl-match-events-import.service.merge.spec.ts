@@ -164,7 +164,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
       eventsA,
       eventsB,
     );
-    expect(resultArgs(mocks.importResults).errors).toEqual([]);
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
     expect(captured).toHaveLength(1);
     expect(captured[0]).toMatchObject({
       matchId: MATCH_DB_ID,
@@ -298,7 +298,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
     // Only the present source page is combined; the missing primary page is
     // filtered out rather than passed through as undefined.
     expect(mocks.correlation.combineOccurrences).toHaveBeenCalledWith(eventsB);
-    expect(resultArgs(mocks.importResults).errors).toEqual([]);
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
     // The secondary partner's occurrence must not be silently dropped just
     // because the primary's own events page is missing.
     expect(captured).toHaveLength(1);
