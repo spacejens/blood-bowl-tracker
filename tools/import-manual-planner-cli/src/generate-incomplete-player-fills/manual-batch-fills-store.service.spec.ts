@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { GitRootsService } from '@blood-bowl-tracker/cli-shared';
+import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { ManualBatchLayoutService } from '@blood-bowl-tracker/manual-batch';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';

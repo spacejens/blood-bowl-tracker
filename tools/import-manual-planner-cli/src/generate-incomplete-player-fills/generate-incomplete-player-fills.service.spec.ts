@@ -1,4 +1,4 @@
-import { WriteFileService } from '@blood-bowl-tracker/cli-shared';
+import { WriteFileService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { LastingReductionService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';

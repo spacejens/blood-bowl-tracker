@@ -1,6 +1,6 @@
 import { join, posix, sep } from 'node:path';
 
-import { GitRootsService } from '@blood-bowl-tracker/cli-shared';
+import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import {
   IncompletePlayerFillEntrySchema,
   ManualBatchLayoutService,

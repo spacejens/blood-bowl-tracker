@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
-import { DEFAULT_LOCAL_DATABASE_URL } from '@blood-bowl-tracker/cli-shared';
 import { createConfigLoaderServiceBase } from '@blood-bowl-tracker/config-loader';
+import { DEFAULT_LOCAL_DATABASE_URL } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 

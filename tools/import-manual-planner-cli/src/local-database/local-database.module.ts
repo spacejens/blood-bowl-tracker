@@ -1,4 +1,4 @@
-import { CliSharedModule } from '@blood-bowl-tracker/cli-shared';
+import { DevWorkflowSharedModule } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Global, Module } from '@nestjs/common';
 
 import {
@@ -12,7 +12,7 @@ import {
  */
 @Global()
 @Module({
-  imports: [CliSharedModule],
+  imports: [DevWorkflowSharedModule],
   providers: [
     { provide: LOCAL_DATABASE_ENV, useValue: process.env },
     LocalDatabaseUrlService,

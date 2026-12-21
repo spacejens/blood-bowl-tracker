@@ -2,7 +2,8 @@
 
 import { readFileSync } from 'node:fs';
 
-import { runCli, WriteFileService } from '@blood-bowl-tracker/cli-shared';
+import { runCli } from '@blood-bowl-tracker/cli-shared';
+import { WriteFileService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';

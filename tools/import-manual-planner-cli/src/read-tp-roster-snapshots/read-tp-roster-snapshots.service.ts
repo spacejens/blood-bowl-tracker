@@ -1,4 +1,4 @@
-import type { WriteFileResult } from '@blood-bowl-tracker/cli-shared';
+import type { WriteFileResult } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 import {

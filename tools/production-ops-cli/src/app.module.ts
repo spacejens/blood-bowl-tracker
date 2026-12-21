@@ -1,9 +1,11 @@
 import {
-  ChildProcessModule,
-  CliSharedModule,
   DiscordRestModule,
   ProductionQueryModule,
 } from '@blood-bowl-tracker/cli-shared';
+import {
+  ChildProcessModule,
+  DevWorkflowSharedModule,
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Module } from '@nestjs/common';
 
 import { CheckProductionConfigPortService } from './check-production-config-port/check-production-config-port.service';
@@ -13,7 +15,7 @@ import { ProductionTunnelService } from './production-tunnel/production-tunnel.s
 
 @Module({
   imports: [
-    CliSharedModule,
+    DevWorkflowSharedModule,
     ChildProcessModule,
     DiscordRestModule,
     ProductionQueryModule,
