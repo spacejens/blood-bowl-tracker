@@ -1,14 +1,12 @@
+import { DiscordRestFactoryService } from '@blood-bowl-tracker/discord-client';
 import { Test } from '@nestjs/testing';
-import { DiscordAPIError, HTTPError, REST } from 'discord.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { REST } from 'discord.js';
+import { DiscordAPIError, HTTPError } from 'discord.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';
 
 import { DiscordBotTokenService } from './discord-bot-token.service';
-import {
-  installDiscordRestMock,
-  MockRest,
-  resetDiscordRestMock,
-} from './discord-js-rest-mock.test-helpers';
+import { createMockRest, MockRest } from './discord-js-rest-mock.test-helpers';
 import { DiscordRestService } from './discord-rest.service';
 
 vi.mock('discord.js', async () =>
@@ -36,9 +34,12 @@ describe('DiscordRestService', () => {
   let service: DiscordRestService;
   let botToken: MockProxy<DiscordBotTokenService>;
   let rest: MockRest;
+  let restFactory: MockProxy<DiscordRestFactoryService>;
 
   beforeEach(async () => {
-    rest = installDiscordRestMock();
+    rest = createMockRest();
+    restFactory = mock<DiscordRestFactoryService>();
+    restFactory.create.mockReturnValue(rest as unknown as REST);
     botToken = mock<DiscordBotTokenService>();
     botToken.read.mockResolvedValue('secret-bot-token');
 
@@ -46,13 +47,10 @@ describe('DiscordRestService', () => {
       providers: [
         DiscordRestService,
         { provide: DiscordBotTokenService, useValue: botToken },
+        { provide: DiscordRestFactoryService, useValue: restFactory },
       ],
     }).compile();
     service = moduleRef.get(DiscordRestService);
-  });
-
-  afterEach(() => {
-    resetDiscordRestMock();
   });
 
   describe('getMessage', () => {
@@ -68,17 +66,12 @@ describe('DiscordRestService', () => {
       expect(result).toBe(body);
     });
 
-    it('builds a v10 client on the global fetch with a 30s timeout, authorized with the bot token', async () => {
+    it('builds its client through the factory with the bot token', async () => {
       rest.get.mockResolvedValue({});
 
       await service.getMessage('222', '333');
 
-      expect(vi.mocked(REST)).toHaveBeenLastCalledWith({
-        version: '10',
-        timeout: 30_000,
-        makeRequest: fetch,
-      });
-      expect(rest.setToken).toHaveBeenCalledWith('secret-bot-token');
+      expect(restFactory.create).toHaveBeenCalledWith('secret-bot-token');
     });
 
     it('names the message, status, Discord code and message on a Discord API error', async () => {
@@ -150,6 +143,7 @@ describe('DiscordRestService', () => {
         /DISCORD_BOT_TOKEN is empty/,
       );
       expect(rest.get).not.toHaveBeenCalled();
+      expect(restFactory.create).not.toHaveBeenCalled();
     });
   });
 
@@ -168,19 +162,6 @@ describe('DiscordRestService', () => {
       expect(route).toBe('/fake/channels/123456789/messages');
       expect(options.query.toString()).toBe('limit=5');
       expect(result).toBe(body);
-    });
-
-    it('builds a v10 client on the global fetch with a 30s timeout, authorized with the bot token', async () => {
-      rest.get.mockResolvedValue([]);
-
-      await service.getRecentMessages('123456789', 5);
-
-      expect(vi.mocked(REST)).toHaveBeenLastCalledWith({
-        version: '10',
-        timeout: 30_000,
-        makeRequest: fetch,
-      });
-      expect(rest.setToken).toHaveBeenCalledWith('secret-bot-token');
     });
 
     it('names the channel, count, status, Discord code and message on a Discord API error', async () => {
@@ -227,15 +208,13 @@ describe('DiscordRestService', () => {
 
   describe('client reuse', () => {
     it('builds one client for the whole process and reads the token once', async () => {
-      vi.mocked(REST).mockClear();
       rest.get.mockResolvedValue([]);
 
       await service.getRecentMessages('123456789', 100);
       await service.getRecentMessages('123456789', 100, '987654321');
       await service.getMessagesAfter('123456789', 100, '987654321');
 
-      expect(vi.mocked(REST)).toHaveBeenCalledTimes(1);
-      expect(rest.setToken).toHaveBeenCalledTimes(1);
+      expect(restFactory.create).toHaveBeenCalledTimes(1);
       expect(botToken.read).toHaveBeenCalledTimes(1);
     });
   });

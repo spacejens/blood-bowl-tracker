@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import {
   DatabaseUrlRedactorService,
   ProductionEnvFileService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/production-access';
 import { Injectable } from '@nestjs/common';
 
 import { PgArchiveService } from '../archive/pg-archive.service';

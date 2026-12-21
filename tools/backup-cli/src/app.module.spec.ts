@@ -2,14 +2,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  DatabaseUrlRedactorService,
-  PgClientService,
-  ProductionEnvFileService,
-} from '@blood-bowl-tracker/cli-shared';
-import {
   LocalDatabaseGuardService,
   ProcessRunnerService,
 } from '@blood-bowl-tracker/dev-workflow-shared';
+import {
+  DatabaseUrlRedactorService,
+  PgClientService,
+  ProductionEnvFileService,
+} from '@blood-bowl-tracker/production-access';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 

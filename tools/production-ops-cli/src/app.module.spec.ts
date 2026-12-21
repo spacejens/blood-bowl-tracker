@@ -1,15 +1,15 @@
 import {
+  ChildProcessService,
+  GitRootsService,
+  ProcessRunnerService,
+} from '@blood-bowl-tracker/dev-workflow-shared';
+import {
   DatabaseUrlRedactorService,
   DiscordRestService,
   PgClientService,
   ProductionEnvFileService,
   RunProductionQueryService,
-} from '@blood-bowl-tracker/cli-shared';
-import {
-  ChildProcessService,
-  GitRootsService,
-  ProcessRunnerService,
-} from '@blood-bowl-tracker/dev-workflow-shared';
+} from '@blood-bowl-tracker/production-access';
 import { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';

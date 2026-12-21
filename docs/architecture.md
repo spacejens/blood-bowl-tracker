@@ -216,7 +216,7 @@ not shipped as part of any app).
 - **`packages/api-client`** — oRPC client for calling the hosted api-server over the network. See [api-client](api-client/index.md).
 - **`packages/api-contract`** — the oRPC contract and Zod schemas shared by server and clients. See [API](api/index.md#api-contract).
 - **`packages/api-server`** — the thin RPC transport layer the bot hosts in-process. See [API](api/index.md#api-server).
-- **`packages/cli-shared`** — plumbing the CLI tools share. See [cli-shared](cli-shared/index.md).
+- **`packages/cli-shared`** — the `runCli` and `runApp` drivers the CLI tools start on. See [cli-shared](cli-shared/index.md).
 - **`packages/config-loader`** — generic JSON5 config-file loading. See [config-loader](config-loader/index.md).
 - **`packages/db`** — Drizzle ORM schema and migrations for PostgreSQL. See [db](db/index.md).
 - **`packages/dev-workflow-shared`** — worktree and development-workflow plumbing the CLI tools share. See [dev-workflow-shared](dev-workflow-shared/index.md).
@@ -234,6 +234,7 @@ not shipped as part of any app).
 - **`packages/logging`** — one consistent shape for logging a caught exception. See [logging](logging/index.md).
 - **`packages/parse-tp`** — reusable TP JSON parsing. See [parse-tp](parse-tp/index.md).
 - **`packages/parse-tp-feed`** — classification and parsing of the TP feed's notifications. See [parse-tp-feed](parse-tp-feed/index.md).
+- **`packages/production-access`** — guarded production access for the CLI tools: secrets, Postgres clients and Discord REST. See [production-access](production-access/index.md).
 - **`packages/read-bbl-mirror`** — mechanical file access to BBL's `wget` mirror. See [read-bbl-mirror](read-bbl-mirror/index.md).
 - **`packages/read-tp-files`** — mechanical access to `tools/download-tp`'s files. See [read-tp-files](read-tp-files/index.md).
 - **`packages/review-harness`** — the generic scaffolding behind the review tools. See [review-harness](review-harness/index.md).

@@ -1,24 +1,9 @@
+import { DiscordRestFactoryService } from '@blood-bowl-tracker/discord-client';
 import { Injectable } from '@nestjs/common';
-import {
-  DiscordAPIError,
-  HTTPError,
-  REST,
-  RESTOptions,
-  RouteLike,
-  Routes,
-} from 'discord.js';
+import type { REST, RouteLike } from 'discord.js';
+import { DiscordAPIError, HTTPError, Routes } from 'discord.js';
 
 import { DiscordBotTokenService } from './discord-bot-token.service';
-
-/** The Discord API version `packages/discord-client` also pins. */
-const DISCORD_API_VERSION = '10';
-
-/**
- * discord.js aborts an attempt whose response headers take longer than this,
- * and retries an aborted attempt (3 times by default). It does not bound
- * reading the response body, which only Undici's inactivity timeout limits.
- */
-const REQUEST_TIMEOUT_MS = 30_000;
 
 /** What to request, and how to name it in an error message. */
 interface DiscordGetRequest {
@@ -29,7 +14,8 @@ interface DiscordGetRequest {
 
 /**
  * The CLI tools' one door to Discord's REST API, through the
- * discord.js `REST` client: it supplies the base URL, `Bot` authorization,
+ * discord.js `REST` client built by discord-client's
+ * `DiscordRestFactoryService`: it supplies the base URL, `Bot` authorization,
  * rate-limit handling, retries and the request timeout. Every method returns
  * Discord's response verbatim, so embeds, attachments and every other field
  * survive intact. Failures name the requested target, never the token.
@@ -39,7 +25,10 @@ export class DiscordRestService {
   /** Built on the first request, then reused for the whole process. */
   private client?: Promise<REST>;
 
-  constructor(private readonly botToken: DiscordBotTokenService) {}
+  constructor(
+    private readonly botToken: DiscordBotTokenService,
+    private readonly restFactory: DiscordRestFactoryService,
+  ) {}
 
   getMessage(channelId: string, messageId: string): Promise<unknown> {
     return this.get({
@@ -110,14 +99,7 @@ export class DiscordRestService {
   /** Reads the token and builds the client; called once, by restClient. */
   private async createClient(): Promise<REST> {
     const token = await this.botToken.read();
-    // Node's global fetch rather than discord.js's default undici request
-    // strategy. The cast bridges the DOM and undici `RequestInit` typings,
-    // which describe the same request.
-    return new REST({
-      version: DISCORD_API_VERSION,
-      timeout: REQUEST_TIMEOUT_MS,
-      makeRequest: fetch as unknown as RESTOptions['makeRequest'],
-    }).setToken(token);
+    return this.restFactory.create(token);
   }
 
   /** Never includes request headers, so the token cannot leak. */

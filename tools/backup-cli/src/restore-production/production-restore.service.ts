@@ -1,4 +1,4 @@
-import { PgClientService } from '@blood-bowl-tracker/cli-shared';
+import { PgClientService } from '@blood-bowl-tracker/production-access';
 import { Injectable } from '@nestjs/common';
 
 import { PG_RESTORE_TIMEOUT_MS } from '../restore/pg-restore.service';

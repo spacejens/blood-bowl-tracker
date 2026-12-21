@@ -1,4 +1,4 @@
-import { PgClientService } from '@blood-bowl-tracker/cli-shared';
+import { PgClientService } from '@blood-bowl-tracker/production-access';
 import { Injectable } from '@nestjs/common';
 
 /** A hard ceiling on one restore, matching the ceiling on one dump. */

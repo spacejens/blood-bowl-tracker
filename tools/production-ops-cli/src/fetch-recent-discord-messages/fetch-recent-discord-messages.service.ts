@@ -1,4 +1,4 @@
-import { DiscordRestService } from '@blood-bowl-tracker/cli-shared';
+import { DiscordRestService } from '@blood-bowl-tracker/production-access';
 import { Injectable } from '@nestjs/common';
 
 /** Discord's own bounds on the `limit` query parameter for this endpoint. */

@@ -2,10 +2,8 @@
 
 import { readFileSync } from 'node:fs';
 
-import {
-  runCli,
-  RunProductionQueryService,
-} from '@blood-bowl-tracker/cli-shared';
+import { runCli } from '@blood-bowl-tracker/cli-shared';
+import { RunProductionQueryService } from '@blood-bowl-tracker/production-access';
 import { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';

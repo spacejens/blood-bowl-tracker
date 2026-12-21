@@ -21,7 +21,9 @@ describe('ProductionEnvFileService', () => {
   let worktreeRoot: string;
 
   beforeEach(async () => {
-    worktreeRoot = mkdtempSync(join(tmpdir(), 'cli-shared-production-env-'));
+    worktreeRoot = mkdtempSync(
+      join(tmpdir(), 'production-access-production-env-'),
+    );
     gitRoots = mock<GitRootsService>();
     gitRoots.resolve.mockResolvedValue({
       // A different main root proves the file is read from the checkout

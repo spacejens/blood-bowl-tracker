@@ -1,5 +1,5 @@
-import { DatabaseUrlRedactorService } from '@blood-bowl-tracker/cli-shared';
 import { LocalDatabaseGuardService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { DatabaseUrlRedactorService } from '@blood-bowl-tracker/production-access';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';

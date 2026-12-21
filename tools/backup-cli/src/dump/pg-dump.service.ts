@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 
-import { PgClientService } from '@blood-bowl-tracker/cli-shared';
+import { PgClientService } from '@blood-bowl-tracker/production-access';
 import { Injectable } from '@nestjs/common';
 
 /** A hard ceiling on one dump; far above what this database needs today. */

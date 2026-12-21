@@ -1,4 +1,3 @@
-import { DiscordRestModule } from '@blood-bowl-tracker/cli-shared';
 import { DbModule } from '@blood-bowl-tracker/db';
 import { DevWorkflowSharedModule } from '@blood-bowl-tracker/dev-workflow-shared';
 import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
@@ -6,6 +5,7 @@ import { ImportSharedModule } from '@blood-bowl-tracker/import-shared';
 import { ManualBatchModule } from '@blood-bowl-tracker/manual-batch';
 import { ParseTpModule } from '@blood-bowl-tracker/parse-tp';
 import { ParseTpFeedModule } from '@blood-bowl-tracker/parse-tp-feed';
+import { DiscordRestModule } from '@blood-bowl-tracker/production-access';
 import { ReadTpFilesModule } from '@blood-bowl-tracker/read-tp-files';
 import { DynamicModule, Module, Provider } from '@nestjs/common';
 
