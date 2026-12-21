@@ -3,7 +3,6 @@ import { ImportResultService } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { load } from 'cheerio';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import type { BblPage } from '../source/bbl-page.types';
 import { CompetitionStandingsPageParser } from './competition-standings-page-parser';
@@ -28,21 +27,13 @@ function row(code: string): string {
 
 describe('CompetitionStandingsPageParser', () => {
   let parser: CompetitionStandingsPageParser;
-  let importResults: MockProxy<ImportResultService>;
 
   beforeEach(async () => {
-    importResults = mock<ImportResultService>();
-    // Identity field copy (`{ item, message }` in, the same out): no branching,
-    // no formatting, nothing that can drift out of sync with the real
-    // ImportResultService — exempt from the canned-response rule.
-    importResults.error.mockImplementation((args) => ({
-      item: args.item,
-      message: args.message,
-    }));
     const moduleRef = await Test.createTestingModule({
       providers: [
         CompetitionStandingsPageParser,
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out).
+        ImportResultService,
       ],
     }).compile();
     parser = moduleRef.get(CompetitionStandingsPageParser);

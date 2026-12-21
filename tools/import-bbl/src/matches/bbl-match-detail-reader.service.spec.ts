@@ -35,18 +35,6 @@ function makeParser(
   return parser;
 }
 
-// `error` is a pure identity field copy with no branching or formatting, so
-// there is no algorithm here that can drift out of sync with the real
-// ImportResultService — exempt from the canned-response rule.
-function makeImportResults(): MockProxy<ImportResultService> {
-  const importResults = mock<ImportResultService>();
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  return importResults;
-}
-
 /**
  * The canned ImportError the mocked PageParseErrorService.build returns.
  * PageParseErrorService's own message template — including the
@@ -74,7 +62,8 @@ async function makeService(options: {
       BblMatchDetailReaderService,
       { provide: BblSourceReader, useValue: options.reader },
       { provide: MatchTeamsPageParser, useValue: options.parser },
-      { provide: ImportResultService, useValue: makeImportResults() },
+      // Pure and constructor-free (CLAUDE.md carve-out).
+      ImportResultService,
       { provide: PageParseErrorService, useValue: pageParseError },
     ],
   }).compile();

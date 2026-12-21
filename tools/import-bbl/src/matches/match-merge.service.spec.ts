@@ -20,21 +20,14 @@ async function makeService(
   );
   const mergeConfig = mock<MatchMergeConfigService>();
   mergeConfig.getMerges.mockReturnValue(merges);
-  const importResults = mock<ImportResultService>();
-  // Identity field copy (`{ item, message }` in, the same out): no branching,
-  // no formatting, nothing that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-
   const moduleRef = await Test.createTestingModule({
     providers: [
       MatchMergeService,
       { provide: BblMatchListReaderService, useValue: reader },
       { provide: MatchMergeConfigService, useValue: mergeConfig },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error` runs for
+      // real.
+      ImportResultService,
     ],
   }).compile();
   return moduleRef.get(MatchMergeService);
