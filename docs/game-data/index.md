@@ -52,7 +52,8 @@ A match can be stored before it is played: an upsert may send a
 upsert that sends `playedAt` completes the same match and clears its
 scheduled time. Outcome resolution reads played matches only, so an
 unplayed match is never reported as unresolved and its empty winner never
-reads as a draw.
+reads as a draw. An upsert with neither `playedAt` nor `scheduledAt`
+succeeds and stores an unscheduled upcoming match.
 
 ## Testing
 

@@ -161,7 +161,8 @@ export default tseslint.config(
   {
     // Every production query that reads `matches` narrows it with isPlayed
     // or isUpcoming. Test files and fixtures insert and read matches
-    // directly. The allow-list is the writer services that own the table.
+    // directly. The one production exemption is the upsert write in
+    // MatchesService, which carries its own disable comment.
     files: ['**/*.ts'],
     ignores: [
       '**/*.spec.ts',
@@ -170,15 +171,7 @@ export default tseslint.config(
       '{apps,packages,tools}/*/test/**',
     ],
     rules: {
-      'local/no-raw-matches-table': [
-        'error',
-        {
-          allow: [
-            'packages/game-data/src/matches/matches.service.ts',
-            'packages/game-data/src/matches/match-outcomes.service.ts',
-          ],
-        },
-      ],
+      'local/no-raw-matches-table': 'error',
     },
   },
   {

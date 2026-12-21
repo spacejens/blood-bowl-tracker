@@ -115,6 +115,8 @@ export class MatchesService {
       typeof matchExternalIds
     >({
       db: this.db,
+      // The upsert writes the table and selects no rows to filter by played state.
+      // eslint-disable-next-line local/no-raw-matches-table -- upsert write, not a read
       entityTable: matches,
       entityIdColumn: matches.id,
       values: {

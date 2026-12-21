@@ -6,6 +6,7 @@ import type {
   InferSelectModel,
   PgColumn,
   PgTable,
+  SQL,
 } from '@blood-bowl-tracker/db';
 import {
   asBaseTable,
@@ -53,7 +54,10 @@ export interface UpsertByExternalIdsOptions<
    * read-then-write would not be. An insert ignores them. `undefined` keys
    * are stripped exactly as in `values`.
    */
-  updateOnlyValues?: Record<string, unknown>;
+  updateOnlyValues?: {
+    [K in keyof InferInsertModel<TEntityTable>]?:
+      InferInsertModel<TEntityTable>[K] | SQL;
+  };
   /**
    * Column values written only when this upsert creates the row, and ignored
    * when it updates an existing one. Used for a field whose stored value is

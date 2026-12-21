@@ -16,9 +16,13 @@ imported directly by the root `eslint.config.ts` under the `local/` prefix.
   table (`.from(matches)`, a join on it, or `matches` passed to another call)
   only in a function that also calls `isPlayed(matches)` or
   `isUpcoming(matches)` from `@blood-bowl-tracker/db`, so a query cannot
-  count a match that is not yet played. The writer services
-  `MatchesService` and `MatchOutcomesService` are allow-listed in
-  `eslint.config.ts`. See [db](../db/index.md#played-and-upcoming-matches).
+  count a match that is not yet played. The one exemption is the upsert write
+  in `MatchesService`, marked with an `eslint-disable-next-line` comment. The
+  check is per function, not per query, so one filter covers every read in
+  the same function. It does not see reads of `matchTeams` alone, raw `sql`
+  text that mentions matches, or `matches` obtained by destructuring
+  (`const { matches } = schema`). See
+  [db](../db/index.md#played-and-upcoming-matches).
 - **`local/no-test-helper-imports`** — production code may not import a
   `*.test-helpers.ts` module.
 
