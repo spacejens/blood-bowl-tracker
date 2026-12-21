@@ -21,6 +21,12 @@ deliberate exception (see Rules).
   caller of such a writer must run inside a game event origin context
   (`GameEventOriginContextService.run`); otherwise a write with an event to
   publish throws `MissingGameEventOriginError` and rolls back.
+- **Bounty settlement rules.** `BountySettlementRulesService` decides which
+  bounty settlement, if any, a game event calls for: whose bounties, the
+  outcomes they may move from, the outcome they move to and the claim. It is
+  pure and exported through `BountiesModule`. The bot's `bounty-settlement`
+  subscriber applies it and then announces the settlements (see
+  [bounty announcements](../discord-bot/bounty-announcements.md#settlement-messages)).
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only

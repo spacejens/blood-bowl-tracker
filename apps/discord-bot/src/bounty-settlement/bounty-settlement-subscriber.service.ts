@@ -1,5 +1,9 @@
 import type { GameEventType } from '@blood-bowl-tracker/domain-enums';
-import { BountiesService } from '@blood-bowl-tracker/game-data';
+import type { BountySettlementPlan } from '@blood-bowl-tracker/game-data';
+import {
+  BountiesService,
+  BountySettlementRulesService,
+} from '@blood-bowl-tracker/game-data';
 import {
   BountiesQueriesService,
   ErasQueriesService,
@@ -12,8 +16,6 @@ import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { Injectable } from '@nestjs/common';
 
 import { BountySettlementAnnouncerService } from './bounty-settlement-announcer.service';
-import type { BountySettlementPlan } from './bounty-settlement-rules.service';
-import { BountySettlementRulesService } from './bounty-settlement-rules.service';
 
 /**
  * Settles bounties from game events and announces each settlement.

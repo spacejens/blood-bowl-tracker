@@ -10,6 +10,8 @@ export {
 export { BountyNotActiveError } from './bounties/bounty-not-active-error';
 export { BountyNotFoundError } from './bounties/bounty-not-found-error';
 export { BountySettlementError } from './bounties/bounty-settlement-error';
+export type { BountySettlementPlan } from './bounties/bounty-settlement-rules.service';
+export { BountySettlementRulesService } from './bounties/bounty-settlement-rules.service';
 export { CoachesModule } from './coaches/coaches.module';
 export {
   CoachesService,

@@ -1,4 +1,7 @@
-import { BountiesService } from '@blood-bowl-tracker/game-data';
+import {
+  BountiesService,
+  BountySettlementRulesService,
+} from '@blood-bowl-tracker/game-data';
 import {
   BountiesQueriesService,
   ErasQueriesService,
@@ -11,7 +14,6 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { BountySettlementAnnouncerService } from './bounty-settlement-announcer.service';
-import { BountySettlementRulesService } from './bounty-settlement-rules.service';
 import { BountySettlementSubscriberService } from './bounty-settlement-subscriber.service';
 
 const occurredAt = new Date('2026-12-11T06:00:00Z');
