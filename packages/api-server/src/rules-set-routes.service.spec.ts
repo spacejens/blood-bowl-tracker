@@ -1,11 +1,15 @@
 import {
+  CharacteristicFormatMismatchError,
+  KeywordValidationError,
   PositionRulesSetKeywordsService,
   PositionRulesSetSkillCategoriesService,
   PositionRulesSetSkillsService,
   PositionRulesSetsService,
+  PositionSkillCategoryValidationError,
   PositionsService,
   PositionValidationError,
   SkillRulesSetsService,
+  SkillValidationError,
 } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
 import { call } from '@orpc/server';
@@ -98,6 +102,17 @@ describe('RulesSetRoutesService', () => {
     });
   });
 
+  it('lets an unrelated race/era sync failure through untouched', async () => {
+    positions.syncRaceEras.mockRejectedValue(new Error('connection lost'));
+
+    await expect(
+      call(service.positionSyncRaceEras().syncRaceEras, {
+        positionId: 1,
+        raceEras: [{ raceId: 7, eraId: 2 }],
+      }),
+    ).rejects.toThrow('connection lost');
+  });
+
   it('syncs and lists skill rules sets', async () => {
     skillRulesSets.sync.mockResolvedValue({ skillRulesSetIds: [31] });
     const input = {
@@ -115,10 +130,18 @@ describe('RulesSetRoutesService', () => {
     });
     expect(skillRulesSets.sync).toHaveBeenCalledWith(input);
 
-    skillRulesSets.listBySkill.mockResolvedValue([]);
+    skillRulesSets.listBySkill.mockResolvedValue([
+      {
+        rulesSetId: 4,
+        rulesSetName: 'BB2020',
+        category: 'general',
+        isElite: true,
+      },
+    ]);
+    // The rules set's name is not in the contract's output schema.
     await expect(
       call(service.skillRulesSets().list, { skillId: 7 }),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual([{ rulesSetId: 4, category: 'general', isElite: true }]);
     expect(skillRulesSets.listBySkill).toHaveBeenCalledWith(7);
   });
 
@@ -130,10 +153,20 @@ describe('RulesSetRoutesService', () => {
     ).resolves.toEqual({ positionRulesSetSkillIds: [51] });
     expect(positionSkills.sync).toHaveBeenCalledWith(input);
 
-    positionSkills.listByPosition.mockResolvedValue([]);
+    positionSkills.listByPosition.mockResolvedValue([
+      {
+        rulesSetId: 4,
+        rulesSetName: 'BB2020',
+        skillId: 7,
+        skillName: 'Block',
+        attributeValue: null,
+        category: 'general',
+      },
+    ]);
+    // The rules set's and skill's names are not in the contract's output.
     await expect(
       call(service.positionRulesSetSkills().list, { positionId: 3 }),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual([{ rulesSetId: 4, skillId: 7, attributeValue: null }]);
     expect(positionSkills.listByPosition).toHaveBeenCalledWith(3);
   });
 
@@ -147,10 +180,21 @@ describe('RulesSetRoutesService', () => {
     ).resolves.toEqual({ positionRulesSetKeywordIds: [90] });
     expect(positionKeywords.sync).toHaveBeenCalledWith(input);
 
-    positionKeywords.listByPosition.mockResolvedValue([]);
+    positionKeywords.listByPosition.mockResolvedValue([
+      {
+        rulesSetId: 2,
+        rulesSetName: 'BB2025',
+        keywordId: 3,
+        keywordName: 'Goblin',
+        kind: 'species',
+      },
+    ]);
+    // The rules set's name is not in the contract's output schema.
     await expect(
       call(service.positionRulesSetKeywords().list, { positionId: 5 }),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual([
+      { rulesSetId: 2, keywordId: 3, keywordName: 'Goblin', kind: 'species' },
+    ]);
     expect(positionKeywords.listByPosition).toHaveBeenCalledWith(5);
   });
 
@@ -202,14 +246,75 @@ describe('RulesSetRoutesService', () => {
       () => positionSkillCategories.sync,
     ],
   ])(
-    'does not map an unclassified %s sync error to BAD_REQUEST',
+    'lets an unclassified %s sync error through untouched',
     async (_name, procedure, serviceSync) => {
       (
         serviceSync() as unknown as { mockRejectedValue: (e: Error) => void }
       ).mockRejectedValue(new Error('db down'));
+      await expect(call(procedure() as never, { entries: [] })).rejects.toThrow(
+        'db down',
+      );
+    },
+  );
+
+  it.each([
+    {
+      name: 'positionRulesSets (format mismatch)',
+      procedure: () => service.positionRulesSets().sync,
+      serviceSync: () => positionRulesSets.sync,
+      error: new CharacteristicFormatMismatchError(
+        'Rules set 5 has no Passing',
+      ),
+    },
+    {
+      name: 'positionRulesSets (pair named twice)',
+      procedure: () => service.positionRulesSets().sync,
+      serviceSync: () => positionRulesSets.sync,
+      error: new PositionValidationError(
+        'Position 3 under rules set 4 appears more than once in the same batch',
+      ),
+    },
+    {
+      name: 'skillRulesSets',
+      procedure: () => service.skillRulesSets().sync,
+      serviceSync: () => skillRulesSets.sync,
+      error: new SkillValidationError(
+        'Skill 7 under rules set 4 appears twice',
+      ),
+    },
+    {
+      name: 'positionRulesSetSkills',
+      procedure: () => service.positionRulesSetSkills().sync,
+      serviceSync: () => positionSkills.sync,
+      error: new SkillValidationError(
+        'Skill 7 does not exist under rules set 4',
+      ),
+    },
+    {
+      name: 'positionRulesSetKeywords',
+      procedure: () => service.positionRulesSetKeywords().sync,
+      serviceSync: () => positionKeywords.sync,
+      error: new KeywordValidationError(
+        'Position 3 has no characteristics recorded under rules set 4, so it cannot carry keywords there',
+      ),
+    },
+    {
+      name: 'positionRulesSetSkillCategories',
+      procedure: () => service.positionRulesSetSkillCategories().sync,
+      serviceSync: () => positionSkillCategories.sync,
+      error: new PositionSkillCategoryValidationError(
+        'Position 1 under rules set 2 cannot take skill category trait',
+      ),
+    },
+  ])(
+    'reports a rejected $name batch as BAD_REQUEST with the service message',
+    async ({ procedure, serviceSync, error }) => {
+      (
+        serviceSync() as unknown as { mockRejectedValue: (e: Error) => void }
+      ).mockRejectedValue(error);
       await expect(
         call(procedure() as never, { entries: [] }),
-      ).rejects.not.toMatchObject({ code: 'BAD_REQUEST' });
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: error.message });
     },
   );
 });

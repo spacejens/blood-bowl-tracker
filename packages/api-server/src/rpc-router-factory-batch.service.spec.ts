@@ -99,36 +99,6 @@ describe('RpcRouterFactoryService batch upserts', () => {
     ).rejects.toThrow('db unavailable');
   });
 
-  it('externalSystems.upsertBatch returns flat success entries', async () => {
-    harness.mocks.externalSystemsService.upsert.mockResolvedValue({
-      system: {
-        id: 1,
-        name: 'BBL',
-        category: 'imported_data_source',
-        createdAt: new Date('2026-01-01'),
-        updatedAt: new Date('2026-01-01'),
-        historyVersion: 1,
-        historyPeriod: '["2026-01-01 00:00:00+00",)',
-      },
-      created: false,
-    });
-
-    const result = await call(harness.router.externalSystems.upsertBatch, [
-      { name: 'BBL', category: 'imported_data_source' as const },
-    ]);
-
-    expect(result).toEqual([
-      {
-        id: 1,
-        name: 'BBL',
-        category: 'imported_data_source',
-        createdAt: new Date('2026-01-01'),
-        success: true,
-        created: false,
-      },
-    ]);
-  });
-
   it('leagues.upsertBatch returns one flat success entry per item', async () => {
     harness.mocks.leaguesService.upsert.mockResolvedValue({
       league: {

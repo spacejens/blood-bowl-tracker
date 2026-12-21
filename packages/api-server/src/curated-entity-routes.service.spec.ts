@@ -1,10 +1,14 @@
 import {
   AdvancementCostsService,
+  AdvancementCostValidationError,
   ExternalSystemsService,
   ManualImportBatchContentMismatchError,
   ManualImportBatchesService,
+  MissingRequiredFieldError,
   MissingTrophyAwardsService,
   SppAwardValuesService,
+  SppAwardValueValidationError,
+  TrophyAwardRecipientMismatchError,
   TrophyAwardsService,
 } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
@@ -58,8 +62,7 @@ describe('CuratedEntityRoutesService', () => {
     service = moduleRef.get(CuratedEntityRoutesService);
   });
 
-  it('syncs SPP award values through the service', async () => {
-    sppAwardValues.sync.mockResolvedValue({ sppAwardValueIds: [11] });
+  describe('sppAwardValues', () => {
     const input = {
       values: [
         {
@@ -71,14 +74,41 @@ describe('CuratedEntityRoutesService', () => {
       ],
     };
 
-    await expect(call(service.sppAwardValues().sync, input)).resolves.toEqual({
-      sppAwardValueIds: [11],
+    it('syncs SPP award values through the service', async () => {
+      sppAwardValues.sync.mockResolvedValue({ sppAwardValueIds: [11] });
+
+      await expect(call(service.sppAwardValues().sync, input)).resolves.toEqual(
+        { sppAwardValueIds: [11] },
+      );
+      expect(sppAwardValues.sync).toHaveBeenCalledWith(input);
     });
-    expect(sppAwardValues.sync).toHaveBeenCalledWith(input);
+
+    it('reports a rejected batch as BAD_REQUEST with the service message', async () => {
+      sppAwardValues.sync.mockRejectedValue(
+        new SppAwardValueValidationError(
+          'Rules set 1 does not exist, so no SPP award value can be recorded under it',
+        ),
+      );
+
+      await expect(
+        call(service.sppAwardValues().sync, input),
+      ).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message:
+          'Rules set 1 does not exist, so no SPP award value can be recorded under it',
+      });
+    });
+
+    it('lets an unrelated failure through untouched', async () => {
+      sppAwardValues.sync.mockRejectedValue(new Error('connection lost'));
+
+      await expect(call(service.sppAwardValues().sync, input)).rejects.toThrow(
+        'connection lost',
+      );
+    });
   });
 
-  it('syncs advancement costs through the service', async () => {
-    advancementCosts.sync.mockResolvedValue({ advancementCostIds: [11] });
+  describe('advancementCosts', () => {
     const input = {
       costs: [
         {
@@ -90,10 +120,47 @@ describe('CuratedEntityRoutesService', () => {
       ],
     };
 
-    await expect(call(service.advancementCosts().sync, input)).resolves.toEqual(
-      { advancementCostIds: [11] },
-    );
-    expect(advancementCosts.sync).toHaveBeenCalledWith(input);
+    it('syncs advancement costs through the service', async () => {
+      advancementCosts.sync.mockResolvedValue({ advancementCostIds: [11] });
+
+      await expect(
+        call(service.advancementCosts().sync, input),
+      ).resolves.toEqual({ advancementCostIds: [11] });
+      expect(advancementCosts.sync).toHaveBeenCalledWith(input);
+    });
+
+    it('reports a rejected batch as BAD_REQUEST with the service message', async () => {
+      advancementCosts.sync.mockRejectedValue(
+        new AdvancementCostValidationError(
+          'Rules set 1 does not exist, so no advancement cost can be recorded under it',
+        ),
+      );
+
+      await expect(
+        call(service.advancementCosts().sync, input),
+      ).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message:
+          'Rules set 1 does not exist, so no advancement cost can be recorded under it',
+      });
+    });
+
+    it('lets an unrelated failure through untouched', async () => {
+      advancementCosts.sync.mockRejectedValue(new Error('connection lost'));
+
+      await expect(
+        call(service.advancementCosts().sync, input),
+      ).rejects.toThrow('connection lost');
+    });
+
+    it('rejects a non-positive SPP cost at the contract boundary', async () => {
+      await expect(
+        call(service.advancementCosts().sync, {
+          costs: [{ ...input.costs[0], sppCost: 0 }],
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      expect(advancementCosts.sync).not.toHaveBeenCalled();
+    });
   });
 
   it('flattens an upserted trophy award and its created flag', async () => {
@@ -123,6 +190,24 @@ describe('CuratedEntityRoutesService', () => {
       created: true,
     });
     expect(trophyAwards.upsert).toHaveBeenCalledWith(input);
+  });
+
+  it('translates a recipient-kind mismatch into BAD_REQUEST', async () => {
+    trophyAwards.upsert.mockRejectedValue(
+      new TrophyAwardRecipientMismatchError('wrong recipient'),
+    );
+
+    await expect(
+      call(service.trophyAwards().upsert, {
+        trophyId: 1,
+        competitionId: 2,
+        teamEraId: 3,
+        playerId: 4,
+      }),
+    ).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'wrong recipient',
+    });
   });
 
   it("computes a competition's missing trophy awards", async () => {
@@ -175,6 +260,31 @@ describe('CuratedEntityRoutesService', () => {
     ]);
   });
 
+  it('reports a failed external system as its own batch entry without failing its siblings', async () => {
+    externalSystems.upsert
+      .mockRejectedValueOnce(
+        new MissingRequiredFieldError('category is required'),
+      )
+      .mockResolvedValueOnce({ system, created: true });
+
+    await expect(
+      call(service.externalSystems().upsertBatch, [
+        { name: 'TP', category: 'imported_data_source' as const },
+        { name: 'BBL', category: 'imported_data_source' as const },
+      ]),
+    ).resolves.toEqual([
+      { success: false, error: 'category is required' },
+      {
+        id: 1,
+        name: 'BBL',
+        category: 'imported_data_source',
+        createdAt: new Date('2026-01-01'),
+        success: true,
+        created: true,
+      },
+    ]);
+  });
+
   describe('manualImportBatches', () => {
     const batch = {
       name: '001-initial-seed',
@@ -208,6 +318,14 @@ describe('CuratedEntityRoutesService', () => {
       await expect(
         call(service.manualImportBatches().record, input),
       ).rejects.toMatchObject({ code: 'CONFLICT', message: 'edited' });
+    });
+
+    it('lets any other failure propagate', async () => {
+      manualImportBatches.record.mockRejectedValue(new Error('database down'));
+
+      await expect(
+        call(service.manualImportBatches().record, input),
+      ).rejects.toThrow('database down');
     });
   });
 });
