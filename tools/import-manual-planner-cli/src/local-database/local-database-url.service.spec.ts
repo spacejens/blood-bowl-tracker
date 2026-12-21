@@ -1,7 +1,7 @@
 import {
   DEFAULT_LOCAL_DATABASE_URL,
   LocalDatabaseGuardService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';

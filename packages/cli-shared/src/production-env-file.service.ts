@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import {
+  ENV_PRODUCTION_PATH,
+  GitRootsService,
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 import { parse } from 'dotenv';
-
-import { GitRootsService } from './git-roots.service';
-import { ENV_PRODUCTION_PATH } from './gitignored-files';
 
 /**
  * Production's secrets for the CLI packages, read from the gitignored

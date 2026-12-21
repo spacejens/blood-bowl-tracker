@@ -2,7 +2,7 @@ import {
   GITIGNORED_AUTO_CREATE_SYMLINK_DIRS,
   GITIGNORED_DATA_DIRS,
   GITIGNORED_DRIFT_FILES,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 /** A path with any segment of one of these names is build output or dependencies. */
@@ -54,7 +54,7 @@ export class ScratchExclusionsService {
     if (normalized.endsWith('.tsbuildinfo')) {
       return true;
     }
-    // Every tool's `data` directory, including ones not listed in cli-shared.
+    // Every tool's `data` directory, including ones not listed in dev-workflow-shared.
     if (segments[0] === 'tools' && segments[2] === 'data') {
       return true;
     }

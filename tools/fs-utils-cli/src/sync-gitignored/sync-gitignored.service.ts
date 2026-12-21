@@ -12,7 +12,7 @@ import {
   GITIGNORED_DATA_DIRS,
   GITIGNORED_SYNC_FILES,
   GitRootsService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 export interface SyncGitignoredResult {

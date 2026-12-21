@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { LocalDatabaseGuardService } from '@blood-bowl-tracker/cli-shared';
+import { LocalDatabaseGuardService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 import { DownloadBackupService } from '../download-backup/download-backup.service';

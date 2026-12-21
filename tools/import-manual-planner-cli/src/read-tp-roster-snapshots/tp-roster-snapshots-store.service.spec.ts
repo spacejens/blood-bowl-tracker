@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import {
   GitRootsService,
   WriteFileService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import {
   TpFileNameService,
   TpFilesReaderService,

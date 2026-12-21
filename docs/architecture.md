@@ -45,7 +45,7 @@ Which side of the API each kind of workspace sits on. Unlike "Data flow" above, 
 - `tools/` are client-side; a tool that needs server-side logic goes through `packages/api-client` over the network rather than importing a server-side package (`packages/game-data`, `packages/game-data-queries`, `packages/db`, `packages/api-server`) directly. Deliberate exceptions:
   - The `tools/review-*` family (`review-match`, `review-player`, `review-race`, `review-star-player`) reads `packages/db` directly, as local-only developer report aids outside the import pipeline that never touch the API.
   - `tools/import-manual` lists `packages/api-server` and `packages/db` as devDependencies, test-only, so its e2e harness can start the real `ApiServerModule` in-process and query the game-data tables (see [import-manual batches](import-manual/batches.md#tested)); its production code stays client-side.
-  - `tools/import-manual-planner-cli` reads `packages/db` directly, like the review tools, as a local-only developer aid: `generate-incomplete-player-fills` reads a restored backup in a local database (cli-shared's localhost-only guard refuses any other) and uses `packages/game-data`'s `INCOMPLETE_PLAYER_CRITERIA` so its selection matches the bot's count; it never touches the API or production (see [import-manual-planner-cli](import-manual-planner-cli/index.md)).
+  - `tools/import-manual-planner-cli` reads `packages/db` directly, like the review tools, as a local-only developer aid: `generate-incomplete-player-fills` reads a restored backup in a local database (dev-workflow-shared's localhost-only guard refuses any other) and uses `packages/game-data`'s `INCOMPLETE_PLAYER_CRITERIA` so its selection matches the bot's count; it never touches the API or production (see [import-manual-planner-cli](import-manual-planner-cli/index.md)).
 - `packages/` are usually one-sided (client-only or server-only). Deliberate exceptions are the shared-shape, shared-rule and dependency-free packages designed to serve both sides, each with its reasoning on its own page:
   - `packages/api-contract` — the RPC contract (see [API](api/index.md#api-contract)).
   - `packages/domain-enums` — the enum source of truth (see [domain-enums](domain-enums/index.md)).
@@ -219,6 +219,7 @@ not shipped as part of any app).
 - **`packages/cli-shared`** — plumbing the CLI tools share. See [cli-shared](cli-shared/index.md).
 - **`packages/config-loader`** — generic JSON5 config-file loading. See [config-loader](config-loader/index.md).
 - **`packages/db`** — Drizzle ORM schema and migrations for PostgreSQL. See [db](db/index.md).
+- **`packages/dev-workflow-shared`** — worktree and development-workflow plumbing the CLI tools share. See [dev-workflow-shared](dev-workflow-shared/index.md).
 - **`packages/discord-bot-usage`** — records every Discord bot interaction. See [discord-bot-usage](discord-bot-usage/index.md).
 - **`packages/discord-client`** — discord.js wrapper for connecting, dispatching and posting. See [discord-client](discord-client/index.md).
 - **`packages/domain-enums`** — the single declaration of every Blood Bowl domain enum. See [domain-enums](domain-enums/index.md).

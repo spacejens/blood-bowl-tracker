@@ -6,7 +6,7 @@ import {
   GITIGNORED_DRIFT_FILES,
   GitRootsService,
   ProcessRunnerService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 import { DriftDiffRedactionService } from './drift-diff-redaction.service';

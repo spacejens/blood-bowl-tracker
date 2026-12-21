@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
-import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
+import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';

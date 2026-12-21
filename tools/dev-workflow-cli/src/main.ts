@@ -2,7 +2,8 @@
 
 import { readFileSync } from 'node:fs';
 
-import { GitRootsService, runCli } from '@blood-bowl-tracker/cli-shared';
+import { runCli } from '@blood-bowl-tracker/cli-shared';
+import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 

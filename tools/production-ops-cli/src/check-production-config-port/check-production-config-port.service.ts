@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import {
   GITIGNORED_PRODUCTION_IMPORT_CONFIG_FILES,
   GitRootsService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 import JSON5 from 'json5';
 

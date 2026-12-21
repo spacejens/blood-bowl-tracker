@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import {
   ProcessRunnerService,
   TIMED_OUT_EXIT_CODE,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 import { PG_RESTORE_TIMEOUT_MS } from '../restore/pg-restore.service';

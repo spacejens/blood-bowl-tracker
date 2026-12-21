@@ -1,7 +1,7 @@
 import {
   type ProcessResult,
   ProcessRunnerService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 

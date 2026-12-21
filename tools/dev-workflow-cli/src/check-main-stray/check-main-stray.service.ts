@@ -1,7 +1,7 @@
 import {
   GitRootsService,
   ProcessRunnerService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 /** One commit present on the main checkout but not on its upstream. */

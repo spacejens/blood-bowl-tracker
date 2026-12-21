@@ -1,11 +1,11 @@
-import { Injectable } from '@nestjs/common';
-
-import { DatabaseUrlRedactorService } from './database-url-redactor.service';
 import {
   ProcessResult,
   ProcessRunnerService,
   TIMED_OUT_EXIT_CODE,
-} from './process-runner.service';
+} from '@blood-bowl-tracker/dev-workflow-shared';
+import { Injectable } from '@nestjs/common';
+
+import { DatabaseUrlRedactorService } from './database-url-redactor.service';
 
 /**
  * libpq variables that can send a connection somewhere other than the

@@ -1,7 +1,7 @@
 import {
   ProcessRunnerService,
   TIMED_OUT_EXIT_CODE,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockProxy } from 'vitest-mock-extended';
 

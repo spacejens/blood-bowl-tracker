@@ -40,6 +40,8 @@ export default tseslint.config(
             'packages/db/drizzle.config.ts',
             'packages/db/test/*.ts',
             'packages/db/vitest.config.ts',
+            'packages/dev-workflow-shared/test/*.ts',
+            'packages/dev-workflow-shared/vitest.config.ts',
             'packages/discord-bot-usage/test/*.ts',
             'packages/discord-bot-usage/vitest.config.ts',
             'packages/discord-client/test/*.ts',

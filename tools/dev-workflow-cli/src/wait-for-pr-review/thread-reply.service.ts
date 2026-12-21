@@ -1,4 +1,4 @@
-import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
+import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 import {

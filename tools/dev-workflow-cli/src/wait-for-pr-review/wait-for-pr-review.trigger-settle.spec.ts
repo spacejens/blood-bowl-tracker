@@ -1,4 +1,4 @@
-import { ProcessRunnerService } from '@blood-bowl-tracker/cli-shared';
+import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockProxy } from 'vitest-mock-extended';
 

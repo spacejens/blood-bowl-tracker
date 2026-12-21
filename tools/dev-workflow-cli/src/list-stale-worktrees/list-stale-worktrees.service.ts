@@ -1,4 +1,4 @@
-import { GitRootsService } from '@blood-bowl-tracker/cli-shared';
+import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 import { GitBranchFactsService } from './git-branch-facts.service';
