@@ -4,6 +4,7 @@ import type { FillIncompletePlayer } from '@blood-bowl-tracker/api-contract';
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   advancementCosts,
+  and,
   asc,
   coaches,
   DB,
@@ -12,6 +13,7 @@ import {
   eras,
   externalSystems,
   leagues,
+  or,
   playerAdvancements,
   playerExternalIds,
   players,
@@ -32,6 +34,7 @@ import {
 import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
 import {
   CharacteristicFormatMismatchError,
+  INCOMPLETE_PLAYER_CRITERIA,
   IncompletePlayerFillError,
   PlayerFillModule,
   PlayerFillReductionsRecordService,
@@ -238,6 +241,17 @@ describe('Filling in a missing TP player (real Postgres)', () => {
     return player;
   };
 
+  /** Whether a manual fill would still find data missing on the player. */
+  const hasMissingData = async () => {
+    const rows = await db
+      .select({ id: players.id })
+      .from(players)
+      .where(
+        and(eq(players.id, seeded.playerId), or(...INCOMPLETE_PLAYER_CRITERIA)),
+      );
+    return rows.length > 0;
+  };
+
   beforeAll(async () => {
     db = await connectTestDb();
   });
@@ -264,15 +278,17 @@ describe('Filling in a missing TP player (real Postgres)', () => {
     incomplete = moduleRef.get(IncompleteImportPlayersService);
   });
 
-  it('fills the player in, so the incomplete query stops counting him', async () => {
-    expect(await incomplete.findTeamsWithIncompletePlayers()).toHaveLength(1);
+  it('fills the player in, leaving only his unexplained SPP adjustment to count', async () => {
+    expect(await hasMissingData()).toBe(true);
 
     await expect(fill(entry())).resolves.toEqual({
       playerId: seeded.playerId,
       outcome: 'filled',
     });
 
-    expect(await incomplete.findTeamsWithIncompletePlayers()).toEqual([]);
+    expect(await hasMissingData()).toBe(false);
+    // No match event explains his 8 SPP, so the command still counts him.
+    expect(await incomplete.findTeamsWithIncompletePlayers()).toHaveLength(1);
     const [player] = await db
       .select()
       .from(players)
@@ -419,7 +435,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
     });
 
     expect((await storedPlayer()).status).toBe('active');
-    expect(await incomplete.findTeamsWithIncompletePlayers()).toEqual([]);
+    expect(await hasMissingData()).toBe(false);
   });
 
   it('refuses a different entry once the player is complete', async () => {
