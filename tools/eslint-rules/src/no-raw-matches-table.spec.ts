@@ -108,6 +108,11 @@ describe('no-raw-matches-table', () => {
         code: `${IMPORTS} type T = typeof matches;`,
         filename: 'packages/x/src/s.service.ts',
       },
+      // A local type alias reusing the name is not a read of the table.
+      {
+        code: `${IMPORTS} function q() { type matches = unknown; const x: matches = 1; return x; }`,
+        filename: 'packages/x/src/s.service.ts',
+      },
       // A TS wrapper around a column access or filter argument is fine.
       {
         code: `${IMPORTS} function q() { return db.select().from(matches).where(and(isPlayed(matches as never), eq(matches!.id, 1))); }`,
@@ -115,6 +120,17 @@ describe('no-raw-matches-table', () => {
       },
     ],
     invalid: [
+      // A type-only declaration of the same name does not hide the runtime import.
+      {
+        code: `${IMPORTS} function q() { type matches = unknown; return db.select().from(matches); }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} function q() { interface matches { id: number } return db.select().from(matches); }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
       // from(matches) without any filter.
       {
         code: `${IMPORTS} function q() { return db.select().from(matches).where(eq(matches.id, 1)); }`,

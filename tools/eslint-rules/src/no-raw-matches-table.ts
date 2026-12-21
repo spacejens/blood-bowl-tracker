@@ -45,6 +45,12 @@ const WRAPPER_TYPES = new Set([
 /** What an identifier bound by an import from the db package refers to. */
 type DbBinding = { kind: 'named'; exportName: string } | { kind: 'namespace' };
 
+/** Whether the variable has a runtime value (not only a type declaration). */
+function isValueVariable(variable: Scope.Variable): boolean {
+  const flag = (variable as { isValueVariable?: boolean }).isValueVariable;
+  return flag ?? variable.defs.length > 0;
+}
+
 /** The import binding `variable` was declared by, when it is one from the db package. */
 function dbBindingOf(variable: Scope.Variable): DbBinding | undefined {
   const def = variable.defs[0] as
@@ -138,7 +144,11 @@ export const noRawMatchesTable: Rule.RuleModule = {
       let scope: Scope.Scope | null = sourceCode.getScope(node);
       while (scope) {
         const variable = scope.set.get(node.name);
-        if (variable) return dbBindingOf(variable);
+        // Type-only declarations (type aliases, interfaces) share the scope
+        // map but do not shadow a runtime value of the same name.
+        if (variable && isValueVariable(variable)) {
+          return dbBindingOf(variable);
+        }
         scope = scope.upper;
       }
       return undefined;
@@ -248,6 +258,11 @@ export const noRawMatchesTable: Rule.RuleModule = {
         if (
           parent.type === 'ImportSpecifier' ||
           (parent.type as string) === 'TSTypeQuery' ||
+          // A type-only declaration or reference reuses the name without
+          // reading the table.
+          (parent.type as string) === 'TSTypeAliasDeclaration' ||
+          (parent.type as string) === 'TSInterfaceDeclaration' ||
+          (parent.type as string) === 'TSTypeReference' ||
           ((parent.type as string) === 'TSQualifiedName' &&
             (parent as unknown as { right: unknown }).right === node) ||
           (parent.type === 'MemberExpression' &&
