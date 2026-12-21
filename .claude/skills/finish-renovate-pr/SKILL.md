@@ -215,7 +215,7 @@ Identical to `implement`'s Phase 5, with no changes:
 
 The main departure from `implement`'s Phase 6. **There is no `main`-sync merge step and no `gh pr create`** — the PR already exists, and merging `main` into Renovate's branch would put commits on it that Renovate never made and that the developer did not ask for. Leave the branch exactly as far behind `main` as Renovate left it; GitHub's merge button handles the rest.
 
-1. **Pre-push check — no stray work in the main checkout.** Unchanged from `implement`'s Phase 6 step 2 — it guards against a dropped `cd` prefix regardless of how the branch came to exist. This depends on `tools/dev-workflow-cli` already being built — Phase 1 step 4's `pnpm build` builds it, so no separate build command is normally needed here; if that build failed, build just this package first: `pnpm --filter @blood-bowl-tracker/dev-workflow-cli run build`.
+1. **Pre-push check — no stray work in the main checkout.** Unchanged from `implement`'s Phase 6 step 2 — it guards against a dropped `cd` prefix regardless of how the branch came to exist. This depends on `tools/dev-workflow-cli` already being built — Phase 1 step 4's `pnpm build` builds it, so no separate build command is normally needed here; if that build failed, build just this package first: `pnpm --filter @blood-bowl-tracker/dev-workflow-cli... run build`.
    ```bash
    node tools/dev-workflow-cli/dist/main.js check-main-stray
    ```
@@ -232,7 +232,7 @@ The main departure from `implement`'s Phase 6. **There is no `main`-sync merge s
 
    If `dist/main.js` is missing, build it first — Phase 1 step 4's `pnpm build` already builds it, so this is only needed if that build failed:
    ```bash
-   pnpm --filter @blood-bowl-tracker/dev-workflow-cli run build
+   pnpm --filter @blood-bowl-tracker/dev-workflow-cli... run build
    ```
 
    **If the command fails outright** — a non-zero exit, or output that will not parse — first check whether the printed error JSON contains `"dispatchSucceeded": true`. If it does, the lock *was* actually taken on disk before whatever failed afterwards. The CLI already attempts its own release for that case; make one more attempt here as an independent safety net:

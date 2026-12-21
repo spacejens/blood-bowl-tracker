@@ -28,7 +28,7 @@ Most often triggered conversationally — when the developer says something like
 
    Steps 3 and 4 below invoke `tools/dev-workflow-cli`, so make sure it is compiled before running them:
    ```bash
-   pnpm --filter @blood-bowl-tracker/dev-workflow-cli run build
+   pnpm --filter @blood-bowl-tracker/dev-workflow-cli... run build
    ```
    If this fails because dependencies are not installed in this checkout, run `pnpm install` first. A build failure here blocks steps 3 and 4 — report it and stop rather than skipping those checks.
 3. Check for stranded work: commits on `headRefName` or uncommitted changes in the worktree that never made it into the merged PR (can happen if a developer commits directly in the worktree outside the normal task flow). Compare the merged PR's final commit against the local branch tip:
