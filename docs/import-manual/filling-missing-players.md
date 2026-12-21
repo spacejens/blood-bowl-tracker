@@ -101,7 +101,7 @@ refuses it with an import error when:
   set, or his position carries the Big Guy keyword under a rules set of his
   era (not a basic position), or the entry lists Loner among its starting
   skills or advancements;
-- the player is no longer counted as incomplete, and his stored data is not
+- the player is no longer missing data, and his stored data is not
   exactly what the entry would write (see [Re-running](#re-running));
 - a value already stored for him disagrees with the entry: a non-zero
   movement, strength, agility or armour, a stored passing, total SPP,
@@ -433,7 +433,7 @@ An entry names one TP player and carries no counts: the server derives them
 from his stored characteristics and increases as above, and writes only the
 five reduction counts. The importer skips an entry whose player does not
 resolve. The server refuses, with an import error, a player who is not a TP
-player, is a star player or is still counted as incomplete (fill him in
+player, is a star player or is still missing data (fill him in
 instead). The server writes nothing for a player who already has a reduction
 stored, or whose stored line does not show a reduction (it healed, it was
 absorbed by a limit, the position has no start value, or the stored line is

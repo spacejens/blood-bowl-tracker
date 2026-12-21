@@ -471,7 +471,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
 
     expect(await storedPlayer()).toEqual(before);
     expect(await storedRows()).toEqual([]);
-    expect(await incomplete.findTeamsWithIncompletePlayers()).toHaveLength(1);
+    expect(await hasMissingData()).toBe(true);
   });
 
   it('refuses a skill listed both as starting and gained, writing nothing', async () => {
@@ -504,7 +504,7 @@ describe('Filling in a missing TP player (real Postgres)', () => {
     ).rejects.toThrow(CharacteristicFormatMismatchError);
     expect(await storedPlayer()).toEqual(before);
     expect(await storedRows()).toEqual([]);
-    expect(await incomplete.findTeamsWithIncompletePlayers()).toHaveLength(1);
+    expect(await hasMissingData()).toBe(true);
   });
 
   const reducedArmour = () =>
