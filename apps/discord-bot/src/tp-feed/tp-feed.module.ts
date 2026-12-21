@@ -10,7 +10,6 @@ import { TpFeedBlockNoticeService } from './tp-feed-block-notice.service';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
 import { TpFeedImportService } from './tp-feed-import.service';
 import { TpFeedListenerService } from './tp-feed-listener.service';
-import { TpFeedParserService } from './tp-feed-parser.service';
 
 /**
  * Detects, parses, echoes and imports TP (tourplay.net) notifications
@@ -26,8 +25,9 @@ import { TpFeedParserService } from './tp-feed-parser.service';
  * the one-line TP block/resume notices; `ClockService` is dependency-free
  * and gives the import queue the time it needs to wait out a block;
  * `ErrorLogService` is dependency-free and logs unexpected exceptions.
- * `ParseTpFeedModule` supplies the advancement-report parsing the
- * history-reading tool shares.
+ * `ParseTpFeedModule` supplies the notification parser; the
+ * history-reading tool shares the package's classifier and advancement
+ * parser.
  *
  * Exports `TpFeedListenerService`, so `AppModule`'s shutdown drain can wait
  * for the feed's last failure lines before Discord disconnects.
@@ -35,7 +35,6 @@ import { TpFeedParserService } from './tp-feed-parser.service';
 @Module({
   imports: [TpImportModule, TpPathsModule, ParseTpFeedModule],
   providers: [
-    TpFeedParserService,
     TpFeedFormatterService,
     TpFeedImportService,
     TpFeedListenerService,

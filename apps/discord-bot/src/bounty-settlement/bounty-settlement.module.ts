@@ -7,13 +7,13 @@ import { BountyAnnouncementsModule } from '../bounty-announcements/bounty-announ
 import { InsightsModule } from '../insights/insights.module';
 import { BountySettlementAnnouncerService } from './bounty-settlement-announcer.service';
 import { BountySettlementMessageService } from './bounty-settlement-message.service';
-import { BountySettlementRulesService } from './bounty-settlement-rules.service';
 import { BountySettlementSubscriberService } from './bounty-settlement-subscriber.service';
 
 /**
  * Settles bounties from game events and announces the settlements in the
- * bounties channel. `BountiesModule` (game-data) stores the settlements and
- * `BountiesQueriesModule` reads them back. `BountyAnnouncementsModule`
+ * bounties channel. `BountiesModule` (game-data) supplies the event-to-outcome
+ * rules and stores the settlements, and `BountiesQueriesModule` reads them
+ * back. `BountyAnnouncementsModule`
  * supplies the wanted announcement refresh and the shared bounty line
  * formatting; `InsightsModule` the player lookup, drill-down buttons and
  * number formatting, and, through its re-exports, `ErasQueriesService` and
@@ -29,7 +29,6 @@ import { BountySettlementSubscriberService } from './bounty-settlement-subscribe
   ],
   providers: [
     BountySettlementSubscriberService,
-    BountySettlementRulesService,
     BountySettlementAnnouncerService,
     BountySettlementMessageService,
     ErrorLogService,

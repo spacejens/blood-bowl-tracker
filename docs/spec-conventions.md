@@ -58,7 +58,7 @@ docs/
   markdownlint-rules/      # Tool/how-to: custom markdownlint rules
   mutation-testing/        # Tool/how-to: Stryker mutation testing (pnpm mutate)
   parse-tp/                # Tool/how-to: shared TP parsing package
-  parse-tp-feed/           # Tool/how-to: shared TP feed advancement parsing package
+  parse-tp-feed/           # Tool/how-to: shared TP feed notification classification and parsing package
   read-bbl-mirror/         # Tool/how-to: BBL mirror file access package
   read-tp-files/           # Tool/how-to: TP file access package
   review-harness/          # Tool/how-to: shared review-tool scaffolding package

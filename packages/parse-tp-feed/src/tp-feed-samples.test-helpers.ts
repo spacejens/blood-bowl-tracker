@@ -1,10 +1,10 @@
-import type { Message } from 'discord.js';
+import type { TpFeedMessageInput } from './tp-feed-message-input';
 
 /**
  * The subset of a Discord embed the TP feed parser reads. Deliberately a
  * hand-written shape rather than discord.js's `Embed` class: these fixtures
  * are transcribed from raw captured API payloads, and constructing real
- * `Embed` instances would add nothing the parser can tell apart.
+ * discord.js `Embed` instances would add nothing the parser can tell apart.
  */
 export interface SampleEmbed {
   title?: string;
@@ -16,20 +16,17 @@ export interface SampleEmbed {
 }
 
 const SAMPLE_MESSAGE_ID = '1400000000000000001';
-const SAMPLE_CHANNEL_ID = '1400000000000000002';
-const SAMPLE_WEBHOOK_ID = '1400000000000000003';
 
 /** A webhook-posted message carrying one embed — the TP notification shape. */
-export function sampleMessage(embed: SampleEmbed): Message {
+export function sampleMessage(embed: SampleEmbed): TpFeedMessageInput {
   return {
     id: SAMPLE_MESSAGE_ID,
-    channelId: SAMPLE_CHANNEL_ID,
-    webhookId: SAMPLE_WEBHOOK_ID,
-    embeds: [{ fields: [], ...embed }],
-  } as unknown as Message;
+    fromWebhook: true,
+    embed: { fields: [], ...embed },
+  };
 }
 
-export function matchStartMessage(): Message {
+export function matchStartMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':football:  1 min - Start of match',
     fields: [
@@ -48,7 +45,7 @@ export function matchStartMessage(): Message {
   });
 }
 
-export function uuidMatchStartMessage(): Message {
+export function uuidMatchStartMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':football:  1 min - Start of match',
     fields: [
@@ -67,7 +64,7 @@ export function uuidMatchStartMessage(): Message {
   });
 }
 
-export function matchEndDrawMessage(): Message {
+export function matchEndDrawMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':checkered_flag:  End of the match',
     description: 'Draw in 2 hours and 46 minutes.',
@@ -93,7 +90,7 @@ export function matchEndDrawMessage(): Message {
   });
 }
 
-export function matchEndWinMessage(): Message {
+export function matchEndWinMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':checkered_flag:  End of the match',
     description: 'Winner Calavera Selvática FC in 3 hours and 30 minutes.',
@@ -119,7 +116,7 @@ export function matchEndWinMessage(): Message {
   });
 }
 
-export function newSkillMessage(): Message {
+export function newSkillMessage(): TpFeedMessageInput {
   return sampleMessage({
     author: {
       name: 'New skill/characteristic',
@@ -136,7 +133,7 @@ export function newSkillMessage(): Message {
   });
 }
 
-export function hiredMessage(): Message {
+export function hiredMessage(): TpFeedMessageInput {
   return sampleMessage({
     author: {
       name: 'Hired',
@@ -154,7 +151,7 @@ export function hiredMessage(): Message {
 }
 
 /** The same shape as Hired, for a player created during a match and then kept. */
-export function hiredJourneymanMessage(): Message {
+export function hiredJourneymanMessage(): TpFeedMessageInput {
   return sampleMessage({
     author: {
       name: 'Hired Journeyman',
@@ -171,7 +168,7 @@ export function hiredJourneymanMessage(): Message {
   });
 }
 
-export function firedMessage(): Message {
+export function firedMessage(): TpFeedMessageInput {
   return sampleMessage({
     author: {
       name: 'Fired',
@@ -189,7 +186,7 @@ export function firedMessage(): Message {
 }
 
 /** Transcribed from a real TP payload; the same shape as Hired/Fired. */
-export function temporarilyRetiredMessage(): Message {
+export function temporarilyRetiredMessage(): TpFeedMessageInput {
   return sampleMessage({
     author: {
       name: 'Temporarily retired',
@@ -211,7 +208,7 @@ export function temporarilyRetiredMessage(): Message {
  * the trophy; the author is the competition, the url its awards page, the
  * description the winner and the fields the runner-up and consolation.
  */
-export function competitionTrophyMessage(): Message {
+export function competitionTrophyMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':trophy:  Award Overall Champion!',
     author: { name: 'tLoEGBBL Säsong 30' },
@@ -233,7 +230,7 @@ export function competitionTrophyMessage(): Message {
 }
 
 /** Recognised and ignored by the parser. */
-export function matchScheduledMessage(): Message {
+export function matchScheduledMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':calendar:  Match scheduled',
     fields: [
@@ -250,7 +247,7 @@ export function matchScheduledMessage(): Message {
 }
 
 /** The generic in-match event embed — recognised and ignored by the parser. */
-export function matchEventMessage(): Message {
+export function matchEventMessage(): TpFeedMessageInput {
   return sampleMessage({
     author: {
       name: 'Match Event',
@@ -263,7 +260,7 @@ export function matchEventMessage(): Message {
 }
 
 /** A TP-shaped message of no known kind, to exercise the drift warning. */
-export function unrecognizedMessage(): Message {
+export function unrecognizedMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':tada:  League promotion',
     description: 'Something TP started posting that we have never seen.',
@@ -273,20 +270,15 @@ export function unrecognizedMessage(): Message {
 }
 
 /** An ordinary human message in the source channel: not a candidate at all. */
-export function nonWebhookMessage(): Message {
-  return {
-    id: SAMPLE_MESSAGE_ID,
-    channelId: SAMPLE_CHANNEL_ID,
-    webhookId: null,
-    embeds: [],
-  } as unknown as Message;
+export function nonWebhookMessage(): TpFeedMessageInput {
+  return { id: SAMPLE_MESSAGE_ID, fromWebhook: false, embed: undefined };
 }
 
 /**
  * Recognised and ignored by the parser: a coach registering for a
  * competition. It names no team, roster or match.
  */
-export function registrationConfirmedMessage(): Message {
+export function registrationConfirmedMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':tickets: Registration confirmed',
     description: ':flag_se: **Example Organiser**',
@@ -300,7 +292,7 @@ export function registrationConfirmedMessage(): Message {
  * headline; the author is the competition, the url its news page, the
  * footer the poster and the description the post's free text.
  */
-export function competitionNewsMessage(): Message {
+export function competitionNewsMessage(): TpFeedMessageInput {
   return sampleMessage({
     title: ':loudspeaker:  Spelschema Säsong 31',
     author: { name: 'tLoEG Blood Bowl League Säsong 31' },

@@ -2,9 +2,10 @@ import type {
   BountyOutcome,
   SettledBountyOutcome,
 } from '@blood-bowl-tracker/domain-enums';
-import type { BountyClaim } from '@blood-bowl-tracker/game-data';
 import type { StoredGameEvent } from '@blood-bowl-tracker/game-events';
 import { Injectable } from '@nestjs/common';
+
+import type { BountyClaim } from './bounties.service';
 
 /**
  * What one game event does to bounties: whose bounties, which outcomes they

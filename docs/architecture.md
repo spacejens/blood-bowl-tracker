@@ -52,7 +52,7 @@ Which side of the API each kind of workspace sits on. Unlike "Data flow" above, 
   - `packages/tp-paths` — TP request and path computation (see [tp-paths](tp-paths/index.md)).
   - `packages/scrape-tp` — TP request fetching (see [scrape-tp](scrape-tp/index.md)).
   - `packages/parse-tp` — TP JSON parsing (see [parse-tp](parse-tp/index.md)).
-  - `packages/parse-tp-feed` — TP feed advancement-report parsing (see [parse-tp-feed](parse-tp-feed/index.md)).
+  - `packages/parse-tp-feed` — TP feed notification classification and parsing (see [parse-tp-feed](parse-tp-feed/index.md)).
   - `packages/logging` — shared error-log shaping (see [logging](logging/index.md)).
   - `packages/import-shared` — the import rules bulk and live imports share (see [import-shared](import-shared/index.md)).
   - `packages/game-rules` — pure game rules (see [game-rules](game-rules/index.md)).
@@ -68,7 +68,7 @@ for the specifics. Only participants in that pipeline are listed.
 - **`packages/scrape-tp`** (shared fetching) — the one implementation of HTTP requests TP accepts, shared by `tools/download-tp` and `packages/import-tp-live`. See [scrape-tp](scrape-tp/index.md).
 - **`packages/tp-paths`** (shared TP paths) — every TP path the repo requests, and which kind of TP page a URL points to; shared by `tools/download-tp`, `packages/import-tp-live` and `apps/discord-bot`. See [tp-paths](tp-paths/index.md).
 - **`packages/parse-tp`** (shared parsing) — decodes `tools/download-tp`'s JSON for `tools/import-tp` and `packages/import-tp-live`, typed with the contract's TP wire shapes; it has no BBL counterpart. See [parse-tp](parse-tp/index.md).
-- **`packages/parse-tp-feed`** (shared TP feed parsing) — reads the TP feed channel's advancement reports for the bot's live feed and for `tools/import-manual-planner-cli`'s `read-tp-feed-history`, so a live notification and one read back from history are understood alike. See [parse-tp-feed](parse-tp-feed/index.md).
+- **`packages/parse-tp-feed`** (shared TP feed parsing) — classifies and parses the TP feed channel's notifications for the bot's live feed and for `tools/import-manual-planner-cli`'s `read-tp-feed-history`, so a live notification and one read back from history are understood alike. See [parse-tp-feed](parse-tp-feed/index.md).
 - **`packages/read-bbl-mirror`** (shared mirror access) — mechanical BBL mirror file access, without interpretation, for `tools/import-bbl` and every review tool. See [read-bbl-mirror](read-bbl-mirror/index.md).
 - **`packages/read-tp-files`** (shared TP file access) — mechanical access to `tools/download-tp`'s files (layout, listings, filename classification, safe JSON reading), without interpretation, for the TP importer, `tools/import-manual-planner-cli` (which reads roster snapshots through it) and review tools. See [read-tp-files](read-tp-files/index.md).
 - **`packages/import-tp-live`** (TP import, server-side) — imports one TP roster, match, competition or official team list through `packages/game-data`; it backs both the `tp*.import` procedures and the bot's live imports, so a change reaches bulk and live imports together. See [import-tp-live](import-tp-live/index.md).
@@ -232,7 +232,7 @@ not shipped as part of any app).
 - **`packages/manual-batch`** — the manual-import batch layout and the fill and repair entry schemas. See [manual-batch](manual-batch/index.md).
 - **`packages/logging`** — one consistent shape for logging a caught exception. See [logging](logging/index.md).
 - **`packages/parse-tp`** — reusable TP JSON parsing. See [parse-tp](parse-tp/index.md).
-- **`packages/parse-tp-feed`** — parsing of the TP feed's advancement reports. See [parse-tp-feed](parse-tp-feed/index.md).
+- **`packages/parse-tp-feed`** — classification and parsing of the TP feed's notifications. See [parse-tp-feed](parse-tp-feed/index.md).
 - **`packages/read-bbl-mirror`** — mechanical file access to BBL's `wget` mirror. See [read-bbl-mirror](read-bbl-mirror/index.md).
 - **`packages/read-tp-files`** — mechanical access to `tools/download-tp`'s files. See [read-tp-files](read-tp-files/index.md).
 - **`packages/review-harness`** — the generic scaffolding behind the review tools. See [review-harness](review-harness/index.md).

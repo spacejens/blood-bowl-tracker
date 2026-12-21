@@ -2,8 +2,11 @@ import { z } from 'zod';
 
 const snowflake = z.string().regex(/^\d+$/u);
 
-/** Only the embed parts the advancement parser reads; others are kept. */
+/** Only the embed parts the TP feed parser reads; others are kept. */
 const embedSchema = z.looseObject({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  url: z.string().optional(),
   author: z
     .looseObject({ name: z.string().optional(), url: z.string().optional() })
     .optional(),

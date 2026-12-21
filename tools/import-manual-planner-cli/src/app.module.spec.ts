@@ -10,7 +10,10 @@ import {
 } from '@blood-bowl-tracker/cli-shared';
 import { DATABASE_URL, DB } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
-import { TpFeedAdvancementParserService } from '@blood-bowl-tracker/parse-tp-feed';
+import {
+  TpFeedAdvancementParserService,
+  TpFeedClassifierService,
+} from '@blood-bowl-tracker/parse-tp-feed';
 import { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -71,6 +74,7 @@ const EVIDENCE_SERVICES: readonly Type<unknown>[] = [
   WriteFileService,
   DiscordRestService,
   TpFeedAdvancementParserService,
+  TpFeedClassifierService,
   ReadTpFeedHistoryService,
   SnowflakeOrderService,
   TpFeedHistoryIndexService,

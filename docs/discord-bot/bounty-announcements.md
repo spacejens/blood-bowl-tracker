@@ -82,8 +82,10 @@ channel. Each event settles the bounties of its player (an era's end: every
 active bounty in the era) that are still open or have escaped, plus, for a kill
 with a known killer's team, ones already marked killed. That kill claims them;
 a kill without one, or a death, marks them killed; a retirement or an era's end marks
-active ones escaped. The exact event-to-outcome rules are in
-`apps/discord-bot/src/bounty-settlement/bounty-settlement-rules.service.ts`.
+active ones escaped. The exact event-to-outcome rules are
+`BountySettlementRulesService` in [game-data](../game-data/index.md)
+(`packages/game-data/src/bounties/bounty-settlement-rules.service.ts`), so
+any app can decide a settlement without the bot.
 
 A claimed bounty records the killer's team and, when known, the killing
 player and the match. The outcomes an event settles from never include the

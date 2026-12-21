@@ -1,15 +1,18 @@
-/** One embed field, as far as the advancement parser reads it. */
+/** One embed field, as far as this package reads it. */
 export interface TpFeedEmbedFieldLike {
   readonly name: string;
   readonly value?: string;
 }
 
 /**
- * The part of a TP webhook embed the advancement parser reads. Structural on
+ * The part of a TP webhook embed this package reads. Structural on
  * purpose: discord.js's `Embed` (the live bot) and the raw REST JSON a tool
  * fetches both satisfy it, so this package needs no discord.js dependency.
  */
 export interface TpFeedEmbedLike {
+  readonly title?: string | null;
+  readonly description?: string | null;
+  readonly url?: string | null;
   readonly author?: {
     readonly name?: string;
     readonly url?: string | null;

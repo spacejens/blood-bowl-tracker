@@ -89,7 +89,7 @@ export type TpFeedEvent =
     };
 
 /**
- * The outcome of feeding one Discord message to the TP parser.
+ * The outcome of feeding one TP feed channel message to the TP parser.
  *
  * The four statuses exist because the uninteresting outcomes are not equally
  * uninteresting:
@@ -102,8 +102,8 @@ export type TpFeedEvent =
  *   in-match events). Nothing is logged and nothing is posted.
  * - `unrecognized` — the message *looks* like a TP notification but matches
  *   no known kind, or matches one and then fails to parse a field. TP can
- *   change its message format without notice, so these are surfaced both in
- *   the server log and in the debug channel.
+ *   change its message format without notice, so these are logged as a
+ *   warning here, and the bot also surfaces them in its debug channel.
  * - `event` — a notification this feature understands.
  */
 export type TpFeedParseResult =
@@ -113,30 +113,9 @@ export type TpFeedParseResult =
   | { status: 'unrecognized' };
 
 /**
- * An import the feed ran for a notification that had a real problem: a
- * one-line headline (without the notification's link, which the formatter
- * appends) and each reported error, already labelled with its stage.
- *
- * `alreadyReported` marks the same failure handed to a later notification
- * that was merged into an already-queued import (see
- * `TpFeedImportService`): the notification that queued it reports it, and
- * the ones merged into it do not report it again.
- *
- * `cause` is the exception an import threw unexpectedly, set only for that
- * kind of failure, so it can be logged as an error with its stack. A
- * failure the import reported (a failed assessment, a wrong kind of page,
- * TP still blocking) has none and is logged as a warning.
+ * What kind of TP feed message a message is, before any field is parsed:
+ * one of the event kinds, or one of the three non-event outcomes of
+ * `TpFeedParseResult`. A message of an event kind can still fail to parse.
  */
-export interface TpFeedImportFailure {
-  failed: true;
-  headline: string;
-  errors: string[];
-  cause?: unknown;
-  alreadyReported?: true;
-}
-
-/**
- * What importing one notification's subject came to. Only real failures
- * are `failed` — an unfinished match at the start of a match is not one.
- */
-export type TpFeedImportResult = { failed: false } | TpFeedImportFailure;
+export type TpFeedClassification =
+  TpFeedEvent['kind'] | 'not-a-notification' | 'ignored' | 'unrecognized';

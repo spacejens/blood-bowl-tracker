@@ -1,8 +1,9 @@
+import type { TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
 import { Injectable } from '@nestjs/common';
 import { time, TimestampStyles } from 'discord.js';
 
 import { ErrorListFitService } from '../tp-import/error-list-fit.service';
-import type { TpFeedEvent, TpFeedImportFailure } from './tp-feed-event';
+import type { TpFeedImportFailure } from './tp-feed-import-result';
 
 /** A `match-end` event, narrowed out of the union for the helper below. */
 type MatchEndEvent = Extract<TpFeedEvent, { kind: 'match-end' }>;

@@ -1,5 +1,6 @@
 import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import type { TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable, Logger } from '@nestjs/common';
@@ -16,10 +17,9 @@ import { TpImportFailureService } from '../tp-import/tp-import-failure.service';
 import { TpImportShutdownService } from '../tp-import/tp-import-shutdown.service';
 import { TpFeedBlockNoticeService } from './tp-feed-block-notice.service';
 import type {
-  TpFeedEvent,
   TpFeedImportFailure,
   TpFeedImportResult,
-} from './tp-feed-event';
+} from './tp-feed-import-result';
 
 /**
  * How long each feed import waits before it starts. TP can post a

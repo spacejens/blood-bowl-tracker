@@ -1,8 +1,9 @@
-import { TpFeedAdvancementParserService } from '@blood-bowl-tracker/parse-tp-feed';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TpFeedAdvancementParserService } from './tp-feed-advancement-parser.service';
+import { TpFeedClassifierService } from './tp-feed-classifier.service';
 import { TpFeedParserService } from './tp-feed-parser.service';
 import {
   competitionNewsMessage,
@@ -17,10 +18,14 @@ describe('TpFeedParserService competition news', () => {
     warn = vi
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
-    // TpFeedAdvancementParserService is pure and dependency-free, so it is
-    // passed real, as in tp-feed-parser.service.spec.ts.
+    // The advancement parser and the classifier are pure and dependency-free,
+    // so they are passed real, as in tp-feed-parser.service.spec.ts.
     const moduleRef = await Test.createTestingModule({
-      providers: [TpFeedParserService, TpFeedAdvancementParserService],
+      providers: [
+        TpFeedParserService,
+        TpFeedAdvancementParserService,
+        TpFeedClassifierService,
+      ],
     }).compile();
     service = moduleRef.get(TpFeedParserService);
   });

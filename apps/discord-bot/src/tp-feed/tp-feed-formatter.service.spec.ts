@@ -1,10 +1,11 @@
+import type { TeamInfo } from '@blood-bowl-tracker/parse-tp-feed';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import { ErrorListFitService } from '../tp-import/error-list-fit.service';
-import type { TeamInfo, TpFeedImportFailure } from './tp-feed-event';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
+import type { TpFeedImportFailure } from './tp-feed-import-result';
 
 const home: TeamInfo = {
   name: 'EVERVAIN EGRETS',
