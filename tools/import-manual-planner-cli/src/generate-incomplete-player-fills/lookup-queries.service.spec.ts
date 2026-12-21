@@ -1,9 +1,4 @@
-import { isPlayed, isUpcoming, matches } from '@blood-bowl-tracker/db';
-import {
-  containsCondition,
-  firstCallArg,
-  mockDb,
-} from '@blood-bowl-tracker/db/test-helpers';
+import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -61,9 +56,13 @@ describe('LookupQueriesService', () => {
 
       await service.ongoingCompetitions(db);
 
-      const where = firstCallArg(chains[2].where);
-      expect(containsCondition(where, isPlayed(matches))).toBe(true);
-      expect(containsCondition(where, isUpcoming(matches))).toBe(true);
+      const rendered = renderedWhere(chains[2]);
+      expect(rendered.sql).toBe(
+        '((((("game_data"."matches"."played_at" is not null)) or ' +
+          '(("game_data"."matches"."played_at" is null)))) and ' +
+          '("game_data"."matches"."competition_id" in ($1)))',
+      );
+      expect(rendered.params).toEqual([1]);
     });
 
     it('lists nothing when no competition is ongoing', async () => {
