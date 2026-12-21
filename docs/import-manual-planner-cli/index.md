@@ -52,8 +52,10 @@ The queries within each see one consistent snapshot; the two read
 disjoint sets of players. They are drizzle query-builder code
 over `packages/db`'s schema, and the selection uses game-data's
 `INCOMPLETE_PLAYER_CRITERIA` itself (built from game-rules'
-`INCOMPLETE_PLAYER_GAPS`), so it counts exactly the players
-`/debugincompleteimport` counts. A competition counts as ongoing when it has
+`INCOMPLETE_PLAYER_GAPS`), so it selects from exactly the players
+`/debugincompleteimport` counts for missing data. Those the command counts
+only for an unexplained SPP adjustment are complete here. A competition counts
+as ongoing when it has
 a `tourplay.net` id and no end date: the TP importers store an end date only
 once TP shows the competition finished, so one that has ended but is not
 fully imported still counts. No list of competition names is kept, and a run

@@ -1,11 +1,12 @@
 # Filling in missing players
 
 The `incompletePlayerFills` section supplies the complete data of a TP
-player whose import left it incomplete, in the sense
-[`/debugincompleteimport`](../discord-bot/slash-commands/debug-incomplete-import.md)
+player whose import left data missing, in the sense
+[`/debugincompleteimport`](../discord-bot/slash-commands/debug-incomplete-import.md#what-counts-as-incomplete)
 counts: a zero movement, strength, agility or armour, or a missing total SPP,
 SPP adjustment or status. Once an entry is applied, the command stops
-counting the player.
+counting the player, unless the resulting SPP adjustment is not zero: the
+command counts that as unexplained data, which a fill cannot correct.
 
 ```jsonc
 incompletePlayerFills: [
