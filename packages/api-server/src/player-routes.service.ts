@@ -100,9 +100,10 @@ export class PlayerRoutesService {
   // playerSkills: same shape and same reasoning as positionRulesSetSkills in
   // RulesSetRoutesService (rules-set-routes.service.ts). `runSync` maps the
   // service's authored-data rejections — a player or skill that does not
-  // exist, and a batch repeating one natural key — to BAD_REQUEST. PlayerSkillsSyncRouterService picks the service that writes
-  // the batch; the curated order check's refusal
-  // (`CuratedAdvancementOrderError`) is mapped to BAD_REQUEST by `runSync` too.
+  // exist, and a batch repeating one natural key — to BAD_REQUEST.
+  // PlayerSkillsSyncRouterService picks the service that writes the batch; the
+  // curated order check's refusal (`CuratedAdvancementOrderError`) is mapped to
+  // BAD_REQUEST by `runSync` too.
   //
   // `list` delegates to `listByPlayer`, whose rows also carry the skill's name
   // and its category and elite flag under the requested rules set; the

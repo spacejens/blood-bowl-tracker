@@ -43,6 +43,7 @@ import { Test } from '@nestjs/testing';
 import { mock } from 'vitest-mock-extended';
 
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
+import { MatchRoutesService } from './match-routes.service';
 import { PlayerRoutesService } from './player-routes.service';
 import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
 import { RpcRouterFactoryService } from './rpc-router-factory.service';
@@ -59,9 +60,10 @@ import { UpsertHandlerService } from './upsert-handler.service';
  *   covered by `upsert-handler.service.spec.ts`.
  * - The hand-written route services (`CuratedEntityRoutesService`,
  *   `PlayerRoutesService`, `RulesSetRoutesService` and their siblings): pure
- *   route assembly that only hands requests to the mocked services above and to `UpsertHandlerService`. Passing them real lets
- *   these specs keep exercising `build()`'s output end to end. Each route
- *   service's own handlers are covered in isolation by its own spec.
+ *   route assembly that only hands requests to the mocked services above and
+ *   to `UpsertHandlerService`. Passing them real lets these specs keep
+ *   exercising `build()`'s output end to end. Each route service's own
+ *   handlers are covered in isolation by its own spec.
  */
 export async function createRouterHarness() {
   const mocks = {
@@ -114,6 +116,7 @@ export async function createRouterHarness() {
       CuratedEntityRoutesService,
       PlayerRoutesService,
       RulesSetRoutesService,
+      MatchRoutesService,
       { provide: BountiesService, useValue: mocks.bountiesService },
       { provide: CoachesService, useValue: mocks.coachesService },
       {

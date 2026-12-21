@@ -1,9 +1,5 @@
 import { contract } from '@blood-bowl-tracker/api-contract';
 import {
-  CompetitionGroupsService,
-  MatchOutcomesService,
-} from '@blood-bowl-tracker/game-data';
-import {
   TpCompetitionImportService,
   TpMatchImportService,
   TpOfficialTeamsImportService,
@@ -27,34 +23,6 @@ import { implement } from '@orpc/server';
  * only from `RpcRouterFactoryService.build()`, itself a thin `@Injectable()`
  * factory that supplies the real, already-injected dependencies once.
  */
-
-// matches.resolveOutcomes: not routed through the upsert handler — this
-// procedure has no CONFLICT/BAD_REQUEST error to map. A match whose outcome
-// cannot be determined comes back in `unresolvedMatchIds` for the caller to
-// report, rather than as a thrown error.
-export function buildMatchResolveOutcomesRoute(
-  matchOutcomes: MatchOutcomesService,
-) {
-  return {
-    resolveOutcomes: implement(contract.matches.resolveOutcomes).handler(
-      ({ input }) => matchOutcomes.resolveForCompetition(input),
-    ),
-  };
-}
-
-// competitionGroups.list: not one of the standard upsert/resolve shapes at
-// all — it lists every group. The service's `listAllForApi` projects the
-// contract's CompetitionGroupSchema fields in the query, so the
-// history-tracking columns the contract does not carry are never read here.
-export function buildCompetitionGroupsListRoute(
-  competitionGroupsService: CompetitionGroupsService,
-) {
-  return {
-    list: implement(contract.competitionGroups.list).handler(() =>
-      competitionGroupsService.listAllForApi(),
-    ),
-  };
-}
 
 // tpRosters.import: a coarse TP import, not an upsert of one entity. Every
 // failure is reported in the result's ImportResults, so it declares no

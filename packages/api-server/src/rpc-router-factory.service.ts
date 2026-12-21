@@ -17,7 +17,6 @@ import {
   MatchesService,
   MatchEventsService,
   MatchEventUpsertConflictError,
-  MatchOutcomesService,
   MatchUpsertConflictError,
   PlayersService,
   PlayerUpsertConflictError,
@@ -51,10 +50,9 @@ import type {
 import { implement } from '@orpc/server';
 
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
+import { MatchRoutesService } from './match-routes.service';
 import { PlayerRoutesService } from './player-routes.service';
 import {
-  buildCompetitionGroupsListRoute,
-  buildMatchResolveOutcomesRoute,
   buildTpCompetitionsRoutes,
   buildTpMatchesRoutes,
   buildTpOfficialTeamsRoutes,
@@ -90,7 +88,6 @@ export class RpcRouterFactoryService {
     private readonly competitionGroupsService: CompetitionGroupsService,
     private readonly competitionsService: CompetitionsService,
     private readonly matchesService: MatchesService,
-    private readonly matchOutcomes: MatchOutcomesService,
     private readonly playersService: PlayersService,
     private readonly matchEventsService: MatchEventsService,
     private readonly skillsService: SkillsService,
@@ -103,6 +100,7 @@ export class RpcRouterFactoryService {
     private readonly curatedEntityRoutes: CuratedEntityRoutesService,
     private readonly playerRoutes: PlayerRoutesService,
     private readonly rulesSetRoutes: RulesSetRoutesService,
+    private readonly matchRoutes: MatchRoutesService,
     private readonly upsertHandler: UpsertHandlerService,
   ) {}
 
@@ -421,7 +419,7 @@ export class RpcRouterFactoryService {
           procedure: contract.competitionGroups.resolveBatch,
           service: this.competitionGroupsService,
         }),
-        ...buildCompetitionGroupsListRoute(this.competitionGroupsService),
+        ...this.matchRoutes.competitionGroupsList(),
       },
       competitions: this.buildStandardEntityRoutes({
         procedures: contract.competitions,
@@ -442,7 +440,7 @@ export class RpcRouterFactoryService {
           conflictError: MatchUpsertConflictError,
           unwrap: (r) => ({ entity: r.match, created: r.created }),
         }),
-        ...buildMatchResolveOutcomesRoute(this.matchOutcomes),
+        ...this.matchRoutes.matchResolveOutcomes(),
       },
       matchEvents: {
         ...this.buildUpsertRoute({
