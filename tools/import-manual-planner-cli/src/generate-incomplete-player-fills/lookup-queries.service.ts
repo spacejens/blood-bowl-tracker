@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  isPlayed,
   matches,
   matchTeams,
   playerAdvancements,
@@ -81,7 +82,7 @@ export class LookupQueriesService {
       .from(matches)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
-      .where(inArray(matches.competitionId, ids));
+      .where(and(isPlayed(matches), inArray(matches.competitionId, ids)));
     const teams = [...enrolled, ...playing];
     return ongoing.flatMap((competition) =>
       [

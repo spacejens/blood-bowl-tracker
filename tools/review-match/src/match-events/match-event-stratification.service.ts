@@ -7,10 +7,12 @@ import {
   inArray,
   isNotNull,
   isNull,
+  isPlayed,
   matches,
   matchEvents,
   matchExternalIds,
   or,
+  playedAtOf,
   sql,
 } from '@blood-bowl-tracker/db';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
@@ -115,7 +117,7 @@ export class MatchEventStratificationService implements MatchStratifier {
         >`array_agg(${matchExternalIds.externalId} order by ${matchExternalIds.externalId}::integer)`,
         matchName: matches.name,
         competitionName: competitions.name,
-        playedAt: matches.playedAt,
+        playedAt: playedAtOf(matches),
         category: matches.category,
       })
       .from(matchEvents)
@@ -128,7 +130,7 @@ export class MatchEventStratificationService implements MatchStratifier {
           eq(matchExternalIds.externalSystemId, externalSystemId),
         ),
       )
-      .where(condition)
+      .where(and(isPlayed(matches), condition))
       .groupBy(
         matches.id,
         matches.name,

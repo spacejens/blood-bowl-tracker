@@ -3,12 +3,14 @@ import {
   and,
   eq,
   inArray,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
   max,
   min,
   or,
+  playedAtOf,
   sql,
 } from '@blood-bowl-tracker/db';
 import { Injectable } from '@nestjs/common';
@@ -76,6 +78,7 @@ export class CandidateMatchQueriesService {
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
       .where(
         and(
+          isPlayed(matches),
           eq(matchEvents.consequenceType, 'death'),
           inArray(matchEvents.consequencePlayerId, playerIds),
         ),
@@ -94,9 +97,12 @@ export class CandidateMatchQueriesService {
       .from(matchEvents)
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
       .where(
-        or(
-          inArray(matchEvents.actingPlayerId, deadIds),
-          inArray(matchEvents.consequencePlayerId, deadIds),
+        and(
+          isPlayed(matches),
+          or(
+            inArray(matchEvents.actingPlayerId, deadIds),
+            inArray(matchEvents.consequencePlayerId, deadIds),
+          ),
         ),
       )
       .groupBy(matchEvents.actingPlayerId, matchEvents.consequencePlayerId);
@@ -126,12 +132,13 @@ export class CandidateMatchQueriesService {
         // Always a stat-reduction type: the filter keeps only those.
         consequenceType: sql<StatReductionType>`${matchEvents.consequenceType}`,
         competitionId: matches.competitionId,
-        playedAt: matches.playedAt,
+        playedAt: playedAtOf(matches),
       })
       .from(matchEvents)
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
       .where(
         and(
+          isPlayed(matches),
           inArray(matchEvents.consequencePlayerId, playerIds),
           inArray(matchEvents.consequenceType, STAT_REDUCTION_TYPES),
         ),
@@ -162,9 +169,12 @@ export class CandidateMatchQueriesService {
       .from(matchTeams)
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
       .where(
-        inArray(matchTeams.teamEraId, [
-          ...new Set(players.map((player) => player.teamEraId)),
-        ]),
+        and(
+          isPlayed(matches),
+          inArray(matchTeams.teamEraId, [
+            ...new Set(players.map((player) => player.teamEraId)),
+          ]),
+        ),
       )
       .groupBy(matchTeams.teamEraId, matches.competitionId);
     return players.flatMap((player) =>

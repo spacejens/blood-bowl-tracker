@@ -1,6 +1,10 @@
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -96,5 +100,19 @@ describe('MatchLookupService', () => {
         category: 'cup_final',
       },
     ]);
+  });
+
+  it('finds played matches only', async () => {
+    const dbResult = mockDb([{ matchId: 11 }], [dbRow]);
+    const service = await makeService(dbResult);
+
+    await service.findByExternalIds('bbl', ['1830']);
+
+    expect(
+      containsCondition(
+        firstCallArg(dbResult.chains[1].where),
+        isPlayed(matches),
+      ),
+    ).toBe(true);
   });
 });

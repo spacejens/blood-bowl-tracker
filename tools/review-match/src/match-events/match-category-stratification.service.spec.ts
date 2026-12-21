@@ -1,6 +1,17 @@
-import { competitions, DB, eq, matches } from '@blood-bowl-tracker/db';
+import {
+  and,
+  competitions,
+  DB,
+  eq,
+  isPlayed,
+  matches,
+} from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
@@ -121,7 +132,7 @@ describe('MatchCategoryStratificationService', () => {
         ]);
 
         expect(dbResult.chains[0].where).toHaveBeenCalledWith(
-          eq(matches.category, category),
+          and(isPlayed(matches), eq(matches.category, category)),
         );
       },
     );
@@ -228,5 +239,23 @@ describe('MatchCategoryStratificationService', () => {
           'season_qualifier.',
       );
     });
+  });
+
+  it('samples played matches only', async () => {
+    const dbResult = mockDb([]);
+    const service = await makeService(dbResult);
+
+    await service.sampleStratum({
+      source: 'bbl',
+      stratumId: 'cup_final',
+      limit: 1,
+    });
+
+    expect(
+      containsCondition(
+        firstCallArg(dbResult.chains[0].where),
+        isPlayed(matches),
+      ),
+    ).toBe(true);
   });
 });

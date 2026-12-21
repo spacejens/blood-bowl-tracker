@@ -1,4 +1,9 @@
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { isPlayed, matches } from '@blood-bowl-tracker/db';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -45,6 +50,20 @@ describe('LookupQueriesService', () => {
       expect(ongoing.params).toEqual(['tourplay.net']);
       expect(renderedWhere(chains[1]).params).toEqual([1, 2, 3]);
       expect(renderedWhere(chains[2]).params).toEqual([1, 2, 3]);
+    });
+
+    it('counts a team as playing only through a played match', async () => {
+      const { db, chains } = mockDb(
+        [{ competitionId: 1, competitionName: 'Major Season 31' }],
+        [],
+        [],
+      );
+
+      await service.ongoingCompetitions(db);
+
+      expect(
+        containsCondition(firstCallArg(chains[2].where), isPlayed(matches)),
+      ).toBe(true);
     });
 
     it('lists nothing when no competition is ongoing', async () => {

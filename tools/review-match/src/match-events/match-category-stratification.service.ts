@@ -4,8 +4,10 @@ import {
   competitions,
   DB,
   eq,
+  isPlayed,
   matches,
   matchExternalIds,
+  playedAtOf,
   sql,
 } from '@blood-bowl-tracker/db';
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
@@ -115,7 +117,7 @@ export class MatchCategoryStratificationService implements MatchStratifier {
         >`array_agg(${matchExternalIds.externalId} order by ${matchExternalIds.externalId}::integer)`,
         matchName: matches.name,
         competitionName: competitions.name,
-        playedAt: matches.playedAt,
+        playedAt: playedAtOf(matches),
       })
       .from(matches)
       .innerJoin(competitions, eq(competitions.id, matches.competitionId))
@@ -126,7 +128,7 @@ export class MatchCategoryStratificationService implements MatchStratifier {
           eq(matchExternalIds.externalSystemId, externalSystemId),
         ),
       )
-      .where(eq(matches.category, category))
+      .where(and(isPlayed(matches), eq(matches.category, category)))
       .groupBy(
         matches.id,
         matches.name,

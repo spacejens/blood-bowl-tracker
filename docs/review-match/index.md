@@ -75,7 +75,9 @@ services.
    rendered as its own block right under the heading — never appended to the
    heading text — with a note in its place when the match has no
    `match_teams` rows at all. "Draw" here means `winning_match_team_id IS
-   NULL`, which is indistinguishable from an unresolved outcome — the schema
+   NULL` on a played match (review-match samples and looks up played matches
+   only; an upcoming match has no winner yet and is never shown), which is
+   indistinguishable from an unresolved outcome — the schema
    deliberately has no third "unknown" state, so an importer that cannot
    resolve a match's winner is expected to fail loudly rather than write NULL
    for that reason.

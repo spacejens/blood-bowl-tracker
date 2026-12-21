@@ -1,6 +1,10 @@
-import { competitions, DB, matches } from '@blood-bowl-tracker/db';
+import { competitions, DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -152,5 +156,23 @@ describe('MergedMatchStratificationService', () => {
         }),
       ).rejects.toThrow(/Unknown merged-match stratum "nonsense"/);
     });
+  });
+
+  it('samples played matches only', async () => {
+    const dbResult = mockDb([]);
+    const service = await makeService(dbResult);
+
+    await service.sampleStratum({
+      source: 'bbl',
+      stratumId: 'merged',
+      limit: 1,
+    });
+
+    expect(
+      containsCondition(
+        firstCallArg(dbResult.chains[0].where),
+        isPlayed(matches),
+      ),
+    ).toBe(true);
   });
 });

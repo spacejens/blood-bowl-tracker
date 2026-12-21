@@ -1,5 +1,9 @@
-import { matches, matchTeams } from '@blood-bowl-tracker/db';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { isPlayed, matches, matchTeams } from '@blood-bowl-tracker/db';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -214,5 +218,41 @@ describe('CandidateMatchQueriesService', () => {
     await expect(service.deathTimes(db, [1])).resolves.toEqual([]);
 
     expect(chains).toHaveLength(1);
+  });
+  describe('played matches only', () => {
+    it('times deaths and later appearances from played matches only', async () => {
+      const { db, chains } = mockDb(
+        [{ playerId: 1, diedAt: at('2024-03-15T19:00:00Z') }],
+        [],
+      );
+
+      await service.deathTimes(db, [1]);
+
+      for (const chain of chains) {
+        expect(
+          containsCondition(firstCallArg(chain.where), isPlayed(matches)),
+        ).toBe(true);
+      }
+    });
+
+    it('reads stat reductions from played matches only', async () => {
+      const { db, chains } = mockDb([]);
+
+      await service.statReductionEvents(db, [2]);
+
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
+    it('reads team-era competitions from played matches only', async () => {
+      const { db, chains } = mockDb([]);
+
+      await service.teamCompetitions(db, [{ playerId: 1, teamEraId: 21 }]);
+
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
   });
 });
