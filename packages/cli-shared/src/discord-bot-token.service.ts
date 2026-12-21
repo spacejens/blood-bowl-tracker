@@ -1,6 +1,6 @@
+import { ENV_PRODUCTION_PATH } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
-import { ENV_PRODUCTION_PATH } from './gitignored-files';
 import { ProductionEnvFileService } from './production-env-file.service';
 
 /**

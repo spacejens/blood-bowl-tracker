@@ -1,7 +1,7 @@
 import {
   DEFAULT_LOCAL_DATABASE_URL,
   LocalDatabaseGuardService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Inject, Injectable } from '@nestjs/common';
 
 /** DI token carrying the environment `LOCAL_DATABASE_URL` is read from. */

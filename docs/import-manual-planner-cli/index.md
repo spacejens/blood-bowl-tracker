@@ -38,7 +38,7 @@ with [backup-cli](../backup-cli/index.md)'s `restore`, then run the
 generator. It connects to `LOCAL_DATABASE_URL` (the variable `restore` also
 takes its target from), by default the docker-compose database `restore`
 writes to (`postgres://blood_bowl:blood_bowl@localhost:5433/blood_bowl`). It
-does not read backup-cli's config file. `packages/cli-shared`'s
+does not read backup-cli's config file. `packages/dev-workflow-shared`'s
 `LocalDatabaseGuardService` refuses any host but `localhost`, `127.0.0.1` or
 `::1` before it connects. Connecting applies this checkout's pending
 migrations, so a backup older than the branch is brought up to date. The
@@ -98,7 +98,7 @@ The generated file is checked against manual-batch's fill and repair
 schemas before it is written, and earlier batches are walked through
 manual-batch's layout.
 `section` holds the batch file when no `--out` is given. With `--out`, the
-file is written through cli-shared's `WriteFileService` and `written`
+file is written through dev-workflow-shared's `WriteFileService` and `written`
 reports it. A run with `--out`, no eligible player and no repair writes
 nothing and fails, with the report in the error message so the skipped
 players and their reasons are still visible.
@@ -239,7 +239,7 @@ for what the files show.
 ## Dependency rules
 
 It is a client-side tool. It reads only a local database, through
-`packages/db`, behind cli-shared's localhost-only guard, and Discord only
+`packages/db`, behind dev-workflow-shared's localhost-only guard, and Discord only
 through cli-shared's `DiscordRestService`. It shares only the Discord client
 with `tools/production-ops-cli`, so neither tool depends on the other. It
 writes batch files that `tools/import-manual` applies, but does not depend

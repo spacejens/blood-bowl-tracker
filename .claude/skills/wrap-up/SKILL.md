@@ -28,7 +28,7 @@ Most often triggered conversationally — when the developer says something like
 
    Steps 3 and 4 below invoke `tools/dev-workflow-cli`, so make sure it is compiled before running them:
    ```bash
-   pnpm --filter @blood-bowl-tracker/dev-workflow-cli run build
+   pnpm --filter @blood-bowl-tracker/dev-workflow-cli... run build
    ```
    If this fails because dependencies are not installed in this checkout, run `pnpm install` first. A build failure here blocks steps 3 and 4 — report it and stop rather than skipping those checks.
 3. Check for stranded work: commits on `headRefName` or uncommitted changes in the worktree that never made it into the merged PR (can happen if a developer commits directly in the worktree outside the normal task flow). Compare the merged PR's final commit against the local branch tip:
@@ -55,7 +55,7 @@ Most often triggered conversationally — when the developer says something like
    ```bash
    node tools/dev-workflow-cli/dist/main.js check-drift
    ```
-   The command detects worktree context itself and reports nothing outside a worktree (in a plain main checkout there is no second copy to compare against), so there is no separate detection step here. It compares a fixed list of gitignored files — the dev configs `implement`'s Phase 1 syncs *into* a worktree, plus the `.production` variants — between this worktree and the main checkout. That list lives in `packages/cli-shared/src/gitignored-files.ts` (`GITIGNORED_DRIFT_FILES`); when a new tool config appears, add it there, in one place, rather than to a copy in this file. The `tools/import-bbl/data` and `tools/import-tp/data` directories are excluded from that file-list comparison: they are always symlinked into the worktree, so they read through to the main checkout's files and cannot drift. A listed file that is absent from this worktree is not checked — there is nothing here to lose.
+   The command detects worktree context itself and reports nothing outside a worktree (in a plain main checkout there is no second copy to compare against), so there is no separate detection step here. It compares a fixed list of gitignored files — the dev configs `implement`'s Phase 1 syncs *into* a worktree, plus the `.production` variants — between this worktree and the main checkout. That list lives in `packages/dev-workflow-shared/src/gitignored-files.ts` (`GITIGNORED_DRIFT_FILES`); when a new tool config appears, add it there, in one place, rather than to a copy in this file. The `tools/import-bbl/data` and `tools/import-tp/data` directories are excluded from that file-list comparison: they are always symlinked into the worktree, so they read through to the main checkout's files and cannot drift. A listed file that is absent from this worktree is not checked — there is nothing here to lose.
 
    `docs/plans` gets a separate check, since it's a directory rather than a single file and `sync-gitignored` never overwrites a worktree path that already existed: if it is correctly symlinked, it cannot drift, same as the data directories; but if a worktree already had its own `docs/plans` before `sync-gitignored` ran, it stayed a real, worktree-local directory instead — the command flags that case as `worktreeOnly` too, alongside the file-list findings.
 

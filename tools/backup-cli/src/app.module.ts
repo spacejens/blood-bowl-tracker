@@ -1,4 +1,5 @@
 import { CliSharedModule } from '@blood-bowl-tracker/cli-shared';
+import { DevWorkflowSharedModule } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Module } from '@nestjs/common';
 
 import { ArchiveParserService } from './archive/archive-parser.service';
@@ -41,7 +42,7 @@ import { RestoredDatabaseQueryService } from './verify-backup/restored-database-
 import { VerifyBackupService } from './verify-backup/verify-backup.service';
 
 @Module({
-  imports: [CliSharedModule],
+  imports: [CliSharedModule, DevWorkflowSharedModule],
   providers: [
     { provide: BACKUP_CONFIG_PATH, useValue: DEFAULT_BACKUP_CONFIG_PATH },
     { provide: BACKUP_ENV, useValue: process.env },

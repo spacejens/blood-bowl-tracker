@@ -285,7 +285,7 @@ node tools/dev-workflow-cli/dist/main.js check-stale-references
 
 Read-only. Scans `CLAUDE.md` and every `.claude/skills/<name>/SKILL.md` in the checkout it runs in, reading only code: backtick spans, and whole lines inside fenced blocks. It checks three kinds of reference:
 
-- `path`: a repo-relative path starting `apps/`, `packages/`, `tools/`, `docs/` or `.claude/` that does not exist. Globs, placeholders such as `<name>` or `...`, build output and local data (`dist`, `data`, `node_modules`, `coverage`), `.env*` files, and gitignored locations (`docs/plans`, `docs/superpowers`, `docs/schemaspy-output`, the `output/` directories of the `review-*` tools, and the config files in `packages/cli-shared/src/gitignored-files.ts`) are never flagged, since a checkout may lack them.
+- `path`: a repo-relative path starting `apps/`, `packages/`, `tools/`, `docs/` or `.claude/` that does not exist. Globs, placeholders such as `<name>` or `...`, build output and local data (`dist`, `data`, `node_modules`, `coverage`), `.env*` files, and gitignored locations (`docs/plans`, `docs/superpowers`, `docs/schemaspy-output`, the `output/` directories of the `review-*` tools, and the config files in `packages/dev-workflow-shared/src/gitignored-files.ts`) are never flagged, since a checkout may lack them.
 - `script`: `pnpm <script>` or `pnpm run <script>` naming no script in the root `package.json`. pnpm's own commands (`install`, `exec`, `dlx` and the like) and `pnpm --filter ...` calls are not checked.
 - `workspace`: `@blood-bowl-tracker/<name>` naming no workspace package.
 
@@ -306,7 +306,7 @@ Read-only. Runs `git status --porcelain -z --ignored=matching --untracked-files=
 - build output and dependencies: `node_modules/`, `dist/`, `build/`, `coverage`, `*.tsbuildinfo`
 - `docs/plans`, `docs/superpowers/` and `.superpowers/`
 - every `tools/<name>/data`
-- the gitignored config files in `packages/cli-shared/src/gitignored-files.ts`, and every `.env*` file
+- the gitignored config files in `packages/dev-workflow-shared/src/gitignored-files.ts`, and every `.env*` file
 - `.claude/worktrees/`, `.claude/review-lock/` and `.claude/settings.local.json`
 
 An ignored directory is listed whole (`kind: "directory"`) only when nothing under it is excluded; otherwise only its other files are listed, one by one. Symlinks are never followed. Every entry has `checkout` (`worktree` or `main`), `path` (relative to that checkout, a directory ending in `/`), `kind` and `sizeBytes`, and lands in exactly one group, checked in this order:

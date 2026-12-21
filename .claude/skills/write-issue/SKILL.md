@@ -30,7 +30,7 @@ Carry which mode applies (if any), and the parent issue number or which candidat
 gh issue view <parent> --json number,title,author | node tools/dev-workflow-cli/dist/main.js check-dependency-dashboard
 ```
 
-Build `tools/dev-workflow-cli` first with `pnpm --filter @blood-bowl-tracker/dev-workflow-cli run build` if `dist/main.js` is missing. If `isDependencyDashboard` is `true`, report "Issue #<parent> is Renovate's Dependency Dashboard and cannot be used as a sub-issue parent." and stop that operation. If the check itself fails (build failure, non-zero exit, or output carrying no `isDependencyDashboard` field), report the error and stop that operation too — it fails closed. Only the operation needing that parent is blocked; other independent candidates in the same run continue unaffected. A parent this run is about to create itself needs no check — it cannot be the Dependency Dashboard.
+Build `tools/dev-workflow-cli` first with `pnpm --filter @blood-bowl-tracker/dev-workflow-cli... run build` if `dist/main.js` is missing. If `isDependencyDashboard` is `true`, report "Issue #<parent> is Renovate's Dependency Dashboard and cannot be used as a sub-issue parent." and stop that operation. If the check itself fails (build failure, non-zero exit, or output carrying no `isDependencyDashboard` field), report the error and stop that operation too — it fails closed. Only the operation needing that parent is blocked; other independent candidates in the same run continue unaffected. A parent this run is about to create itself needs no check — it cannot be the Dependency Dashboard.
 
 ## Phase 1: Enumerate candidates
 
@@ -59,7 +59,7 @@ Before drafting, check the open issues for ones that look like likely duplicates
 gh issue list --state open --json number,title,body,author | node tools/dev-workflow-cli/dist/main.js check-dependency-dashboard
 ```
 
-Build `tools/dev-workflow-cli` first with `pnpm --filter @blood-bowl-tracker/dev-workflow-cli run build` if `dist/main.js` is missing. Compare the candidate only against the returned items whose `isDependencyDashboard` is `false`, and drop the rest. If the check itself fails (build failure, non-zero exit, or output carrying no `isDependencyDashboard` field), report the error and **stop** — it fails closed rather than comparing against an unfiltered list.
+Build `tools/dev-workflow-cli` first with `pnpm --filter @blood-bowl-tracker/dev-workflow-cli... run build` if `dist/main.js` is missing. Compare the candidate only against the returned items whose `isDependencyDashboard` is `false`, and drop the rest. If the check itself fails (build failure, non-zero exit, or output carrying no `isDependencyDashboard` field), report the error and **stop** — it fails closed rather than comparing against an unfiltered list.
 
 If a likely duplicate is found, flag it to the developer via `AskUserQuestion` with two genuine options: "Create anyway" (a new, sufficiently distinct issue) and "Skip this one" (the existing issue already covers it).
 

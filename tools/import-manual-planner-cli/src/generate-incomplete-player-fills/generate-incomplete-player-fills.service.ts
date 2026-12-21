@@ -1,5 +1,5 @@
-import type { WriteFileResult } from '@blood-bowl-tracker/cli-shared';
-import { WriteFileService } from '@blood-bowl-tracker/cli-shared';
+import type { WriteFileResult } from '@blood-bowl-tracker/dev-workflow-shared';
+import { WriteFileService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { LastingReductionService } from '@blood-bowl-tracker/game-rules';
 import { Injectable } from '@nestjs/common';
 

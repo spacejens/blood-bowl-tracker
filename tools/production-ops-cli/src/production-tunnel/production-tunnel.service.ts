@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import {
   ChildProcessService,
   GitRootsService,
-} from '@blood-bowl-tracker/cli-shared';
+} from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 
 /**

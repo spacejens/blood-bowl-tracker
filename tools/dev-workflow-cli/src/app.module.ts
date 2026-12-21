@@ -1,4 +1,4 @@
-import { CliSharedModule } from '@blood-bowl-tracker/cli-shared';
+import { DevWorkflowSharedModule } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Module } from '@nestjs/common';
 
 import { CaptureCoderabbitCommentService } from './capture-coderabbit-comment/capture-coderabbit-comment.service';
@@ -47,7 +47,7 @@ import { WaitForPrReviewFiltersService } from './wait-for-pr-review/wait-for-pr-
 import { WaitForPrReviewResultsService } from './wait-for-pr-review/wait-for-pr-review-results.service';
 
 @Module({
-  imports: [CliSharedModule],
+  imports: [DevWorkflowSharedModule],
   providers: [
     CheckMainStrayService,
     CheckCoderabbitActivityService,
