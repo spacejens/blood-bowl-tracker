@@ -137,6 +137,17 @@ describe('WorkflowJobReaderService', () => {
     expect(() => service.readJob('', 'a')).toThrow("Job 'a' not found");
   });
 
+  it('reads a job whose id is __proto__ beside an ordinary job', () => {
+    const source =
+      'jobs:\n  a:\n    steps: []\n  __proto__:\n    environment: prod\n    steps:\n      - run: x\n';
+
+    expect(service.readJob(source, '__proto__')).toEqual({
+      environment: 'prod',
+      steps: [{ run: 'x', env: {} }],
+    });
+    expect(service.readJob(source, 'a')).toEqual({ steps: [] });
+  });
+
   it('fails, naming the job, when the job is missing', () => {
     expect(() => service.readJob('jobs:\n  a:\n    steps: []\n', 'b')).toThrow(
       "Job 'b' not found",

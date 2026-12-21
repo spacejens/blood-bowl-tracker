@@ -50,7 +50,16 @@ const EnvironmentSchema = z
   .optional()
   .catch(undefined);
 
-const RootSchema = z.object({ jobs: z.record(z.string(), z.unknown()) });
+/**
+ * A mapping, checked without being rebuilt: a job id such as `__proto__` is an
+ * own key of the parsed YAML that a record schema would drop.
+ */
+const MappingSchema = z.custom<Readonly<Record<string, unknown>>>(
+  (value) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value),
+);
+
+const RootSchema = z.object({ jobs: MappingSchema });
 const JobSchema = z.object({
   environment: EnvironmentSchema,
   steps: z.unknown().optional(),
