@@ -19,6 +19,7 @@
     "verify": "pnpm run build && pnpm run lint && pnpm run typecheck && pnpm run format && pnpm run test"
   },
   "devDependencies": {
+    "@types/estree": "^1.0.9",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.0.0",
     "eslint": "^10.17.0",

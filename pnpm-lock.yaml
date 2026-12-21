@@ -1628,6 +1628,9 @@ importers:
 
   tools/eslint-rules:
     devDependencies:
+      '@types/estree':
+        specifier: ^1.0.9
+        version: 1.0.9
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
