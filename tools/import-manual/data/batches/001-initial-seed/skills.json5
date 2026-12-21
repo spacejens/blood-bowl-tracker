@@ -176,7 +176,7 @@
     { name: 'Animosity', externalIds: [{ system: 'Name', id: 'Animosity' }, { system: 'Name', id: 'Aminosity' }] },
     // BB2025-only, target-keyed like Animosity above; its target (e.g.
     // "Undead", "Troll") comes from TP's own attribute-type-3 opaque code,
-    // decoded by packages/import-tp-live's TpKeywordTargetDecoderService.
+    // decoded by packages/import-tp-server's TpKeywordTargetDecoderService.
     { name: 'Hatred', externalIds: [{ system: 'Name', id: 'Hatred' }] },
     { name: 'Hypnotic Gaze', externalIds: [{ system: 'Name', id: 'Hypnotic Gaze' }, { system: 'Name', id: 'Hyptnotic Gaze' }] },
     { name: 'Stab', externalIds: [{ system: 'Name', id: 'Stab' }] },

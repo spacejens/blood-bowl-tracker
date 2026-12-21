@@ -3,11 +3,11 @@
 `packages/import-tp-server` imports one TP team, one completed TP match with
 its teams and competition, one TP competition with its registered teams and
 trophy awards, or TP's official team list for every rules set, straight into
-the database. It is server-side code: it calls `packages/game-data`
-in-process and never goes over RPC. It is the server-side half of every
-TP import: the bot's live entry points call it directly, and the RPC
-procedures that `tools/import-tp`'s bulk run calls are implemented with it,
-so both kinds of import share one code path:
+the database. It is server-side code that calls `packages/game-data`
+in-process and never goes over RPC, and it is the server-side half of every
+TP import. Both kinds of import share it: the bot's live entry points call
+it directly, and the RPC procedures that `tools/import-tp`'s bulk run calls
+are implemented with it:
 
 - **The live team import**, `TpFetchTeamImportService.importTeam(...)`, which
   fetches a roster from TP's API first. `apps/discord-bot`'s
