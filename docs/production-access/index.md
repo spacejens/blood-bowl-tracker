@@ -42,8 +42,9 @@ only the CLIs that query production or call Discord import them.
   secrets file's path, and on discord-client, only for
   `DiscordRestFactoryModule`. Neither depends on it. It never depends on
   [cli-shared](../cli-shared/index.md) or anything under `tools/`.
-- **Credentials never reach output.** Every error names the file, the
-  requested target or a redacted URL, never a secret value.
+- **Credentials never reach output.** An error that names a file, a
+  requested target or a URL names the file, the target or the URL with its
+  password redacted, never a secret value.
 - **Client-side only.** It is used by tools, never by `apps/discord-bot` or
   the server-side packages.
 
