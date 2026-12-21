@@ -42,19 +42,24 @@ import {
 import { Test } from '@nestjs/testing';
 import { mock } from 'vitest-mock-extended';
 
+import { CuratedEntityRoutesService } from './curated-entity-routes.service';
 import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
 import { RpcRouterFactoryService } from './rpc-router-factory.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
- * Builds the real router with every `game-data` service and
- * `PlayerSkillsSyncRouterService` mocked, and the real
- * `UpsertHandlerService`. That service is pure and dependency-free — it has
- * no constructor, no injected collaborators and no I/O, only exception
- * classification — so passing the real instance carries none of the coupling
- * risk the "never pass a real collaborator" rule guards against, and it means
- * these specs contain no copy of its classification logic to drift from it.
- * Its own behavior is covered in isolation by `upsert-handler.service.spec.ts`.
+ * Builds the real router with every `game-data` / `import-tp-live` service
+ * and `PlayerSkillsSyncRouterService` mocked. Two kinds of provider are real:
+ *
+ * - `UpsertHandlerService`: pure and dependency-free, only exception
+ *   classification, so passing it real carries none of the coupling risk the
+ *   "never pass a real collaborator" rule guards against. Its own behavior is
+ *   covered by `upsert-handler.service.spec.ts`.
+ * - The hand-written route services (`CuratedEntityRoutesService` and its
+ *   siblings): pure route assembly that only hands requests to the mocked
+ *   services above and to `UpsertHandlerService`. Passing them real lets
+ *   these specs keep exercising `build()`'s output end to end. Each route
+ *   service's own handlers are covered in isolation by its own spec.
  */
 export async function createRouterHarness() {
   const mocks = {
@@ -104,6 +109,7 @@ export async function createRouterHarness() {
   const moduleRef = await Test.createTestingModule({
     providers: [
       RpcRouterFactoryService,
+      CuratedEntityRoutesService,
       { provide: BountiesService, useValue: mocks.bountiesService },
       { provide: CoachesService, useValue: mocks.coachesService },
       {
