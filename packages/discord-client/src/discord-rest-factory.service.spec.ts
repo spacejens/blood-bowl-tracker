@@ -94,6 +94,15 @@ describe('DiscordRestFactoryService', () => {
     );
   });
 
+  it('rethrows an abort without a cause unchanged, so discord.js still retries it', async () => {
+    const abort = new DOMException('The operation was aborted', 'AbortError');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(abort));
+
+    await expect(makeRequest()('https://discord.test/api', {})).rejects.toBe(
+      abort,
+    );
+  });
+
   it('rethrows a failure that is not an error object unchanged', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue('boom'));
 
