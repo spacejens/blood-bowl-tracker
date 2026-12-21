@@ -22,7 +22,6 @@ describe('StartingSkillsImportService', () => {
   let skillRulesSets: MockProxy<SkillRulesSetsImportService>;
   let positionSkills: MockProxy<PositionRulesSetSkillsImportService>;
   let bootstrap: MockProxy<ExternalSystemBootstrapService>;
-  let importResults: MockProxy<ImportResultService>;
   let nameExternalId: MockProxy<NameExternalIdService>;
 
   beforeEach(async () => {
@@ -30,11 +29,9 @@ describe('StartingSkillsImportService', () => {
     skillRulesSets = mock<SkillRulesSetsImportService>();
     positionSkills = mock<PositionRulesSetSkillsImportService>();
     bootstrap = mock<ExternalSystemBootstrapService>();
-    importResults = mock<ImportResultService>();
     nameExternalId = mock<NameExternalIdService>();
     bootstrap.bootstrap.mockResolvedValue({ ok: true, ids: [1] });
     nameExternalId.forSkill.mockReturnValue('Dodge');
-    importResults.error.mockImplementation((error) => error);
     const moduleRef = await Test.createTestingModule({
       providers: [
         StartingSkillsImportService,
@@ -45,7 +42,9 @@ describe('StartingSkillsImportService', () => {
           useValue: positionSkills,
         },
         { provide: ExternalSystemBootstrapService, useValue: bootstrap },
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
         { provide: NameExternalIdService, useValue: nameExternalId },
       ],
     }).compile();

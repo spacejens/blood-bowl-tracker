@@ -24,25 +24,18 @@ describe('BatchBufferService', () => {
   });
 
   let service: BatchBufferService;
-  let importResults: MockProxy<ImportResultService>;
   let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
-    importResults = mock<ImportResultService>();
     recorder = mock<UpsertRecorderService>();
     recorder.isTransportFailure.mockReturnValue(false);
     recorder.transportCauseSuffix.mockReturnValue('');
-    // `error` is a pure identity field copy with no branching, so this cannot
-    // drift from the real ImportResultService — the same exemption
-    // bbl-match-events-import.service.spec.ts documents.
-    importResults.error.mockImplementation((args) => ({
-      item: args.item,
-      message: args.message,
-    }));
     const moduleRef = await Test.createTestingModule({
       providers: [
         BatchBufferService,
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
         { provide: UpsertRecorderService, useValue: recorder },
       ],
     }).compile();
@@ -299,19 +292,19 @@ describe('BatchBufferService', () => {
 });
 
 // UpsertRecorderService is constructor-free, pure exception classification,
-// so it is passed real here, alongside a mocked ImportResultService, to show
+// so it is passed real here, alongside the real ImportResultService, to show
 // a gateway status that outlasted the retries tags a failed batch transport.
 describe('BatchBufferService with the real UpsertRecorderService', () => {
   let service: BatchBufferService;
-  let importResults: MockProxy<ImportResultService>;
 
   beforeEach(async () => {
-    importResults = mock<ImportResultService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BatchBufferService,
         UpsertRecorderService,
-        { provide: ImportResultService, useValue: importResults },
+        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+        // and `result` run for real.
+        ImportResultService,
       ],
     }).compile();
     service = moduleRef.get(BatchBufferService);
@@ -322,17 +315,6 @@ describe('BatchBufferService with the real UpsertRecorderService', () => {
       code: 'SERVICE_UNAVAILABLE',
       status: 503,
     });
-    importResults.error
-      .mockReturnValueOnce({
-        item: { name: 'a' },
-        message:
-          'Failed to import thing "a": batch request failed: Service Unavailable',
-      })
-      .mockReturnValueOnce({
-        item: { name: 'b' },
-        message:
-          'Failed to import thing "b": batch request failed: Service Unavailable',
-      });
     const errors: ImportError[] = [];
     const buffer = service.create<TestItem>({
       upsertBatch: () => Promise.reject(gatewayError),
