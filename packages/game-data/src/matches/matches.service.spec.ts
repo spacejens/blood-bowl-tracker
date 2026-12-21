@@ -11,7 +11,10 @@ import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
   firstCallArg,
+  is,
   mockDb,
+  PgDialect,
+  SQL,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
@@ -464,6 +467,28 @@ describe('MatchesService', () => {
       });
 
       expect(firstCallArg(chains[1].set)).toEqual({ name: 'Semi-final' });
+    });
+
+    it('updates scheduledAt through a CASE on the stored played_at, not a plain value', async () => {
+      const { chains } = await build(
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert({
+        teamEraIds: [],
+        scheduledAt: new Date('2027-01-05T19:00:00Z'),
+        externalIds: [{ externalSystemId: 1, externalId: '89' }],
+      });
+
+      const set = firstCallArg(chains[1].set) as Record<string, unknown>;
+      expect(is(set.scheduledAt, SQL)).toBe(true);
+      const rendered = new PgDialect().sqlToQuery(
+        set.scheduledAt as SQL<unknown>,
+      );
+      expect(rendered.sql).toMatch(/CASE WHEN .*played_at.* IS NULL THEN/);
+      expect(rendered.sql).toContain('ELSE NULL END');
+      expect(rendered.params).toHaveLength(1);
     });
 
     it('rejects scheduledAt sent together with playedAt, before any query', async () => {

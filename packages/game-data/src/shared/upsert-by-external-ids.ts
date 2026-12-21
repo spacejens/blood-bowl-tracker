@@ -46,6 +46,15 @@ export interface UpsertByExternalIdsOptions<
    */
   values: Partial<InferInsertModel<TEntityTable>>;
   /**
+   * Column values (plain values or SQL expressions) written only when this
+   * upsert updates an existing row; they replace the same key in `values` on
+   * that path. Lets an update compute a column from the row's own stored
+   * state within the single UPDATE statement, which is race-safe where a
+   * read-then-write would not be. An insert ignores them. `undefined` keys
+   * are stripped exactly as in `values`.
+   */
+  updateOnlyValues?: Record<string, unknown>;
+  /**
    * Column values written only when this upsert creates the row, and ignored
    * when it updates an existing one. Used for a field whose stored value is
    * curated elsewhere once the row exists — a source importer's name for a
@@ -203,6 +212,10 @@ async function runUpsertAttempt<
   const created = ownerIds.length === 0;
 
   const values = stripUndefined(opts.values);
+  const updateValues = {
+    ...values,
+    ...stripUndefined(opts.updateOnlyValues ?? {}),
+  };
 
   if (!created && opts.detectSemanticConflict) {
     const [existingRow] = (await handle
@@ -256,7 +269,7 @@ async function runUpsertAttempt<
       .insert(asBaseTable(opts.entityTable))
       .values(insertValues)
       .returning()) as InferSelectModel<TEntityTable>[];
-  } else if (Object.keys(values).length === 0) {
+  } else if (Object.keys(updateValues).length === 0) {
     // Nothing to write: drizzle rejects `.set({})`, and there is nothing to
     // change anyway. Read the row back so `{ row, created }` is unaffected.
     rows = (await handle
@@ -268,7 +281,7 @@ async function runUpsertAttempt<
   } else {
     rows = (await handle
       .update(opts.entityTable)
-      .set(values as unknown as InferInsertModel<TEntityTable>)
+      .set(updateValues as unknown as InferInsertModel<TEntityTable>)
       .where(eq(opts.entityIdColumn, ownerIds[0]))
       .returning()) as InferSelectModel<TEntityTable>[];
   }

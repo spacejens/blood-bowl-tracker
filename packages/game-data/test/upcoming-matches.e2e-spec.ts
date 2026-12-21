@@ -154,6 +154,54 @@ describe('Upcoming matches (real Postgres)', () => {
     expect(row.scheduledAt).toBeNull();
   });
 
+  it('ignores scheduledAt for an already-played match', async () => {
+    const externalIds = [
+      { externalSystemId: fixtures.externalSystemId, externalId: 'r4' },
+    ];
+    const { match: played } = await service.upsert({
+      competitionId: fixtures.competitionId,
+      name: 'Round 4',
+      category: 'normal',
+      playedAt: new Date('2027-01-05T21:00:00Z'),
+      externalIds,
+      teamEraIds: fixtures.teamEraIds,
+    });
+
+    await service.upsert({
+      name: 'Round 4b',
+      scheduledAt: new Date('2027-02-01T19:00:00Z'),
+      externalIds,
+      teamEraIds: fixtures.teamEraIds,
+    });
+
+    const [row] = await db
+      .select()
+      .from(matches)
+      .where(eq(matches.id, played.id));
+    expect(row.playedAt).toEqual(new Date('2027-01-05T21:00:00Z'));
+    expect(row.scheduledAt).toBeNull();
+    expect(row.name).toBe('Round 4b');
+  });
+
+  it('reschedules a not-yet-played match', async () => {
+    const { match: planned } = await plan();
+
+    await service.upsert({
+      scheduledAt: new Date('2027-02-01T19:00:00Z'),
+      externalIds: [
+        { externalSystemId: fixtures.externalSystemId, externalId: 'r4' },
+      ],
+      teamEraIds: fixtures.teamEraIds,
+    });
+
+    const [row] = await db
+      .select()
+      .from(matches)
+      .where(eq(matches.id, planned.id));
+    expect(row.playedAt).toBeNull();
+    expect(row.scheduledAt).toEqual(new Date('2027-02-01T19:00:00Z'));
+  });
+
   it('does not find a planned match by fixture', async () => {
     await plan();
 

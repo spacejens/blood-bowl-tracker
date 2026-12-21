@@ -16,6 +16,7 @@ import {
   matchExternalIds,
   matchTeams,
   playedAtOf,
+  sql,
 } from '@blood-bowl-tracker/db';
 import type {
   CompetitionType,
@@ -125,6 +126,15 @@ export class MatchesService {
         name: data.name,
         category: data.category,
       },
+      // An already-played match never takes a scheduled time (a late
+      // "scheduled" notice must not make it not-yet-played again), so on
+      // update the stored played_at decides, within the one UPDATE.
+      updateOnlyValues:
+        data.scheduledAt === undefined
+          ? undefined
+          : {
+              scheduledAt: sql`CASE WHEN ${matches.playedAt} IS NULL THEN ${sql.param(data.scheduledAt, matches.scheduledAt)}::timestamptz ELSE NULL END`,
+            },
       externalIdTable: matchExternalIds,
       ownerIdColumn: matchExternalIds.matchId,
       externalSystemIdColumn: matchExternalIds.externalSystemId,
