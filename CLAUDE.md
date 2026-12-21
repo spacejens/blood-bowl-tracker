@@ -316,6 +316,14 @@ same only in its separate "OnThisDateFactsService with real formatting
 collaborators" describe block; the main suite mocks those collaborators under
 the normal rule.
 
+**Logging does not make a service impure.** Writing log output (a Nest
+`Logger` call) is a side effect, but it is not I/O or external state for the
+purposes of "pure" in this file. A service whose only side effect is logging
+is still pure and qualifies for every pure-service carve-out above. Its spec
+may spy on `Logger.prototype` to assert or silence the output. Example:
+`TpFeedParserService` (`packages/parse-tp-feed/`), which warns about a
+notification it cannot read.
+
 ## Mutation testing
 
 `pnpm mutate <package-dir>` runs Stryker mutation testing against one package

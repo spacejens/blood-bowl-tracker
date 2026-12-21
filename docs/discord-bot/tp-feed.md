@@ -42,11 +42,13 @@ teams and the competition's start date is not yet known; and the in-match
 event notifications (touchdown, casualty, MVP, foul, and so on) that all
 share a generic `Match Event` embed author.
 
-New skill/characteristic notifications, and the player line of hire, fire
-and temporary retirement notifications, are read by the shared
-[parse-tp-feed](../parse-tp-feed/index.md) package, so the
-[import-manual-planner-cli](../import-manual-planner-cli/index.md) reads
-the channel's past notifications the same way. The feed echoes a new skill/characteristic
+Every notification is classified and parsed by the shared
+[parse-tp-feed](../parse-tp-feed/index.md) package, which also logs the
+warnings described below; the bot maps each Discord message to the
+package's input and handles the result. The
+[import-manual-planner-cli](../import-manual-planner-cli/index.md) reads the
+channel's past notifications with the same package, so it reads them the
+same way. The feed echoes a new skill/characteristic
 notification whenever its player, team, roster link and value are present,
 even if TP worded the value in a way the package does not understand.
 To read the advancement reports already in the channel, see
