@@ -48,6 +48,7 @@ import { PlayerRoutesService } from './player-routes.service';
 import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
 import { RpcRouterFactoryService } from './rpc-router-factory.service';
 import { RulesSetRoutesService } from './rules-set-routes.service';
+import { TpLiveRoutesService } from './tp-live-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -117,6 +118,7 @@ export async function createRouterHarness() {
       PlayerRoutesService,
       RulesSetRoutesService,
       MatchRoutesService,
+      TpLiveRoutesService,
       { provide: BountiesService, useValue: mocks.bountiesService },
       { provide: CoachesService, useValue: mocks.coachesService },
       {

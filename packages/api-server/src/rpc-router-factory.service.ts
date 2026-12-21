@@ -33,12 +33,6 @@ import {
   TrophiesService,
   TrophyUpsertConflictError,
 } from '@blood-bowl-tracker/game-data';
-import {
-  TpCompetitionImportService,
-  TpMatchImportService,
-  TpOfficialTeamsImportService,
-  TpRosterImportService,
-} from '@blood-bowl-tracker/import-tp-live';
 import { Injectable } from '@nestjs/common';
 import type {
   AnySchema,
@@ -52,12 +46,6 @@ import { implement } from '@orpc/server';
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
 import { MatchRoutesService } from './match-routes.service';
 import { PlayerRoutesService } from './player-routes.service';
-import {
-  buildTpCompetitionsRoutes,
-  buildTpMatchesRoutes,
-  buildTpOfficialTeamsRoutes,
-  buildTpRostersRoutes,
-} from './rpc-router-factory-hand-written-routes';
 import type {
   ResolvableService,
   ResolveBatchProcedure,
@@ -66,6 +54,7 @@ import type {
   ResolveRouteOptions,
 } from './rpc-router-factory-types';
 import { RulesSetRoutesService } from './rules-set-routes.service';
+import { TpLiveRoutesService } from './tp-live-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -93,14 +82,11 @@ export class RpcRouterFactoryService {
     private readonly skillsService: SkillsService,
     private readonly keywordsService: KeywordsService,
     private readonly trophiesService: TrophiesService,
-    private readonly tpRosterImport: TpRosterImportService,
-    private readonly tpMatchImport: TpMatchImportService,
-    private readonly tpCompetitionImport: TpCompetitionImportService,
-    private readonly tpOfficialTeamsImport: TpOfficialTeamsImportService,
     private readonly curatedEntityRoutes: CuratedEntityRoutesService,
     private readonly playerRoutes: PlayerRoutesService,
     private readonly rulesSetRoutes: RulesSetRoutesService,
     private readonly matchRoutes: MatchRoutesService,
+    private readonly tpLiveRoutes: TpLiveRoutesService,
     private readonly upsertHandler: UpsertHandlerService,
   ) {}
 
@@ -480,10 +466,10 @@ export class RpcRouterFactoryService {
       trophyAwards: this.curatedEntityRoutes.trophyAwards(),
       externalSystems: this.curatedEntityRoutes.externalSystems(),
       manualImportBatches: this.curatedEntityRoutes.manualImportBatches(),
-      tpRosters: buildTpRostersRoutes(this.tpRosterImport),
-      tpMatches: buildTpMatchesRoutes(this.tpMatchImport),
-      tpCompetitions: buildTpCompetitionsRoutes(this.tpCompetitionImport),
-      tpOfficialTeams: buildTpOfficialTeamsRoutes(this.tpOfficialTeamsImport),
+      tpRosters: this.tpLiveRoutes.tpRosters(),
+      tpMatches: this.tpLiveRoutes.tpMatches(),
+      tpCompetitions: this.tpLiveRoutes.tpCompetitions(),
+      tpOfficialTeams: this.tpLiveRoutes.tpOfficialTeams(),
     };
   }
 }

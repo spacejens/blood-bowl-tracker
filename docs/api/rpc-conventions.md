@@ -112,7 +112,11 @@ its own block. A few entities — `sppAwardValues`, `advancementCosts`, `trophyA
 upsert handler or return a different result shape; each carries its own
 comment in `packages/api-contract/src/contract.ts` saying why. The assembly
 mechanism itself is `RpcRouterFactoryService`
-(`packages/api-server/src/rpc-router-factory.service.ts`).
+(`packages/api-server/src/rpc-router-factory.service.ts`). The hand-written
+procedures live in injectable route services it calls, grouped by family:
+`CuratedEntityRoutesService`, `PlayerRoutesService`, `RulesSetRoutesService`,
+`MatchRoutesService` and `TpLiveRoutesService` (each in
+`packages/api-server/src/*-routes.service.ts`).
 
 ## Reference resolution
 
