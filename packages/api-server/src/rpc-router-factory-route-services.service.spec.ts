@@ -49,10 +49,10 @@ describe('RpcRouterFactoryService route-service placement', () => {
       'manualImportBatches',
       () => harness.mocks.curatedEntityRoutes.manualImportBatches,
     ],
-    ['tpRosters', () => harness.mocks.tpLiveRoutes.tpRosters],
-    ['tpMatches', () => harness.mocks.tpLiveRoutes.tpMatches],
-    ['tpCompetitions', () => harness.mocks.tpLiveRoutes.tpCompetitions],
-    ['tpOfficialTeams', () => harness.mocks.tpLiveRoutes.tpOfficialTeams],
+    ['tpRosters', () => harness.mocks.tpRoutes.tpRosters],
+    ['tpMatches', () => harness.mocks.tpRoutes.tpMatches],
+    ['tpCompetitions', () => harness.mocks.tpRoutes.tpCompetitions],
+    ['tpOfficialTeams', () => harness.mocks.tpRoutes.tpOfficialTeams],
   ])('places the %s block under its own key', (key, method) => {
     const block = { sync: sentinel(key) };
     (

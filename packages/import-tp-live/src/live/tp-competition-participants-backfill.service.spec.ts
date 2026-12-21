@@ -18,21 +18,21 @@ import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
+import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
 import { TpInscriptionsFetchService } from './tp-inscriptions-fetch.service';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
-import { TpLiveTeamImportService } from './tp-live-team-import.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
-const teamImported: TpLiveTeamImportResult = {
+const teamImported: TpFetchTeamImportResult = {
   team: one,
   players: one,
   era: 'Fourth era',
   teamEra: { id: 31, eraId: 40 },
   sppPlayers: [],
 };
-const teamNotImported: TpLiveTeamImportResult = {
+const teamNotImported: TpFetchTeamImportResult = {
   team: {
     success: false,
     imported: 0,
@@ -63,7 +63,7 @@ describe('TpCompetitionParticipantsBackfillService', () => {
   let session: MockProxy<TpFetchSession>;
   let inscriptionsFetch: MockProxy<TpInscriptionsFetchService>;
   let awardsFetch: MockProxy<TpAwardsFetchService>;
-  let teamImport: MockProxy<TpLiveTeamImportService>;
+  let teamImport: MockProxy<TpFetchTeamImportService>;
   let participants: MockProxy<TpCompetitionParticipantsService>;
   let trophyAwards: MockProxy<TpCompetitionTrophyAwardsService>;
 
@@ -71,7 +71,7 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     session = mock<TpFetchSession>();
     inscriptionsFetch = mock<TpInscriptionsFetchService>();
     awardsFetch = mock<TpAwardsFetchService>();
-    teamImport = mock<TpLiveTeamImportService>();
+    teamImport = mock<TpFetchTeamImportService>();
     participants = mock<TpCompetitionParticipantsService>();
     trophyAwards = mock<TpCompetitionTrophyAwardsService>();
     inscriptionsFetch.fetchParticipants.mockResolvedValue(INSCRIPTION_TEAMS);
@@ -85,7 +85,7 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         ImportResultService,
         { provide: TpInscriptionsFetchService, useValue: inscriptionsFetch },
         { provide: TpAwardsFetchService, useValue: awardsFetch },
-        { provide: TpLiveTeamImportService, useValue: teamImport },
+        { provide: TpFetchTeamImportService, useValue: teamImport },
         { provide: TpCompetitionParticipantsService, useValue: participants },
         {
           provide: TpCompetitionTrophyAwardsService,

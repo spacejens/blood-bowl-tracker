@@ -54,7 +54,7 @@ import type {
   ResolveRouteOptions,
 } from './rpc-router-factory-types';
 import { RulesSetRoutesService } from './rules-set-routes.service';
-import { TpLiveRoutesService } from './tp-live-routes.service';
+import { TpRoutesService } from './tp-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -86,7 +86,7 @@ export class RpcRouterFactoryService {
     private readonly playerRoutes: PlayerRoutesService,
     private readonly rulesSetRoutes: RulesSetRoutesService,
     private readonly matchRoutes: MatchRoutesService,
-    private readonly tpLiveRoutes: TpLiveRoutesService,
+    private readonly tpRoutes: TpRoutesService,
     private readonly upsertHandler: UpsertHandlerService,
   ) {}
 
@@ -466,10 +466,10 @@ export class RpcRouterFactoryService {
       trophyAwards: this.curatedEntityRoutes.trophyAwards(),
       externalSystems: this.curatedEntityRoutes.externalSystems(),
       manualImportBatches: this.curatedEntityRoutes.manualImportBatches(),
-      tpRosters: this.tpLiveRoutes.tpRosters(),
-      tpMatches: this.tpLiveRoutes.tpMatches(),
-      tpCompetitions: this.tpLiveRoutes.tpCompetitions(),
-      tpOfficialTeams: this.tpLiveRoutes.tpOfficialTeams(),
+      tpRosters: this.tpRoutes.tpRosters(),
+      tpMatches: this.tpRoutes.tpMatches(),
+      tpCompetitions: this.tpRoutes.tpCompetitions(),
+      tpOfficialTeams: this.tpRoutes.tpOfficialTeams(),
     };
   }
 }

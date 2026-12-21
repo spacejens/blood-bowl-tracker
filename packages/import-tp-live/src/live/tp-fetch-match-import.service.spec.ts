@@ -26,25 +26,25 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpParticipantsBackfillResult } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
+import { TpFetchMatchImportService } from './tp-fetch-match-import.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
-import { TpLiveMatchImportService } from './tp-live-match-import.service';
-import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import type { TpMatchTeamsImport } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
+import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
-const teamImported: TpLiveTeamImportResult = {
+const teamImported: TpFetchTeamImportResult = {
   team: one,
   players: one,
   era: 'Fourth era',
   teamEra: { id: 31, eraId: 40 },
   sppPlayers: [],
 };
-const teamNotImported: TpLiveTeamImportResult = {
+const teamNotImported: TpFetchTeamImportResult = {
   team: {
     success: false,
     imported: 0,
@@ -55,7 +55,7 @@ const teamNotImported: TpLiveTeamImportResult = {
   teamEra: undefined,
   sppPlayers: [],
 };
-const notAttemptedTeam: TpLiveTeamImportResult = {
+const notAttemptedTeam: TpFetchTeamImportResult = {
   team: nothing,
   players: nothing,
   era: undefined,
@@ -139,8 +139,8 @@ const SKIPPED = {
 
 const anyNotes = (): TpFetchNotes => expect.any(TpFetchNotes) as TpFetchNotes;
 
-describe('TpLiveMatchImportService', () => {
-  let service: TpLiveMatchImportService;
+describe('TpFetchMatchImportService', () => {
+  let service: TpFetchMatchImportService;
   let fetcher: MockProxy<TpFetcherService>;
   let session: MockProxy<TpFetchSession>;
   let bracketFetch: MockProxy<TpBracketFetchService>;
@@ -149,7 +149,7 @@ describe('TpLiveMatchImportService', () => {
   let participantsBackfill: MockProxy<TpCompetitionParticipantsBackfillService>;
   let matchesBackfill: MockProxy<TpCompetitionMatchesBackfillService>;
   let extraTrophyAwards: MockProxy<TpExtraTrophyAwardsService>;
-  let sppAdjustments: MockProxy<TpLiveSppAdjustmentsService>;
+  let sppAdjustments: MockProxy<TpSppAdjustmentsService>;
 
   beforeEach(async () => {
     fetcher = mock<TpFetcherService>();
@@ -176,11 +176,11 @@ describe('TpLiveMatchImportService', () => {
     extraTrophyAwards = mock<TpExtraTrophyAwardsService>();
     extraTrophyAwards.computeExtras.mockResolvedValue(EXTRAS);
     extraTrophyAwards.skippedForBackfillErrors.mockReturnValue(SKIPPED);
-    sppAdjustments = mock<TpLiveSppAdjustmentsService>();
+    sppAdjustments = mock<TpSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(SETTLED);
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveMatchImportService,
+        TpFetchMatchImportService,
         ImportResultService,
         TpMatchEventsImportedService,
         { provide: TpFetcherService, useValue: fetcher },
@@ -199,10 +199,10 @@ describe('TpLiveMatchImportService', () => {
           useValue: matchesBackfill,
         },
         { provide: TpExtraTrophyAwardsService, useValue: extraTrophyAwards },
-        { provide: TpLiveSppAdjustmentsService, useValue: sppAdjustments },
+        { provide: TpSppAdjustmentsService, useValue: sppAdjustments },
       ],
     }).compile();
-    service = moduleRef.get(TpLiveMatchImportService);
+    service = moduleRef.get(TpFetchMatchImportService);
   });
 
   const importMatch = (forceMatchBackfill?: boolean) =>

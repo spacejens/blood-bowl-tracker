@@ -1,7 +1,7 @@
 import type { ImportResult } from '@blood-bowl-tracker/api-contract';
 import type {
-  TpLiveCompetitionImportResult,
-  TpLiveTeamImportResult,
+  TpFetchCompetitionImportResult,
+  TpFetchTeamImportResult,
 } from '@blood-bowl-tracker/import-tp-live';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ const failedWith = (message: string): ImportResult => ({
   imported: 0,
   errors: [{ item: 1, message }],
 });
-const team = (players: number): TpLiveTeamImportResult => ({
+const team = (players: number): TpFetchTeamImportResult => ({
   team: imported(1),
   players: imported(players),
   era: 'Fourth era',
@@ -50,7 +50,7 @@ describe('TpImportFailureService', () => {
   describe('assess', () => {
     const skippedCompetition = (
       skipped: 'already-imported' | 'deferred',
-    ): TpLiveCompetitionImportResult => ({
+    ): TpFetchCompetitionImportResult => ({
       competition:
         skipped === 'deferred'
           ? failedWith('Could not resolve an era for competition s31')
@@ -446,7 +446,7 @@ describe('TpImportFailureService', () => {
     });
 
     describe('match teams', () => {
-      const notImported: TpLiveTeamImportResult = {
+      const notImported: TpFetchTeamImportResult = {
         team: failedWith('no coach'),
         players: imported(0),
         era: undefined,

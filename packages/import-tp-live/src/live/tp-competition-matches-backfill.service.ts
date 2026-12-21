@@ -13,7 +13,7 @@ import type { TpImportProgressListener } from './tp-import-progress';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
-import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
+import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
 
 /** Options for {@link TpCompetitionMatchesBackfillService.backfill}. */
 export interface BackfillMatchesOptions {
@@ -46,7 +46,7 @@ export interface MatchesBackfillOutcome {
    * caller to settle once the backfill is over: the backfill re-imports those
    * rosters at TP's raw total, including players seen only in match snapshots.
    */
-  sppPlayers: TpLivePlayerSppFacts[];
+  sppPlayers: TpPlayerSppFacts[];
   /**
    * The ids, without repeats, of both teams' players of every backfilled
    * match whose events were not imported (a failed team import, an unwritten
@@ -101,7 +101,7 @@ export class TpCompetitionMatchesBackfillService {
     );
     let imported = 0;
     const errors: ImportError[] = [];
-    const sppPlayers: TpLivePlayerSppFacts[] = [];
+    const sppPlayers: TpPlayerSppFacts[] = [];
     const eventFailed = new Set<number>();
     let awardsBlocked = false;
     const total = completed.length;

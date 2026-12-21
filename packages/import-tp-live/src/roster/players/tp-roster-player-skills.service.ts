@@ -22,7 +22,7 @@ import { TpKeywordTargetDecoderService } from '../../official-teams/tp-keyword-t
 import type { TpOfficialKeywordCatalog } from '../../official-teams/tp-official-keyword-catalog.service';
 import { TpOfficialKeywordCatalogService } from '../../official-teams/tp-official-keyword-catalog.service';
 import type { TpRosterContext } from '../tp-roster-context.service';
-import { TpLiveAdvancementSyncService } from './tp-live-advancement-sync.service';
+import { TpAdvancementSyncService } from './tp-advancement-sync.service';
 import type { TpResolvedSkill } from './tp-roster-skill-ids.service';
 import { TpRosterSkillIdsService } from './tp-roster-skill-ids.service';
 
@@ -41,7 +41,7 @@ export interface SyncRosterPlayerSkillsOptions {
   /**
    * True for the live import, whose run right after a match makes every
    * advancement not stored before a new one. Either way each player goes
-   * through TpLiveAdvancementSyncService, so a player with nothing stored has
+   * through TpAdvancementSyncService, so a player with nothing stored has
    * the order of his paid advancements deduced from TP's reported spend.
    */
   confirmNewAdvancements?: boolean;
@@ -101,7 +101,7 @@ interface SkillRefEntry {
  * TpAdvancementOrderService skips it when numbering paid advancements.
  * Increases travel with the skills in the same sync, stating the player's
  * increases in full: every player goes to
- * TpLiveAdvancementSyncService, which numbers the paid advancements and
+ * TpAdvancementSyncService, which numbers the paid advancements and
  * confirms their order where TP's spend decides it. Only a roster entry
  * with a skills group or derived increases contributes: a
  * match-snapshot-only player carries neither. A journeyman's gained Loner is
@@ -115,7 +115,7 @@ export class TpRosterPlayerSkillsService {
     private readonly keywordCatalog: TpOfficialKeywordCatalogService,
     private readonly keywordTargets: TpKeywordTargetDecoderService,
     private readonly importResults: ImportResultService,
-    private readonly liveSync: TpLiveAdvancementSyncService,
+    private readonly advancementSync: TpAdvancementSyncService,
   ) {}
 
   /**
@@ -201,7 +201,7 @@ export class TpRosterPlayerSkillsService {
       if (skillEntries.length === 0 && increases === undefined) {
         continue;
       }
-      const wrote = await this.liveSync.syncPlayer({
+      const wrote = await this.advancementSync.syncPlayer({
         player: { id: player.id, name: player.name },
         playerId,
         skillEntries,

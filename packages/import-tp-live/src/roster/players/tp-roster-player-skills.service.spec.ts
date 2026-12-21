@@ -19,7 +19,7 @@ import {
   TP_SYSTEM_ID,
   tpRoster,
 } from '../tp-roster.test-helpers';
-import { TpLiveAdvancementSyncService } from './tp-live-advancement-sync.service';
+import { TpAdvancementSyncService } from './tp-advancement-sync.service';
 import type { SyncRosterPlayerSkillsOptions } from './tp-roster-player-skills.service';
 import { TpRosterPlayerSkillsService } from './tp-roster-player-skills.service';
 import { TpRosterSkillIdsService } from './tp-roster-skill-ids.service';
@@ -37,13 +37,13 @@ describe('TpRosterPlayerSkillsService', () => {
   let service: TpRosterPlayerSkillsService;
   let skillIds: MockProxy<TpRosterSkillIdsService>;
   let keywordCatalog: MockProxy<TpOfficialKeywordCatalogService>;
-  let liveSync: MockProxy<TpLiveAdvancementSyncService>;
+  let advancementSync: MockProxy<TpAdvancementSyncService>;
   let errors: ImportError[];
 
   beforeEach(async () => {
     skillIds = mock<TpRosterSkillIdsService>();
     keywordCatalog = mock<TpOfficialKeywordCatalogService>();
-    liveSync = mock<TpLiveAdvancementSyncService>();
+    advancementSync = mock<TpAdvancementSyncService>();
     skillIds.resolve.mockResolvedValue(
       new Map([
         [41, { skillId: 500, name: 'Block' }],
@@ -56,14 +56,14 @@ describe('TpRosterPlayerSkillsService', () => {
     keywordCatalog.load.mockResolvedValue({
       byCode: new Map([[111, { keywordId: 5, name: 'Dwarf' }]]),
     });
-    liveSync.syncPlayer.mockResolvedValue(true);
+    advancementSync.syncPlayer.mockResolvedValue(true);
     errors = [];
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpRosterPlayerSkillsService,
         { provide: TpRosterSkillIdsService, useValue: skillIds },
         { provide: TpOfficialKeywordCatalogService, useValue: keywordCatalog },
-        { provide: TpLiveAdvancementSyncService, useValue: liveSync },
+        { provide: TpAdvancementSyncService, useValue: advancementSync },
         // Pure, dependency-free decision logic and error/exception helpers,
         // passed real so tests assert on the actual decode and errors.
         TpKeywordTargetDecoderService,
@@ -104,7 +104,9 @@ describe('TpRosterPlayerSkillsService', () => {
 
   /** The skill entries handed to the advancement sync, one list per player. */
   const handed = (): PlayerSkillEntry[][] =>
-    liveSync.syncPlayer.mock.calls.map(([options]) => options.skillEntries);
+    advancementSync.syncPlayer.mock.calls.map(
+      ([options]) => options.skillEntries,
+    );
 
   describe('journeymen', () => {
     /** A player who gained Loner (master 60), then Block (master 41). */
@@ -175,7 +177,7 @@ describe('TpRosterPlayerSkillsService', () => {
       context: rosterContext(),
       errors,
     });
-    expect(liveSync.syncPlayer).toHaveBeenCalledTimes(1);
+    expect(advancementSync.syncPlayer).toHaveBeenCalledTimes(1);
     expect(handed()).toEqual([
       [
         {
@@ -256,7 +258,7 @@ describe('TpRosterPlayerSkillsService', () => {
 
     expect(written).toBe(0);
     expect(skillIds.resolve).not.toHaveBeenCalled();
-    expect(liveSync.syncPlayer).not.toHaveBeenCalled();
+    expect(advancementSync.syncPlayer).not.toHaveBeenCalled();
   });
 
   it('leaves out a skill whose id did not resolve, adding no error of its own', async () => {
@@ -291,7 +293,7 @@ describe('TpRosterPlayerSkillsService', () => {
     const written = await sync([player]);
 
     expect(written).toBe(0);
-    expect(liveSync.syncPlayer).not.toHaveBeenCalled();
+    expect(advancementSync.syncPlayer).not.toHaveBeenCalled();
   });
 
   it('decodes a Hatred keyword code through the curated catalogue', async () => {
@@ -346,7 +348,7 @@ describe('TpRosterPlayerSkillsService', () => {
     const written = await sync([first, second]);
 
     expect(written).toBe(1);
-    expect(liveSync.syncPlayer).toHaveBeenCalledTimes(1);
+    expect(advancementSync.syncPlayer).toHaveBeenCalledTimes(1);
     expect(errors).toEqual([
       {
         item: { skillMasterId: 307, attributeValue: '999' },
@@ -523,7 +525,7 @@ describe('TpRosterPlayerSkillsService', () => {
   });
 
   it('counts a player the sync could not write as unwritten and still syncs the next', async () => {
-    liveSync.syncPlayer.mockResolvedValueOnce(false);
+    advancementSync.syncPlayer.mockResolvedValueOnce(false);
     const first = rosterPlayer({
       skills: { starting: [{ skillMasterId: 41 }], gained: [] },
     });
@@ -536,7 +538,7 @@ describe('TpRosterPlayerSkillsService', () => {
     const written = await sync([first, second]);
 
     expect(written).toBe(1);
-    expect(liveSync.syncPlayer).toHaveBeenCalledTimes(2);
+    expect(advancementSync.syncPlayer).toHaveBeenCalledTimes(2);
   });
   describe("in TP's skill row-id order", () => {
     /** A gained, paid skill with the given row id. */
@@ -571,7 +573,7 @@ describe('TpRosterPlayerSkillsService', () => {
       expect(handed()).toEqual([
         [handedGained(500, 1), handedGained(503, 2), handedGained(502, 3)],
       ]);
-      expect(liveSync.syncPlayer).toHaveBeenCalledWith(
+      expect(advancementSync.syncPlayer).toHaveBeenCalledWith(
         expect.objectContaining({ gainedOrderKnown: true }),
       );
     });
@@ -588,7 +590,7 @@ describe('TpRosterPlayerSkillsService', () => {
           handedGained(ref.skillMasterId === 70 ? 502 : 503, at + 1),
         ),
       );
-      expect(liveSync.syncPlayer.mock.calls[0][0]).not.toHaveProperty(
+      expect(advancementSync.syncPlayer.mock.calls[0][0]).not.toHaveProperty(
         'gainedOrderKnown',
       );
     });
@@ -661,7 +663,7 @@ describe('TpRosterPlayerSkillsService', () => {
       });
 
       expect(written).toBe(1);
-      expect(liveSync.syncPlayer).toHaveBeenCalledWith({
+      expect(advancementSync.syncPlayer).toHaveBeenCalledWith({
         player: { id: 5001, name: 'Grim' },
         playerId: 700,
         skillEntries: [BLOCK],
@@ -675,7 +677,7 @@ describe('TpRosterPlayerSkillsService', () => {
     it('states no increases for a player whose increases are unknown', async () => {
       await sync([withSkill]);
 
-      expect(liveSync.syncPlayer).toHaveBeenCalledWith(
+      expect(advancementSync.syncPlayer).toHaveBeenCalledWith(
         expect.objectContaining({
           skillEntries: [BLOCK],
           increases: undefined,
@@ -690,7 +692,7 @@ describe('TpRosterPlayerSkillsService', () => {
 
       expect(written).toBe(0);
       expect(skillIds.resolve).not.toHaveBeenCalled();
-      expect(liveSync.syncPlayer).toHaveBeenCalledWith(
+      expect(advancementSync.syncPlayer).toHaveBeenCalledWith(
         expect.objectContaining({ skillEntries: [], increases: INCREASES }),
       );
     });
@@ -702,7 +704,7 @@ describe('TpRosterPlayerSkillsService', () => {
 
       await sync([noneResolved]);
 
-      expect(liveSync.syncPlayer).not.toHaveBeenCalled();
+      expect(advancementSync.syncPlayer).not.toHaveBeenCalled();
     });
 
     it('hands each player to the live sync without the bulk flag in the live import', async () => {
@@ -714,7 +716,7 @@ describe('TpRosterPlayerSkillsService', () => {
       });
 
       expect(written).toBe(1);
-      expect(liveSync.syncPlayer).toHaveBeenCalledWith({
+      expect(advancementSync.syncPlayer).toHaveBeenCalledWith({
         player: { id: 5001, name: 'Grim' },
         playerId: 700,
         skillEntries: [BLOCK],
@@ -725,14 +727,14 @@ describe('TpRosterPlayerSkillsService', () => {
     });
 
     it('counts nothing as written when the sync wrote nothing', async () => {
-      liveSync.syncPlayer.mockResolvedValue(false);
+      advancementSync.syncPlayer.mockResolvedValue(false);
 
       const written = await sync([withSkill], undefined, {
         confirmNewAdvancements: true,
       });
 
       expect(written).toBe(0);
-      expect(liveSync.syncPlayer).toHaveBeenCalledWith(
+      expect(advancementSync.syncPlayer).toHaveBeenCalledWith(
         expect.objectContaining({ increases: undefined, snapshot: undefined }),
       );
     });

@@ -48,7 +48,7 @@ export interface TpCoreCompetitionImportResult extends TpCompetitionImportResult
 
 /**
  * Imports one TP competition straight into the database: the shared core of
- * the live import (TpLiveCompetitionImportService) and the
+ * the live import (TpFetchCompetitionImportService) and the
  * `tpCompetitions.import` procedure tools/import-tp's bulk run calls once per
  * competition. Everything arrives already fetched and parsed. Every failure
  * is reported in the returned results rather than thrown, except an

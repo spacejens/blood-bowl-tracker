@@ -10,12 +10,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { TpLiveRoutesService } from './tp-live-routes.service';
+import { TpRoutesService } from './tp-routes.service';
 
 const one = { success: true, imported: 1, errors: [] };
 
-describe('TpLiveRoutesService', () => {
-  let service: TpLiveRoutesService;
+describe('TpRoutesService', () => {
+  let service: TpRoutesService;
   let rosterImport: MockProxy<TpRosterImportService>;
   let matchImport: MockProxy<TpMatchImportService>;
   let competitionImport: MockProxy<TpCompetitionImportService>;
@@ -28,7 +28,7 @@ describe('TpLiveRoutesService', () => {
     officialTeamsImport = mock<TpOfficialTeamsImportService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveRoutesService,
+        TpRoutesService,
         { provide: TpRosterImportService, useValue: rosterImport },
         { provide: TpMatchImportService, useValue: matchImport },
         { provide: TpCompetitionImportService, useValue: competitionImport },
@@ -38,7 +38,7 @@ describe('TpLiveRoutesService', () => {
         },
       ],
     }).compile();
-    service = moduleRef.get(TpLiveRoutesService);
+    service = moduleRef.get(TpRoutesService);
   });
 
   it('renames the roster input fields for TpRosterImportService', async () => {

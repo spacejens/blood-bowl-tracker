@@ -1,18 +1,18 @@
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import type {
+  TpFetchCompetitionImportResult,
+  TpFetchMatchImportResult,
+  TpFetchMatchTeamsImportResult,
+  TpFetchOfficialTeamsImportResult,
+  TpFetchTeamImportResult,
   TpImportProgressListener,
-  TpLiveCompetitionImportResult,
-  TpLiveMatchImportResult,
-  TpLiveMatchTeamsImportResult,
-  TpLiveOfficialTeamsImportResult,
-  TpLiveTeamImportResult,
 } from '@blood-bowl-tracker/import-tp-live';
 import {
-  TpLiveCompetitionImportService,
-  TpLiveMatchImportService,
-  TpLiveMatchTeamsImportService,
-  TpLiveOfficialTeamsImportService,
-  TpLiveTeamImportService,
+  TpFetchCompetitionImportService,
+  TpFetchMatchImportService,
+  TpFetchMatchTeamsImportService,
+  TpFetchOfficialTeamsImportService,
+  TpFetchTeamImportService,
 } from '@blood-bowl-tracker/import-tp-live';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
@@ -38,22 +38,22 @@ export type TpImportOutcome =
   | {
       kind: 'competition';
       tournamentSlug: string;
-      result: TpLiveCompetitionImportResult;
+      result: TpFetchCompetitionImportResult;
     }
   | {
       kind: 'match';
       tournamentSlug: string;
       matchId: string;
-      result: TpLiveMatchImportResult;
+      result: TpFetchMatchImportResult;
     }
   | {
       kind: 'matchTeams';
       tournamentSlug: string;
       matchId: string;
-      result: TpLiveMatchTeamsImportResult;
+      result: TpFetchMatchTeamsImportResult;
     }
-  | { kind: 'roster'; rosterId: string; result: TpLiveTeamImportResult }
-  | { kind: 'officialTeams'; result: TpLiveOfficialTeamsImportResult };
+  | { kind: 'roster'; rosterId: string; result: TpFetchTeamImportResult }
+  | { kind: 'officialTeams'; result: TpFetchOfficialTeamsImportResult };
 
 /** Options for {@link TpImportDispatchService.dispatch}. */
 export interface DispatchTpImportOptions {
@@ -98,11 +98,11 @@ export interface DispatchTpImportOptions {
 @Injectable()
 export class TpImportDispatchService {
   constructor(
-    private readonly competitionImport: TpLiveCompetitionImportService,
-    private readonly matchImport: TpLiveMatchImportService,
-    private readonly matchTeamsImport: TpLiveMatchTeamsImportService,
-    private readonly teamImport: TpLiveTeamImportService,
-    private readonly officialTeamsImport: TpLiveOfficialTeamsImportService,
+    private readonly competitionImport: TpFetchCompetitionImportService,
+    private readonly matchImport: TpFetchMatchImportService,
+    private readonly matchTeamsImport: TpFetchMatchTeamsImportService,
+    private readonly teamImport: TpFetchTeamImportService,
+    private readonly officialTeamsImport: TpFetchOfficialTeamsImportService,
     private readonly originContext: GameEventOriginContextService,
   ) {}
 

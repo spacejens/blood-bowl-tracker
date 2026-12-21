@@ -15,7 +15,7 @@ import { implement } from '@orpc/server';
  * places each block under its contract key.
  */
 @Injectable()
-export class TpLiveRoutesService {
+export class TpRoutesService {
   constructor(
     private readonly tpRosterImport: TpRosterImportService,
     private readonly tpMatchImport: TpMatchImportService,

@@ -7,22 +7,22 @@ the database. It is server-side code: it calls `packages/game-data`
 in-process and never goes over RPC. The live entry points and the RPC
 procedures use it:
 
-- **The live team import**, `TpLiveTeamImportService.importTeam(...)`, which
+- **The live team import**, `TpFetchTeamImportService.importTeam(...)`, which
   fetches a roster from TP's API first. `apps/discord-bot`'s
   [`/importtp`](../discord-bot/slash-commands/import-tp.md) and its
   [TP notification feed](../discord-bot/tp-feed.md) call it, and the other
   live entry points below, in-process.
-- **The live match import**, `TpLiveMatchImportService.importMatch(...)` —
+- **The live match import**, `TpFetchMatchImportService.importMatch(...)` —
   see [match-import.md](match-import.md).
 - **The live match-teams import**,
-  `TpLiveMatchTeamsImportService.importMatchTeams(...)`, which imports
+  `TpFetchMatchTeamsImportService.importMatchTeams(...)`, which imports
   both teams of a match in any state, finished or not — see
   [match-import.md](match-import.md#importing-a-matchs-teams-live).
 - **The live competition import**,
-  `TpLiveCompetitionImportService.importCompetition(...)` — see
+  `TpFetchCompetitionImportService.importCompetition(...)` — see
   [competition-import.md](competition-import.md).
 - **The live official-teams import**,
-  `TpLiveOfficialTeamsImportService.importOfficialTeams(...)` — see
+  `TpFetchOfficialTeamsImportService.importOfficialTeams(...)` — see
   [official-teams-import.md](official-teams-import.md).
 - **The `tpRosters.import` RPC procedure**, which `packages/api-server`
   implements with it. `tools/import-tp`'s bulk run calls that procedure once
@@ -53,33 +53,33 @@ procedures use it:
   it then syncs each player's own skills through
   `TpRosterPlayerSkillsService` and `TpRosterSkillIdsService`, naming each
   skill from the skill masters that JSON embeds.
-- **The live team entry point**: `TpLiveTeamImportService.importTeam(...)`,
+- **The live team entry point**: `TpFetchTeamImportService.importTeam(...)`,
   in `ImportTpLiveModule`.
 - **SPP adjustments**: `TpPlayerSppFactsService` builds each imported
-  player's SPP facts, and `TpLiveSppAdjustmentsService` settles them through
+  player's SPP facts, and `TpSppAdjustmentsService` settles them through
   game-data's `SppAdjustmentsService` at the end of a live match or
   competition import (never of a team import alone).
 - **Match import**: `TpMatchModule`, with `TpMatchImportService` and its
   match-context, star-player-hire, upsert, events and outcome services, plus
-  `TpLiveMatchImportService`, `TpLiveMatchTeamsImportService` and their
+  `TpFetchMatchImportService`, `TpFetchMatchTeamsImportService` and their
   match/bracket fetch services — see [match-import.md](match-import.md).
 - **Competition import**: `TpCompetitionModule`, with
   `TpCompetitionImportService` and its upsert, participant and trophy-award
   services (the upsert is shared with the live match import), plus
-  `TpLiveCompetitionImportService` and its inscriptions/awards fetch
+  `TpFetchCompetitionImportService` and its inscriptions/awards fetch
   services — see [competition-import.md](competition-import.md).
 - **Official team list import**: `TpOfficialTeamsModule`, with
   `TpOfficialTeamsImportService` and its context, race, position,
   characteristics, keyword, starting-skill and skill-category
   (`TpOfficialSkillCategoriesSyncService`) services, the
   `TpOfficialBatchSyncService` those sync services share for batched writes,
-  plus `TpLiveOfficialTeamsImportService` and `TpOfficialTeamsFetchService` —
+  plus `TpFetchOfficialTeamsImportService` and `TpOfficialTeamsFetchService` —
   see [official-teams-import.md](official-teams-import.md).
 
 ## Importing a team live
 
 ```ts
-const { team, players } = await tpLiveTeamImportService.importTeam({
+const { team, players } = await tpFetchTeamImportService.importTeam({
   rosterId: '163386',
 });
 ```
@@ -328,8 +328,8 @@ not requested again; the import steps (era resolution, the roster import per
 match) still run each time. A page answered from the notes makes no request,
 so it takes no pacing slot.
 
-The notes are created fresh when `TpLiveCompetitionImportService.importCompetition`
-or `TpLiveMatchImportService.importMatch` is called, passed down next to the
+The notes are created fresh when `TpFetchCompetitionImportService.importCompetition`
+or `TpFetchMatchImportService.importMatch` is called, passed down next to the
 session, and dropped when that call ends, so a later import always fetches
 fresh data, even when the caller shares one TP session across imports. Only a
 page that was fetched and parsed successfully is kept; a failed fetch, a page

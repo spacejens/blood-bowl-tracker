@@ -11,15 +11,15 @@ import { bracketMatch } from '../match/tp-match.test-helpers';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-backfill.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
-const teamImported: TpLiveTeamImportResult = {
+const teamImported: TpFetchTeamImportResult = {
   team: one,
   players: one,
   era: 'Fourth era',

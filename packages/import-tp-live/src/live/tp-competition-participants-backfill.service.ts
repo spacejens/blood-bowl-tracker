@@ -13,13 +13,13 @@ import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-
 import type { UpsertedTpCompetition } from '../competition/tp-competition-upsert.service';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
+import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import type { TpImportProgressListener } from './tp-import-progress';
 import { TpInscriptionsFetchService } from './tp-inscriptions-fetch.service';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
-import { TpLiveTeamImportService } from './tp-live-team-import.service';
 
 /** One registered team's live import within a competition import. */
-export interface TpLiveCompetitionTeamResult extends TpLiveTeamImportResult {
+export interface TpFetchCompetitionTeamResult extends TpFetchTeamImportResult {
   rosterId: string;
 }
 
@@ -56,7 +56,7 @@ export interface TpRegisteredTeamsImport {
   /** Every registration's inscription and team, a team with two inscriptions twice; undefined when the inscriptions fetch failed. */
   inscriptionTeams: TpInscriptionTeam[] | undefined;
   /** One live team import per registered team, in inscription order. */
-  teams: TpLiveCompetitionTeamResult[];
+  teams: TpFetchCompetitionTeamResult[];
   /** The inscriptions fetch's failures. */
   errors: ImportError[];
 }
@@ -72,7 +72,7 @@ export interface BackfillParticipantsOptions extends ImportRegisteredTeamsOption
 /** What {@link TpCompetitionParticipantsBackfillService.backfill} did. */
 export interface TpParticipantsBackfillResult {
   /** One live team import per registered team, in inscription order. */
-  teams: TpLiveCompetitionTeamResult[];
+  teams: TpFetchCompetitionTeamResult[];
   /** The inscriptions fetch and linking the registered teams. */
   participation: ImportResult;
   /** The awards fetch and recording the trophy awards. */
@@ -99,7 +99,7 @@ export class TpCompetitionParticipantsBackfillService {
   constructor(
     private readonly inscriptionsFetch: TpInscriptionsFetchService,
     private readonly awardsFetch: TpAwardsFetchService,
-    private readonly teamImport: TpLiveTeamImportService,
+    private readonly teamImport: TpFetchTeamImportService,
     private readonly participants: TpCompetitionParticipantsService,
     private readonly trophyAwards: TpCompetitionTrophyAwardsService,
     private readonly importResults: ImportResultService,
@@ -133,7 +133,7 @@ export class TpCompetitionParticipantsBackfillService {
       inscriptionTeams === undefined
         ? undefined
         : [...new Set(inscriptionTeams.map((team) => team.rosterId))];
-    const teams: TpLiveCompetitionTeamResult[] = [];
+    const teams: TpFetchCompetitionTeamResult[] = [];
     if (rosterIds !== undefined) {
       onProgress?.({ stage: 'teams', done: 0, total: rosterIds.length });
     }
@@ -169,7 +169,7 @@ export class TpCompetitionParticipantsBackfillService {
     ...teamOptions
   }: BackfillParticipantsOptions): Promise<TpParticipantsBackfillResult> {
     const { tournamentSlug, session } = teamOptions;
-    let teams: TpLiveCompetitionTeamResult[] = [];
+    let teams: TpFetchCompetitionTeamResult[] = [];
     try {
       const registered = await this.importRegisteredTeams(teamOptions);
       teams = registered.teams;

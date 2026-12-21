@@ -21,10 +21,10 @@ import { TpKeywordTargetDecoderService } from '../official-teams/tp-keyword-targ
 import { TpOfficialKeywordCatalogService } from '../official-teams/tp-official-keyword-catalog.service';
 import { TpSkillIdLookupService } from '../tp-skill-id-lookup.service';
 import { TpAdvancementOrderService } from './players/tp-advancement-order.service';
+import { TpAdvancementSyncService } from './players/tp-advancement-sync.service';
 import { TpCharacteristicIncreasesService } from './players/tp-characteristic-increases.service';
 import { TpJourneymanService } from './players/tp-journeyman.service';
 import { TpLastingInjuryBuilderService } from './players/tp-lasting-injury-builder.service';
-import { TpLiveAdvancementSyncService } from './players/tp-live-advancement-sync.service';
 import { TpMercenaryCharacteristicsService } from './players/tp-mercenary-characteristics.service';
 import { TpMercenaryRaceErasSyncService } from './players/tp-mercenary-race-eras-sync.service';
 import { TpPlayerCharacteristicsBuilderService } from './players/tp-player-characteristics-builder.service';
@@ -79,7 +79,7 @@ import { TpRosterImportService } from './tp-roster-import.service';
     TpJourneymanService,
     TpRosterPlayerSkillsService,
     TpAdvancementOrderService,
-    TpLiveAdvancementSyncService,
+    TpAdvancementSyncService,
     TpRosterSkillIdsService,
     TpSkillIdLookupService,
     TpOfficialKeywordCatalogService,

@@ -16,21 +16,21 @@ import {
   MATCH_TP_ID,
   tpMatch,
 } from '../match/tp-match.test-helpers';
-import { TpLiveMatchTeamsImportService } from './tp-live-match-teams-import.service';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
-import { TpLiveTeamImportService } from './tp-live-team-import.service';
+import { TpFetchMatchTeamsImportService } from './tp-fetch-match-teams-import.service';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
+import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import { TpMatchFetchService } from './tp-match-fetch.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
-const teamImported: TpLiveTeamImportResult = {
+const teamImported: TpFetchTeamImportResult = {
   team: one,
   players: one,
   era: 'Fourth era',
   teamEra: { id: 31, eraId: 40 },
   sppPlayers: [],
 };
-const teamNotImported: TpLiveTeamImportResult = {
+const teamNotImported: TpFetchTeamImportResult = {
   team: {
     success: false,
     imported: 0,
@@ -41,7 +41,7 @@ const teamNotImported: TpLiveTeamImportResult = {
   teamEra: undefined,
   sppPlayers: [],
 };
-const notAttemptedTeam: TpLiveTeamImportResult = {
+const notAttemptedTeam: TpFetchTeamImportResult = {
   team: nothing,
   players: nothing,
   era: undefined,
@@ -49,12 +49,12 @@ const notAttemptedTeam: TpLiveTeamImportResult = {
   sppPlayers: [],
 };
 
-describe('TpLiveMatchTeamsImportService', () => {
-  let service: TpLiveMatchTeamsImportService;
+describe('TpFetchMatchTeamsImportService', () => {
+  let service: TpFetchMatchTeamsImportService;
   let fetcher: MockProxy<TpFetcherService>;
   let session: MockProxy<TpFetchSession>;
   let matchFetch: MockProxy<TpMatchFetchService>;
-  let teamImport: MockProxy<TpLiveTeamImportService>;
+  let teamImport: MockProxy<TpFetchTeamImportService>;
 
   beforeEach(async () => {
     fetcher = mock<TpFetcherService>();
@@ -62,18 +62,18 @@ describe('TpLiveMatchTeamsImportService', () => {
     fetcher.createSession.mockReturnValue(session);
     matchFetch = mock<TpMatchFetchService>();
     matchFetch.fetchMatch.mockResolvedValue(tpMatch({ winner: undefined }));
-    teamImport = mock<TpLiveTeamImportService>();
+    teamImport = mock<TpFetchTeamImportService>();
     teamImport.importTeam.mockResolvedValue(teamImported);
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveMatchTeamsImportService,
+        TpFetchMatchTeamsImportService,
         ImportResultService,
         { provide: TpFetcherService, useValue: fetcher },
         { provide: TpMatchFetchService, useValue: matchFetch },
-        { provide: TpLiveTeamImportService, useValue: teamImport },
+        { provide: TpFetchTeamImportService, useValue: teamImport },
       ],
     }).compile();
-    service = moduleRef.get(TpLiveMatchTeamsImportService);
+    service = moduleRef.get(TpFetchMatchTeamsImportService);
   });
 
   const importMatchTeams = (era?: string) =>

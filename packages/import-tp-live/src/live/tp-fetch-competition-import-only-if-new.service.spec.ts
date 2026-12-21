@@ -16,9 +16,9 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpRegisteredTeamsImport } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
-import { TpLiveCompetitionImportService } from './tp-live-competition-import.service';
-import { TpLiveSppAdjustmentsService } from './tp-live-spp-adjustments.service';
-import type { TpLiveTeamImportResult } from './tp-live-team-import.service';
+import { TpFetchCompetitionImportService } from './tp-fetch-competition-import.service';
+import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
+import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
@@ -39,7 +39,7 @@ const NONE_REGISTERED: TpRegisteredTeamsImport = {
   teams: [],
   errors: [],
 };
-const teamWithEra = (era: string | undefined): TpLiveTeamImportResult => ({
+const teamWithEra = (era: string | undefined): TpFetchTeamImportResult => ({
   team: one,
   players: one,
   era,
@@ -47,15 +47,15 @@ const teamWithEra = (era: string | undefined): TpLiveTeamImportResult => ({
   sppPlayers: [],
 });
 
-describe('TpLiveCompetitionImportService with onlyIfNew', () => {
-  let service: TpLiveCompetitionImportService;
+describe('TpFetchCompetitionImportService with onlyIfNew', () => {
+  let service: TpFetchCompetitionImportService;
   let fetcher: MockProxy<TpFetcherService>;
   let bracketFetch: MockProxy<TpBracketFetchService>;
   let awardsFetch: MockProxy<TpAwardsFetchService>;
   let participantsBackfill: MockProxy<TpCompetitionParticipantsBackfillService>;
   let competitionImport: MockProxy<TpCompetitionImportService>;
   let matchesBackfill: MockProxy<TpCompetitionMatchesBackfillService>;
-  let sppAdjustments: MockProxy<TpLiveSppAdjustmentsService>;
+  let sppAdjustments: MockProxy<TpSppAdjustmentsService>;
   let slugLookup: MockProxy<TpCompetitionSlugLookupService>;
 
   beforeEach(async () => {
@@ -77,13 +77,13 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
       eventFailedPlayerIds: [],
       awardsBlocked: false,
     });
-    sppAdjustments = mock<TpLiveSppAdjustmentsService>();
+    sppAdjustments = mock<TpSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(nothing);
     slugLookup = mock<TpCompetitionSlugLookupService>();
     slugLookup.isImportedWithTeams.mockResolvedValue(false);
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveCompetitionImportService,
+        TpFetchCompetitionImportService,
         ImportResultService,
         { provide: TpFetcherService, useValue: fetcher },
         { provide: TpBracketFetchService, useValue: bracketFetch },
@@ -101,11 +101,11 @@ describe('TpLiveCompetitionImportService with onlyIfNew', () => {
           provide: TpExtraTrophyAwardsService,
           useValue: mock<TpExtraTrophyAwardsService>(),
         },
-        { provide: TpLiveSppAdjustmentsService, useValue: sppAdjustments },
+        { provide: TpSppAdjustmentsService, useValue: sppAdjustments },
         { provide: TpCompetitionSlugLookupService, useValue: slugLookup },
       ],
     }).compile();
-    service = moduleRef.get(TpLiveCompetitionImportService);
+    service = moduleRef.get(TpFetchCompetitionImportService);
   });
 
   const importIfNew = () =>

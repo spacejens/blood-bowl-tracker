@@ -5,7 +5,7 @@ positions and star players TP publishes per rules set, with their
 characteristics, keywords, starting skills and skill categories — in two
 ways that share one write path:
 
-- **Live**, `TpLiveOfficialTeamsImportService.importOfficialTeams(...)`
+- **Live**, `TpFetchOfficialTeamsImportService.importOfficialTeams(...)`
   (in `ImportTpLiveModule`): fetches every rules set TP has an id for
   (`BB2020`, `DB2021`, `BB2025`, from `packages/tp-paths`'
   `TpOfficialTeamsPathsService`) through one scrape-tp session, the way TP's
@@ -24,7 +24,7 @@ which writes one rules set at a time.
 
 ```ts
 const { rulesSets } =
-  await tpLiveOfficialTeamsImportService.importOfficialTeams();
+  await tpFetchOfficialTeamsImportService.importOfficialTeams();
 for (const { rulesSet, fetch, write } of rulesSets) {
   // fetch: races fetched + fetch/parse failures; write: one ImportResult per stage
 }

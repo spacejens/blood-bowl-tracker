@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest';
 
 import { ImportTpLiveModule } from './import-tp-live.module';
 import { TpExtraTrophyAwardsService } from './live/tp-extra-trophy-awards.service';
-import { TpLiveCompetitionImportService } from './live/tp-live-competition-import.service';
-import { TpLiveMatchImportService } from './live/tp-live-match-import.service';
-import { TpLiveMatchTeamsImportService } from './live/tp-live-match-teams-import.service';
-import { TpLiveOfficialTeamsImportService } from './live/tp-live-official-teams-import.service';
-import { TpLiveSppAdjustmentsService } from './live/tp-live-spp-adjustments.service';
-import { TpLiveTeamImportService } from './live/tp-live-team-import.service';
+import { TpFetchCompetitionImportService } from './live/tp-fetch-competition-import.service';
+import { TpFetchMatchImportService } from './live/tp-fetch-match-import.service';
+import { TpFetchMatchTeamsImportService } from './live/tp-fetch-match-teams-import.service';
+import { TpFetchOfficialTeamsImportService } from './live/tp-fetch-official-teams-import.service';
+import { TpFetchTeamImportService } from './live/tp-fetch-team-import.service';
+import { TpSppAdjustmentsService } from './live/tp-spp-adjustments.service';
 import { TP_CONNECTION_PROVIDER } from './tp-import-providers';
 
 /** Stands in for the app-owned `@Global()` module that supplies the tokens. */
@@ -32,53 +32,53 @@ import { TP_CONNECTION_PROVIDER } from './tp-import-providers';
 class TestTpProvidersModule {}
 
 describe('ImportTpLiveModule', () => {
-  it('composes TpLiveTeamImportService with its real dependencies wired', async () => {
+  it('composes TpFetchTeamImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TestTpProvidersModule, ImportTpLiveModule],
     }).compile();
 
-    expect(moduleRef.get(TpLiveTeamImportService)).toBeInstanceOf(
-      TpLiveTeamImportService,
+    expect(moduleRef.get(TpFetchTeamImportService)).toBeInstanceOf(
+      TpFetchTeamImportService,
     );
   });
 
-  it('composes TpLiveMatchImportService with its real dependencies wired', async () => {
+  it('composes TpFetchMatchImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TestTpProvidersModule, ImportTpLiveModule],
     }).compile();
 
-    expect(moduleRef.get(TpLiveMatchImportService)).toBeInstanceOf(
-      TpLiveMatchImportService,
+    expect(moduleRef.get(TpFetchMatchImportService)).toBeInstanceOf(
+      TpFetchMatchImportService,
     );
   });
 
-  it('composes TpLiveMatchTeamsImportService with its real dependencies wired', async () => {
+  it('composes TpFetchMatchTeamsImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TestTpProvidersModule, ImportTpLiveModule],
     }).compile();
 
-    expect(moduleRef.get(TpLiveMatchTeamsImportService)).toBeInstanceOf(
-      TpLiveMatchTeamsImportService,
+    expect(moduleRef.get(TpFetchMatchTeamsImportService)).toBeInstanceOf(
+      TpFetchMatchTeamsImportService,
     );
   });
 
-  it('composes TpLiveCompetitionImportService with its real dependencies wired', async () => {
+  it('composes TpFetchCompetitionImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TestTpProvidersModule, ImportTpLiveModule],
     }).compile();
 
-    expect(moduleRef.get(TpLiveCompetitionImportService)).toBeInstanceOf(
-      TpLiveCompetitionImportService,
+    expect(moduleRef.get(TpFetchCompetitionImportService)).toBeInstanceOf(
+      TpFetchCompetitionImportService,
     );
   });
 
-  it('composes TpLiveOfficialTeamsImportService with its real dependencies wired', async () => {
+  it('composes TpFetchOfficialTeamsImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TestTpProvidersModule, ImportTpLiveModule],
     }).compile();
 
-    expect(moduleRef.get(TpLiveOfficialTeamsImportService)).toBeInstanceOf(
-      TpLiveOfficialTeamsImportService,
+    expect(moduleRef.get(TpFetchOfficialTeamsImportService)).toBeInstanceOf(
+      TpFetchOfficialTeamsImportService,
     );
   });
 
@@ -92,13 +92,13 @@ describe('ImportTpLiveModule', () => {
     );
   });
 
-  it('composes TpLiveSppAdjustmentsService with its real dependencies wired', async () => {
+  it('composes TpSppAdjustmentsService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TestTpProvidersModule, ImportTpLiveModule],
     }).compile();
 
-    expect(moduleRef.get(TpLiveSppAdjustmentsService)).toBeInstanceOf(
-      TpLiveSppAdjustmentsService,
+    expect(moduleRef.get(TpSppAdjustmentsService)).toBeInstanceOf(
+      TpSppAdjustmentsService,
     );
   });
 });

@@ -3,14 +3,14 @@ import type {
   TpOfficialTeamsImportResult,
 } from '@blood-bowl-tracker/api-contract';
 import type {
-  TpLiveCompetitionImportResult,
-  TpLiveCompetitionImportSkip,
-  TpLiveCompetitionTeamResult,
-  TpLiveMatchImportResult,
-  TpLiveMatchTeamsImportResult,
-  TpLiveOfficialTeamsImportResult,
-  TpLiveOfficialTeamsRulesSetResult,
-  TpLiveTeamImportResult,
+  TpFetchCompetitionImportResult,
+  TpFetchCompetitionImportSkip,
+  TpFetchCompetitionTeamResult,
+  TpFetchMatchImportResult,
+  TpFetchMatchTeamsImportResult,
+  TpFetchOfficialTeamsImportResult,
+  TpFetchOfficialTeamsRulesSetResult,
+  TpFetchTeamImportResult,
 } from '@blood-bowl-tracker/import-tp-live';
 import { Injectable } from '@nestjs/common';
 
@@ -92,7 +92,7 @@ const OFFICIAL_TEAMS_WRITE_STAGES = [
 const SKIP_NOTES = {
   'already-imported': 'Already imported: nothing to do',
   deferred: 'Deferred: no teams are registered yet',
-} as const satisfies Record<TpLiveCompetitionImportSkip, string>;
+} as const satisfies Record<TpFetchCompetitionImportSkip, string>;
 
 /**
  * Judges a TP import outcome, the one place that decides what counts as a
@@ -163,7 +163,7 @@ export class TpImportFailureService {
 
   private competition(
     tournamentSlug: string,
-    result: TpLiveCompetitionImportResult,
+    result: TpFetchCompetitionImportResult,
   ): Summary {
     if (result.skipped !== undefined) {
       return {
@@ -194,7 +194,7 @@ export class TpImportFailureService {
     };
   }
 
-  private match(subject: string, result: TpLiveMatchImportResult): Summary {
+  private match(subject: string, result: TpFetchMatchImportResult): Summary {
     const own = this.stages([
       { label: 'Competition', result: result.competition },
       { label: 'Home team', result: result.homeTeam.team },
@@ -227,7 +227,7 @@ export class TpImportFailureService {
    */
   private matchTeams(
     subject: string,
-    result: TpLiveMatchTeamsImportResult,
+    result: TpFetchMatchTeamsImportResult,
   ): Summary {
     const teams = this.stages([
       { label: 'Home team', result: result.homeTeam.team },
@@ -253,7 +253,7 @@ export class TpImportFailureService {
    * record. Nothing when it ran none.
    */
   private matchBackfill(
-    result: TpLiveMatchImportResult,
+    result: TpFetchMatchImportResult,
   ): Pick<Summary, 'rows' | 'errors'> {
     const participants = result.participantsBackfill;
     const parts = [
@@ -289,7 +289,7 @@ export class TpImportFailureService {
   /** One row summarizing several live team imports, plus each team's errors. */
   private teams(
     label: string,
-    teams: TpLiveCompetitionTeamResult[],
+    teams: TpFetchCompetitionTeamResult[],
   ): Pick<Summary, 'rows' | 'errors'> {
     const imported = teams.filter((team) => team.team.imported > 0).length;
     const players = teams.reduce((sum, team) => sum + team.players.imported, 0);
@@ -315,7 +315,7 @@ export class TpImportFailureService {
     return result === undefined ? [] : [{ label, result }];
   }
 
-  private roster(rosterId: string, result: TpLiveTeamImportResult): Summary {
+  private roster(rosterId: string, result: TpFetchTeamImportResult): Summary {
     return {
       subject: `team ${rosterId}`,
       failed: result.team.imported === 0,
@@ -327,7 +327,7 @@ export class TpImportFailureService {
     };
   }
 
-  private officialTeams(result: TpLiveOfficialTeamsImportResult): Summary {
+  private officialTeams(result: TpFetchOfficialTeamsImportResult): Summary {
     return {
       subject: 'official teams',
       failed: result.rulesSets.every(
@@ -353,7 +353,9 @@ export class TpImportFailureService {
     };
   }
 
-  private rulesSetSummary(rulesSet: TpLiveOfficialTeamsRulesSetResult): string {
+  private rulesSetSummary(
+    rulesSet: TpFetchOfficialTeamsRulesSetResult,
+  ): string {
     const fetched = `fetched ${this.numbers.counted(rulesSet.fetch.imported, 'race')}`;
     const { write } = rulesSet;
     if (write === undefined) {

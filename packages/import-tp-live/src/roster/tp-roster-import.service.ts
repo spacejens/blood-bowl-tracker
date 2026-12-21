@@ -88,7 +88,7 @@ export interface TpRosterImportOutcome extends TpRosterImportResult {
 
 /**
  * Imports one TP team and its players straight into the database: the
- * shared core of the live import (TpLiveTeamImportService) and the
+ * shared core of the live import (TpFetchTeamImportService) and the
  * `tpRosters.import` procedure tools/import-tp's bulk run calls once per
  * roster file. A team needs no competition: TP's roster data carries none,
  * and the team is a complete entity on its own. Every failure is reported in

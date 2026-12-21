@@ -15,8 +15,7 @@ import { Injectable } from '@nestjs/common';
  * match's roster snapshot has no counts; one TP reports no total for is
  * skipped by the sync.
  */
-export type TpLivePlayerSppFacts =
-  SyncReportedSppAdjustments['players'][number];
+export type TpPlayerSppFacts = SyncReportedSppAdjustments['players'][number];
 
 /** Options for {@link TpPlayerSppFactsService.collect}. */
 export interface CollectPlayerSppFactsOptions {
@@ -37,7 +36,7 @@ export class TpPlayerSppFactsService {
   collect({
     roster,
     importedPlayers,
-  }: CollectPlayerSppFactsOptions): TpLivePlayerSppFacts[] {
+  }: CollectPlayerSppFactsOptions): TpPlayerSppFacts[] {
     const countsByLineUpId = new Map<number, SppCareerCounts>();
     for (const player of roster.players) {
       if (player.careerCounts !== undefined) {

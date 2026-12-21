@@ -10,8 +10,8 @@ import { mock } from 'vitest-mock-extended';
 
 import {
   SPP_ADJUSTMENTS_CHUNK_SIZE,
-  TpLiveSppAdjustmentsService,
-} from './tp-live-spp-adjustments.service';
+  TpSppAdjustmentsService,
+} from './tp-spp-adjustments.service';
 
 const COUNTS = {
   touchdown: 3,
@@ -21,21 +21,21 @@ const COUNTS = {
   casualty: 5,
 };
 
-describe('TpLiveSppAdjustmentsService', () => {
-  let service: TpLiveSppAdjustmentsService;
+describe('TpSppAdjustmentsService', () => {
+  let service: TpSppAdjustmentsService;
   let sppAdjustments: MockProxy<SppAdjustmentsService>;
 
   beforeEach(async () => {
     sppAdjustments = mock<SppAdjustmentsService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveSppAdjustmentsService,
+        TpSppAdjustmentsService,
         ImportResultService,
         UpsertRecorderService,
         { provide: SppAdjustmentsService, useValue: sppAdjustments },
       ],
     }).compile();
-    service = moduleRef.get(TpLiveSppAdjustmentsService);
+    service = moduleRef.get(TpSppAdjustmentsService);
   });
 
   it('records each order problem the sync reports as an error', async () => {

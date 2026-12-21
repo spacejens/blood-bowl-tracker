@@ -13,11 +13,11 @@ import { Injectable } from '@nestjs/common';
 import { TpRosterImportService } from '../roster/tp-roster-import.service';
 import { TpEraResolutionService } from './tp-era-resolution.service';
 import { TpFetchNotes } from './tp-fetch-notes';
-import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
+import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
 import { TpPlayerSppFactsService } from './tp-player-spp-facts.service';
 import { TpRosterFetchService } from './tp-roster-fetch.service';
 
-/** Options for {@link TpLiveTeamImportService.importTeam}. */
+/** Options for {@link TpFetchTeamImportService.importTeam}. */
 export interface ImportTeamOptions {
   /** TP's roster id for the team, as its roster page URL shows it: a number in older data, a UUID in newer. */
   rosterId: string;
@@ -45,7 +45,7 @@ export interface ImportTeamOptions {
 }
 
 /** What one live team import did. */
-export interface TpLiveTeamImportResult {
+export interface TpFetchTeamImportResult {
   /** The team upsert, including any failure before it (fetch, parse, era). */
   team: ImportResult;
   /** The team's players; nothing imported when the team itself was not. */
@@ -64,11 +64,11 @@ export interface TpLiveTeamImportResult {
    * are written; empty when the team was not imported. A plain team import
    * settles nothing itself.
    */
-  sppPlayers: TpLivePlayerSppFacts[];
+  sppPlayers: TpPlayerSppFacts[];
 }
 
 @Injectable()
-export class TpLiveTeamImportService {
+export class TpFetchTeamImportService {
   constructor(
     private readonly rosterFetch: TpRosterFetchService,
     private readonly eraResolution: TpEraResolutionService,
@@ -103,7 +103,7 @@ export class TpLiveTeamImportService {
     session,
     notes,
     matchEmbeddedPlayers,
-  }: ImportTeamOptions): Promise<TpLiveTeamImportResult> {
+  }: ImportTeamOptions): Promise<TpFetchTeamImportResult> {
     try {
       const errors: ImportError[] = [];
       const fetched = await this.rosterFetch.fetchRoster({
@@ -160,7 +160,7 @@ export class TpLiveTeamImportService {
     }
   }
 
-  private notImported(errors: ImportError[]): TpLiveTeamImportResult {
+  private notImported(errors: ImportError[]): TpFetchTeamImportResult {
     return {
       team: this.importResults.result({ imported: 0, errors }),
       players: this.importResults.result({ imported: 0, errors: [] }),

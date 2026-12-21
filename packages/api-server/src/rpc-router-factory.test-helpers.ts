@@ -24,7 +24,7 @@ import { MatchRoutesService } from './match-routes.service';
 import { PlayerRoutesService } from './player-routes.service';
 import { RpcRouterFactoryService } from './rpc-router-factory.service';
 import { RulesSetRoutesService } from './rules-set-routes.service';
-import { TpLiveRoutesService } from './tp-live-routes.service';
+import { TpRoutesService } from './tp-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -36,7 +36,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
  *
  * The hand-written route services (`CuratedEntityRoutesService`,
  * `PlayerRoutesService`, `RulesSetRoutesService`, `MatchRoutesService` and
- * `TpLiveRoutesService`) are mocked like any other collaborator: their
+ * `TpRoutesService`) are mocked like any other collaborator: their
  * handlers call I/O-bearing game-data and TP import services, so they are no
  * pure chain. Specs built on this harness therefore assert two things only:
  * the behavior of the routes `RpcRouterFactoryService` builds itself with its
@@ -69,7 +69,7 @@ export async function createRouterHarness() {
     playerRoutes: mock<PlayerRoutesService>(),
     rulesSetRoutes: mock<RulesSetRoutesService>(),
     matchRoutes: mock<MatchRoutesService>(),
-    tpLiveRoutes: mock<TpLiveRoutesService>(),
+    tpRoutes: mock<TpRoutesService>(),
   };
 
   const moduleRef = await Test.createTestingModule({
@@ -101,7 +101,7 @@ export async function createRouterHarness() {
       { provide: PlayerRoutesService, useValue: mocks.playerRoutes },
       { provide: RulesSetRoutesService, useValue: mocks.rulesSetRoutes },
       { provide: MatchRoutesService, useValue: mocks.matchRoutes },
-      { provide: TpLiveRoutesService, useValue: mocks.tpLiveRoutes },
+      { provide: TpRoutesService, useValue: mocks.tpRoutes },
       UpsertHandlerService,
     ],
   }).compile();

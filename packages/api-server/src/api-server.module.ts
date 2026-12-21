@@ -48,7 +48,7 @@ import { RpcMiddleware } from './rpc.middleware';
 import { RPC_ROUTER } from './rpc-router.token';
 import { RpcRouterFactoryService } from './rpc-router-factory.service';
 import { RulesSetRoutesService } from './rules-set-routes.service';
-import { TpLiveRoutesService } from './tp-live-routes.service';
+import { TpRoutesService } from './tp-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 @Module({
@@ -96,7 +96,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
     PlayerRoutesService,
     RulesSetRoutesService,
     MatchRoutesService,
-    TpLiveRoutesService,
+    TpRoutesService,
     PlayerSkillsSyncRouterService,
     UpsertHandlerService,
     {

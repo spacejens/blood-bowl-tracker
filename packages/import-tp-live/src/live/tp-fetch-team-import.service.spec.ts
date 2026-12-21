@@ -15,8 +15,8 @@ import { mock } from 'vitest-mock-extended';
 import { TpRosterImportService } from '../roster/tp-roster-import.service';
 import { TpEraResolutionService } from './tp-era-resolution.service';
 import { TpFetchNotes } from './tp-fetch-notes';
-import { TpLiveTeamImportService } from './tp-live-team-import.service';
-import type { TpLivePlayerSppFacts } from './tp-player-spp-facts.service';
+import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
+import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
 import { TpPlayerSppFactsService } from './tp-player-spp-facts.service';
 import { TpRosterFetchService } from './tp-roster-fetch.service';
 
@@ -43,8 +43,8 @@ const PLAYERS_RESULT: ImportResult = {
 };
 const TEAM_ERA = { id: 31, eraId: 40 };
 
-describe('TpLiveTeamImportService', () => {
-  let service: TpLiveTeamImportService;
+describe('TpFetchTeamImportService', () => {
+  let service: TpFetchTeamImportService;
   let rosterFetch: MockProxy<TpRosterFetchService>;
   let eraResolution: MockProxy<TpEraResolutionService>;
   let rosterImport: MockProxy<TpRosterImportService>;
@@ -58,7 +58,7 @@ describe('TpLiveTeamImportService', () => {
     sppFacts.collect.mockReturnValue([]);
     const moduleRef = await Test.createTestingModule({
       providers: [
-        TpLiveTeamImportService,
+        TpFetchTeamImportService,
         // Pure and dependency-free (CLAUDE.md carve-out).
         TpIdShapeService,
         { provide: TpRosterFetchService, useValue: rosterFetch },
@@ -68,7 +68,7 @@ describe('TpLiveTeamImportService', () => {
         ImportResultService,
       ],
     }).compile();
-    service = moduleRef.get(TpLiveTeamImportService);
+    service = moduleRef.get(TpFetchTeamImportService);
   });
 
   function stubHappyPath(): void {
@@ -358,9 +358,7 @@ describe('TpLiveTeamImportService', () => {
       teamEra: TEAM_ERA,
       importedPlayers,
     });
-    const facts: TpLivePlayerSppFacts[] = [
-      { playerId: 9, reportedSppTotal: 12 },
-    ];
+    const facts: TpPlayerSppFacts[] = [{ playerId: 9, reportedSppTotal: 12 }];
     sppFacts.collect.mockReturnValue(facts);
 
     const result = await service.importTeam({

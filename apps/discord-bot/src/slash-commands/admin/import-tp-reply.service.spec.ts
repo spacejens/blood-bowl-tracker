@@ -2,7 +2,7 @@ import type {
   ImportResult,
   TpOfficialTeamsImportResult,
 } from '@blood-bowl-tracker/api-contract';
-import type { TpLiveTeamImportResult } from '@blood-bowl-tracker/import-tp-live';
+import type { TpFetchTeamImportResult } from '@blood-bowl-tracker/import-tp-live';
 import { Test } from '@nestjs/testing';
 import { MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -24,7 +24,7 @@ const failedWith = (message: string): ImportResult => ({
   imported: 0,
   errors: [{ item: 1, message }],
 });
-const team = (players: number): TpLiveTeamImportResult => ({
+const team = (players: number): TpFetchTeamImportResult => ({
   team: imported(1),
   players: imported(players),
   era: 'Fourth era',
