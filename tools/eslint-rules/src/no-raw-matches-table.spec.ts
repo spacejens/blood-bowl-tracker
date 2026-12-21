@@ -1,8 +1,11 @@
 import { RuleTester } from 'eslint';
+import tseslint from 'typescript-eslint';
 
 import { noRawMatchesTable } from './no-raw-matches-table';
 
-const ruleTester = new RuleTester();
+const ruleTester = new RuleTester({
+  languageOptions: { parser: tseslint.parser },
+});
 
 const MESSAGE =
   'Read the matches table through isPlayed(matches) or isUpcoming(matches) from @blood-bowl-tracker/db in the same function: an upcoming match has no result yet, so a query without the filter counts it as played.';
@@ -70,6 +73,31 @@ describe('no-raw-matches-table', () => {
           { allow: ['packages/game-data/src/matches/matches.service.ts'] },
         ],
       },
+      // Namespace import is tracked like named imports.
+      {
+        code: "import * as db from '@blood-bowl-tracker/db'; function q(x) { return x.select().from(db.matches).where(db.isPlayed(db.matches)); }",
+        filename: 'packages/x/src/s.service.ts',
+      },
+      // A renamed isPlayed import still counts as the filter.
+      {
+        code: "import { matches, isPlayed as played } from '@blood-bowl-tracker/db'; function q() { return db.select().from(matches).where(played(matches)); }",
+        filename: 'packages/x/src/s.service.ts',
+      },
+      // Relational query with the filter in the same function.
+      {
+        code: `${IMPORTS} function q() { return db.query.matches.findMany({ where: isPlayed(matches) }); }`,
+        filename: 'packages/x/src/s.service.ts',
+      },
+      // Type-only reference to the table.
+      {
+        code: `${IMPORTS} type T = typeof matches;`,
+        filename: 'packages/x/src/s.service.ts',
+      },
+      // A TS wrapper around a column access or filter argument is fine.
+      {
+        code: `${IMPORTS} function q() { return db.select().from(matches).where(and(isPlayed(matches as never), eq(matches!.id, 1))); }`,
+        filename: 'packages/x/src/s.service.ts',
+      },
     ],
     invalid: [
       // from(matches) without any filter.
@@ -121,6 +149,80 @@ describe('no-raw-matches-table', () => {
         options: [
           { allow: ['packages/game-data/src/matches/matches.service.ts'] },
         ],
+        errors: [{ message: MESSAGE }],
+      },
+      // Namespace import without a filter.
+      {
+        code: "import * as db from '@blood-bowl-tracker/db'; function q(x) { return x.select().from(db.matches); }",
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      // Relational query without a filter.
+      {
+        code: `${IMPORTS} function q() { return db.query.matches.findMany(); }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} class S { q() { return this.db.query.matches.findFirst(); } }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      // Non-call references to the table.
+      {
+        code: `${IMPORTS} const tables = [matches];`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} const o = { table: matches };`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} const o = { matches };`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} const r = new Repo(matches);`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} const a = [...matches];`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} const m = matches;`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `${IMPORTS} const m = matches as unknown as X; const n = matches!; const o = matches satisfies X;`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [
+          { message: MESSAGE },
+          { message: MESSAGE },
+          { message: MESSAGE },
+        ],
+      },
+      {
+        code: `${IMPORTS} function q() { return db.select().from(alias(matches, 'm')); }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      // A filter in a nested function does not count for the outer one.
+      {
+        code: `${IMPORTS} function q() { const f = () => isPlayed(matches); return db.select().from(matches).where(f()); }`,
+        filename: 'packages/x/src/s.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      // Nor does a top-level filter inside a function for a top-level read.
+      {
+        code: `${IMPORTS} const f = () => isPlayed(matches); export const q = db.select().from(matches).where(f());`,
+        filename: 'packages/x/src/s.service.ts',
         errors: [{ message: MESSAGE }],
       },
     ],
