@@ -1,6 +1,7 @@
 import type { MessageHandler } from '@blood-bowl-tracker/discord-client';
 import { DiscordClientService } from '@blood-bowl-tracker/discord-client';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { TpFeedParserService } from '@blood-bowl-tracker/parse-tp-feed';
 import { Test } from '@nestjs/testing';
 import type { Message } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -13,7 +14,6 @@ import type { TpFeedImportFailure } from './tp-feed-event';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
 import { TpFeedImportService } from './tp-feed-import.service';
 import { TpFeedListenerService } from './tp-feed-listener.service';
-import { TpFeedParserService } from './tp-feed-parser.service';
 
 const IMPORT_FAILURE: TpFeedImportFailure = {
   failed: true,
@@ -33,7 +33,14 @@ const NOT_A_NOTIFICATION_REACTION = '❔';
  * reacting fail; each call otherwise gets its own fresh mock.
  */
 function message(channelId: string, react = vi.fn()): Message {
-  return { id: 'm1', channelId, url: MESSAGE_URL, react } as unknown as Message;
+  return {
+    id: 'm1',
+    channelId,
+    url: MESSAGE_URL,
+    react,
+    webhookId: null,
+    embeds: [],
+  } as unknown as Message;
 }
 
 describe('TpFeedListenerService', () => {
@@ -137,6 +144,35 @@ describe('TpFeedListenerService', () => {
     expect(feedImport.enqueue).not.toHaveBeenCalled();
     expect(discordClient.sendMessage).not.toHaveBeenCalled();
     expect(react).toHaveBeenCalledExactlyOnceWith(NOT_A_NOTIFICATION_REACTION);
+  });
+
+  it('hands the parser the message id, its webhook origin and its first embed', async () => {
+    const embed = { title: ':football:  1 min - Start of match' };
+    service.onModuleInit();
+
+    await registeredHandler()({
+      ...message(SOURCE_CHANNEL),
+      webhookId: 'w1',
+      embeds: [embed, { title: 'second' }],
+    } as unknown as Message);
+
+    expect(parser.parse).toHaveBeenCalledExactlyOnceWith({
+      id: 'm1',
+      fromWebhook: true,
+      embed,
+    });
+  });
+
+  it('tells the parser a message without a webhook or embed is from neither', async () => {
+    service.onModuleInit();
+
+    await registeredHandler()(message(SOURCE_CHANNEL));
+
+    expect(parser.parse).toHaveBeenCalledExactlyOnceWith({
+      id: 'm1',
+      fromWebhook: false,
+      embed: undefined,
+    });
   });
 
   it('ignores a message from any other channel without parsing or reacting', async () => {

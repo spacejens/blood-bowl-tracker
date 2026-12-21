@@ -1,5 +1,7 @@
 import { DiscordClientService } from '@blood-bowl-tracker/discord-client';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import type { TpFeedMessageInput } from '@blood-bowl-tracker/parse-tp-feed';
+import { TpFeedParserService } from '@blood-bowl-tracker/parse-tp-feed';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { Message } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -7,7 +9,6 @@ import { MessageFlags } from 'discord.js';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
 import { TpFeedImportService } from './tp-feed-import.service';
-import { TpFeedParserService } from './tp-feed-parser.service';
 
 /** Discord's `:heavy_check_mark:`, marking a source message as handled. */
 const PROCESSED_REACTION = '✔️';
@@ -146,7 +147,7 @@ export class TpFeedListenerService implements OnModuleInit {
     if (message.channelId !== sourceChannelId) {
       return;
     }
-    const result = this.parser.parse(message);
+    const result = this.parser.parse(this.toFeedInput(message));
     if (result.status === 'ignored') {
       await this.react(message, IGNORED_REACTION);
       return;
@@ -241,6 +242,15 @@ export class TpFeedListenerService implements OnModuleInit {
    * fetch is needed. A failure (missing permission, message already
    * deleted, API error) is logged and dropped, like a failed post.
    */
+  /** The parts of a Discord message the TP feed parser reads. */
+  private toFeedInput(message: Message): TpFeedMessageInput {
+    return {
+      id: message.id,
+      fromWebhook: Boolean(message.webhookId),
+      embed: message.embeds.at(0),
+    };
+  }
+
   private async react(message: Message, emoji: string): Promise<void> {
     try {
       await message.react(emoji);

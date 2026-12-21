@@ -1,4 +1,5 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import type { TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
 import { Logger } from '@nestjs/common';
@@ -19,7 +20,6 @@ import type {
 } from '../tp-import/tp-import-shutdown.service';
 import { TpImportShutdownService } from '../tp-import/tp-import-shutdown.service';
 import { TpFeedBlockNoticeService } from './tp-feed-block-notice.service';
-import type { TpFeedEvent } from './tp-feed-event';
 import {
   TP_FEED_INTERRUPTED_HEADLINE,
   TP_FEED_NOT_RUN_HEADLINE,
