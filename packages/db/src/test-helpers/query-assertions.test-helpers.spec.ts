@@ -9,8 +9,10 @@ import {
   matches,
   matchTeams,
   players,
+  sql,
   teamEras,
 } from '../index.js';
+import { Column } from './drizzle.test-helpers.js';
 import {
   containsCondition,
   extractAllFilterValues,
@@ -70,6 +72,11 @@ describe('query-assertions test helpers', () => {
   });
 });
 
+/** A column with no table: rendering any SQL that holds it throws. */
+function columnWithoutTable(): Column {
+  return Object.create(Column.prototype) as Column;
+}
+
 describe('containsCondition', () => {
   it('finds a condition nested inside and(...)', () => {
     const where = and(isPlayed(matches), eq(matches.competitionId, 3));
@@ -95,5 +102,15 @@ describe('containsCondition', () => {
 
   it('is false for undefined', () => {
     expect(containsCondition(undefined, isPlayed(matches))).toBe(false);
+  });
+
+  it('finds a matching child under a parent that cannot render', () => {
+    const unrenderable = sql`${columnWithoutTable()} ${isPlayed(matches)}`;
+    expect(containsCondition(unrenderable, isPlayed(matches))).toBe(true);
+  });
+
+  it('is false for a parent that cannot render and has no matching child', () => {
+    const unrenderable = sql`${columnWithoutTable()} ${eq(matches.id, 1)}`;
+    expect(containsCondition(unrenderable, isPlayed(matches))).toBe(false);
   });
 });
