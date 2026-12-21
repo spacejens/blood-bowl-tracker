@@ -7,6 +7,7 @@ import tseslint from 'typescript-eslint';
 
 import { maxFunctionParams } from './tools/eslint-rules/src/max-function-params.ts';
 import { noDirectServiceInstantiation } from './tools/eslint-rules/src/no-direct-service-instantiation.ts';
+import { noRawMatchesTable } from './tools/eslint-rules/src/no-raw-matches-table.ts';
 import { noTestHelperImports } from './tools/eslint-rules/src/no-test-helper-imports.ts';
 
 export default tseslint.config(
@@ -126,6 +127,7 @@ export default tseslint.config(
         rules: {
           'max-function-params': maxFunctionParams,
           'no-direct-service-instantiation': noDirectServiceInstantiation,
+          'no-raw-matches-table': noRawMatchesTable,
           'no-test-helper-imports': noTestHelperImports,
         },
       },
@@ -153,6 +155,29 @@ export default tseslint.config(
       'max-lines': [
         'error',
         { max: 500, skipBlankLines: true, skipComments: true },
+      ],
+    },
+  },
+  {
+    // Every production query that reads `matches` narrows it with isPlayed
+    // or isUpcoming. Test files and fixtures insert and read matches
+    // directly. The allow-list is the writer services that own the table.
+    files: ['**/*.ts'],
+    ignores: [
+      '**/*.spec.ts',
+      '**/*.e2e-spec.ts',
+      '**/*.test-helpers.ts',
+      '{apps,packages,tools}/*/test/**',
+    ],
+    rules: {
+      'local/no-raw-matches-table': [
+        'error',
+        {
+          allow: [
+            'packages/game-data/src/matches/matches.service.ts',
+            'packages/game-data/src/matches/match-outcomes.service.ts',
+          ],
+        },
       ],
     },
   },
