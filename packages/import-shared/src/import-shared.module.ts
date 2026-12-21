@@ -9,7 +9,7 @@ import { UpsertRecorderService } from './upsert-recorder.service';
 
 /**
  * The import rules both the client-side packages/import and the server-side
- * packages/import-tp-live must apply identically. Pure and I/O-free, so
+ * packages/import-tp-server must apply identically. Pure and I/O-free, so
  * either side can depend on it without gaining the other's dependencies.
  */
 @Module({

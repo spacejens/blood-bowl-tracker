@@ -3,7 +3,7 @@
 `packages/parse-tp` is the reusable TP JSON-parsing logic — matches, rosters,
 awards and tournaments — that decodes [download-tp](../download-tp/index.md)'s
 files. [import-tp](../import-tp/index.md) and
-[import-tp-live](../import-tp-live/index.md) both consume it, so a bulk and a
+[import-tp-server](../import-tp-server/index.md) both consume it, so a bulk and a
 live import read TP the same way.
 
 ## Shared TP keys and rules
@@ -44,7 +44,7 @@ exists, rather than declared again here:
 - The TP-to-contract field mappings (characteristics, skill references,
   career counter names) are written once, here, so consumers pass the values
   on unchanged. A change to one of those shapes is a contract change that
-  reaches this parser, `packages/import-tp-live` and `tools/import-tp`
+  reaches this parser, `packages/import-tp-server` and `tools/import-tp`
   together.
 
 Its only workspace dependencies are `packages/domain-enums` and

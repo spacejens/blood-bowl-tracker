@@ -121,7 +121,7 @@ export const TpOfficialRaceSchema = z.object({
   /**
    * Whether this race came from an official (`teamRosterType === 0`) roster
    * rather than a legacy (`1`) one. Carried so a downstream consumer that
-   * needs to prefer official data over legacy (e.g. packages/import-tp-live's
+   * needs to prefer official data over legacy (e.g. packages/import-tp-server's
    * `TpOfficialPositionsUpsertService` characteristics conflict resolution)
    * does not have to re-derive it from `teamRosterType` itself.
    */

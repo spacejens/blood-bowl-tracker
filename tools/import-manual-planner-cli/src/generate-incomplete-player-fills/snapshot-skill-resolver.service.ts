@@ -25,7 +25,7 @@ export interface ResolveSnapshotSkillsInput {
 }
 
 /**
- * Resolves a roster snapshot's skillMasterIds the way import-tp-live's
+ * Resolves a roster snapshot's skillMasterIds the way import-tp-server's
  * TpSkillIdLookupService does: each id names the one stored skill carrying
  * it as a `tourplay.net` external id. An id no skill carries, or several
  * do, leaves the whole player unresolved. Each skill comes with its Name id

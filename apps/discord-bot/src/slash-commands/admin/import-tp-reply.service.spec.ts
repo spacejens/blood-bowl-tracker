@@ -2,7 +2,7 @@ import type {
   ImportResult,
   TpOfficialTeamsImportResult,
 } from '@blood-bowl-tracker/api-contract';
-import type { TpFetchTeamImportResult } from '@blood-bowl-tracker/import-tp-live';
+import type { TpFetchTeamImportResult } from '@blood-bowl-tracker/import-tp-server';
 import { Test } from '@nestjs/testing';
 import { MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';

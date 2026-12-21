@@ -3,7 +3,7 @@
 `packages/import-shared` holds the pure, I/O-free import rules a bulk import
 and a live import must apply identically. The client-side
 [import](../import/index.md) package (and through it every `tools/import-*`)
-and the server-side [import-tp-live](../import-tp-live/index.md) package both
+and the server-side [import-tp-server](../import-tp-server/index.md) package both
 depend on it, so a change here reaches bulk and live imports together.
 
 ## What it owns

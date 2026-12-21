@@ -13,7 +13,7 @@ import { TpFeedListenerService } from './tp-feed-listener.service';
 
 /**
  * Compiles the real `TpFeedModule` — and through it the real
- * `TpImportModule`, `ImportTpLiveModule` and `TpPathsModule` — with the
+ * `TpImportModule`, `ImportTpServerModule` and `TpPathsModule` — with the
  * real `TpConnectionModule` and config module (per CLAUDE.md's
  * module-composition exception), to verify the feed's import wiring. Only
  * the database is mocked.

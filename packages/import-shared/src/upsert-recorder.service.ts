@@ -41,7 +41,7 @@ const MAX_CAUSE_DEPTH = 5;
 /**
  * Runs one upsert (or read) and turns a thrown error into one ImportError, so
  * one bad item never aborts the rest of an import. Used by packages/import's
- * ImportRunnerService and directly by packages/import-tp-live.
+ * ImportRunnerService and directly by packages/import-tp-server.
  * Constructor-free, pure exception classification, so specs may pass it as a
  * real provider.
  */

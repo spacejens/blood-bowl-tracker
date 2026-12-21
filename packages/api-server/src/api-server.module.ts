@@ -34,7 +34,7 @@ import {
   TpMatchModule,
   TpOfficialTeamsModule,
   TpRosterModule,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';

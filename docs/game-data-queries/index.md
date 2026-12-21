@@ -7,7 +7,7 @@ stays in `packages/game-data`.
 
 ## Why it exists
 
-`packages/api-server` and `packages/import-tp-live` load `packages/game-data`
+`packages/api-server` and `packages/import-tp-server` load `packages/game-data`
 to persist imported data. If every `game-data` entity service also carried
 the bot's reporting queries, the importers would ship code they never call,
 and a change to a Discord insight would land in the same class as ingestion

@@ -14,7 +14,7 @@ const UUID_ROSTER_ID = new RegExp(`^(?:${TP_UUID})$`, 'u');
  * from a roster page: a `TpRequest` holding the API path, the full API URL
  * and the full roster page URL (sent as the fetch's referer), plus the
  * reverse matcher for roster page paths. The one place these paths live:
- * tools/download-tp's bulk download and packages/import-tp-live's live fetch
+ * tools/download-tp's bulk download and packages/import-tp-server's live fetch
  * both build roster requests from it.
  */
 @Injectable()

@@ -124,7 +124,7 @@ success in [`/debuginteractions`](debug-interactions.md); the reply itself
 is what tells the admin it failed.
 
 It uses the same import code as `tools/import-tp`'s bulk import, registered
-under the same `tourplay.net` external system. See [import-tp-live](../../import-tp-live/index.md)
+under the same `tourplay.net` external system. See [import-tp-server](../../import-tp-server/index.md)
 for what each import needs to already be in the database.
 
 Every fetch from TP is paced, and a backfill fetches every completed match

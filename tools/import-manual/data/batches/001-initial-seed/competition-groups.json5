@@ -62,7 +62,7 @@
 // of tLoEG, Blitzmania!), so a future instance of any group is classified
 // automatically. The real historical names every pattern must (and must
 // not) match are pinned in
-// packages/import-tp-live/src/competition/tp-competition-group-name-patterns.spec.ts;
+// packages/import-tp-server/src/competition/tp-competition-group-name-patterns.spec.ts;
 // update that test alongside any pattern change.
 {
   externalSystems: [

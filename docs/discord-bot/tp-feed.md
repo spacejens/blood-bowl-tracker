@@ -151,7 +151,7 @@ were left out.
 TP answers a client it is blocking with 403 "Access denied" (any 403
 counts; the body is not inspected). The first refused request stops that
 import at once (see
-[import-tp-live's Failures](../import-tp-live/index.md#failures)), and for a
+[import-tp-server's Failures](../import-tp-server/index.md#failures)), and for a
 back-off period — 5 minutes, growing to 15 minutes and then 1 hour while
 TP keeps refusing — the bot sends TP nothing at all (see
 [scrape-tp](../scrape-tp/index.md#what-a-request-does)). The feed does not

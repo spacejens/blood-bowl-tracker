@@ -3,7 +3,7 @@
 `packages/tp-paths` holds every TP path this repo requests, as TP's own
 frontend requests them, and the reverse: deciding which kind of TP page a URL
 points to. [download-tp](../download-tp/index.md),
-[import-tp-live](../import-tp-live/index.md) and `apps/discord-bot` all depend
+[import-tp-server](../import-tp-server/index.md) and `apps/discord-bot` all depend
 on it.
 
 ## Building requests
@@ -21,7 +21,7 @@ on it.
 
 `TpPageClassifierService` classifies a TP frontend URL as a competition,
 competition scores, match, roster or official-teams page (or unknown), with
-the ids the matching `packages/import-tp-live` entry point needs. A roster or
+the ids the matching `packages/import-tp-server` entry point needs. A roster or
 match id in a URL is returned as a string, either a positive integer (older
 TP data) or a lower-case hyphenated UUID (newer); any other shape is not
 recognised. Every
@@ -41,7 +41,7 @@ use them.
 
 It is pure path building and matching with no I/O, and the frontend base URL
 is a parameter, not config. It depends on no other workspace package, so the
-client-only `tools/download-tp` and the server-side `packages/import-tp-live`
+client-only `tools/download-tp` and the server-side `packages/import-tp-server`
 can both depend on it without either gaining the other's dependencies — one
 of the deliberate two-sided packages at the
 [client/server boundary](../architecture.md#clientserver-boundary).

@@ -1,7 +1,7 @@
 import { DB, DbModule } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { DiscordClientModule } from '@blood-bowl-tracker/discord-client';
-import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-live';
+import { TP_CONNECTION_PROVIDER } from '@blood-bowl-tracker/import-tp-server';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';

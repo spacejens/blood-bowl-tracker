@@ -4,7 +4,7 @@ import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
-import { ImportTpLiveModule } from './import-tp-live.module';
+import { ImportTpServerModule } from './import-tp-server.module';
 import { TpExtraTrophyAwardsService } from './live/tp-extra-trophy-awards.service';
 import { TpFetchCompetitionImportService } from './live/tp-fetch-competition-import.service';
 import { TpFetchMatchImportService } from './live/tp-fetch-match-import.service';
@@ -31,10 +31,10 @@ import { TP_CONNECTION_PROVIDER } from './tp-import-providers';
 })
 class TestTpProvidersModule {}
 
-describe('ImportTpLiveModule', () => {
+describe('ImportTpServerModule', () => {
   it('composes TpFetchTeamImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestTpProvidersModule, ImportTpLiveModule],
+      imports: [TestTpProvidersModule, ImportTpServerModule],
     }).compile();
 
     expect(moduleRef.get(TpFetchTeamImportService)).toBeInstanceOf(
@@ -44,7 +44,7 @@ describe('ImportTpLiveModule', () => {
 
   it('composes TpFetchMatchImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestTpProvidersModule, ImportTpLiveModule],
+      imports: [TestTpProvidersModule, ImportTpServerModule],
     }).compile();
 
     expect(moduleRef.get(TpFetchMatchImportService)).toBeInstanceOf(
@@ -54,7 +54,7 @@ describe('ImportTpLiveModule', () => {
 
   it('composes TpFetchMatchTeamsImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestTpProvidersModule, ImportTpLiveModule],
+      imports: [TestTpProvidersModule, ImportTpServerModule],
     }).compile();
 
     expect(moduleRef.get(TpFetchMatchTeamsImportService)).toBeInstanceOf(
@@ -64,7 +64,7 @@ describe('ImportTpLiveModule', () => {
 
   it('composes TpFetchCompetitionImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestTpProvidersModule, ImportTpLiveModule],
+      imports: [TestTpProvidersModule, ImportTpServerModule],
     }).compile();
 
     expect(moduleRef.get(TpFetchCompetitionImportService)).toBeInstanceOf(
@@ -74,7 +74,7 @@ describe('ImportTpLiveModule', () => {
 
   it('composes TpFetchOfficialTeamsImportService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestTpProvidersModule, ImportTpLiveModule],
+      imports: [TestTpProvidersModule, ImportTpServerModule],
     }).compile();
 
     expect(moduleRef.get(TpFetchOfficialTeamsImportService)).toBeInstanceOf(
@@ -84,7 +84,7 @@ describe('ImportTpLiveModule', () => {
 
   it('composes TpExtraTrophyAwardsService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestTpProvidersModule, ImportTpLiveModule],
+      imports: [TestTpProvidersModule, ImportTpServerModule],
     }).compile();
 
     expect(moduleRef.get(TpExtraTrophyAwardsService)).toBeInstanceOf(
@@ -94,7 +94,7 @@ describe('ImportTpLiveModule', () => {
 
   it('composes TpSppAdjustmentsService with its real dependencies wired', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestTpProvidersModule, ImportTpLiveModule],
+      imports: [TestTpProvidersModule, ImportTpServerModule],
     }).compile();
 
     expect(moduleRef.get(TpSppAdjustmentsService)).toBeInstanceOf(

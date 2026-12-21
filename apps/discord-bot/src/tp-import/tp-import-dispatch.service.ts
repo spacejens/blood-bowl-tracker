@@ -6,14 +6,14 @@ import type {
   TpFetchOfficialTeamsImportResult,
   TpFetchTeamImportResult,
   TpImportProgressListener,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import {
   TpFetchCompetitionImportService,
   TpFetchMatchImportService,
   TpFetchMatchTeamsImportService,
   TpFetchOfficialTeamsImportService,
   TpFetchTeamImportService,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
 
@@ -80,7 +80,7 @@ export interface DispatchTpImportOptions {
 
 /**
  * Imports one classified TP page through the matching
- * packages/import-tp-live entry point, in-process, under the configured TP
+ * packages/import-tp-server entry point, in-process, under the configured TP
  * external system name. Independent of Discord, so anything that learns of a
  * TP page (a slash command, feed monitoring) imports it the same way. Every
  * entry point reports failures in its result rather than throwing, and this

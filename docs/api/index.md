@@ -38,7 +38,7 @@ api-client.
   `packages/api-client`, `packages/game-data`, `packages/game-data-queries`,
   `packages/import`, `packages/import-shared`, `packages/manual-batch`,
   `tools/import-bbl`, `tools/import-manual`, `tools/import-tp` and, for the TP
-  wire shapes, `packages/parse-tp` and `packages/import-tp-live` together.
+  wire shapes, `packages/parse-tp` and `packages/import-tp-server` together.
 - Its only workspace dependency is `packages/domain-enums`, which its Zod
   enums are built from. Built only on that and external libraries, it is
   allowed on both sides of the
@@ -60,9 +60,9 @@ origin of everything the request writes (see
   `packages/db`.
 - It imports `packages/game-events`, to run each request inside the game event
   origin its token fixes, and `packages/domain-enums`, for the origin values.
-- It also imports `packages/import-tp-live` to implement `tpRosters.import`,
+- It also imports `packages/import-tp-server` to implement `tpRosters.import`,
   `tpMatches.import`, `tpCompetitions.import` and `tpOfficialTeams.import`
-  (see [import-tp-live](../import-tp-live/index.md)).
+  (see [import-tp-server](../import-tp-server/index.md)).
 
 ### api-client
 

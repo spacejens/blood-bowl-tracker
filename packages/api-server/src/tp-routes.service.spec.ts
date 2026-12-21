@@ -3,7 +3,7 @@ import {
   TpMatchImportService,
   TpOfficialTeamsImportService,
   TpRosterImportService,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import { Test } from '@nestjs/testing';
 import { call } from '@orpc/server';
 import { beforeEach, describe, expect, it } from 'vitest';

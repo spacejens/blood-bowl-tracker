@@ -22,7 +22,7 @@ application.
 - It is also a direct importer: the [`/importtp`](slash-commands/import-tp.md)
   command and the [TP notification feed](tp-feed.md) classify a TP URL with
   [tp-paths](../tp-paths/index.md)' `TpPageClassifierService` and call the
-  matching [import-tp-live](../import-tp-live/index.md) entry point in-process,
+  matching [import-tp-server](../import-tp-server/index.md) entry point in-process,
   through one shared dispatch.
 - It connects to Discord through [discord-client](../discord-client/index.md)
   and records each handled interaction, best effort, into

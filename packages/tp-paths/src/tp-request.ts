@@ -1,6 +1,6 @@
 /**
  * TP's two base URLs, each with a trailing slash. tools/download-tp's
- * DownloadTpConfigService and packages/import-tp-live's TpConnectionProvider
+ * DownloadTpConfigService and packages/import-tp-server's TpConnectionProvider
  * both satisfy it, so either can be passed to a path service's request
  * methods as is.
  */

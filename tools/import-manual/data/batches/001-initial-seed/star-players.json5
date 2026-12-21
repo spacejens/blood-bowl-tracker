@@ -6,7 +6,7 @@
 // star player's bare name (see BblPositionsImportService). TP's star-player
 // positions (both the inducement-hire path and the embedded roster path)
 // carry a "Name" external id too -- their own bare name --
-// alongside their tourplay.net-scoped one (see `packages/import-tp-live`'s
+// alongside their tourplay.net-scoped one (see `packages/import-tp-server`'s
 // `TpOfficialPositionsUpsertService` for the official team list path and
 // `TpPlayerPositionService` for the embedded roster path). A
 // star player whose BBL and TP spelling already match verbatim therefore

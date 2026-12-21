@@ -20,7 +20,7 @@ export interface RecordUpsertResultOptions<T> {
 /**
  * The import tools' upsert bookkeeping. Recording a failed upsert as an
  * ImportError is packages/import-shared's UpsertRecorderService, the same
- * one packages/import-tp-live uses; this service adapts it to the
+ * one packages/import-tp-server uses; this service adapts it to the
  * `upsert`-named options the import tools pass.
  */
 @Injectable()

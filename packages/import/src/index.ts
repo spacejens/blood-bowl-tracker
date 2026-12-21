@@ -69,7 +69,7 @@ export {
   TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/domain-enums';
-// The import rules packages/import-tp-live shares, kept visible here under
+// The import rules packages/import-tp-server shares, kept visible here under
 // their established names so the import tools reach them through this
 // package's entry point like everything else they import.
 export {

@@ -134,7 +134,7 @@ is inferred from its match-date span:
 71 non-overridden competitions in the reference dataset; the nearest genuine
 cup spans at most 2 days, so 3 days has wide margin. The rule lives in
 `packages/import-shared`'s `CompetitionTypeService`, which
-`packages/import-tp-live` classifies TP competitions by too.
+`packages/import-tp-server` classifies TP competitions by too.
 
 ### sr page team trophy table
 

@@ -20,7 +20,7 @@ export type TpPhaseRound = { phaseId: number; roundNumber: number };
  * API URL and the full URL of the page TP's frontend sends it from, plus the
  * reverse matchers for tournament page paths. `slug` is the tournament's name
  * as it appears in the frontend path. Shared by tools/download-tp's bulk
- * download and packages/import-tp-live's live match and competition imports;
+ * download and packages/import-tp-server's live match and competition imports;
  * the news, classifications, honours and statistics paths are requested by
  * the bulk download only.
  */

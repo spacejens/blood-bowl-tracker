@@ -25,7 +25,7 @@ import { TpCompetitionUpsertService } from './tp-competition-upsert.service';
  * Imports one TP competition, with its registered teams and trophy awards,
  * straight into the database through packages/game-data.
  * packages/api-server imports it to implement `tpCompetitions.import`;
- * ImportTpLiveModule imports it for the live imports. The importing app
+ * ImportTpServerModule imports it for the live imports. The importing app
  * provides packages/db's `DB`. The participants and trophy-awards services
  * are exported too, for a live match import that created a competition to
  * link its registered teams and record its awards. The slug lookup is

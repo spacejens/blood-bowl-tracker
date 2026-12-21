@@ -133,7 +133,7 @@ An advancement can carry markers before its name, always in this order:
 - `⇅`: a gained skill or increase whose place in the sequence is not
   confirmed: [BBL](../../glossary.md#bbl)'s page order always is, [TP](../../glossary.md#tp)'s only where its reported spend
   decides it (see
-  [Order of advancements](../../import-tp-live/index.md#order-of-advancements)).
+  [Order of advancements](../../import-tp-server/index.md#order-of-advancements)).
   Never on a starting skill or a free extra.
 - `⚄`: a gained skill that was rolled for rather than chosen.
 - `⚄?`: a gained skill whose source does not say whether it was rolled or

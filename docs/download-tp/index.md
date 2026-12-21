@@ -162,7 +162,7 @@ there, in `TpTournamentPathsService` (the tournament and all of its pages, inclu
 classifications, honours and statistics paths), `TpRosterPathsService`,
 `TpMatchPathsService` and `TpOfficialTeamsPathsService`. Most are shared with
 the live team and match imports (see
-[docs/import-tp-live/index.md](../import-tp-live/index.md)).
+[docs/import-tp-server/index.md](../import-tp-server/index.md)).
 
 Every response is written to a file named after its API path with `/`
 replaced by `_` and `.json` appended — e.g. `tournament/<slug>/news` becomes

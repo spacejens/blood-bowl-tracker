@@ -63,7 +63,7 @@ export type StartingSkillNames = Map<number, Map<number, StartingSkillRef[]>>;
  * for that rules set, and sync the association.
  *
  * Used by the BBL importer; TP's starting skills are written server-side by
- * `packages/import-tp-live`. Every association is inserted only, never updated.
+ * `packages/import-tp-server`. Every association is inserted only, never updated.
  *
  * A skill with no curated skill_rules_sets row for a rules set is an
  * ImportError pointing the developer at tools/import-manual, reported once per
@@ -261,7 +261,7 @@ export class StartingSkillsImportService {
           await this.positionRulesSetSkillsImport.syncPositionRulesSetSkills(
             // Insert-only: this service's only caller is the BBL importer, whose
             // attribute-value spellings must not rewrite TP's on a re-run. TP's
-            // starting skills go through import-tp-live, which overwrites.
+            // starting skills go through import-tp-server, which overwrites.
             { entries, insertOnly: true },
             errors,
           );

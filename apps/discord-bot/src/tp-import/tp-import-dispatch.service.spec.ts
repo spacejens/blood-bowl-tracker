@@ -7,14 +7,14 @@ import type {
   TpFetchOfficialTeamsImportResult,
   TpFetchTeamImportResult,
   TpImportProgress,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import {
   TpFetchCompetitionImportService,
   TpFetchMatchImportService,
   TpFetchMatchTeamsImportService,
   TpFetchOfficialTeamsImportService,
   TpFetchTeamImportService,
-} from '@blood-bowl-tracker/import-tp-live';
+} from '@blood-bowl-tracker/import-tp-server';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';

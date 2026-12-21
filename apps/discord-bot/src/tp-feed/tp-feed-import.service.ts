@@ -1,4 +1,4 @@
-import { TpBlockedError } from '@blood-bowl-tracker/import-tp-live';
+import { TpBlockedError } from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';

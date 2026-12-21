@@ -37,15 +37,16 @@ import { TpOfficialTeamsModule } from './official-teams/tp-official-teams.module
 import { TpRosterModule } from './roster/tp-roster.module';
 
 /**
- * Live TP import: fetch one roster; one completed match with its teams and
- * competition; both teams of one match in any state; one competition with
- * its registered teams and trophy awards; or TP's official team list for
- * every rules set. Each is fetched from TP's API and imported in-process
- * through TpRosterModule, TpMatchModule, TpCompetitionModule and
- * TpOfficialTeamsModule. Live match and competition imports finish by
- * settling their players' SPP through game-data's SppModule. The importing
- * app provides TP_CONNECTION_PROVIDER from a `@Global()` module and
- * packages/db's `DB`.
+ * Server-side TP import. Its live entry points fetch one roster; one
+ * completed match with its teams and competition; both teams of one match
+ * in any state; one competition with its registered teams and trophy
+ * awards; or TP's official team list for every rules set. Each is
+ * fetched from TP's API and imported in-process through TpRosterModule,
+ * TpMatchModule, TpCompetitionModule and TpOfficialTeamsModule. Live
+ * match and competition imports finish by settling their players' SPP
+ * through game-data's SppModule. The importing app provides
+ * TP_CONNECTION_PROVIDER from a `@Global()` module and packages/db's
+ * `DB`.
  */
 @Module({
   imports: [
@@ -93,4 +94,4 @@ import { TpRosterModule } from './roster/tp-roster.module';
     TpFetchOfficialTeamsImportService,
   ],
 })
-export class ImportTpLiveModule {}
+export class ImportTpServerModule {}

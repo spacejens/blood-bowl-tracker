@@ -265,7 +265,7 @@ upserts to collide with.
 each of its `(position, rules set)` pairs is one no source importer can
 ever produce a row for, so there is no snapshot that could overwrite it, and
 curating early means the row already exists when a source importer needs to
-read it. The server-side TP roster import (`packages/import-tp-live`, used by
+read it. The server-side TP roster import (`packages/import-tp-server`, used by
 both `tools/import-tp`'s bulk run and a live import) does exactly that for
 mercenary hires — reading the curated rows back via `packages/game-data`'s
 `PositionRulesSetsService` — which is what lets it hold no duplicate copy of
@@ -298,7 +298,7 @@ external-id pair a trophy or competition entry's `competitionGroup` field
 (see below) names explicitly.
 
 `namePattern` is a required regular expression (flags `iu`) that
-[TP competition import](../import-tp-live/competition-import.md) matches a
+[TP competition import](../import-tp-server/competition-import.md) matches a
 brand-new competition's raw name against, so a new instance of a known
 track is classified, named and typed automatically. Every group carries
 one, including groups with a single historical instance so far. Put every
