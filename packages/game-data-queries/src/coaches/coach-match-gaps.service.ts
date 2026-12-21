@@ -46,7 +46,7 @@ export class CoachMatchGapsService {
       .selectDistinct({
         coachId: coaches.id,
         name: coaches.name,
-        playedAt: playedAtOf(matches),
+        playedAt: playedAtOf(matches).as('played_at'),
       })
       .from(matches)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
