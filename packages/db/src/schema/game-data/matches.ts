@@ -1,6 +1,8 @@
 import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
+import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  check,
   integer,
   serial,
   timestamp,
@@ -72,6 +74,15 @@ export const matchTeamsHistory = matchTeamsTable.historyTable;
 export type MatchTeam = typeof matchTeams.$inferSelect;
 export type NewMatchTeam = typeof matchTeams.$inferInsert;
 
+/**
+ * A match exists before it is played: `played_at` is NULL until the match
+ * has been played, and `scheduled_at` optionally says when it is planned.
+ * A match is played exactly when `played_at` is set, and a played match
+ * never keeps a scheduled time (`matches_scheduled_only_when_unplayed`).
+ * Readers select played or upcoming matches through `isPlayed`/`isUpcoming`
+ * in `match-played.ts`, which the `local/no-raw-matches-table` lint rule
+ * enforces.
+ */
 const matchesTable = historyTrackedTable({
   schema: gameData,
   name: 'matches',
@@ -80,19 +91,29 @@ const matchesTable = historyTrackedTable({
     competitionId: integer('competition_id')
       .references(() => competitions.id)
       .notNull(),
-    playedAt: timestamp('played_at', { withTimezone: true }).notNull(),
+    playedAt: timestamp('played_at', { withTimezone: true }),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
     name: varchar('name', { length: 255 }).notNull(),
     category: matchCategoryEnum('category').notNull(),
     /**
-     * The `match_teams` row that won. NULL always and only means a draw:
-     * every match's outcome is fully resolved at import time, so there is no
-     * third "not computed" state. Works uniformly for the normal two-team
-     * match and for the four-team merged Ogretoberfest finals.
+     * The `match_teams` row that won. On a played match, NULL always and
+     * only means a draw: every played match's outcome is fully resolved at
+     * import time, so there is no third "not computed" state. On a match
+     * that is not yet played, NULL means "no result yet", not a draw, so
+     * every outcome and draw count reads played matches only. Works
+     * uniformly for the normal two-team match and for the four-team merged
+     * Ogretoberfest finals.
      */
     winningMatchTeamId: integer('winning_match_team_id').references(
       () => matchTeams.id,
     ),
   },
+  extraConfig: (t) => ({
+    scheduledOnlyWhenUnplayed: check(
+      'matches_scheduled_only_when_unplayed',
+      sql`${t.scheduledAt} IS NULL OR ${t.playedAt} IS NULL`,
+    ),
+  }),
 });
 
 export const matches = matchesTable.table;

@@ -1,0 +1,161 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05ac0b7f-aa26-4a0e-afb6-8f6c4bece3a4",
+  "prevIds": [
+    "c3c75c3e-bbe1-4c4e-bf0d-6ff6b5b9a522"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches",
+        "scheduled_at"
+      ],
+      "writes": [
+        "s|col|game_data.matches.scheduled_at",
+        "n|col|game_data.matches.scheduled_at",
+        "e|col|game_data.matches.scheduled_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches_history",
+        "scheduled_at"
+      ],
+      "writes": [
+        "s|col|game_data.matches_history.scheduled_at",
+        "n|col|game_data.matches_history.scheduled_at",
+        "e|col|game_data.matches_history.scheduled_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches",
+        "played_at"
+      ],
+      "writes": [
+        "s|colprop|game_data.matches.played_at.notNull"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches",
+        "n|sch|game_data",
+        "n|col|game_data.matches.played_at"
+      ],
+      "sqlHash": "e22488879d2c8e1f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches_history",
+        "played_at"
+      ],
+      "writes": [
+        "s|colprop|game_data.matches_history.played_at.notNull"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches_history",
+        "n|sch|game_data",
+        "n|col|game_data.matches_history.played_at"
+      ],
+      "sqlHash": "7aeab21d605cb505"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "matches"
+      ],
+      "writes": [
+        "s|ck|game_data.matches.matches_scheduled_only_when_unplayed",
+        "n|ck|game_data.matches.matches_scheduled_only_when_unplayed",
+        "e|ck|game_data.matches.matches_scheduled_only_when_unplayed",
+        "n|con|game_data.matches.matches_scheduled_only_when_unplayed"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches",
+        "n|sch|game_data",
+        "n|col|game_data.matches.scheduled_at",
+        "n|col|game_data.matches.played_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches",
+        "name": "scheduled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches_history",
+        "name": "scheduled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches",
+        "name": "matches_scheduled_only_when_unplayed",
+        "value": "\"scheduled_at\" IS NULL OR \"played_at\" IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"game_data\",\"matches\",\"played_at\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"game_data\",\"matches_history\",\"played_at\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}
