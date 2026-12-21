@@ -1,10 +1,6 @@
 import type { UpsertBounty } from '@blood-bowl-tracker/api-contract';
 import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
-import type {
-  BatchBuffer,
-  ImportError,
-  ImportResult,
-} from '@blood-bowl-tracker/import';
+import type { BatchBuffer, ImportError } from '@blood-bowl-tracker/import';
 import {
   BountiesImportService,
   ExternalSystemBootstrapService,
@@ -12,6 +8,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { load } from 'cheerio';
+import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test-helpers';
@@ -42,25 +39,21 @@ const TEAM_ERA_IDS: Partial<Record<string, number>> = {
   fro: 504,
 };
 
-/** Test-only helper. The canned ImportResult the mocked result() returns. */
-export const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
-
 /** Test-only helper. The canned error the mocked PageParseErrorService builds. */
 export const CANNED_PAGE_PARSE_ERROR: ImportError = {
   item: { page: 'canned' },
   message: 'canned page parse error',
 };
 
+/** Test-only helper. Call-through spy on the real ImportResultService.result. */
+export type ResultSpy = MockInstance<ImportResultService['result']>;
+
 /** Test-only helper. The `{ imported, errors }` handed to ImportResultService.result. */
-export function resultArgs(importResults: MockProxy<ImportResultService>): {
+export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 /** Test-only helper. Player 4482's active card. */
@@ -141,12 +134,14 @@ export interface Mocks {
   teamEra: MockProxy<BblBountyTeamEraService>;
   killer: MockProxy<BblBountyKillerService>;
   bootstrap: MockProxy<ExternalSystemBootstrapService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   pageParseError: MockProxy<PageParseErrorService>;
 }
 
 /**
- * Test-only helper. Builds the service with every collaborator mocked. Each
+ * Test-only helper. Builds the service with every collaborator mocked except the pure
+ * ImportResultService, which runs for real with `result` observed through a
+ * call-through spy. Each
  * entry of `cardsByPage` is one bounty page the reader yields (the first is
  * the active page, the rest paid pages) and the canned cards the mocked
  * parser answers for it. Every bounty added to the batch is captured in
@@ -167,14 +162,13 @@ export async function makeService(
     params: index === 0 ? {} : { l: 'p' },
     load: () => load(''),
   }));
-  const mocks: Mocks = {
+  const mocks: Omit<Mocks, 'resultSpy'> = {
     sourceReader: mockBblSourceReaderByType({ bo: pages }),
     parser: mock<BountyPageParser>(),
     bountiesImport: mock<BountiesImportService>(),
     teamEra: mock<BblBountyTeamEraService>(),
     killer: mock<BblBountyKillerService>(),
     bootstrap: mock<ExternalSystemBootstrapService>(),
-    importResults: mock<ImportResultService>(),
     pageParseError: mock<PageParseErrorService>(),
   };
   mocks.parser.parseBountyPage.mockImplementation(
@@ -196,13 +190,6 @@ export async function makeService(
     ok: true,
     ids: [BBL_SYSTEM_ID],
   });
-  // `error` is a pure identity field copy, so stubbing it this way copies no
-  // algorithm from the real ImportResultService.
-  mocks.importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  mocks.importResults.result.mockReturnValue(CANNED_RESULT);
   mocks.pageParseError.build.mockReturnValue(CANNED_PAGE_PARSE_ERROR);
 
   const moduleRef = await Test.createTestingModule({
@@ -215,14 +202,18 @@ export async function makeService(
       { provide: BblBountyTeamEraService, useValue: mocks.teamEra },
       { provide: BblBountyKillerService, useValue: mocks.killer },
       { provide: ExternalSystemBootstrapService, useValue: mocks.bootstrap },
-      { provide: ImportResultService, useValue: mocks.importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+      // and `result` run for real.
+      ImportResultService,
       { provide: PageParseErrorService, useValue: mocks.pageParseError },
     ],
   }).compile();
 
+  const resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
+
   return {
     service: moduleRef.get(BblBountiesImportService),
-    mocks,
+    mocks: { ...mocks, resultSpy },
     captured,
     pages,
     batch,

@@ -10,7 +10,6 @@ import {
 import {
   BBL_SYSTEM_ID,
   CANNED_PAGE_PARSE_ERROR,
-  CANNED_RESULT,
   erasByName,
   makeService,
   matchesByCompetition,
@@ -93,7 +92,7 @@ describe('BblCompetitionsImportService', () => {
     expect(mocks.bootstrap.bootstrap).toHaveBeenCalledWith([
       { name: BBL_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' },
     ]);
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
     ).toHaveBeenCalledWith(
@@ -198,7 +197,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
     ).toHaveBeenCalledWith(
@@ -217,7 +216,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
@@ -247,7 +246,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
@@ -366,7 +365,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -399,7 +398,7 @@ describe('BblCompetitionsImportService', () => {
       mocks.competitionsImport.upsertCompetitionResult,
     ).not.toHaveBeenCalled();
     expect(
-      resultArgs(mocks.importResults).errors.some((e) =>
+      resultArgs(mocks.resultSpy).errors.some((e) =>
         e.message.includes('falls in no configured era'),
       ),
     ).toBe(true);
@@ -426,7 +425,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
@@ -465,7 +464,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toContainEqual(LOOKUP_TRANSPORT_ERROR);
     const miss = errors.find((e) =>
       e.message.includes('could not be resolved'),
@@ -491,7 +490,7 @@ describe('BblCompetitionsImportService', () => {
       ]),
     });
 
-    const miss = resultArgs(mocks.importResults).errors.find((e) =>
+    const miss = resultArgs(mocks.resultSpy).errors.find((e) =>
       e.message.includes('falls in no configured era'),
     );
     expect(miss).toBeDefined();
@@ -521,7 +520,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.competitionsImport.upsertCompetitionResult).toHaveBeenCalled();
   });
 
@@ -553,7 +552,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.competitionsImport.upsertCompetitionResult).toHaveBeenCalled();
   });
 
@@ -574,7 +573,7 @@ describe('BblCompetitionsImportService', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toHaveLength(1);
     // Message is passed through unchanged (this caller adds no prefix): the
     // exact match fails if production stops surfacing the real error text.
@@ -600,7 +599,7 @@ describe('BblCompetitionsImportService', () => {
       erasByName,
     });
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toBe('era config is malformed');
@@ -628,7 +627,7 @@ describe('BblCompetitionsImportService', () => {
     // caller treats an undefined result the same as "no se or sr page was
     // found" — so a parse failure records *two* errors: the page-parse error
     // itself, and the caller's fallback "no se or sr page" error.
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(
       mocks.competitionsImport.upsertCompetitionResult,
@@ -652,6 +651,6 @@ describe('BblCompetitionsImportService', () => {
 
     const { result } = await service.importCompetitions({ erasByName });
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 });

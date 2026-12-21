@@ -10,8 +10,6 @@ import {
   AWAY_TEAM_ERA_ID,
   awayTeam,
   BBL_SYSTEM_ID,
-  CANNED_RESULT,
-  CANNED_WARNING,
   competition,
   externalIds,
   HOME_TEAM_ERA_ID,
@@ -268,8 +266,8 @@ describe('BblMatchEventsImportService', () => {
     // player a previous run linked.
     expect(captured[0]).not.toHaveProperty('actingPlayerId');
     expect(captured[0].externalIds[0].externalId).toBe('89-hme-td-0');
-    expect(mocks.importResults.warning).toHaveBeenCalledTimes(1);
-    expect(resultArgs.errors).toEqual([CANNED_WARNING]);
+    expect(mocks.warningSpy).toHaveBeenCalledTimes(1);
+    expect(resultArgs.errors).toEqual([mocks.warningSpy.mock.results[0].value]);
   });
 
   it('omits the consequence player id when its pid has no imported id', async () => {
@@ -313,7 +311,7 @@ describe('BblMatchEventsImportService', () => {
     );
 
     expect(captured[0].actingPlayerId).toBe(77);
-    expect(mocks.importResults.warning).not.toHaveBeenCalled();
+    expect(mocks.warningSpy).not.toHaveBeenCalled();
     expect(resultArgs.errors).toEqual([]);
   });
 
@@ -471,7 +469,7 @@ describe('BblMatchEventsImportService', () => {
       playerIdsByPid: new Map(),
     });
 
-    expect(result).toBe(CANNED_RESULT);
+    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
   });
 
   it('writes the unidentified kinds and avoided-casualty fields onto the upsert', async () => {
@@ -737,7 +735,7 @@ describe('BblMatchEventsImportService', () => {
         playerIdsByPid: new Map(),
       });
 
-      return { mocks, args: resultArgsOf(mocks.importResults) };
+      return { mocks, args: resultArgsOf(mocks.resultSpy) };
     }
 
     it('reports which competition and match had no imported match id', async () => {
@@ -797,11 +795,17 @@ describe('BblMatchEventsImportService', () => {
         },
       );
 
-      expect(mocks.importResults.warning).toHaveBeenCalledWith({
+      expect(mocks.warningSpy).toHaveBeenCalledWith({
         item: { match: MATCH_BBL_ID, pid: 'ghost' },
         message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
       });
-      expect(args.errors).toEqual([CANNED_WARNING]);
+      expect(args.errors).toEqual([
+        {
+          item: { match: MATCH_BBL_ID, pid: 'ghost' },
+          message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
+          kind: 'warning',
+        },
+      ]);
     });
 
     it('reports an annotation error against its match and row label', async () => {

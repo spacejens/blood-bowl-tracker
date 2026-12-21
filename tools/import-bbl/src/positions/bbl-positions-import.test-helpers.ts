@@ -6,7 +6,7 @@
  * `bbl-positions-import.service.spec.ts` and
  * `bbl-positions-import.characteristics.spec.ts`.
  */
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ExternalSystemBootstrapService,
   ImportResultService,
@@ -14,6 +14,7 @@ import {
   PositionsImportService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
+import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import type { BblPlayer } from '../players/player-page-parser';
@@ -26,27 +27,15 @@ import { BblPositionsImportService } from './bbl-positions-import.service';
 import type { BblPosition } from './position-page-parser';
 import { PositionPageParser } from './position-page-parser';
 
-/**
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; these specs
- * assert what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged. The
- * deliberately impossible field values make any leftover assertion that reads
- * the returned object instead of the recorded call arguments fail loudly.
- */
-export const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+/** Call-through spy on the real ImportResultService.result. */
+export type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /** The `{ imported, errors }` the service under test handed to ImportResultService.result. */
-export function resultArgs(importResults: MockProxy<ImportResultService>): {
+export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 /**
@@ -102,17 +91,17 @@ export interface Mocks {
   playerParser: MockProxy<PlayerPageParser>;
   positionsImport: MockProxy<PositionsImportService>;
   bootstrap: MockProxy<ExternalSystemBootstrapService>;
-  nameExternalId: MockProxy<NameExternalIdService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
   pageParseError: MockProxy<PageParseErrorService>;
   bblRaceName: MockProxy<BblRaceNameService>;
 }
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked. ImportResultService.result and
- * PageParseErrorService.build return canned values (see the constants above);
- * tests assert what this service passes to them, not what they compute.
+ * collaborator mocked except the pure ImportResultService and
+ * NameExternalIdService, which run for real (`result` is observed through a
+ * call-through spy). PageParseErrorService.build returns a canned value (see
+ * the constant above); tests assert what this service passes to it.
  */
 export async function makeService(
   reader: BblSourceReader,
@@ -132,28 +121,12 @@ export async function makeService(
   const bootstrap = mock<ExternalSystemBootstrapService>();
   bootstrap.bootstrap.mockResolvedValue({ ok: true, ids: [1, 2] });
 
-  const nameExternalId = mock<NameExternalIdService>();
-  // `forStarPosition` is a pure identity passthrough with no branching or
-  // formatting, so there is no algorithm here that can drift out of sync with
-  // the real NameExternalIdService — exempt from the canned-response rule.
-  nameExternalId.forStarPosition.mockImplementation((name) => name);
-
-  const importResults = mock<ImportResultService>();
-  // `error` is a pure identity field copy with no branching or formatting, so
-  // there is no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule.
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  importResults.result.mockReturnValue(CANNED_RESULT);
-
   const pageParseError = mock<PageParseErrorService>();
   pageParseError.build.mockReturnValue(CANNED_PAGE_PARSE_ERROR);
 
   const bblRaceName = mock<BblRaceNameService>();
   // Canned pass-through: these tests assert which race name the service under
-  // test hands to the canonicalizer and to forPosition, not what the
+  // test hands to the canonicalizer and embeds in the position external id, not what the
   // canonicalizer computes -- that is BblRaceNameService's own spec's job.
   bblRaceName.canonical.mockImplementation((name) => name);
 
@@ -165,12 +138,15 @@ export async function makeService(
       { provide: PlayerPageParser, useValue: playerParser },
       { provide: PositionsImportService, useValue: positionsImport },
       { provide: ExternalSystemBootstrapService, useValue: bootstrap },
-      { provide: NameExternalIdService, useValue: nameExternalId },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): these run for real.
+      NameExternalIdService,
+      ImportResultService,
       { provide: PageParseErrorService, useValue: pageParseError },
       { provide: BblRaceNameService, useValue: bblRaceName },
     ],
   }).compile();
+
+  const resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
 
   return {
     service: moduleRef.get(BblPositionsImportService),
@@ -179,8 +155,7 @@ export async function makeService(
       playerParser,
       positionsImport,
       bootstrap,
-      nameExternalId,
-      importResults,
+      resultSpy,
       pageParseError,
       bblRaceName,
     },

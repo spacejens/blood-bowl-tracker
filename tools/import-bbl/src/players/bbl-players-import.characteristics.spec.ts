@@ -126,7 +126,7 @@ describe('BblPlayersImportService characteristics', () => {
 
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
     expect(playerIdsByPid.size).toBe(0);
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {
@@ -146,7 +146,7 @@ describe('BblPlayersImportService characteristics', () => {
     await service.importPlayers({ ...importOptions, erasByName: new Map() });
 
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       {
         item: { pid: '42', era: 'LRB', rulesSet: undefined },
         message:
@@ -164,7 +164,7 @@ describe('BblPlayersImportService characteristics', () => {
     await service.importPlayers(importOptions);
 
     expect(mocks.playersImport.upsertPlayerResult).not.toHaveBeenCalled();
-    expect(resultArgs(mocks.importResults).errors).toEqual([
+    expect(resultArgs(mocks.resultSpy).errors).toEqual([
       {
         item: { pid: '77' },
         message:

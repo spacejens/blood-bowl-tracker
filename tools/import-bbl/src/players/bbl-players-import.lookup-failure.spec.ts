@@ -22,7 +22,7 @@ describe('BblPlayersImportService reference lookup failures', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       LOOKUP_TRANSPORT_ERROR,
@@ -41,7 +41,7 @@ describe('BblPlayersImportService reference lookup failures', () => {
 
     await service.importPlayers(importOptions);
 
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toEqual([
       LOOKUP_TRANSPORT_ERROR,
       {
@@ -63,7 +63,7 @@ describe('BblPlayersImportService reference lookup failures', () => {
       racesByBblId: new Map(),
     });
 
-    const { errors } = resultArgs(mocks.importResults);
+    const { errors } = resultArgs(mocks.resultSpy);
     expect(errors[0]).toEqual(LOOKUP_TRANSPORT_ERROR);
     const miss = errors.find((e) => e.message.includes('Skipped player'));
     expect(miss).toBeDefined();

@@ -31,7 +31,7 @@ describe('BblPlayersImportService era pid range', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.playersImport.upsertPlayerResult).toHaveBeenCalled();
   });
 
@@ -43,7 +43,7 @@ describe('BblPlayersImportService era pid range', () => {
 
     await service.importPlayers(importOptions);
 
-    expect(resultArgs(mocks.importResults).imported).toBe(1);
+    expect(resultArgs(mocks.resultSpy).imported).toBe(1);
     expect(mocks.playersImport.upsertPlayerResult).toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe('BblPlayersImportService era pid range', () => {
 
     await service.importPlayers(importOptions);
 
-    const { imported, errors } = resultArgs(mocks.importResults);
+    const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toEqual([
       {

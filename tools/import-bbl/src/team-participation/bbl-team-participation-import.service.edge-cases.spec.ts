@@ -32,7 +32,7 @@ describe('BblTeamParticipationImportService edge cases', () => {
     });
 
     expect(
-      resultArgs(mocks.importResults).errors.find((e) =>
+      resultArgs(mocks.resultSpy).errors.find((e) =>
         e.message.includes('could not resolve team id "unknown"'),
       )?.item,
     ).toEqual({ competition: 'Major Season 1', team: 'unknown' });
@@ -56,7 +56,7 @@ describe('BblTeamParticipationImportService edge cases', () => {
     });
 
     expect(
-      resultArgs(mocks.importResults).errors.find((e) =>
+      resultArgs(mocks.resultSpy).errors.find((e) =>
         e.message.includes('could not resolve both team eras'),
       )?.item,
     ).toEqual({ competition: 'Major Season 1', match: 'm1' });
@@ -81,7 +81,7 @@ describe('BblTeamParticipationImportService edge cases', () => {
     });
 
     expect(
-      resultArgs(mocks.importResults).errors.find((e) =>
+      resultArgs(mocks.resultSpy).errors.find((e) =>
         e.message.includes('no imported competition id'),
       )?.item,
     ).toEqual({ competition: 'Major Season 1' });
@@ -110,7 +110,7 @@ describe('BblTeamParticipationImportService edge cases', () => {
     });
 
     expect(
-      resultArgs(mocks.importResults).errors.find((e) =>
+      resultArgs(mocks.resultSpy).errors.find((e) =>
         e.message.includes('could not find match details for match "m2"'),
       )?.item,
     ).toEqual({ competition: 'Major Season 1', match: 'm2' });
@@ -127,7 +127,7 @@ describe('BblTeamParticipationImportService edge cases', () => {
       racesByRaceId,
     });
 
-    const error = resultArgs(mocks.importResults).errors.find((e) =>
+    const error = resultArgs(mocks.resultSpy).errors.find((e) =>
       e.message.includes('could not find match details for match "m9"'),
     );
     expect(error?.message).toContain('competition "99"');

@@ -6,7 +6,6 @@ import {
   activeCard,
   BBL_SYSTEM_ID,
   CANNED_PAGE_PARSE_ERROR,
-  CANNED_RESULT,
   makeService,
   MATCH_DB_ID,
   MATCH_ERA_ID,
@@ -100,7 +99,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options());
 
       expect(captured.map((b) => b.payingTeamEraId)).toEqual([777]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([]);
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
     });
 
     it("skips a card and reports it when the player's era is unknown", async () => {
@@ -109,7 +108,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options({ erasByName: new Map() }));
 
       expect(captured).toEqual([]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '4482' },
           message: expect.stringMatching(/player 4482.*era/) as unknown,
@@ -230,7 +229,7 @@ describe('BblBountiesImportService', () => {
       );
 
       expect(captured).toEqual([]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '27' },
           message: expect.stringMatching(/player 27.*match 1034/) as unknown,
@@ -247,7 +246,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options());
 
       expect(captured.map((b) => b.claimingTeamEraId)).toEqual([888, 888]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([]);
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
     });
 
     it('skips a card and reports it when the collecting team has no team era to fall back to', async () => {
@@ -259,7 +258,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options());
 
       expect(captured).toEqual([]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '27' },
           message: expect.stringMatching(/player 27.*"fro"/) as unknown,
@@ -313,7 +312,7 @@ describe('BblBountiesImportService', () => {
       expect(captured.map((b) => b.externalIds[0].externalId)).toEqual([
         '27-vor-1',
       ]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '27', team: 'zhu' },
           message: expect.stringMatching(/"zhu".*player 27/) as unknown,
@@ -342,7 +341,7 @@ describe('BblBountiesImportService', () => {
           externalIds: bblId('27-unknown-1'),
         },
       ]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([]);
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([]);
     });
 
     it('settles an active card with no donations like any other active card', async () => {
@@ -384,7 +383,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options());
 
       expect(captured).toEqual([]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({ item: { pid: '5555' } }),
       ]);
     });
@@ -397,7 +396,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options());
 
       expect(captured).toHaveLength(1);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '4482' },
           message: expect.stringMatching(/70000.*90000/) as unknown,
@@ -413,7 +412,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options());
 
       expect(captured).toEqual([]);
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '5555' },
           message: expect.stringMatching(
@@ -466,7 +465,7 @@ describe('BblBountiesImportService', () => {
 
       await service.importBounties(options());
 
-      const { imported, errors } = resultArgs(mocks.importResults);
+      const { imported, errors } = resultArgs(mocks.resultSpy);
       expect(mocks.bountiesImport.createBatch).toHaveBeenCalledTimes(1);
       expect(mocks.bountiesImport.createBatch).toHaveBeenCalledWith(errors);
       expect(mocks.bountiesImport.flushBatch).toHaveBeenCalledTimes(1);
@@ -505,7 +504,7 @@ describe('BblBountiesImportService', () => {
         'bounty',
         failure,
       );
-      expect(resultArgs(mocks.importResults).errors).toEqual([
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([
         CANNED_PAGE_PARSE_ERROR,
       ]);
       expect(captured).toHaveLength(2);
@@ -529,17 +528,17 @@ describe('BblBountiesImportService', () => {
 
       await service.importBounties(options());
 
-      expect(resultArgs(mocks.importResults).errors).toEqual([error]);
+      expect(resultArgs(mocks.resultSpy).errors).toEqual([error]);
       expect(mocks.parser.parseBountyPage).not.toHaveBeenCalled();
       expect(mocks.bountiesImport.createBatch).not.toHaveBeenCalled();
     });
 
     it('returns the ImportResult built by ImportResultService unchanged', async () => {
-      const { service } = await makeService([[activeCard()]]);
+      const { service, mocks } = await makeService([[activeCard()]]);
 
       const { result } = await service.importBounties(options());
 
-      expect(result).toBe(CANNED_RESULT);
+      expect(result).toBe(mocks.resultSpy.mock.results[0].value);
     });
   });
 });

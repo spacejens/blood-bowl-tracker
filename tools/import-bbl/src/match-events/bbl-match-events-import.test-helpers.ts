@@ -4,11 +4,7 @@ import type {
   UpsertMatchEvent,
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
-import type {
-  BatchBuffer,
-  ImportError,
-  ImportResult,
-} from '@blood-bowl-tracker/import';
+import type { BatchBuffer, ImportError } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   MatchEventsImportService,
@@ -16,6 +12,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
+import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { BblMatchListReaderService } from '../matches/bbl-match-list-reader.service';
@@ -109,32 +106,16 @@ export function makeTeamRecord(eras: TeamEra[]) {
 /**
  * Test-only helper. Do not import from production code.
  *
- * The canned ImportResult the mocked ImportResultService.result returns.
- * ImportResultService's own `success: errors.length === 0` derivation is
- * covered by packages/import-shared/src/import-result.service.spec.ts; the specs
- * assert what the service under test *passes to* result() (via
- * `resultArgs()`) and that it returns result()'s value unchanged. The
- * deliberately impossible field values make any leftover assertion that reads
- * the returned object instead of the recorded call arguments fail loudly.
+ * Call-through spy on the real ImportResultService.result.
  */
-export const CANNED_RESULT: ImportResult = {
-  success: false,
-  imported: -1,
-  errors: [{ item: { canned: true }, message: 'canned import result' }],
-};
+export type ResultSpy = MockInstance<ImportResultService['result']>;
 
 /**
  * Test-only helper. Do not import from production code.
  *
- * What the mocked ImportResultService.warning returns. The specs assert the
- * arguments `warning` received and that this object is what the service under
- * test recorded.
+ * Call-through spy on the real ImportResultService.warning.
  */
-export const CANNED_WARNING: ImportError = {
-  item: { canned: true },
-  message: 'canned warning',
-  kind: 'warning',
-};
+export type WarningSpy = MockInstance<ImportResultService['warning']>;
 
 /**
  * Test-only helper. Do not import from production code.
@@ -142,11 +123,11 @@ export const CANNED_WARNING: ImportError = {
  * The `{ imported, errors }` the service under test handed to
  * ImportResultService.result.
  */
-export function resultArgs(importResults: MockProxy<ImportResultService>): {
+export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return resultSpy.mock.calls[0][0];
 }
 
 /**
@@ -185,7 +166,8 @@ export interface Mocks {
   matchEventsImport: MockProxy<MatchEventsImportService>;
   matchMerge: MockProxy<MatchMergeService>;
   correlation: MockProxy<MatchEventCorrelationService>;
-  importResults: MockProxy<ImportResultService>;
+  resultSpy: ResultSpy;
+  warningSpy: WarningSpy;
   upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
   recorder: MockProxy<UpsertRecorderService>;
 }
@@ -194,7 +176,9 @@ export interface Mocks {
  * Test-only helper. Do not import from production code.
  *
  * Builds the service under test through a TestingModule with every
- * collaborator mocked. `MatchEventCorrelationService.combineOccurrences` and
+ * collaborator mocked except the pure ImportResultService, which runs for
+ * real with `result` and `warning` observed through call-through spies.
+ * `MatchEventCorrelationService.combineOccurrences` and
  * `.correlateEvents` are stubbed to return canned, per-test results (never a
  * copy of the real algorithm) — the algorithm itself has its own dedicated
  * spec (match-event-correlation.service.spec.ts). These tests exercise only
@@ -220,19 +204,6 @@ export async function makeService(): Promise<{
   correlation.combineOccurrences.mockReturnValue(defaultCombined());
   correlation.correlateEvents.mockReturnValue([]);
 
-  const importResults = mock<ImportResultService>();
-  // `error` is a pure field copy with no branching or formatting, so there is
-  // no algorithm here that can drift out of sync with the real
-  // ImportResultService — exempt from the canned-response rule. `warning`
-  // sets a constant kind, which is the real method's own logic, so it returns
-  // a canned warning and the specs assert the arguments it received.
-  importResults.error.mockImplementation((args) => ({
-    item: args.item,
-    message: args.message,
-  }));
-  importResults.warning.mockReturnValue(CANNED_WARNING);
-  importResults.result.mockReturnValue(CANNED_RESULT);
-
   const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
   const recorder = mock<UpsertRecorderService>();
   // Every competition fixture in this spec has a defined eraId, so the mock
@@ -251,7 +222,9 @@ export async function makeService(): Promise<{
       { provide: MatchEventsImportService, useValue: matchEventsImport },
       { provide: MatchMergeService, useValue: matchMerge },
       { provide: MatchEventCorrelationService, useValue: correlation },
-      { provide: ImportResultService, useValue: importResults },
+      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
+      // and `result` run for real.
+      ImportResultService,
       {
         provide: UpsertFieldNarrowingService,
         useValue: upsertFieldNarrowing,
@@ -259,6 +232,10 @@ export async function makeService(): Promise<{
       { provide: UpsertRecorderService, useValue: recorder },
     ],
   }).compile();
+
+  const importResults = moduleRef.get(ImportResultService);
+  const resultSpy = vi.spyOn(importResults, 'result');
+  const warningSpy = vi.spyOn(importResults, 'warning');
 
   return {
     service: moduleRef.get(BblMatchEventsImportService),
@@ -269,7 +246,8 @@ export async function makeService(): Promise<{
       matchEventsImport,
       matchMerge,
       correlation,
-      importResults,
+      resultSpy,
+      warningSpy,
       upsertFieldNarrowing,
       recorder,
     },
@@ -343,7 +321,7 @@ export async function runImport(
 
   return {
     captured,
-    resultArgs: resultArgs(mocks.importResults),
+    resultArgs: resultArgs(mocks.resultSpy),
     mocks,
     outcome,
   };
