@@ -41,6 +41,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { ApiTokenAuthService } from './api-token-auth.service';
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
+import { PlayerRoutesService } from './player-routes.service';
 import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
 import { RpcMiddleware } from './rpc.middleware';
 import { RPC_ROUTER } from './rpc-router.token';
@@ -89,6 +90,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
     ErrorLogService,
     RpcRouterFactoryService,
     CuratedEntityRoutesService,
+    PlayerRoutesService,
     PlayerSkillsSyncRouterService,
     UpsertHandlerService,
     {

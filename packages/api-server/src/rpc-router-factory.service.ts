@@ -19,10 +19,6 @@ import {
   MatchEventUpsertConflictError,
   MatchOutcomesService,
   MatchUpsertConflictError,
-  PlayerFillReductionsRecordService,
-  PlayerFillService,
-  PlayerLastingInjuryBackfillService,
-  PlayerSkillsService,
   PlayersService,
   PlayerUpsertConflictError,
   PositionRulesSetKeywordsService,
@@ -38,7 +34,6 @@ import {
   SkillRulesSetsService,
   SkillsService,
   SkillUpsertConflictError,
-  SppAdjustmentsService,
   TeamsService,
   TeamUpsertConflictError,
   TrophiesService,
@@ -61,14 +56,10 @@ import type {
 import { implement } from '@orpc/server';
 
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
-import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
+import { PlayerRoutesService } from './player-routes.service';
 import {
   buildCompetitionGroupsListRoute,
   buildMatchResolveOutcomesRoute,
-  buildPlayerFillRoute,
-  buildPlayerLookupBatchRoute,
-  buildPlayerSkillsRoutes,
-  buildPlayerSppAdjustmentRoutes,
   buildPositionRulesSetKeywordsRoutes,
   buildPositionRulesSetSkillCategoriesRoutes,
   buildPositionRulesSetSkillsRoutes,
@@ -103,10 +94,6 @@ export class RpcRouterFactoryService {
     private readonly leaguesService: LeaguesService,
     private readonly racesService: RacesService,
     private readonly rulesSetsService: RulesSetsService,
-    private readonly sppAdjustmentsService: SppAdjustmentsService,
-    private readonly playerLastingInjuryBackfillService: PlayerLastingInjuryBackfillService,
-    private readonly playerFillService: PlayerFillService,
-    private readonly playerFillReductionsRecordService: PlayerFillReductionsRecordService,
     private readonly erasService: ErasService,
     private readonly positionsService: PositionsService,
     private readonly teamsService: TeamsService,
@@ -120,8 +107,6 @@ export class RpcRouterFactoryService {
     private readonly positionRulesSetSkillsService: PositionRulesSetSkillsService,
     private readonly positionRulesSetKeywordsService: PositionRulesSetKeywordsService,
     private readonly positionRulesSetSkillCategoriesService: PositionRulesSetSkillCategoriesService,
-    private readonly playerSkillsService: PlayerSkillsService,
-    private readonly playerSkillsSyncRouter: PlayerSkillsSyncRouterService,
     private readonly skillsService: SkillsService,
     private readonly keywordsService: KeywordsService,
     private readonly skillRulesSetsService: SkillRulesSetsService,
@@ -131,6 +116,7 @@ export class RpcRouterFactoryService {
     private readonly tpCompetitionImport: TpCompetitionImportService,
     private readonly tpOfficialTeamsImport: TpOfficialTeamsImportService,
     private readonly curatedEntityRoutes: CuratedEntityRoutesService,
+    private readonly playerRoutes: PlayerRoutesService,
     private readonly upsertHandler: UpsertHandlerService,
   ) {}
 
@@ -366,15 +352,8 @@ export class RpcRouterFactoryService {
           conflictError: PlayerUpsertConflictError,
           unwrap: (r) => ({ entity: r.player, created: r.created }),
         }),
-        ...buildPlayerSppAdjustmentRoutes(
-          this.sppAdjustmentsService,
-          this.playerLastingInjuryBackfillService,
-        ),
-        ...buildPlayerFillRoute(
-          this.upsertHandler,
-          this.playerFillService,
-          this.playerFillReductionsRecordService,
-        ),
+        ...this.playerRoutes.playerSppAdjustment(),
+        ...this.playerRoutes.playerFill(),
         ...this.buildResolveRoute({
           procedure: contract.players.resolve,
           service: this.playersService,
@@ -383,7 +362,7 @@ export class RpcRouterFactoryService {
           procedure: contract.players.resolveBatch,
           service: this.playersService,
         }),
-        ...buildPlayerLookupBatchRoute(this.playersService),
+        ...this.playerRoutes.playerLookupBatch(),
       },
       positions: {
         ...this.buildUpsertRoute({
@@ -419,11 +398,7 @@ export class RpcRouterFactoryService {
         this.upsertHandler,
         this.positionRulesSetSkillsService,
       ),
-      playerSkills: buildPlayerSkillsRoutes(
-        this.upsertHandler,
-        this.playerSkillsService,
-        this.playerSkillsSyncRouter,
-      ),
+      playerSkills: this.playerRoutes.playerSkills(),
       skills: this.buildStandardEntityRoutes({
         procedures: contract.skills,
         service: this.skillsService,

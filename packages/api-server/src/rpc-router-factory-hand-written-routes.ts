@@ -2,18 +2,12 @@ import { contract } from '@blood-bowl-tracker/api-contract';
 import {
   CompetitionGroupsService,
   MatchOutcomesService,
-  PlayerFillReductionsRecordService,
-  PlayerFillService,
-  PlayerLastingInjuryBackfillService,
-  PlayerSkillsService,
-  PlayersService,
   PositionRulesSetKeywordsService,
   PositionRulesSetSkillCategoriesService,
   PositionRulesSetSkillsService,
   PositionRulesSetsService,
   PositionsService,
   SkillRulesSetsService,
-  SppAdjustmentsService,
 } from '@blood-bowl-tracker/game-data';
 import {
   TpCompetitionImportService,
@@ -23,7 +17,6 @@ import {
 } from '@blood-bowl-tracker/import-tp-live';
 import { implement } from '@orpc/server';
 
-import type { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
 import type { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -42,74 +35,6 @@ import type { UpsertHandlerService } from './upsert-handler.service';
  * only from `RpcRouterFactoryService.build()`, itself a thin `@Injectable()`
  * factory that supplies the real, already-injected dependencies once.
  */
-
-// players.syncScrapedSppAdjustments / syncReportedSppAdjustments /
-// syncLastingInjuryHistory: not routed through the upsert handler — there is
-// no external-id conflict to map and no entity+created shape to return.
-//
-// syncLastingInjuryHistory is the post-matchEvents backfill: it manufactures
-// the players_history versions a freshly-inserted player needs for a lasting
-// injury healed before the run, reading match_events the importer has already
-// written. It delegates straight through, like every other sync route here.
-export function buildPlayerSppAdjustmentRoutes(
-  sppAdjustmentsService: SppAdjustmentsService,
-  lastingInjuryBackfillService: PlayerLastingInjuryBackfillService,
-) {
-  return {
-    syncScrapedSppAdjustments: implement(
-      contract.players.syncScrapedSppAdjustments,
-    ).handler(({ input }) =>
-      sppAdjustmentsService.syncScrapedAdjustments(input),
-    ),
-    syncReportedSppAdjustments: implement(
-      contract.players.syncReportedSppAdjustments,
-    ).handler(({ input }) =>
-      sppAdjustmentsService.syncReportedAdjustments(input),
-    ),
-    syncLastingInjuryHistory: implement(
-      contract.players.syncLastingInjuryHistory,
-    ).handler(({ input }) =>
-      lastingInjuryBackfillService.syncLastingInjuryHistory(input),
-    ),
-  };
-}
-
-// players.fillIncomplete: one manual fill of a missing TP player's data, not
-// an upsert -- no external-id conflict to map and no entity+created shape to
-// return. players.recordLastingReductions: the lasting stat reductions of
-// one complete TP player, derived from his stored data. Both go through
-// `runSync`, which maps the services' refusals (`IncompletePlayerFillError`,
-// and `CharacteristicFormatMismatchError` for characteristics no rules set
-// of the player's era allows) to BAD_REQUEST.
-export function buildPlayerFillRoute(
-  upsertHandler: UpsertHandlerService,
-  playerFill: PlayerFillService,
-  reductionsRecord: PlayerFillReductionsRecordService,
-) {
-  return {
-    fillIncomplete: implement(contract.players.fillIncomplete).handler(
-      ({ input, errors }) =>
-        upsertHandler.runSync(errors, () => playerFill.fill(input)),
-    ),
-    recordLastingReductions: implement(
-      contract.players.recordLastingReductions,
-    ).handler(({ input, errors }) =>
-      upsertHandler.runSync(errors, () => reductionsRecord.record(input)),
-    ),
-  };
-}
-
-// players.lookupBatch: a read-only lookup with no generic builder of its own.
-// It is resolveBatch's shape with team era and era added to a found answer,
-// so it delegates straight through with nothing to translate: a miss is a
-// normal answer, not an error.
-export function buildPlayerLookupBatchRoute(playersService: PlayersService) {
-  return {
-    lookupBatch: implement(contract.players.lookupBatch).handler(({ input }) =>
-      playersService.lookupBatch(input),
-    ),
-  };
-}
 
 // positionRulesSets: not routed through the upsert handler's `run`/
 // `runWithoutConflict`, for the same reason sppAwardValues.sync is not — a row
@@ -268,31 +193,6 @@ export function buildPositionRulesSetSkillCategoriesRoutes(
         upsertHandler.runSync(errors, () =>
           positionRulesSetSkillCategoriesService.sync(input),
         ),
-    ),
-  };
-}
-
-// playerSkills: same shape and same reasoning as positionRulesSetSkills
-// above. `runSync` maps the service's authored-data rejections — a player or
-// skill that does not exist, and a batch repeating one natural key — to
-// BAD_REQUEST. PlayerSkillsSyncRouterService picks the service that writes
-// the batch; the curated order check's refusal
-// (`CuratedAdvancementOrderError`) is mapped to BAD_REQUEST by `runSync` too.
-//
-// `list` delegates to `listByPlayer`, whose rows also carry the skill's name
-// and its category and elite flag under the requested rules set; the
-// contract's output schema strips those and keeps the stored free-extra flag.
-export function buildPlayerSkillsRoutes(
-  upsertHandler: UpsertHandlerService,
-  playerSkillsService: PlayerSkillsService,
-  playerSkillsSyncRouter: PlayerSkillsSyncRouterService,
-) {
-  return {
-    sync: implement(contract.playerSkills.sync).handler(({ input, errors }) =>
-      upsertHandler.runSync(errors, () => playerSkillsSyncRouter.sync(input)),
-    ),
-    list: implement(contract.playerSkills.list).handler(({ input }) =>
-      playerSkillsService.listByPlayer(input.playerId, input.rulesSetId),
     ),
   };
 }
