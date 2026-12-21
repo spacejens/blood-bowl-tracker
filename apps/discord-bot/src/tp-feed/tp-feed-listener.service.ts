@@ -237,11 +237,6 @@ export class TpFeedListenerService implements OnModuleInit {
     }
   }
 
-  /**
-   * Reacts directly on the message object already in hand — no channel
-   * fetch is needed. A failure (missing permission, message already
-   * deleted, API error) is logged and dropped, like a failed post.
-   */
   /** The parts of a Discord message the TP feed parser reads. */
   private toFeedInput(message: Message): TpFeedMessageInput {
     return {
@@ -251,6 +246,11 @@ export class TpFeedListenerService implements OnModuleInit {
     };
   }
 
+  /**
+   * Reacts directly on the message object already in hand — no channel
+   * fetch is needed. A failure (missing permission, message already
+   * deleted, API error) is logged and dropped, like a failed post.
+   */
   private async react(message: Message, emoji: string): Promise<void> {
     try {
       await message.react(emoji);
