@@ -4,8 +4,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MessageFlags } from 'discord.js';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
-import type { TpFeedImportFailure } from './tp-feed-event';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
+import type { TpFeedImportFailure } from './tp-feed-import-result';
 
 /**
  * Tells maintainers when TP starts blocking the bot and when imports

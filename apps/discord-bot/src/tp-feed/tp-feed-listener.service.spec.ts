@@ -10,9 +10,9 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
-import type { TpFeedImportFailure } from './tp-feed-event';
 import { TpFeedFormatterService } from './tp-feed-formatter.service';
 import { TpFeedImportService } from './tp-feed-import.service';
+import type { TpFeedImportFailure } from './tp-feed-import-result';
 import { TpFeedListenerService } from './tp-feed-listener.service';
 
 const IMPORT_FAILURE: TpFeedImportFailure = {

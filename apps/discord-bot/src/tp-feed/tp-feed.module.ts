@@ -25,8 +25,9 @@ import { TpFeedListenerService } from './tp-feed-listener.service';
  * the one-line TP block/resume notices; `ClockService` is dependency-free
  * and gives the import queue the time it needs to wait out a block;
  * `ErrorLogService` is dependency-free and logs unexpected exceptions.
- * `ParseTpFeedModule` supplies the notification parser, which the
- * history-reading tool shares.
+ * `ParseTpFeedModule` supplies the notification parser; the
+ * history-reading tool shares the package's classifier and advancement
+ * parser.
  *
  * Exports `TpFeedListenerService`, so `AppModule`'s shutdown drain can wait
  * for the feed's last failure lines before Discord disconnects.

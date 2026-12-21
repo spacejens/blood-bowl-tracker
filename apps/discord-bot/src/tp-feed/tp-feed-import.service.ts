@@ -16,7 +16,10 @@ import { TpImportDispatchService } from '../tp-import/tp-import-dispatch.service
 import { TpImportFailureService } from '../tp-import/tp-import-failure.service';
 import { TpImportShutdownService } from '../tp-import/tp-import-shutdown.service';
 import { TpFeedBlockNoticeService } from './tp-feed-block-notice.service';
-import type { TpFeedImportFailure, TpFeedImportResult } from './tp-feed-event';
+import type {
+  TpFeedImportFailure,
+  TpFeedImportResult,
+} from './tp-feed-import-result';
 
 /**
  * How long each feed import waits before it starts. TP can post a
