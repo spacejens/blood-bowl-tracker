@@ -24,6 +24,7 @@ import type { TpImportProgressListener } from './tp-import-progress';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
+import { TpPlannedMatchesImportService } from './tp-planned-matches-import.service';
 import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
@@ -92,6 +93,11 @@ export interface TpFetchMatchImportResult extends Omit<
    */
   participantsBackfill?: TpParticipantsBackfillResult;
   /**
+   * Storing the competition's matches not played yet, once its registered
+   * teams are imported. Present only when the backfill ran.
+   */
+  plannedMatches?: ImportResult;
+  /**
    * Importing every completed match of the competition's bracket, this
    * match included again. Present only when the backfill ran.
    */
@@ -128,6 +134,7 @@ export class TpFetchMatchImportService {
     private readonly extraTrophyAwards: TpExtraTrophyAwardsService,
     private readonly sppAdjustmentsSync: TpSppAdjustmentsService,
     private readonly eventsImported: TpMatchEventsImportedService,
+    private readonly plannedMatches: TpPlannedMatchesImportService,
   ) {}
 
   /**
@@ -139,7 +146,8 @@ export class TpFetchMatchImportService {
    * star players either team hired). When this import creates
    * the competition (or `forceMatchBackfill` is set), it then backfills the
    * competition's registered teams (with their participation links and its
-   * trophy awards) and every completed match of the bracket, the requested
+   * trophy awards), stores its matches not played yet, and imports every
+   * completed match of the bracket, the requested
    * match included again (harmless: every write is an upsert); otherwise
    * only the requested match is imported, its bracket siblings used for
    * classification and the competition's dates only. The backfills report
@@ -258,6 +266,8 @@ export class TpFetchMatchImportService {
         notes,
         onProgress,
       });
+      const plannedMatches =
+        await this.plannedMatches.importPlannedMatches(bracket);
       const backfilledMatches = await this.matchesBackfill.backfill({
         tournamentSlug,
         era: ready.era,
@@ -287,6 +297,7 @@ export class TpFetchMatchImportService {
       return {
         ...imported,
         participantsBackfill,
+        plannedMatches,
         matchesBackfill,
         extraTrophyAwards,
         sppAdjustments,
