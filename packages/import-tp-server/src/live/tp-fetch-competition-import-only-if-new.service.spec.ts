@@ -87,7 +87,10 @@ describe('TpFetchCompetitionImportService with onlyIfNew', () => {
     slugLookup = mock<TpCompetitionSlugLookupService>();
     slugLookup.isImportedWithTeams.mockResolvedValue(false);
     plannedMatches = mock<TpPlannedMatchesImportService>();
-    plannedMatches.importPlannedMatches.mockResolvedValue(nothing);
+    plannedMatches.syncPlannedMatches.mockResolvedValue({
+      ...nothing,
+      removed: 0,
+    });
     plannedMatches.completedMatchIds.mockResolvedValue(new Set());
     const moduleRef = await Test.createTestingModule({
       providers: [

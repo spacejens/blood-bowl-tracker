@@ -30,12 +30,20 @@ import { TpFetchCompetitionImportService } from './tp-fetch-competition-import.s
 import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
-import { TpPlannedMatchesImportService } from './tp-planned-matches-import.service';
+import {
+  TpPlannedMatchesImportService,
+  type TpPlannedMatchesResult,
+} from './tp-planned-matches-import.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
-const PLANNED: ImportResult = { success: true, imported: 3, errors: [] };
+const PLANNED: TpPlannedMatchesResult = {
+  success: true,
+  imported: 3,
+  errors: [],
+  removed: 1,
+};
 const EXTRAS: ImportResult = { success: true, imported: 2, errors: [] };
 const SETTLED: ImportResult = { success: true, imported: 4, errors: [] };
 const FIRST_SPP = { playerId: 501, reportedSppTotal: 12 };
@@ -176,7 +184,7 @@ describe('TpFetchCompetitionImportService', () => {
     sppAdjustments.settle.mockResolvedValue(SETTLED);
     slugLookup = mock<TpCompetitionSlugLookupService>();
     plannedMatches = mock<TpPlannedMatchesImportService>();
-    plannedMatches.importPlannedMatches.mockResolvedValue(PLANNED);
+    plannedMatches.syncPlannedMatches.mockResolvedValue(PLANNED);
     plannedMatches.completedMatchIds.mockResolvedValue(new Set());
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -953,7 +961,11 @@ describe('TpFetchCompetitionImportService', () => {
     it('stores them when re-importing an existing competition, without a backfill', async () => {
       const result = await importCompetition();
 
-      expect(plannedMatches.importPlannedMatches).toHaveBeenCalledWith(BRACKET);
+      expect(plannedMatches.syncPlannedMatches).toHaveBeenCalledWith({
+        bracket: BRACKET,
+        competitionId: 12,
+        tournamentSlug: 's30',
+      });
       expect(result.plannedMatches).toEqual(PLANNED);
       expect(matchesBackfill.backfill).not.toHaveBeenCalled();
     });
@@ -968,7 +980,7 @@ describe('TpFetchCompetitionImportService', () => {
 
       expect(result.plannedMatches).toEqual(PLANNED);
       const [plannedOrder] =
-        plannedMatches.importPlannedMatches.mock.invocationCallOrder;
+        plannedMatches.syncPlannedMatches.mock.invocationCallOrder;
       const [backfillOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
       expect(plannedOrder).toBeLessThan(backfillOrder);
       expect(plannedMatches.completedMatchIds).not.toHaveBeenCalled();
@@ -988,7 +1000,7 @@ describe('TpFetchCompetitionImportService', () => {
 
       const result = await importCompetition();
 
-      expect(plannedMatches.importPlannedMatches).not.toHaveBeenCalled();
+      expect(plannedMatches.syncPlannedMatches).not.toHaveBeenCalled();
       expect(plannedMatches.completedMatchIds).not.toHaveBeenCalled();
       expect(result).not.toHaveProperty('plannedMatches');
     });
@@ -1034,6 +1046,7 @@ describe('TpFetchCompetitionImportService', () => {
       expect(result.plannedMatches).toEqual({
         success: false,
         imported: PLANNED.imported,
+        removed: PLANNED.removed,
         errors: [
           ...PLANNED.errors,
           {

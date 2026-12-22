@@ -3,10 +3,13 @@ import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   ExternalSystemsService,
   MatchesService,
+  PlannedMatchesService,
 } from '@blood-bowl-tracker/game-data';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -49,6 +52,9 @@ describe('TpPlannedMatchesImportService', () => {
   let plannedMatches: MockProxy<TpPlannedMatchUpsertService>;
   let matches: MockProxy<MatchesService>;
   let externalSystems: MockProxy<ExternalSystemsService>;
+  let removal: MockProxy<PlannedMatchesService>;
+  let log: MockInstance<Logger['log']>;
+  let warn: MockInstance<Logger['warn']>;
 
   beforeEach(async () => {
     plannedMatches = mock<TpPlannedMatchUpsertService>();
@@ -62,6 +68,12 @@ describe('TpPlannedMatchesImportService', () => {
       system: mock<ExternalSystem>({ id: TP_SYSTEM_ID }),
       created: false,
     });
+    removal = mock<PlannedMatchesService>();
+    removal.removeUnlisted.mockResolvedValue([]);
+    log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpPlannedMatchesImportService,
@@ -69,9 +81,16 @@ describe('TpPlannedMatchesImportService', () => {
         { provide: TpPlannedMatchUpsertService, useValue: plannedMatches },
         { provide: MatchesService, useValue: matches },
         { provide: ExternalSystemsService, useValue: externalSystems },
+        { provide: PlannedMatchesService, useValue: removal },
       ],
     }).compile();
     service = moduleRef.get(TpPlannedMatchesImportService);
+    // Compiling the testing module logs too.
+    log.mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('importPlannedMatches', () => {
@@ -147,5 +166,83 @@ describe('TpPlannedMatchesImportService', () => {
         externalSystemId: TP_SYSTEM_ID,
       });
     });
+  });
+
+  describe('syncPlannedMatches', () => {
+    const sync = (bracket: TpBracket = BRACKET) =>
+      service.syncPlannedMatches({
+        bracket,
+        competitionId: COMPETITION_ID,
+        tournamentSlug: 's30',
+      });
+
+    it('stores the planned matches, then removes those the bracket does not list', async () => {
+      removal.removeUnlisted.mockResolvedValue([
+        { matchId: 901, externalIds: ['98'] },
+        { matchId: 902, externalIds: ['99', 'a-uuid'] },
+      ]);
+
+      await expect(sync()).resolves.toEqual({
+        success: true,
+        imported: 2,
+        errors: [],
+        removed: 2,
+      });
+      // Played and unplayed fixtures of every phase count as listed.
+      expect(removal.removeUnlisted).toHaveBeenCalledWith({
+        competitionId: COMPETITION_ID,
+        externalSystemId: TP_SYSTEM_ID,
+        listedExternalIds: new Set(['1', '2', '10']),
+        storedBefore: BRACKET.fetchStartedAt,
+      });
+      const [lastStored] =
+        plannedMatches.importPlannedMatch.mock.invocationCallOrder.slice(-1);
+      expect(lastStored).toBeLessThan(
+        removal.removeUnlisted.mock.invocationCallOrder[0],
+      );
+      expect(log.mock.calls).toEqual([
+        ['Removed planned match 98 of competition s30: TP no longer lists it'],
+        [
+          'Removed planned match 99, a-uuid of competition s30: TP no longer lists it',
+        ],
+      ]);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('removes nothing, with a warning and no error, when the bracket is incomplete', async () => {
+      await expect(sync({ ...BRACKET, complete: false })).resolves.toEqual({
+        success: true,
+        imported: 2,
+        errors: [],
+        removed: 0,
+      });
+      expect(removal.removeUnlisted).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        'Not removing planned matches of competition s30: its fixture lists are incomplete',
+      );
+    });
+
+    it.each([
+      ['an Error', new Error('db down')],
+      ['a non-Error', 'db down'],
+    ])(
+      'reports a removal that fails with %s beside the stored matches',
+      async (_kind, thrown) => {
+        removal.removeUnlisted.mockRejectedValue(thrown);
+
+        await expect(sync()).resolves.toEqual({
+          success: false,
+          imported: 2,
+          errors: [
+            {
+              item: { tournamentSlug: 's30' },
+              message:
+                'Unexpected error removing the planned matches TP no longer lists of competition s30: db down',
+            },
+          ],
+          removed: 0,
+        });
+      },
+    );
   });
 });

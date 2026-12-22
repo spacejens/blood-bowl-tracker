@@ -79,7 +79,9 @@ when an earlier one fails:
    1, with no further request to TP. Each import replaces a stored match's
    scheduled date with TP's, clearing one TP has removed. An unplayed match
    of a later phase is skipped without an error, since its category often
-   cannot be told yet. A match TP removes or redraws stays stored. See
+   cannot be told yet. A match whose teams TP changed gets the new ones. The
+   stored planned matches TP no longer lists are then removed (see
+   [Removing planned matches](#removing-planned-matches)). See also
    [match-import.md](match-import.md#planned-matches).
 8. **Backfill the completed matches**, only when the competition was
    imported: every completed match when the shared core newly created the
@@ -125,6 +127,25 @@ when an earlier one fails:
     leave out. When the era is unresolved or the competition upsert fails, the
     teams already re-imported are left unsettled.
 
+### Removing planned matches
+
+Stage 7 flags a match of the competition as `removed` when it is unplayed, has
+a TP id, and none of its TP ids is among the fixtures TP lists, played or not,
+in any phase. A fixture missing a team (a bye) is not a match, so it does not
+count as listed. A match written since the import began fetching the fixture
+lists is left alone, because the TP feed may have added it meanwhile. A
+removed match is no longer upcoming anywhere. It is restored when TP lists it
+again: planned, or with a result, in which case step 8 completes it.
+
+Removal runs only when the fixture lists are complete: the tournament has at
+least one phase, every phase's first response has a rounds list, and every
+response has a matches list (an empty one counts). Otherwise the planned
+matches TP does list are still stored, and the skipped removal is logged as a
+warning, not an error, since a tournament may have a phase not drawn yet.
+
+Each removed match is logged with its TP match id and competition, which also
+covers the imports the TP feed triggers. The bulk import never removes a match.
+
 ### Fetch failures
 
 - A failed inscriptions fetch still imports the competition, with no teams linked and no awards — when `era` is given explicitly; without one, a failed inscriptions fetch leaves no teams to resolve an era from, so the competition stage fails instead (see the zero-teams row in the Failures table below).
@@ -139,7 +160,7 @@ The result carries:
 - `competition`, `participation` and `trophyAwards` (one `ImportResult` each).
 - `teams`: one live team import result per registered team, with its `rosterId`.
 - `era`: the era the competition was imported under — the given one or the one the teams agreed on — or undefined when the import stopped before settling one.
-- `plannedMatches`: one `ImportResult` counting the planned matches step 7 stored, with their errors and step 8's failed lookup. Absent when the competition was not imported.
+- `plannedMatches`: one `ImportResult` counting the planned matches step 7 stored, with their errors and step 8's failed lookup, plus `removed`, the number of matches step 7 removed. Absent when the competition was not imported.
 - When step 8 ran, `matchesBackfill`: one `ImportResult` counting the matches written and holding every backfilled match's errors.
 - `extraTrophyAwards`: one `ImportResult` counting the awards step 9 created (nothing imported when it did not run, and one error when it was skipped because step 8 reported errors other than star player hire errors, or could not look up the planned matches).
 - `sppAdjustments`: one `ImportResult` counting the players step 10 settled (nothing imported when the competition was not imported).
@@ -252,6 +273,7 @@ as `TpBlockedError` and which stops it at once, mid-backfill included (see
 | Unresolvable trophy key                                                                                                                                                               | `trophyAwards`, once per key; further rows summarized |
 | Trophy award upsert failure                                                                                                                                                           | `trophyAwards`                                        |
 | A planned match's team unresolved, or its write fails; live only                                                                                                                      | `plannedMatches`; the other matches are still stored  |
+| Removing the planned matches TP no longer lists fails; live only                                                                                                                      | `plannedMatches`; the rest of the import carries on   |
 | A backfilled match's fetch, team import or write fails; live only                                                                                                                     | `matchesBackfill`; the other matches still import     |
 | Computing the extra trophy awards fails; live only                                                                                                                                    | `extraTrophyAwards`; TP's own awards stay recorded    |
 | Looking up the matches stored as planned fails; live only                                                                                                                             | `plannedMatches`; none is completed, extras skipped   |

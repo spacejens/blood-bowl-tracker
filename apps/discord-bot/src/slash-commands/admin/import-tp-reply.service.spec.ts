@@ -216,6 +216,7 @@ describe('ImportTpReplyService', () => {
             success: false,
             imported: 9,
             errors: [{ item: 1, message: 'no team era' }],
+            removed: 0,
           },
           matchesBackfill: imported(5),
         },
