@@ -4,7 +4,10 @@ import type {
   OnThisDateVictim,
   PlayerKillerInfo,
 } from '@blood-bowl-tracker/game-data-queries';
-import { OnThisDateService } from '@blood-bowl-tracker/game-data-queries';
+import {
+  OnThisDateScheduledMatchesService,
+  OnThisDateService,
+} from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
 
@@ -34,6 +37,7 @@ import {
   TOPLIST_FETCH_LIMIT,
 } from '../leaderboard.service';
 import { LeaderboardService } from '../leaderboard.service';
+import { ScheduledMatchesSectionService } from './scheduled-matches-section.service';
 
 /**
  * The leaderboard's own show-at-least-this-many-by-position cutoff, repeated
@@ -47,9 +51,10 @@ type CountedVictim = OnThisDateVictim & { count: number };
 type RankedVictim = OnThisDateKilledPlayer & { count: number; rank: number };
 
 /**
- * Renders the "on this date" insight: every match played on a given
- * month/day across history (or within the caller's scope), the counter block
- * of what happened, and any famous deaths with their killers.
+ * Renders the "on this date" insight: the matches scheduled for a given
+ * month/day, then every match played on it across history (or within the
+ * caller's scope), the counter block of what happened, and any famous deaths
+ * with their killers.
  *
  * Lives under `insights/facts/` rather than `slash-commands/` so it can
  * double as both the body of `/onthisdate` and a fact-tree leaf for the
@@ -69,6 +74,8 @@ export class OnThisDateFactsService {
     private readonly killerInfo: PlayerKillerInfoFormatterService,
     private readonly playerRowButton: PlayerRowButtonService,
     private readonly numbers: NumberFormatterService,
+    private readonly scheduledMatches: OnThisDateScheduledMatchesService,
+    private readonly scheduledSection: ScheduledMatchesSectionService,
   ) {}
 
   resolveToday(scope: FactScope): Promise<string | InteractionReplyOptions> {
@@ -90,23 +97,29 @@ export class OnThisDateFactsService {
           ...query,
           limit: TOPLIST_FETCH_LIMIT,
         }),
+        this.scheduledMatches.listScheduledMatches(query),
       ]),
       null,
     );
     if (result === null) {
       return ON_THIS_DATE_TIMEOUT_MESSAGE;
     }
-    const [matchCount, counts, victims] = result;
+    const [matchCount, counts, victims, matches] = result;
 
     const title = `${CALENDAR_EMOJI} On this date: ${this.monthDay.format(monthDay)}`;
+    const scheduled = this.scheduledSection.build({
+      matches,
+      showCompetition: scope.competitionId === undefined,
+    });
 
     if (matchCount === 0) {
-      return {
-        embeds: [{ title, description: ON_THIS_DATE_NO_MATCHES_MESSAGE }],
-      };
+      return scheduled.lines.length === 0
+        ? { embeds: [{ title, description: ON_THIS_DATE_NO_MATCHES_MESSAGE }] }
+        : this.reply({ title, ...scheduled });
     }
 
     const lines = [
+      ...(scheduled.lines.length === 0 ? [] : [...scheduled.lines, '']),
       `Matches played: ${this.numbers.count(matchCount)}`,
       '',
       ...this.eventCountLines.build(counts, ON_THIS_DATE_NO_EVENTS_MESSAGE),
@@ -126,20 +139,31 @@ export class OnThisDateFactsService {
       otherLines: lines,
       showEra: scope.eraId === undefined,
     });
-    lines.push(...victimLines);
 
+    return this.reply({
+      title,
+      lines: [...lines, ...victimLines],
+      entries: [
+        ...scheduled.entries,
+        ...shown.flatMap((entry) => this.entries(entry)),
+      ],
+    });
+  }
+
+  /** The embed with its drill-down buttons and any button-overflow note. */
+  private reply(options: {
+    title: string;
+    lines: string[];
+    entries: EntityComponentEntry[];
+  }): InteractionReplyOptions {
+    const { title, lines, entries } = options;
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
-        shown.flatMap((entry) => this.entries(entry)),
-      );
-    if (overflowNote !== null) {
-      lines.push(overflowNote);
-    }
-
-    return {
-      embeds: [{ title, description: lines.join('\n') }],
-      components,
-    };
+      this.entityComponents.buildEntityComponents(entries);
+    const description = [
+      ...lines,
+      ...(overflowNote === null ? [] : [overflowNote]),
+    ].join('\n');
+    return { embeds: [{ title, description }], components };
   }
 
   /**
@@ -184,7 +208,7 @@ export class OnThisDateFactsService {
    * when their rendered text would blow the character budget — the same
    * greedy, budget-then-fill approach `PlayerKillsSectionService.build` uses
    * for the equivalent kills-list section, adapted here for the extra
-   * fixed-size pieces (the counter block, the heading, and the tie
+   * pieces (the scheduled matches, the counter block, the heading, and the tie
    * remainder note) this description also carries.
    */
   private buildVictimSection(options: {

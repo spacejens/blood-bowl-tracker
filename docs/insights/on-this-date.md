@@ -1,7 +1,7 @@
 # On this date
 
 The on-this-date insight answers what happened on one calendar month and day
-across every year of recorded play.
+across every year of recorded play, and which matches are scheduled for it.
 
 ## Date semantics
 
@@ -18,16 +18,20 @@ leap-year special case anywhere in the code. See
 `packages/game-data-queries/src/insights/on-this-date.service.ts`.
 
 Both "today" (the `/onthisdate` command's default, and the date the
-scheduled random-insights job always uses) and the match date filter are
-evaluated in UTC, so the two sides can never disagree about what day it is
-regardless of the bot process's or the database session's local timezone
-configuration.
+scheduled random-insights job always uses) and the match date filters, for
+played and scheduled matches alike, are evaluated in UTC, so the two sides can
+never disagree about what day it is regardless of the bot process's or the
+database session's local timezone configuration.
 
 ## What it reports
 
 Everything below is narrowed by the same scope (league, era, competition, or
 match category):
 
+- **Scheduled matches** — the matches scheduled for the date but not yet
+  played, earliest first, each with its time, its teams and its competition.
+  The competition is left out when the request is already scoped to a single
+  one.
 - **Matches played** — the count of distinct matches played on the date.
 - **Event counts** — the same counter block a player's
   [deepdive](../glossary.md#deepdive) shows, scoped to the date instead of a
@@ -46,6 +50,14 @@ match category):
 
 ## Rules and decisions
 
+- **A scheduled match is listed through the whole of its match day.** It stays
+  listed after its start time, until its result is imported. An unplayed match
+  scheduled before today (UTC) is stale or cancelled and is never listed, and
+  neither is a planned match without a date. The year is not otherwise
+  restricted.
+- **Scheduled times are shown in each reader's own time zone.** They are
+  Discord timestamps, while the date is matched in UTC, so near midnight UTC
+  the shown day can differ from the asked date.
 - **Confirmed deaths only, for the Famous deaths list.** A killing blow the
   victim survived never appears there, even though the deepdive's own kills
   list reports such attempts.
@@ -64,9 +76,9 @@ match category):
 - **Ties at the cutoff follow the same convention as every other top list**:
   the remainder is reported exactly where it can still be counted, and
   approximately where the fetch window was saturated.
-- **Scope applies to all three numbers together, never to only some of
-  them.** A partially-scoped reply would read as one date's story while
-  actually mixing two populations.
+- **Scope applies to everything reported, never to only some of it.** A
+  partially-scoped reply would read as one date's story while actually mixing
+  two populations.
 - **A missing SPP total ranks as zero**, not ahead of everyone else, when
   ordering the players who died on the date.
 

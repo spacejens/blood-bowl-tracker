@@ -180,10 +180,10 @@ competitions`). Each listed group also gets a button that opens that
   the other end: the quietest dates on which anything was ever played. Dates
   with no recorded match at all are absent rather than ranked zero, since the
   ranking is built from matches.
-- `date.onThisDate` — an embed for today's calendar date carrying the match count
-  for that month and day across every recorded year, the event breakdown, and
-  the most notable players who died on it with who killed them. Always
-  resolved against today, because the phrase means nothing relative to any
+- `date.onThisDate` — an embed for today's calendar date carrying the matches
+  scheduled for today, the match count for that month and day across every
+  recorded year, the event breakdown, and the most notable players who died on
+  it with who killed them. Always resolved against today, because the phrase means nothing relative to any
   other moment. Available for any date through the
   [`/onthisdate`](on-this-date.md) command. See
   [On this date](../../insights/on-this-date.md) for the underlying rules.

@@ -1,8 +1,9 @@
 # `/onthisdate`
 
 `/onthisdate` reports what happened on one calendar date across every
-recorded year — see [On this date](../../insights/on-this-date.md) for the
-underlying date and scoping rules.
+recorded year, and which matches are scheduled for it — see
+[On this date](../../insights/on-this-date.md) for the underlying date and
+scoping rules.
 
 ## Arguments
 
@@ -30,13 +31,19 @@ button that opened it. In a server channel, the reply has a Share publicly
 button that posts it to the channel (see [Slash
 commands](../index.md#slash-commands)). One embed, titled with the named date
 and suffixed with the scope the same way other insight embeds are, carries the
-match count, the event breakdown, and the list of players who died on the date
-with who killed them. Every identifiable player or team on those rows gets its
-own drill-down button into [`/deepdive`](deepdive.md), subject to the usual
-button cap and dropdown fallback.
+matches scheduled for the date, the match count, the event breakdown, and the
+list of players who died on the date with who killed them. Every identifiable
+player or team on the scheduled match and death rows gets its own drill-down
+button into [`/deepdive`](deepdive.md), subject to the usual button cap and
+dropdown fallback.
 
-A date on which nothing was ever played replies with a short message instead
-of a breakdown. A database timeout falls back to a plain message with no
+The scheduled matches come first and take at most 2000 characters, so they
+cannot crowd out the rest; matches that do not fit are counted in a closing
+"…and N more not shown." line. Without scheduled matches the section is left
+out.
+
+A date on which nothing was ever played shows only its scheduled matches, or a
+short message when it has none of those either. A database timeout falls back to a plain message with no
 embed.
 
 ## Random insights
