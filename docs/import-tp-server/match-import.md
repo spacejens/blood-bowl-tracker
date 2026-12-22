@@ -307,10 +307,12 @@ import: the live ones, from the fixture lists, and the bulk one, through
 - Once TP shows it as played, importing it completes the same match and
   clears its scheduled date. Its teams are first replaced with TP's two
   current ones, in case TP changed a team since the match was last written.
-  If that fails, for example because the match has more than two teams, the
-  error is reported in `match` and the match stays unplayed: once it is
-  played its teams are never replaced. A match already stored as played stays
-  played.
+  If that fails, the error is reported in `match` and the match stays
+  unplayed, so a later import can still replace them: once it is played its
+  teams are never replaced. A match with more than two teams is the
+  exception: its surplus links can never be deleted, so the error is reported
+  but the match is still completed, with its events and outcome. A match
+  already stored as played stays played.
 
 A live import of a single unplayed match does this only with
 `acceptUnplayed`; otherwise it is refused (step 2 above). It imports both

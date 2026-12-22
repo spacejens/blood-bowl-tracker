@@ -7,6 +7,7 @@ import {
   CompetitionsService,
   MatchesService,
   PlannedMatchesService,
+  SurplusMatchTeamsError,
 } from '@blood-bowl-tracker/game-data';
 import {
   ImportResultService,
@@ -256,17 +257,35 @@ describe('TpMatchUpsertService', () => {
         expect(matches.upsert).toHaveBeenCalledTimes(1);
       });
 
+      it('record one error, but still let the match be played, when it has surplus teams', async () => {
+        plannedMatches.replaceTeams.mockRejectedValue(
+          new SurplusMatchTeamsError('three teams'),
+        );
+
+        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        expect(errors).toEqual([
+          {
+            item: { match: MATCH_TP_ID, teamEraIds },
+            message: `Failed to link the teams of match ${MATCH_TP_ID}: three teams`,
+          },
+        ]);
+        expect(matches.upsert).toHaveBeenCalledWith(
+          expect.objectContaining({ playedAt: tpMatch().playedDate }),
+          {},
+        );
+      });
+
       it.each([
         [
           'replacing them',
           () =>
             plannedMatches.replaceTeams.mockRejectedValue(
-              new Error('surplus teams'),
+              new Error('connection lost'),
             ),
         ],
         [
           'looking the match up',
-          () => matches.resolve.mockRejectedValue(new Error('surplus teams')),
+          () => matches.resolve.mockRejectedValue(new Error('connection lost')),
         ],
       ])(
         'record one error, and leave the match unplayed, when %s fails',
@@ -277,7 +296,7 @@ describe('TpMatchUpsertService', () => {
           expect(errors).toEqual([
             {
               item: { match: MATCH_TP_ID, teamEraIds },
-              message: `Failed to link the teams of match ${MATCH_TP_ID}: surplus teams`,
+              message: `Failed to link the teams of match ${MATCH_TP_ID}: connection lost`,
             },
           ]);
           expect(matches.upsert).not.toHaveBeenCalled();

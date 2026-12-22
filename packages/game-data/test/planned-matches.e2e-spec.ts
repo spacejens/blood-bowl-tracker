@@ -237,6 +237,25 @@ describe('Planned matches (real Postgres)', () => {
       );
     });
 
+    it('leaves exactly the two current teams once the match is then played', async () => {
+      const match = await plan('m');
+      const [home] = fixtures.teamEraIds;
+      const [third] = fixtures.otherTeamEraIds;
+      const current = [home, third];
+
+      await service.replaceTeams({ matchId: match, teamEraIds: current });
+      await play('m');
+      await matchesService.upsert({
+        externalIds: externalIds('m'),
+        teamEraIds: current,
+      });
+
+      expect((await stored(match)).playedAt).toEqual(PLAYED);
+      expect((await links(match)).map((link) => link.teamEraId)).toEqual(
+        current,
+      );
+    });
+
     it("leaves a played match's teams alone", async () => {
       const match = await plan('m');
       await play('m');

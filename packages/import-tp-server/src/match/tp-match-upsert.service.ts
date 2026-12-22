@@ -8,6 +8,7 @@ import {
   CompetitionsService,
   MatchesService,
   PlannedMatchesService,
+  SurplusMatchTeamsError,
 } from '@blood-bowl-tracker/game-data';
 import {
   ImportResultService,
@@ -99,8 +100,9 @@ export class TpMatchUpsertService {
    * written; so does one whose ids cannot be resolved. A match stored as
    * not yet played first has its teams replaced with TP's two current ones;
    * when that fails, one error is recorded and the match stays unplayed, so a
-   * later import can still correct its teams. Resolves to the match's
-   * database id.
+   * later import can still correct its teams. A match with surplus teams can
+   * never be corrected that way, so it records the error but is still stored
+   * as played. Resolves to the match's database id.
    */
   async upsertMatch({
     match,
@@ -269,27 +271,36 @@ export class TpMatchUpsertService {
    * two current teams; one stored as played, or not stored, is left alone.
    * Must run before the match is stored as played: from then on its teams are
    * never replaced, so a team TP has changed would stay linked to it. A
-   * failure records one error and resolves false.
+   * failure records one error and resolves false, except that surplus teams
+   * resolve true: they cannot be unlinked, so waiting for a later import
+   * would keep the match from ever getting its result.
    */
   private async replaceStoredTeams({
     externalIds,
     ...options
   }: ReplaceStoredTeamsOptions): Promise<boolean> {
-    return this.recordMatchLink({
+    let surplus = false;
+    const replaced = await this.recordMatchLink({
       ...options,
       linkMatch: async (teamEraIds) => {
         for (const externalId of externalIds) {
           const stored = await this.matches.resolve(externalId);
           if (stored.found) {
-            await this.plannedMatches.replaceTeams({
-              matchId: stored.id,
-              teamEraIds,
-            });
+            try {
+              await this.plannedMatches.replaceTeams({
+                matchId: stored.id,
+                teamEraIds,
+              });
+            } catch (error) {
+              surplus = error instanceof SurplusMatchTeamsError;
+              throw error;
+            }
             return;
           }
         }
       },
     });
+    return replaced || surplus;
   }
 
   private matchExternalIds(

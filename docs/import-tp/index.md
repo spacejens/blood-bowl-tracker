@@ -358,19 +358,19 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
   `TpCompetitionIdResolverService` then resolves every imported
   competition's database id once, for the match files and the
   missing-trophy-awards pass.
-- **TpMatchFilesImportService** — streams every `match_*.json` again and
-  sends each raw to `tpMatches.import` with its competition's TP id and
-  bracket (an unplayed match's file is stored as a planned match, even one TP has since removed); see
-  [import-tp-server's match import](../import-tp-server/match-import.md) for what
-  the server does with it (upserting the match, importing the star players
-  its teams hired, linking its teams, importing its events — see
-  [file-format-match.md](./file-format-match.md) for the full decode table —
-  and resolving its outcome). Runs after the competition import, since it
-  needs the competition imported and both teams' team eras resolvable. Files are streamed
-  again rather than kept from the competitions scan, so only one raw match is
-  held in memory at a time; a file under a competition that was not imported,
-  or that did not parse during the competitions scan, is skipped. It returns
-  the hired star players' ids, and which of them this run inserted.
+- **TpMatchFilesImportService** — streams every `match_*.json` again and sends
+  each raw to `tpMatches.import` with its competition's TP id and bracket (an
+  unplayed match's file is stored as a planned match, even one TP has since
+  removed); [import-tp-server's match import](../import-tp-server/match-import.md)
+  describes what the server does with it (upserting the match, importing the star
+  players its teams hired, linking its teams, importing its events — see
+  [file-format-match.md](./file-format-match.md) for the full decode table — and
+  resolving its outcome). Runs after the competition import, since it needs the
+  competition imported and both teams' team eras resolvable. Files are streamed
+  again, so only one raw match is held in memory at a time; a file under a
+  competition that was not imported, or that the competitions scan could not
+  parse, is skipped. It returns the hired star players' ids, and which of them
+  this run inserted.
 
 ### SPP reconciliation
 
