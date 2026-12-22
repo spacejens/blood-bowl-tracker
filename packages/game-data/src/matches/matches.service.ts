@@ -12,6 +12,7 @@ import {
   eq,
   inArray,
   isPlayed,
+  isUpcoming,
   matches,
   matchExternalIds,
   matchTeams,
@@ -100,6 +101,12 @@ export interface MatchFixtureCandidate {
   teamEraIds: number[];
 }
 
+export interface FindUpcomingExternalIdsOptions {
+  competitionId: number;
+  /** The external system whose ids are returned. */
+  externalSystemId: number;
+}
+
 @Injectable()
 export class MatchesService {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -130,9 +137,10 @@ export class MatchesService {
       },
       // An already-played match never takes a scheduled time (a late
       // "scheduled" notice must not make it not-yet-played again), so on
-      // update the stored played_at decides, within the one UPDATE.
+      // update the stored played_at decides, within the one UPDATE. Clearing
+      // the time needs no such check: null suits a match in either state.
       updateOnlyValues:
-        data.scheduledAt === undefined
+        data.scheduledAt === undefined || data.scheduledAt === null
           ? undefined
           : {
               scheduledAt: sql`CASE WHEN ${matches.playedAt} IS NULL THEN ${sql.param(data.scheduledAt, matches.scheduledAt)}::timestamptz ELSE NULL END`,
@@ -247,9 +255,36 @@ export class MatchesService {
     }));
   }
 
+  /**
+   * The external ids, under one system, of a competition's matches not
+   * played yet. Lets an importer tell which of the matches its source now
+   * shows as played are still stored as planned.
+   */
+  async findUpcomingExternalIds({
+    competitionId,
+    externalSystemId,
+  }: FindUpcomingExternalIdsOptions): Promise<string[]> {
+    const rows = await this.db
+      .select({ externalId: matchExternalIds.externalId })
+      .from(matches)
+      .innerJoin(matchExternalIds, eq(matchExternalIds.matchId, matches.id))
+      .where(
+        and(
+          isUpcoming(matches),
+          eq(matches.competitionId, competitionId),
+          eq(matchExternalIds.externalSystemId, externalSystemId),
+        ),
+      );
+    return rows.map((row) => row.externalId);
+  }
+
   /** Throws when the payload sends a played and a scheduled time together. */
   private static assertNotBothPlayedAndScheduled(data: UpsertMatch): void {
-    if (data.playedAt !== undefined && data.scheduledAt !== undefined) {
+    if (
+      data.playedAt !== undefined &&
+      data.scheduledAt !== undefined &&
+      data.scheduledAt !== null
+    ) {
       throw new MatchScheduleConflictError(
         'Cannot set both playedAt and scheduledAt on a match: a played match has no scheduled time.',
       );

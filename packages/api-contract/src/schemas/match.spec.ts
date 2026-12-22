@@ -52,6 +52,14 @@ describe('UpsertMatchSchema', () => {
     expect(UpsertMatchSchema.parse(valid).scheduledAt).toBeUndefined();
   });
 
+  it('accepts a null scheduledAt, which clears a stored one, without coercing it to a date', () => {
+    const parsed = UpsertMatchSchema.parse({
+      externalIds: [{ externalSystemId: 1, externalId: '7' }],
+      scheduledAt: null,
+    });
+    expect(parsed.scheduledAt).toBeNull();
+  });
+
   it('coerces an ISO date-time string playedAt to a Date', () => {
     const parsed = UpsertMatchSchema.parse({
       ...valid,

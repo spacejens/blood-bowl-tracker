@@ -54,7 +54,9 @@ scheduled time. Outcome resolution reads played matches only, so an
 unplayed match is never reported as unresolved and its empty winner never
 reads as a draw. Creating a match with neither `playedAt` nor `scheduledAt`
 stores an unscheduled upcoming match; an update that omits both preserves
-the stored times.
+the stored times. A `scheduledAt` of null clears a stored scheduled time.
+`MatchesService.findUpcomingExternalIds` lists a competition's matches not
+played yet by their external ids under one system.
 
 ## Testing
 
