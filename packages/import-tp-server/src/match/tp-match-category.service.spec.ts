@@ -202,11 +202,16 @@ function sixMatchSeasonInvertedGrouping(): TpBracketMatch[] {
 /** Classifies in a season with 6 playoff places, unless told otherwise. */
 function classify(
   service: TpMatchCategoryService,
-  options: Omit<ClassifyTpMatchOptions, 'playoffPlaces'> & {
+  options: Omit<ClassifyTpMatchOptions, 'playoffPlaces' | 'stagesUncertain'> & {
     playoffPlaces?: number;
+    stagesUncertain?: boolean;
   },
 ) {
-  return service.classify({ playoffPlaces: 6, ...options });
+  return service.classify({
+    playoffPlaces: 6,
+    stagesUncertain: undefined,
+    ...options,
+  });
 }
 
 describe('TpMatchCategoryService', () => {
@@ -698,6 +703,37 @@ describe('TpMatchCategoryService', () => {
           playoffPlaces,
         }),
       ).toThrow(message);
+    },
+  );
+
+  it('throws for every playoff match when an earlier part of the bracket may be missing', () => {
+    const matches = sixMatchSeason();
+    for (const m of matches) {
+      expect(() =>
+        classify(service, {
+          match: m,
+          competitionType: 'season',
+          competitionMatches: matches,
+          stagesUncertain: true,
+        }),
+      ).toThrow(
+        "its playoff stage could not be told: part of its competition's bracket could not be read, so an earlier playoff stage may be missing",
+      );
+    }
+  });
+
+  it.each(['season', 'cup'] as const)(
+    'classifies a main-phase match of a %s as normal when part of the bracket may be missing',
+    (competitionType) => {
+      const m = match({ id: '1' });
+      expect(
+        classify(service, {
+          match: m,
+          competitionType,
+          competitionMatches: [m, ...sixMatchSeason()],
+          stagesUncertain: true,
+        }),
+      ).toBe('normal');
     },
   );
 

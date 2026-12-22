@@ -32,6 +32,12 @@ export interface ImportMatchFilesOptions {
   /** Every parsed match, by its competition's TP id. */
   matchesByCompetitionTpId: ReadonlyMap<number, TpMatch[]>;
   /**
+   * The TP ids of the competitions with a match file that did not parse. Where
+   * that match belongs in the bracket is unknown, so no playoff stage of its
+   * competition can be told.
+   */
+  incompleteCompetitionTpIds: ReadonlySet<number>;
+  /**
    * Each UUID's old numeric id (TpIdShapeService's `legacyIdsByUuid`), built
    * once in main.ts, so the bracket names a team by one key across formats.
    */
@@ -56,6 +62,7 @@ interface CompetitionOfFiles {
   tpId: number;
   bracket: TpBracketMatch[];
   playoffPlaces: number | undefined;
+  stagesUncertain: boolean;
   matchIds: Set<string>;
 }
 
@@ -81,8 +88,9 @@ export class TpMatchFilesImportService {
   /**
    * Imports every match file through `tpMatches.import`: its raw content, its
    * competition's TP id, that competition's whole bracket (every parsed
-   * match's phase position, teams and winner) and its number of playoff
-   * places, both of which classifying a playoff match needs. The bracket names
+   * match's phase position, teams and winner), its number of playoff places
+   * and whether a match file of it did not parse, all of which classifying a
+   * playoff match needs. The bracket names
    * each team by its team key (TpIdShapeService's `teamKey`), so a playoff
    * whose semifinal names a team by its numeric id and whose final names it by
    * its UUID still traces the semifinal winners into the final; the match file
@@ -127,6 +135,7 @@ export class TpMatchFilesImportService {
               match: file.content,
               bracket: competition.bracket,
               playoffPlaces: competition.playoffPlaces,
+              stagesUncertain: competition.stagesUncertain,
               competitionTpId: competition.tpId,
             }),
           item: { match: matchId, competition: competition.tpId },
@@ -173,6 +182,7 @@ export class TpMatchFilesImportService {
     competitionsByTpId,
     competitionIdsByTpId,
     matchesByCompetitionTpId,
+    incompleteCompetitionTpIds,
     legacyIdsByUuid,
   }: ImportMatchFilesOptions): Map<string, CompetitionOfFiles> {
     const byDirectory = new Map<string, CompetitionOfFiles>();
@@ -192,6 +202,7 @@ export class TpMatchFilesImportService {
           winner: match.winner,
         })),
         playoffPlaces: entry.tournament.playoffPlaces,
+        stagesUncertain: incompleteCompetitionTpIds.has(tpId),
         matchIds: new Set(matches.map((match) => match.id)),
       });
     }

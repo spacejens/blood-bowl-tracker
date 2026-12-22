@@ -27,6 +27,11 @@ export interface ImportMatchOptions {
   bracket: TpBracketMatch[];
   /** How many teams go on to the playoffs; undefined when TP does not say. */
   playoffPlaces: number | undefined;
+  /**
+   * Whether part of the bracket that could come before other playoff matches
+   * could not be read, so that their stages cannot be told.
+   */
+  stagesUncertain: boolean | undefined;
   /** TP's id of the match's competition, which must already be imported. */
   competitionTpId: number;
 }
@@ -105,6 +110,7 @@ export class TpMatchImportService {
     match,
     bracket,
     playoffPlaces,
+    stagesUncertain,
     competitionTpId,
   }: ImportMatchOptions): Promise<TpMatchImportResult> {
     const { playedDate } = match;
@@ -119,6 +125,7 @@ export class TpMatchImportService {
           match,
           bracket,
           playoffPlaces,
+          stagesUncertain,
           competitionTpId,
         })),
       };
@@ -142,6 +149,7 @@ export class TpMatchImportService {
       match: played,
       bracket,
       playoffPlaces,
+      stagesUncertain,
       context,
       errors: matchErrors,
     });

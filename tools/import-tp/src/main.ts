@@ -251,6 +251,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
       competitionsByTpId: competitionSources.competitionsByTpId,
       competitionIdsByTpId,
       matchesByCompetitionTpId: competitionSources.matchesByCompetitionTpId,
+      incompleteCompetitionTpIds: competitionSources.incompleteCompetitionTpIds,
       legacyIdsByUuid,
     });
 

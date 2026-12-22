@@ -84,6 +84,7 @@ describe('TpMatchImportService', () => {
       match: tpMatch(),
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       competitionTpId: COMPETITION_TP_ID,
     });
 
@@ -105,6 +106,7 @@ describe('TpMatchImportService', () => {
       match: tpMatch(),
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       context: matchContext(),
       errors: [],
     });
@@ -245,6 +247,7 @@ describe('TpMatchImportService', () => {
         match: unplayed,
         bracket,
         playoffPlaces: 6,
+        stagesUncertain: true,
         competitionTpId: COMPETITION_TP_ID,
       }),
     ).resolves.toEqual({
@@ -259,6 +262,7 @@ describe('TpMatchImportService', () => {
       match: unplayed,
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       competitionTpId: COMPETITION_TP_ID,
     });
     expect(context.resolve).not.toHaveBeenCalled();
@@ -282,6 +286,7 @@ describe('TpMatchImportService', () => {
       match: unplayed,
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       competitionTpId: COMPETITION_TP_ID,
     });
 
@@ -312,6 +317,7 @@ describe('TpMatchImportService', () => {
       match: { ...tpMatch(), playedDate: undefined, winner: undefined },
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       competitionTpId: COMPETITION_TP_ID,
     });
 
@@ -334,6 +340,7 @@ describe('TpMatchImportService', () => {
         content,
         bracket,
         playoffPlaces: 6,
+        stagesUncertain: true,
         competitionTpId: COMPETITION_TP_ID,
       });
 
@@ -350,6 +357,7 @@ describe('TpMatchImportService', () => {
         content: {},
         bracket,
         playoffPlaces: 6,
+        stagesUncertain: true,
         competitionTpId: COMPETITION_TP_ID,
       });
 

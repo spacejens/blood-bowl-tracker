@@ -35,6 +35,13 @@ export const ImportTpMatchSchema = z.object({
    * as an error rather than imported; other matches do not need it.
    */
   playoffPlaces: z.number().optional(),
+  /**
+   * True when part of the bracket that could come before other playoff matches
+   * could not be read. Playoff stages are told by position, so a season's
+   * playoff match is then reported as an error rather than imported; other
+   * matches are not affected.
+   */
+  stagesUncertain: z.boolean().optional(),
 });
 
 /** A star player a match's team hired through its inducements, by DB id. */

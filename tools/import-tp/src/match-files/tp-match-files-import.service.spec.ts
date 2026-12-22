@@ -97,6 +97,7 @@ const OPTIONS = {
   matchesByCompetitionTpId: new Map([
     [18442, [parsed('1'), parsed('2', { phaseOrder: 2, winner: undefined })]],
   ]),
+  incompleteCompetitionTpIds: new Set<number>(),
   legacyIdsByUuid: new Map<string, string>(),
 };
 
@@ -169,6 +170,7 @@ describe('TpMatchFilesImportService', () => {
         },
       ],
       playoffPlaces: 6,
+      stagesUncertain: false,
       competitionTpId: 18442,
     });
   });
@@ -245,6 +247,51 @@ describe('TpMatchFilesImportService', () => {
     expect(
       client.tpMatches.import.mock.calls[0][0].playoffPlaces,
     ).toBeUndefined();
+  });
+
+  it('tells the server the playoff stages are uncertain only for a competition with a match file that did not parse', async () => {
+    sourceReader.filesOfType.mockReturnValue(
+      filesFrom([matchFile(1), matchFile(3, 'sasong-31')]),
+    );
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      competitionsByTpId: new Map([
+        ...OPTIONS.competitionsByTpId,
+        [
+          18443,
+          {
+            era: 'Fourth era',
+            competition: 'sasong-31',
+            tournament: { playoffPlaces: 6 },
+          },
+        ],
+      ]),
+      competitionIdsByTpId: new Map([
+        [18442, 12],
+        [18443, 13],
+      ]),
+      matchesByCompetitionTpId: new Map([
+        [18442, [parsed('1')]],
+        [18443, [parsed('3')]],
+      ]),
+      incompleteCompetitionTpIds: new Set([18442]),
+    });
+    for (const [options] of importRunner.recordUpsertResult.mock.calls) {
+      await options.upsert();
+    }
+
+    expect(
+      client.tpMatches.import.mock.calls.map(([input]) => [
+        input.competitionTpId,
+        input.stagesUncertain,
+      ]),
+    ).toEqual([
+      [18442, true],
+      [18443, false],
+    ]);
   });
 
   it("sends a bracket naming each team by its team key, so a mixed-format playoff's winners trace", async () => {

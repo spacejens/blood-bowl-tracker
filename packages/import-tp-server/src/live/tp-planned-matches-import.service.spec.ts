@@ -45,6 +45,7 @@ const BRACKET: TpBracket = {
   unplayedMatches: [FIRST, SECOND],
   playedDates: [],
   complete: true,
+  stagesUncertain: true,
   fetchStartedAt: new Date('2026-12-22T10:00:00Z'),
 };
 
@@ -104,6 +105,7 @@ describe('TpPlannedMatchesImportService', () => {
       const shared = {
         bracket: BRACKET.matches,
         playoffPlaces: 6,
+        stagesUncertain: true,
         competitionTpId: COMPETITION_TP_ID,
       };
       expect(

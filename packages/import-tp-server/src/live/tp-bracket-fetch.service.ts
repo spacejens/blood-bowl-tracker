@@ -46,6 +46,13 @@ export interface TpBracket {
    */
   complete: boolean;
   /**
+   * Whether an incomplete part of a playoff phase comes before a listed match,
+   * in `(phaseOrder, round)` order. Playoff stages are told by that order, so
+   * what is missing could shift them. An undrawn phase after every listed
+   * match does not count.
+   */
+  stagesUncertain: boolean;
+  /**
    * When the fetch began. A match stored since may be missing from `matches`
    * only because the lists are older.
    */
@@ -69,6 +76,16 @@ interface FetchPhaseOptions {
   tournamentSlug: string;
   errors: ImportError[];
 }
+
+/** One response of a phase fetch, and the round it lists. */
+interface PhasePage {
+  /** Undefined when a phase's first response names no current round. */
+  round: number | undefined;
+  content: TpPhaseFixtures;
+}
+
+/** A place in the bracket's `(phaseOrder, round)` order. */
+type BracketPosition = Pick<TpBracketMatch, 'phaseOrder' | 'round'>;
 
 /** One request of a bracket fetch, and how to read its response. */
 interface FetchParsedOptions<T> {
@@ -104,7 +121,8 @@ export class TpBracketFetchService {
    * (`TpBlockedError`) is rethrown instead, so the whole import stops rather
    * than carrying on against a TP that refuses every request. A response that
    * parses but lacks its rounds or matches list keeps the bracket but leaves
-   * it not `complete`.
+   * it not `complete`, and `stagesUncertain` when that could shift the
+   * playoff stages of the matches listed.
    */
   async fetchBracket({
     tournamentSlug,
@@ -133,6 +151,7 @@ export class TpBracketFetchService {
       { fixture: TpFixture; phase: TpTournamentPhase }
     >();
     let complete = tournament.phases.length > 0;
+    const incompleteParts: BracketPosition[] = [];
     for (const phase of tournament.phases) {
       const pages = await this.fetchPhase({
         session: visit,
@@ -144,22 +163,25 @@ export class TpBracketFetchService {
         return undefined;
       }
       complete &&=
-        pages[0].roundsListed && pages.every((page) => page.matchesListed);
-      for (const fixture of pages.flatMap((page) => page.fixtures)) {
+        pages[0].content.roundsListed &&
+        pages.every(({ content }) => content.matchesListed);
+      incompleteParts.push(...this.incompleteParts(phase.order, pages));
+      for (const fixture of pages.flatMap(({ content }) => content.fixtures)) {
         listed.set(fixture.id, { fixture, phase });
       }
     }
     const entries = [...listed.values()];
+    const matches = entries.map(({ fixture, phase }) => ({
+      id: fixture.id,
+      phaseOrder: phase.order,
+      round: fixture.round,
+      homeTeamTpId: fixture.homeTeamTpId,
+      awayTeamTpId: fixture.awayTeamTpId,
+      winner: fixture.winner,
+    }));
     return {
       tournament,
-      matches: entries.map(({ fixture, phase }) => ({
-        id: fixture.id,
-        phaseOrder: phase.order,
-        round: fixture.round,
-        homeTeamTpId: fixture.homeTeamTpId,
-        awayTeamTpId: fixture.awayTeamTpId,
-        winner: fixture.winner,
-      })),
+      matches,
       unplayedMatches: entries
         .filter(({ fixture }) => fixture.winner === undefined)
         .map(({ fixture, phase }) => ({
@@ -177,8 +199,40 @@ export class TpBracketFetchService {
         ({ fixture }) => fixture.playedDate ?? fixture.scheduledDate ?? [],
       ),
       complete,
+      stagesUncertain: incompleteParts.some((part) =>
+        matches.some((match) => this.precedes(part, match)),
+      ),
       fetchStartedAt,
     };
+  }
+
+  /**
+   * Where a playoff phase's fixtures may be missing: each round whose response
+   * has no matches list, and the phase's start when its rounds are unknown or
+   * such a response names no round. The main phase has no playoff stage.
+   */
+  private incompleteParts(
+    phaseOrder: number,
+    pages: PhasePage[],
+  ): BracketPosition[] {
+    if (phaseOrder <= 1) {
+      return [];
+    }
+    const phaseStart = Number.NEGATIVE_INFINITY;
+    const rounds = pages
+      .filter(({ content }) => !content.matchesListed)
+      .map(({ round }) => round ?? phaseStart);
+    if (!pages[0].content.roundsListed) {
+      rounds.push(phaseStart);
+    }
+    return rounds.map((round) => ({ phaseOrder, round }));
+  }
+
+  private precedes(a: BracketPosition, b: BracketPosition): boolean {
+    return (
+      a.phaseOrder < b.phaseOrder ||
+      (a.phaseOrder === b.phaseOrder && a.round < b.round)
+    );
   }
 
   /** Every round's fixture list of one phase. */
@@ -187,7 +241,7 @@ export class TpBracketFetchService {
     phaseId,
     tournamentSlug,
     errors,
-  }: FetchPhaseOptions): Promise<TpPhaseFixtures[] | undefined> {
+  }: FetchPhaseOptions): Promise<PhasePage[] | undefined> {
     const baseUrls = this.requestFetch.baseUrls();
     const parse = (content: unknown) => this.phaseParser.parse(content);
     const first = await this.fetchParsed({
@@ -205,7 +259,7 @@ export class TpBracketFetchService {
     if (first === undefined) {
       return undefined;
     }
-    const pages = [first];
+    const pages: PhasePage[] = [{ round: first.currentRound, content: first }];
     for (const round of first.roundNumbers) {
       if (round === first.currentRound) {
         continue;
@@ -225,7 +279,7 @@ export class TpBracketFetchService {
       if (page === undefined) {
         return undefined;
       }
-      pages.push(page);
+      pages.push({ round, content: page });
     }
     return pages;
   }

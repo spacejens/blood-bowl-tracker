@@ -18,6 +18,11 @@ export interface ClassifyTpMatchOptions {
   competitionMatches: TpBracketMatch[];
   /** How many teams go on to the playoffs; undefined when TP does not say. */
   playoffPlaces: number | undefined;
+  /**
+   * Whether part of the bracket that could come before other playoff matches
+   * could not be read, so that their stages cannot be told.
+   */
+  stagesUncertain: boolean | undefined;
 }
 
 /** One `(phaseOrder, round)` position, and the matches sharing it. */
@@ -54,7 +59,9 @@ const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
  * `(phaseOrder, round)` pairs, never by their literal values: which numeric
  * phase hosts which stage flips from season to season, and one observed season
  * even groups its qualifier and semifinal under a single `phaseOrder`. The
- * ascending position, unlike the numbers, always tracks `playedDate` order.
+ * ascending position, unlike the numbers, always tracks `playedDate` order. A
+ * missing stage would shift every later one, so a bracket that may lack an
+ * earlier part (`stagesUncertain`) throws for each of its playoff matches.
  *
  * A final and a bronze match share an identical `(phaseOrder, round)` tuple —
  * TP exposes no per-match signal separating them. They are told apart by which
@@ -76,6 +83,7 @@ export class TpMatchCategoryService {
     competitionType,
     competitionMatches,
     playoffPlaces,
+    stagesUncertain,
   }: ClassifyTpMatchOptions): MatchCategory {
     if (match.phaseOrder === 1) {
       return 'normal';
@@ -84,6 +92,12 @@ export class TpMatchCategoryService {
       throw this.stageUnknown(
         `phase order ${match.phaseOrder} is not the main phase (order 1), ` +
           'and no cup is known to have a later phase',
+      );
+    }
+    if (stagesUncertain) {
+      throw this.stageUnknown(
+        "part of its competition's bracket could not be read, so an earlier " +
+          'playoff stage may be missing',
       );
     }
     const shape = this.playoffShape(playoffPlaces);

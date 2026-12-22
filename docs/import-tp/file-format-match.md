@@ -88,6 +88,12 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
     drawn-up stage is classified too. Any other number of places, none given,
     more stages than the shape has, or a stage with too many matches is an
     error: the classifier throws rather than guessing.
+- A missing stage would shift every later one, so when an earlier part of the
+  bracket may be missing (`stagesUncertain`), every season match outside the
+  main phase is an error. The bulk import says so for a competition with a
+  match file that did not parse, since where that match belongs is unknown;
+  for the live imports see
+  [import-tp-server's match import](../import-tp-server/match-import.md#incomplete-fixture-lists).
 - A terminal stage's final and bronze match share an identical
   `(phaseOrder, round)` tuple — nothing in the data tells them apart directly. They're
   split by tracing which two teams _won_ the semifinal stage's two matches

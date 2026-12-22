@@ -53,6 +53,7 @@ const BRACKET: TpBracket = {
   unplayedMatches: [],
   playedDates: [new Date('2026-06-13')],
   complete: true,
+  stagesUncertain: false,
   fetchStartedAt: new Date('2026-12-22T10:00:00Z'),
 };
 

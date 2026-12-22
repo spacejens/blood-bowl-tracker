@@ -208,6 +208,7 @@ describe('TpCompetitionSourcesService', () => {
     expect(collected.matchesByCompetitionTpId).toEqual(
       new Map([[18442, [tpMatch('1'), tpMatch('2')]]]),
     );
+    expect(collected.incompleteCompetitionTpIds).toEqual(new Set());
     expect(collected.result).toBe(resultSpy.mock.results[0].value);
     expect(errorsOf(resultSpy)).toEqual([]);
   });
@@ -472,6 +473,7 @@ describe('TpCompetitionSourcesService', () => {
     expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([
       tpMatch('2'),
     ]);
+    expect(collected.incompleteCompetitionTpIds).toEqual(new Set([18442]));
     expect(errorsOf(resultSpy)).toEqual([
       {
         item: { era: ERA, competition: 'sasong-30', filename: 'match_1.json' },
@@ -479,6 +481,25 @@ describe('TpCompetitionSourcesService', () => {
           'Could not parse match file "match_1.json" in "Fourth era/sasong-30": bad match',
       },
     ]);
+  });
+
+  it('keeps a competition incomplete when only the first of its two directories has an unparsable match file', async () => {
+    const { service, matchParser } = await makeService({
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+        matchFile('sasong-30', tpMatch('2')),
+        tournamentFile('sasong-30-copy'),
+        matchFile('sasong-30-copy', tpMatch('3')),
+      ],
+    });
+    matchParser.parse.mockImplementationOnce(() => {
+      throw new Error('bad match');
+    });
+
+    const collected = await service.collect();
+
+    expect(collected.incompleteCompetitionTpIds).toEqual(new Set([18442]));
   });
 
   it('records one error and collects nothing when the TP system cannot be set up', async () => {

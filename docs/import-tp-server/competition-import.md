@@ -143,7 +143,10 @@ Removal runs only when the fixture lists are complete: the tournament has at
 least one phase, every phase's first response has a rounds list, and every
 response has a matches list (an empty one counts). Otherwise the planned
 matches TP does list are still stored, and the skipped removal is logged as a
-warning, not an error, since a tournament may have a phase not drawn yet.
+warning, not an error, since a tournament may have a phase not drawn yet. When
+the missing part comes before a listed playoff match, the playoff matches are
+errors instead of being stored (see
+[Incomplete fixture lists](match-import.md#incomplete-fixture-lists)).
 
 Each removed match is logged with its TP match id and competition, which also
 covers the imports the TP feed triggers. The bulk import never removes a match.

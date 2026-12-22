@@ -64,6 +64,7 @@ const BRACKET: TpBracket = {
   unplayedMatches: [],
   playedDates: [new Date('2026-06-13')],
   complete: true,
+  stagesUncertain: true,
   fetchStartedAt: new Date('2026-12-22T10:00:00Z'),
 };
 const CORE: TpMatchImportResult = {
@@ -263,6 +264,7 @@ describe('TpMatchDataImportService', () => {
         match: tpMatch(),
         bracket: BRACKET.matches,
         playoffPlaces: 6,
+        stagesUncertain: true,
         competitionTpId: 18442,
       });
     });
@@ -294,6 +296,7 @@ describe('TpMatchDataImportService', () => {
         match: tpMatch(),
         bracket: BRACKET.matches,
         playoffPlaces: 6,
+        stagesUncertain: true,
         competitionTpId: 18442,
       });
     });

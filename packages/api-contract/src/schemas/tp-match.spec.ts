@@ -85,6 +85,15 @@ describe('ImportTpMatchSchema', () => {
     ).toBe(false);
   });
 
+  it('accepts whether playoff stages are uncertain, and does without it', () => {
+    const input = { match: {}, bracket: [], competitionTpId: 1 };
+    expect(
+      ImportTpMatchSchema.parse({ ...input, stagesUncertain: true })
+        .stagesUncertain,
+    ).toBe(true);
+    expect(ImportTpMatchSchema.parse(input).stagesUncertain).toBeUndefined();
+  });
+
   it('accepts and drops an externalSystemName an older client still sends', () => {
     const parsed = ImportTpMatchSchema.parse({
       match: {},

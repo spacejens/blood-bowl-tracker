@@ -66,6 +66,7 @@ export class TpPlannedMatchesImportService {
           match,
           bracket: bracket.matches,
           playoffPlaces: bracket.tournament.playoffPlaces,
+          stagesUncertain: bracket.stagesUncertain,
           competitionTpId: bracket.tournament.id,
         });
         imported += result.match.imported;

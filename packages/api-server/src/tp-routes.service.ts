@@ -52,6 +52,7 @@ export class TpRoutesService {
           content: input.match,
           bracket: input.bracket,
           playoffPlaces: input.playoffPlaces,
+          stagesUncertain: input.stagesUncertain,
           competitionTpId: input.competitionTpId,
         }),
       ),

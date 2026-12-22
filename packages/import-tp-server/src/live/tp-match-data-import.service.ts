@@ -192,6 +192,7 @@ export class TpMatchDataImportService {
       match,
       bracket: bracket.matches,
       playoffPlaces: bracket.tournament.playoffPlaces,
+      stagesUncertain: bracket.stagesUncertain,
       competitionTpId: bracket.tournament.id,
     });
   }

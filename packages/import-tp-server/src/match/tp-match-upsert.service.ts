@@ -28,6 +28,11 @@ export interface UpsertTpMatchOptions {
   bracket: TpBracketMatch[];
   /** How many teams go on to the playoffs; undefined when TP does not say. */
   playoffPlaces: number | undefined;
+  /**
+   * Whether part of the bracket that could come before other playoff matches
+   * could not be read, so that their stages cannot be told.
+   */
+  stagesUncertain: boolean | undefined;
   context: TpMatchContext;
   errors: ImportError[];
 }
@@ -39,6 +44,11 @@ export interface ClassifyMatchOptions {
   bracket: TpBracketMatch[];
   /** How many teams go on to the playoffs; undefined when TP does not say. */
   playoffPlaces: number | undefined;
+  /**
+   * Whether part of the bracket that could come before other playoff matches
+   * could not be read, so that their stages cannot be told.
+   */
+  stagesUncertain: boolean | undefined;
   context: TpMatchContext;
   errors: ImportError[];
 }
@@ -110,6 +120,7 @@ export class TpMatchUpsertService {
     match,
     bracket,
     playoffPlaces,
+    stagesUncertain,
     context,
     errors,
   }: ClassifyMatchOptions): MatchCategory | undefined {
@@ -119,6 +130,7 @@ export class TpMatchUpsertService {
         competitionType: context.competitionType,
         competitionMatches: bracket,
         playoffPlaces,
+        stagesUncertain,
       });
     } catch (error) {
       errors.push(
@@ -151,6 +163,7 @@ export class TpMatchUpsertService {
     match,
     bracket,
     playoffPlaces,
+    stagesUncertain,
     context,
     errors,
   }: UpsertTpMatchOptions): Promise<number | undefined> {
@@ -163,6 +176,7 @@ export class TpMatchUpsertService {
       match,
       bracket,
       playoffPlaces,
+      stagesUncertain,
       context,
       errors,
     });

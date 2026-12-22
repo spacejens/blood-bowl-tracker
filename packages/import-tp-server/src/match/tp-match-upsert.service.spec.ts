@@ -87,6 +87,7 @@ describe('TpMatchUpsertService', () => {
         match: tpMatch(),
         bracket,
         playoffPlaces: 6,
+        stagesUncertain: true,
         context: matchContext(),
         errors,
       });
@@ -100,6 +101,7 @@ describe('TpMatchUpsertService', () => {
         competitionType: 'season',
         competitionMatches: bracket,
         playoffPlaces: 6,
+        stagesUncertain: true,
       });
       expect(matches.upsert).toHaveBeenCalledWith(
         {
@@ -144,6 +146,7 @@ describe('TpMatchUpsertService', () => {
           match: tpMatch(),
           bracket: foreignBracket,
           playoffPlaces: 6,
+          stagesUncertain: true,
           context: matchContext(),
           errors,
         }),

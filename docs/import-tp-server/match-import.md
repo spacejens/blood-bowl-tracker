@@ -284,6 +284,23 @@ the planned path instead (see [Planned matches](#planned-matches)):
 A stage whose prerequisite failed is not attempted and reports nothing
 imported.
 
+### Incomplete fixture lists
+
+A response of TP's fixture lists can lack its rounds or matches list. The
+bracket is then built from what the others list, but playoff stages are told by
+position, so a missing earlier part would shift them. The live imports
+therefore report every season match outside the main phase as one whose
+playoff stage cannot be told, played or planned, when an incomplete part of a
+playoff phase (phase order above 1) comes before a listed match in
+`(phaseOrder, round)` order:
+
+- A round whose response has no matches list is incomplete at that round, or
+  from the start of its phase when the response names no round.
+- A phase whose first response has no rounds list is incomplete from its start.
+
+A phase not drawn yet, with no listed match after it, changes nothing, and
+main-phase matches are always imported.
+
 ## Planned matches
 
 A match is played when TP records a winner for it, and unplayed otherwise.
@@ -294,9 +311,10 @@ import: the live ones, from the fixture lists, and the bulk one, through
 - A match of any phase is stored. A playoff or qualifier match gets its
   category as a played one does (see [The shared core](#the-shared-core)). When
   its playoff stage cannot be told (the number of playoff places is unknown,
-  the bracket does not fit it, or it is a cup's later phase), the match is
-  not stored, and one error names it and says why: in `match`, or in
-  `plannedMatches` for a competition's planned matches.
+  the bracket does not fit it, an earlier part of the bracket may be missing,
+  or it is a cup's later phase), the match is not stored, and one error names
+  it and says why: in `match`, or in `plannedMatches` for a competition's
+  planned matches.
 - It is keyed by its TP match id, named like a played match
   (`<Round name> <round>`), and given TP's scheduled date, or none.
   Both teams are linked to it and to the competition.

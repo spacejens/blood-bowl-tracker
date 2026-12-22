@@ -62,6 +62,7 @@ describe('TpPlannedMatchUpsertService', () => {
       match,
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       competitionTpId: COMPETITION_TP_ID,
     });
 
@@ -109,6 +110,7 @@ describe('TpPlannedMatchUpsertService', () => {
       match: semifinal,
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       context: matchContext(),
       errors: [],
     });

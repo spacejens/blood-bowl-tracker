@@ -44,6 +44,13 @@ export interface CollectedCompetitionSources {
   competitionsByTpId: Map<number, TpCompetitionSource>;
   /** Every parsed match, by its competition's TP id. */
   matchesByCompetitionTpId: Map<number, TpMatch[]>;
+  /**
+   * The TP ids of the competitions with a match file that did not parse, so
+   * whose parsed matches are not all of them. A file that cannot be read ends
+   * the scan before its directory's tournament file, which sorts after the
+   * match files, so that competition is not collected at all.
+   */
+  incompleteCompetitionTpIds: Set<number>;
 }
 
 /** One competition's files, accumulated during the single streaming pass. */
@@ -53,6 +60,8 @@ interface CompetitionGroup {
   tournamentContent?: unknown;
   slug?: string;
   matches: TpMatch[];
+  /** Whether a match file did not parse, so is missing from `matches`. */
+  matchMissing: boolean;
 }
 
 interface ValidateGroupOptions {
@@ -94,6 +103,7 @@ export class TpCompetitionSourcesService {
     const errors: ImportError[] = [];
     const competitionsByTpId = new Map<number, TpCompetitionSource>();
     const matchesByCompetitionTpId = new Map<number, TpMatch[]>();
+    const incompleteCompetitionTpIds = new Set<number>();
     const collected = (
       tpSystemId: number | undefined,
     ): CollectedCompetitionSources => ({
@@ -101,6 +111,7 @@ export class TpCompetitionSourcesService {
       tpSystemId,
       competitionsByTpId,
       matchesByCompetitionTpId,
+      incompleteCompetitionTpIds,
     });
 
     const bootstrap = await this.externalSystemBootstrap.bootstrap([
@@ -150,6 +161,9 @@ export class TpCompetitionSourcesService {
         ...(matchesByCompetitionTpId.get(tpId) ?? []),
         ...group.matches,
       ]);
+      if (group.matchMissing) {
+        incompleteCompetitionTpIds.add(tpId);
+      }
     }
     return collected(tpSystemId);
   }
@@ -173,6 +187,7 @@ export class TpCompetitionSourcesService {
           era: file.era,
           competition: file.competition,
           matches: [],
+          matchMissing: false,
         };
         const slug =
           file.type === 'tournament'
@@ -214,6 +229,7 @@ export class TpCompetitionSourcesService {
     try {
       group.matches.push(this.matchParser.parse(content));
     } catch (error) {
+      group.matchMissing = true;
       errors.push(
         this.importResults.error({
           item: { era: group.era, competition: group.competition, filename },

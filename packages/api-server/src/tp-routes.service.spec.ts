@@ -102,6 +102,7 @@ describe('TpRoutesService', () => {
         match: raw,
         bracket,
         playoffPlaces: 6,
+        stagesUncertain: true,
         competitionTpId: 18442,
       }),
     ).resolves.toEqual(outcome);
@@ -109,6 +110,7 @@ describe('TpRoutesService', () => {
       content: raw,
       bracket,
       playoffPlaces: 6,
+      stagesUncertain: true,
       competitionTpId: 18442,
     });
   });
