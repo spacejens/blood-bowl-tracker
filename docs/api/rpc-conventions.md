@@ -273,7 +273,7 @@ retry.
 `tpMatches.import` is the same shape of procedure for a match: it takes one
 TP match exactly as TP's API returns it, plus its bracket (every match in its
 competition), its competition's number of playoff places and whether part of
-that bracket could not be read (`stagesUncertain`), all for classifying
+that bracket is missing or could not be read (`stagesUncertain`), all for classifying
 playoff stages, and its competition's TP id, and upserts the
 match, links its teams, imports its events, and resolves its outcome — all
 server-side, through the same `packages/import-tp-server` module

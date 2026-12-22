@@ -20,7 +20,8 @@ export interface ClassifyTpMatchOptions {
   playoffPlaces: number | undefined;
   /**
    * Whether part of the bracket that could come before other playoff matches
-   * could not be read, so that their stages cannot be told.
+   * is missing or could not be read, so that their stages cannot be
+   * told.
    */
   stagesUncertain: boolean | undefined;
 }
@@ -97,8 +98,8 @@ export class TpMatchCategoryService {
     }
     if (stagesUncertain) {
       throw this.stageUnknown(
-        "part of its competition's bracket could not be read, so an earlier " +
-          'playoff stage may be missing',
+        "part of its competition's bracket is missing or could not be " +
+          'read, so an earlier playoff stage may be missing',
       );
     }
     const shape = this.playoffShape(playoffPlaces);

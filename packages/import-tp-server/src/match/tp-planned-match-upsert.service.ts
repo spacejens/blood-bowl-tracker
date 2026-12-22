@@ -39,7 +39,8 @@ export interface ImportPlannedMatchOptions {
   playoffPlaces: number | undefined;
   /**
    * Whether part of the bracket that could come before other playoff matches
-   * could not be read, so that their stages cannot be told.
+   * is missing or could not be read, so that their stages cannot be
+   * told.
    */
   stagesUncertain: boolean | undefined;
   /** TP's id of the match's competition, which must already be imported. */

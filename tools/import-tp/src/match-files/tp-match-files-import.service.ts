@@ -16,6 +16,16 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { TpSourceReader } from '../source/tp-source-reader';
 
+/**
+ * How many playoff matches a whole bracket has, by the tournament's number of
+ * playoff places. Classification reports any other number of places itself.
+ */
+const PLAYOFF_MATCHES_BY_PLACES: ReadonlyMap<number, number> = new Map([
+  [6, 6],
+  [4, 4],
+  [2, 1],
+]);
+
 /** Options for {@link TpMatchFilesImportService.importMatchFiles}. */
 export interface ImportMatchFilesOptions {
   /** Each imported competition's directory and tournament, by TP id. */
@@ -89,8 +99,9 @@ export class TpMatchFilesImportService {
    * Imports every match file through `tpMatches.import`: its raw content, its
    * competition's TP id, that competition's whole bracket (every parsed
    * match's phase position, teams and winner), its number of playoff places
-   * and whether a match file of it did not parse, all of which classifying a
-   * playoff match needs. The bracket names each team by its team key
+   * and whether its playoff match files are not all there (fewer than its
+   * number of places calls for, or a match file did not parse), all of which
+   * classifying a playoff match needs. The bracket names each team by its team key
    * (TpIdShapeService's `teamKey`), so a playoff whose semifinal names a team
    * by its numeric id and whose final names it by its UUID still traces the
    * semifinal winners into the final; the match file itself is sent as-is. The
@@ -202,11 +213,35 @@ export class TpMatchFilesImportService {
           winner: match.winner,
         })),
         playoffPlaces: entry.tournament.playoffPlaces,
-        stagesUncertain: incompleteCompetitionTpIds.has(tpId),
+        stagesUncertain:
+          incompleteCompetitionTpIds.has(tpId) ||
+          this.lacksPlayoffMatches(matches, entry.tournament.playoffPlaces),
         matchIds: new Set(matches.map((match) => match.id)),
       });
     }
     return byDirectory;
+  }
+
+  /**
+   * Whether `matches` holds fewer playoff matches (phase order other than 1)
+   * than a whole bracket with that many places has. Playoff stages are told by
+   * position, so a missing file would shift them.
+   */
+  private lacksPlayoffMatches(
+    matches: readonly TpMatch[],
+    playoffPlaces: number | undefined,
+  ): boolean {
+    const required =
+      playoffPlaces === undefined
+        ? undefined
+        : PLAYOFF_MATCHES_BY_PLACES.get(playoffPlaces);
+    if (required === undefined) {
+      return false;
+    }
+    const playoffIds = new Set(
+      matches.filter((m) => m.phaseOrder !== 1).map((m) => m.id),
+    );
+    return playoffIds.size < required;
   }
 
   /**

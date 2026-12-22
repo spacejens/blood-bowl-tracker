@@ -37,9 +37,9 @@ export const ImportTpMatchSchema = z.object({
   playoffPlaces: z.number().optional(),
   /**
    * True when part of the bracket that could come before other playoff matches
-   * could not be read. Playoff stages are told by position, so a season's
-   * playoff match is then reported as an error rather than imported; other
-   * matches are not affected.
+   * is missing or could not be read. Playoff stages are told by position, so
+   * a season's playoff match is then reported as an error rather than
+   * imported; other matches are not affected.
    */
   stagesUncertain: z.boolean().optional(),
 });

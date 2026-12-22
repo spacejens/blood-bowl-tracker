@@ -30,7 +30,8 @@ export interface UpsertTpMatchOptions {
   playoffPlaces: number | undefined;
   /**
    * Whether part of the bracket that could come before other playoff matches
-   * could not be read, so that their stages cannot be told.
+   * is missing or could not be read, so that their stages cannot be
+   * told.
    */
   stagesUncertain: boolean | undefined;
   context: TpMatchContext;
@@ -46,7 +47,8 @@ export interface ClassifyMatchOptions {
   playoffPlaces: number | undefined;
   /**
    * Whether part of the bracket that could come before other playoff matches
-   * could not be read, so that their stages cannot be told.
+   * is missing or could not be read, so that their stages cannot be
+   * told.
    */
   stagesUncertain: boolean | undefined;
   context: TpMatchContext;

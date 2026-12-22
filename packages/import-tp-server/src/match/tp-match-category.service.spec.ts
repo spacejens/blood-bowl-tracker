@@ -837,7 +837,7 @@ describe('TpMatchCategoryService', () => {
           stagesUncertain: true,
         }),
       ).toThrow(
-        "its playoff stage could not be told: part of its competition's bracket could not be read, so an earlier playoff stage may be missing",
+        "its playoff stage could not be told: part of its competition's bracket is missing or could not be read, so an earlier playoff stage may be missing",
       );
     }
   });
