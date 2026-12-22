@@ -10,6 +10,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import {
+  bracketMatch,
   COMPETITION_ID,
   COMPETITION_TP_ID,
   MATCH_DB_ID,
@@ -35,6 +36,7 @@ describe('TpPlannedMatchUpsertService', () => {
     context = mock<TpMatchContextService>();
     context.resolve.mockResolvedValue(matchContext());
     matchUpsert = mock<TpMatchUpsertService>();
+    matchUpsert.classifyMatch.mockReturnValue('normal');
     matchUpsert.syncPlannedParticipation.mockResolvedValue(true);
     matches = mock<MatchesService>();
     matches.upsert.mockResolvedValue({
@@ -54,8 +56,15 @@ describe('TpPlannedMatchUpsertService', () => {
     service = moduleRef.get(TpPlannedMatchUpsertService);
   });
 
+  const bracket = [bracketMatch({ id: '662797', winner: undefined })];
   const write = (match: TpPlannedMatch = plannedMatch()) =>
-    service.importPlannedMatch({ match, competitionTpId: COMPETITION_TP_ID });
+    service.importPlannedMatch({
+      match,
+      bracket,
+      playoffPlaces: 6,
+      stagesUncertain: true,
+      competitionTpId: COMPETITION_TP_ID,
+    });
 
   it('stores a scheduled match as not yet played and links both teams', async () => {
     await expect(write()).resolves.toEqual({ match: one, participation: one });
@@ -89,14 +98,43 @@ describe('TpPlannedMatchUpsertService', () => {
     );
   });
 
-  it('skips a match of a later phase, saying it was not recorded', async () => {
-    await expect(write(plannedMatch({ phaseOrder: 2 }))).resolves.toEqual({
-      match: nothing,
-      participation: nothing,
-      plannedMatchNotRecorded: true,
+  it('stores a playoff match with its category, told from its bracket and playoff places', async () => {
+    matchUpsert.classifyMatch.mockReturnValue('season_semi_final');
+    const semifinal = plannedMatch({ phaseOrder: 3 });
+
+    await expect(write(semifinal)).resolves.toEqual({
+      match: one,
+      participation: one,
     });
-    expect(context.resolve).not.toHaveBeenCalled();
+    expect(matchUpsert.classifyMatch).toHaveBeenCalledWith({
+      match: semifinal,
+      bracket,
+      playoffPlaces: 6,
+      stagesUncertain: true,
+      context: matchContext(),
+      errors: [],
+    });
+    expect(matches.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'season_semi_final',
+        scheduledAt: new Date('2027-01-05T19:00:00Z'),
+      }),
+    );
+  });
+
+  it('reports a match whose playoff stage cannot be told, and stores nothing', async () => {
+    const error = { item: 1, message: 'its playoff stage could not be told' };
+    matchUpsert.classifyMatch.mockImplementation(({ errors }) => {
+      errors.push(error);
+      return undefined;
+    });
+
+    await expect(write(plannedMatch({ phaseOrder: 2 }))).resolves.toEqual({
+      match: { success: false, imported: 0, errors: [error] },
+      participation: nothing,
+    });
     expect(matches.upsert).not.toHaveBeenCalled();
+    expect(matchUpsert.syncPlannedParticipation).not.toHaveBeenCalled();
   });
 
   it('records one error and writes nothing when a team cannot be resolved', async () => {

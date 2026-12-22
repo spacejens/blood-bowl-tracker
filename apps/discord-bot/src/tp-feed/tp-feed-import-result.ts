@@ -23,7 +23,6 @@ export interface TpFeedImportFailure {
 
 /**
  * What importing one notification's subject came to. Only real failures
- * are `failed` — an unfinished match at the start of a match is not one, nor
- * is an unplayed match that is not stored yet.
+ * are `failed` — an unfinished match at the start of a match is not one.
  */
 export type TpFeedImportResult = { failed: false } | TpFeedImportFailure;

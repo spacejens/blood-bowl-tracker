@@ -10,20 +10,43 @@ import {
   ImportRunnerService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpMatch, TpTournament } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { TpSourceReader } from '../source/tp-source-reader';
 
+/**
+ * How many playoff matches a whole bracket has, by the tournament's number of
+ * playoff places. Classification reports any other number of places itself.
+ */
+const PLAYOFF_MATCHES_BY_PLACES: ReadonlyMap<number, number> = new Map([
+  [6, 6],
+  [4, 4],
+  [2, 1],
+]);
+
 /** Options for {@link TpMatchFilesImportService.importMatchFiles}. */
 export interface ImportMatchFilesOptions {
-  /** Each imported competition's directory, by TP id. */
-  competitionsByTpId: ReadonlyMap<number, { era: string; competition: string }>;
+  /** Each imported competition's directory and tournament, by TP id. */
+  competitionsByTpId: ReadonlyMap<
+    number,
+    {
+      era: string;
+      competition: string;
+      tournament: Pick<TpTournament, 'playoffPlaces'>;
+    }
+  >;
   /** Each imported competition's database id, by TP id; only these are imported. */
   competitionIdsByTpId: ReadonlyMap<number, number>;
   /** Every parsed match, by its competition's TP id. */
   matchesByCompetitionTpId: ReadonlyMap<number, TpMatch[]>;
+  /**
+   * The TP ids of the competitions with a match file that did not parse. Where
+   * that match belongs in the bracket is unknown, so no playoff stage of its
+   * competition can be told.
+   */
+  incompleteCompetitionTpIds: ReadonlySet<number>;
   /**
    * Each UUID's old numeric id (TpIdShapeService's `legacyIdsByUuid`), built
    * once in main.ts, so the bracket names a team by one key across formats.
@@ -48,6 +71,8 @@ export interface MatchFilesImportOutcome {
 interface CompetitionOfFiles {
   tpId: number;
   bracket: TpBracketMatch[];
+  playoffPlaces: number | undefined;
+  stagesUncertain: boolean;
   matchIds: Set<string>;
 }
 
@@ -57,10 +82,7 @@ interface Tally {
 }
 
 /** The result keys that each hold one stage's ImportResult. */
-type Stage = Exclude<
-  keyof TpMatchImportResult,
-  'hiredStarPlayers' | 'plannedMatchNotRecorded'
->;
+type Stage = Exclude<keyof TpMatchImportResult, 'hiredStarPlayers'>;
 
 @Injectable()
 export class TpMatchFilesImportService {
@@ -74,20 +96,22 @@ export class TpMatchFilesImportService {
   ) {}
 
   /**
-   * Imports every match file through `tpMatches.import`: its raw content,
-   * its competition's TP id, and that competition's whole bracket (every
-   * parsed match's phase position, teams and winner), which classifying a
-   * playoff match needs. The bracket names each team by its team key
-   * (TpIdShapeService's `teamKey`), so a playoff whose semifinal names a
-   * team by its numeric id and whose final names it by its UUID still traces
-   * the semifinal winners into the final; the match file itself is sent
-   * as-is. The server upserts the match, imports the star
-   * players its teams hired, links its teams, imports its events and
-   * resolves its outcome. The hired star players' ids are collected for the
-   * SPP and lasting-injury steps. Files are streamed again rather than kept
-   * from the competitions scan, so only one raw match is held at a time. A
-   * file under a competition that was not imported, or that did not parse
-   * during the competitions scan, was already reported there and is skipped.
+   * Imports every match file through `tpMatches.import`: its raw content, its
+   * competition's TP id, that competition's whole bracket (every parsed
+   * match's phase position, teams and winner), its number of playoff places
+   * and whether its playoff match files are not all there (fewer than its
+   * number of places calls for, or a match file did not parse), all of which
+   * classifying a playoff match needs. The bracket names each team by its team key
+   * (TpIdShapeService's `teamKey`), so a playoff whose semifinal names a team
+   * by its numeric id and whose final names it by its UUID still traces the
+   * semifinal winners into the final; the match file itself is sent as-is. The
+   * server upserts the match, imports the star players its teams hired, links
+   * its teams, imports its events and resolves its outcome. The hired star
+   * players' ids are collected for the SPP and lasting-injury steps. Files are
+   * streamed again rather than kept from the competitions scan, so only one raw
+   * match is held at a time. A file under a competition that was not imported,
+   * or that did not parse during the competitions scan, was already reported
+   * there and is skipped.
    */
   async importMatchFiles(
     options: ImportMatchFilesOptions,
@@ -121,6 +145,8 @@ export class TpMatchFilesImportService {
             this.client.tpMatches.import({
               match: file.content,
               bracket: competition.bracket,
+              playoffPlaces: competition.playoffPlaces,
+              stagesUncertain: competition.stagesUncertain,
               competitionTpId: competition.tpId,
             }),
           item: { match: matchId, competition: competition.tpId },
@@ -167,6 +193,7 @@ export class TpMatchFilesImportService {
     competitionsByTpId,
     competitionIdsByTpId,
     matchesByCompetitionTpId,
+    incompleteCompetitionTpIds,
     legacyIdsByUuid,
   }: ImportMatchFilesOptions): Map<string, CompetitionOfFiles> {
     const byDirectory = new Map<string, CompetitionOfFiles>();
@@ -185,10 +212,36 @@ export class TpMatchFilesImportService {
           awayTeamTpId: this.ids.teamKey(match.awayTeamTpId, legacyIdsByUuid),
           winner: match.winner,
         })),
+        playoffPlaces: entry.tournament.playoffPlaces,
+        stagesUncertain:
+          incompleteCompetitionTpIds.has(tpId) ||
+          this.lacksPlayoffMatches(matches, entry.tournament.playoffPlaces),
         matchIds: new Set(matches.map((match) => match.id)),
       });
     }
     return byDirectory;
+  }
+
+  /**
+   * Whether `matches` holds fewer playoff matches (phase order other than 1)
+   * than a whole bracket with that many places has. Playoff stages are told by
+   * position, so a missing file would shift them.
+   */
+  private lacksPlayoffMatches(
+    matches: readonly TpMatch[],
+    playoffPlaces: number | undefined,
+  ): boolean {
+    const required =
+      playoffPlaces === undefined
+        ? undefined
+        : PLAYOFF_MATCHES_BY_PLACES.get(playoffPlaces);
+    if (required === undefined) {
+      return false;
+    }
+    const playoffIds = new Set(
+      matches.filter((m) => m.phaseOrder !== 1).map((m) => m.id),
+    );
+    return playoffIds.size < required;
   }
 
   /**

@@ -84,12 +84,20 @@ function outcome(
 
 const OPTIONS = {
   competitionsByTpId: new Map([
-    [18442, { era: 'Fourth era', competition: 'sasong-30' }],
+    [
+      18442,
+      {
+        era: 'Fourth era',
+        competition: 'sasong-30',
+        tournament: { playoffPlaces: 2 },
+      },
+    ],
   ]),
   competitionIdsByTpId: new Map([[18442, 12]]),
   matchesByCompetitionTpId: new Map([
     [18442, [parsed('1'), parsed('2', { phaseOrder: 2, winner: undefined })]],
   ]),
+  incompleteCompetitionTpIds: new Set<number>(),
   legacyIdsByUuid: new Map<string, string>(),
 };
 
@@ -161,8 +169,96 @@ describe('TpMatchFilesImportService', () => {
           winner: undefined,
         },
       ],
+      playoffPlaces: 2,
+      stagesUncertain: false,
       competitionTpId: 18442,
     });
+  });
+
+  it.each([
+    { playoffPlaces: 6, files: 6, uncertain: false },
+    { playoffPlaces: 6, files: 5, uncertain: true },
+    { playoffPlaces: 4, files: 4, uncertain: false },
+    { playoffPlaces: 4, files: 3, uncertain: true },
+    { playoffPlaces: 2, files: 1, uncertain: false },
+    { playoffPlaces: 2, files: 0, uncertain: true },
+    { playoffPlaces: 8, files: 1, uncertain: false },
+    { playoffPlaces: undefined, files: 1, uncertain: false },
+  ])(
+    'with $playoffPlaces playoff places and $files playoff match files, sends stagesUncertain $uncertain',
+    async ({ playoffPlaces, files, uncertain }) => {
+      sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(1)]));
+      importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+      client.tpMatches.import.mockResolvedValue(outcome(0));
+
+      await service.importMatchFiles({
+        ...OPTIONS,
+        competitionsByTpId: new Map([
+          [
+            18442,
+            {
+              era: 'Fourth era',
+              competition: 'sasong-30',
+              tournament: { playoffPlaces },
+            },
+          ],
+        ]),
+        matchesByCompetitionTpId: new Map([
+          [
+            18442,
+            [
+              parsed('1'),
+              ...Array.from({ length: files }, (_, index) =>
+                parsed(`playoff-${index}`, { phaseOrder: 2 }),
+              ),
+            ],
+          ],
+        ]),
+      });
+      const [options] = importRunner.recordUpsertResult.mock.calls[0];
+      await options.upsert();
+
+      expect(client.tpMatches.import.mock.calls[0][0].stagesUncertain).toBe(
+        uncertain,
+      );
+    },
+  );
+
+  it('counts a playoff match found twice, in two directories of one competition, once', async () => {
+    sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(1)]));
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+    const semifinal = parsed('2', { phaseOrder: 2 });
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      competitionsByTpId: new Map([
+        [
+          18442,
+          {
+            era: 'Fourth era',
+            competition: 'sasong-30',
+            tournament: { playoffPlaces: 4 },
+          },
+        ],
+      ]),
+      matchesByCompetitionTpId: new Map([
+        [
+          18442,
+          [
+            parsed('1'),
+            semifinal,
+            semifinal,
+            parsed('3', { phaseOrder: 3 }),
+            parsed('4', { phaseOrder: 3 }),
+          ],
+        ],
+      ]),
+    });
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+
+    expect(client.tpMatches.import.mock.calls[0][0].stagesUncertain).toBe(true);
   });
 
   it("sums every stage's imported count and errors across files, in stage order", async () => {
@@ -215,6 +311,73 @@ describe('TpMatchFilesImportService', () => {
     expect(client.tpMatches.import).toHaveBeenCalledWith(
       expect.objectContaining({ match: matchFile(uuid).content }),
     );
+  });
+
+  it('sends no playoff places when the tournament gives none', async () => {
+    sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(1)]));
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      competitionsByTpId: new Map([
+        [
+          18442,
+          { era: 'Fourth era', competition: 'sasong-30', tournament: {} },
+        ],
+      ]),
+    });
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+
+    expect(
+      client.tpMatches.import.mock.calls[0][0].playoffPlaces,
+    ).toBeUndefined();
+  });
+
+  it('tells the server the playoff stages are uncertain only for a competition with a match file that did not parse', async () => {
+    sourceReader.filesOfType.mockReturnValue(
+      filesFrom([matchFile(1), matchFile(3, 'sasong-31')]),
+    );
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      competitionsByTpId: new Map([
+        ...OPTIONS.competitionsByTpId,
+        [
+          18443,
+          {
+            era: 'Fourth era',
+            competition: 'sasong-31',
+            tournament: { playoffPlaces: 2 },
+          },
+        ],
+      ]),
+      competitionIdsByTpId: new Map([
+        [18442, 12],
+        [18443, 13],
+      ]),
+      matchesByCompetitionTpId: new Map([
+        [18442, [parsed('1', { phaseOrder: 2 })]],
+        [18443, [parsed('3', { phaseOrder: 2 })]],
+      ]),
+      incompleteCompetitionTpIds: new Set([18442]),
+    });
+    for (const [options] of importRunner.recordUpsertResult.mock.calls) {
+      await options.upsert();
+    }
+
+    expect(
+      client.tpMatches.import.mock.calls.map(([input]) => [
+        input.competitionTpId,
+        input.stagesUncertain,
+      ]),
+    ).toEqual([
+      [18442, true],
+      [18443, false],
+    ]);
   });
 
   it("sends a bracket naming each team by its team key, so a mixed-format playoff's winners trace", async () => {

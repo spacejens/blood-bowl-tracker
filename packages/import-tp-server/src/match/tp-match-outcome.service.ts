@@ -41,8 +41,8 @@ export class TpMatchOutcomeService {
    * Resolution runs over the whole competition, but only this match's
    * status is reported: a sibling the server cannot decide without its own
    * tie-break is left untouched, and a bracket-traced outcome settles once
-   * the later-stage match is imported. Resolves true when this match's
-   * outcome was resolved; an unresolved one records one error.
+   * the later-stage match is imported as played. Resolves true when
+   * this match's outcome was resolved; an unresolved one records one error.
    */
   async resolveOutcome({
     match,

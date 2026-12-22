@@ -95,8 +95,7 @@ export const TP_FEED_NOT_RUN_HEADLINE =
  * the feed and `/importtp` agree; every one is also logged here, so with no
  * debug channel to post to a failure is still visible: one the import threw
  * unexpectedly as an error with its stack, one it reported as a warning with
- * its errors. An unplayed playoff or qualifier match, which is not stored, is
- * no failure: it is only logged.
+ * its errors.
  */
 @Injectable()
 export class TpFeedImportService {
@@ -286,16 +285,6 @@ export class TpFeedImportService {
             'TP import skipped: TP is blocking requests and an earlier import gave up',
           errors: [outcome.skippedBecauseOf.message],
         };
-      }
-      if (
-        outcome.kind === 'match' &&
-        outcome.result.plannedMatchNotRecorded === true
-      ) {
-        this.logSafely(() =>
-          this.logger.log(
-            `Unplayed playoff or qualifier match not recorded — ${event.link}`,
-          ),
-        );
       }
       const assessment = this.failure.assess(outcome);
       if (!this.failure.isRealFailure(assessment)) {

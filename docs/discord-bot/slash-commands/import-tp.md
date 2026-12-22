@@ -52,8 +52,9 @@ applies to a competition page import and to a match import that creates the
 competition.
 
 Every competition import also stores the competition's planned matches:
-matches of its main phase not played yet, with their scheduled date when TP
-has one. Importing the competition again picks up new and rescheduled ones and
+matches not played yet, playoff matches included, with their scheduled date
+when TP has one. Importing the competition again picks up new and
+rescheduled ones and
 changed teams, imports those that have been played since, and removes those TP
 no longer lists, so they stop showing as upcoming. A match import does this
 only when it creates the competition.
@@ -61,9 +62,9 @@ only when it creates the competition.
 The page of a single match that is not played yet imports both teams and the
 competition, and stores the match as planned, with TP's scheduled date when it
 has one. Importing it again updates the date, and imports the match as played
-once it has been. An unplayed playoff or qualifier match is not stored: its
-teams and competition are imported, and the reply is **Completed** with a note
-saying the match was not recorded.
+once it has been. When the stage of a playoff match cannot be told, the match is
+not stored: its teams and competition are imported, and the reply is **Failed**
+with an error saying why.
 
 ## The reply
 
@@ -99,8 +100,7 @@ status:
   and so on). The imports collect such problems rather than stopping, so
   this is a normal partial success.
 - **Failed** — the main thing was not imported: the competition, the match,
-  the team, or every rules set of the official team list (an unplayed playoff
-  or qualifier match left out on purpose is not a failure).
+  the team, or every rules set of the official team list.
 
 Below it, a line per import stage says how much it imported (a
 competition's TP trophy awards are followed by an **Extra trophy awards** line

@@ -25,6 +25,14 @@ export interface ImportMatchOptions {
   match: TpMatch;
   /** Every match in the match's competition, the match itself included. */
   bracket: TpBracketMatch[];
+  /** How many teams go on to the playoffs; undefined when TP does not say. */
+  playoffPlaces: number | undefined;
+  /**
+   * Whether part of the bracket that could come before other playoff matches
+   * is missing or could not be read, so that their stages cannot be
+   * told.
+   */
+  stagesUncertain: boolean | undefined;
   /** TP's id of the match's competition, which must already be imported. */
   competitionTpId: number;
 }
@@ -96,13 +104,14 @@ export class TpMatchImportService {
    * whose prerequisite failed is not attempted and reports nothing imported:
    * nothing is imported without a context or a match row, and events and
    * outcome need the match's teams linked. A match TP records no winner for
-   * takes the planned path instead (TpPlannedMatchUpsertService): a main-phase
-   * match is stored as not yet played, any other is not stored and is marked
-   * `plannedMatchNotRecorded`. Nothing is imported for the other stages.
+   * takes the planned path instead (TpPlannedMatchUpsertService): it is
+   * stored as not yet played. Nothing is imported for the other stages.
    */
   async importMatch({
     match,
     bracket,
+    playoffPlaces,
+    stagesUncertain,
     competitionTpId,
   }: ImportMatchOptions): Promise<TpMatchImportResult> {
     const { playedDate } = match;
@@ -115,6 +124,9 @@ export class TpMatchImportService {
         ...this.notImported({ matchErrors: [] }),
         ...(await this.plannedMatches.importPlannedMatch({
           match,
+          bracket,
+          playoffPlaces,
+          stagesUncertain,
           competitionTpId,
         })),
       };
@@ -137,6 +149,8 @@ export class TpMatchImportService {
     const matchId = await this.matchUpsert.upsertMatch({
       match: played,
       bracket,
+      playoffPlaces,
+      stagesUncertain,
       context,
       errors: matchErrors,
     });

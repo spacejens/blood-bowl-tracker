@@ -74,6 +74,26 @@ describe('ImportTpMatchSchema', () => {
     expect(parsed.bracket).toEqual([bracketMatch]);
   });
 
+  it("accepts the competition's playoff places, and does without them", () => {
+    const input = { match: {}, bracket: [], competitionTpId: 1 };
+    expect(
+      ImportTpMatchSchema.parse({ ...input, playoffPlaces: 6 }).playoffPlaces,
+    ).toBe(6);
+    expect(ImportTpMatchSchema.parse(input).playoffPlaces).toBeUndefined();
+    expect(
+      ImportTpMatchSchema.safeParse({ ...input, playoffPlaces: 'six' }).success,
+    ).toBe(false);
+  });
+
+  it('accepts whether playoff stages are uncertain, and does without it', () => {
+    const input = { match: {}, bracket: [], competitionTpId: 1 };
+    expect(
+      ImportTpMatchSchema.parse({ ...input, stagesUncertain: true })
+        .stagesUncertain,
+    ).toBe(true);
+    expect(ImportTpMatchSchema.parse(input).stagesUncertain).toBeUndefined();
+  });
+
   it('accepts and drops an externalSystemName an older client still sends', () => {
     const parsed = ImportTpMatchSchema.parse({
       match: {},
@@ -105,24 +125,6 @@ describe('TpMatchImportResultSchema', () => {
     outcome: ok,
     hiredStarPlayers: [{ playerId: 900, created: true }],
   };
-
-  it('keeps the marker of an unplayed match that was not recorded, and accepts only true', () => {
-    expect(
-      TpMatchImportResultSchema.parse({
-        ...full,
-        plannedMatchNotRecorded: true,
-      }).plannedMatchNotRecorded,
-    ).toBe(true);
-    expect(TpMatchImportResultSchema.parse(full)).not.toHaveProperty(
-      'plannedMatchNotRecorded',
-    );
-    expect(
-      TpMatchImportResultSchema.safeParse({
-        ...full,
-        plannedMatchNotRecorded: false,
-      }).success,
-    ).toBe(false);
-  });
 
   it('accepts one ImportResult per stage plus the hired star players', () => {
     expect(TpMatchImportResultSchema.safeParse(full).success).toBe(true);

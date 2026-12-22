@@ -20,14 +20,14 @@ function match(
 }
 
 /**
- * The 6-match "qualifier -> semifinal -> final+bronze" shape seen in most
- * real season competitions (e.g. tloegbbl-major-season-25), reconstructed
- * from real fixture data by tracing team ids and scoreResume.winner across
- * rounds (see docs/import-tp/file-format-match.md and task-7-report.md for the
- * evidence). Team ids: 1 v 2 and 3 v 4 in the qualifier; the qualifier
- * winners (here, 1 and 3) advance to face two new bye-seeded teams (5, 7) in
- * the semifinal; the semifinal winners (here, 1 and 5) meet in the final,
- * and the semifinal losers (7 and 3) meet in the bronze match.
+ * The 6-match "qualifier -> semifinal -> final+bronze" shape seen in most real
+ * season competitions (e.g. tloegbbl-major-season-25), reconstructed from real
+ * fixture data by tracing team ids and scoreResume.winner across rounds (see
+ * docs/import-tp/file-format-match.md for the evidence). Team ids: 1 v 2 and 3
+ * v 4 in the qualifier; the qualifier winners (here, 1 and 3) advance to face
+ * two new bye-seeded teams (5, 7) in the semifinal; the semifinal winners
+ * (here, 1 and 5) meet in the final, and the semifinal losers (7 and 3) meet
+ * in the bronze match.
  */
 function sixMatchSeason(): TpBracketMatch[] {
   return [
@@ -87,12 +87,10 @@ function sixMatchSeason(): TpBracketMatch[] {
 }
 
 /**
- * The 4-match "semifinal -> final+bronze" shape (no qualifier), for a season
- * that skips qualifying entirely. No local fixture has this shape -- it's a
- * developer-stated rule ("if there are only 4 non-normal matches in a
- * season, that means qualifying rounds were not used"), not one derived from
- * real data. Same team-id story as {@link sixMatchSeason} minus the
- * qualifier: teams 1, 3, 5, 7 go directly into the semifinal.
+ * The "semifinal -> final+bronze" shape of a season with 4 playoff places,
+ * which has no qualifier. No local fixture has it. Same team-id story as
+ * {@link sixMatchSeason} minus the qualifier: teams 1, 3, 5, 7 go directly
+ * into the semifinal.
  */
 function fourMatchSeason(): TpBracketMatch[] {
   return [
@@ -201,11 +199,19 @@ function sixMatchSeasonInvertedGrouping(): TpBracketMatch[] {
   ];
 }
 
+/** Classifies in a season with 6 playoff places, unless told otherwise. */
 function classify(
   service: TpMatchCategoryService,
-  options: ClassifyTpMatchOptions,
+  options: Omit<ClassifyTpMatchOptions, 'playoffPlaces' | 'stagesUncertain'> & {
+    playoffPlaces?: number;
+    stagesUncertain?: boolean;
+  },
 ) {
-  return service.classify(options);
+  return service.classify({
+    playoffPlaces: 6,
+    stagesUncertain: undefined,
+    ...options,
+  });
 }
 
 describe('TpMatchCategoryService', () => {
@@ -240,7 +246,7 @@ describe('TpMatchCategoryService', () => {
     ).toBe('normal');
   });
 
-  describe('the 6-match shape (qualifier -> semifinal -> final+bronze)', () => {
+  describe('6 playoff places (qualifier -> semifinal -> final+bronze)', () => {
     const matches = sixMatchSeason();
 
     it.each([
@@ -263,7 +269,7 @@ describe('TpMatchCategoryService', () => {
     });
   });
 
-  describe('the 6-match shape with the tloegbbl-sasong-28 inverted grouping (qualifier+semifinal share phaseOrder 2, terminal alone at phaseOrder 3)', () => {
+  describe('6 playoff places with the tloegbbl-sasong-28 inverted grouping (qualifier+semifinal share phaseOrder 2, terminal alone at phaseOrder 3)', () => {
     const matches = sixMatchSeasonInvertedGrouping();
 
     it.each([
@@ -289,7 +295,7 @@ describe('TpMatchCategoryService', () => {
     );
   });
 
-  describe('the 4-match shape (semifinal -> final+bronze, no qualifier; no local fixture example)', () => {
+  describe('4 playoff places (semifinal -> final+bronze, no qualifier; no local fixture example)', () => {
     const matches = fourMatchSeason();
 
     it.each([
@@ -305,6 +311,7 @@ describe('TpMatchCategoryService', () => {
           match: m!,
           competitionType: 'season',
           competitionMatches: matches,
+          playoffPlaces: 4,
         }),
       ).toBe(expected);
     });
@@ -361,6 +368,7 @@ describe('TpMatchCategoryService', () => {
         match: finalMatch,
         competitionType: 'season',
         competitionMatches: matches,
+        playoffPlaces: 4,
       }),
     ).toBe('season_final');
     expect(
@@ -368,11 +376,12 @@ describe('TpMatchCategoryService', () => {
         match: bronzeMatch,
         competitionType: 'season',
         competitionMatches: matches,
+        playoffPlaces: 4,
       }),
     ).toBe('season_bronze');
   });
 
-  it('throws naming the match id when both semifinal-stage matches are drawn (unresolvable)', () => {
+  it('throws when both semifinal-stage matches are drawn (unresolvable)', () => {
     const matches: TpBracketMatch[] = [
       match({
         id: '1',
@@ -414,9 +423,10 @@ describe('TpMatchCategoryService', () => {
         match: terminalMatch,
         competitionType: 'season',
         competitionMatches: matches,
+        playoffPlaces: 4,
       }),
     ).toThrow(
-      /TP match 3: both semifinal-stage matches feeding it are drawn ties/,
+      /its playoff stage could not be told: neither semifinal has a winner/,
     );
   });
 
@@ -467,43 +477,396 @@ describe('TpMatchCategoryService', () => {
         match: terminalMatch,
         competitionType: 'season',
         competitionMatches: matches,
+        playoffPlaces: 4,
       }),
     ).toThrow(
-      /TP match 3: expected exactly one terminal-stage match to contain a confirmed semifinal winner, found 2/,
+      /exactly one of the two matches of its last stage should have a semifinal winner, but 2 do/,
     );
   });
 
-  it('throws for a season competition whose non-main match count is not 4 or 6', () => {
-    const matches: TpBracketMatch[] = [
-      match({ id: '1', phaseOrder: 2, round: 1 }),
-      match({ id: '2', phaseOrder: 2, round: 1 }),
-      match({ id: '3', phaseOrder: 2, round: 1 }),
+  describe('a partly drawn playoff', () => {
+    /** The matches drawn so far, those of the last stage not played yet. */
+    function drawnSoFar(
+      season: TpBracketMatch[],
+      ids: string[],
+    ): TpBracketMatch[] {
+      const drawn = season.filter(({ id }) => ids.includes(id));
+      const last = drawn[drawn.length - 1];
+      return drawn.map((m) =>
+        m.phaseOrder === last.phaseOrder && m.round === last.round
+          ? { ...m, winner: undefined }
+          : m,
+      );
+    }
+    const Q = 'season_qualifier';
+    const S = 'season_semi_final';
+    const F = 'season_final';
+    const B = 'season_bronze';
+
+    it.each([
+      ['one qualifier', ['1'], [Q]],
+      ['both qualifiers', ['1', '2'], [Q, Q]],
+      ['one semifinal', ['1', '2', '3'], [Q, Q, S]],
+      ['both semifinals', ['1', '2', '3', '4'], [Q, Q, S, S]],
+      ['only the final', ['1', '2', '3', '4', '5'], [Q, Q, S, S, F]],
+      ['only the bronze match', ['1', '2', '3', '4', '6'], [Q, Q, S, S, B]],
+      ['every match', ['1', '2', '3', '4', '5', '6'], [Q, Q, S, S, F, B]],
+    ])(
+      'with 6 places is classified when drawn up to %s',
+      (_drawn, ids, expected) => {
+        const matches = drawnSoFar(sixMatchSeason(), ids);
+        expect(
+          matches.map((m) =>
+            classify(service, {
+              match: m,
+              competitionType: 'season',
+              competitionMatches: matches,
+            }),
+          ),
+        ).toEqual(expected);
+      },
+    );
+
+    it.each([
+      ['one semifinal', ['1'], [S]],
+      ['both semifinals', ['1', '2'], [S, S]],
+      ['only the final', ['1', '2', '3'], [S, S, F]],
+      ['only the bronze match', ['1', '2', '4'], [S, S, B]],
+      ['every match', ['1', '2', '3', '4'], [S, S, F, B]],
+    ])(
+      'with 4 places is classified when drawn up to %s',
+      (_drawn, ids, expected) => {
+        const matches = drawnSoFar(fourMatchSeason(), ids);
+        expect(
+          matches.map((m) =>
+            classify(service, {
+              match: m,
+              competitionType: 'season',
+              competitionMatches: matches,
+              playoffPlaces: 4,
+            }),
+          ),
+        ).toEqual(expected);
+      },
+    );
+
+    it.each([
+      { which: 'has the winner of the other', home: '1', away: '5', stage: F },
+      {
+        which: 'lacks the winner of the other',
+        home: '3',
+        away: '7',
+        stage: B,
+      },
+    ])(
+      'with a drawn semifinal, the only last-stage match drawn, which $which, is told',
+      ({ home, away, stage }) => {
+        const last = match({
+          id: '3',
+          phaseOrder: 3,
+          homeTeamTpId: home,
+          awayTeamTpId: away,
+          winner: undefined,
+        });
+        const matches = [
+          match({
+            id: '1',
+            phaseOrder: 2,
+            homeTeamTpId: '1',
+            awayTeamTpId: '3',
+            winner: 'draw',
+          }),
+          match({
+            id: '2',
+            phaseOrder: 2,
+            homeTeamTpId: '5',
+            awayTeamTpId: '7',
+            winner: 'home', // 5 beats 7
+          }),
+          last,
+        ];
+        expect(
+          classify(service, {
+            match: last,
+            competitionType: 'season',
+            competitionMatches: matches,
+            playoffPlaces: 4,
+          }),
+        ).toBe(stage);
+      },
+    );
+  });
+
+  it.each([
+    { home: '5', away: '3' },
+    { home: '1', away: '7' },
+  ])(
+    'throws when both semifinals have a winner and the only last-stage match drawn up, $home v $away, has one of them',
+    ({ home, away }) => {
+      const last = match({
+        id: '5',
+        phaseOrder: 3,
+        homeTeamTpId: home,
+        awayTeamTpId: away,
+        winner: undefined,
+      });
+      const semifinals = fourMatchSeason().slice(0, 2); // 5 and 7 win
+      expect(() =>
+        classify(service, {
+          match: last,
+          competitionType: 'season',
+          competitionMatches: [...semifinals, last],
+          playoffPlaces: 4,
+        }),
+      ).toThrow(
+        /its playoff stage could not be told: the only match of its last stage should have both semifinal winners or neither, but has one/,
+      );
+    },
+  );
+
+  describe('the only last-stage match drawn up has a team of neither semifinal', () => {
+    // 5 beats 3, then 7 beats 1.
+    const bothWon = fourMatchSeason().slice(0, 2);
+    const oneTied: TpBracketMatch[] = [
+      bothWon[0],
+      { ...bothWon[1], winner: 'draw' },
     ];
+
+    it.each([
+      {
+        state: 'both semifinals won',
+        semifinals: bothWon,
+        home: '9',
+        away: '8',
+      },
+      {
+        state: 'both semifinals won',
+        semifinals: bothWon,
+        home: '5',
+        away: '9',
+      },
+      {
+        state: 'both semifinals won',
+        semifinals: bothWon,
+        home: '9',
+        away: '3',
+      },
+      {
+        state: 'one semifinal tied',
+        semifinals: oneTied,
+        home: '5',
+        away: '9',
+      },
+      {
+        state: 'one semifinal tied',
+        semifinals: oneTied,
+        home: '9',
+        away: '3',
+      },
+    ])('throws with $state and $home v $away', ({ semifinals, home, away }) => {
+      const last = match({
+        id: '5',
+        phaseOrder: 3,
+        homeTeamTpId: home,
+        awayTeamTpId: away,
+        winner: undefined,
+      });
+      expect(() =>
+        classify(service, {
+          match: last,
+          competitionType: 'season',
+          competitionMatches: [...semifinals, last],
+          playoffPlaces: 4,
+        }),
+      ).toThrow(
+        'its playoff stage could not be told: the only match of its last stage has a team that played in neither semifinal',
+      );
+    });
+  });
+
+  describe('the only last-stage match drawn up does not fit the semifinals', () => {
+    // 5 beats 3, then 7 beats 1.
+    const [first, second] = fourMatchSeason().slice(0, 2);
+    const oneTied: TpBracketMatch[] = [first, { ...second, winner: 'draw' }];
+    const classifyLast = (
+      semifinals: TpBracketMatch[],
+      home: string,
+      away: string,
+    ) => {
+      const last = match({
+        id: '5',
+        phaseOrder: 3,
+        homeTeamTpId: home,
+        awayTeamTpId: away,
+        winner: undefined,
+      });
+      return () =>
+        classify(service, {
+          match: last,
+          competitionType: 'season',
+          competitionMatches: [...semifinals, last],
+          playoffPlaces: 4,
+        });
+    };
+
+    it.each([
+      {
+        state: 'the tied semifinal',
+        semifinals: oneTied,
+        home: '7',
+        away: '1',
+      },
+      {
+        state: 'the one semifinal drawn up',
+        semifinals: [first],
+        home: '5',
+        away: '3',
+      },
+    ])(
+      'throws when it pairs the two teams of $state, $home v $away',
+      ({ semifinals, home, away }) => {
+        expect(classifyLast(semifinals, home, away)).toThrow(
+          'its playoff stage could not be told: the only match of its last stage pairs the two teams of one semifinal',
+        );
+      },
+    );
+
+    it.each([
+      { home: '5', away: '7' },
+      { home: '9', away: '3' },
+    ])(
+      'blames the missing semifinal when only one is drawn up and the match is $home v $away',
+      ({ home, away }) => {
+        expect(classifyLast([first], home, away)).toThrow(
+          'its playoff stage could not be told: the only match of its last stage has a team that did not play in the only semifinal in the bracket, so the other semifinal is missing',
+        );
+      },
+    );
+  });
+
+  describe('2 playoff places', () => {
+    const final = match({ id: '1', phaseOrder: 2, winner: undefined });
+
+    it('classifies the one playoff match as the final', () => {
+      expect(
+        classify(service, {
+          match: final,
+          competitionType: 'season',
+          competitionMatches: [match({ id: '9' }), final],
+          playoffPlaces: 2,
+        }),
+      ).toBe('season_final');
+    });
+
+    it('throws when its one stage has two matches', () => {
+      expect(() =>
+        classify(service, {
+          match: final,
+          competitionType: 'season',
+          competitionMatches: [final, match({ id: '2', phaseOrder: 2 })],
+          playoffPlaces: 2,
+        }),
+      ).toThrow(
+        /phase order 2 round 1 has 2 matches, but that stage has at most 1/,
+      );
+    });
+  });
+
+  it('throws when a stage has more than two matches', () => {
+    const matches = ['1', '2', '3'].map((id) => match({ id, phaseOrder: 2 }));
     expect(() =>
       classify(service, {
         match: matches[0],
         competitionType: 'season',
         competitionMatches: matches,
       }),
-    ).toThrow(/TP match 1: its competition has 3 non-main-phase matches/);
+    ).toThrow(
+      /phase order 2 round 1 has 3 matches, but that stage has at most 2/,
+    );
   });
 
-  it('throws when a stage bucket does not contain exactly 2 matches', () => {
-    const matches: TpBracketMatch[] = [
-      match({ id: '1', phaseOrder: 2, round: 1 }),
-      match({ id: '2', phaseOrder: 2, round: 1 }),
-      match({ id: '3', phaseOrder: 2, round: 1 }),
-      match({ id: '4', phaseOrder: 3, round: 1 }),
-    ];
-    expect(() =>
+  it.each([
+    [6, 4],
+    [4, 3],
+    [2, 2],
+  ])(
+    'throws when a playoff with %i places has %i stages',
+    (playoffPlaces, stages) => {
+      const matches = Array.from({ length: stages }, (_, index) =>
+        match({ id: String(index + 1), phaseOrder: index + 2 }),
+      );
+      expect(() =>
+        classify(service, {
+          match: matches[0],
+          competitionType: 'season',
+          competitionMatches: matches,
+          playoffPlaces,
+        }),
+      ).toThrow(
+        `its competition has ${stages} playoff stages, but one with ${playoffPlaces} playoff places has at most ${stages - 1}`,
+      );
+    },
+  );
+
+  it.each([
+    [undefined, /its tournament gives no single number of playoff places/],
+    [8, /its tournament gives 8 playoff places, and only 2, 4 and 6 are known/],
+  ])(
+    'throws for a playoff match when the playoff places are %s, whatever the match count',
+    (playoffPlaces, message) => {
+      const matches = sixMatchSeason();
+      expect(() =>
+        classify(service, {
+          match: matches[0],
+          competitionType: 'season',
+          competitionMatches: matches,
+          playoffPlaces,
+        }),
+      ).toThrow(message);
+    },
+  );
+
+  it('throws for every playoff match when an earlier part of the bracket may be missing', () => {
+    const matches = sixMatchSeason();
+    for (const m of matches) {
+      expect(() =>
+        classify(service, {
+          match: m,
+          competitionType: 'season',
+          competitionMatches: matches,
+          stagesUncertain: true,
+        }),
+      ).toThrow(
+        "its playoff stage could not be told: part of its competition's bracket is missing or could not be read, so an earlier playoff stage may be missing",
+      );
+    }
+  });
+
+  it.each(['season', 'cup'] as const)(
+    'classifies a main-phase match of a %s as normal when part of the bracket may be missing',
+    (competitionType) => {
+      const m = match({ id: '1' });
+      expect(
+        classify(service, {
+          match: m,
+          competitionType,
+          competitionMatches: [m, ...sixMatchSeason()],
+          stagesUncertain: true,
+        }),
+      ).toBe('normal');
+    },
+  );
+
+  it('needs no playoff places for a main-phase match', () => {
+    const m = match({ id: '1' });
+    expect(
       classify(service, {
-        match: matches[0],
+        match: m,
         competitionType: 'season',
-        competitionMatches: matches,
+        competitionMatches: [m],
+        playoffPlaces: undefined,
       }),
-    ).toThrow(
-      /phase order 2 round 1 has 3 matches, but the confirmed mapping expects exactly 2 per stage/,
-    );
+    ).toBe('normal');
   });
 
   it('throws for a cup competition match with a non-main phase (no confirmed cup playoff mapping)', () => {
@@ -514,7 +877,7 @@ describe('TpMatchCategoryService', () => {
         competitionType: 'cup',
         competitionMatches: [m],
       }),
-    ).toThrow(/9/);
+    ).toThrow(/phase order 2 is not the main phase \(order 1\)/);
   });
 
   it('throws for a cup match in a non-main phase even when the competition has a valid season-shaped bracket', () => {
@@ -526,7 +889,7 @@ describe('TpMatchCategoryService', () => {
         competitionType: 'cup',
         competitionMatches: matches,
       }),
-    ).toThrow(/no cup competition in the confirmed mapping/);
+    ).toThrow(/no cup is known to have a later phase/);
   });
 
   it('ignores main-phase matches when classifying the bracket stages', () => {
@@ -630,6 +993,7 @@ describe('TpMatchCategoryService', () => {
         match: matches[2],
         competitionType: 'season',
         competitionMatches: matches,
+        playoffPlaces: 4,
       }),
     ).toBe('season_final');
     expect(
@@ -637,6 +1001,7 @@ describe('TpMatchCategoryService', () => {
         match: matches[3],
         competitionType: 'season',
         competitionMatches: matches,
+        playoffPlaces: 4,
       }),
     ).toBe('season_bronze');
   });
@@ -650,8 +1015,9 @@ describe('TpMatchCategoryService', () => {
         match: stranger,
         competitionType: 'season',
         competitionMatches: matches,
+        playoffPlaces: 4,
       }),
-    ).toThrow(/TP match 99: it was not found among its own competitionMatches/);
+    ).toThrow(/it is not in its competition's bracket/);
   });
 
   it('never returns a season_* category for a cup competition', () => {

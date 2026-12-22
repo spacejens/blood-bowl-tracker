@@ -128,6 +128,7 @@ const EXPECTED_BRACKET = {
   unplayedMatches: [],
   playedDates: [new Date('2026-02-01'), new Date('2026-01-10')],
   complete: true,
+  stagesUncertain: false,
   fetchStartedAt: expect.any(Date) as Date,
 };
 
@@ -422,6 +423,189 @@ describe('TpBracketFetchService', () => {
       }));
 
       await expect(fetchComplete()).resolves.toBe(true);
+    });
+  });
+
+  describe('stagesUncertain', () => {
+    const FIRST = 34100;
+    const LAST = 34200;
+
+    /** Fetches a main phase and two playoff phases showing the given pages. */
+    const fetchUncertain = async (pages: Record<string, TpPhaseFixtures>) => {
+      tournamentParser.parse.mockReturnValue({
+        ...TOURNAMENT,
+        phases: [
+          ...TOURNAMENT.phases,
+          { id: LAST, order: 3, roundName: 'DAY' },
+        ],
+      });
+      phaseParser.parse.mockImplementation(
+        (body) => pages[body as string] ?? page({}),
+      );
+      const bracket = await service.fetchBracket({
+        tournamentSlug: 's30',
+        errors,
+      });
+      expect(errors).toEqual([]);
+      return bracket?.stagesUncertain;
+    };
+    const unlisted = (round?: number) =>
+      page({
+        currentRound: round,
+        roundNumbers: round === undefined ? [] : [round],
+        matchesListed: false,
+      });
+    const listed = (id: number, round: number) =>
+      page({
+        currentRound: round,
+        roundNumbers: [round],
+        fixtures: [fixture(id, round)],
+      });
+
+    it('is false when every list is present', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: listed(1, 1),
+          [phaseUrl(LAST)]: listed(2, 1),
+        }),
+      ).resolves.toBe(false);
+    });
+
+    it('is true when a round without a matches list precedes a listed match of its phase', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({
+            currentRound: 2,
+            roundNumbers: [1, 2],
+            fixtures: [fixture(1, 2)],
+          }),
+          [`${phaseUrl(FIRST)}&round=1`]: page({ matchesListed: false }),
+        }),
+      ).resolves.toBe(true);
+    });
+
+    it('is false when the round without a matches list follows every listed match', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({
+            currentRound: 1,
+            roundNumbers: [1, 2],
+            fixtures: [fixture(1, 1)],
+          }),
+          [`${phaseUrl(FIRST)}&round=2`]: page({ matchesListed: false }),
+        }),
+      ).resolves.toBe(false);
+    });
+
+    it('is true when a round without a matches list precedes a listed match of a later phase with a lower round', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: unlisted(2),
+          [phaseUrl(LAST)]: listed(1, 1),
+        }),
+      ).resolves.toBe(true);
+    });
+
+    it('is true when a phase lists a match but no rounds', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({
+            currentRound: 1,
+            roundsListed: false,
+            fixtures: [fixture(1, 1)],
+          }),
+        }),
+      ).resolves.toBe(true);
+    });
+
+    it('is true when a phase without a rounds list precedes a listed match', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({ currentRound: 5, roundsListed: false }),
+          [phaseUrl(LAST)]: listed(1, 1),
+        }),
+      ).resolves.toBe(true);
+    });
+
+    it('places a page without a matches list or a round at the start of its phase', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: unlisted(),
+          [phaseUrl(LAST)]: listed(1, 1),
+        }),
+      ).resolves.toBe(true);
+    });
+
+    it('is false when an undrawn phase follows every listed match', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: listed(1, 1),
+          [phaseUrl(LAST)]: page({ roundsListed: false, matchesListed: false }),
+        }),
+      ).resolves.toBe(false);
+    });
+
+    it('is true when a round yielding no fixtures precedes a listed match', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({
+            currentRound: 2,
+            roundNumbers: [1, 2],
+            fixtures: [fixture(1, 2)],
+          }),
+          [`${phaseUrl(FIRST)}&round=1`]: page({}),
+          [phaseUrl(LAST)]: listed(2, 1),
+        }),
+      ).resolves.toBe(true);
+    });
+
+    it('is true when a phase with no fixtures at all precedes a listed match', async () => {
+      await expect(
+        fetchUncertain({ [phaseUrl(LAST)]: listed(1, 1) }),
+      ).resolves.toBe(true);
+    });
+
+    it('is false when the last round and the last phase are not drawn yet', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({
+            currentRound: 1,
+            roundNumbers: [1, 2],
+            fixtures: [fixture(1, 1)],
+          }),
+          [`${phaseUrl(FIRST)}&round=2`]: page({}),
+        }),
+      ).resolves.toBe(false);
+    });
+
+    it('is false when a response naming no round is empty but the rounds of its phase list matches', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({ roundNumbers: [1] }),
+          [`${phaseUrl(FIRST)}&round=1`]: listed(1, 1),
+        }),
+      ).resolves.toBe(false);
+    });
+
+    it('is false when only the main phase is incomplete', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(31255)]: page({
+            roundsListed: false,
+            matchesListed: false,
+          }),
+          [phaseUrl(FIRST)]: listed(1, 1),
+        }),
+      ).resolves.toBe(false);
+    });
+
+    it('is false when only main-phase matches are listed', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(31255)]: listed(1, 1),
+          [phaseUrl(FIRST)]: unlisted(1),
+        }),
+      ).resolves.toBe(false);
     });
   });
 

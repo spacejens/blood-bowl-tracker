@@ -44,12 +44,6 @@ const STORED = {
   matchId: MATCH_ID,
   result: {},
 } as TpImportOutcome;
-const NOT_RECORDED = {
-  kind: 'match',
-  tournamentSlug: SLUG,
-  matchId: MATCH_ID,
-  result: { plannedMatchNotRecorded: true },
-} as TpImportOutcome;
 const COMPLETED: TpImportAssessment = {
   subject: 'match',
   status: 'completed',
@@ -62,6 +56,7 @@ describe('TpFeedImportService match scheduled', () => {
   let service: TpFeedImportService;
   let classifier: MockProxy<TpPageClassifierService>;
   let dispatch: MockProxy<TpImportDispatchService>;
+  let failure: MockProxy<TpImportFailureService>;
   let log: MockInstance<Logger['log']>;
 
   beforeEach(async () => {
@@ -73,7 +68,7 @@ describe('TpFeedImportService match scheduled', () => {
     classifier.classify.mockReturnValue(MATCH_PAGE);
     dispatch = mock<TpImportDispatchService>();
     dispatch.dispatch.mockResolvedValue(STORED);
-    const failure = mock<TpImportFailureService>();
+    failure = mock<TpImportFailureService>();
     failure.assess.mockReturnValue(COMPLETED);
     failure.isRealFailure.mockReturnValue(false);
     const sleep = mock<SleepService>();
@@ -140,25 +135,20 @@ describe('TpFeedImportService match scheduled', () => {
     expect(dispatch.dispatch).not.toHaveBeenCalled();
   });
 
-  it('succeeds, and logs it, when the match was not recorded', async () => {
-    dispatch.dispatch.mockResolvedValue(NOT_RECORDED);
+  it('fails, naming the match and why, when its playoff stage cannot be told', async () => {
+    const message =
+      'Skipping match 1: its playoff stage could not be told: its tournament gives no single number of playoff places';
+    failure.assess.mockReturnValue({
+      ...COMPLETED,
+      status: 'failed',
+      errors: [{ label: 'Match', message }],
+    });
+    failure.isRealFailure.mockReturnValue(true);
 
     await expect(service.enqueue(SCHEDULED)).resolves.toEqual({
-      failed: false,
-    });
-    expect(log).toHaveBeenCalledWith(
-      `Unplayed playoff or qualifier match not recorded — ${LINK}`,
-    );
-  });
-
-  it('still succeeds when logging that the match was not recorded throws', async () => {
-    dispatch.dispatch.mockResolvedValue(NOT_RECORDED);
-    log.mockImplementation(() => {
-      throw new Error('logger down');
-    });
-
-    await expect(service.enqueue(SCHEDULED)).resolves.toEqual({
-      failed: false,
+      failed: true,
+      headline: 'TP import of match failed',
+      errors: [`Match: ${message}`],
     });
   });
 });
