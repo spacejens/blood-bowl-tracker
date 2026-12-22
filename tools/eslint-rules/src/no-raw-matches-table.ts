@@ -20,13 +20,13 @@ const READ_METHODS = new Set([
 const WRITE_METHODS = new Set(['insert', 'update', 'delete']);
 
 /** Helpers whose call on `matches` makes a read in the same function safe. */
-const FILTERS = new Set(['isPlayed', 'isUpcoming']);
+const FILTERS = new Set(['isPlayed', 'isUpcoming', 'isUnplayed']);
 
 /** Helpers that take `matches` as an argument without reading it. */
 const EXEMPT_CALLEES = new Set([...FILTERS, 'playedAtOf']);
 
 const MESSAGE =
-  'Read the matches table through isPlayed(matches) or isUpcoming(matches) from @blood-bowl-tracker/db in the same function: an upcoming match has no result yet, so a query without the filter counts it as played.';
+  'Read the matches table through isPlayed(matches), isUpcoming(matches) or isUnplayed(matches) from @blood-bowl-tracker/db in the same function: a match not played yet has no result, so a query without the filter counts it as played.';
 
 const FUNCTION_TYPES = new Set([
   'FunctionDeclaration',
@@ -86,7 +86,7 @@ const unwrap = (node: ESTree.Node | undefined): ESTree.Node | undefined => {
 
 /**
  * Forbids reading the `matches` table without narrowing it to played or
- * upcoming matches. A match exists before it is played, and its
+ * unplayed matches. A match exists before it is played, and its
  * `winning_match_team_id` is NULL until then, which a query that forgets the
  * filter would count as a draw. Tracks `matches` imported from
  * `@blood-bowl-tracker/db`, by name, renamed or through a namespace import
@@ -95,11 +95,11 @@ const unwrap = (node: ESTree.Node | undefined): ESTree.Node | undefined => {
  * import, and reports every reference to it except:
  *
  * - a column access (`matches.id`);
- * - an argument to `isPlayed`/`isUpcoming`/`playedAtOf`;
+ * - an argument to `isPlayed`/`isUpcoming`/`isUnplayed`/`playedAtOf`;
  * - the argument of `.insert`/`.update`/`.delete`;
  * - the table argument of `.from(matches)` / `.<x>Join(matches, …)` when the
  *   same function body (nested functions excluded) also calls
- *   `isPlayed(matches)` or `isUpcoming(matches)`.
+ *   `isPlayed(matches)`, `isUpcoming(matches)` or `isUnplayed(matches)`.
  *
  * Everything else is reported: generic helpers (`countRows(db, matches)`),
  * `alias(matches, …)`, arrays, objects, spreads, casts and aliasing
@@ -114,7 +114,7 @@ export const noRawMatchesTable: Rule.RuleModule = {
     type: 'problem',
     docs: {
       description:
-        'require isPlayed/isUpcoming wherever the matches table is read',
+        'require isPlayed, isUpcoming or isUnplayed wherever the matches table is read',
     },
     schema: [
       {

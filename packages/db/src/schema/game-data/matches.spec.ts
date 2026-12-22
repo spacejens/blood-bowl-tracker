@@ -49,4 +49,17 @@ describe('matches', () => {
       '"scheduled_at" IS NULL OR "played_at" IS NULL',
     );
   });
+
+  it('flags a removed match, defaulting to not removed', () => {
+    const removed = column('removed');
+    expect(removed?.getSQLType()).toBe('boolean');
+    expect(removed?.notNull).toBe(true);
+    expect(removed?.default).toBe(false);
+  });
+
+  it('only lets an unplayed match be removed', () => {
+    expect(checkSql(matches, 'matches_removed_only_when_unplayed')).toBe(
+      '"removed" = false OR "played_at" IS NULL',
+    );
+  });
 });

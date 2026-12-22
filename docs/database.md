@@ -224,6 +224,13 @@ Every reader filters on `removed = false`.
 `PositionRulesSetSkillCategoriesService`. `player_advancements` uses it for an
 increase a source stops reporting and for a recruited journeyman's Loner.
 
+`matches` uses the same flag for a planned match TP no longer lists, set by a
+live competition import (see
+[Removing planned matches](import-tp-server/competition-import.md#removing-planned-matches)).
+Readers of upcoming matches go through `isUpcoming`, which filters it out. A
+writer that must still find it, to complete it once TP shows a result, uses
+`isUnplayed`.
+
 ## Re-running importers
 
 The importers run repeatedly against a database that is never dropped, so
@@ -231,8 +238,9 @@ every write path is safe to repeat:
 
 - A record re-sent with the same external IDs updates its row in place; one
   that matches nothing creates a row. No import ever deletes a row. Where a
-  re-import can shrink a set, such as a position's skill categories or a
-  player's advancements, the importer flags the member `removed` instead (see
+  re-import can shrink a set, such as a position's skill categories, a
+  player's advancements or a competition's planned matches, the importer flags
+  the member `removed` instead (see
   [Curated sets that shrink](#curated-sets-that-shrink)).
 - An unchanged re-run writes nothing: no `updated_at` bump and no history row
   (see [History tracking](#history-tracking)). This is pinned against real
@@ -240,7 +248,7 @@ every write path is safe to repeat:
   `trophy-rule-curation-rerun.e2e-spec.ts`; the whole `apply 001-initial-seed`, source,
   plain `apply` sequence is run twice by
   `tools/import-manual/test/importer-double-run.e2e-spec.ts`.
-- A row a source system drops or re-keys stays. It is fixed by a data
+- Any other row a source system drops or re-keys stays. It is fixed by a data
   migration or a once-applied [manual batch](import-manual/batches.md), never by an importer.
 - A table added for ids an importer already sees, such as
   `team_eras_external_ids`, is filled by the importers' next run rather than

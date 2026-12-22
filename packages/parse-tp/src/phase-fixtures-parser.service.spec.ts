@@ -49,6 +49,8 @@ describe('PhaseFixturesParserService', () => {
     ).toEqual({
       currentRound: 2,
       roundNumbers: [1, 2],
+      roundsListed: true,
+      matchesListed: true,
       fixtures: [
         {
           id: '662796',
@@ -143,7 +145,20 @@ describe('PhaseFixturesParserService', () => {
     expect(service.parse({})).toEqual({
       currentRound: undefined,
       roundNumbers: [],
+      roundsListed: false,
+      matchesListed: false,
       fixtures: [],
+    });
+  });
+
+  it('tells an empty rounds or matches list from a missing one', () => {
+    expect(service.parse({ rounds: [], matches: [] })).toMatchObject({
+      roundsListed: true,
+      matchesListed: true,
+    });
+    expect(service.parse({ rounds: null, matches: null })).toMatchObject({
+      roundsListed: false,
+      matchesListed: false,
     });
   });
 

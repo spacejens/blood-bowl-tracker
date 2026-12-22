@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3a7edd05-a35b-48ca-9aa0-a35a3d297ce3",
+  "prevIds": [
+    "05ac0b7f-aa26-4a0e-afb6-8f6c4bece3a4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches",
+        "removed"
+      ],
+      "writes": [
+        "s|col|game_data.matches.removed",
+        "n|col|game_data.matches.removed",
+        "e|col|game_data.matches.removed"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches_history",
+        "removed"
+      ],
+      "writes": [
+        "s|col|game_data.matches_history.removed",
+        "n|col|game_data.matches_history.removed",
+        "e|col|game_data.matches_history.removed"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "matches"
+      ],
+      "writes": [
+        "s|ck|game_data.matches.matches_removed_only_when_unplayed",
+        "n|ck|game_data.matches.matches_removed_only_when_unplayed",
+        "e|ck|game_data.matches.matches_removed_only_when_unplayed",
+        "n|con|game_data.matches.matches_removed_only_when_unplayed"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches",
+        "n|sch|game_data",
+        "n|col|game_data.matches.removed",
+        "n|col|game_data.matches.played_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches",
+        "name": "removed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches_history",
+        "name": "removed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches",
+        "name": "matches_removed_only_when_unplayed",
+        "value": "\"removed\" = false OR \"played_at\" IS NULL",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -68,12 +68,13 @@ export class TpPlannedMatchUpsertService {
 
   /**
    * Upserts the match under its TP match id, the id its played version is
-   * later completed under, and links its teams. TP's schedule replaces the
-   * stored one: a match TP gives no date has its stored date cleared. A
-   * match already stored as played stays played. Only a main-phase match is
-   * stored: a later phase's category often cannot be told before the matches
-   * leading to it are played, so such a match is skipped with no error and
-   * marked `plannedMatchNotRecorded`. A competition or team that cannot be
+   * later completed under, and links exactly its two current teams, replacing
+   * any TP has changed. A match flagged as removed is restored. TP's schedule
+   * replaces the stored one: a match TP gives no date has its stored date
+   * cleared. A match already stored as played stays played. Only a main-phase
+   * match is stored: a later phase's category often cannot be told before the
+   * matches leading to it are played, so such a match is skipped with no error
+   * and marked `plannedMatchNotRecorded`. A competition or team that cannot be
    * resolved records one error.
    */
   async importPlannedMatch({
@@ -113,8 +114,9 @@ export class TpPlannedMatchUpsertService {
       return this.notImported(matchErrors);
     }
     const participationErrors: ImportError[] = [];
-    const linked = await this.matchUpsert.syncParticipation({
+    const linked = await this.matchUpsert.syncPlannedParticipation({
       match,
+      matchId: upserted.match.id,
       context,
       errors: participationErrors,
     });

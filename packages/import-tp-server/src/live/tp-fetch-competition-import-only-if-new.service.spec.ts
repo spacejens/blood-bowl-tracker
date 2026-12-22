@@ -34,6 +34,8 @@ const BRACKET: TpBracket = {
   matches: [],
   unplayedMatches: [],
   playedDates: [],
+  complete: true,
+  fetchStartedAt: new Date('2026-12-22T10:00:00Z'),
 };
 const NONE_REGISTERED: TpRegisteredTeamsImport = {
   rosterIds: [],
@@ -85,7 +87,10 @@ describe('TpFetchCompetitionImportService with onlyIfNew', () => {
     slugLookup = mock<TpCompetitionSlugLookupService>();
     slugLookup.isImportedWithTeams.mockResolvedValue(false);
     plannedMatches = mock<TpPlannedMatchesImportService>();
-    plannedMatches.importPlannedMatches.mockResolvedValue(nothing);
+    plannedMatches.syncPlannedMatches.mockResolvedValue({
+      ...nothing,
+      removed: 0,
+    });
     plannedMatches.completedMatchIds.mockResolvedValue(new Set());
     const moduleRef = await Test.createTestingModule({
       providers: [

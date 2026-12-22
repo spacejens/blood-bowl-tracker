@@ -56,10 +56,13 @@ interface Summary {
   errors: TpImportStageError[];
 }
 
-/** An ImportResult to report under a label. */
+/** A stage's result, with what it removed when it can remove anything. */
+type StageResult = ImportResult & { removed?: number };
+
+/** A stage's result to report under a label. */
 interface LabelledResult {
   label: string;
-  result: ImportResult;
+  result: StageResult;
 }
 
 /** The official team list's write stages, in reporting order. */
@@ -328,7 +331,7 @@ export class TpImportFailureService {
   /** A stage to report only when it ran. */
   private ranOnly(
     label: string,
-    result: ImportResult | undefined,
+    result: StageResult | undefined,
   ): LabelledResult[] {
     return result === undefined ? [] : [{ label, result }];
   }
@@ -389,17 +392,25 @@ export class TpImportFailureService {
     return `${fetched}; wrote ${written}`;
   }
 
-  /** A row per stage, counting what it imported, plus its errors. */
+  /** A row per stage, counting what it imported and removed, plus its errors. */
   private stages(stages: LabelledResult[]): Pick<Summary, 'rows' | 'errors'> {
     return {
       rows: stages.map(({ label, result }) => ({
         label,
-        summary: `${this.numbers.count(result.imported)} imported`,
+        summary: this.stageSummary(result),
       })),
       errors: stages.flatMap(({ label, result }) =>
         this.labelled(label, result),
       ),
     };
+  }
+
+  /** What a stage did; a removal is mentioned only when there was one. */
+  private stageSummary({ imported, removed = 0 }: StageResult): string {
+    const summary = `${this.numbers.count(imported)} imported`;
+    return removed === 0
+      ? summary
+      : `${summary}, ${this.numbers.count(removed)} removed`;
   }
 
   private labelled(label: string, result: ImportResult): TpImportStageError[] {

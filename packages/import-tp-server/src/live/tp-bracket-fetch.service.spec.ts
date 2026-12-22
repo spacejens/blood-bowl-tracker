@@ -20,7 +20,7 @@ import {
 import type { TpBaseUrls } from '@blood-bowl-tracker/tp-paths';
 import { TpTournamentPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -56,6 +56,18 @@ function fixture(id: number, round: number, playedDate?: Date) {
   };
 }
 
+/** One parsed page with both its lists present. */
+function page(overrides: Partial<TpPhaseFixtures>): TpPhaseFixtures {
+  return {
+    currentRound: undefined,
+    roundNumbers: [],
+    roundsListed: true,
+    matchesListed: true,
+    fixtures: [],
+    ...overrides,
+  };
+}
+
 /**
  * Canned parsed pages, keyed by the URL the raw body came from: the request
  * fetch mock answers every request with its own URL, so the parser mock can
@@ -64,27 +76,24 @@ function fixture(id: number, round: number, playedDate?: Date) {
 const PAGES = new Map<string, TpPhaseFixtures>([
   [
     phaseUrl(31255),
-    {
+    page({
       currentRound: 2,
       roundNumbers: [1, 2],
       fixtures: [fixture(2, 2, new Date('2026-02-01'))],
-    },
+    }),
   ],
   [
     `${phaseUrl(31255)}&round=1`,
-    {
+    page({
       currentRound: 2,
       roundNumbers: [1, 2],
       fixtures: [fixture(1, 1, new Date('2026-01-10'))],
-    },
+    }),
   ],
-  [
-    phaseUrl(34100),
-    { currentRound: undefined, roundNumbers: [1], fixtures: [fixture(3, 1)] },
-  ],
+  [phaseUrl(34100), page({ roundNumbers: [1], fixtures: [fixture(3, 1)] })],
   [
     `${phaseUrl(34100)}&round=1`,
-    { currentRound: undefined, roundNumbers: [1], fixtures: [fixture(3, 1)] },
+    page({ roundNumbers: [1], fixtures: [fixture(3, 1)] }),
   ],
 ]);
 
@@ -118,6 +127,8 @@ const EXPECTED_BRACKET = {
   ],
   unplayedMatches: [],
   playedDates: [new Date('2026-02-01'), new Date('2026-01-10')],
+  complete: true,
+  fetchStartedAt: expect.any(Date) as Date,
 };
 
 describe('TpBracketFetchService', () => {
@@ -281,18 +292,20 @@ describe('TpBracketFetchService', () => {
       winner: undefined,
       scheduledDate: date,
     });
-    phaseParser.parse.mockImplementation((body) => ({
-      currentRound: 2,
-      roundNumbers: [2],
-      fixtures:
-        body === phaseUrl(31255)
-          ? [
-              fixture(1, 2, new Date('2026-01-10')),
-              unplayed(4, scheduledDate),
-              unplayed(5),
-            ]
-          : [unplayed(6)],
-    }));
+    phaseParser.parse.mockImplementation((body) =>
+      page({
+        currentRound: 2,
+        roundNumbers: [2],
+        fixtures:
+          body === phaseUrl(31255)
+            ? [
+                fixture(1, 2, new Date('2026-01-10')),
+                unplayed(4, scheduledDate),
+                unplayed(5),
+              ]
+            : [unplayed(6)],
+      }),
+    );
 
     const bracket = await service.fetchBracket({
       tournamentSlug: 's30',
@@ -336,15 +349,17 @@ describe('TpBracketFetchService', () => {
   });
 
   it('does not list a match as unplayed when a later page shows its result', async () => {
-    phaseParser.parse.mockImplementation((body) => ({
-      currentRound: 2,
-      roundNumbers: [1, 2],
-      fixtures: [
-        body === phaseUrl(31255)
-          ? { ...fixture(1, 2), winner: undefined }
-          : fixture(1, 2, new Date('2026-01-10')),
-      ],
-    }));
+    phaseParser.parse.mockImplementation((body) =>
+      page({
+        currentRound: 2,
+        roundNumbers: [1, 2],
+        fixtures: [
+          body === phaseUrl(31255)
+            ? { ...fixture(1, 2), winner: undefined }
+            : fixture(1, 2, new Date('2026-01-10')),
+        ],
+      }),
+    );
 
     const bracket = await service.fetchBracket({
       tournamentSlug: 's30',
@@ -352,5 +367,83 @@ describe('TpBracketFetchService', () => {
     });
 
     expect(bracket?.unplayedMatches).toEqual([]);
+  });
+
+  describe('completeness', () => {
+    const fetchComplete = async () => {
+      const bracket = await service.fetchBracket({
+        tournamentSlug: 's30',
+        errors,
+      });
+      return bracket?.complete;
+    };
+
+    it('is complete when every list is present, even an empty one', async () => {
+      phaseParser.parse.mockReturnValue(page({}));
+
+      await expect(fetchComplete()).resolves.toBe(true);
+    });
+
+    it('is incomplete when the tournament lists no phase', async () => {
+      tournamentParser.parse.mockReturnValue({ ...TOURNAMENT, phases: [] });
+
+      await expect(fetchComplete()).resolves.toBe(false);
+    });
+
+    it('is incomplete when one phase has no rounds list', async () => {
+      phaseParser.parse.mockImplementation((body) =>
+        page({ roundsListed: body !== phaseUrl(31255) }),
+      );
+
+      await expect(fetchComplete()).resolves.toBe(false);
+    });
+
+    it('is incomplete when one round has no matches list, but still lists the rest', async () => {
+      phaseParser.parse.mockImplementation((body) =>
+        body === `${phaseUrl(31255)}&round=1`
+          ? page({ matchesListed: false })
+          : (PAGES.get(body as string) as TpPhaseFixtures),
+      );
+
+      const bracket = await service.fetchBracket({
+        tournamentSlug: 's30',
+        errors,
+      });
+
+      expect(bracket?.complete).toBe(false);
+      expect(bracket?.matches.map((match) => match.id)).toEqual(['2', '3']);
+      expect(errors).toEqual([]);
+    });
+
+    it('ignores a missing rounds list on a page requested by its round', async () => {
+      phaseParser.parse.mockImplementation((body) => ({
+        ...(PAGES.get(body as string) as TpPhaseFixtures),
+        roundsListed: !String(body).includes('&round='),
+      }));
+
+      await expect(fetchComplete()).resolves.toBe(true);
+    });
+  });
+
+  describe('fetchStartedAt', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('is the time before the first request', async () => {
+      const start = new Date('2026-12-22T10:00:00Z');
+      vi.useFakeTimers({ toFake: ['Date'], now: start });
+      requestFetch.fetch.mockImplementation(({ request }) => {
+        vi.setSystemTime(Date.now() + 1000);
+        return Promise.resolve({ content: request.url });
+      });
+
+      const bracket = await service.fetchBracket({
+        tournamentSlug: 's30',
+        errors,
+      });
+
+      expect(bracket?.fetchStartedAt).toEqual(start);
+    });
   });
 });

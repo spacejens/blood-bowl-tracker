@@ -414,6 +414,7 @@ describe('RpcRouterFactoryService batch upserts', () => {
         playedAt: new Date('2021-09-25'),
         scheduledAt: null,
         winningMatchTeamId: null,
+        removed: false,
         createdAt: new Date('2026-01-01'),
         updatedAt: new Date('2026-01-01'),
         historyVersion: 1,

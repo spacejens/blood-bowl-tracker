@@ -59,7 +59,7 @@ describe('LookupQueriesService', () => {
       const rendered = renderedWhere(chains[2]);
       expect(rendered.sql).toBe(
         '((((("game_data"."matches"."played_at" is not null)) or ' +
-          '(("game_data"."matches"."played_at" is null)))) and ' +
+          '(("game_data"."matches"."played_at" is null and not "game_data"."matches"."removed")))) and ' +
           '("game_data"."matches"."competition_id" in ($1)))',
       );
       expect(rendered.params).toEqual([1]);

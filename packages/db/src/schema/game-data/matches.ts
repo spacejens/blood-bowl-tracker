@@ -2,6 +2,7 @@ import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  boolean,
   check,
   integer,
   serial,
@@ -79,8 +80,8 @@ export type NewMatchTeam = typeof matchTeams.$inferInsert;
  * has been played, and `scheduled_at` optionally says when it is planned.
  * A match is played exactly when `played_at` is set, and a played match
  * never keeps a scheduled time (`matches_scheduled_only_when_unplayed`).
- * Readers select played or upcoming matches through `isPlayed`/`isUpcoming`
- * in `match-played.ts`, which the `local/no-raw-matches-table` lint rule
+ * Readers select matches through `isPlayed`, `isUpcoming` or `isUnplayed` in
+ * `match-played.ts`, which the `local/no-raw-matches-table` lint rule
  * enforces.
  */
 const matchesTable = historyTrackedTable({
@@ -95,6 +96,13 @@ const matchesTable = historyTrackedTable({
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
     name: varchar('name', { length: 255 }).notNull(),
     category: matchCategoryEnum('category').notNull(),
+    /**
+     * Set when the match's source stopped listing it before it was played.
+     * Tracked rows cannot be deleted, so the match is flagged instead, and
+     * `isUpcoming` leaves it out. A later planned or played write of the
+     * same match clears the flag (see MatchesService in packages/game-data).
+     */
+    removed: boolean('removed').notNull().default(false),
     /**
      * The `match_teams` row that won. On a played match, NULL always and
      * only means a draw: every played match's outcome is fully resolved at
@@ -112,6 +120,10 @@ const matchesTable = historyTrackedTable({
     scheduledOnlyWhenUnplayed: check(
       'matches_scheduled_only_when_unplayed',
       sql`${t.scheduledAt} IS NULL OR ${t.playedAt} IS NULL`,
+    ),
+    removedOnlyWhenUnplayed: check(
+      'matches_removed_only_when_unplayed',
+      sql`${t.removed} = false OR ${t.playedAt} IS NULL`,
     ),
   }),
 });

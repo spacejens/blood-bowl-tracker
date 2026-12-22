@@ -7,6 +7,8 @@ import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import {
   CompetitionsService,
   MatchesService,
+  PlannedMatchesService,
+  SurplusMatchTeamsError,
 } from '@blood-bowl-tracker/game-data';
 import {
   ImportResultService,
@@ -35,6 +37,24 @@ export interface SyncTpMatchParticipationOptions {
   errors: ImportError[];
 }
 
+/** Options for {@link TpMatchUpsertService.syncPlannedParticipation}. */
+export interface SyncTpPlannedParticipationOptions extends SyncTpMatchParticipationOptions {
+  /** The stored match's database id. */
+  matchId: number;
+}
+
+/** Options for {@link TpMatchUpsertService.linkTeams}. */
+interface LinkTeamsOptions extends SyncTpMatchParticipationOptions {
+  /** Links these teams to the match itself. */
+  linkMatch: (teamEraIds: number[]) => Promise<unknown>;
+}
+
+/** Options for {@link TpMatchUpsertService.replaceStoredTeams}. */
+interface ReplaceStoredTeamsOptions extends SyncTpMatchParticipationOptions {
+  /** The ids the match is about to be upserted under. */
+  externalIds: UpsertMatch['externalIds'];
+}
+
 @Injectable()
 export class TpMatchUpsertService {
   constructor(
@@ -44,6 +64,7 @@ export class TpMatchUpsertService {
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
     private readonly identity: TpMatchIdentityService,
+    private readonly plannedMatches: PlannedMatchesService,
   ) {}
 
   /**
@@ -76,8 +97,12 @@ export class TpMatchUpsertService {
    * was not sent. Matches carry no Name
    * external id: their names are not unique. A match that cannot be
    * classified, or whose upsert fails, records one error and is not
-   * written; so does one whose ids cannot be resolved. Resolves to the
-   * match's database id.
+   * written; so does one whose ids cannot be resolved. A match stored as
+   * not yet played first has its teams replaced with TP's two current ones;
+   * when that fails, one error is recorded and the match stays unplayed, so a
+   * later import can still correct its teams. A match with surplus teams can
+   * never be corrected that way, so it records the error but is still stored
+   * as played. Resolves to the match's database id.
    */
   async upsertMatch({
     match,
@@ -106,13 +131,24 @@ export class TpMatchUpsertService {
       );
       return undefined;
     }
+    const item = { match: match.id };
+    const buildErrorMessage = (error: unknown) =>
+      `Failed to upsert match ${match.id}: ${this.recorder.messageOf(error)}`;
+    const externalIds = await this.recorder.record({
+      run: () => this.identity.externalIds({ match, context }),
+      item,
+      errors,
+      buildErrorMessage,
+    });
+    if (
+      externalIds === undefined ||
+      !(await this.replaceStoredTeams({ match, context, errors, externalIds }))
+    ) {
+      return undefined;
+    }
     const upserted = await this.recorder.record({
-      run: async () => {
-        const externalIds = await this.identity.externalIds({
-          match,
-          context,
-        });
-        return this.matches.upsert(
+      run: () =>
+        this.matches.upsert(
           {
             competitionId: context.competitionId,
             playedAt: match.playedDate,
@@ -127,12 +163,10 @@ export class TpMatchUpsertService {
           externalIds.length > 1
             ? { exclusiveExternalSystemId: context.tpSystemId }
             : {},
-        );
-      },
-      item: { match: match.id },
+        ),
+      item,
       errors,
-      buildErrorMessage: (error) =>
-        `Failed to upsert match ${match.id}: ${this.recorder.messageOf(error)}`,
+      buildErrorMessage,
     });
     return upserted?.match.id;
   }
@@ -144,24 +178,51 @@ export class TpMatchUpsertService {
    * a failure records one error, and the competition is skipped when the
    * match link failed.
    */
-  async syncParticipation({
-    match,
-    context,
-    errors,
-  }: SyncTpMatchParticipationOptions): Promise<boolean> {
-    const teamEraIds = [context.homeTeamEraId, context.awayTeamEraId];
-    const matchTeams = await this.recorder.record({
-      run: () =>
+  async syncParticipation(
+    options: SyncTpMatchParticipationOptions,
+  ): Promise<boolean> {
+    const { match, context } = options;
+    return this.linkTeams({
+      ...options,
+      linkMatch: (teamEraIds) =>
         this.matches.upsert({
           externalIds: this.matchExternalIds(match, context),
           teamEraIds,
         }),
-      item: { match: match.id, teamEraIds },
-      errors,
-      buildErrorMessage: (error) =>
-        `Failed to link the teams of match ${match.id}: ${this.recorder.messageOf(error)}`,
     });
-    if (matchTeams === undefined) {
+  }
+
+  /**
+   * As {@link syncParticipation}, but leaves an unplayed match linked to
+   * exactly these two teams: TP may have changed them since the match was
+   * stored. A match already stored as played keeps its teams. The
+   * competition still only gains teams.
+   */
+  async syncPlannedParticipation({
+    matchId,
+    ...options
+  }: SyncTpPlannedParticipationOptions): Promise<boolean> {
+    return this.linkTeams({
+      ...options,
+      linkMatch: (teamEraIds) =>
+        this.plannedMatches.replaceTeams({ matchId, teamEraIds }),
+    });
+  }
+
+  private async linkTeams({
+    match,
+    context,
+    errors,
+    linkMatch,
+  }: LinkTeamsOptions): Promise<boolean> {
+    const teamEraIds = [context.homeTeamEraId, context.awayTeamEraId];
+    const matchLinked = await this.recordMatchLink({
+      match,
+      context,
+      errors,
+      linkMatch,
+    });
+    if (!matchLinked) {
       return false;
     }
     const competitionTeams = await this.recorder.record({
@@ -181,6 +242,65 @@ export class TpMatchUpsertService {
         `Failed to add the teams of match ${match.id} to competition ${context.competitionTpId}: ${this.recorder.messageOf(error)}`,
     });
     return competitionTeams !== undefined;
+  }
+
+  /**
+   * Links the match's two current teams through `linkMatch`. A failure
+   * records one error naming the match, and resolves false.
+   */
+  private async recordMatchLink({
+    match,
+    context,
+    errors,
+    linkMatch,
+  }: LinkTeamsOptions): Promise<boolean> {
+    const teamEraIds = [context.homeTeamEraId, context.awayTeamEraId];
+    const linked = await this.recorder.record({
+      // Wrapped, so a step with nothing to return is not taken for a failure.
+      run: async () => ({ result: await linkMatch(teamEraIds) }),
+      item: { match: match.id, teamEraIds },
+      errors,
+      buildErrorMessage: (error) =>
+        `Failed to link the teams of match ${match.id}: ${this.recorder.messageOf(error)}`,
+    });
+    return linked !== undefined;
+  }
+
+  /**
+   * Leaves a match already stored, but not yet played, linked to exactly its
+   * two current teams; one stored as played, or not stored, is left alone.
+   * Must run before the match is stored as played: from then on its teams are
+   * never replaced, so a team TP has changed would stay linked to it. A
+   * failure records one error and resolves false, except that surplus teams
+   * resolve true: they cannot be unlinked, so waiting for a later import
+   * would keep the match from ever getting its result.
+   */
+  private async replaceStoredTeams({
+    externalIds,
+    ...options
+  }: ReplaceStoredTeamsOptions): Promise<boolean> {
+    let surplus = false;
+    const replaced = await this.recordMatchLink({
+      ...options,
+      linkMatch: async (teamEraIds) => {
+        for (const externalId of externalIds) {
+          const stored = await this.matches.resolve(externalId);
+          if (stored.found) {
+            try {
+              await this.plannedMatches.replaceTeams({
+                matchId: stored.id,
+                teamEraIds,
+              });
+            } catch (error) {
+              surplus = error instanceof SurplusMatchTeamsError;
+              throw error;
+            }
+            return;
+          }
+        }
+      },
+    });
+    return replaced || surplus;
   }
 
   private matchExternalIds(

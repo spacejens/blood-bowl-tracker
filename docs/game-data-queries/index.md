@@ -49,8 +49,8 @@ Every query that touches `matches` applies `isPlayed(matches)` or
 `local/no-raw-matches-table` lint rule enforces, and its spec asserts the
 filter with `containsCondition`. They read played matches only, because a match
 that is not yet played has no result, so counting it would add a phantom draw.
-The exceptions read exactly the matches not played yet:
-`MatchesQueriesService.countUpcomingByCompetition` counts them, and
+The exceptions read exactly the matches still to be played, leaving removed
+ones out: `MatchesQueriesService.countUpcomingByCompetition` counts them, and
 `OnThisDateScheduledMatchesService` lists those scheduled for a calendar date.
 
 ## Testing

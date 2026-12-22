@@ -2,7 +2,7 @@ import { alias, PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
 import { renderSql } from '../../test-helpers/schema-assertions.test-helpers.js';
-import { isPlayed, isUpcoming, playedAtOf } from './match-played';
+import { isPlayed, isUnplayed, isUpcoming, playedAtOf } from './match-played';
 import { matches } from './matches';
 
 describe('isPlayed', () => {
@@ -21,8 +21,23 @@ describe('isPlayed', () => {
 });
 
 describe('isUpcoming', () => {
-  it('selects matches that have no played time yet', () => {
+  it('selects matches with no played time that are not removed', () => {
     expect(renderSql(matches, isUpcoming(matches))).toBe(
+      '("played_at" is null and not "removed")',
+    );
+  });
+
+  it('works on an alias of the table', () => {
+    const later = alias(matches, 'later');
+    expect(new PgDialect().sqlToQuery(isUpcoming(later)).sql).toBe(
+      '("later"."played_at" is null and not "later"."removed")',
+    );
+  });
+});
+
+describe('isUnplayed', () => {
+  it('selects every match with no played time, removed or not', () => {
+    expect(renderSql(matches, isUnplayed(matches))).toBe(
       '("played_at" is null)',
     );
   });

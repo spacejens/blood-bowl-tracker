@@ -8,10 +8,10 @@ const ruleTester = new RuleTester({
 });
 
 const MESSAGE =
-  'Read the matches table through isPlayed(matches) or isUpcoming(matches) from @blood-bowl-tracker/db in the same function: an upcoming match has no result yet, so a query without the filter counts it as played.';
+  'Read the matches table through isPlayed(matches), isUpcoming(matches) or isUnplayed(matches) from @blood-bowl-tracker/db in the same function: a match not played yet has no result, so a query without the filter counts it as played.';
 
 const IMPORTS =
-  "import { matches, isPlayed, isUpcoming, playedAtOf, eq, and } from '@blood-bowl-tracker/db';";
+  "import { matches, isPlayed, isUpcoming, isUnplayed, playedAtOf, eq, and } from '@blood-bowl-tracker/db';";
 
 describe('no-raw-matches-table', () => {
   ruleTester.run('no-raw-matches-table', noRawMatchesTable, {
@@ -29,6 +29,11 @@ describe('no-raw-matches-table', () => {
       // An inner join with isUpcoming in the same arrow function.
       {
         code: `${IMPORTS} const q = () => db.select().from(t).innerJoin(matches, eq(matches.id, t.matchId)).where(isUpcoming(matches));`,
+        filename: 'packages/x/src/s.service.ts',
+      },
+      // isUnplayed, which includes removed matches, is a filter too.
+      {
+        code: `${IMPORTS} function q() { return db.select().from(matches).where(isUnplayed(matches)); }`,
         filename: 'packages/x/src/s.service.ts',
       },
       // The filter may sit in the ON clause of a left join.

@@ -4,15 +4,15 @@ import { isNotNull, isNull, sql } from 'drizzle-orm';
 import type { matches } from './matches';
 
 /**
- * The `matches` table, or an `alias()` of it: anything with its `playedAt`
- * column.
+ * The `matches` table, or an `alias()` of it: anything with the columns that
+ * say whether a match is played or removed.
  */
-type MatchesTable = Pick<typeof matches, 'playedAt'>;
+type MatchesTable = Pick<typeof matches, 'playedAt' | 'removed'>;
 
 /**
  * Narrows a query to matches that have been played. A match is played exactly
  * when `played_at` is set (see `matches.ts`). Every query that reads
- * `matches` applies this or {@link isUpcoming}; the
+ * `matches` applies this, {@link isUpcoming} or {@link isUnplayed}; the
  * `local/no-raw-matches-table` lint rule enforces it. These are loose
  * functions rather than a service because each takes the table handle
  * explicitly and only returns a SQL fragment for the caller's own query
@@ -22,8 +22,20 @@ export function isPlayed(table: MatchesTable): SQL {
   return isNotNull(table.playedAt);
 }
 
-/** Narrows a query to matches that have not been played yet. */
+/**
+ * Narrows a query to matches still to be played: not played yet, and not
+ * removed by their source.
+ */
 export function isUpcoming(table: MatchesTable): SQL {
+  return sql`(${table.playedAt} is null and not ${table.removed})`;
+}
+
+/**
+ * Narrows a query to every match with no played time, removed ones included.
+ * For writers that must still find a removed match; a reader showing matches
+ * to come uses {@link isUpcoming}.
+ */
+export function isUnplayed(table: MatchesTable): SQL {
   return isNull(table.playedAt);
 }
 

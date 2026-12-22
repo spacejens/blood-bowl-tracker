@@ -12,7 +12,7 @@ import {
   eq,
   inArray,
   isPlayed,
-  isUpcoming,
+  isUnplayed,
   matches,
   matchExternalIds,
   matchTeams,
@@ -101,7 +101,7 @@ export interface MatchFixtureCandidate {
   teamEraIds: number[];
 }
 
-export interface FindUpcomingExternalIdsOptions {
+export interface FindUnplayedExternalIdsOptions {
   competitionId: number;
   /** The external system whose ids are returned. */
   externalSystemId: number;
@@ -134,6 +134,12 @@ export class MatchesService {
         scheduledAt: data.playedAt === undefined ? data.scheduledAt : null,
         name: data.name,
         category: data.category,
+        // A write that says when the match is or was played comes from a
+        // source that lists it, so it restores a match flagged as removed.
+        removed:
+          data.playedAt === undefined && data.scheduledAt === undefined
+            ? undefined
+            : false,
       },
       // An already-played match never takes a scheduled time (a late
       // "scheduled" notice must not make it not-yet-played again), so on
@@ -257,20 +263,21 @@ export class MatchesService {
 
   /**
    * The external ids, under one system, of a competition's matches not
-   * played yet. Lets an importer tell which of the matches its source now
-   * shows as played are still stored as planned.
+   * played yet, removed ones included. Lets an importer tell which of the
+   * matches its source now shows as played are still stored as unplayed: a
+   * removed match its source lists again with a result is completed too.
    */
-  async findUpcomingExternalIds({
+  async findUnplayedExternalIds({
     competitionId,
     externalSystemId,
-  }: FindUpcomingExternalIdsOptions): Promise<string[]> {
+  }: FindUnplayedExternalIdsOptions): Promise<string[]> {
     const rows = await this.db
       .select({ externalId: matchExternalIds.externalId })
       .from(matches)
       .innerJoin(matchExternalIds, eq(matchExternalIds.matchId, matches.id))
       .where(
         and(
-          isUpcoming(matches),
+          isUnplayed(matches),
           eq(matches.competitionId, competitionId),
           eq(matchExternalIds.externalSystemId, externalSystemId),
         ),

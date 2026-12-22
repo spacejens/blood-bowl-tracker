@@ -159,8 +159,8 @@ export default tseslint.config(
     },
   },
   {
-    // Every production query that reads `matches` narrows it with isPlayed
-    // or isUpcoming. Test files and fixtures insert and read matches
+    // Every production query that reads `matches` narrows it with isPlayed,
+    // isUpcoming or isUnplayed. Test files and fixtures insert and read matches
     // directly. The one production exemption is the upsert write in
     // MatchesService, which carries its own disable comment.
     files: ['**/*.ts'],

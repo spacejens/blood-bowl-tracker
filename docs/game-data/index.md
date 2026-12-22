@@ -55,8 +55,18 @@ unplayed match is never reported as unresolved and its empty winner never
 reads as a draw. Creating a match with neither `playedAt` nor `scheduledAt`
 stores an unscheduled upcoming match; an update that omits both preserves
 the stored times. A `scheduledAt` of null clears a stored scheduled time.
-`MatchesService.findUpcomingExternalIds` lists a competition's matches not
-played yet by their external ids under one system.
+An upsert that sends `playedAt` or `scheduledAt` (null included) also clears
+the match's `removed` flag.
+`MatchesService.findUnplayedExternalIds` lists a competition's matches not
+played yet, removed ones included, by their external ids under one system.
+
+`PlannedMatchesService` follows a source's changes to matches not played yet,
+and never touches a played one. `removeUnlisted` flags the upcoming matches a
+source no longer lists as `removed`, leaving alone any changed since the fetch
+of the list started (an identical rewrite is no change). `replaceTeams` links a
+match to exactly its current teams, updating the link of a replaced team in
+place. A match with more teams than that fails with a `SurplusMatchTeamsError`,
+since a link cannot be deleted.
 
 ## Testing
 

@@ -24,6 +24,7 @@ import type { TpImportProgressListener } from './tp-import-progress';
 import {
   type CompletedMatchIdsOptions,
   TpPlannedMatchesImportService,
+  type TpPlannedMatchesResult,
 } from './tp-planned-matches-import.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
@@ -107,10 +108,11 @@ export interface TpFetchCompetitionImportResult extends TpCompetitionImportResul
   era: string | undefined;
   /**
    * Storing the competition's matches not played yet, counted apart from
-   * the completed ones, plus one error when the stored ones since played
-   * could not be looked up. Present whenever the competition was imported.
+   * the completed ones, and removing the stored ones TP no longer lists
+   * (`removed`), plus one error when the stored ones since played could not
+   * be looked up. Present whenever the competition was imported.
    */
-  plannedMatches?: ImportResult;
+  plannedMatches?: TpPlannedMatchesResult;
   /**
    * Importing completed matches of the competition's bracket: every one when
    * the competition was newly created or `forceMatchBackfill` was set, else
@@ -144,15 +146,15 @@ export class TpFetchCompetitionImportService {
    * `tpCompetitions.import` also uses. See
    * docs/import-tp-server/competition-import.md for the stage order. Stages
    * with non-obvious conditions: registered teams are always imported live,
-   * keeping rosters current; matches not played yet are stored from the
-   * fixture lists on every import; the match backfill covers every completed
-   * match only when the competition was newly created or `forceMatchBackfill`
-   * is set, and otherwise just the stored planned matches TP now shows as
-   * played; extra trophy awards need a finished competition and are skipped
-   * with one error when matches may be missing (the backfill blocked the
-   * awards, or the stored planned matches could not be looked up), since a
-   * missing match would skew them for good; SPP settlement follows the
-   * backfill because it re-imports rosters.
+   * keeping rosters current; matches not played yet are stored from the fixture
+   * lists on every import, and stored ones those lists no longer show are
+   * removed; the match backfill covers every completed match only when the
+   * competition was newly created or `forceMatchBackfill` is set, and otherwise
+   * just the stored planned matches TP now shows as played; extra trophy awards
+   * need a finished competition and are skipped with one error when matches may
+   * be missing (the backfill blocked the awards, or the stored planned matches
+   * could not be looked up), since a missing match would skew them for good;
+   * SPP settlement follows the backfill because it re-imports rosters.
    *
    * Failures are reported in the returned results, never thrown. The one
    * exception is `TpBlockedError`, rethrown at once so no further request is
@@ -282,9 +284,14 @@ export class TpFetchCompetitionImportService {
         era: competitionEra,
       };
       const competitionImported = core.competition.imported > 0;
-      const plannedMatches = competitionImported
-        ? await this.plannedMatches.importPlannedMatches(bracket)
-        : undefined;
+      const plannedMatches =
+        competitionImported && core.competitionId !== undefined
+          ? await this.plannedMatches.syncPlannedMatches({
+              bracket,
+              competitionId: core.competitionId,
+              tournamentSlug,
+            })
+          : undefined;
       backfilling =
         competitionImported && (core.competitionCreated || forceMatchBackfill);
       // Completing planned matches is not a backfill a retry must force: one
@@ -345,10 +352,13 @@ export class TpFetchCompetitionImportService {
               plannedMatches:
                 lookupError === undefined
                   ? plannedMatches
-                  : this.importResults.result({
-                      imported: plannedMatches.imported,
-                      errors: [...plannedMatches.errors, lookupError],
-                    }),
+                  : {
+                      ...this.importResults.result({
+                        imported: plannedMatches.imported,
+                        errors: [...plannedMatches.errors, lookupError],
+                      }),
+                      removed: plannedMatches.removed,
+                    },
             }),
         ...(matchesBackfill === undefined ? {} : { matchesBackfill }),
       };

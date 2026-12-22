@@ -2,7 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import {
   DB,
   isPlayed,
-  isUpcoming,
+  isUnplayed,
   matches,
   matchExternalIds,
   matchTeams,
@@ -93,6 +93,7 @@ describe('MatchesService', () => {
         scheduledAt: null,
         name: 'Final',
         category: 'normal',
+        removed: false,
       });
     });
 
@@ -118,6 +119,7 @@ describe('MatchesService', () => {
         scheduledAt: null,
         name: 'Final',
         category: 'normal',
+        removed: false,
       });
     });
 
@@ -454,6 +456,7 @@ describe('MatchesService', () => {
       expect(firstCallArg(chains[1].set)).toEqual({
         playedAt: new Date('2027-01-05T21:00:00Z'),
         scheduledAt: null,
+        removed: false,
       });
     });
 
@@ -518,7 +521,10 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({ scheduledAt: null });
+      expect(firstCallArg(chains[1].set)).toEqual({
+        scheduledAt: null,
+        removed: false,
+      });
     });
 
     it('accepts a null scheduledAt together with playedAt', async () => {
@@ -537,7 +543,26 @@ describe('MatchesService', () => {
       expect(firstCallArg(chains[1].set)).toEqual({
         playedAt: new Date('2027-01-05T21:00:00Z'),
         scheduledAt: null,
+        removed: false,
       });
+    });
+    it.each([
+      ['a scheduled time', { scheduledAt: new Date('2027-01-05T19:00:00Z') }],
+      ['no scheduled time', { scheduledAt: null }],
+      ['a played time', { playedAt: new Date('2027-01-05T21:00:00Z') }],
+    ])('restores a removed match written with %s', async (_kind, times) => {
+      const { chains } = await build(
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert({
+        ...times,
+        teamEraIds: [],
+        externalIds: [{ externalSystemId: 1, externalId: '89' }],
+      });
+
+      expect(firstCallArg(chains[1].set)).toMatchObject({ removed: false });
     });
   });
 
@@ -646,15 +671,15 @@ describe('MatchesService', () => {
     });
   });
 
-  describe('findUpcomingExternalIds', () => {
-    it("returns the external ids of the competition's matches not played yet", async () => {
+  describe('findUnplayedExternalIds', () => {
+    it("returns the external ids of the competition's matches not played yet, removed ones included", async () => {
       const { db, chains } = await build([
         { externalId: 'a-uuid' },
         { externalId: '662797' },
       ]);
 
       await expect(
-        service.findUpcomingExternalIds({
+        service.findUnplayedExternalIds({
           competitionId: 20,
           externalSystemId: 1,
         }),
@@ -665,7 +690,8 @@ describe('MatchesService', () => {
       expect(chains[0].from).toHaveBeenCalledWith(matches);
       expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchExternalIds);
       const where = firstCallArg(chains[0].where);
-      expect(containsCondition(where, isUpcoming(matches))).toBe(true);
+      expect(containsCondition(where, isUnplayed(matches))).toBe(true);
+      expect(extractJoinColumns(where)).not.toContain('matches.removed');
       expect(extractJoinColumns(where)).toEqual(
         expect.arrayContaining([
           'matches.competition_id',

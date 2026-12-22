@@ -35,7 +35,7 @@ describe('TpPlannedMatchUpsertService', () => {
     context = mock<TpMatchContextService>();
     context.resolve.mockResolvedValue(matchContext());
     matchUpsert = mock<TpMatchUpsertService>();
-    matchUpsert.syncParticipation.mockResolvedValue(true);
+    matchUpsert.syncPlannedParticipation.mockResolvedValue(true);
     matches = mock<MatchesService>();
     matches.upsert.mockResolvedValue({
       match: mock<MatchWithTeamEras>({ id: MATCH_DB_ID }),
@@ -73,8 +73,9 @@ describe('TpPlannedMatchUpsertService', () => {
       teamEraIds: [],
     });
     expect(matches.upsert.mock.calls[0][0]).not.toHaveProperty('playedAt');
-    expect(matchUpsert.syncParticipation).toHaveBeenCalledWith({
+    expect(matchUpsert.syncPlannedParticipation).toHaveBeenCalledWith({
       match: plannedMatch(),
+      matchId: MATCH_DB_ID,
       context: matchContext(),
       errors: [],
     });
@@ -128,12 +129,12 @@ describe('TpPlannedMatchUpsertService', () => {
       },
       participation: nothing,
     });
-    expect(matchUpsert.syncParticipation).not.toHaveBeenCalled();
+    expect(matchUpsert.syncPlannedParticipation).not.toHaveBeenCalled();
   });
 
   it('reports a team link failure on participation', async () => {
     const error = { item: 1, message: 'link failed' };
-    matchUpsert.syncParticipation.mockImplementation(({ errors }) => {
+    matchUpsert.syncPlannedParticipation.mockImplementation(({ errors }) => {
       errors.push(error);
       return Promise.resolve(false);
     });

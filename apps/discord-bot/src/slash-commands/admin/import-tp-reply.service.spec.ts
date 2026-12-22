@@ -216,6 +216,7 @@ describe('ImportTpReplyService', () => {
             success: false,
             imported: 9,
             errors: [{ item: 1, message: 'no team era' }],
+            removed: 0,
           },
           matchesBackfill: imported(5),
         },
@@ -230,6 +231,27 @@ describe('ImportTpReplyService', () => {
         ].join('\n'),
       );
       expect(description).toContain('- Planned matches: no team era');
+    });
+
+    it('says how many planned matches were removed', () => {
+      const reply = service.build({
+        kind: 'competition',
+        tournamentSlug: 's30',
+        result: {
+          competition: imported(1),
+          teams: [],
+          participation: imported(0),
+          trophyAwards: imported(0),
+          extraTrophyAwards: imported(0),
+          sppAdjustments: imported(0),
+          era: 'Fourth era',
+          plannedMatches: { ...imported(3), removed: 1 },
+        },
+      });
+
+      expect(embed(reply).description).toContain(
+        '- Planned matches: 3 imported, 1 removed\n',
+      );
     });
   });
 
