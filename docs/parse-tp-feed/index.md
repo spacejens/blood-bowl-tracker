@@ -11,9 +11,9 @@ from the channel's history are understood the same way.
 
 - `TpFeedClassifierService` decides what kind of message a message is, from
   its webhook origin and its first embed's title and author: one of the
-  notification kinds (start of match, end of match, competition trophy,
-  competition news, new skill/characteristic, hired, fired, temporarily
-  retired), or `ignored` (match scheduled, registration confirmed, in-match
+  notification kinds (match scheduled, start of match, end of match,
+  competition trophy, competition news, new skill/characteristic, hired,
+  fired, temporarily retired), or `ignored` (registration confirmed, in-match
   events), `not-a-notification` (not from a webhook, or no embed) or
   `unrecognized`. It is the one place this decision is made: the parser
   below parses by it, and `read-tp-feed-history` keeps a message as an
@@ -21,7 +21,9 @@ from the channel's history are understood the same way.
 - `TpFeedParserService` classifies a message and parses it into a
   `TpFeedParseResult`: a typed `TpFeedEvent` per kind, or one of the three
   non-event statuses. A recognised kind whose fields do not parse is
-  `unrecognized`.
+  `unrecognized`. A scheduled
+  match's time is kept as TP displays it (`scheduledText`), never parsed into
+  a date.
 - `TpFeedAdvancementParserService` turns one advancement embed into the
   full advancement report described below. The notification parser uses it
   for new skill/characteristic notifications, and its player-line parsing for

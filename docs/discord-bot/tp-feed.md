@@ -23,8 +23,9 @@ posts successfully.
 
 ## What is parsed
 
-Eight notification kinds are recognised and interpreted:
+Nine notification kinds are recognised and interpreted:
 
+- Match scheduled, e.g. `Match scheduled: A (Human) vs B (Skaven), Monday, November 23, 2026 · 5:00:00 PM (UTC +1)`; the time is TP's own text, echoed as it is
 - Start of match
 - End of match (draw and win, with the score), e.g. `Match ended: A won 2-1 vs B` or `Match ended: A drew 1-1 vs B` (home team first for a draw)
 - New skill/characteristic gained by a player
@@ -34,13 +35,12 @@ Eight notification kinds are recognised and interpreted:
 - Competition trophy announcement (`:trophy:  Award <trophy>!`)
 - Competition news post (`:loudspeaker:  <headline>`)
 
-Three more are recognised and deliberately ignored, because they are out of
-scope or there is nothing to import from them: match-scheduled
-notifications; registration-confirmed notifications, which only name the
-competition and the registered coach, while TP still hides the registered
-teams and the competition's start date is not yet known; and the in-match
-event notifications (touchdown, casualty, MVP, foul, and so on) that all
-share a generic `Match Event` embed author.
+Two more are recognised and deliberately ignored, because they are out of
+scope or there is nothing to import from them: registration-confirmed
+notifications, which only name the competition and the registered coach, while
+TP still hides the registered teams and the competition's start date is not yet
+known; and the in-match event notifications (touchdown, casualty, MVP, foul,
+and so on) that all share a generic `Match Event` embed author.
 
 Every notification is classified and parsed by the shared
 [parse-tp-feed](../parse-tp-feed/index.md) package, which also logs the
@@ -70,14 +70,21 @@ in-process import code [`/importtp`](slash-commands/import-tp.md) uses:
 
 | Notification                                                       | Import                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Match scheduled                                                    | the match, as `/importtp` imports a match page: both teams, the competition, and the match, stored as planned while it is not played                                                                                                                                                                                              |
 | End of match                                                       | the match, as `/importtp` imports a match page                                                                                                                                                                                                                                                                                    |
 | Start of match                                                     | both participating teams (not the match itself)                                                                                                                                                                                                                                                                                   |
 | New skill/characteristic, player hired, fired, temporarily retired | the affected team, from its roster page link                                                                                                                                                                                                                                                                                      |
 | Competition trophy announcement                                    | the whole competition, as `/importtp` imports its scores page: every completed match, its planned matches, TP's awards, and the trophies TP does not record                                                                                                                                                                       |
 | Competition news post                                              | the competition, its registered teams and their players and its planned matches, as `/importtp` imports a competition page, but only until it has teams: nothing when the competition was already imported with its teams. Fixtures drawn after the post's import arrive only via a manual `/importtp` or the trophy announcement |
 
-An end-of-match import completes the match when it was already stored as
-planned.
+A match-scheduled import takes the scheduled date from TP's match data, not
+from the notification, so a notification handled late still stores the
+current date. A match TP already shows as played is imported as played. The
+match is stored under its TP match id, so a match already planned by a
+competition import is updated rather than duplicated, and an end-of-match
+import completes it. An unplayed playoff or qualifier match is not stored: only
+its teams and competition are imported, which is logged and counts as a
+success, with the ✔️ reaction and no failure line.
 
 A team import records each player's current status, so the import triggered
 by a player-temporarily-retired notification records that player as
@@ -124,9 +131,9 @@ out a TP block does; see below).
 
 Only real problems count as a failed import:
 
-- a match that has not finished yet is expected at the start of a match and
-  is not a failure there — but an end-of-match notification whose match TP
-  still reports as not completed is;
+- a match that has not finished yet is expected when a match is scheduled or
+  starts and is not a failure there — but an end-of-match notification whose
+  match TP still reports as not completed is;
 - a notification whose link is not the expected TP match, roster or
   competition page is;
 - an import that ran but reported errors in any stage (the same

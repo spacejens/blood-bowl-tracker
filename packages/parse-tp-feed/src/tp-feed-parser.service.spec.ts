@@ -256,12 +256,45 @@ describe('TpFeedParserService', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('ignores a match scheduled notification without warning', () => {
+  it('parses a match scheduled notification, keeping its time as displayed', () => {
     expect(service.parse(matchScheduledMessage())).toEqual({
-      status: 'ignored',
+      status: 'event',
+      event: {
+        kind: 'match-scheduled',
+        home: {
+          name: 'EXAMPLE EAGLES',
+          race: 'Human',
+          coach: 'Example Coach',
+        },
+        away: {
+          name: 'SAMPLE SKAVEN',
+          race: 'Skaven',
+          coach: 'Sample Coach',
+        },
+        scheduledText: 'Monday, November 23, 2026 · 5:00:00 PM (UTC +1)',
+        link: 'https://tourplay.net/en/blood-bowl/example-league-season-31/match/0123456789abcdef0123456789abcdef',
+      },
     });
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it.each([undefined, null, ''])(
+    'parses a match scheduled notification whose description is %j, without a time',
+    (description) => {
+      const message = matchScheduledMessage();
+
+      const result = service.parse({
+        ...message,
+        embed: { ...message.embed, description },
+      });
+
+      expect(result).toMatchObject({
+        status: 'event',
+        event: { kind: 'match-scheduled' },
+      });
+      expect(result).not.toHaveProperty('event.scheduledText');
+    },
+  );
 
   it('ignores a registration confirmed notification without warning', () => {
     expect(service.parse(registrationConfirmedMessage())).toEqual({

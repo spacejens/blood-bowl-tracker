@@ -45,6 +45,33 @@ describe('TpFeedFormatterService', () => {
     );
   });
 
+  it('formats a scheduled match with its time as TP displays it', () => {
+    expect(
+      service.format({
+        kind: 'match-scheduled',
+        home,
+        away,
+        scheduledText: 'Monday, November 23, 2026 · 5:00:00 PM (UTC +1)',
+        link: 'https://tp/m/1',
+      }),
+    ).toBe(
+      'Match scheduled: EVERVAIN EGRETS (High Elf) vs ROCKET FROM THE TOMBS (Tomb Kings), Monday, November 23, 2026 · 5:00:00 PM (UTC +1) — https://tp/m/1',
+    );
+  });
+
+  it('formats a scheduled match without a time', () => {
+    expect(
+      service.format({
+        kind: 'match-scheduled',
+        home,
+        away,
+        link: 'https://tp/m/1',
+      }),
+    ).toBe(
+      'Match scheduled: EVERVAIN EGRETS (High Elf) vs ROCKET FROM THE TOMBS (Tomb Kings) — https://tp/m/1',
+    );
+  });
+
   it('formats a drawn match end', () => {
     expect(
       service.format({

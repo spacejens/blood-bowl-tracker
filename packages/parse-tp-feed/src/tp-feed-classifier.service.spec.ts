@@ -40,7 +40,8 @@ describe('TpFeedClassifierService', () => {
     [':checkered_flag:  End of the match', 'match-end'],
     [':trophy:  Award Overall Champion!', 'competition-trophy'],
     [':loudspeaker:  Spelschema Säsong 31', 'competition-news'],
-    [':calendar: Match scheduled', 'ignored'],
+    [':calendar_spiral:  Match scheduled', 'match-scheduled'],
+    [':loudspeaker:  Match scheduled', 'match-scheduled'],
     [':tickets: Registration confirmed', 'ignored'],
     [':loudspeaker:  Registration confirmed', 'ignored'],
   ])('classifies the title %s as %s', (title, expected) => {
@@ -71,15 +72,18 @@ describe('TpFeedClassifierService', () => {
     ).toBe('match-start');
   });
 
-  it('classifies an advancement author with an ignored title as ignored', () => {
+  it.each([
+    ['Match scheduled', 'match-scheduled'],
+    ['Registration confirmed', 'ignored'],
+  ])('lets the title %s win over an advancement author', (title, expected) => {
     expect(
       service.classify(
         webhookMessage({
-          title: 'Match scheduled',
+          title,
           author: { name: 'New skill/characteristic' },
         }),
       ),
-    ).toBe('ignored');
+    ).toBe(expected);
   });
 
   it('classifies an embed of no known kind as unrecognized', () => {
