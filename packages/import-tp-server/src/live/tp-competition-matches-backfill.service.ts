@@ -31,6 +31,11 @@ export interface BackfillMatchesOptions {
    */
   notes?: TpFetchNotes;
   /**
+   * TP ids of the only matches to import, when not every completed one: the
+   * matches stored as planned that TP now shows as played.
+   */
+  onlyMatchIds?: ReadonlySet<string>;
+  /**
    * Told how far the backfill has got: once with `done: 0` before the first
    * completed match, then after each match, whether it imported or failed.
    */
@@ -65,8 +70,9 @@ export interface MatchesBackfillOutcome {
 }
 
 /**
- * Imports every completed match of a competition already imported, from
- * TP's live API: each bracket match with a recorded result, one at a time
+ * Imports the completed matches of a competition already imported, from
+ * TP's live API: each bracket match with a recorded result (or only those of
+ * them named in `onlyMatchIds`), one at a time
  * through the caller's session, so TP sees one paced visit rather than a
  * burst. Matches not played yet are skipped. Re-importing a match already
  * imported is harmless, since every write is an upsert.
@@ -94,10 +100,13 @@ export class TpCompetitionMatchesBackfillService {
     session,
     bracket,
     notes,
+    onlyMatchIds,
     onProgress,
   }: BackfillMatchesOptions): Promise<MatchesBackfillOutcome> {
     const completed = bracket.matches.filter(
-      (match) => match.winner !== undefined,
+      ({ id, winner }) =>
+        winner !== undefined &&
+        (onlyMatchIds === undefined || onlyMatchIds.has(id)),
     );
     let imported = 0;
     const errors: ImportError[] = [];

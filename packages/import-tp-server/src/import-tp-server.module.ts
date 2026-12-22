@@ -1,6 +1,7 @@
 import {
   ErasModule,
   ExternalSystemsModule,
+  MatchesModule,
   RacesModule,
   SppModule,
   TrophyAwardsModule,
@@ -28,6 +29,7 @@ import { TpMatchDataImportService } from './live/tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './live/tp-match-events-imported.service';
 import { TpMatchFetchService } from './live/tp-match-fetch.service';
 import { TpOfficialTeamsFetchService } from './live/tp-official-teams-fetch.service';
+import { TpPlannedMatchesImportService } from './live/tp-planned-matches-import.service';
 import { TpPlayerSppFactsService } from './live/tp-player-spp-facts.service';
 import { TpRequestFetchService } from './live/tp-request-fetch.service';
 import { TpRosterFetchService } from './live/tp-roster-fetch.service';
@@ -58,6 +60,7 @@ import { TpRosterModule } from './roster/tp-roster.module';
     TpMatchModule,
     ErasModule,
     ExternalSystemsModule,
+    MatchesModule,
     RacesModule,
     SppModule,
     TrophyAwardsModule,
@@ -85,6 +88,7 @@ import { TpRosterModule } from './roster/tp-roster.module';
     TpFetchCompetitionImportService,
     TpOfficialTeamsFetchService,
     TpFetchOfficialTeamsImportService,
+    TpPlannedMatchesImportService,
   ],
   exports: [
     TpFetchTeamImportService,

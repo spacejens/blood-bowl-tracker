@@ -44,7 +44,9 @@ export const TpHiredStarPlayerSchema = z.object({
  * `starPlayerHires` (the star players either team hired through the match's
  * inducements), `events` and `outcome`. A stage whose prerequisite failed
  * reports nothing imported and no error of its own. `hiredStarPlayers` lists
- * every star player the hires stage upserted, each once.
+ * every star player the hires stage upserted, each once. An unplayed match
+ * reports only `match` and `participation`, or nothing at all when it is not
+ * one that is stored before it is played.
  */
 export const TpMatchImportResultSchema = z.object({
   match: ImportResultSchema,

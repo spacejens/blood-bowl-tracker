@@ -50,6 +50,7 @@ const BRACKET: TpBracket = {
     bracketMatch({ id: '2', winner: undefined }),
     bracketMatch({ id: '3', winner: 'draw' }),
   ],
+  unplayedMatches: [],
   playedDates: [new Date('2026-06-13')],
 };
 
@@ -100,6 +101,28 @@ describe('TpCompetitionMatchesBackfillService', () => {
       2,
       expect.objectContaining({ matchId: '3' }),
     );
+  });
+
+  it('imports only the given matches, counting only them as progress', async () => {
+    const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+    await service.backfill({
+      tournamentSlug: 's30',
+      era: 'Fourth era',
+      session,
+      bracket: BRACKET,
+      onlyMatchIds: new Set(['3']),
+      onProgress,
+    });
+
+    expect(
+      matchData.importMatchData.mock.calls.map(([options]) => options.matchId),
+    ).toEqual(['3']);
+    expect(onProgress).toHaveBeenLastCalledWith({
+      stage: 'matches',
+      done: 1,
+      total: 1,
+    });
   });
 
   it("passes the run's notes to every match import", async () => {

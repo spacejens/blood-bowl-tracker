@@ -20,15 +20,16 @@ export const MatchSchema = z.object({
 });
 
 /**
- * `playedAt` and `scheduledAt` are both optional, but never sent together:
- * a match with a played time has no schedule (MatchesService rejects the
- * pair). Sending `playedAt` for a planned match completes it and clears its
- * scheduled time.
+ * `playedAt` and `scheduledAt` are both optional, but two times are never
+ * sent together: a match with a played time has no schedule (MatchesService
+ * rejects the pair). Sending `playedAt` for a planned match completes it and
+ * clears its scheduled time. A null `scheduledAt` clears a stored scheduled
+ * time, and leaving it out keeps the stored one.
  */
 export const UpsertMatchSchema = z.object({
   competitionId: z.number().int().optional(),
   playedAt: z.coerce.date().optional(),
-  scheduledAt: z.coerce.date().optional(),
+  scheduledAt: z.coerce.date().nullable().optional(),
   name: z.string().min(1).optional(),
   category: z.enum(MATCH_CATEGORIES).optional(),
   externalIds: z.array(ExternalIdSchema).min(1),

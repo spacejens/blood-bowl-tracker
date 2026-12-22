@@ -24,6 +24,7 @@ import { TpMatchIdentityService } from './tp-match-identity.service';
 import { TpMatchImportService } from './tp-match-import.service';
 import { TpMatchOutcomeService } from './tp-match-outcome.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
+import { TpPlannedMatchUpsertService } from './tp-planned-match-upsert.service';
 import { TpStarPlayerHiresService } from './tp-star-player-hires.service';
 
 /**
@@ -59,7 +60,8 @@ import { TpStarPlayerHiresService } from './tp-star-player-hires.service';
     TpMatchEventsCorrelationService,
     TpMatchOutcomeService,
     TpStarPlayerHiresService,
+    TpPlannedMatchUpsertService,
   ],
-  exports: [TpMatchImportService],
+  exports: [TpMatchImportService, TpPlannedMatchUpsertService],
 })
 export class TpMatchModule {}

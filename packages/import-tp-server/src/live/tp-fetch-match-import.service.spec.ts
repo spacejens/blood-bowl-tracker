@@ -33,6 +33,7 @@ import type { TpImportProgress } from './tp-import-progress';
 import type { TpMatchTeamsImport } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
 import { TpMatchEventsImportedService } from './tp-match-events-imported.service';
+import { TpPlannedMatchesImportService } from './tp-planned-matches-import.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
@@ -77,6 +78,7 @@ const BRACKET: TpBracket = {
     categoryIds: [22308],
   },
   matches: [bracketMatch(), bracketMatch({ id: '662797', winner: undefined })],
+  unplayedMatches: [],
   playedDates: [new Date('2026-06-13')],
 };
 const CORE: TpMatchImportResult = {
@@ -119,6 +121,7 @@ const HOME_SPP = { playerId: 501, reportedSppTotal: 12 };
 const AWAY_SPP = { playerId: 601, reportedSppTotal: 7 };
 const REGISTERED_SPP = { playerId: 701, reportedSppTotal: 30 };
 const BACKFILLED_SPP = { playerId: 801, reportedSppTotal: 5 };
+const PLANNED: ImportResult = { success: true, imported: 3, errors: [] };
 const EXTRAS: ImportResult = { success: true, imported: 2, errors: [] };
 const MATCHES_BACKFILL: ImportResult = {
   success: true,
@@ -150,6 +153,7 @@ describe('TpFetchMatchImportService', () => {
   let matchesBackfill: MockProxy<TpCompetitionMatchesBackfillService>;
   let extraTrophyAwards: MockProxy<TpExtraTrophyAwardsService>;
   let sppAdjustments: MockProxy<TpSppAdjustmentsService>;
+  let plannedMatches: MockProxy<TpPlannedMatchesImportService>;
 
   beforeEach(async () => {
     fetcher = mock<TpFetcherService>();
@@ -175,12 +179,15 @@ describe('TpFetchMatchImportService', () => {
     });
     extraTrophyAwards = mock<TpExtraTrophyAwardsService>();
     extraTrophyAwards.computeExtras.mockResolvedValue(EXTRAS);
-    extraTrophyAwards.skippedForBackfillErrors.mockReturnValue(SKIPPED);
+    extraTrophyAwards.skippedForMissingMatches.mockReturnValue(SKIPPED);
     sppAdjustments = mock<TpSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(SETTLED);
+    plannedMatches = mock<TpPlannedMatchesImportService>();
+    plannedMatches.importPlannedMatches.mockResolvedValue(PLANNED);
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpFetchMatchImportService,
+        { provide: TpPlannedMatchesImportService, useValue: plannedMatches },
         ImportResultService,
         TpMatchEventsImportedService,
         { provide: TpFetcherService, useValue: fetcher },
@@ -415,6 +422,8 @@ describe('TpFetchMatchImportService', () => {
     expect(matchesBackfill.backfill).not.toHaveBeenCalled();
     expect(result).not.toHaveProperty('participantsBackfill');
     expect(result).not.toHaveProperty('matchesBackfill');
+    expect(plannedMatches.importPlannedMatches).not.toHaveBeenCalled();
+    expect(result).not.toHaveProperty('plannedMatches');
     expect(extraTrophyAwards.computeExtras).not.toHaveBeenCalled();
     expect(competitionUpsert.upsertCompetition).toHaveBeenCalledTimes(1);
     expect(
@@ -687,6 +696,7 @@ describe('TpFetchMatchImportService', () => {
         awayTeam: teamImported,
         ...CORE_STAGES,
         participantsBackfill: PARTICIPANTS_BACKFILL,
+        plannedMatches: PLANNED,
         matchesBackfill: MATCHES_BACKFILL,
         extraTrophyAwards: nothing,
         sppAdjustments: SETTLED,
@@ -711,7 +721,11 @@ describe('TpFetchMatchImportService', () => {
         participantsBackfill.backfill.mock.invocationCallOrder;
       const [matchesOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
       expect(writeOrder).toBeLessThan(participantsOrder);
-      expect(participantsOrder).toBeLessThan(matchesOrder);
+      expect(plannedMatches.importPlannedMatches).toHaveBeenCalledWith(BRACKET);
+      const [plannedOrder] =
+        plannedMatches.importPlannedMatches.mock.invocationCallOrder;
+      expect(participantsOrder).toBeLessThan(plannedOrder);
+      expect(plannedOrder).toBeLessThan(matchesOrder);
     });
 
     it.each([
@@ -810,7 +824,7 @@ describe('TpFetchMatchImportService', () => {
         expect.objectContaining({ overlayExisting: true, finished: true }),
       );
       expect(extraTrophyAwards.computeExtras).not.toHaveBeenCalled();
-      expect(extraTrophyAwards.skippedForBackfillErrors).toHaveBeenCalledWith(
+      expect(extraTrophyAwards.skippedForMissingMatches).toHaveBeenCalledWith(
         's30',
       );
       expect(result.extraTrophyAwards).toEqual(SKIPPED);
@@ -829,7 +843,7 @@ describe('TpFetchMatchImportService', () => {
       const result = await importMatch();
 
       expect(extraTrophyAwards.computeExtras).toHaveBeenCalledTimes(1);
-      expect(extraTrophyAwards.skippedForBackfillErrors).not.toHaveBeenCalled();
+      expect(extraTrophyAwards.skippedForMissingMatches).not.toHaveBeenCalled();
       expect(result.matchesBackfill).toEqual(FAILED_MATCHES_BACKFILL);
     });
 
