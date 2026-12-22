@@ -259,6 +259,23 @@ describe('ImportTpCommandService', () => {
     });
   });
 
+  it('accepts an unplayed match for a match page', async () => {
+    const page: TpPageClassification = {
+      kind: 'match',
+      tournamentSlug: 's30',
+      matchId: '7',
+    };
+    classifier.classify.mockReturnValue(page);
+
+    await service.execute(interaction({ url: `${BASE}s30/match/7` }));
+
+    expect(dispatch.dispatch).toHaveBeenCalledWith({
+      page: { ...page, acceptUnplayed: true },
+      era: undefined,
+      onProgress: expect.any(Function) as unknown,
+    });
+  });
+
   it('replies with an ephemeral error, importing nothing, for a URL that is no importable TP page', async () => {
     classifier.classify.mockReturnValue({ kind: 'unknown' });
     const invocation = interaction({ url: 'https://example.com/' });

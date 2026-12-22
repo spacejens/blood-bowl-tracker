@@ -1,8 +1,8 @@
 # `/importtp`
 
 `/importtp` imports whatever [TP](../../glossary.md#tp) (tourplay.net) page a URL points to, right
-away: a competition with its registered teams and trophy awards, one
-completed match with its teams and competition, one team roster, or TP's
+away: a competition with its registered teams and trophy awards, one match,
+played or not, with its teams and competition, one team roster, or TP's
 official team list. It lets a league administrator pull in TP data without
 waiting for automatic imports, and recover when those missed something.
 
@@ -55,8 +55,14 @@ Every competition import also stores the competition's planned matches:
 matches of its main phase not played yet, with their scheduled date when TP
 has one. Importing the competition again picks up new and rescheduled ones,
 and imports those that have been played since. A match import does this only
-when it creates the competition. Giving the page of a single match that is not
-played yet is an error.
+when it creates the competition.
+
+The page of a single match that is not played yet imports both teams and the
+competition, and stores the match as planned, with TP's scheduled date when it
+has one. Importing it again updates the date, and imports the match as played
+once it has been. An unplayed playoff or qualifier match is not stored: its
+teams and competition are imported, and the reply is **Completed** with a note
+saying the match was not recorded.
 
 ## The reply
 
@@ -92,7 +98,8 @@ status:
   and so on). The imports collect such problems rather than stopping, so
   this is a normal partial success.
 - **Failed** — the main thing was not imported: the competition, the match,
-  the team, or every rules set of the official team list.
+  the team, or every rules set of the official team list (an unplayed playoff
+  or qualifier match left out on purpose is not a failure).
 
 Below it, a line per import stage says how much it imported (a
 competition's TP trophy awards are followed by an **Extra trophy awards** line
@@ -204,7 +211,7 @@ rather than the same URL: the interrupted run may already have created the
 competition while still importing its completed matches, and only the
 scores page backfills all the completed matches of a competition that already
 exists (any other competition URL completes only those stored as planned, and
-a match URL imports only its own match, once that match has been played).
+a match URL imports only its own match).
 Any other import is finished by running the same URL again. Once Discord
 no longer lets the reply be updated, this is posted to the channel
 mentioning the admin, like a result. A retriggered import cannot be told this way: its reply normally
