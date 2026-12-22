@@ -129,11 +129,14 @@ when an earlier one fails:
 
 ### Removing planned matches
 
-Stage 7 flags a match of the competition as `removed` when it is unplayed, has
+Step 7 flags a match of the competition as `removed` when it is unplayed, has
 a TP id, and none of its TP ids is among the fixtures TP lists, played or not,
 in any phase. A fixture missing a team (a bye) is not a match, so it does not
-count as listed. A match written since the import began fetching the fixture
-lists is left alone, because the TP feed may have added it meanwhile. A
+count as listed. A match changed since the import began fetching the fixture
+lists is not removed, because the TP feed may have added it meanwhile. Storing
+the listed matches has no such guard: a team change or date another import
+stored during a long import is overwritten with the fetched one, until the next
+import or the result corrects it. A
 removed match is no longer upcoming anywhere. It is restored when TP lists it
 again: planned, or with a result, in which case step 8 completes it.
 

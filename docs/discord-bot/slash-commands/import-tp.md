@@ -110,8 +110,8 @@ every problem reported, labelled by stage. Any backfill the import ran gets
 its own lines after the import's own stages. A **Planned matches** line,
 before **Matches backfill**, counts the planned matches stored and, when there
 were any, those removed because TP no longer lists them
-("3 imported, 1 removed"). **Matches backfill** also appears when a competition import completed matches that were
-stored as planned. For a match import that created
+("3 imported, 1 removed"). **Matches backfill** also appears when a competition
+import completed matches that were stored as planned. For a match import that created
 its competition, these are the backfilled teams, participation and trophy
 awards, a **Backfilled extra trophy awards** line counting the extra trophies
 awarded once the competition turned out to be finished, the **Planned
