@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import {
   DB,
   isPlayed,
+  isUpcoming,
   matches,
   matchExternalIds,
   matchTeams,
@@ -10,6 +11,8 @@ import {
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
+  extractAllFilterValues,
+  extractJoinColumns,
   firstCallArg,
   is,
   mockDb,
@@ -502,6 +505,40 @@ describe('MatchesService', () => {
       ).rejects.toThrow(MatchScheduleConflictError);
       expect(db.select).not.toHaveBeenCalled();
     });
+
+    it('clears a stored scheduledAt with a plain null', async () => {
+      const { chains } = await build(
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert({
+        teamEraIds: [],
+        scheduledAt: null,
+        externalIds: [{ externalSystemId: 1, externalId: '89' }],
+      });
+
+      expect(firstCallArg(chains[1].set)).toEqual({ scheduledAt: null });
+    });
+
+    it('accepts a null scheduledAt together with playedAt', async () => {
+      const { chains } = await build(
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert({
+        teamEraIds: [],
+        playedAt: new Date('2027-01-05T21:00:00Z'),
+        scheduledAt: null,
+        externalIds: [{ externalSystemId: 1, externalId: '89' }],
+      });
+
+      expect(firstCallArg(chains[1].set)).toEqual({
+        playedAt: new Date('2027-01-05T21:00:00Z'),
+        scheduledAt: null,
+      });
+    });
   });
 
   describe('findByFixture', () => {
@@ -606,6 +643,36 @@ describe('MatchesService', () => {
         service.findByFixture({ ...options, teamEraIds: [] }),
       ).resolves.toEqual([]);
       expect(db.select).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findUpcomingExternalIds', () => {
+    it("returns the external ids of the competition's matches not played yet", async () => {
+      const { db, chains } = await build([
+        { externalId: 'a-uuid' },
+        { externalId: '662797' },
+      ]);
+
+      await expect(
+        service.findUpcomingExternalIds({
+          competitionId: 20,
+          externalSystemId: 1,
+        }),
+      ).resolves.toEqual(['a-uuid', '662797']);
+      expect(db.select).toHaveBeenCalledWith({
+        externalId: matchExternalIds.externalId,
+      });
+      expect(chains[0].from).toHaveBeenCalledWith(matches);
+      expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchExternalIds);
+      const where = firstCallArg(chains[0].where);
+      expect(containsCondition(where, isUpcoming(matches))).toBe(true);
+      expect(extractJoinColumns(where)).toEqual(
+        expect.arrayContaining([
+          'matches.competition_id',
+          'matches_external_ids.external_system_id',
+        ]),
+      );
+      expect(extractAllFilterValues(where)).toEqual([20, 1]);
     });
   });
 

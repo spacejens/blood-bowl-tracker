@@ -109,9 +109,10 @@ const SKIP_NOTES = {
  * Any real failure — `failed` or `completedWithErrors` — is worth a
  * maintainer's attention; `isRealFailure` is that rule.
  *
- * A backfill the import ran (a new competition's matches and, for a match
- * import, its registered teams) gets its own rows after the import's own
- * stages. A match or competition import's SPP adjustments, settled last, get
+ * A backfill the import ran (completed matches, whether every one of a new or
+ * force-backfilled competition or just the planned ones since played, and,
+ * for a match import, registered teams) gets its own rows after the import's
+ * own stages. A match or competition import's SPP adjustments, settled last, get
  * the last row.
  *
  * Pure, depending only on the pure `NumberFormatterService`, so specs may pass
@@ -182,6 +183,7 @@ export class TpImportFailureService {
       { label: 'Participation', result: result.participation },
       { label: 'Trophy awards', result: result.trophyAwards },
       { label: 'Extra trophy awards', result: result.extraTrophyAwards },
+      ...this.ranOnly('Planned matches', result.plannedMatches),
       ...this.ranOnly('Matches backfill', result.matchesBackfill),
       { label: 'SPP adjustments', result: result.sppAdjustments },
     ]);
@@ -248,9 +250,9 @@ export class TpImportFailureService {
 
   /**
    * The competition backfill a match import ran after creating the
-   * competition: its registered teams, their participation and awards, and
-   * every completed match, and, once it has awards, the trophies TP does not
-   * record. Nothing when it ran none.
+   * competition: its registered teams, their participation and awards, its
+   * planned matches and every completed match, and, once it has awards, the
+   * trophies TP does not record. Nothing when it ran none.
    */
   private matchBackfill(
     result: TpFetchMatchImportResult,
@@ -278,7 +280,10 @@ export class TpImportFailureService {
           result.extraTrophyAwards,
         ),
       ),
-      this.stages(this.ranOnly('Matches backfill', result.matchesBackfill)),
+      this.stages([
+        ...this.ranOnly('Planned matches', result.plannedMatches),
+        ...this.ranOnly('Matches backfill', result.matchesBackfill),
+      ]),
     ];
     return {
       rows: parts.flatMap((part) => part.rows),

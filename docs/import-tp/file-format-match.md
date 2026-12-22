@@ -1,22 +1,25 @@
-# `match_<id>.json` (play date and name parsed)
+# `match_<id>.json` (dates and name parsed)
 
 See [file-format.md](./file-format.md) for the other pages.
 
 `packages/parse-tp`'s `MatchParserService.parse()` extracts
-`{ id: string, playedDate: Date, name: string }` — mapping `matchId` (a
+`{ id: string, playedDate?: Date, scheduledDate?: Date, name: string }` — mapping `matchId` (a
 number in older files, a UUID string in newer ones; see
 [entity identifiers](./file-format-general.md#entity-identifiers)) to `id`,
 building `name` from `group.phase.roundName` title-cased plus `round` (e.g.
-`"Round 3"`, `"Day 2"`; only `"ROUND"` and `"DAY"` roundNames appear in the
-dataset, but the field is treated as an arbitrary string), and resolving
-`playedDate` with a three-step fallback: `scoreResume.startInstant` (a
+`"Round 3"`, `"Day 2"`; only `"ROUND"`, `"DAY"` and `"MATCHDAY"` roundNames
+appear in the dataset, but the field is treated as an arbitrary string). A
+match is played when `scoreResume.winner` is recorded. Only a played match
+gets a `playedDate`, resolved with a three-step fallback: `scoreResume.startInstant` (a
 completed match's own recorded start time — the most direct "actually played"
 signal TP exposes — see below) when present and non-null, else `scheduledDate`
-(the agreed play date, and the best available signal for a match with no
-scoreResume yet), else `createdInstant` as a last resort. `createdInstant` is
+(the agreed play date), else `createdInstant` as a last resort. `createdInstant` is
 only a record-setup timestamp (when the match slot was created, e.g. at
 schedule generation) and can predate the actual play date by months — it is
-deliberately not an earlier fallback. TP competition import uses these dates to
+deliberately not an earlier fallback. An unplayed match gets only
+`scheduledDate`, when TP has one, and never `createdInstant`, so it
+contributes only its scheduled date to its competition's span. TP competition
+import uses these dates to
 classify a competition as a cup or season by their span. Each match is then
 imported as a `Match` row linked to its competition through `tpMatches.import`
 (`tools/import-tp`'s `TpMatchFilesImportService` sends each match file's raw
@@ -36,6 +39,11 @@ roster files under its directory. Each side's roster `imageFile` gives that
 team's old numeric id, parsed as `homeTeamLegacyTpId` / `awayTeamLegacyTpId`
 when it differs from the team's id; star hires are keyed by it (see
 [Match events](#match-events)).
+
+An unplayed match has `state: 0`, no `scoreResume` and no events, but both
+teams. It has `scheduledDate` only when a time is set: a planned match
+without one has no such key. A phase's fixture list carries the same facts.
+None of the local match files is unplayed.
 
 ## Match category classification (`phaseType`/`phaseOrder`/`round`/`winner`)
 

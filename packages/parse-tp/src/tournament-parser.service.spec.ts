@@ -31,7 +31,7 @@ describe('TournamentParserService', () => {
     });
   });
 
-  it("flattens every category's phases, in listed order, to their id and order", () => {
+  it("flattens every category's phases, in listed order, to their id, order and round name", () => {
     const result = service.parse({
       id: 18442,
       name: 'tLoEGBBL Säsong 30',
@@ -41,16 +41,16 @@ describe('TournamentParserService', () => {
           id: 22308,
           phases: [
             { id: 31255, order: 1, type: 160, roundName: 'MATCHDAY' },
-            { id: 34100, order: 2, type: 30 },
+            { id: 34100, order: 2, type: 30, roundName: 'DAY' },
           ],
         },
-        { id: 22309, phases: [{ id: 34101, order: 3 }] },
+        { id: 22309, phases: [{ id: 34101, order: 3, roundName: 'ROUND' }] },
       ],
     });
     expect(result.phases).toEqual([
-      { id: 31255, order: 1 },
-      { id: 34100, order: 2 },
-      { id: 34101, order: 3 },
+      { id: 31255, order: 1, roundName: 'MATCHDAY' },
+      { id: 34100, order: 2, roundName: 'DAY' },
+      { id: 34101, order: 3, roundName: 'ROUND' },
     ]);
   });
 
@@ -67,6 +67,17 @@ describe('TournamentParserService', () => {
         categories: [{ phases: [{ id: 5 }] }],
       }),
     ).toThrow(/order/);
+  });
+
+  it('throws naming the field when a phase has no round name', () => {
+    expect(() =>
+      service.parse({
+        id: 1,
+        name: 'X',
+        ruleSet: 25,
+        categories: [{ id: 2, phases: [{ id: 5, order: 1 }] }],
+      }),
+    ).toThrow(/roundName/);
   });
 
   it('throws naming the field when id is missing', () => {

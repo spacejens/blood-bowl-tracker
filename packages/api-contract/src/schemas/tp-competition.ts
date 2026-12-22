@@ -58,7 +58,10 @@ export const TpCompetitionAwardSchema = z.object({
 export const ImportTpCompetitionSchema = z.object({
   /** The tournament's TP id, name and slug. */
   tournament: TpCompetitionTournamentSchema,
-  /** Every dated match's date across the competition; ISO strings on the wire. */
+  /**
+   * Every dated match's date across the competition, an unplayed match's
+   * scheduled date included; ISO strings on the wire.
+   */
   playedDates: z.array(z.coerce.date()),
   /** The era to import a new competition under, by name (its TP external id). */
   era: z.string().min(1),

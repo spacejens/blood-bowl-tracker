@@ -206,7 +206,8 @@ export class ImportTpCommandService implements OnModuleInit {
    * The scores page an interrupted import is finished from, when its own URL
    * would not: a competition or match import may have created the
    * competition and been interrupted while backfilling its matches, and only
-   * the scores page backfills an existing competition's matches.
+   * the scores page backfills all of an existing competition's completed
+   * matches.
    */
   private scoresPageUrlToFinish(page: TpImportTarget): string | undefined {
     if (page.kind !== 'competition' && page.kind !== 'match') {

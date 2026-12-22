@@ -13,6 +13,7 @@ import { SkillMasterNamesParserService } from './skill-master-names-parser.servi
 import { TournamentParserService } from './tournament-parser.service';
 import { TpAwardTeamLinkService } from './tp-award-team-link.service';
 import { TpIdShapeService } from './tp-id-shape.service';
+import { TpMatchNameService } from './tp-match-name.service';
 import { TpOfficialListingPrecedenceService } from './tp-official-listing-precedence.service';
 import { TpSkillCategoryMaskDecoderService } from './tp-skill-category-mask-decoder.service';
 import { TpSkillRefMapperService } from './tp-skill-ref-mapper.service';
@@ -28,6 +29,7 @@ import { WeatherTypeService } from './weather-type.service';
     MatchEventDecodersService,
     TpAwardTeamLinkService,
     TpIdShapeService,
+    TpMatchNameService,
     InscriptionsParserService,
     OfficialTeamsParserService,
     PhaseFixturesParserService,
@@ -52,6 +54,7 @@ import { WeatherTypeService } from './weather-type.service';
     SkillMasterNamesParserService,
     TpAwardTeamLinkService,
     TpIdShapeService,
+    TpMatchNameService,
     TpOfficialListingPrecedenceService,
     TpStarHireKeyService,
   ],

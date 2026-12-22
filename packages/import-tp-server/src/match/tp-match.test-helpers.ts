@@ -1,7 +1,8 @@
 import type { TpBracketMatch } from '@blood-bowl-tracker/api-contract';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
 
 import type { TpMatchContext } from './tp-match-context.service';
+import type { TpPlannedMatch } from './tp-planned-match-upsert.service';
 
 export const TP_SYSTEM_ID = 1;
 export const COMPETITION_ID = 12;
@@ -15,7 +16,7 @@ export const MATCH_TP_ID = '662796';
 export const MATCH_DB_ID = 900;
 
 /** A parsed, completed main-phase TP match with no events. */
-export function tpMatch(overrides: Partial<TpMatch> = {}): TpMatch {
+export function tpMatch(overrides: Partial<TpPlayedMatch> = {}): TpPlayedMatch {
   return {
     id: MATCH_TP_ID,
     playedDate: new Date('2026-06-13T14:23:37Z'),
@@ -29,6 +30,21 @@ export function tpMatch(overrides: Partial<TpMatch> = {}): TpMatch {
     phaseOrder: 1,
     round: 2,
     winner: 'away',
+    ...overrides,
+  };
+}
+
+/** An unplayed, scheduled main-phase match between {@link tpMatch}'s teams. */
+export function plannedMatch(
+  overrides: Partial<TpPlannedMatch> = {},
+): TpPlannedMatch {
+  return {
+    id: '662797',
+    name: 'Matchday 3',
+    phaseOrder: 1,
+    homeTeamTpId: HOME_ROSTER_ID,
+    awayTeamTpId: AWAY_ROSTER_ID,
+    scheduledDate: new Date('2027-01-05T19:00:00Z'),
     ...overrides,
   };
 }

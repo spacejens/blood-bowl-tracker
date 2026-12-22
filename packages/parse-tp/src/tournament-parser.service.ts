@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
-/** One phase of a tournament: its id, and its 1-based order within the tournament. */
+/** One phase of a tournament: its id, its 1-based order within the tournament, and what it calls its rounds. */
 export interface TpTournamentPhase {
   id: number;
   /** What a match's `group.phase.order` refers to. */
   order: number;
+  /** What a match's `group.phase.roundName` repeats, e.g. `MATCHDAY`. */
+  roundName: string;
 }
 
 /**
@@ -13,8 +15,8 @@ export interface TpTournamentPhase {
  * `ruleSet` is TP's opaque numeric rule-set code (no human-readable name
  * exists anywhere in the data). Other tournament fields (scoring rules, etc.)
  * are not read: nothing uses them. Phases and category ids are read: phases
- * classify a match's bracket stage, and a category's id is what its
- * inscriptions are requested by.
+ * classify a match's bracket stage and name its rounds, and a category's id is
+ * what its inscriptions are requested by.
  */
 export interface TpTournament {
   id: number;
@@ -35,7 +37,13 @@ const TpTournamentSchema = z.object({
       z.object({
         id: z.number(),
         phases: z
-          .array(z.object({ id: z.number(), order: z.number() }))
+          .array(
+            z.object({
+              id: z.number(),
+              order: z.number(),
+              roundName: z.string(),
+            }),
+          )
           .nullish(),
       }),
     )
@@ -68,6 +76,7 @@ export class TournamentParserService {
         (category.phases ?? []).map((phase) => ({
           id: phase.id,
           order: phase.order,
+          roundName: phase.roundName,
         })),
       ),
       categoryIds: (result.data.categories ?? []).map(

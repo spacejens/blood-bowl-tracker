@@ -153,6 +153,38 @@ describe('TpCompetitionsImportService', () => {
     });
   });
 
+  it('sends the scheduled date of an unplayed match, and no date for one with none', async () => {
+    const unplayed = (id: string, scheduledDate?: Date): TpMatch => ({
+      ...tpMatch(id, '2026-01-10'),
+      playedDate: undefined,
+      winner: undefined,
+      scheduledDate,
+    });
+    await service.importCompetitions({
+      competitionsByTpId: new Map([[18442, source(18442, 'sasong-30')]]),
+      matchesByCompetitionTpId: new Map([
+        [
+          18442,
+          [
+            tpMatch('1', '2026-01-10'),
+            unplayed('2', new Date('2026-06-20')),
+            unplayed('3'),
+          ],
+        ],
+      ]),
+      rosters: [],
+    });
+
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    client.tpCompetitions.import.mockResolvedValue(IMPORTED);
+    await options.upsert();
+    expect(client.tpCompetitions.import).toHaveBeenCalledWith(
+      expect.objectContaining({
+        playedDates: [new Date('2026-01-10'), new Date('2026-06-20')],
+      }),
+    );
+  });
+
   it('sends numeric and UUID roster ids of one directory alike, in first-seen order', async () => {
     const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
     await service.importCompetitions({

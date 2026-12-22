@@ -23,10 +23,10 @@ const result = await tpFetchCompetitionImportService.importCompetition({
   - If the teams resolved different eras, or none resolved one (including a competition with no registered teams), the competition stage fails with an error saying so, and the competition, its participation links and its trophy awards are not imported; the teams already imported stay imported.
   - Pass the era explicitly to force such an import through.
 - `session`: optional. A `packages/scrape-tp` session to fetch through, so every request of the import is paced as one visit. A fresh session is started when omitted.
-- `forceMatchBackfill`: optional, default false. Backfill every completed match of the competition even when it was already imported (see stage 7 below).
+- `forceMatchBackfill`: optional, default false. Backfill every completed match of the competition even when it was already imported (see stage 8 below). Without it, such a competition only has the matches stored as planned completed.
   - `/importtp` sets it for a competition's scores page.
   - The TP feed's trophy announcement uses it too.
-  - The feed's retry of an import whose match backfill a TP block interrupted uses it too: that block's `TpBlockedError` has `backfillInterrupted` set, which a block met before step 7 does not.
+  - The feed's retry of an import whose match backfill a TP block interrupted uses it too: that block's `TpBlockedError` has `backfillInterrupted` set, which a block met before step 8 does not.
 - `onlyIfNew`: optional, default false. Import only a competition not yet imported with its teams.
   - The competition's slug is looked up first among its TP external ids (`TpCompetitionSlugLookupService`); when it is found and the competition has teams, nothing is fetched from TP and the result has `skipped: 'already-imported'`. The lookup reads only the database.
   - A competition whose slug is stored but that has no teams yet is imported like a new one: its registered teams are fetched, its era resolved from them, and the stored competition is overlaid.
@@ -47,7 +47,8 @@ when an earlier one fails:
 
 1. **Fetch the tournament and every phase/round fixture list**, the same way
    a live match import does. This gives the competition's name and TP id,
-   its category ids, and every dated match's date.
+   its category ids, and every dated match's date (an unplayed match's
+   scheduled date included).
 2. **Fetch the inscriptions** of each category, the way TP's players page
    does, giving every registration's team's TP roster id, with its
    inscription id where it has one
@@ -72,42 +73,57 @@ when an earlier one fails:
    `TpAwardTeamLinkService`): the team's current roster id, keeping the
    award's own (old numeric) roster id as its fallback.
 6. **The shared core**, below.
-7. **Backfill the completed matches** — only when the shared core newly
-   created the competition, or `forceMatchBackfill` is set, and the
-   competition was imported. Every bracket match with a recorded result is
-   imported one at a time through the same session, exactly as a live
-   match import imports its own match (fetch it, import both teams, write
-   it), reusing the bracket already fetched in step 1. Matches not played
-   yet are skipped. Re-importing an already-imported match is harmless.
+7. **Store the planned matches**, whenever the competition was imported.
+   Every main-phase match without a recorded result is stored as not yet
+   played, by `TpPlannedMatchesImportService`, from the fixture lists of step
+   1, with no further request to TP. Each import replaces a stored match's
+   scheduled date with TP's, clearing one TP has removed. An unplayed match
+   of a later phase is skipped without an error, since its category often
+   cannot be told yet. A match TP removes or redraws stays stored. See
+   [match-import.md](match-import.md#planned-matches).
+8. **Backfill the completed matches**, only when the competition was
+   imported: every completed match when the shared core newly created the
+   competition or `forceMatchBackfill` is set; otherwise only the matches
+   stored as planned that TP now shows as played, completing those same
+   matches. With none of either it does not run. A match whose later stages
+   (team link, events) failed is no longer planned, so of the competition
+   imports only the scores page URL imports it again. A failed lookup of the planned matches is reported in
+   `plannedMatches`, and no planned match is completed. A TP block while only
+   completing planned matches does not set `backfillInterrupted`: a match not
+   completed is still stored as planned, so any later import finds it. Each
+   match is imported one at a time through the same session, exactly as a
+   live match import imports its own match (fetch it, import both teams,
+   write it), reusing the bracket already fetched in step 1. Re-importing an
+   already-imported match is harmless.
    Rosters already fetched in step 3 are not fetched from TP again: the
    import keeps its fetched pages for the whole run (see
    [index.md](index.md#visiting-each-tp-page-once)).
-8. **Award the extra trophies**: only once the competition is imported and
+9. **Award the extra trophies**: only once the competition is imported and
    finished, meaning step 5 returned at least one award.
    - The trophies TP does not record itself (`max_count`, `max_spp_sum` and `career_threshold` rules) are computed by game-data's `MissingTrophyAwardsService`, the same service `tools/import-tp`'s bulk run calls at its end.
-   - This runs after step 7 and is skipped, with one error in `extraTrophyAwards`, when step 7 reported errors other than star player hire errors (a failed hire leaves its match imported, so it does not skew the awards): a trophy already awarded is never recomputed, so an award computed while a match is missing would stay wrong.
-   - When no backfill ran in this import (a plain re-import of an existing competition), the step relies on the matches imported earlier, and cannot tell whether any is missing.
+   - This runs after step 8 and is skipped, with one error in `extraTrophyAwards`, when step 8 reported errors other than star player hire errors (a failed hire leaves its match imported, so it does not skew the awards), or when its lookup of the planned matches failed: a trophy already awarded is never recomputed, so an award computed while a match is missing would stay wrong.
+   - In a plain re-import of an existing competition, step 8 covers at most the planned matches since played, so the step relies on the matches imported earlier, and cannot tell whether any other is missing.
    - The step is idempotent, so re-importing is harmless.
-9. **Settle the players' SPP**: once the competition is imported, every
-   registered team's players, and every player the match backfill imported
-   (including players seen only in backfilled match snapshots and teams not
-   in the inscriptions), get their `spp_total` and `spp_adjustment`
-   from game-data's `SppAdjustmentsService.syncReportedAdjustments`, as in
-   a live match import (see
-   [match-import.md](match-import.md#importing-a-match-live)). It runs last,
-   after step 7: the match backfill re-imports every team's roster, which
-   writes TP's raw total back. It runs even when no backfill ran, since step
-   3 re-imported the rosters too. A failure is reported in `sppAdjustments`
-   and never fails the import. As in a live match import, a confirmed advancement
-   order that the stored SPP contradicts is reported there too. A player of a
-   backfilled match whose events
-   were not imported (a team import failed, the match row was not written,
-   participation was not linked, or the events stage reported errors) is not
-   settled, from any source, since the imported-event sum is incomplete; a
-   later successful import settles them, and errors in other stages do not
-   hold settling back. A backfilled match that throws names no players to
-   leave out. When the era is unresolved or the competition upsert fails, the
-   teams already re-imported are left unsettled.
+10. **Settle the players' SPP**: once the competition is imported, every
+    registered team's players, and every player the match backfill imported
+    (including players seen only in backfilled match snapshots and teams not
+    in the inscriptions), get their `spp_total` and `spp_adjustment`
+    from game-data's `SppAdjustmentsService.syncReportedAdjustments`, as in
+    a live match import (see
+    [match-import.md](match-import.md#importing-a-match-live)). It runs last,
+    after step 8: the match backfill re-imports every team's roster, which
+    writes TP's raw total back. It runs even when no backfill ran, since step
+    3 re-imported the rosters too. A failure is reported in `sppAdjustments`
+    and never fails the import. As in a live match import, a confirmed advancement
+    order that the stored SPP contradicts is reported there too. A player of a
+    backfilled match whose events
+    were not imported (a team import failed, the match row was not written,
+    participation was not linked, or the events stage reported errors) is not
+    settled, from any source, since the imported-event sum is incomplete; a
+    later successful import settles them, and errors in other stages do not
+    hold settling back. A backfilled match that throws names no players to
+    leave out. When the era is unresolved or the competition upsert fails, the
+    teams already re-imported are left unsettled.
 
 ### Fetch failures
 
@@ -123,9 +139,10 @@ The result carries:
 - `competition`, `participation` and `trophyAwards` (one `ImportResult` each).
 - `teams`: one live team import result per registered team, with its `rosterId`.
 - `era`: the era the competition was imported under — the given one or the one the teams agreed on — or undefined when the import stopped before settling one.
-- When step 7 ran, `matchesBackfill`: one `ImportResult` counting the matches written and holding every backfilled match's errors.
-- `extraTrophyAwards`: one `ImportResult` counting the awards step 8 created (nothing imported when it did not run, and one error when it was skipped because step 7 reported errors other than star player hire errors).
-- `sppAdjustments`: one `ImportResult` counting the players step 9 settled (nothing imported when the competition was not imported).
+- `plannedMatches`: one `ImportResult` counting the planned matches step 7 stored, with their errors and step 8's failed lookup. Absent when the competition was not imported.
+- When step 8 ran, `matchesBackfill`: one `ImportResult` counting the matches written and holding every backfilled match's errors.
+- `extraTrophyAwards`: one `ImportResult` counting the awards step 9 created (nothing imported when it did not run, and one error when it was skipped because step 8 reported errors other than star player hire errors, or could not look up the planned matches).
+- `sppAdjustments`: one `ImportResult` counting the players step 10 settled (nothing imported when the competition was not imported).
 
 A team whose coach was never imported before is still imported: the live
 team import creates the coach from the roster's own coach id and name, with
@@ -162,7 +179,7 @@ already-fetched, already-parsed input.
     - No match, or several, skips the competition with an error saying which, and it needs curating by hand.
     - On both create and overlay, a type the group's competitions all share wins over the ≤ 3-day date rule, which applies only when they disagree or there are none.
   - **Created flag**
-    - This stage also reports whether the competition was newly created; the live import reads that to decide on step 7, and the `tpCompetitions.import` procedure drops it.
+    - This stage also reports whether the competition was newly created; the live import reads that to decide on step 8, and the `tpCompetitions.import` procedure drops it.
 
 ### Participation and trophy awards
 
@@ -234,8 +251,10 @@ as `TpBlockedError` and which stops it at once, mid-backfill included (see
 | Looking up an award's team fails                                                                                                                                                      | `trophyAwards`; the other awards are still recorded   |
 | Unresolvable trophy key                                                                                                                                                               | `trophyAwards`, once per key; further rows summarized |
 | Trophy award upsert failure                                                                                                                                                           | `trophyAwards`                                        |
+| A planned match's team unresolved, or its write fails; live only                                                                                                                      | `plannedMatches`; the other matches are still stored  |
 | A backfilled match's fetch, team import or write fails; live only                                                                                                                     | `matchesBackfill`; the other matches still import     |
 | Computing the extra trophy awards fails; live only                                                                                                                                    | `extraTrophyAwards`; TP's own awards stay recorded    |
+| Looking up the matches stored as planned fails; live only                                                                                                                             | `plannedMatches`; none is completed, extras skipped   |
 | The match backfill reported errors other than star player hire errors, so the extra trophy awards are skipped; live only                                                              | `extraTrophyAwards`; nothing awarded                  |
 
 A `skipped` result (`already-imported` or `deferred`, see `onlyIfNew`) is not a

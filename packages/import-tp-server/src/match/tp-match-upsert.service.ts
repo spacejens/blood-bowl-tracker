@@ -12,7 +12,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpMatch, TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 import { TpMatchCategoryService } from './tp-match-category.service';
@@ -21,7 +21,7 @@ import { TpMatchIdentityService } from './tp-match-identity.service';
 
 /** Options for {@link TpMatchUpsertService.upsertMatch}. */
 export interface UpsertTpMatchOptions {
-  match: TpMatch;
+  match: TpPlayedMatch;
   /** Every match in the match's competition, the match itself included. */
   bracket: TpBracketMatch[];
   context: TpMatchContext;
@@ -30,7 +30,7 @@ export interface UpsertTpMatchOptions {
 
 /** Options for {@link TpMatchUpsertService.syncParticipation}. */
 export interface SyncTpMatchParticipationOptions {
-  match: TpMatch;
+  match: Pick<TpMatch, 'id'>;
   context: TpMatchContext;
   errors: ImportError[];
 }
@@ -45,6 +45,27 @@ export class TpMatchUpsertService {
     private readonly recorder: UpsertRecorderService,
     private readonly identity: TpMatchIdentityService,
   ) {}
+
+  /**
+   * The error of a match that is not in the given bracket, so does not belong
+   * to the imported competition and must not be written; undefined for a
+   * match in it.
+   */
+  outsideBracketError({
+    match,
+    bracket,
+  }: {
+    match: Pick<TpBracketMatch, 'id'>;
+    bracket: TpBracketMatch[];
+  }): ImportError | undefined {
+    if (bracket.some((m) => m.id === match.id)) {
+      return undefined;
+    }
+    return this.importResults.error({
+      item: { match: match.id },
+      message: `Skipping match ${match.id}: it is not part of the given bracket, so it does not belong to the imported competition.`,
+    });
+  }
 
   /**
    * Classifies the match's category from its place in its competition's
@@ -64,13 +85,9 @@ export class TpMatchUpsertService {
     context,
     errors,
   }: UpsertTpMatchOptions): Promise<number | undefined> {
-    if (!bracket.some((m) => m.id === match.id)) {
-      errors.push(
-        this.importResults.error({
-          item: { match: match.id },
-          message: `Skipping match ${match.id}: it is not part of the given bracket, so it does not belong to the imported competition.`,
-        }),
-      );
+    const outside = this.outsideBracketError({ match, bracket });
+    if (outside !== undefined) {
+      errors.push(outside);
       return undefined;
     }
     let category: MatchCategory;
@@ -167,7 +184,7 @@ export class TpMatchUpsertService {
   }
 
   private matchExternalIds(
-    match: TpMatch,
+    match: Pick<TpMatch, 'id'>,
     context: TpMatchContext,
   ): UpsertMatch['externalIds'] {
     return [{ externalSystemId: context.tpSystemId, externalId: match.id }];

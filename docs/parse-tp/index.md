@@ -12,6 +12,8 @@ It also owns the TP keys and rules both import paths must agree on:
 
 - **`TpStarHireKeyService`** — the hired-star external id, used by the one
   server-side hire import that bulk and live both reach.
+- **`TpMatchNameService`** — a match's display name, its phase's round name
+  and its round, e.g. `Matchday 2`.
 - **`TpOfficialListingPrecedenceService`** — the official-over-legacy listing
   precedence.
 - **`TpIdShapeService`** — the one string spelling of a TP roster or match

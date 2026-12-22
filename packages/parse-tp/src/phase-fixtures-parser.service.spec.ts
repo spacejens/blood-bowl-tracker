@@ -62,17 +62,41 @@ describe('PhaseFixturesParserService', () => {
     });
   });
 
-  it('dates a fixture by its scheduled date without a start instant, and leaves an unscheduled one undated', () => {
+  it('dates a played fixture by its start instant, else its scheduled date', () => {
+    const { fixtures } = service.parse({
+      matches: [
+        fixture({ matchId: 1 }),
+        fixture({ matchId: 2, scoreResume: { winner: 'Draw' } }),
+      ],
+    });
+    expect(fixtures.map((f) => f.playedDate)).toEqual([
+      new Date('2026-06-13T14:23:37+00:00'),
+      new Date('2026-06-13T14:00:00+00:00'),
+    ]);
+    expect(fixtures.map((f) => f.scheduledDate)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('gives an unplayed fixture its scheduled date, when set, and no played date', () => {
     const { fixtures } = service.parse({
       matches: [
         fixture({ matchId: 1, scoreResume: null }),
-        fixture({ matchId: 2, scoreResume: null, scheduledDate: null }),
+        fixture({ matchId: 2, scoreResume: null, scheduledDate: undefined }),
+        fixture({ matchId: 3, scoreResume: null, scheduledDate: null }),
       ],
     });
-    expect(fixtures[0].playedDate).toEqual(
+    expect(fixtures.map((f) => f.scheduledDate)).toEqual([
       new Date('2026-06-13T14:00:00+00:00'),
-    );
-    expect(fixtures[1].playedDate).toBeUndefined();
+      undefined,
+      undefined,
+    ]);
+    expect(fixtures.map((f) => f.playedDate)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it("maps TP's Local and Draw winners, and no recorded winner to undefined", () => {
@@ -132,7 +156,11 @@ describe('PhaseFixturesParserService', () => {
   it('throws on a date string that does not parse', () => {
     expect(() =>
       service.parse({
-        matches: [fixture({ scoreResume: { startInstant: 'not a date' } })],
+        matches: [
+          fixture({
+            scoreResume: { startInstant: 'not a date', winner: 'Draw' },
+          }),
+        ],
       }),
     ).toThrow(/not a date/);
   });

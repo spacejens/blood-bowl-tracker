@@ -6,6 +6,7 @@ import type { TpMatchEvent } from './match-event-parser.service';
 import { MatchEventParserService } from './match-event-parser.service';
 import { MatchParserService } from './match-parser.service';
 import { TpIdShapeService } from './tp-id-shape.service';
+import { TpMatchNameService } from './tp-match-name.service';
 
 const HOME_UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
 
@@ -53,6 +54,7 @@ describe('MatchParserService', () => {
         { provide: MatchEventParserService, useValue: matchEventParser },
         // Pure and dependency-free, so passed real.
         TpIdShapeService,
+        TpMatchNameService,
       ],
     }).compile();
     service = moduleRef.get(MatchParserService);
@@ -63,7 +65,7 @@ describe('MatchParserService', () => {
       matchBody({
         matchId: 566088,
         scheduledDate: '2021-05-15T18:00:00Z',
-        scoreResume: { startInstant: '2021-05-15T18:00:03Z' },
+        scoreResume: { startInstant: '2021-05-15T18:00:03Z', winner: 'Local' },
         // Unrelated fields that must be ignored, not rejected:
         state: 3,
         matchEvents: [],
@@ -81,6 +83,7 @@ describe('MatchParserService', () => {
       phaseType: 160,
       phaseOrder: 1,
       round: 3,
+      winner: 'home',
     });
   });
 
@@ -595,46 +598,63 @@ describe('MatchParserService', () => {
     expect(result.name).toBe('Day 2');
   });
 
-  it('prefers scoreResume.startInstant over createdInstant when scheduledDate is absent', () => {
-    const result = service.parse(
-      matchBody({ scoreResume: { startInstant: '2021-04-01T09:00:00Z' } }),
-    );
-    expect(result.playedDate).toEqual(new Date('2021-04-01T09:00:00Z'));
+  describe('a played match (one with a recorded winner)', () => {
+    it.each([
+      [
+        'its start instant first',
+        {
+          scheduledDate: '2021-05-15T18:00:00Z',
+          scoreResume: { startInstant: '2021-05-15T18:00:03Z', winner: 'Draw' },
+        },
+        '2021-05-15T18:00:03Z',
+      ],
+      [
+        'its scheduled date without a start instant',
+        {
+          scheduledDate: '2021-05-15T18:00:00Z',
+          scoreResume: { startInstant: null, winner: 'Draw' },
+        },
+        '2021-05-15T18:00:00Z',
+      ],
+      [
+        'its creation time as a last resort',
+        { scheduledDate: null, scoreResume: { winner: 'Draw' } },
+        '2021-04-01T09:00:00Z',
+      ],
+    ])('is dated by %s, and has no scheduled date', (_case, body, expected) => {
+      const result = service.parse(matchBody(body));
+      expect(result.playedDate).toEqual(new Date(expected));
+      expect(result).not.toHaveProperty('scheduledDate');
+    });
   });
 
-  it('falls back to scheduledDate when scoreResume is absent entirely', () => {
-    const result = service.parse(
-      matchBody({ scheduledDate: '2021-05-15T18:00:00Z' }),
-    );
-    expect(result.playedDate).toEqual(new Date('2021-05-15T18:00:00Z'));
-  });
+  describe('an unplayed match (one with no recorded winner)', () => {
+    it('has its scheduled date and no played date', () => {
+      const result = service.parse(
+        matchBody({ state: 0, scheduledDate: '2027-01-05T19:00:00Z' }),
+      );
+      expect(result.scheduledDate).toEqual(new Date('2027-01-05T19:00:00Z'));
+      expect(result).not.toHaveProperty('playedDate');
+    });
 
-  it('falls back to scheduledDate when scoreResume.startInstant is null', () => {
-    const result = service.parse(
-      matchBody({
-        scheduledDate: '2021-05-15T18:00:00Z',
-        scoreResume: { startInstant: null },
-      }),
-    );
-    expect(result.playedDate).toEqual(new Date('2021-05-15T18:00:00Z'));
-  });
+    it('has neither date when no time is set, never its creation time', () => {
+      const result = service.parse(matchBody({ state: 0 }));
+      expect(result).not.toHaveProperty('scheduledDate');
+      expect(result).not.toHaveProperty('playedDate');
+    });
 
-  it('falls back to createdInstant when scoreResume.startInstant and scheduledDate are both absent', () => {
-    const result = service.parse(
-      matchBody({ createdInstant: '2021-04-01T09:00:00Z' }),
-    );
-    expect(result.playedDate).toEqual(new Date('2021-04-01T09:00:00Z'));
-  });
+    it('is not played merely because it has a start instant', () => {
+      const result = service.parse(
+        matchBody({ scoreResume: { startInstant: '2021-05-15T18:00:03Z' } }),
+      );
+      expect(result).not.toHaveProperty('playedDate');
+    });
 
-  it('falls back to createdInstant when scoreResume.startInstant is null and scheduledDate is null', () => {
-    const result = service.parse(
-      matchBody({
-        scheduledDate: null,
-        scoreResume: { startInstant: null },
-        createdInstant: '2021-04-01T09:00:00Z',
-      }),
-    );
-    expect(result.playedDate).toEqual(new Date('2021-04-01T09:00:00Z'));
+    it('throws when its scheduled date is not a valid date string', () => {
+      expect(() =>
+        service.parse(matchBody({ scheduledDate: 'not-a-date' })),
+      ).toThrow(/not-a-date/);
+    });
   });
 
   it('throws naming the field when matchId is missing', () => {
@@ -728,7 +748,12 @@ describe('MatchParserService', () => {
 
   it('throws when the resolved date is not a valid date string', () => {
     expect(() =>
-      service.parse(matchBody({ createdInstant: 'not-a-date' })),
+      service.parse(
+        matchBody({
+          createdInstant: 'not-a-date',
+          scoreResume: { winner: 'Draw' },
+        }),
+      ),
     ).toThrow(/date/);
   });
 

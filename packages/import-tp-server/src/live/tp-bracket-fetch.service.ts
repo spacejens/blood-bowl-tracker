@@ -7,12 +7,15 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type {
+  TpFixture,
   TpPhaseFixtures,
   TpTournament,
+  TpTournamentPhase,
 } from '@blood-bowl-tracker/parse-tp';
 import {
   PhaseFixturesParserService,
   TournamentParserService,
+  TpMatchNameService,
 } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpFetcherService } from '@blood-bowl-tracker/scrape-tp';
@@ -20,6 +23,7 @@ import type { TpRequest } from '@blood-bowl-tracker/tp-paths';
 import { TpTournamentPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
 
+import type { TpPlannedMatch } from '../match/tp-planned-match-upsert.service';
 import { TpRequestFetchService } from './tp-request-fetch.service';
 
 /** A tournament and every match its phase fixture lists show. */
@@ -27,7 +31,12 @@ export interface TpBracket {
   tournament: TpTournament;
   /** Every match of every phase and round, for category classification. */
   matches: TpBracketMatch[];
-  /** Every dated match's date, for the competition's type and date span. */
+  /** Those of `matches` with no recorded result, for storing them as planned. */
+  unplayedMatches: TpPlannedMatch[];
+  /**
+   * Every dated match's date, for the competition's type and date span: when
+   * it was played, or when an unplayed one is scheduled.
+   */
   playedDates: Date[];
 }
 
@@ -70,6 +79,7 @@ export class TpBracketFetchService {
     private readonly phaseParser: PhaseFixturesParserService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly matchNames: TpMatchNameService,
   ) {}
 
   /**
@@ -103,8 +113,10 @@ export class TpBracketFetchService {
     if (tournament === undefined) {
       return undefined;
     }
-    const matches = new Map<string, TpBracketMatch>();
-    const playedDates = new Map<string, Date>();
+    const listed = new Map<
+      string,
+      { fixture: TpFixture; phase: TpTournamentPhase }
+    >();
     for (const phase of tournament.phases) {
       const pages = await this.fetchPhase({
         session: visit,
@@ -115,19 +127,37 @@ export class TpBracketFetchService {
       if (pages === undefined) {
         return undefined;
       }
-      for (const { playedDate, ...match } of pages.flatMap(
-        (page) => page.fixtures,
-      )) {
-        matches.set(match.id, { ...match, phaseOrder: phase.order });
-        if (playedDate !== undefined) {
-          playedDates.set(match.id, playedDate);
-        }
+      for (const fixture of pages.flatMap((page) => page.fixtures)) {
+        listed.set(fixture.id, { fixture, phase });
       }
     }
+    const entries = [...listed.values()];
     return {
       tournament,
-      matches: [...matches.values()],
-      playedDates: [...playedDates.values()],
+      matches: entries.map(({ fixture, phase }) => ({
+        id: fixture.id,
+        phaseOrder: phase.order,
+        round: fixture.round,
+        homeTeamTpId: fixture.homeTeamTpId,
+        awayTeamTpId: fixture.awayTeamTpId,
+        winner: fixture.winner,
+      })),
+      unplayedMatches: entries
+        .filter(({ fixture }) => fixture.winner === undefined)
+        .map(({ fixture, phase }) => ({
+          id: fixture.id,
+          name: this.matchNames.matchName({
+            roundName: phase.roundName,
+            round: fixture.round,
+          }),
+          phaseOrder: phase.order,
+          homeTeamTpId: fixture.homeTeamTpId,
+          awayTeamTpId: fixture.awayTeamTpId,
+          scheduledDate: fixture.scheduledDate,
+        })),
+      playedDates: entries.flatMap(
+        ({ fixture }) => fixture.playedDate ?? fixture.scheduledDate ?? [],
+      ),
     };
   }
 

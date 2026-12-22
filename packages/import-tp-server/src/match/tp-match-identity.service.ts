@@ -1,7 +1,7 @@
 import type { UpsertMatch } from '@blood-bowl-tracker/api-contract';
 import type { MatchFixtureCandidate } from '@blood-bowl-tracker/game-data';
 import { MatchesService } from '@blood-bowl-tracker/game-data';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
@@ -9,7 +9,7 @@ import type { TpMatchContext } from './tp-match-context.service';
 
 /** Options for {@link TpMatchIdentityService.externalIds}. */
 export interface TpMatchIdentityOptions {
-  match: TpMatch;
+  match: TpPlayedMatch;
   context: TpMatchContext;
 }
 

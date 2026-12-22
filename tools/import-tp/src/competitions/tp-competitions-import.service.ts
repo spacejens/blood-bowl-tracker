@@ -51,7 +51,8 @@ export class TpCompetitionsImportService {
   /**
    * Imports every collected competition through `tpCompetitions.import`,
    * one call each. Each call sends the tournament's TP id, name and slug, every
-   * parsed match's date, the era directory's name, the roster ids of the
+   * parsed match's date (an unplayed one's scheduled date, when it has one),
+   * the era directory's name, the roster ids of the
    * roster files under the competition's directory (every registered team,
    * whether or not it played), and the directory's parsed awards. The
    * server upserts the competition, links those teams and records the
@@ -87,8 +88,8 @@ export class TpCompetitionsImportService {
               name: source.tournament.name,
               slug: source.slug,
             },
-            playedDates: (matchesByCompetitionTpId.get(tpId) ?? []).map(
-              (match) => match.playedDate,
+            playedDates: (matchesByCompetitionTpId.get(tpId) ?? []).flatMap(
+              (match) => match.playedDate ?? match.scheduledDate ?? [],
             ),
             era: source.era,
             participantRosterIds: rosterIdsByDirectory.get(directory) ?? [],

@@ -30,10 +30,12 @@ import { TpFetchCompetitionImportService } from './tp-fetch-competition-import.s
 import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
+import { TpPlannedMatchesImportService } from './tp-planned-matches-import.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
 const one: ImportResult = { success: true, imported: 1, errors: [] };
+const PLANNED: ImportResult = { success: true, imported: 3, errors: [] };
 const EXTRAS: ImportResult = { success: true, imported: 2, errors: [] };
 const SETTLED: ImportResult = { success: true, imported: 4, errors: [] };
 const FIRST_SPP = { playerId: 501, reportedSppTotal: 12 };
@@ -69,6 +71,7 @@ const BRACKET: TpBracket = {
     bracketMatch({ id: '1' }),
     bracketMatch({ id: '2', winner: undefined }),
   ],
+  unplayedMatches: [],
   playedDates: [new Date('2026-01-10'), new Date('2026-06-20')],
 };
 const AWARD: TpCompetitionAward = {
@@ -140,6 +143,7 @@ describe('TpFetchCompetitionImportService', () => {
   let matchesBackfill: MockProxy<TpCompetitionMatchesBackfillService>;
   let extraTrophyAwards: MockProxy<TpExtraTrophyAwardsService>;
   let sppAdjustments: MockProxy<TpSppAdjustmentsService>;
+  let plannedMatches: MockProxy<TpPlannedMatchesImportService>;
   let slugLookup: MockProxy<TpCompetitionSlugLookupService>;
 
   beforeEach(async () => {
@@ -165,13 +169,17 @@ describe('TpFetchCompetitionImportService', () => {
     });
     extraTrophyAwards = mock<TpExtraTrophyAwardsService>();
     extraTrophyAwards.computeExtras.mockResolvedValue(EXTRAS);
-    extraTrophyAwards.skippedForBackfillErrors.mockReturnValue(SKIPPED);
+    extraTrophyAwards.skippedForMissingMatches.mockReturnValue(SKIPPED);
     sppAdjustments = mock<TpSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(SETTLED);
     slugLookup = mock<TpCompetitionSlugLookupService>();
+    plannedMatches = mock<TpPlannedMatchesImportService>();
+    plannedMatches.importPlannedMatches.mockResolvedValue(PLANNED);
+    plannedMatches.completedMatchIds.mockResolvedValue(new Set());
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpFetchCompetitionImportService,
+        { provide: TpPlannedMatchesImportService, useValue: plannedMatches },
         ImportResultService,
         { provide: TpFetcherService, useValue: fetcher },
         { provide: TpBracketFetchService, useValue: bracketFetch },
@@ -211,6 +219,7 @@ describe('TpFetchCompetitionImportService', () => {
       extraTrophyAwards: EXTRAS,
       sppAdjustments: SETTLED,
       era: 'Fourth era',
+      plannedMatches: PLANNED,
     });
     expect(slugLookup.isImportedWithTeams).not.toHaveBeenCalled();
     expect(bracketFetch.fetchBracket).toHaveBeenCalledWith({
@@ -500,7 +509,13 @@ describe('TpFetchCompetitionImportService', () => {
       expect(result.era).toBe('Fourth era');
     });
 
-    it('computes nothing, recording one error, when the match backfill of this import reported errors', async () => {
+    it('computes nothing, recording one error, when the match backfill of this import blocks the awards', async () => {
+      matchesBackfill.backfill.mockResolvedValue({
+        result: MATCHES_BACKFILL,
+        sppPlayers: [],
+        eventFailedPlayerIds: [],
+        awardsBlocked: true,
+      });
       competitionImport.importCompetition.mockResolvedValue({
         ...CORE,
         competitionCreated: true,
@@ -509,12 +524,25 @@ describe('TpFetchCompetitionImportService', () => {
       const result = await importCompetition();
 
       expect(extraTrophyAwards.computeExtras).not.toHaveBeenCalled();
-      expect(extraTrophyAwards.skippedForBackfillErrors).toHaveBeenCalledWith(
+      expect(extraTrophyAwards.skippedForMissingMatches).toHaveBeenCalledWith(
         's30',
       );
       expect(result.extraTrophyAwards).toEqual(SKIPPED);
       expect(result.matchesBackfill).toEqual(MATCHES_BACKFILL);
       expect(result.competition).toEqual(one);
+    });
+
+    it('computes the extras when the backfill errors do not block the awards', async () => {
+      competitionImport.importCompetition.mockResolvedValue({
+        ...CORE,
+        competitionCreated: true,
+      });
+
+      const result = await importCompetition();
+
+      expect(result.matchesBackfill?.errors).toHaveLength(1);
+      expect(extraTrophyAwards.computeExtras).toHaveBeenCalledTimes(1);
+      expect(result.extraTrophyAwards).toEqual(EXTRAS);
     });
 
     it('computes the extras when the match backfill of this import was clean', async () => {
@@ -916,6 +944,123 @@ describe('TpFetchCompetitionImportService', () => {
 
       expect(matchesBackfill.backfill).not.toHaveBeenCalled();
       expect(result).not.toHaveProperty('matchesBackfill');
+    });
+  });
+
+  describe('planned matches', () => {
+    it('stores them when re-importing an existing competition, without a backfill', async () => {
+      const result = await importCompetition();
+
+      expect(plannedMatches.importPlannedMatches).toHaveBeenCalledWith(BRACKET);
+      expect(result.plannedMatches).toEqual(PLANNED);
+      expect(matchesBackfill.backfill).not.toHaveBeenCalled();
+    });
+
+    it('stores them before backfilling a new competition, which backfills every completed match', async () => {
+      competitionImport.importCompetition.mockResolvedValue({
+        ...CORE,
+        competitionCreated: true,
+      });
+
+      const result = await importCompetition();
+
+      expect(result.plannedMatches).toEqual(PLANNED);
+      const [plannedOrder] =
+        plannedMatches.importPlannedMatches.mock.invocationCallOrder;
+      const [backfillOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
+      expect(plannedOrder).toBeLessThan(backfillOrder);
+      expect(plannedMatches.completedMatchIds).not.toHaveBeenCalled();
+      expect(
+        matchesBackfill.backfill.mock.calls[0][0].onlyMatchIds,
+      ).toBeUndefined();
+    });
+
+    it('stores none when the competition itself was not imported', async () => {
+      competitionImport.importCompetition.mockResolvedValue({
+        competition: { success: false, imported: 0, errors: [fetchFailure] },
+        participation: nothing,
+        trophyAwards: nothing,
+        competitionCreated: false,
+        competitionId: undefined,
+      });
+
+      const result = await importCompetition();
+
+      expect(plannedMatches.importPlannedMatches).not.toHaveBeenCalled();
+      expect(plannedMatches.completedMatchIds).not.toHaveBeenCalled();
+      expect(result).not.toHaveProperty('plannedMatches');
+    });
+
+    it('imports only the stored planned matches TP now shows as played, and settles their players', async () => {
+      const completed = new Set(['1']);
+      plannedMatches.completedMatchIds.mockResolvedValue(completed);
+      matchesBackfill.backfill.mockResolvedValue({
+        result: CLEAN_MATCHES_BACKFILL,
+        sppPlayers: [BACKFILLED_SPP],
+        eventFailedPlayerIds: [],
+        awardsBlocked: false,
+      });
+
+      const result = await importCompetition();
+
+      expect(plannedMatches.completedMatchIds).toHaveBeenCalledWith({
+        bracket: BRACKET,
+        competitionId: 12,
+      });
+      expect(matchesBackfill.backfill).toHaveBeenCalledWith({
+        tournamentSlug: 's30',
+        era: 'Fourth era',
+        session,
+        bracket: BRACKET,
+        notes: anyNotes(),
+        onlyMatchIds: completed,
+      });
+      expect(result.matchesBackfill).toEqual(CLEAN_MATCHES_BACKFILL);
+      expect(sppAdjustments.settle).toHaveBeenCalledWith([BACKFILLED_SPP], {
+        excludePlayerIds: [],
+      });
+    });
+
+    it('keeps the report, skipping the extras, when looking up the completed planned matches fails', async () => {
+      plannedMatches.completedMatchIds.mockRejectedValue(
+        new Error('database down'),
+      );
+
+      const result = await importCompetition();
+
+      expect(result.competition).toEqual(one);
+      expect(result.plannedMatches).toEqual({
+        success: false,
+        imported: PLANNED.imported,
+        errors: [
+          ...PLANNED.errors,
+          {
+            item: { tournamentSlug: 's30' },
+            message:
+              'Unexpected error finding the planned matches since played of competition s30: database down',
+          },
+        ],
+      });
+      expect(matchesBackfill.backfill).not.toHaveBeenCalled();
+      expect(extraTrophyAwards.computeExtras).not.toHaveBeenCalled();
+      expect(result.extraTrophyAwards).toEqual(SKIPPED);
+      expect(result.sppAdjustments).toEqual(SETTLED);
+    });
+
+    it('rethrows a block met while looking up the completed planned matches', async () => {
+      const blocked = new TpBlockedError(new Date('2026-09-29T12:05:00Z'));
+      plannedMatches.completedMatchIds.mockRejectedValue(blocked);
+
+      await expect(importCompetition()).rejects.toBe(blocked);
+    });
+
+    it('does not mark a block while completing planned matches as interrupting a backfill', async () => {
+      plannedMatches.completedMatchIds.mockResolvedValue(new Set(['1']));
+      const blocked = new TpBlockedError(new Date('2026-09-29T12:05:00Z'));
+      matchesBackfill.backfill.mockRejectedValue(blocked);
+
+      await expect(importCompetition()).rejects.toBe(blocked);
+      expect(blocked.backfillInterrupted).not.toBe(true);
     });
   });
 });
