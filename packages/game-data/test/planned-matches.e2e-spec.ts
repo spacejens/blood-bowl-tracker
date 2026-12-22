@@ -237,6 +237,23 @@ describe('Planned matches (real Postgres)', () => {
       );
     });
 
+    it('keeps a match whose teams changed after the cutoff', async () => {
+      const match = await plan('m');
+      const [home] = fixtures.teamEraIds;
+      const [third] = fixtures.otherTeamEraIds;
+      // The database's clock, which stamps updated_at.
+      const [{ updatedAt: plannedAt }] = await db
+        .select({ updatedAt: matches.updatedAt })
+        .from(matches)
+        .where(eq(matches.id, match));
+      const storedBefore = new Date(plannedAt.getTime() + 1);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      await service.replaceTeams({ matchId: match, teamEraIds: [home, third] });
+
+      await expect(remove([], storedBefore)).resolves.toEqual([]);
+    });
+
     it('leaves exactly the two current teams once the match is then played', async () => {
       const match = await plan('m');
       const [home] = fixtures.teamEraIds;

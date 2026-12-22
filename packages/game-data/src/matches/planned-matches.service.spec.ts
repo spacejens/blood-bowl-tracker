@@ -124,7 +124,7 @@ describe('PlannedMatchesService', () => {
         { matchId: 7, teamEraId: 31 },
         { matchId: 7, teamEraId: 32 },
       ]);
-      expect(db.update).not.toHaveBeenCalled();
+      expect(db.update).not.toHaveBeenCalledWith(matchTeams);
     });
 
     it('updates the row of the one team that changed', async () => {
@@ -137,7 +137,7 @@ describe('PlannedMatchesService', () => {
       );
 
       await expect(replace([33, 31])).resolves.toEqual({ applied: true });
-      expect(chains).toHaveLength(3);
+      expect(chains).toHaveLength(4);
       expect(db.update).toHaveBeenCalledWith(matchTeams);
       expect(chains[2].set).toHaveBeenCalledWith({ teamEraId: 33 });
       expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
@@ -157,7 +157,7 @@ describe('PlannedMatchesService', () => {
 
       await replace([33, 34]);
 
-      expect(chains).toHaveLength(4);
+      expect(chains).toHaveLength(5);
       expect(chains[2].set).toHaveBeenCalledWith({ teamEraId: 33 });
       expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
         100,
@@ -176,6 +176,20 @@ describe('PlannedMatchesService', () => {
       expect(chains[2].set).toHaveBeenCalledWith({ teamEraId: 33 });
       expect(chains[3].values).toHaveBeenCalledWith([
         { matchId: 7, teamEraId: 34 },
+      ]);
+    });
+
+    it('marks the match as changed when its teams change', async () => {
+      const { db, chains } = await build([{ id: 7 }], []);
+
+      await replace([31, 32]);
+
+      expect(db.update).toHaveBeenCalledWith(matches);
+      expect(chains[3].set).toHaveBeenCalledWith({
+        updatedAt: expect.anything() as unknown,
+      });
+      expect(extractAllFilterValues(firstCallArg(chains[3].where))).toEqual([
+        7,
       ]);
     });
 

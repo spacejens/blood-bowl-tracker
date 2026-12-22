@@ -11,6 +11,7 @@ import {
   matches,
   matchExternalIds,
   matchTeams,
+  sql,
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -161,6 +162,14 @@ export class PlannedMatchesService {
         await tx
           .insert(matchTeams)
           .values(toInsert.map((teamEraId) => ({ matchId, teamEraId })));
+      }
+      // A team link's write leaves the match row's updated_at alone, so a
+      // change of teams stamps it, for removeUnlisted's cutoff to see.
+      if (missing.length > 0) {
+        await tx
+          .update(matches)
+          .set({ updatedAt: sql`now()` })
+          .where(eq(matches.id, matchId));
       }
       return { applied: true };
     });
