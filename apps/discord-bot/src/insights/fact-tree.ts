@@ -1399,9 +1399,9 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
         supportsEra: true,
         supportsCompetition: true,
         supportsMatchCategory: true,
-        // Every counter, the match count and the killed-players list all apply
-        // the same league, era, competition and match-category filter, so no
-        // scope needs to exclude this leaf.
+        // The scheduled matches, every counter, the match count and the
+        // killed-players list all apply the same league, era, competition and
+        // match-category filter, so no scope needs to exclude this leaf.
         // This leaf always means today, since the scheduled random poster has
         // no caller-supplied date and "on this date" only makes sense relative
         // to now.

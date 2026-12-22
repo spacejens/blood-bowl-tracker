@@ -18,6 +18,7 @@ import {
   LeaguesQueriesModule,
   MatchesQueriesModule,
   OnThisDateModule,
+  OnThisDateScheduledMatchesModule,
   PlayerContextNamesModule,
   PlayersQueriesModule,
   PositionsQueriesModule,
@@ -62,6 +63,7 @@ import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-topl
 import { PlayerToplistService } from './facts/player-toplist.service';
 import { PositionToplistService } from './facts/position-toplist.service';
 import { RaceToplistService } from './facts/race-toplist.service';
+import { ScheduledMatchesSectionService } from './facts/scheduled-matches-section.service';
 import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
@@ -89,6 +91,7 @@ const GAME_DATA_MODULES = [
   GameRulesModule,
   DateToplistModule,
   OnThisDateModule,
+  OnThisDateScheduledMatchesModule,
   PlayerContextNamesModule,
   PlayersQueriesModule,
   RacesQueriesModule,
@@ -154,6 +157,7 @@ const GAME_DATA_MODULES = [
     StarPlayersListService,
     TrophiesListService,
     OnThisDateFactsService,
+    ScheduledMatchesSectionService,
     DateToplistFactsService,
     {
       provide: FACT_TREE,
