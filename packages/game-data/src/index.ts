@@ -79,7 +79,10 @@ export { PlayerAdvancementReadsService } from './player-skills/player-advancemen
 export { PlayerSkillsModule } from './player-skills/player-skills.module';
 export type { PlayerSkillRow } from './player-skills/player-skills.service';
 export { PlayerSkillsService } from './player-skills/player-skills.service';
-export { INCOMPLETE_PLAYER_CRITERIA } from './players/incomplete-player-criteria';
+export {
+  INCOMPLETE_PLAYER_CRITERIA,
+  UNEXPLAINED_PLAYER_CRITERIA,
+} from './players/incomplete-player-criteria';
 export { PlayerLastingInjuryBackfillService } from './players/player-lasting-injury-backfill.service';
 export { PlayersModule } from './players/players.module';
 export {

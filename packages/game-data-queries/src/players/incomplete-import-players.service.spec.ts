@@ -98,7 +98,7 @@ describe('IncompleteImportPlayersService', () => {
     ]);
   });
 
-  it('excludes star players and filters on every incomplete-data criterion, never on passing', async () => {
+  it('excludes star players and filters on every missing-data and unexplained-data criterion, never on passing', async () => {
     const { chains } = await build([]);
 
     await service.findTeamsWithIncompletePlayers();
@@ -113,11 +113,25 @@ describe('IncompleteImportPlayersService', () => {
       'players.spp_total',
       'players.spp_adjustment',
       'players.status',
+      'players.spp_adjustment',
+      'external_systems.id',
+      'players_external_ids.external_system_id',
+      'players_external_ids.player_id',
+      'players.id',
+      'external_systems.name',
     ]);
-    expect(extractAllFilterValues(condition)).toEqual([false, 0, 0, 0, 0]);
+    expect(extractAllFilterValues(condition)).toEqual([
+      false,
+      0,
+      0,
+      0,
+      0,
+      0,
+      'tourplay.net',
+    ]);
   });
 
-  it('keeps regular players that match any criterion and drops star players', async () => {
+  it('keeps regular players that match any criterion of either kind and drops star players', async () => {
     const { chains } = await build([]);
 
     await service.findTeamsWithIncompletePlayers();
@@ -133,9 +147,15 @@ describe('IncompleteImportPlayersService', () => {
         'or ("game_data"."players"."armour" = $5) ' +
         'or (("game_data"."players"."spp_total" is null)) ' +
         'or (("game_data"."players"."spp_adjustment" is null)) ' +
-        'or (("game_data"."players"."status" is null)))))',
+        'or (("game_data"."players"."status" is null)) ' +
+        'or (("game_data"."players"."spp_adjustment" <> $6 and exists (' +
+        'select 1 from "game_data"."players_external_ids" ' +
+        'inner join "game_data"."external_systems" ' +
+        'on "game_data"."external_systems"."id" = "game_data"."players_external_ids"."external_system_id" ' +
+        'where "game_data"."players_external_ids"."player_id" = "game_data"."players"."id" ' +
+        'and "game_data"."external_systems"."name" = $7))))))',
     );
-    expect(query.params).toEqual([false, 0, 0, 0, 0]);
+    expect(query.params).toEqual([false, 0, 0, 0, 0, 0, 'tourplay.net']);
   });
 
   it('groups by team era', async () => {

@@ -13,12 +13,16 @@ import {
   teamEras,
   teams,
 } from '@blood-bowl-tracker/db';
-import { INCOMPLETE_PLAYER_CRITERIA } from '@blood-bowl-tracker/game-data';
+import {
+  INCOMPLETE_PLAYER_CRITERIA,
+  UNEXPLAINED_PLAYER_CRITERIA,
+} from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
 /**
  * One team-era (a team's roster in one era) with at least one player whose
- * import data is incomplete, and how many such players it has.
+ * import data is missing or unexplained, and how many such players it has.
+ * A player with several gaps, of either kind, is counted once.
  */
 export interface IncompleteImportTeamRow {
   teamEraId: number;
@@ -34,8 +38,10 @@ export interface IncompleteImportTeamRow {
 /**
  * Finds the team-eras holding players with incomplete import data, for the
  * `/debugincompleteimport` maintainer command. Ordering is left to the
- * caller, which groups and sorts by coach. What counts as incomplete is
- * game-data's shared `INCOMPLETE_PLAYER_CRITERIA`.
+ * caller, which groups and sorts by coach. What counts is game-data's
+ * `INCOMPLETE_PLAYER_CRITERIA` (missing data, which a manual fill can supply)
+ * and `UNEXPLAINED_PLAYER_CRITERIA` (TP players' data that is present but
+ * unexplained, which it cannot).
  */
 @Injectable()
 export class IncompleteImportPlayersService {
@@ -68,7 +74,7 @@ export class IncompleteImportPlayersService {
       .where(
         and(
           eq(positions.isStarPlayer, false),
-          or(...INCOMPLETE_PLAYER_CRITERIA),
+          or(...INCOMPLETE_PLAYER_CRITERIA, ...UNEXPLAINED_PLAYER_CRITERIA),
         ),
       )
       .groupBy(

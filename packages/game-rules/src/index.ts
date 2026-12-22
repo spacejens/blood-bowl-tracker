@@ -24,3 +24,4 @@ export { GameRulesModule } from './game-rules.module';
 export { LastingReductionService } from './lasting-reductions/lasting-reduction.service';
 export type { IncompletePlayerColumn } from './players/incomplete-player-gaps';
 export { INCOMPLETE_PLAYER_GAPS } from './players/incomplete-player-gaps';
+export { UNEXPLAINED_PLAYER_GAPS } from './players/unexplained-player-gaps';

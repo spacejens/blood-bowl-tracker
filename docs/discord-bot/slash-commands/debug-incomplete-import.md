@@ -20,7 +20,11 @@ of the recorded data, not of any one guild.
 
 ## What counts as incomplete
 
-A player counts as having incomplete import data when any of these holds:
+A player counts as having incomplete import data when their data has a gap
+of either kind below. A player with several gaps is counted once, and the
+reply does not say which kind a player has.
+
+**Missing data**, which a manual import can fill in:
 
 - Their movement, strength, agility or armour is `0`. No rules set allows
   a zero in those characteristics, so a zero is a placeholder left by an
@@ -36,6 +40,16 @@ only in backfilled match snapshots and teams not in the inscriptions, except
 players whose match events were not imported, who wait for a later successful
 import.
 
+**Unexplained data**, which a manual fill cannot correct:
+
+- A TP player's SPP adjustment is not zero: the imported match events do not
+  account for all of the player's star player points.
+
+Only TP players (those with a `tourplay.net` external id) are counted for
+their SPP adjustment. BBL's own data model did not handle all the cases and
+special rules of its time, so adjustments are expected there and say nothing
+about the import.
+
 Passing is deliberately not checked: a missing or zero passing value is
 legitimate for many positions.
 
@@ -43,13 +57,13 @@ Star players are never counted, whatever their data looks like: a player
 whose position is a star player position is left out, so a team is only
 listed for its regular players.
 
-The criteria are kept as one declarative list, `INCOMPLETE_PLAYER_GAPS` in
-`packages/game-rules/src/players/incomplete-player-gaps.ts`, so a newly
-discovered kind of gap is a one-line addition. game-data renders the list as
-SQL. The manual import that
+Each kind is kept as a declarative list in `packages/game-rules/src/players/`:
+`INCOMPLETE_PLAYER_GAPS` for missing data and `UNEXPLAINED_PLAYER_GAPS` for
+unexplained data, so a newly discovered gap is a one-line addition. game-data
+renders both as SQL. The manual import that
 [fills in a missing player's data](../../import-manual/filling-missing-players.md)
-and the manual-import planner use the same list, so they always agree on what
-counts as incomplete.
+and the manual-import planner use the missing-data list only, so this command
+counts every player they treat as incomplete, plus those with unexplained data.
 
 ## The reply
 
