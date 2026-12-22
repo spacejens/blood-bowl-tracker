@@ -124,9 +124,9 @@ From the database:
     says starting skills are unavailable. When any player in the roster file
     carries TP's `attributeModifiers`, a **Characteristic improvements
     (reported by TP)** table follows with TP's own count per characteristic,
-    zero for a player without the list. For any other roster it is a
-    **Characteristic improvements (derived from position template)** table
-    instead: current stat line against the template, Agility and Passing
+    zero for a player without the list. For any other roster with a
+    position template it is a **Characteristic improvements (derived from
+    position template)** table instead: current stat line against the template, Agility and Passing
     counted downwards because a lower roll target is an improvement. The
     derived table is for orientation only, since an injury and an advancement
     on the same characteristic cancel out in it. Neither table is compared with

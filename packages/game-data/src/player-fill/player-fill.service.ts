@@ -44,7 +44,8 @@ import { PlayerFillStateService } from './player-fill-state.service';
  * confirmed and numbered from 1, his increases reconciled, the unspent SPP
  * kept), then the player's characteristics, SPP total, unspent SPP, status
  * and the five lasting stat-reduction counts PlayerFillReductionsService
- * derives from the entry's line and increases (his niggling injuries and
+ * derives from the entry's line and increases, unless any reduction count is
+ * already stored, which keeps all five (his niggling injuries and
  * miss-next-game are not written), publishing the status change when the
  * status differs from the stored one (PlayerStatusEventsService). The SPP
  * adjustment is computed the way the TP sync does it, total minus the
@@ -132,14 +133,19 @@ export class PlayerFillService {
       throw refuse(spendProblem);
     }
     const sppAdjustment = await this.sppAdjustment(state, data);
-    const lastingReductions = await this.reductions.derive({
-      positionId: state.positionId,
-      eraId: state.eraId,
-      line: data.characteristics,
-      increases: planned.flatMap((row) =>
-        row.characteristic === null ? [] : [row.characteristic],
-      ),
-    });
+    // A stored count is source data, which a fill never overwrites.
+    const lastingReductions = Object.values(state.reductions).some(
+      (count) => count > 0,
+    )
+      ? {}
+      : await this.reductions.derive({
+          positionId: state.positionId,
+          eraId: state.eraId,
+          line: data.characteristics,
+          increases: planned.flatMap((row) =>
+            row.characteristic === null ? [] : [row.characteristic],
+          ),
+        });
     await this.db.transaction(async (tx) => {
       const [locked] = await tx
         .select({ status: players.status })

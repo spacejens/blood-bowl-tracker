@@ -644,6 +644,23 @@ describe('PlayerFillService', () => {
     );
   });
 
+  it('keeps the reductions already stored, deriving none over them', async () => {
+    const { service, db, reductions } = await makeService(
+      incomplete({
+        reductions: { ...NO_REDUCTIONS, strengthReductionCount: 1 },
+      }),
+    );
+
+    await service.fill(fill);
+
+    expect(reductions.derive).not.toHaveBeenCalled();
+    expect(db.chains[1].set).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        strengthReductionCount: expect.anything() as number,
+      }),
+    );
+  });
+
   it('derives no reductions for a refused entry', async () => {
     const { service, reductions } = await makeService(
       incomplete({ fields: { ...incomplete().fields, move: 5 } }),
