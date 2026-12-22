@@ -757,6 +757,34 @@ describe('MatchParserService', () => {
     ).toThrow(/date/);
   });
 
+  it('ignores characteristic modifiers on a roster snapshot, even unreadable ones', () => {
+    const result = service.parse(
+      matchBody({
+        inscriptionLocal: {
+          roster: {
+            id: 10,
+            lineUps: [
+              {
+                id: 501,
+                name: 'Grim',
+                number: 1,
+                lineUpMasterId: 77,
+                position: 'Lineman',
+                totalStarPlayerPoints: 6,
+                attributeModifiers: [{ attribute: 'XX', value: 7 }],
+              },
+            ],
+          },
+        },
+      }),
+    );
+
+    expect(result.homeRosterPlayers).toHaveLength(1);
+    expect(result.homeRosterPlayers[0]).not.toHaveProperty(
+      'characteristicModifiers',
+    );
+  });
+
   it('throws when the body is not an object', () => {
     expect(() => service.parse(null)).toThrow();
     expect(() => service.parse('not json')).toThrow();

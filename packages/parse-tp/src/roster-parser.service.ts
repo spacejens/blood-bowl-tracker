@@ -4,6 +4,8 @@ import type {
   TpOfficialCharacteristics,
   TpOfficialSkillIdRef,
 } from '@blood-bowl-tracker/api-contract';
+import type { PlayerCharacteristicCounts } from '@blood-bowl-tracker/domain-enums';
+import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
@@ -26,16 +28,29 @@ export type TpPlayerCharacteristics = TpOfficialCharacteristics;
  * live in a `lineUps[]` entry. Not a career tally: `totalInjuries` on the same
  * entry is that, and is a different fact — these heal, that one does not.
  *
- * TP exposes only two of the three kinds directly. `nigglingInjuries` is a
- * count; `canPlayNextGame: false` is TP's spelling of miss-next-game. It has
- * no explicit flag for "this characteristic is currently reduced" at all —
- * that has to be derived by diffing the entry's own `ma/st/ag/pa/av` against
- * {@link TpRosterPlayer.positionTemplate}, which is the importer's job, not
- * this parser's.
+ * Only two of the three kinds are here. `nigglingInjuries` is a count;
+ * `canPlayNextGame: false` is TP's spelling of miss-next-game. Reduced
+ * characteristics are in {@link TpRosterPlayer.characteristicModifiers} when
+ * the roster states them. When it does not, the importer has to derive them by
+ * diffing the entry's own `ma/st/ag/pa/av` against
+ * {@link TpRosterPlayer.positionTemplate}.
  */
 export interface TpPlayerLastingInjuries {
   nigglingInjuries: number;
   canPlayNextGame: boolean;
+}
+
+/**
+ * How many times each of a player's characteristics has been improved and
+ * reduced, as TP states it in the entry's `attributeModifiers`. The two are
+ * counted separately and never netted, so an improvement and a reduction of
+ * the same characteristic count once each. An improvement counts as an
+ * increase for every characteristic, also Agility and Passing, whose stored
+ * number falls when they improve.
+ */
+export interface TpCharacteristicModifiers {
+  increases: PlayerCharacteristicCounts;
+  reductions: PlayerCharacteristicCounts;
 }
 
 /**
@@ -106,14 +121,10 @@ export interface TpRosterPlayer extends TpMatchEmbeddedPlayer {
   lastingInjuries?: TpPlayerLastingInjuries;
   /**
    * The characteristics of the position template this player was recruited
-   * from, from the entry's own nested `lineUpMaster`. A current-vs-template
-   * diff against this can surface that a stat sits on the worse side of the
-   * template, which TP does not otherwise report directly. It is not by
-   * itself a sufficient baseline for an exact reduction count, though: TP
-   * exposes no field distinguishing an advancement from an injury, so an
-   * advancement and a reduction on the same characteristic in the same
-   * player can cancel in this diff. An exact count needs TP injury history
-   * or another baseline that also accounts for advancements.
+   * from, from the entry's own nested `lineUpMaster`. The baseline for a
+   * current-vs-template diff when the roster does not state
+   * `characteristicModifiers`. That diff is inexact: an advancement and a
+   * reduction on the same characteristic cancel in it.
    *
    * The per-entry copy rather than a cross-reference into
    * `rosterMaster.lineUpMasters[]` by id: it is right there on the player, so
@@ -121,6 +132,16 @@ export interface TpRosterPlayer extends TpMatchEmbeddedPlayer {
    * at all still carries one.
    */
   positionTemplate?: TpOfficialCharacteristics;
+  /**
+   * The player's characteristic improvements and reductions as TP states
+   * them, or `undefined` when the roster file does not state them. TP leaves
+   * the list out for an unmodified player, so one entry alone cannot tell "no
+   * modifiers" from "downloaded before TP published them". That is decided
+   * for the whole file: when any entry has the list, every player gets counts
+   * (all zero without a list); when none has, no player does. Never present
+   * on a match-embedded snapshot.
+   */
+  characteristicModifiers?: TpCharacteristicModifiers;
   /**
    * The entry's starting and gained skills, or `undefined` when the entry
    * cannot support the split -- see `TpPlayerSkills` for what that absence
@@ -312,6 +333,26 @@ export const LineUpSchema = z.object({
   skills: z.array(PlayerSkillSchema).default([]),
 });
 
+/**
+ * One entry of a player's `attributeModifiers`: 1 is an improvement and -1 a
+ * reduction, whichever way the characteristic's number moves. Strict, so a
+ * value this parser does not know fails the roster instead of being
+ * miscounted.
+ */
+const AttributeModifierSchema = z.object({
+  attribute: z.enum(PLAYER_CHARACTERISTICS),
+  value: z.union([z.literal(1), z.literal(-1)]),
+});
+
+/**
+ * A standalone roster file's line-up entry. The modifiers are declared here
+ * and not in `LineUpSchema`, which match-embedded snapshots reuse: those
+ * never supply modifiers, and must not fail to parse over them.
+ */
+const RosterLineUpSchema = LineUpSchema.extend({
+  attributeModifiers: z.array(AttributeModifierSchema).optional(),
+});
+
 const RosterSchema = z.object({
   id: TpRawIdSchema,
   imageFile: z.string().nullish(),
@@ -321,7 +362,7 @@ const RosterSchema = z.object({
     applicationUserId: z.string(),
     userNameToShow: z.string(),
   }),
-  lineUps: z.array(LineUpSchema),
+  lineUps: z.array(RosterLineUpSchema),
   // Only the finish instants are read, and leniently: a malformed
   // lastMatches must never make an otherwise usable roster unparseable.
   lastMatches: z
@@ -368,6 +409,9 @@ export class RosterParserService {
     const data = result.data;
     const id = this.ids.normalize(data.id);
     const legacyId = this.ids.legacyIdFromImageFile(data.imageFile);
+    const statesModifiers = data.lineUps.some(
+      (entry) => entry.attributeModifiers !== undefined,
+    );
     return {
       id,
       ...(legacyId === undefined || legacyId === id ? {} : { legacyId }),
@@ -402,6 +446,9 @@ export class RosterParserService {
         characteristics: this.playerCharacteristics(entry),
         lastingInjuries: this.lastingInjuries(entry),
         positionTemplate: this.positionTemplate(entry),
+        characteristicModifiers: statesModifiers
+          ? this.characteristicModifiers(entry.attributeModifiers ?? [])
+          : undefined,
         skills: this.skills(entry),
       })),
       lastMatchFinishedAt: this.lastMatchFinishedAt(data.lastMatches),
@@ -517,6 +564,21 @@ export class RosterParserService {
       return undefined;
     }
     return this.mapper.characteristics({ ma, st, ag, pa, av });
+  }
+
+  /** The entry's modifiers, counted per characteristic and direction. */
+  private characteristicModifiers(
+    modifiers: z.infer<typeof AttributeModifierSchema>[],
+  ): TpCharacteristicModifiers {
+    const counts: TpCharacteristicModifiers = {
+      increases: { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 },
+      reductions: { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 },
+    };
+    for (const { attribute, value } of modifiers) {
+      const direction = value === 1 ? counts.increases : counts.reductions;
+      direction[attribute] += 1;
+    }
+    return counts;
   }
 
   /**

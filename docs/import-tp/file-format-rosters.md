@@ -138,9 +138,21 @@ number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`.
     before. How they become a player's status is described in
     [index.md](./index.md#player-status).
 
+  - `attributeModifiers` — the player's characteristic modifiers, a list of
+    `{ "attribute": "MA"|"ST"|"AG"|"PA"|"AV", "value": 1|-1 }`. `1` is an
+    improvement and `-1` a reduction, also for AG and PA, whose number falls
+    when they improve. Each modifier is its own entry, with no id or date.
+    TP leaves the list out for a player with no modifiers, and rosters
+    downloaded before TP published it have it on no player. The parser
+    therefore decides per file: when any entry has the list, every player
+    gets counts of improvements and reductions (`characteristicModifiers`,
+    all zero without a list), and when none has, no player does. An
+    unrecognised `attribute` or `value` makes the roster unparseable, so it
+    is reported. A match-embedded snapshot's modifiers are never read.
   - `lineUpMaster` — the position template the player was recruited from,
-    repeated inline on every entry. Only its `ma/st/ag/pa/av` are read, as the
-    baseline a current-vs-template characteristic comparison needs. The
+    repeated inline on every entry. Its `ma/st/ag/pa/av` are read as
+    the baseline of the current-vs-template characteristic comparison, which
+    the import needs only for a roster without `attributeModifiers`. The
     per-entry copy is used rather than a lookup into
     `rosterMaster.lineUpMasters[]` by id, since a mercenary hire has no
     catalog entry at all but still carries one here.
@@ -310,9 +322,11 @@ group is absent there.
 
 ### Characteristic increases and unspent SPP
 
-A characteristic increase is not in the file at all. The importers derive
-increases from the gap between a player's characteristics and the position
-template, and send them as characteristic entries with no order.
+A roster that carries `attributeModifiers` states its players' characteristic
+increases, and the import uses those counts. For any other roster the import
+derives increases from the gap between a player's characteristics and the
+position template. Either way they are sent as characteristic entries with no
+order, since TP gives an increase no id or date.
 
 `starPlayerPoints` is imported: both importers send it with the
 `totalStarPlayerPoints` of the same entry, never with a higher total another
