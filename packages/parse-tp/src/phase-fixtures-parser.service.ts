@@ -26,6 +26,13 @@ export interface TpPhaseFixtures {
   currentRound: number | undefined;
   /** Every round the phase has; each other round is fetched by its number. */
   roundNumbers: number[];
+  /** Whether the response had a `rounds` list; an empty one counts. */
+  roundsListed: boolean;
+  /**
+   * Whether the response had a `matches` list; an empty one counts. Without
+   * one, no fixtures does not mean TP lists none.
+   */
+  matchesListed: boolean;
   fixtures: TpFixture[];
 }
 
@@ -101,6 +108,8 @@ export class PhaseFixturesParserService {
     return {
       currentRound: currentRound ?? undefined,
       roundNumbers: (rounds ?? []).map((round) => round.roundNumber),
+      roundsListed: Array.isArray(rounds),
+      matchesListed: Array.isArray(matches),
       fixtures,
     };
   }

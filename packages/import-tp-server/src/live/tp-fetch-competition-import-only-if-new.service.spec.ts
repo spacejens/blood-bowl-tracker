@@ -34,6 +34,8 @@ const BRACKET: TpBracket = {
   matches: [],
   unplayedMatches: [],
   playedDates: [],
+  complete: true,
+  fetchStartedAt: new Date('2026-12-22T10:00:00Z'),
 };
 const NONE_REGISTERED: TpRegisteredTeamsImport = {
   rosterIds: [],

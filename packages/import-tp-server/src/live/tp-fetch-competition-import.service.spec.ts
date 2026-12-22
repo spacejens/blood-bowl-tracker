@@ -73,6 +73,8 @@ const BRACKET: TpBracket = {
   ],
   unplayedMatches: [],
   playedDates: [new Date('2026-01-10'), new Date('2026-06-20')],
+  complete: true,
+  fetchStartedAt: new Date('2026-12-22T10:00:00Z'),
 };
 const AWARD: TpCompetitionAward = {
   id: 24112,

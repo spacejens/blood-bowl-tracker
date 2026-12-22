@@ -38,6 +38,18 @@ export interface TpBracket {
    * it was played, or when an unplayed one is scheduled.
    */
   playedDates: Date[];
+  /**
+   * Whether the fixture lists can be trusted to name every match: the
+   * tournament has a phase, every phase's first response has a rounds list,
+   * and every response has a matches list. Only then does a match missing
+   * from `matches` mean TP no longer has it.
+   */
+  complete: boolean;
+  /**
+   * When the fetch began. A match stored since may be missing from `matches`
+   * only because the lists are older.
+   */
+  fetchStartedAt: Date;
 }
 
 /** Options for {@link TpBracketFetchService.fetchBracket}. */
@@ -90,13 +102,16 @@ export class TpBracketFetchService {
    * does not parse records one ImportError and yields undefined: a partial
    * bracket could silently misclassify a playoff match. A TP block
    * (`TpBlockedError`) is rethrown instead, so the whole import stops rather
-   * than carrying on against a TP that refuses every request.
+   * than carrying on against a TP that refuses every request. A response that
+   * parses but lacks its rounds or matches list keeps the bracket but leaves
+   * it not `complete`.
    */
   async fetchBracket({
     tournamentSlug,
     errors,
     session,
   }: FetchBracketOptions): Promise<TpBracket | undefined> {
+    const fetchStartedAt = new Date();
     const visit = session ?? this.fetcher.createSession();
     const tournament = await this.fetchParsed({
       session: visit,
@@ -117,6 +132,7 @@ export class TpBracketFetchService {
       string,
       { fixture: TpFixture; phase: TpTournamentPhase }
     >();
+    let complete = tournament.phases.length > 0;
     for (const phase of tournament.phases) {
       const pages = await this.fetchPhase({
         session: visit,
@@ -127,6 +143,8 @@ export class TpBracketFetchService {
       if (pages === undefined) {
         return undefined;
       }
+      complete &&=
+        pages[0].roundsListed && pages.every((page) => page.matchesListed);
       for (const fixture of pages.flatMap((page) => page.fixtures)) {
         listed.set(fixture.id, { fixture, phase });
       }
@@ -158,6 +176,8 @@ export class TpBracketFetchService {
       playedDates: entries.flatMap(
         ({ fixture }) => fixture.playedDate ?? fixture.scheduledDate ?? [],
       ),
+      complete,
+      fetchStartedAt,
     };
   }
 
