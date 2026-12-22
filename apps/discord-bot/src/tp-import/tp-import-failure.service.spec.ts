@@ -151,6 +151,51 @@ describe('TpImportFailureService', () => {
       ]);
     });
 
+    describe('an unplayed playoff or qualifier match', () => {
+      const NOTE =
+        'Match not recorded: an unplayed playoff or qualifier match is not stored until it has been played';
+      const notRecorded = (homeTeam: TpFetchTeamImportResult) =>
+        service.assess({
+          kind: 'match',
+          tournamentSlug: 's30',
+          matchId: '576264',
+          result: {
+            competition: imported(1),
+            homeTeam,
+            awayTeam: team(11),
+            starPlayerHires: imported(0),
+            match: imported(0),
+            participation: imported(0),
+            events: imported(0),
+            outcome: imported(0),
+            sppAdjustments: imported(0),
+            plannedMatchNotRecorded: true,
+          },
+        });
+
+      it('is completed, with a note that it was not recorded', () => {
+        const result = notRecorded(team(12));
+
+        expect(result.status).toBe('completed');
+        expect(result.notes).toEqual(['Era: Fourth era', NOTE]);
+        expect(result.errors).toEqual([]);
+        expect(service.isRealFailure(result)).toBe(false);
+      });
+
+      it('still reports the errors of its other stages', () => {
+        const result = notRecorded({
+          ...team(0),
+          players: failedWith('unknown position'),
+        });
+
+        expect(result.status).toBe('completedWithErrors');
+        expect(result.notes).toContain(NOTE);
+        expect(result.errors).toEqual([
+          { label: 'Home players', message: 'unknown position' },
+        ]);
+      });
+    });
+
     it('names a UUID match by its UUID in the subject', () => {
       const result = service.assess({
         kind: 'match',

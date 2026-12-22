@@ -229,20 +229,30 @@ export function competitionTrophyMessage(): TpFeedMessageInput {
   });
 }
 
-/** Recognised and ignored by the parser. */
+/**
+ * A scheduled match. The description is the scheduled time as TP displays
+ * it, the url the match page, the author the competition and the footer the
+ * stage and matchday.
+ */
 export function matchScheduledMessage(): TpFeedMessageInput {
   return sampleMessage({
-    title: ':calendar:  Match scheduled',
+    title: ':calendar_spiral:  Match scheduled',
+    description: 'Monday, November 23, 2026 · 5:00:00 PM (UTC +1)',
     fields: [
       {
-        name: '**EVERVAIN EGRETS**\n`1400` High Elf\n:flag_se: Patrick M',
-        value: '`      -      `',
+        name: '**EXAMPLE EAGLES**\n`1160` Human\n:flag_se: Example Coach',
+        value: ':white_check_mark:',
+        inline: true,
+      },
+      {
+        name: '**SAMPLE SKAVEN**\n`1090` Skaven\n:flag_se: Sample Coach',
+        value: ':white_check_mark:',
         inline: true,
       },
     ],
-    author: {
-      url: 'https://tourplay.net/en/blood-bowl/tloeg-blood-bowl-league-sasong-31/match/670572',
-    },
+    url: 'https://tourplay.net/en/blood-bowl/example-league-season-31/match/0123456789abcdef0123456789abcdef',
+    author: { name: 'Example League Season 31' },
+    footer: { text: 'Season | Main ·  · Matchday 11' },
   });
 }
 

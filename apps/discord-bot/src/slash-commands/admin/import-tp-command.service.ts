@@ -40,6 +40,9 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * auto-resolution, which is also the way to force through a competition
  * whose teams' eras cannot be reconciled.
  *
+ * A match page is imported whether or not the match has been played: an
+ * unplayed one is stored as a planned match.
+ *
  * Classification lives in packages/tp-paths, the import dispatch in
  * `TpImportDispatchService` and the reply in `ImportTpReplyService`; this
  * service reads the options and wires the three together.
@@ -233,7 +236,7 @@ export class ImportTpCommandService implements OnModuleInit {
     let outcome: TpImportOutcome;
     try {
       outcome = await this.dispatch.dispatch({
-        page,
+        page: page.kind === 'match' ? { ...page, acceptUnplayed: true } : page,
         era,
         onProgress: (progress) => this.progress.report(interaction, progress),
       });

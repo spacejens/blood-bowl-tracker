@@ -106,6 +106,24 @@ describe('TpMatchImportResultSchema', () => {
     hiredStarPlayers: [{ playerId: 900, created: true }],
   };
 
+  it('keeps the marker of an unplayed match that was not recorded, and accepts only true', () => {
+    expect(
+      TpMatchImportResultSchema.parse({
+        ...full,
+        plannedMatchNotRecorded: true,
+      }).plannedMatchNotRecorded,
+    ).toBe(true);
+    expect(TpMatchImportResultSchema.parse(full)).not.toHaveProperty(
+      'plannedMatchNotRecorded',
+    );
+    expect(
+      TpMatchImportResultSchema.safeParse({
+        ...full,
+        plannedMatchNotRecorded: false,
+      }).success,
+    ).toBe(false);
+  });
+
   it('accepts one ImportResult per stage plus the hired star players', () => {
     expect(TpMatchImportResultSchema.safeParse(full).success).toBe(true);
   });

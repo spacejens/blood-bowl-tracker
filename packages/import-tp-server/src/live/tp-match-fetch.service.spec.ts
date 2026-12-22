@@ -176,6 +176,23 @@ describe('TpMatchFetchService', () => {
       expect(notes.matches.get('662796')).toBe(first);
     });
 
+    it('notes no match without a recorded result, so it is fetched again', async () => {
+      requestFetch.fetch.mockResolvedValue({ content: {} });
+      parser.parse.mockReturnValue(tpMatch({ winner: undefined }));
+      const options = {
+        matchId: '662796',
+        tournamentSlug: 's30',
+        errors,
+        notes,
+      };
+
+      await service.fetchMatch(options);
+      await service.fetchMatch(options);
+
+      expect(requestFetch.fetch).toHaveBeenCalledTimes(2);
+      expect(notes.matches.size).toBe(0);
+    });
+
     it('notes nothing when the fetch fails', async () => {
       requestFetch.fetch.mockResolvedValue(undefined);
 

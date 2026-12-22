@@ -94,6 +94,10 @@ const SKIP_NOTES = {
   deferred: 'Deferred: no teams are registered yet',
 } as const satisfies Record<TpFetchCompetitionImportSkip, string>;
 
+/** What a match import says about an unplayed match it skipped on purpose. */
+const PLANNED_MATCH_NOT_RECORDED_NOTE =
+  'Match not recorded: an unplayed playoff or qualifier match is not stored until it has been played';
+
 /**
  * Judges a TP import outcome, the one place that decides what counts as a
  * failure, so every consumer (`/importtp`'s reply, the TP feed) agrees. A
@@ -105,6 +109,11 @@ const SKIP_NOTES = {
  * A competition import that skipped on purpose (`skipped`: already imported,
  * or deferred until teams register) is `completed` with a note and no errors:
  * neither is a failure.
+ *
+ * A match import that skipped its match on purpose
+ * (`plannedMatchNotRecorded`: an unplayed playoff or qualifier match) is
+ * likewise not `failed`: it carries a note, and its teams' and
+ * competition's stages are judged as usual.
  *
  * Any real failure — `failed` or `completedWithErrors` — is worth a
  * maintainer's attention; `isRealFailure` is that rule.
@@ -213,10 +222,14 @@ export class TpImportFailureService {
     const spp = this.stages([
       { label: 'SPP adjustments', result: result.sppAdjustments },
     ]);
+    const notRecorded = result.plannedMatchNotRecorded === true;
     return {
       subject,
-      failed: result.match.imported === 0,
-      notes: [this.eraNote(result.homeTeam.era)],
+      failed: result.match.imported === 0 && !notRecorded,
+      notes: [
+        this.eraNote(result.homeTeam.era),
+        ...(notRecorded ? [PLANNED_MATCH_NOT_RECORDED_NOTE] : []),
+      ],
       rows: [...own.rows, ...backfill.rows, ...spp.rows],
       errors: [...own.errors, ...backfill.errors, ...spp.errors],
     };

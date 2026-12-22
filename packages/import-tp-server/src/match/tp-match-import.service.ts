@@ -91,13 +91,14 @@ export class TpMatchImportService {
   /**
    * Resolves the match's context, imports the star players either team hired
    * through its inducements (TpStarPlayerHiresService; once the context
-   * resolves, whether or not the match row is then written), upserts the
-   * match, links its teams, then imports its events and resolves its
-   * outcome. A stage whose prerequisite failed is not attempted and reports
-   * nothing imported: nothing is imported without a context or a match row,
-   * and events and outcome need the match's teams linked. A match TP records
-   * no winner for is stored as not yet played instead
-   * (TpPlannedMatchUpsertService), with nothing imported for the other stages.
+   * resolves, whether or not the match row is then written), upserts the match,
+   * links its teams, then imports its events and resolves its outcome. A stage
+   * whose prerequisite failed is not attempted and reports nothing imported:
+   * nothing is imported without a context or a match row, and events and
+   * outcome need the match's teams linked. A match TP records no winner for
+   * takes the planned path instead (TpPlannedMatchUpsertService): a main-phase
+   * match is stored as not yet played, any other is not stored and is marked
+   * `plannedMatchNotRecorded`. Nothing is imported for the other stages.
    */
   async importMatch({
     match,

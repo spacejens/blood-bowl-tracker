@@ -38,7 +38,9 @@ those settle SPP, once the players' match events are in. A live match or
 competition import settles every player it imported, including players seen
 only in backfilled match snapshots and teams not in the inscriptions, except
 players whose match events were not imported, who wait for a later successful
-import.
+import. Importing an unplayed match of an existing competition settles nobody,
+so its players keep TP's raw total and a missing adjustment until the next
+import that settles them.
 
 **Unexplained data**, which a manual fill cannot correct:
 

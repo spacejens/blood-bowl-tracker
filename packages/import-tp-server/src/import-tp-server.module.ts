@@ -39,10 +39,10 @@ import { TpOfficialTeamsModule } from './official-teams/tp-official-teams.module
 import { TpRosterModule } from './roster/tp-roster.module';
 
 /**
- * Server-side TP import. Its live entry points fetch one roster; one
- * completed match with its teams and competition; both teams of one match
- * in any state; one competition with its registered teams and trophy
- * awards; or TP's official team list for every rules set. Each is
+ * Server-side TP import. Its live entry points fetch one roster; one match,
+ * completed or (when asked to) planned, with its teams and competition; both
+ * teams of one match in any state; one competition with its registered teams
+ * and trophy awards; or TP's official team list for every rules set. Each is
  * fetched from TP's API and imported in-process through TpRosterModule,
  * TpMatchModule, TpCompetitionModule and TpOfficialTeamsModule. Live
  * match and competition imports finish by settling their players' SPP

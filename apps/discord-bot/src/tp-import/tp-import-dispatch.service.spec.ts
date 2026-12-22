@@ -260,6 +260,22 @@ describe('TpImportDispatchService', () => {
     });
   });
 
+  it('accepts an unplayed match only when the match target says so', async () => {
+    matchImport.importMatch.mockResolvedValue(MATCH_RESULT);
+    const page = {
+      kind: 'match',
+      tournamentSlug: 's30',
+      matchId: '576264',
+    } as const;
+
+    await service.dispatch({ page: { ...page, acceptUnplayed: true } });
+    await service.dispatch({ page });
+
+    const [[accepting], [refusing]] = matchImport.importMatch.mock.calls;
+    expect(accepting.acceptUnplayed).toBe(true);
+    expect(refusing.acceptUnplayed).toBeUndefined();
+  });
+
   it('imports a UUID match page by its UUID', async () => {
     const matchId = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
     matchImport.importMatch.mockResolvedValue(MATCH_RESULT);

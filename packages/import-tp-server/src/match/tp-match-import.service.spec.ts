@@ -291,6 +291,30 @@ describe('TpMatchImportService', () => {
     expect(plannedMatches.importPlannedMatch).not.toHaveBeenCalled();
   });
 
+  it('passes on that an unplayed match was not recorded', async () => {
+    plannedMatches.importPlannedMatch.mockResolvedValue({
+      match: nothing,
+      participation: nothing,
+      plannedMatchNotRecorded: true,
+    });
+
+    await expect(
+      service.importMatch({
+        match: { ...tpMatch(), playedDate: undefined, winner: undefined },
+        bracket,
+        competitionTpId: COMPETITION_TP_ID,
+      }),
+    ).resolves.toEqual({
+      match: nothing,
+      participation: nothing,
+      plannedMatchNotRecorded: true,
+      starPlayerHires: nothing,
+      hiredStarPlayers: [],
+      events: nothing,
+      outcome: nothing,
+    });
+  });
+
   it('stores no planned match for a played one', async () => {
     await importMatch();
 

@@ -21,7 +21,8 @@ export interface FetchMatchOptions {
   session?: TpFetchSession;
   /**
    * The import run's notes: a match already fetched in this run is returned
-   * from them without a request, and one fetched and parsed now is added.
+   * from them without a request, and one fetched and parsed now is added if
+   * it has a recorded result.
    * Every call makes its request when omitted.
    */
   notes?: TpFetchNotes;
@@ -43,7 +44,8 @@ export class TpMatchFetchService {
    * naming the match id, and yields undefined. A TP block
    * (`TpBlockedError`) is rethrown instead, so the whole import stops
    * rather than carrying on against a TP that refuses every request. A match
-   * already in the run's `notes` is returned from them, with no request.
+   * already in the run's `notes` is returned from them, with no request; one
+   * with no recorded result is never noted, so each call fetches it anew.
    */
   async fetchMatch({
     matchId,
@@ -74,7 +76,10 @@ export class TpMatchFetchService {
     }
     try {
       const match = this.matchParser.parse(fetched.content);
-      notes?.matches.set(matchId, match);
+      // A match with no recorded result can gain one during the run.
+      if (match.winner !== undefined) {
+        notes?.matches.set(matchId, match);
+      }
       return match;
     } catch (error) {
       errors.push(

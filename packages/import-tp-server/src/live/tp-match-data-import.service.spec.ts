@@ -190,6 +190,38 @@ describe('TpMatchDataImportService', () => {
       expect(teamImport.importTeam).not.toHaveBeenCalled();
     });
 
+    it('imports both teams of a match with no recorded result when told to accept it', async () => {
+      const unplayed = tpMatch({ winner: undefined });
+      matchFetch.fetchMatch.mockResolvedValue(unplayed);
+
+      await expect(
+        service.importTeams({ ...teamOptions(), acceptUnplayed: true }),
+      ).resolves.toEqual({
+        matchFetch: nothing,
+        homeTeam: teamImported,
+        awayTeam: teamImported,
+        ready: { match: unplayed, era: 'Fourth era' },
+      });
+      expect(teamImport.importTeam).toHaveBeenCalledTimes(2);
+    });
+
+    it('still reports a failed match fetch when told to accept an unplayed match', async () => {
+      const failure = { item: { matchId: MATCH_TP_ID }, message: 'refused' };
+      matchFetch.fetchMatch.mockImplementation(({ errors }) => {
+        errors.push(failure);
+        return Promise.resolve(undefined);
+      });
+
+      const result = await service.importTeams({
+        ...teamOptions(),
+        acceptUnplayed: true,
+      });
+
+      expect(result.matchFetch.errors).toEqual([failure]);
+      expect(result.ready).toBeUndefined();
+      expect(teamImport.importTeam).not.toHaveBeenCalled();
+    });
+
     it('stops after a home team that was not imported', async () => {
       teamImport.importTeam.mockResolvedValue(teamNotImported);
 
