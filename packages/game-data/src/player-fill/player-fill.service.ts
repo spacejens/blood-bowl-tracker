@@ -15,7 +15,11 @@ import { PlayerStatusEventsService } from '../players/player-status-events.servi
 import { CharacteristicFormatMismatchError } from '../shared/characteristic-format-mismatch-error';
 import { IncompletePlayerFillError } from '../shared/incomplete-player-fill-error';
 import { SppTotalsService } from '../spp/spp-totals.service';
-import type { PlannedFillRow, PlayerFillState } from './player-fill.types';
+import type {
+  LastingReductionCounts,
+  PlannedFillRow,
+  PlayerFillState,
+} from './player-fill.types';
 import { PlayerFillComparisonService } from './player-fill-comparison.service';
 import { PlayerFillEntriesService } from './player-fill-entries.service';
 import { PlayerFillReductionsService } from './player-fill-reductions.service';
@@ -44,8 +48,8 @@ import { PlayerFillStateService } from './player-fill-state.service';
  * confirmed and numbered from 1, his increases reconciled, the unspent SPP
  * kept), then the player's characteristics, SPP total, unspent SPP, status
  * and the five lasting stat-reduction counts PlayerFillReductionsService
- * derives from the entry's line and increases (his niggling injuries and
- * miss-next-game are not written), publishing the status change when the
+ * derives from the entry's line and increases, never below the stored count
+ * (his niggling injuries and miss-next-game are not written), publishing the status change when the
  * status differs from the stored one (PlayerStatusEventsService). The SPP
  * adjustment is computed the way the TP sync does it, total minus the
  * era-correct event sum (SppTotalsService), clamped at 0, and only when none
@@ -59,7 +63,8 @@ import { PlayerFillStateService } from './player-fill-state.service';
  *
  * The reads happen before the transaction, so a concurrent write between
  * them is not excluded; manual imports run one at a time. The previous
- * status, which the published status change starts from, is read again
+ * status, which the published status change starts from, and the stored
+ * reduction counts are read again
  * inside the transaction with the player row locked (`FOR UPDATE`), so a
  * concurrent live import cannot make the event's `from` wrong.
  */
@@ -132,7 +137,7 @@ export class PlayerFillService {
       throw refuse(spendProblem);
     }
     const sppAdjustment = await this.sppAdjustment(state, data);
-    const lastingReductions = await this.reductions.derive({
+    const derived = await this.reductions.derive({
       positionId: state.positionId,
       eraId: state.eraId,
       line: data.characteristics,
@@ -142,7 +147,14 @@ export class PlayerFillService {
     });
     await this.db.transaction(async (tx) => {
       const [locked] = await tx
-        .select({ status: players.status })
+        .select({
+          status: players.status,
+          moveReductionCount: players.moveReductionCount,
+          strengthReductionCount: players.strengthReductionCount,
+          agilityReductionCount: players.agilityReductionCount,
+          passingReductionCount: players.passingReductionCount,
+          armourReductionCount: players.armourReductionCount,
+        })
         .from(players)
         .where(eq(players.id, playerId))
         .for('update');
@@ -161,7 +173,7 @@ export class PlayerFillService {
           unspentSpp: data.unspentSpp,
           status: data.status,
           sppAdjustment,
-          ...lastingReductions,
+          ...this.higherCounts(locked, derived),
         })
         .where(eq(players.id, playerId));
       await this.statusEvents.publishIfChanged(
@@ -173,6 +185,39 @@ export class PlayerFillService {
       }
     });
     return { playerId, outcome: 'filled' };
+  }
+
+  /**
+   * Per characteristic, the higher of the stored and the derived reduction
+   * count. A fill never lowers a stored count, which may be one TP reports,
+   * and still records a reduction only the entry's increases reveal.
+   */
+  private higherCounts(
+    stored: LastingReductionCounts,
+    derived: LastingReductionCounts,
+  ): LastingReductionCounts {
+    return {
+      moveReductionCount: Math.max(
+        stored.moveReductionCount,
+        derived.moveReductionCount,
+      ),
+      strengthReductionCount: Math.max(
+        stored.strengthReductionCount,
+        derived.strengthReductionCount,
+      ),
+      agilityReductionCount: Math.max(
+        stored.agilityReductionCount,
+        derived.agilityReductionCount,
+      ),
+      passingReductionCount: Math.max(
+        stored.passingReductionCount,
+        derived.passingReductionCount,
+      ),
+      armourReductionCount: Math.max(
+        stored.armourReductionCount,
+        derived.armourReductionCount,
+      ),
+    };
   }
 
   /**

@@ -34,6 +34,7 @@ function aggregate(
     templateKeywordCodes: null,
     templatePositionTypes: null,
     templateIsBigGuy: null,
+    reportedReductions: null,
     rosterStatus: null,
     matchStatus: null,
     ...overrides,
@@ -124,5 +125,46 @@ describe('TpLastingInjuriesRawRendererService', () => {
     const html = await service.render('1');
 
     expect(html).toContain('<tbody><tr><td>2</td><td>—</td></tr></tbody>');
+  });
+
+  it("adds TP's reported reductions when the roster states them", async () => {
+    index.aggregateFor.mockResolvedValue(
+      aggregate({
+        nigglingInjuries: 1,
+        canPlayNextGame: true,
+        reportedReductions: { MA: 0, ST: 0, AG: 1, PA: 0, AV: 2 },
+      }),
+    );
+
+    const html = await service.render('1');
+
+    expect(html).toContain('<td>1</td><td>true</td>');
+    expect(html).toContain(
+      '<h5>Characteristic reductions (reported by TP)</h5><table>' +
+        '<thead><tr><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr></thead>' +
+        '<tbody><tr><td>0</td><td>0</td><td>1</td><td>0</td><td>2</td></tr></tbody>',
+    );
+  });
+
+  it('adds no reductions table when the roster states none', async () => {
+    index.aggregateFor.mockResolvedValue(
+      aggregate({ nigglingInjuries: 1, canPlayNextGame: true }),
+    );
+
+    expect(await service.render('1')).not.toContain(
+      'Characteristic reductions',
+    );
+  });
+
+  it('shows the reductions even without the other injury fields', async () => {
+    index.aggregateFor.mockResolvedValue(
+      aggregate({ reportedReductions: { MA: 1, ST: 0, AG: 0, PA: 0, AV: 0 } }),
+    );
+
+    const html = await service.render('1');
+
+    expect(html).toContain('<tr><td>—</td><td>—</td></tr>');
+    expect(html).toContain('Characteristic reductions (reported by TP)');
+    expect(html).not.toContain('No lasting-injury data');
   });
 });

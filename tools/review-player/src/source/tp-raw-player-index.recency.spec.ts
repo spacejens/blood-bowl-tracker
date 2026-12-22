@@ -10,6 +10,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
+import { TpAttributeModifiersReaderService } from './tp-attribute-modifiers-reader.service';
 import type { TpEraFixture } from './tp-files-fixtures.test-helpers';
 import { stubTpFiles } from './tp-files-fixtures.test-helpers';
 import { TpMatchRecencyService } from './tp-match-recency.service';
@@ -73,6 +74,7 @@ describe('TpRawPlayerIndexService match recency', () => {
         TpMatchRecencyService,
         TpIdOrderService,
         LenientPropertyService,
+        TpAttributeModifiersReaderService,
         { provide: TpFilesReaderService, useValue: tpFiles },
         { provide: ReviewPlayerConfigService, useValue: config },
       ],

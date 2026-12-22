@@ -103,8 +103,8 @@ interface SkillRefEntry {
  * increases in full: every player goes to
  * TpAdvancementSyncService, which numbers the paid advancements and
  * confirms their order where TP's spend decides it. Only a roster entry
- * with a skills group or derived increases contributes: a
- * match-snapshot-only player carries neither. A journeyman's gained Loner is
+ * with a skills group or increases (stated by the roster or derived)
+ * contributes: a match-snapshot-only player carries neither. A journeyman's gained Loner is
  * left out, the server keeping his Loner as a starting skill; the gained
  * order is taken from what remains, so later skills need no renumbering.
  */
@@ -249,8 +249,8 @@ export class TpRosterPlayerSkillsService {
 
   /**
    * Every roster player that was imported and carries a skills group or
-   * derived increases, with TP's unspent figure for them, and a
-   * journeyman's gained Loner left out.
+   * increases (stated by the roster or derived), with TP's unspent figure for
+   * them, and a journeyman's gained Loner left out.
    */
   private playersWithSkills({
     players,
