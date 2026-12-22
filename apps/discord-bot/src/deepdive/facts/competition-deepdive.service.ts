@@ -2,6 +2,7 @@ import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import type { CompetitionTrophyAward } from '@blood-bowl-tracker/game-data-queries';
 import {
   CompetitionsQueriesService,
+  MatchesQueriesService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
@@ -12,6 +13,7 @@ import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import type { EntityComponentEntry } from '../../entity-components.service';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  DEEPDIVE_COMPETITION_MATCH_COUNTS_TIMEOUT_MESSAGE,
   DEEPDIVE_COMPETITION_NO_TEAMS_MESSAGE,
   DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE,
   DEEPDIVE_COMPETITION_TEAM_CONTEXT_TIMEOUT_MESSAGE,
@@ -23,6 +25,7 @@ import {
 import { PlayerContextService } from '../../insights/player-context.service';
 import { TeamContextService } from '../../insights/team-context.service';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
 import { TpLinksService } from '../../tp-links/tp-links.service';
 import {
@@ -60,10 +63,13 @@ type AwardContext = {
   playerSuffixes: Map<number, string>;
 };
 
+/** The three counts never overlap and together cover every match. */
+type MatchCounts = { played: number; scheduled: number; planned: number };
+
 /**
  * Composes the competition header (type), its era line, its recurring group,
- * its duration, its participating-teams list, and its trophies section
- * into a single embed. Shared by `/deepdive competition:<id>` and the
+ * its duration, its match counts, its participating-teams list, and its
+ * trophies section into a single embed. Shared by `/deepdive competition:<id>` and the
  * competition deepdive buttons. Each
  * DB call is wrapped in `databaseTimeout.run` with a `null` sentinel so a
  * timeout is distinguishable from a genuine "not found" (`undefined`). The
@@ -82,6 +88,8 @@ type AwardContext = {
  * `buildEntityComponents`' own dedup, so this service adds no team/player
  * dedup of its own (trophy entries are still locally deduped by id — see
  * `buildTrophyEntries`).
+ * The `Matches:` section leaves out zero counts, and is omitted entirely when
+ * the competition has no matches.
  * A last `[Show in TP]` line links the competition's TP page when it has a TP slug.
  */
 @Injectable()
@@ -89,11 +97,13 @@ export class CompetitionDeepdiveService {
   constructor(
     private readonly competitionsQueries: CompetitionsQueriesService,
     private readonly trophyAwardsQueries: TrophyAwardsQueriesService,
+    private readonly matchesQueries: MatchesQueriesService,
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly entityComponents: EntityComponentsService,
     private readonly teamContext: TeamContextService,
     private readonly playerContext: PlayerContextService,
     private readonly dateRangeFormatter: DateRangeFormatterService,
+    private readonly numbers: NumberFormatterService,
     private readonly playerRowButton: PlayerRowButtonService,
     private readonly competitionTypeLabel: CompetitionTypeLabelService,
     private readonly tpLinks: TpLinksService,
@@ -165,6 +175,14 @@ export class CompetitionDeepdiveService {
       awardContext = resolvedContext;
     }
 
+    const matchCounts: MatchCounts | null = await this.databaseTimeout.run(
+      this.countMatches(competitionId),
+      null,
+    );
+    if (matchCounts === null) {
+      return DEEPDIVE_COMPETITION_MATCH_COUNTS_TIMEOUT_MESSAGE;
+    }
+
     // Never fails the deepdive: the lookup logs its own failures.
     const tpUrl = await this.tpLinks.competitionLink(competitionId);
 
@@ -190,6 +208,7 @@ export class CompetitionDeepdiveService {
       `Era: ${this.dateRangeFormatter.formatNamed(competition.eraName, competition.eraStartDate, competition.eraEndDate)}`,
       `Competition group: ${competition.competitionGroupName}`,
       `Dates: ${this.dateRangeFormatter.format(competition.startDate, competition.endDate)}`,
+      ...this.formatMatchCounts(matchCounts),
       '',
       'Participating teams:',
       ...teamLines,
@@ -241,6 +260,33 @@ export class CompetitionDeepdiveService {
       ],
       components,
     };
+  }
+
+  /**
+   * Run as one `Promise.all` under a single `databaseTimeout.run` because
+   * both queries fill the same section.
+   */
+  private async countMatches(competitionId: number): Promise<MatchCounts> {
+    const [played, upcoming] = await Promise.all([
+      this.matchesQueries.countByCompetition(competitionId),
+      this.matchesQueries.countUpcomingByCompetition(competitionId),
+    ]);
+    return { played, ...upcoming };
+  }
+
+  /**
+   * The `Matches:` section with its leading blank separator, or no lines at
+   * all when every count is zero.
+   */
+  private formatMatchCounts(counts: MatchCounts): string[] {
+    const lines = [
+      { label: 'Played', count: counts.played },
+      { label: 'Scheduled', count: counts.scheduled },
+      { label: 'Planned', count: counts.planned },
+    ]
+      .filter(({ count }) => count > 0)
+      .map(({ label, count }) => `${label}: ${this.numbers.count(count)}`);
+    return lines.length > 0 ? ['', 'Matches:', ...lines] : [];
   }
 
   /**

@@ -274,12 +274,23 @@ button per listed top player.
 
 The competition name as the title, then its type — a season or a cup — its
 era, its competition group, and its dates, with an ongoing competition
-marked as still running, a blank line, and
+marked as still running, its match counts, a blank line, and
 every participating team, one line each with its race and coach. The era line
 names the era and its date range, with an ongoing era marked as still
 running — distinct from the competition's own `Dates:` line above. A
 competition with no participating teams shows a short "nobody has signed up
 yet" message instead of a list.
+
+The match counts are set off by a blank line under a `Matches:` heading, one
+line each:
+
+- `Played`: matches that have been played.
+- `Scheduled`: matches not played yet that have a scheduled date, even one
+  that has passed.
+- `Planned`: matches not played yet that have no scheduled date.
+
+A count of zero is left out, and a competition with no matches at all has no
+`Matches:` section.
 
 Then — only when the competition handed out awards, with the whole section
 omitted otherwise rather than a placeholder line — a blank line and a

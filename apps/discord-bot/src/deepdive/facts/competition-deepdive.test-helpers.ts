@@ -2,6 +2,7 @@ import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import type { CompetitionTrophyAward } from '@blood-bowl-tracker/game-data-queries';
 import {
   CompetitionsQueriesService,
+  MatchesQueriesService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
@@ -18,6 +19,7 @@ import { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.test-helpers';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { TpLinkLineService } from '../../tp-links/tp-link-line.service';
 import { TpLinksService } from '../../tp-links/tp-links.service';
 import { makeTpLinks } from '../../tp-links/tp-links-mock.test-helpers';
@@ -30,6 +32,7 @@ import { makePlayerRowButton } from './team-deepdive.test-helpers';
 export interface MakeServiceOptions {
   competitions: CompetitionsQueriesService;
   trophyAwards?: MockProxy<TrophyAwardsQueriesService>;
+  matches?: MockProxy<MatchesQueriesService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
   entityComponents?: MockProxy<EntityComponentsService>;
   teamContext?: MockProxy<TeamContextService>;
@@ -43,6 +46,7 @@ export interface MakeServiceOptions {
 export async function makeService({
   competitions,
   trophyAwards = makeTrophyAwards([]),
+  matches = makeMatches(),
   databaseTimeout = mockDatabaseTimeout(),
   entityComponents = nullEntityComponents(),
   teamContext = passthroughTeamContext(),
@@ -66,8 +70,10 @@ export async function makeService({
       CompetitionDeepdiveService,
       // Pure and dependency-free: passed real.
       TpLinkLineService,
+      NumberFormatterService,
       { provide: CompetitionsQueriesService, useValue: competitions },
       { provide: TrophyAwardsQueriesService, useValue: trophyAwards },
+      { provide: MatchesQueriesService, useValue: matches },
       { provide: DatabaseTimeoutService, useValue: databaseTimeout },
       { provide: EntityComponentsService, useValue: entityComponents },
       { provide: TeamContextService, useValue: teamContext },
@@ -139,6 +145,22 @@ export function makeTrophyAwards(
   const trophyAwards = mock<TrophyAwardsQueriesService>();
   trophyAwards.listForCompetition.mockResolvedValue(awards);
   return trophyAwards;
+}
+
+/** Zero counts by default, which leaves the matches section out. */
+export function makeMatches({
+  played = 0,
+  scheduled = 0,
+  planned = 0,
+}: {
+  played?: number;
+  scheduled?: number;
+  planned?: number;
+} = {}): MockProxy<MatchesQueriesService> {
+  const matches = mock<MatchesQueriesService>();
+  matches.countByCompetition.mockResolvedValue(played);
+  matches.countUpcomingByCompetition.mockResolvedValue({ scheduled, planned });
+  return matches;
 }
 
 export function teamAward(
