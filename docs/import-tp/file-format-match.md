@@ -106,10 +106,10 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   appear in one of the two terminal matches, making that one the final and
   the other bronze regardless of the tied semifinal's own score. While only
   one of the two is drawn up, it is the final when it has a confirmed
-  semifinal winner in it, and otherwise the bronze match. When both
-  semifinals have a confirmed winner, that lone match must have both of them
-  or neither; one of them alone is an inconsistent bracket, and the
-  classifier throws. If both semifinal matches were ever tied in the same
+  semifinal winner in it, and otherwise the bronze match. Both teams of that
+  lone match must have played in the semifinals, and when both semifinals have
+  a confirmed winner, it must pair the two winners or the two losers; anything
+  else is an inconsistent bracket, and the classifier throws. If both semifinal matches were ever tied in the same
   season, there'd be no confirmed winner to anchor that inference on — the
   classifier throws rather than guessing (never observed locally). The bulk
   import's bracket names each team by its team key (its numeric id, else its

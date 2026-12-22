@@ -67,8 +67,9 @@ const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
  * TP exposes no per-match signal separating them. They are told apart by which
  * teams won the preceding semifinals: the final has a confirmed winner in it,
  * the bronze match has none. That holds with one semifinal tied, and with only
- * one of the two matches drawn up so far; when both semifinals have a winner,
- * that lone match must have both of them or neither. Two tied semifinals leave
+ * one of the two matches drawn up so far; both teams of that lone match must
+ * have played in the semifinals, and when both semifinals have a winner, it
+ * must have both of them or neither. Two tied semifinals leave
  * nothing to anchor on and throw, as does any bracket that is inconsistent or
  * does not fit its number of places — guessing would silently mislabel a
  * final.
@@ -211,21 +212,41 @@ export class TpMatchCategoryService {
           `semifinal winner, but ${finals.length} do`,
       );
     }
-    if (lastMatches.length === 1 && winners.length === 2) {
-      const [{ homeTeamTpId, awayTeamTpId }] = lastMatches;
-      const winnersIn = [homeTeamTpId, awayTeamTpId].filter((team) =>
-        winners.includes(team),
-      ).length;
-      if (winnersIn === 1) {
-        throw this.stageUnknown(
-          'the only match of its last stage should have both semifinal ' +
-            'winners or neither, but has one',
-        );
-      }
+    if (lastMatches.length === 1) {
+      this.checkLoneLastMatch(lastMatches[0], semifinals, winners);
     }
     return finals.some((m) => m.id === matchId)
       ? 'season_final'
       : 'season_bronze';
+  }
+
+  /**
+   * Throws when the only last-stage match drawn up does not follow from the
+   * semifinals: both its teams must have played in them, and once both have a
+   * winner it must pair the two winners or the two losers.
+   */
+  private checkLoneLastMatch(
+    { homeTeamTpId, awayTeamTpId }: TpBracketMatch,
+    semifinals: TpBracketMatch[],
+    winners: string[],
+  ): void {
+    const teams = [homeTeamTpId, awayTeamTpId];
+    const semifinalists = semifinals.flatMap((m) => [
+      m.homeTeamTpId,
+      m.awayTeamTpId,
+    ]);
+    if (!teams.every((team) => semifinalists.includes(team))) {
+      throw this.stageUnknown(
+        'the only match of its last stage has a team that played in neither semifinal',
+      );
+    }
+    const winnersIn = teams.filter((team) => winners.includes(team)).length;
+    if (winners.length === 2 && winnersIn === 1) {
+      throw this.stageUnknown(
+        'the only match of its last stage should have both semifinal ' +
+          'winners or neither, but has one',
+      );
+    }
   }
 
   private stageUnknown(reason: string): Error {

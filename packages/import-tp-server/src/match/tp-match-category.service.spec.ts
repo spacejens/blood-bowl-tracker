@@ -624,6 +624,72 @@ describe('TpMatchCategoryService', () => {
     },
   );
 
+  describe('the only last-stage match drawn up has a team of neither semifinal', () => {
+    // 5 beats 3, then 7 beats 1.
+    const bothWon = fourMatchSeason().slice(0, 2);
+    const oneTied: TpBracketMatch[] = [
+      bothWon[0],
+      { ...bothWon[1], winner: 'draw' },
+    ];
+
+    it.each([
+      {
+        state: 'both semifinals won',
+        semifinals: bothWon,
+        home: '9',
+        away: '8',
+      },
+      {
+        state: 'both semifinals won',
+        semifinals: bothWon,
+        home: '5',
+        away: '9',
+      },
+      {
+        state: 'both semifinals won',
+        semifinals: bothWon,
+        home: '9',
+        away: '3',
+      },
+      {
+        state: 'one semifinal tied',
+        semifinals: oneTied,
+        home: '5',
+        away: '9',
+      },
+      {
+        state: 'one semifinal tied',
+        semifinals: oneTied,
+        home: '9',
+        away: '3',
+      },
+      {
+        state: 'one semifinal drawn up',
+        semifinals: [bothWon[0]],
+        home: '5',
+        away: '7',
+      },
+    ])('throws with $state and $home v $away', ({ semifinals, home, away }) => {
+      const last = match({
+        id: '5',
+        phaseOrder: 3,
+        homeTeamTpId: home,
+        awayTeamTpId: away,
+        winner: undefined,
+      });
+      expect(() =>
+        classify(service, {
+          match: last,
+          competitionType: 'season',
+          competitionMatches: [...semifinals, last],
+          playoffPlaces: 4,
+        }),
+      ).toThrow(
+        'its playoff stage could not be told: the only match of its last stage has a team that played in neither semifinal',
+      );
+    });
+  });
+
   describe('2 playoff places', () => {
     const final = match({ id: '1', phaseOrder: 2, winner: undefined });
 
