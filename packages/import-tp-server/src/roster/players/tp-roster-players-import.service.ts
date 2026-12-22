@@ -17,6 +17,7 @@ import type { TpRosterContext } from '../tp-roster-context.service';
 import type { IncreaseBaselineCache } from './tp-characteristic-increases.service';
 import { TpCharacteristicIncreasesService } from './tp-characteristic-increases.service';
 import { TpJourneymanService } from './tp-journeyman.service';
+import type { TpLastingInjuriesPayload } from './tp-lasting-injury-builder.service';
 import { TpLastingInjuryBuilderService } from './tp-lasting-injury-builder.service';
 import { TpMercenaryCharacteristicsService } from './tp-mercenary-characteristics.service';
 import { TpPlayerCharacteristicsBuilderService } from './tp-player-characteristics-builder.service';
@@ -58,7 +59,7 @@ export interface TpRosterPlayersOutcome {
   /**
    * Each imported player's characteristic increases, by database player id,
    * for the skills sync to send as advancement rows. A player whose counts
-   * could not be derived has no entry.
+   * are neither stated by the roster nor derivable has no entry.
    */
   increasesByPlayerId: Map<number, PlayerCharacteristicCounts>;
   /**
@@ -348,11 +349,8 @@ export class TpRosterPlayersImportService {
    * its own, so a future TP payload that embeds real ones still wins.
    *
    * The increase counts, returned beside the payload rather than in it, are
-   * measured against the player's embedded position template (the same
-   * reference the reduction counts use), with TP's literal 0 for a missing
-   * Passing turned into null when the rules set declares no Passing. A
-   * player with no characteristics, or an era with no single rules set, has
-   * none.
+   * TP's own when the roster states its players' modifiers, whatever else is
+   * known about the player, and otherwise those `derivedIncreases` works out.
    */
   private async buildPayload(options: {
     player: TpRosterPlayer;
@@ -405,35 +403,16 @@ export class TpRosterPlayersImportService {
       rulesSet,
     });
     const increases =
-      characteristics === undefined || rulesSet === undefined
-        ? undefined
-        : await this.characteristicIncreases.forPlayer({
-            player: {
-              label: `player "${player.name}" (${player.id})`,
-              positionId: position.positionId,
-            },
-            rulesSet,
-            current: {
-              move: characteristics.move,
-              strength: characteristics.strength,
-              agility: characteristics.agility,
-              passing: characteristics.passing,
-              armour: characteristics.armour,
-            },
-            reductions: lastingInjuries,
-            baseline:
-              player.positionTemplate === undefined
-                ? undefined
-                : {
-                    ...player.positionTemplate,
-                    passing:
-                      rulesSet.passingFormat === 'absent'
-                        ? null
-                        : player.positionTemplate.passing,
-                  },
-            cache: baselineCache,
-            errors,
-          });
+      player.characteristicModifiers?.increases ??
+      (await this.derivedIncreases({
+        player,
+        positionId: position.positionId,
+        characteristics,
+        reductions: lastingInjuries,
+        rulesSet,
+        baselineCache,
+        errors,
+      }));
     const isJourneyman = this.journeymen.decide({
       player,
       position,
@@ -468,5 +447,55 @@ export class TpRosterPlayersImportService {
       ],
     };
     return { data, increases, isJourneyman };
+  }
+
+  /**
+   * The increase counts of a player whose roster does not state them,
+   * measured against the player's embedded position template (the same
+   * reference the reduction counts use), with TP's literal 0 for a missing
+   * Passing turned into null when the rules set declares no Passing. A
+   * player with no characteristics, or an era with no single rules set, has
+   * none.
+   */
+  private async derivedIncreases(options: {
+    player: TpRosterPlayer;
+    positionId: number;
+    characteristics: UpsertPlayerCharacteristics | undefined;
+    reductions: TpLastingInjuriesPayload | undefined;
+    rulesSet: TpRosterContext['rulesSet'];
+    baselineCache: IncreaseBaselineCache;
+    errors: ImportError[];
+  }): Promise<PlayerCharacteristicCounts | undefined> {
+    const { player, characteristics, rulesSet } = options;
+    if (characteristics === undefined || rulesSet === undefined) {
+      return undefined;
+    }
+    return this.characteristicIncreases.forPlayer({
+      player: {
+        label: `player "${player.name}" (${player.id})`,
+        positionId: options.positionId,
+      },
+      rulesSet,
+      current: {
+        move: characteristics.move,
+        strength: characteristics.strength,
+        agility: characteristics.agility,
+        passing: characteristics.passing,
+        armour: characteristics.armour,
+      },
+      reductions: options.reductions,
+      baseline:
+        player.positionTemplate === undefined
+          ? undefined
+          : {
+              ...player.positionTemplate,
+              passing:
+                rulesSet.passingFormat === 'absent'
+                  ? null
+                  : player.positionTemplate.passing,
+            },
+      cache: options.baselineCache,
+      errors: options.errors,
+    });
   }
 }

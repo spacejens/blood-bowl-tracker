@@ -409,17 +409,19 @@ each characteristic, the server takes his characteristic increases on it and
 subtracts how many steps better than the position's start value the value is
 (a worse value counts as negative steps), never going below 0. The start
 value is the one of his era's rules set the deepdive compares against. So a
-value one worse than the start value with no increase is one reduction, and
-a value equal to it with one increase is also one: an increase undone by a
+value one worse than the start value with no increase is one reduction, and a
+value equal to it with one increase is also one: an increase undone by a
 reduction. AG and PA are better when lower in a target-number format, every
 other characteristic when higher. A characteristic with no start value, and
 PA under a rules set without Passing, records none. The counts follow the
 same identity the TP import uses between a player's increases and his
-reductions (increases = better-side gap + reduction). Unlike the TP import,
-a reduction that cancels an increase is recorded, because the increases come
-from the player's stored advancements. A fill also overwrites reduction
-counts stored for the player, which is safe because an incomplete player has
-none stored in practice. Niggling injuries and missing the next game are not
+reductions when it derives them (increases = better-side gap + reduction).
+Unlike that derivation, a reduction that cancels an increase is recorded,
+because the increases come from the player's stored advancements. A TP roster
+that lists its players' characteristic modifiers needs no derivation: the
+import stores its counts as they are. A fill also overwrites reduction counts
+stored for the player, which is safe because an incomplete player has none
+stored in practice. Niggling injuries and missing the next game are not
 recorded.
 
 Players filled before fills recorded their reductions get them through the

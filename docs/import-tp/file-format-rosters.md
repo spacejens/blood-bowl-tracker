@@ -150,9 +150,9 @@ number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`.
     unrecognised `attribute` or `value` makes the roster unparseable, so it
     is reported. A match-embedded snapshot's modifiers are never read.
   - `lineUpMaster` — the position template the player was recruited from,
-    repeated inline on every entry. Its `ma/st/ag/pa/av` are read as
-    the baseline of the current-vs-template characteristic comparison, which
-    the import needs only for a roster without `attributeModifiers`. The
+    repeated inline on every entry. Its `ma/st/ag/pa/av` are read as the
+    baseline of the current-vs-template characteristic comparison, which the
+    import needs only for a roster without `attributeModifiers`. The
     per-entry copy is used rather than a lookup into
     `rosterMaster.lineUpMasters[]` by id, since a mercenary hire has no
     catalog entry at all but still carries one here.

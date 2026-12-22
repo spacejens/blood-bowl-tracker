@@ -306,7 +306,7 @@ added to the team since that download.
 A roster player's current lasting injuries come from three places.
 
 - `nigglingInjuries` and `canPlayNextGame` are stated directly in the `lineUps[]` entry.
-- TP says nothing at all about a currently-reduced characteristic, so those are derived by comparing the player's own `ma/st/ag/pa/av` against the `lineUpMaster` template they were recruited from:
+- Reduced characteristics are TP's own counts when the roster carries [`attributeModifiers`](./file-format-rosters.md#what-the-parser-extracts) on any player. A roster without them says nothing about reductions, so those are derived by comparing the player's own `ma/st/ag/pa/av` against the `lineUpMaster` template they were recruited from:
   - Advancement only ever moves a characteristic toward better, so any current value on the worse side of the template is an active, unhealed reduction.
   - The gap is how many reductions deep it is.
 - Which side is "worse" depends on the rules set's declared format for that specific characteristic — under a target-number format Agility and Passing are targets the player rolls, so a lower number is better, while Armour is a target the opponent rolls, so a higher number is better — which is why the import reads the era's rules set, with its formats, from the database.
@@ -319,7 +319,7 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
 - `TpRosterPlayerSkillsService` (in `packages/import-tp-server`) writes each roster player's own skills in the same `tpRosters.import` call, naming each skill from the skill masters the roster file itself embeds; an id the file does not name resolves through a skill already carrying it as a TP external id.
 - A roster player's `lineUpMaster.skills` are their starting skills; their own `skills` are the ones gained via advancement, mapped to `random`/`chosen` via TP's `isRandom` flag and numbered as [import-tp-server's Order of advancements](../import-tp-server/index.md#order-of-advancements) describes: they are taken in TP's per-skill row-id order (evidence of the order they were gained, which fits the spend wherever checked) when every one carries a distinct row id, else in list order, and only the reported SPP spend can confirm an order. A gained skill TP flags `isExtra` is recorded as a free extra.
 - A match-embedded-only (departed) player gets no skills at all: their only surviving data is the flat bare-id list described above, with no starting/gained split, no `isRandom`, and no attribute values.
-- Characteristic increases are derived the same way BBL's are: diffing converted characteristics against the position's stored values under the era's rules set, adding back outstanding reductions. They are sent as characteristic entries, one per increase, ordered together with the gained skills.
+- Characteristic increases are TP's own counts when the roster carries `attributeModifiers` on any player. Otherwise they are derived by diffing the player's characteristics against the position template (or, without one, the position's stored values under the era's rules set), adding back outstanding reductions; an increase and a reduction on the same characteristic then cancel out. They are sent as characteristic entries, one per increase, ordered together with the gained skills.
 
 ### Player facts, hired stars and mercenary availability
 

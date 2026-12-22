@@ -152,6 +152,16 @@ the same way as a roster player's. A team import also retires the team era's sto
 who are in neither the roster nor the snapshots, unless already dead, and does
 nothing of the kind when the roster lists no players (see the same section).
 
+Characteristic increases and reductions are TP's own counts when any player
+in the roster file carries `attributeModifiers`; a player without the list
+then has none of either. These counts need no characteristics, position
+template or rules set. For a roster with no such list, both are derived by
+comparing the player's characteristics with the position template, where an
+increase and a reduction on the same characteristic cancel out. Importing an
+older download without the list after a newer one brings the derived values
+back. A departed player seen only in a match snapshot gets neither, so their
+stored values are kept.
+
 Skills are written to `player_advancements`: the position template's as
 `starting`, the player's gained ones as `chosen` or `random` (TP's own
 `isRandom`), numbered as described in [Order of advancements](#order-of-advancements). A gained skill TP flags `isExtra` is written as a free extra. TP names a skill only by
