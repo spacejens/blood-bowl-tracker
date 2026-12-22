@@ -88,10 +88,11 @@ describe('TpPlannedMatchUpsertService', () => {
     );
   });
 
-  it('skips a match of a later phase silently', async () => {
+  it('skips a match of a later phase, saying it was not recorded', async () => {
     await expect(write(plannedMatch({ phaseOrder: 2 }))).resolves.toEqual({
       match: nothing,
       participation: nothing,
+      plannedMatchNotRecorded: true,
     });
     expect(context.resolve).not.toHaveBeenCalled();
     expect(matches.upsert).not.toHaveBeenCalled();

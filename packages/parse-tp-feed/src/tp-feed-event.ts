@@ -12,18 +12,29 @@ export interface TeamInfo {
 
 /**
  * A successfully parsed TP notification, one union member per in-scope kind.
- * Recognised-but-ignored kinds (match scheduled, registration confirmed, in-match events) and
+ * Recognised-but-ignored kinds (registration confirmed, in-match events) and
  * unrecognised shapes are not represented here: the parser reports those as
  * the `ignored` and `unrecognized` members of `TpFeedParseResult` instead.
  *
- * `link` is the match page (the embed's top-level `url`) for start and end,
- * the roster page (the embed's `author.url`) for skill, hire, fire and
- * temporary retirement, and the competition's awards page (the embed's
+ * `link` is the match page (the embed's top-level `url`) for scheduled, start
+ * and end, the roster page (the embed's `author.url`) for skill, hire, fire
+ * and temporary retirement, and the competition's awards page (the embed's
  * top-level `url`) for a trophy announcement, and the competition's news
  * page (the embed's top-level `url`) for a news post.
  */
 export type TpFeedEvent =
   | { kind: 'match-start'; home: TeamInfo; away: TeamInfo; link: string }
+  | {
+      kind: 'match-scheduled';
+      home: TeamInfo;
+      away: TeamInfo;
+      /**
+       * The scheduled time exactly as TP displays it, for echoing only: the
+       * stored date comes from TP's match data. Absent when TP gives none.
+       */
+      scheduledText?: string;
+      link: string;
+    }
   | {
       kind: 'match-end';
       home: TeamInfo;
@@ -98,8 +109,8 @@ export type TpFeedEvent =
  *   ordinary human post, or a webhook message with no embed). Nothing is
  *   logged and nothing is posted.
  * - `ignored` — a TP notification of a kind this feature recognises and
- *   deliberately leaves alone (match scheduled, registration confirmed,
- *   in-match events). Nothing is logged and nothing is posted.
+ *   deliberately leaves alone (registration confirmed, in-match events).
+ *   Nothing is logged and nothing is posted.
  * - `unrecognized` — the message *looks* like a TP notification but matches
  *   no known kind, or matches one and then fails to parse a field. TP can
  *   change its message format without notice, so these are logged as a

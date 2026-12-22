@@ -20,16 +20,26 @@ import { Injectable } from '@nestjs/common';
 /** A classified TP page this bot knows how to import. */
 type ImportableTpPage = Exclude<TpPageClassification, { kind: 'unknown' }>;
 
+/** A match page, and whether a match not played yet may be imported from it. */
+type MatchTarget = Extract<ImportableTpPage, { kind: 'match' }> & {
+  /**
+   * Store a match TP records no result for as a planned match. Left out,
+   * such a match is refused: right for a caller that knows the match ended.
+   */
+  acceptUnplayed?: boolean;
+};
+
 /**
- * What to import: a classified TP page, or — for a caller that knows a
- * match is only starting, such as the TP feed — just that match's two
- * teams, which a match page itself cannot express because importing a
- * match page imports the (completed) match; or a competition to import only
- * if it was never imported, for a caller that learns a competition was
- * announced, such as the TP feed's news post.
+ * What to import: a classified TP page (a match page may say whether an
+ * unplayed match is accepted), or — for a caller that knows a match is only
+ * starting, such as the TP feed — just that match's two teams, which a match
+ * page cannot express because importing one imports the match too; or a
+ * competition to import only if it was never imported, for a caller that
+ * learns a competition was announced, such as the TP feed's news post.
  */
 export type TpImportTarget =
-  | ImportableTpPage
+  | Exclude<ImportableTpPage, { kind: 'match' }>
+  | MatchTarget
   | { kind: 'matchTeams'; tournamentSlug: string; matchId: string }
   | { kind: 'newCompetition'; tournamentSlug: string };
 
@@ -156,6 +166,7 @@ export class TpImportDispatchService {
             tournamentSlug: page.tournamentSlug,
             era,
             forceMatchBackfill,
+            acceptUnplayed: page.acceptUnplayed,
             onProgress,
           }),
         };

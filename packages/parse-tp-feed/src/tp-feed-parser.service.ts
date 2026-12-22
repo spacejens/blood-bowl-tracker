@@ -29,8 +29,8 @@ const DRAW_DESCRIPTION_PATTERN = /^Draw\s+in\s+.+$/u;
  * - `not-a-notification`: the message is not a TP notification at all (an
  *   ordinary human post in the channel, or a webhook message with no embed).
  * - `ignored`: it is a TP notification of a kind this feature recognises and
- *   deliberately ignores (match scheduled, registration confirmed, in-match
- *   events). Warning about those would drown the log.
+ *   deliberately ignores (registration confirmed, in-match events). Warning
+ *   about those would drown the log.
  * - `unrecognized`: the message *looks* like a TP notification but matches no
  *   known kind, or matches one and then fails to parse. TP can change its
  *   message format without notice, so these are warned about here.
@@ -63,7 +63,8 @@ export class TpFeedParserService {
         );
         return { status: 'unrecognized' };
       case 'match-start':
-        return this.parseMatchStart(embed, message.id);
+      case 'match-scheduled':
+        return this.parseUnplayedMatch(embed, message.id, classification);
       case 'match-end':
         return this.parseMatchEnd(embed, message.id);
       case 'competition-trophy':
@@ -79,18 +80,32 @@ export class TpFeedParserService {
     }
   }
 
-  private parseMatchStart(
+  /** A match with no score yet: one starting, or one only scheduled. */
+  private parseUnplayedMatch(
     embed: TpFeedEmbedLike,
     messageId: string,
+    kind: 'match-start' | 'match-scheduled',
   ): TpFeedParseResult {
-    const kind = 'match-start';
     const home = this.parseTeamField(embed.fields?.at(0)?.name);
     if (!home) return this.parseFailure(kind, 'home team field', messageId);
     const away = this.parseTeamField(embed.fields?.at(1)?.name);
     if (!away) return this.parseFailure(kind, 'away team field', messageId);
     const link = embed.url;
     if (!link) return this.parseFailure(kind, 'url', messageId);
-    return { status: 'event', event: { kind, home, away, link } };
+    if (kind === 'match-start') {
+      return { status: 'event', event: { kind, home, away, link } };
+    }
+    const scheduledText = embed.description;
+    return {
+      status: 'event',
+      event: {
+        kind,
+        home,
+        away,
+        ...(scheduledText ? { scheduledText } : {}),
+        link,
+      },
+    };
   }
 
   private parseMatchEnd(

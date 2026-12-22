@@ -32,13 +32,15 @@ export class TpFeedClassifierService {
     if (title.startsWith(':trophy:') && title.includes('Award')) {
       return 'competition-trophy';
     }
+    if (title.includes('Match scheduled')) {
+      return 'match-scheduled';
+    }
     // Recognised and ignored. "Match Event" is the shared author name of
     // every in-match event (MVP, casualty, touchdown, ...), distinguished
     // only by icon and value text; the feed imports no in-match event.
     // "Registration confirmed" is a coach registering for a competition: it
     // names no team, roster or match, so there is nothing to import from it.
     if (
-      title.includes('Match scheduled') ||
       title.includes('Registration confirmed') ||
       authorName === 'Match Event'
     ) {

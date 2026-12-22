@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TpFeedAdvancementParserService } from './tp-feed-advancement-parser.service';
 import { TpFeedClassifierService } from './tp-feed-classifier.service';
 import { TpFeedParserService } from './tp-feed-parser.service';
-import { sampleMessage } from './tp-feed-samples.test-helpers';
+import {
+  matchScheduledMessage,
+  sampleMessage,
+} from './tp-feed-samples.test-helpers';
 
 describe('TpFeedParserService failures', () => {
   let service: TpFeedParserService;
@@ -744,5 +747,31 @@ describe('TpFeedParserService failures', () => {
 
     expect(result).toEqual({ status: 'unrecognized' });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('player field'));
+  });
+
+  describe('match scheduled', () => {
+    const team = matchScheduledMessage().embed?.fields?.[0];
+
+    it.each([
+      ['home team field', { fields: [] }],
+      ['away team field', { fields: team === undefined ? [] : [team] }],
+      ['url', { url: undefined }],
+    ])(
+      'warns and reports unrecognized when its %s is missing',
+      (field, overrides) => {
+        const message = matchScheduledMessage();
+
+        expect(
+          service.parse({
+            ...message,
+            embed: { ...message.embed, ...overrides },
+          }),
+        ).toEqual({ status: 'unrecognized' });
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining('match-scheduled'),
+        );
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining(field));
+      },
+    );
   });
 });

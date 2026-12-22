@@ -27,14 +27,19 @@ const result = await tpFetchMatchImportService.importMatch({
   block interrupted (that block's `TpBlockedError` has `backfillInterrupted`
   set: a block met while the backfill ran, not before it). Every backfill
   write is an upsert, so redoing it is safe.
+- `acceptUnplayed`: optional, default false. Accept a match with no recorded
+  result and store it as a planned match. The bot sets it for a "Match
+  scheduled" notification and for `/importtp` with a match page, but not for
+  an end-of-match notification, whose match must be completed.
 - `onProgress`: optional. Told how far the backfill, when it runs (a new competition, or `forceMatchBackfill`; below), has got, as `{ stage, done, total }`: stage `teams` for its registered teams, then stage `matches` for its completed matches, each reported once with `done: 0` and again after each item. An import that runs no backfill reports nothing.
 
 The import runs these stages in order, each reported in the result even when
 an earlier one fails:
 
 1. **Fetch the match** from TP's live API and parse it.
-2. **Refuse it if it has no recorded result.** Only a completed match (one
-   with `scoreResume.winner`) is imported.
+2. **Refuse it if it has no recorded result**, unless `acceptUnplayed` is
+   set. By default only a completed match (one with `scoreResume.winner`) is
+   imported.
 3. **Import the home team live, then the away team**, each through the
    ordinary live team import (see [index.md](index.md#importing-a-team-live)),
    passing that side's match roster snapshot so a player who has since left
@@ -57,7 +62,8 @@ an earlier one fails:
    [competition-import.md](competition-import.md)); a match import does not
    link the competition's other teams or record its awards.
 6. **The shared core**, below, importing the match itself and the star
-   players either team hired.
+   players either team hired. An accepted unplayed match is stored as a
+   planned match here (see [Planned matches](#planned-matches)).
 7. **Settle the players' SPP**, once step 6 wrote the match row: both
    teams' players get their `spp_total` and `spp_adjustment` from
    game-data's `SppAdjustmentsService.syncReportedAdjustments`, the step
@@ -77,8 +83,10 @@ an earlier one fails:
    sum is then incomplete, and a player without career counts has no
    estimate to cover the gap. Such a player stays as is until a later
    successful import settles them; errors in other stages, such as the
-   outcome, do not hold settling back. When the bracket fetch or the competition upsert fails, nothing is written and
-   nothing is settled.
+   outcome, do not hold settling back. When the bracket fetch or the
+   competition upsert fails, nothing is written and nothing is settled. An
+   unplayed match has no events, so this step is skipped for it unless the
+   backfill below runs.
 
 Only the requested match is imported; its bracket siblings are used only for
 classification and the competition's dates — unless step 5 created the
@@ -280,7 +288,8 @@ import: the live ones, from the fixture lists, and the bulk one, through
 `tpMatches.import`.
 
 - Only a main-phase match (phase order 1) is stored. One of a later phase
-  is skipped, with no error.
+  (a playoff or qualifier match) is skipped, with no error, and its result
+  carries `plannedMatchNotRecorded: true`.
 - It is keyed by its TP match id, named like a played match
   (`<Round name> <round>`), categorised `normal`, and given TP's scheduled
   date, or none. Both teams are linked to it and to the competition.
@@ -288,7 +297,13 @@ import: the live ones, from the fixture lists, and the bulk one, through
 - Once TP shows it as played, importing it completes the same match and
   clears its scheduled date. A match already stored as played stays played.
 
-A live import of a single unplayed match page is refused (step 2 above).
+A live import of a single unplayed match does this only with
+`acceptUnplayed`; otherwise it is refused (step 2 above). It imports both
+teams and the competition first, with the full backfill when it creates the
+competition. The scheduled date always comes from TP's match data, so it is
+current even when the import runs late. For a playoff or qualifier match the
+teams and the competition are still imported, and the result carries
+`plannedMatchNotRecorded: true`, which is not a failure.
 
 ## The tpMatches.import procedure
 
@@ -306,6 +321,8 @@ and a live one import a match through the same core. Input:
 Output: `{ match, participation, starPlayerHires, events, outcome }` — one
 `ImportResult` per stage — plus `hiredStarPlayers`: each hired star player's
 id and whether this import inserted it.
+`plannedMatchNotRecorded` is added only for an unplayed match that was
+skipped (see [Planned matches](#planned-matches)).
 
 ## Failures
 
@@ -317,7 +334,7 @@ as `TpBlockedError`, stopping at once, backfills included (see
 | Failure                                                                                                                                                                                                       | Reported in                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Match request or parse failure                                                                                                                                                                                | `match`                                     |
-| Match not completed (no recorded result); live only                                                                                                                                                           | `match`                                     |
+| Match not completed (no recorded result), without `acceptUnplayed`; live only                                                                                                                                 | `match`                                     |
 | Team import failures (home or away); live only                                                                                                                                                                | `homeTeam`/`awayTeam`, as for a team import |
 | `importMatchTeams` only: match request or parse failure, or an unexpected error                                                                                                                               | `match`                                     |
 | Tournament or fixture-list request/parse failure; live only                                                                                                                                                   | `competition`                               |

@@ -42,6 +42,10 @@ export class TpFeedFormatterService {
     switch (event.kind) {
       case 'match-start':
         return `Match started: ${event.home.name} (${event.home.race}) vs ${event.away.name} (${event.away.race}) — ${event.link}`;
+      case 'match-scheduled': {
+        const when = event.scheduledText ? `, ${event.scheduledText}` : '';
+        return `Match scheduled: ${event.home.name} (${event.home.race}) vs ${event.away.name} (${event.away.race})${when} — ${event.link}`;
+      }
       case 'match-end':
         return this.formatMatchEnd(event);
       case 'new-skill-or-characteristic':
