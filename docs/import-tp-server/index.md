@@ -212,6 +212,11 @@ there, when it is left unconfirmed. Several new ones are ordered from the
 spend as above, numbered after the stored ones. Increases already stored are
 resent as stored, so a confirmed order is never replaced by a guess.
 
+One accepted limit: a roster without `attributeModifiers` hides an increase
+netted against a reduction of the same characteristic. When a later roster's
+modifiers reveal it, it counts as newly taken, so its order number can be
+wrong.
+
 In the bulk import, only a stored paid advancement with a confirmed order is
 history to keep. A bulk import of a player with one cannot tell when the rest
 was taken, so it sends the gained skills at their position in the gained

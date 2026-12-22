@@ -13,7 +13,7 @@ export interface NewestRosterCopiesInput<T> {
 /**
  * Which downloaded copies of one roster count: the one whose newest match
  * finished last, a copy with no finish instant counting as older than any
- * with one. The TP import sends one copy and keeps the first seen on a tie;
+ * with one. The TP import sends one copy, choosing among the tied ones itself;
  * the manual-import planner, which cannot know the import's read order,
  * counts every tied copy.
  *

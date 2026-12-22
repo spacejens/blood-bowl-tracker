@@ -75,7 +75,10 @@ interface IncreaseSplit {
  * Decides the order the TP roster import sends with a player's advancements.
  *
  * The live import runs right after a match, so an advancement not stored
- * before was taken since the last import and comes after every stored one.
+ * before was taken since the last import and comes after every stored one. One
+ * accepted limit: an increase netted against a reduction is hidden in a
+ * roster stating no modifiers, so it counts as new, possibly misnumbered, once
+ * a roster's modifiers reveal it.
  * Its confirmed order is its number among the player's paid advancements
  * (neither starting skills nor free extras), the numbering the cost rows use.
  * A lone new advancement is sent confirmed at the next number when TP's spend

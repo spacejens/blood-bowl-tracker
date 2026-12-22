@@ -350,7 +350,7 @@ const AttributeModifierSchema = z.object({
  * never supply modifiers, and must not fail to parse over them.
  */
 const RosterLineUpSchema = LineUpSchema.extend({
-  attributeModifiers: z.array(AttributeModifierSchema).optional(),
+  attributeModifiers: z.array(AttributeModifierSchema).nullish(),
 });
 
 const RosterSchema = z.object({
@@ -410,7 +410,7 @@ export class RosterParserService {
     const id = this.ids.normalize(data.id);
     const legacyId = this.ids.legacyIdFromImageFile(data.imageFile);
     const statesModifiers = data.lineUps.some(
-      (entry) => entry.attributeModifiers !== undefined,
+      (entry) => entry.attributeModifiers != null,
     );
     return {
       id,

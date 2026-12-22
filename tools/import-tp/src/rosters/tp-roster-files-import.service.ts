@@ -238,9 +238,11 @@ export class TpRosterFilesImportService {
   }
 
   /**
-   * One copy per (era, team key): import-shared's roster-copy precedence,
-   * first seen on a tie. Each comes with every distinct TP id its bucket's
-   * copies were read under, in first-seen order.
+   * One copy per (era, team key): import-shared's roster-copy precedence.
+   * On a tie, a copy stating its players' characteristic modifiers, the
+   * current TP data format, goes before one without them; else the first
+   * seen. Each comes with every distinct TP id its bucket's copies were read
+   * under, in first-seen order.
    */
   private distinctByEraAndRoster(
     rosters: RosterEntry[],
@@ -257,15 +259,22 @@ export class TpRosterFilesImportService {
         bucket.push(entry);
       }
     }
-    return [...byKey.values()].flatMap((copies) => {
+    return [...byKey.values()].map((copies) => {
       const bucketTpIds = [...new Set(copies.map(({ roster }) => roster.id))];
-      return this.precedence
-        .newest({
-          copies,
-          finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
-          ties: 'first',
-        })
-        .map((entry) => ({ entry, bucketTpIds }));
+      const tied = this.precedence.newest({
+        copies,
+        finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
+        ties: 'all',
+      });
+      const entry =
+        tied.find(({ roster }) => this.statesModifiers(roster)) ?? tied[0];
+      return { entry, bucketTpIds };
     });
+  }
+
+  private statesModifiers(roster: RosterEntry['roster']): boolean {
+    return roster.players.some(
+      (player) => player.characteristicModifiers !== undefined,
+    );
   }
 }

@@ -18,8 +18,10 @@ current they are (players hired later, a changed status). The importer sends
 one copy per (era, team): the one whose newest finished match is latest,
 from the largest `lastMatches[].scores[].finishInstant`, which the parser
 exposes as `lastMatchFinishedAt` (epoch milliseconds). A copy with no finish
-instant counts as older than any copy with one, and a tie keeps the copy
-first seen in the order the source reader walks the folders. A team is told
+instant counts as older than any copy with one. On a tie, a copy in which any
+player carries `attributeModifiers` (the current TP data format) goes before
+one without; otherwise the copy first seen in the order the source reader
+walks the folders is kept. A newer finished match wins over the format. A team is told
 by its team key (`TpIdShapeService.teamKey`): its id when numeric, else its
 old numeric id, else its UUID. A UUID's old id is collected once per run
 from every roster copy and match side naming one, so copies of one UUID

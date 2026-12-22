@@ -100,6 +100,14 @@ describe('RosterParserService characteristic modifiers', () => {
     expect(modifiersOf([undefined, undefined])).toEqual([undefined, undefined]);
   });
 
+  it('takes a null list as absent', () => {
+    expect(modifiersOf([null, null])).toEqual([undefined, undefined]);
+    expect(modifiersOf([null, []])).toEqual([
+      { increases: ZERO, reductions: ZERO },
+      { increases: ZERO, reductions: ZERO },
+    ]);
+  });
+
   it.each([
     ['attribute', { attribute: 'XX', value: 1 }],
     ['value', { attribute: 'MA', value: 2 }],

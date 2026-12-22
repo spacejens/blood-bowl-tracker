@@ -863,4 +863,26 @@ describe('TpRawPlayerSkillsIndexService', () => {
       (await service.advancementsFor('2'))?.reportedImprovements,
     ).not.toBeNull();
   });
+
+  it('prefers the snapshot from a file stating modifiers at equal totals', async () => {
+    const entry = { id: 1, totalStarPlayerPoints: 7 };
+    const listing = (value: number) => ({
+      lineUps: [
+        {
+          ...entry,
+          attributeModifiers: [{ attribute: 'MA', value }],
+        },
+      ],
+    });
+    const service = await makeService({
+      'rosters_1.json': { lineUps: [entry] },
+      'rosters_2.json': listing(1),
+      'rosters_3.json': { lineUps: [entry] },
+      'rosters_4.json': listing(-1),
+    });
+
+    expect(
+      (await service.advancementsFor('1'))?.reportedImprovements,
+    ).toMatchObject({ MA: 1 });
+  });
 });

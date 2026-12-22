@@ -108,9 +108,10 @@ interface IndexedLineUp {
  * only ever grows over a player's career, so the higher value is always the
  * more complete, more recent snapshot.
  *
- * Two snapshots that disagree while sharing the exact same
- * `totalStarPlayerPoints` are an anomaly TP gives no further signal to
- * resolve — the sorted file listings make which one wins
+ * At the exact same `totalStarPlayerPoints`, a snapshot from a file that
+ * states modifiers, the current TP data format, goes before one without.
+ * Otherwise two snapshots that disagree are an anomaly TP gives no further
+ * signal to resolve — the sorted file listings make which one wins
  * at least reproducible across runs and platforms, but it is still an
  * arbitrary pick, not a verified "more recent" one. This tool surfaces
  * disagreements between the raw and imported sides; it does not also try to
@@ -202,7 +203,10 @@ export class TpRawPlayerSkillsIndexService {
       const existing = players.get(id);
       if (
         existing !== undefined &&
-        existing.totalStarPlayerPoints >= totalStarPlayerPoints
+        (existing.totalStarPlayerPoints > totalStarPlayerPoints ||
+          (existing.totalStarPlayerPoints === totalStarPlayerPoints &&
+            (existing.advancements.reportedImprovements !== null ||
+              !statesModifiers)))
       ) {
         continue;
       }

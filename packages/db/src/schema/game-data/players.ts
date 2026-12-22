@@ -99,20 +99,22 @@ const playersTable = historyTrackedTable({
     // competitions, so "what happened" and "what is still outstanding" are
     // two different facts. Both BBL (its player page's free-text "Sustained
     // Injuries" field) and TP (`nigglingInjuries` / `canPlayNextGame`, plus a
-    // current-vs-template characteristics diff) publish the live state
-    // directly, which is what these columns store.
+    // the `-1` entries of `attributeModifiers`, or a current-vs-template
+    // characteristics diff for a roster stating none) publish the live state,
+    // which is what these columns store.
     //
     // Unlike the characteristics columns above, the defaults here are NOT
     // temporary placeholders: false and 0 are permanently legitimate values
     // meaning "no lasting injury of this kind".
     missNextGame: boolean('miss_next_game').notNull().default(false),
     nigglingInjuryCount: integer('niggling_injury_count').notNull().default(0),
-    // The EFFECTIVE, capped magnitude of each characteristic's current
-    // reduction — the real distance between the stored characteristic and
-    // the player's baseline — not an occurrence count of every reduction
-    // event. A reduction the rules absorbed (BBL's "-XX (no effect)": the
-    // stat is already at its floor, or at the rules' max-reductions cap)
-    // never moved the stored characteristic, so it is not counted here.
+    // Each characteristic's currently outstanding reductions, not a tally of
+    // every reduction ever suffered. For a TP roster that states its
+    // modifiers, this is the number of `-1` entries. Otherwise it is the
+    // EFFECTIVE, capped magnitude: the real distance between the stored
+    // characteristic and the player's baseline, where a reduction the rules
+    // absorbed (BBL's "-XX (no effect)": the stat is already at its floor, or
+    // at the rules' max-reductions cap) is not counted.
     moveReductionCount: integer('move_reduction_count').notNull().default(0),
     strengthReductionCount: integer('strength_reduction_count')
       .notNull()

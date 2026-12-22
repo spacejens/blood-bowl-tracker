@@ -27,9 +27,10 @@ export const PLAYER_LASTING_INJURY_KEYS = [
  * them right now. Not a career tally: under newer rules sets these heal
  * between competitions, so this is live state rather than history.
  *
- * The five reduction counts are the effective, capped magnitude of each
- * characteristic's current reduction — the real distance between the stored
- * characteristic and the player's baseline — not an occurrence count. A
+ * The five reduction counts are each characteristic's outstanding reductions.
+ * For a TP roster that states its modifiers, a count is the number of `-1`
+ * entries. Otherwise it is the effective, capped magnitude: the real distance
+ * between the stored characteristic and the player's baseline, where a
  * reduction the rules absorbed (the stat was already at its floor, or at the
  * rules' cap on reductions) moved nothing and so counts zero.
  */

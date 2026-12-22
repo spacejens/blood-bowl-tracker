@@ -1014,4 +1014,43 @@ describe('TpRawPlayerIndexService', () => {
       (await service.aggregateFor('2616372'))?.reportedReductions,
     ).toBeNull();
   });
+
+  it('decides per roster file, following the snapshot it selects', async () => {
+    writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
+    writeRoster(500, [
+      { id: 2477481, ma: 6, totalStarPlayerPoints: 20 },
+      { id: 2616372, ma: 6, totalStarPlayerPoints: 5 },
+    ]);
+    writeRoster(501, [
+      {
+        id: 2477481,
+        ma: 6,
+        totalStarPlayerPoints: 10,
+        attributeModifiers: [{ attribute: 'AV', value: -1 }],
+      },
+      { id: 2616372, ma: 6, totalStarPlayerPoints: 10 },
+    ]);
+
+    expect(
+      (await service.aggregateFor('2477481'))?.reportedReductions,
+    ).toBeNull();
+    expect((await service.aggregateFor('2616372'))?.reportedReductions).toEqual(
+      { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 },
+    );
+  });
+
+  it('prefers the snapshot from a file stating modifiers at equal totals', async () => {
+    writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
+    const entry = { id: 2477481, ma: 6, totalStarPlayerPoints: 7 };
+    writeRoster(500, [entry]);
+    writeRoster(501, [
+      { ...entry, attributeModifiers: [{ attribute: 'AV', value: -1 }] },
+    ]);
+    writeRoster(502, [entry]);
+    writeRoster(503, [{ ...entry, attributeModifiers: [] }]);
+
+    expect((await service.aggregateFor('2477481'))?.reportedReductions).toEqual(
+      { MA: 0, ST: 0, AG: 0, PA: 0, AV: 1 },
+    );
+  });
 });
