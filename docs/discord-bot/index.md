@@ -281,7 +281,8 @@ once Discord no longer lets the bot update its private reply; see
   via the drill-down buttons and select menus on `/insights` and on other
   `/deepdive` embeds.
 - [`/onthisdate`](slash-commands/on-this-date.md) — what happened on one
-  calendar date across every recorded year.
+  calendar date across every recorded year, and which matches are scheduled for
+  it.
 - [`/debuginteractions`](slash-commands/debug-interactions.md) — maintainer
   tooling: the most recent recorded bot interactions, optionally filtered to
   one user and/or one outcome, with a numbered button per row for retriggering that interaction.

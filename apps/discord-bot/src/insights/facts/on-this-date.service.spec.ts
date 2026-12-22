@@ -1,9 +1,13 @@
 import type {
   OnThisDateKilledPlayer,
+  OnThisDateScheduledMatch,
   OnThisDateVictim,
   PlayerDeepdiveCategoryCounts,
 } from '@blood-bowl-tracker/game-data-queries';
-import { OnThisDateService } from '@blood-bowl-tracker/game-data-queries';
+import {
+  OnThisDateScheduledMatchesService,
+  OnThisDateService,
+} from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import type { InteractionReplyOptions } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -15,7 +19,10 @@ import {
   mockDatabaseTimeout,
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
-import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
+import {
+  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+} from '../../deepdive/button-custom-ids';
 import { PlayerKillerInfoFormatterService } from '../../deepdive/facts/player-killer-info-formatter.service';
 import { PlayerRowButtonService } from '../../deepdive/player-row-button.service';
 import {
@@ -40,6 +47,7 @@ import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { TOPLIST_FETCH_LIMIT } from '../leaderboard.service';
 import { LeaderboardService } from '../leaderboard.service';
 import { OnThisDateFactsService } from './on-this-date.service';
+import { ScheduledMatchesSectionService } from './scheduled-matches-section.service';
 
 const ZERO_COUNTS: PlayerDeepdiveCategoryCounts = {
   simple: [],
@@ -48,6 +56,22 @@ const ZERO_COUNTS: PlayerDeepdiveCategoryCounts = {
 };
 
 const MONTH_DAY: MonthDay = { month: 2, day: 29 };
+
+const SCHEDULED_MATCH: OnThisDateScheduledMatch = {
+  matchId: 5,
+  scheduledAt: new Date('2028-02-29T19:00:00Z'),
+  competitionName: 'Season 12',
+  teams: [
+    { teamId: 20, teamName: 'Reikland Reavers' },
+    { teamId: 21, teamName: 'Gouged Eye' },
+  ],
+};
+
+const SCHEDULED_ENTRY: EntityComponentEntry = {
+  customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+  entityId: '20',
+  label: 'Reikland Reavers',
+};
 
 function victim(
   overrides: Partial<OnThisDateKilledPlayer> = {},
@@ -103,6 +127,8 @@ let eventCountLines: MockProxy<EventCountLinesService>;
 let monthDay: MockProxy<MonthDayService>;
 let killerInfo: MockProxy<PlayerKillerInfoFormatterService>;
 let playerRowButton: MockProxy<PlayerRowButtonService>;
+let scheduledMatches: MockProxy<OnThisDateScheduledMatchesService>;
+let scheduledSection: MockProxy<ScheduledMatchesSectionService>;
 let service: OnThisDateFactsService;
 
 beforeEach(async () => {
@@ -114,6 +140,10 @@ beforeEach(async () => {
   monthDay = mock<MonthDayService>();
   killerInfo = mock<PlayerKillerInfoFormatterService>();
   playerRowButton = mock<PlayerRowButtonService>();
+  scheduledMatches = mock<OnThisDateScheduledMatchesService>();
+  scheduledSection = mock<ScheduledMatchesSectionService>();
+  scheduledMatches.listScheduledMatches.mockResolvedValue([]);
+  scheduledSection.build.mockReturnValue({ lines: [], entries: [] });
 
   onThisDate.countMatchesPlayed.mockResolvedValue(3);
   onThisDate.getEventCounts.mockResolvedValue(ZERO_COUNTS);
@@ -166,6 +196,11 @@ beforeEach(async () => {
         useValue: killerInfo,
       },
       { provide: PlayerRowButtonService, useValue: playerRowButton },
+      {
+        provide: OnThisDateScheduledMatchesService,
+        useValue: scheduledMatches,
+      },
+      { provide: ScheduledMatchesSectionService, useValue: scheduledSection },
     ],
   }).compile();
   service = moduleRef.get(OnThisDateFactsService);
@@ -201,7 +236,7 @@ describe('OnThisDateFactsService.resolve', () => {
     );
   });
 
-  it('passes the same date and scope to all three queries', async () => {
+  it('passes the same date and scope to every query', async () => {
     const scope = { eraId: 7 };
     await service.resolve({ monthDay: MONTH_DAY, scope });
     expect(onThisDate.countMatchesPlayed).toHaveBeenCalledWith({
@@ -219,6 +254,11 @@ describe('OnThisDateFactsService.resolve', () => {
       day: 29,
       scope,
       limit: 21,
+    });
+    expect(scheduledMatches.listScheduledMatches).toHaveBeenCalledWith({
+      month: 2,
+      day: 29,
+      scope,
     });
   });
 
@@ -474,6 +514,80 @@ describe('OnThisDateFactsService.resolve', () => {
   });
 });
 
+describe('OnThisDateFactsService scheduled matches', () => {
+  beforeEach(() => {
+    scheduledMatches.listScheduledMatches.mockResolvedValue([SCHEDULED_MATCH]);
+    scheduledSection.build.mockReturnValue({
+      lines: ['Scheduled matches:', 'a scheduled row'],
+      entries: [SCHEDULED_ENTRY],
+    });
+  });
+
+  it('puts the section first, separated by a blank line', async () => {
+    const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    expect(embed(result).description).toBe(
+      [
+        'Scheduled matches:',
+        'a scheduled row',
+        '',
+        'Matches played: 3',
+        '',
+        'Touchdowns scored: 4',
+      ].join('\n'),
+    );
+  });
+
+  it.each([
+    { scope: {}, showCompetition: true },
+    { scope: { leagueId: 1 }, showCompetition: true },
+    { scope: { competitionId: 7 }, showCompetition: false },
+  ])(
+    'asks for competition names unless scoped to one: $scope',
+    async ({ scope, showCompetition }) => {
+      await service.resolve({ monthDay: MONTH_DAY, scope });
+      expect(scheduledSection.build).toHaveBeenCalledWith({
+        matches: [SCHEDULED_MATCH],
+        showCompetition,
+      });
+    },
+  );
+
+  it('offers the team buttons before the victim buttons', async () => {
+    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
+    await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      SCHEDULED_ENTRY,
+      {
+        customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '1',
+        label: 'Griff Oberwald',
+      },
+    ]);
+  });
+
+  it('shows only the section when nothing was ever played on the date', async () => {
+    onThisDate.countMatchesPlayed.mockResolvedValue(0);
+    entityComponents.buildEntityComponents.mockReturnValue({
+      components: [],
+      overflowNote: '…and 3 more without a link.',
+    });
+    const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    expect(result).toEqual({
+      embeds: [
+        {
+          title: `${CALENDAR_EMOJI} On this date: February 29`,
+          description:
+            'Scheduled matches:\na scheduled row\n…and 3 more without a link.',
+        },
+      ],
+      components: [],
+    });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      SCHEDULED_ENTRY,
+    ]);
+  });
+});
+
 describe('OnThisDateFactsService victim section', () => {
   const MATCHES_LINE = 'Matches played: 3';
   const BLANK_LINE_AND_HEADING = '\nFamous deaths:';
@@ -595,6 +709,21 @@ describe('OnThisDateFactsService victim section', () => {
     expect(shownRows(short)).toBe(2);
   });
 
+  it('counts the scheduled matches section when fitting rows', async () => {
+    const rowCost = await measureRowCost();
+    const section = 's'.repeat(2000);
+    scheduledSection.build.mockReturnValue({ lines: [section], entries: [] });
+    // The section, its newline, and the newline of the blank line after it.
+    const fillerLength = fillerFor({ rows: 3, rowCost }) - section.length - 2;
+
+    const fits = await renderWithFiller({ fillerLength });
+    expect(shownRows(fits)).toBe(3);
+    expect(fits.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+
+    const short = await renderWithFiller({ fillerLength: fillerLength + 1 });
+    expect(shownRows(short)).toBe(2);
+  });
+
   it('separates the counter block from the heading with a blank line', async () => {
     const description = await renderWithFiller({ fillerLength: 1 });
     expect(description).toContain(`x\n\nFamous deaths:\n1. `);
@@ -660,15 +789,16 @@ describe('OnThisDateFactsService.resolveToday', () => {
  * depends only on the latter, which is dependency-free), and
  * `PlayerKillerInfoFormatterService` → `PlayerRowButtonService` is a pure
  * chain: the formatter depends only on the row-button decision service, which
- * has no dependencies. This suite passes all three real under `CLAUDE.md`'s
- * carve-out for a pure chain inside an otherwise-mocked subject, as
- * `player-deepdive.test-helpers.ts` does for the deepdive's chain; every other
- * collaborator stays mocked. It locks down the actual rendered wording a
+ * has no dependencies. `ScheduledMatchesSectionService` depends only on
+ * `NumberFormatterService` too. This suite passes them all real under
+ * `CLAUDE.md`'s carve-out for a pure chain inside an otherwise-mocked subject,
+ * as `player-deepdive.test-helpers.ts` does for the deepdive's chain; every
+ * other collaborator stays mocked. It locks down the actual rendered wording a
  * reader would see, including the lower-cased, formatter-routed killer clause
  * for the unknown/null and team cases, which a fully-mocked spec cannot catch.
  */
 describe('OnThisDateFactsService with real formatting collaborators', () => {
-  it('renders the real killer wording for an unresolved and a team-only kill', async () => {
+  it('renders the real scheduled match and killer wording', async () => {
     const realOnThisDate = mock<OnThisDateService>();
     const realDatabaseTimeout = mockDatabaseTimeout();
     const realEntityComponents = nullEntityComponents();
@@ -711,6 +841,10 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
       ),
     );
     realMonthDay.format.mockReturnValue('February 29');
+    const realScheduledMatches = mock<OnThisDateScheduledMatchesService>();
+    realScheduledMatches.listScheduledMatches.mockResolvedValue([
+      SCHEDULED_MATCH,
+    ]);
     realLeaderboard.topRanksWithTies.mockImplementation((rows) => ({
       rows: rows.map((row, index) => ({ ...row, rank: index + 1 })),
       truncatedCount: 0,
@@ -729,6 +863,11 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
         { provide: EntityComponentsService, useValue: realEntityComponents },
         { provide: LeaderboardService, useValue: realLeaderboard },
         { provide: MonthDayService, useValue: realMonthDay },
+        ScheduledMatchesSectionService,
+        {
+          provide: OnThisDateScheduledMatchesService,
+          useValue: realScheduledMatches,
+        },
       ],
     }).compile();
     const realService = moduleRef.get(OnThisDateFactsService);
@@ -742,6 +881,10 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
     );
     expect(embed(result).description).toContain(
       '2. Morg n Thorg (Blitzer, Reikland Reavers, Human, Bob) — 80 SPP, killed by an unidentified player from Gouged Eye (Orc, Grimly) on 2019-03-14 (Third era)',
+    );
+    const unix = SCHEDULED_MATCH.scheduledAt.getTime() / 1000;
+    expect(embed(result).description).toContain(
+      `Scheduled matches:\n<t:${unix}:f> — Reikland Reavers vs Gouged Eye (Season 12)\n\nMatches played: 2`,
     );
   });
 });
