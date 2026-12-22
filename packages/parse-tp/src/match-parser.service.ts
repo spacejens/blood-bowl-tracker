@@ -11,6 +11,7 @@ import {
 } from './match-event-parser.service';
 import { LineUpSchema } from './roster-parser.service';
 import { TpIdShapeService } from './tp-id-shape.service';
+import { TpMatchNameService } from './tp-match-name.service';
 import { TpRawIdSchema } from './tp-raw-id.schema';
 
 /**
@@ -139,6 +140,7 @@ export class MatchParserService {
   constructor(
     private readonly matchEventParser: MatchEventParserService,
     private readonly ids: TpIdShapeService,
+    private readonly names: TpMatchNameService,
   ) {}
 
   /**
@@ -207,10 +209,10 @@ export class MatchParserService {
         `Invalid TP match JSON: date "${dateSource}" is not a valid date.`,
       );
     }
-    const roundName = group.phase.roundName;
-    const name = `${roundName.charAt(0).toUpperCase()}${roundName
-      .slice(1)
-      .toLowerCase()} ${round}`;
+    const name = this.names.matchName({
+      roundName: group.phase.roundName,
+      round,
+    });
     const matchEvents = this.matchEventParser.parse(rawMatchEvents ?? []);
     const winner =
       scoreResume?.winner === 'Local'

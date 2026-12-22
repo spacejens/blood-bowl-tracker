@@ -6,6 +6,7 @@ import type { TpMatchEvent } from './match-event-parser.service';
 import { MatchEventParserService } from './match-event-parser.service';
 import { MatchParserService } from './match-parser.service';
 import { TpIdShapeService } from './tp-id-shape.service';
+import { TpMatchNameService } from './tp-match-name.service';
 
 const HOME_UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
 
@@ -53,6 +54,7 @@ describe('MatchParserService', () => {
         { provide: MatchEventParserService, useValue: matchEventParser },
         // Pure and dependency-free, so passed real.
         TpIdShapeService,
+        TpMatchNameService,
       ],
     }).compile();
     service = moduleRef.get(MatchParserService);

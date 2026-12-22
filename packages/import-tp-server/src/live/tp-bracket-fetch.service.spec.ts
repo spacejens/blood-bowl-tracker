@@ -37,8 +37,8 @@ const TOURNAMENT: TpTournament = {
   name: 'Säsong 30',
   ruleSet: 25,
   phases: [
-    { id: 31255, order: 1 },
-    { id: 34100, order: 2 },
+    { id: 31255, order: 1, roundName: 'MATCHDAY' },
+    { id: 34100, order: 2, roundName: 'DAY' },
   ],
   categoryIds: [22308],
 };

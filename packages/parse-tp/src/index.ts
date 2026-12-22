@@ -23,10 +23,14 @@ export type {
 export { RosterParserService } from './roster-parser.service';
 export type { TpSkillMaster } from './skill-master-names-parser.service';
 export { SkillMasterNamesParserService } from './skill-master-names-parser.service';
-export type { TpTournament } from './tournament-parser.service';
+export type {
+  TpTournament,
+  TpTournamentPhase,
+} from './tournament-parser.service';
 export { TournamentParserService } from './tournament-parser.service';
 export { TpAwardTeamLinkService } from './tp-award-team-link.service';
 export type { TpTeamIds } from './tp-id-shape.service';
 export { TpIdShapeService } from './tp-id-shape.service';
+export { TpMatchNameService } from './tp-match-name.service';
 export { TpOfficialListingPrecedenceService } from './tp-official-listing-precedence.service';
 export { TpStarHireKeyService } from './tp-star-hire-key.service';
