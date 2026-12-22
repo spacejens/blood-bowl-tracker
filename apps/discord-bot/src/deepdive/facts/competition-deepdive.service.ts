@@ -69,9 +69,9 @@ type MatchCounts = { played: number; scheduled: number; planned: number };
 /**
  * Composes the competition header (type), its era line, its recurring group,
  * its duration, its match counts, its participating-teams list, and its
- * trophies section into a single embed. Shared by `/deepdive competition:<id>` and the
- * competition deepdive buttons. Each
- * DB call is wrapped in `databaseTimeout.run` with a `null` sentinel so a
+ * trophies section into a single embed. Shared by
+ * `/deepdive competition:<id>` and the competition deepdive buttons. Each DB
+ * call is wrapped in `databaseTimeout.run` with a `null` sentinel so a
  * timeout is distinguishable from a genuine "not found" (`undefined`). The
  * era (always present) and each participating team are rendered as drill-down
  * buttons in one combined pool, teams first so they take component priority

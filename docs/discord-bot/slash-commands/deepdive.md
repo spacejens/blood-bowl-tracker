@@ -109,7 +109,7 @@ for each, including its drill-down buttons, is in
 - **A position that matches nothing** — the bot replies with a not-found
   message.
 - **`competition:<competition>`** — an embed for that competition: its type,
-  era, group and duration, and its participating teams. See
+  era, group and duration, its match counts, and its participating teams. See
   [the full format](deepdive-embeds.md#competition).
 - **A competition that matches nothing** — the bot replies with a not-found
   message.
