@@ -43,13 +43,20 @@ The official teams page always imports every rules set TP has.
 A competition imported for the first time — by its competition page, or as
 a side effect of importing one of its matches — also has every completed
 match TP already records for it imported; a match import that creates its
-competition imports the competition's registered teams too. To backfill the
-completed matches of a competition that was already imported, give its
-scores page URL: that always runs the match backfill. Once TP has published a
+competition imports the competition's registered teams too. To backfill all
+the completed matches of a competition that was already imported, give its
+scores page URL: that always runs the full match backfill. Once TP has published a
 competition's awards (it is finished), the import also awards the trophies TP
 does not record itself, and only then sets the competition's end date. This
 applies to a competition page import and to a match import that creates the
 competition.
+
+Every competition import also stores the competition's planned matches:
+matches of its main phase not played yet, with their scheduled date when TP
+has one. Importing the competition again picks up new and rescheduled ones,
+and imports those that have been played since. A match import does this only
+when it creates the competition. Giving the page of a single match that is not
+played yet is an error.
 
 ## The reply
 
@@ -92,16 +99,20 @@ competition's TP trophy awards are followed by an **Extra trophy awards** line
 counting those awarded beyond what TP records; for a competition, match or
 team, also the era used), and an **Errors** section lists
 every problem reported, labelled by stage. Any backfill the import ran gets
-its own lines after the import's own stages: for a match import that created
+its own lines after the import's own stages. A **Planned matches** line,
+before **Matches backfill**, counts the planned matches stored. **Matches
+backfill** also appears when a competition import completed matches that were
+stored as planned. For a match import that created
 its competition, these are the backfilled teams, participation and trophy
 awards, a **Backfilled extra trophy awards** line counting the extra trophies
-awarded once the competition turned out to be finished, and the **Matches
-backfill**. When TP returned awards, so the extra trophies were due, but the
+awarded once the competition turned out to be finished, the **Planned
+matches** and the **Matches backfill**. When TP returned awards, so the extra trophies were due, but the
 match backfill reported errors, the **Backfilled extra trophy awards** line
 instead carries one error saying the extra trophies were skipped. Without TP
 awards there is nothing to skip: that line shows zero and no error. The same
-holds for a scores-page `/importtp` (a forced backfill): when TP returned
-awards and its match backfill reports errors, the competition import's own
+holds for a competition import that ran a match backfill, as a scores-page
+`/importtp` always does: when TP returned awards and that backfill reports
+errors, the competition import's own
 **Extra trophy awards** line carries the skipped error. When the errors do not
 all fit within Discord's embed limit, the reply lists the first ones that do and
 ends with a line saying how many more were left out, such as "…and 12 more
@@ -189,7 +200,8 @@ finishes it. For a competition or match import, the reply says to run it
 with the competition's scores page URL (`<base><tournament>/scores`)
 rather than the same URL: the interrupted run may already have created the
 competition while still importing its completed matches, and only the
-scores page backfills the matches of a competition that already exists.
+scores page backfills all the completed matches of a competition that already
+exists (the same URL completes only those stored as planned).
 Any other import is finished by running the same URL again. Once Discord
 no longer lets the reply be updated, this is posted to the channel
 mentioning the admin, like a result. A retriggered import cannot be told this way: its reply normally
