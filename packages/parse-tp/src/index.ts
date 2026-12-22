@@ -7,7 +7,7 @@ export type {
   TpInjuryType,
   TpMatchEvent,
 } from './match-event-parser.service';
-export type { TpMatch } from './match-parser.service';
+export type { TpMatch, TpPlayedMatch } from './match-parser.service';
 export { MatchParserService } from './match-parser.service';
 export { OfficialTeamsParserService } from './official-teams-parser.service';
 export { ParseTpModule } from './parse-tp.module';

@@ -8,7 +8,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpMatch, TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
 import { MatchParserService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
@@ -16,6 +16,7 @@ import { TpMatchEventsUpsertService } from './events/tp-match-events-upsert.serv
 import { TpMatchContextService } from './tp-match-context.service';
 import { TpMatchOutcomeService } from './tp-match-outcome.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
+import { TpPlannedMatchUpsertService } from './tp-planned-match-upsert.service';
 import type { TpStarPlayerHiresOutcome } from './tp-star-player-hires.service';
 import { TpStarPlayerHiresService } from './tp-star-player-hires.service';
 
@@ -63,6 +64,7 @@ export class TpMatchImportService {
     private readonly starPlayerHires: TpStarPlayerHiresService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly plannedMatches: TpPlannedMatchUpsertService,
   ) {}
 
   /** {@link importMatch}, for match JSON not parsed yet. */
@@ -93,13 +95,26 @@ export class TpMatchImportService {
    * match, links its teams, then imports its events and resolves its
    * outcome. A stage whose prerequisite failed is not attempted and reports
    * nothing imported: nothing is imported without a context or a match row,
-   * and events and outcome need the match's teams linked.
+   * and events and outcome need the match's teams linked. A match TP records
+   * no winner for is stored as not yet played instead
+   * (TpPlannedMatchUpsertService), with nothing imported for the other stages.
    */
   async importMatch({
     match,
     bracket,
     competitionTpId,
   }: ImportMatchOptions): Promise<TpMatchImportResult> {
+    const { playedDate } = match;
+    if (playedDate === undefined) {
+      return {
+        ...this.notImported({ matchErrors: [] }),
+        ...(await this.plannedMatches.importPlannedMatch({
+          match,
+          competitionTpId,
+        })),
+      };
+    }
+    const played: TpPlayedMatch = { ...match, playedDate };
     const matchErrors: ImportError[] = [];
     const context = await this.context.resolve({
       match,
@@ -115,7 +130,7 @@ export class TpMatchImportService {
       hiredStarPlayers: hires.hiredStarPlayers,
     };
     const matchId = await this.matchUpsert.upsertMatch({
-      match,
+      match: played,
       bracket,
       context,
       errors: matchErrors,

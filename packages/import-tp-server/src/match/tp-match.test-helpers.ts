@@ -1,5 +1,5 @@
 import type { TpBracketMatch } from '@blood-bowl-tracker/api-contract';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
 
 import type { TpMatchContext } from './tp-match-context.service';
 import type { TpPlannedMatch } from './tp-planned-match-upsert.service';
@@ -16,7 +16,7 @@ export const MATCH_TP_ID = '662796';
 export const MATCH_DB_ID = 900;
 
 /** A parsed, completed main-phase TP match with no events. */
-export function tpMatch(overrides: Partial<TpMatch> = {}): TpMatch {
+export function tpMatch(overrides: Partial<TpPlayedMatch> = {}): TpPlayedMatch {
   return {
     id: MATCH_TP_ID,
     playedDate: new Date('2026-06-13T14:23:37Z'),

@@ -29,13 +29,13 @@ const MatchLineUpSchema = LineUpSchema.partial({ rosterId: true });
 /**
  * The subset of a TP `match_<id>.json` body this tool cares about.
  *
- * `playedDate` prefers `scoreResume.startInstant` (a completed match's own
- * recorded start — the most direct "actually played" signal TP exposes), then
- * `scheduledDate`, then `createdInstant`. The last is a record-setup timestamp
- * that can predate the real play date by months, so it is a last resort rather
- * than a proxy; it is also always present, which is what makes `playedDate`
- * non-optional. The field is named for what the chain resolves to, not for
- * TP's own `scheduledDate`, which is only one candidate.
+ * A match is played when TP records a winner. A played match's `playedDate`
+ * prefers `scoreResume.startInstant` (its own recorded start, the most
+ * direct "actually played" signal TP exposes), then TP's `scheduledDate`,
+ * then `createdInstant`. The last is a record-setup timestamp that can
+ * predate the real play date by months, so it is a last resort for a played
+ * match and never dates an unplayed one. An unplayed match has only
+ * `scheduledDate`, and only when TP has a time set for it.
  *
  * `homeRosterPlayers`/`awayRosterPlayers` capture each side's per-match roster
  * snapshot because the standalone roster file reflects only the roster's
@@ -56,7 +56,10 @@ const MatchLineUpSchema = LineUpSchema.partial({ rosterId: true });
  * `home`/`away`/`draw`) and is absent when no result is recorded yet.
  */
 export interface TpMatch extends TpBracketMatch {
-  playedDate: Date;
+  /** When it was played. Set exactly when `winner` is. */
+  playedDate?: Date;
+  /** When an unplayed match is planned; absent once played, or when no time is set. */
+  scheduledDate?: Date;
   /**
    * The match's display name, built as `<title-cased roundName> <round>` —
    * e.g. `"Round 3"` (season/league) or `"Day 2"` (dungeon bowl). Names are
@@ -98,6 +101,11 @@ export interface TpMatch extends TpBracketMatch {
   homeTeamLegacyTpId?: string;
   /** As `homeTeamLegacyTpId`, for the away team. */
   awayTeamLegacyTpId?: string;
+}
+
+/** A match TP records a winner for, so its played date is known. */
+export interface TpPlayedMatch extends TpMatch {
+  playedDate: Date;
 }
 
 const TpMatchSchema = z.object({
@@ -146,9 +154,10 @@ export class MatchParserService {
   /**
    * Validate and extract
    * `{ id, playedDate, name, homeTeamTpId, awayTeamTpId, matchEvents }` from a
-   * parsed TP match JSON body. `matchId` maps to `id`; `playedDate` is
-   * `scoreResume.startInstant` when set, else `scheduledDate` when set, else
-   * `createdInstant`. `name` is `group.phase.roundName` title-cased plus a
+   * parsed TP match JSON body. `matchId` maps to `id`; `playedDate` (a match
+   * with a winner) is `scoreResume.startInstant` when set, else
+   * `scheduledDate` when set, else `createdInstant`; `scheduledDate` is given
+   * only for a match without a winner, when TP has one. `name` is `group.phase.roundName` title-cased plus a
    * space and `round`.
    * `homeTeamTpId`/`awayTeamTpId` are `inscriptionLocal.roster.id` /
    * `inscriptionVisitor.roster.id`. Each id, numeric or UUID, is normalised
@@ -201,14 +210,6 @@ export class MatchParserService {
     const awayLegacy = this.ids.legacyIdFromImageFile(
       inscriptionVisitor.roster.imageFile,
     );
-    const dateSource =
-      scoreResume?.startInstant ?? scheduledDate ?? createdInstant;
-    const date = new Date(dateSource);
-    if (Number.isNaN(date.getTime())) {
-      throw new Error(
-        `Invalid TP match JSON: date "${dateSource}" is not a valid date.`,
-      );
-    }
     const name = this.names.matchName({
       roundName: group.phase.roundName,
       round,
@@ -222,6 +223,14 @@ export class MatchParserService {
           : scoreResume?.winner === 'Draw'
             ? 'draw'
             : undefined;
+    const playedDate =
+      winner === undefined
+        ? undefined
+        : this.dateOf(
+            scoreResume?.startInstant ?? scheduledDate ?? createdInstant,
+          );
+    const plannedDate =
+      winner === undefined ? this.dateOf(scheduledDate) : undefined;
     const toRosterPlayer = (
       entry: z.infer<typeof MatchLineUpSchema>,
       fallbackRosterId: string,
@@ -244,7 +253,8 @@ export class MatchParserService {
     });
     return {
       id: this.ids.normalize(matchId),
-      playedDate: date,
+      ...(playedDate === undefined ? {} : { playedDate }),
+      ...(plannedDate === undefined ? {} : { scheduledDate: plannedDate }),
       name,
       homeTeamTpId,
       awayTeamTpId,
@@ -266,5 +276,18 @@ export class MatchParserService {
       round,
       ...(winner === undefined ? {} : { winner }),
     };
+  }
+
+  private dateOf(source: string | null | undefined): Date | undefined {
+    if (source === undefined || source === null) {
+      return undefined;
+    }
+    const date = new Date(source);
+    if (Number.isNaN(date.getTime())) {
+      throw new Error(
+        `Invalid TP match JSON: date "${source}" is not a valid date.`,
+      );
+    }
+    return date;
   }
 }

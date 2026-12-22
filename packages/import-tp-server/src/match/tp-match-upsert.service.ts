@@ -12,7 +12,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpMatch, TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 import { TpMatchCategoryService } from './tp-match-category.service';
@@ -21,7 +21,7 @@ import { TpMatchIdentityService } from './tp-match-identity.service';
 
 /** Options for {@link TpMatchUpsertService.upsertMatch}. */
 export interface UpsertTpMatchOptions {
-  match: TpMatch;
+  match: TpPlayedMatch;
   /** Every match in the match's competition, the match itself included. */
   bracket: TpBracketMatch[];
   context: TpMatchContext;

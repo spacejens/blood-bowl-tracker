@@ -3,6 +3,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import { MatchParserService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -21,6 +22,7 @@ import { TpMatchContextService } from './tp-match-context.service';
 import { TpMatchImportService } from './tp-match-import.service';
 import { TpMatchOutcomeService } from './tp-match-outcome.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
+import { TpPlannedMatchUpsertService } from './tp-planned-match-upsert.service';
 import type { TpStarPlayerHiresOutcome } from './tp-star-player-hires.service';
 import { TpStarPlayerHiresService } from './tp-star-player-hires.service';
 
@@ -43,6 +45,7 @@ describe('TpMatchImportService', () => {
   let eventsUpsert: MockProxy<TpMatchEventsUpsertService>;
   let outcome: MockProxy<TpMatchOutcomeService>;
   let starPlayerHires: MockProxy<TpStarPlayerHiresService>;
+  let plannedMatches: MockProxy<TpPlannedMatchUpsertService>;
 
   beforeEach(async () => {
     parser = mock<MatchParserService>();
@@ -57,6 +60,7 @@ describe('TpMatchImportService', () => {
     outcome.resolveOutcome.mockResolvedValue(true);
     starPlayerHires = mock<TpStarPlayerHiresService>();
     starPlayerHires.importHires.mockResolvedValue(NO_HIRES);
+    plannedMatches = mock<TpPlannedMatchUpsertService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpMatchImportService,
@@ -68,6 +72,7 @@ describe('TpMatchImportService', () => {
         { provide: TpMatchEventsUpsertService, useValue: eventsUpsert },
         { provide: TpMatchOutcomeService, useValue: outcome },
         { provide: TpStarPlayerHiresService, useValue: starPlayerHires },
+        { provide: TpPlannedMatchUpsertService, useValue: plannedMatches },
       ],
     }).compile();
     service = moduleRef.get(TpMatchImportService);
@@ -218,6 +223,48 @@ describe('TpMatchImportService', () => {
       imported: 0,
       errors: [failure('undecidable')],
     });
+  });
+
+  it('stores a match with no recorded result as planned, with no events, outcome or hires', async () => {
+    const one = { success: true, imported: 1, errors: [] };
+    plannedMatches.importPlannedMatch.mockResolvedValue({
+      match: one,
+      participation: one,
+    });
+    const unplayed: TpMatch = {
+      ...tpMatch(),
+      playedDate: undefined,
+      winner: undefined,
+      scheduledDate: new Date('2027-01-05T19:00:00Z'),
+    };
+
+    await expect(
+      service.importMatch({
+        match: unplayed,
+        bracket,
+        competitionTpId: COMPETITION_TP_ID,
+      }),
+    ).resolves.toEqual({
+      match: one,
+      participation: one,
+      starPlayerHires: nothing,
+      hiredStarPlayers: [],
+      events: nothing,
+      outcome: nothing,
+    });
+    expect(plannedMatches.importPlannedMatch).toHaveBeenCalledWith({
+      match: unplayed,
+      competitionTpId: COMPETITION_TP_ID,
+    });
+    expect(context.resolve).not.toHaveBeenCalled();
+    expect(starPlayerHires.importHires).not.toHaveBeenCalled();
+    expect(matchUpsert.upsertMatch).not.toHaveBeenCalled();
+  });
+
+  it('stores no planned match for a played one', async () => {
+    await importMatch();
+
+    expect(plannedMatches.importPlannedMatch).not.toHaveBeenCalled();
   });
 
   describe('importRawMatch', () => {
