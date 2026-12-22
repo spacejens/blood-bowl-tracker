@@ -232,12 +232,12 @@ describe('Upcoming matches (real Postgres)', () => {
 
   it('lists a planned match by external id until it is played', async () => {
     await plan();
-    const upcoming = () =>
-      service.findUpcomingExternalIds({
+    const unplayed = () =>
+      service.findUnplayedExternalIds({
         competitionId: fixtures.competitionId,
         externalSystemId: fixtures.externalSystemId,
       });
-    await expect(upcoming()).resolves.toEqual(['r4']);
+    await expect(unplayed()).resolves.toEqual(['r4']);
 
     await service.upsert({
       playedAt: new Date('2027-01-05T21:00:00Z'),
@@ -247,7 +247,7 @@ describe('Upcoming matches (real Postgres)', () => {
       teamEraIds: fixtures.teamEraIds,
     });
 
-    await expect(upcoming()).resolves.toEqual([]);
+    await expect(unplayed()).resolves.toEqual([]);
   });
 
   it("leaves another competition's planned match out of the list", async () => {
@@ -277,7 +277,7 @@ describe('Upcoming matches (real Postgres)', () => {
     });
 
     await expect(
-      service.findUpcomingExternalIds({
+      service.findUnplayedExternalIds({
         competitionId: fixtures.competitionId,
         externalSystemId: fixtures.externalSystemId,
       }),

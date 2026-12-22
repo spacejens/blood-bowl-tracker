@@ -65,8 +65,9 @@ export class TpPlannedMatchesImportService {
   }
 
   /**
-   * The TP ids of the matches stored as not yet played that the bracket
-   * shows a result for: the ones a completed-matches backfill completes.
+   * The TP ids of the matches stored as not yet played, removed ones
+   * included, that the bracket shows a result for: the ones a
+   * completed-matches backfill completes.
    */
   async completedMatchIds({
     bracket,
@@ -75,15 +76,15 @@ export class TpPlannedMatchesImportService {
     // ExternalSystemsService has no lookup that does not create; the row
     // exists already, since the competition was imported under it.
     const { system } = await this.externalSystems.upsert(TP_EXTERNAL_SYSTEM);
-    const upcoming = new Set(
-      await this.matches.findUpcomingExternalIds({
+    const unplayed = new Set(
+      await this.matches.findUnplayedExternalIds({
         competitionId,
         externalSystemId: system.id,
       }),
     );
     return new Set(
       bracket.matches
-        .filter(({ id, winner }) => winner !== undefined && upcoming.has(id))
+        .filter(({ id, winner }) => winner !== undefined && unplayed.has(id))
         .map(({ id }) => id),
     );
   }

@@ -131,7 +131,7 @@ describe('TpPlannedMatchesImportService', () => {
 
   describe('completedMatchIds', () => {
     it('returns the matches stored as planned that TP now shows as played', async () => {
-      matches.findUpcomingExternalIds.mockResolvedValue(['2', '10', '99']);
+      matches.findUnplayedExternalIds.mockResolvedValue(['2', '10', '99']);
 
       await expect(
         service.completedMatchIds({
@@ -140,7 +140,7 @@ describe('TpPlannedMatchesImportService', () => {
         }),
       ).resolves.toEqual(new Set(['2']));
       expect(externalSystems.upsert).toHaveBeenCalledWith(TP_EXTERNAL_SYSTEM);
-      expect(matches.findUpcomingExternalIds).toHaveBeenCalledWith({
+      expect(matches.findUnplayedExternalIds).toHaveBeenCalledWith({
         competitionId: COMPETITION_ID,
         externalSystemId: TP_SYSTEM_ID,
       });

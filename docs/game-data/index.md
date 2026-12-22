@@ -55,8 +55,10 @@ unplayed match is never reported as unresolved and its empty winner never
 reads as a draw. Creating a match with neither `playedAt` nor `scheduledAt`
 stores an unscheduled upcoming match; an update that omits both preserves
 the stored times. A `scheduledAt` of null clears a stored scheduled time.
-`MatchesService.findUpcomingExternalIds` lists a competition's matches not
-played yet by their external ids under one system.
+An upsert that sends `playedAt` or `scheduledAt` (null included) also clears
+the match's `removed` flag.
+`MatchesService.findUnplayedExternalIds` lists a competition's matches not
+played yet, removed ones included, by their external ids under one system.
 
 ## Testing
 
