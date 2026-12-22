@@ -227,7 +227,9 @@ increase a source stops reporting and for a recruited journeyman's Loner.
 `matches` uses the same flag for a planned match TP no longer lists, set by a
 live competition import (see
 [Removing planned matches](import-tp-server/competition-import.md#removing-planned-matches)).
-Its readers go through `isUpcoming`, which filters it out.
+Readers of upcoming matches go through `isUpcoming`, which filters it out. A
+writer that must still find it, to complete it once TP shows a result, uses
+`isUnplayed`.
 
 ## Re-running importers
 
