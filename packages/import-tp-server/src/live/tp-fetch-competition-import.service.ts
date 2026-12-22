@@ -146,16 +146,15 @@ export class TpFetchCompetitionImportService {
    * `tpCompetitions.import` also uses. See
    * docs/import-tp-server/competition-import.md for the stage order. Stages
    * with non-obvious conditions: registered teams are always imported live,
-   * keeping rosters current; matches not played yet are stored from the
-   * fixture lists on every import, and stored ones those lists no longer show
-   * are removed; the match backfill covers every completed
-   * match only when the competition was newly created or `forceMatchBackfill`
-   * is set, and otherwise just the stored planned matches TP now shows as
-   * played; extra trophy awards need a finished competition and are skipped
-   * with one error when matches may be missing (the backfill blocked the
-   * awards, or the stored planned matches could not be looked up), since a
-   * missing match would skew them for good; SPP settlement follows the
-   * backfill because it re-imports rosters.
+   * keeping rosters current; matches not played yet are stored from the fixture
+   * lists on every import, and stored ones those lists no longer show are
+   * removed; the match backfill covers every completed match only when the
+   * competition was newly created or `forceMatchBackfill` is set, and otherwise
+   * just the stored planned matches TP now shows as played; extra trophy awards
+   * need a finished competition and are skipped with one error when matches may
+   * be missing (the backfill blocked the awards, or the stored planned matches
+   * could not be looked up), since a missing match would skew them for good;
+   * SPP settlement follows the backfill because it re-imports rosters.
    *
    * Failures are reported in the returned results, never thrown. The one
    * exception is `TpBlockedError`, rethrown at once so no further request is

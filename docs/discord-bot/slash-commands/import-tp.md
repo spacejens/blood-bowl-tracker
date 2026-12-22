@@ -53,9 +53,10 @@ competition.
 
 Every competition import also stores the competition's planned matches:
 matches of its main phase not played yet, with their scheduled date when TP
-has one. Importing the competition again picks up new and rescheduled ones,
-and imports those that have been played since. A match import does this only
-when it creates the competition.
+has one. Importing the competition again picks up new and rescheduled ones and
+changed teams, imports those that have been played since, and removes those TP
+no longer lists, so they stop showing as upcoming. A match import does this
+only when it creates the competition.
 
 The page of a single match that is not played yet imports both teams and the
 competition, and stores the match as planned, with TP's scheduled date when it
@@ -107,8 +108,9 @@ counting those awarded beyond what TP records; for a competition, match or
 team, also the era used), and an **Errors** section lists
 every problem reported, labelled by stage. Any backfill the import ran gets
 its own lines after the import's own stages. A **Planned matches** line,
-before **Matches backfill**, counts the planned matches stored. **Matches
-backfill** also appears when a competition import completed matches that were
+before **Matches backfill**, counts the planned matches stored and, when there
+were any, those removed because TP no longer lists them
+("3 imported, 1 removed"). **Matches backfill** also appears when a competition import completed matches that were
 stored as planned. For a match import that created
 its competition, these are the backfilled teams, participation and trophy
 awards, a **Backfilled extra trophy awards** line counting the extra trophies
