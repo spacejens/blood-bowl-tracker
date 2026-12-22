@@ -203,8 +203,8 @@ with the competition's scores page URL (`<base><tournament>/scores`)
 rather than the same URL: the interrupted run may already have created the
 competition while still importing its completed matches, and only the
 scores page backfills all the completed matches of a competition that already
-exists (the same competition URL completes only those stored as planned; the
-same match URL imports that match).
+exists (any other competition URL completes only those stored as planned, and
+a match URL imports only its own match, once that match has been played).
 Any other import is finished by running the same URL again. Once Discord
 no longer lets the reply be updated, this is posted to the channel
 mentioning the admin, like a result. A retriggered import cannot be told this way: its reply normally
