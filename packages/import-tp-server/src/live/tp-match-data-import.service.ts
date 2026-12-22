@@ -34,9 +34,15 @@ export interface ImportMatchTeamsOptions {
    * this run is not fetched again. Every page is fetched when omitted.
    */
   notes?: TpFetchNotes;
+  /**
+   * Accept a match TP records no result for yet, to be written as a planned
+   * match. Default off: such a match is refused, so a caller that expects a
+   * completed match never stores a planned one by mistake.
+   */
+  acceptUnplayed?: boolean;
 }
 
-/** A fetched, completed match whose two teams are both imported. */
+/** A fetched match, accepted for import, whose two teams are both imported. */
 export interface TpMatchReadyToWrite {
   match: TpMatch;
   /** The era both teams were imported under: the home team's. */
@@ -80,13 +86,13 @@ export interface TpMatchDataImportResult extends TpMatchImportResult {
 
 /**
  * Imports one already-known TP match's own data live: fetch it by id, refuse
- * it unless completed, import both its teams (the away team in the home
- * team's era), then write it through the same server-side core
- * `tpMatches.import` uses, against a competition already imported. The
- * shared primitive below both the single live match import (which upserts
- * the competition between the two phases) and the completed-matches
- * backfill (which already holds the bracket). Idempotent: every write is an
- * upsert. Failures are reported in the results; only an unexpected error
+ * it unless completed (or `acceptUnplayed` is set), import both its teams (the
+ * away team in the home team's era), then write it through the same
+ * server-side core `tpMatches.import` uses, against a competition already
+ * imported. The shared primitive below both the single live match import
+ * (which upserts the competition between the two phases) and the
+ * completed-matches backfill (which already holds the bracket). Idempotent:
+ * every write is an upsert. Failures are reported in the results; only an unexpected error
  * (such as a database failure) propagates, for the caller to catch.
  */
 @Injectable()
@@ -99,9 +105,10 @@ export class TpMatchDataImportService {
   ) {}
 
   /**
-   * Fetch the match, refuse it unless it has a recorded result, then import
-   * its home team and its away team. A step whose prerequisite failed is
-   * not attempted and reports nothing imported.
+   * Fetch the match, refuse it unless it has a recorded result or
+   * `acceptUnplayed` is set, then import its home team and its away team. A
+   * step whose prerequisite failed is not attempted and reports nothing
+   * imported.
    */
   async importTeams({
     matchId,
@@ -109,6 +116,7 @@ export class TpMatchDataImportService {
     era,
     session,
     notes,
+    acceptUnplayed = false,
   }: ImportMatchTeamsOptions): Promise<TpMatchTeamsImport> {
     const matchErrors: ImportError[] = [];
     const match = await this.matchFetch.fetchMatch({
@@ -118,7 +126,9 @@ export class TpMatchDataImportService {
       session,
       notes,
     });
-    if (match !== undefined && match.winner === undefined) {
+    const refused =
+      match !== undefined && match.winner === undefined && !acceptUnplayed;
+    if (refused) {
       matchErrors.push(
         this.importResults.error({
           item: { matchId },
@@ -130,7 +140,7 @@ export class TpMatchDataImportService {
       imported: 0,
       errors: matchErrors,
     });
-    if (match === undefined || match.winner === undefined) {
+    if (match === undefined || refused) {
       return {
         matchFetch,
         homeTeam: this.noTeam(),

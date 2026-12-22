@@ -472,6 +472,90 @@ describe('TpFetchMatchImportService', () => {
     expect(blocked.backfillInterrupted).toBe(true);
   });
 
+  describe('an unplayed match', () => {
+    const UNPLAYED = {
+      ...tpMatch(),
+      playedDate: undefined,
+      winner: undefined,
+      scheduledDate: new Date('2027-01-05T19:00:00Z'),
+    };
+    const PLANNED_CORE: TpMatchImportResult = {
+      match: one,
+      participation: one,
+      starPlayerHires: nothing,
+      events: nothing,
+      outcome: nothing,
+      hiredStarPlayers: [],
+    };
+
+    beforeEach(() => {
+      matchData.importTeams.mockResolvedValue({
+        ...TEAMS_READY,
+        ready: { match: UNPLAYED, era: 'Fourth era' },
+      });
+      matchData.writeMatch.mockResolvedValue(PLANNED_CORE);
+    });
+
+    const importUnplayed = () =>
+      service.importMatch({
+        matchId: MATCH_TP_ID,
+        tournamentSlug: 's30',
+        acceptUnplayed: true,
+      });
+
+    it('is accepted when asked to, and written with its competition', async () => {
+      const result = await importUnplayed();
+
+      expect(matchData.importTeams).toHaveBeenCalledWith(
+        expect.objectContaining({ acceptUnplayed: true }),
+      );
+      expect(matchData.writeMatch).toHaveBeenCalledWith({
+        match: UNPLAYED,
+        bracket: BRACKET,
+      });
+      expect(result.competition).toEqual(one);
+      expect(result.match).toEqual(one);
+      expect(result).not.toHaveProperty('plannedMatchNotRecorded');
+    });
+
+    it('settles no SPP, since it has no events', async () => {
+      const result = await importUnplayed();
+
+      expect(sppAdjustments.settle).not.toHaveBeenCalled();
+      expect(result.sppAdjustments).toEqual(nothing);
+    });
+
+    it('still backfills a competition it creates', async () => {
+      competitionUpsert.upsertCompetition.mockResolvedValue(
+        upsertedCompetition({ created: true }),
+      );
+
+      const result = await importUnplayed();
+
+      expect(result.participantsBackfill).toEqual(PARTICIPANTS_BACKFILL);
+      expect(result.plannedMatches).toEqual(PLANNED);
+      expect(result.matchesBackfill).toEqual(MATCHES_BACKFILL);
+      expect(sppAdjustments.settle).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports that it was not recorded, keeping its teams and competition', async () => {
+      matchData.writeMatch.mockResolvedValue({
+        ...PLANNED_CORE,
+        match: nothing,
+        participation: nothing,
+        plannedMatchNotRecorded: true,
+      });
+
+      const result = await importUnplayed();
+
+      expect(result.plannedMatchNotRecorded).toBe(true);
+      expect(result.competition).toEqual(one);
+      expect(result.homeTeam).toEqual(teamImported);
+      expect(result.awayTeam).toEqual(teamImported);
+      expect(result.match).toEqual(nothing);
+    });
+  });
+
   describe('SPP adjustments', () => {
     beforeEach(() => {
       matchData.importTeams.mockResolvedValue({

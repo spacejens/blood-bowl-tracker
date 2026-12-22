@@ -53,6 +53,12 @@ export interface ImportFetchMatchOptions {
    */
   forceMatchBackfill?: boolean;
   /**
+   * Accept a match TP records no result for yet: its teams and competition
+   * are imported and it is stored as a planned match, completed later under
+   * the same TP match id. Default off: such a match is refused.
+   */
+  acceptUnplayed?: boolean;
+  /**
    * Told how far the competition's backfill has got, when it runs: its
    * registered teams (stage `teams`), then its matches (stage `matches`).
    */
@@ -115,8 +121,8 @@ export interface TpFetchMatchImportResult extends Omit<
    * Settling the SPP total and adjustment of the players whose match events
    * this import wrote: both teams' once the match row is written, and, when
    * the backfill ran, every player it imported, after both backfills.
-   * Nothing imported when the match was not written; a failure here never
-   * fails the import.
+   * Nothing imported when the match was not written or is not played yet,
+   * unless the backfill ran; a failure here never fails the import.
    */
   sppAdjustments: ImportResult;
 }
@@ -138,8 +144,8 @@ export class TpFetchMatchImportService {
   ) {}
 
   /**
-   * Import one completed match from TP's live API: fetch it, import both its
-   * teams live (always, keeping their rosters current; the away team in the era
+   * Import one match from TP's live API, a completed one unless
+   * `acceptUnplayed` is set: fetch it, import both its teams live (always, keeping their rosters current; the away team in the era
    * the home team was imported under), fetch its tournament's whole bracket and
    * upsert the competition, then import the match through the same server-side
    * core `tpMatches.import` uses (which also imports the star players either
@@ -149,8 +155,13 @@ export class TpFetchMatchImportService {
    * stores its matches not played yet, and imports every completed match of the
    * bracket, the requested match included again (harmless: every write is an
    * upsert); otherwise only the requested match is imported, its bracket
-   * siblings used for classification and the competition's dates only. The
-   * backfills report their own failures and never fail this import. Every
+   * siblings used for classification and the competition's dates only.
+   *
+   * An accepted unplayed match is stored as a planned match, with no events
+   * and no SPP settled for it; a playoff or qualifier one is not stored, and
+   * the result carries `plannedMatchNotRecorded`.
+   *
+   * The backfills report their own failures and never fail this import. Every
    * failure is reported in the returned results, never thrown; a stage whose
    * prerequisite failed is not attempted and reports nothing imported. A TP
    * block (`TpBlockedError`) is the one exception: it is rethrown at once, so
@@ -180,6 +191,7 @@ export class TpFetchMatchImportService {
     era,
     session,
     forceMatchBackfill = false,
+    acceptUnplayed,
     onProgress,
   }: ImportFetchMatchOptions): Promise<TpFetchMatchImportResult> {
     let backfilling = false;
@@ -193,6 +205,7 @@ export class TpFetchMatchImportService {
           era,
           session: visit,
           notes,
+          acceptUnplayed,
         });
       if (ready === undefined) {
         return {
@@ -248,9 +261,13 @@ export class TpFetchMatchImportService {
         sppAdjustments: this.importResults.result({ imported: 0, errors: [] }),
       };
       if (!upserted.created && !forceMatchBackfill) {
+        // An unplayed match has no events to settle its players against.
+        const settles =
+          ready.match.winner !== undefined &&
+          this.eventsImported.eventsImported(core);
         return {
           ...imported,
-          sppAdjustments: this.eventsImported.eventsImported(core)
+          sppAdjustments: settles
             ? await this.settleSpp([homeTeam, awayTeam])
             : imported.sppAdjustments,
         };
