@@ -263,6 +263,8 @@ export const noRawMatchesTable: Rule.RuleModule = {
           (parent.type as string) === 'TSTypeAliasDeclaration' ||
           (parent.type as string) === 'TSInterfaceDeclaration' ||
           (parent.type as string) === 'TSTypeReference' ||
+          ((parent.type as string) === 'TSTypeParameter' &&
+            (parent as unknown as { name: unknown }).name === node) ||
           ((parent.type as string) === 'TSQualifiedName' &&
             (parent as unknown as { right: unknown }).right === node) ||
           (parent.type === 'MemberExpression' &&

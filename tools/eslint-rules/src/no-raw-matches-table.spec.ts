@@ -16,6 +16,11 @@ const IMPORTS =
 describe('no-raw-matches-table', () => {
   ruleTester.run('no-raw-matches-table', noRawMatchesTable, {
     valid: [
+      // A type parameter named like the import is not a table read.
+      {
+        code: `${IMPORTS} function identity<matches>(value: matches) { return value; }`,
+        filename: 'packages/x/src/s.service.ts',
+      },
       // from(matches) with isPlayed in the same method.
       {
         code: `${IMPORTS} class S { q() { return db.select().from(matches).where(and(isPlayed(matches), eq(matches.id, 1))); } }`,
