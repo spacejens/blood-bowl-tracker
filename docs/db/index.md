@@ -72,9 +72,15 @@ constraint keeps a played match from also carrying a scheduled time. On a
 match that is not yet played, a NULL `winning_match_team_id` means "no result
 yet", not a draw.
 
-Queries narrow `matches` with `isPlayed(matches)` or `isUpcoming(matches)`.
+`removed` flags a match its source stopped listing before it was played,
+since a tracked row cannot be deleted. A CHECK constraint allows it only on
+an unplayed match.
+
+Queries narrow `matches` with `isPlayed(matches)` or `isUpcoming(matches)`,
+which leaves removed matches out. `isUnplayed(matches)` includes them, for
+writers that must still find one.
 `playedAtOf(matches)` selects `played_at` typed as a non-null `Date` in a
-query already narrowed by `isPlayed`. The three helpers take the table (or an
+query already narrowed by `isPlayed`. The four helpers take the table (or an
 `alias()` of it) explicitly and return a SQL fragment, so they are loose
 functions here like `asBaseTable`. The custom `local/no-raw-matches-table`
 lint rule (see [eslint-rules](../eslint-rules/index.md)) rejects a query that

@@ -14,8 +14,8 @@ imported directly by the root `eslint.config.ts` under the `local/` prefix.
   build it through `Test.createTestingModule`. See `CLAUDE.md`'s "Testing services".
 - **`local/no-raw-matches-table`** — production code may read the `matches`
   table (`.from(matches)`, a join on it, or `matches` passed to another call)
-  only in a function that also calls `isPlayed(matches)` or
-  `isUpcoming(matches)` from `@blood-bowl-tracker/db`, so a query cannot
+  only in a function that also calls `isPlayed(matches)`,
+  `isUpcoming(matches)` or `isUnplayed(matches)` from `@blood-bowl-tracker/db`, so a query cannot
   count a match that is not yet played. The one exemption is the upsert write
   in `MatchesService`, marked with an `eslint-disable-next-line` comment. The
   check is per function, not per query, so one filter covers every read in
