@@ -7,6 +7,7 @@ import {
   eq,
   eras,
   isPlayed,
+  isUpcoming,
   matches,
   matchEvents,
   matchTeams,
@@ -17,7 +18,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { countRows } from '../shared/count-all';
 
 /**
- * Read-only match and match-event counts for the Discord bot's stats summary.
+ * Read-only match and match-event counts for the Discord bot's stats summary
+ * and competition deepdive.
  * Match ingestion is `MatchesService` in packages/game-data.
  */
 @Injectable()
@@ -86,6 +88,23 @@ export class MatchesQueriesService {
       .from(matches)
       .where(and(isPlayed(matches), eq(matches.competitionId, competitionId)));
     return row.count;
+  }
+
+  /**
+   * The competition's matches not played yet, split by whether they have a
+   * scheduled date. A match whose scheduled date has passed still counts as
+   * scheduled until it is played.
+   */
+  async countUpcomingByCompetition(
+    competitionId: number,
+  ): Promise<{ scheduled: number; planned: number }> {
+    const [row] = await this.db
+      .select({ total: count(), scheduled: count(matches.scheduledAt) })
+      .from(matches)
+      .where(
+        and(isUpcoming(matches), eq(matches.competitionId, competitionId)),
+      );
+    return { scheduled: row.scheduled, planned: row.total - row.scheduled };
   }
 
   async countMatchEventsByCompetition(competitionId: number): Promise<number> {

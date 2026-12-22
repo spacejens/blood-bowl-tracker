@@ -247,6 +247,8 @@ export const DEEPDIVE_COMPETITION_TEAM_CONTEXT_TIMEOUT_MESSAGE =
   'The clerk is still tracking down which races and coaches turned up to this competition.';
 export const DEEPDIVE_COMPETITION_NO_TEAMS_MESSAGE =
   'Not a single team has signed up for this competition yet.';
+export const DEEPDIVE_COMPETITION_MATCH_COUNTS_TIMEOUT_MESSAGE =
+  'The fixture clerk is still counting the matches on the schedule.';
 export const DEEPDIVE_COMPETITION_TROPHIES_TIMEOUT_MESSAGE =
   'The presentation party is still wheeling the silverware out onto the pitch.';
 export const DEEPDIVE_COMPETITION_TROPHY_CONTEXT_TIMEOUT_MESSAGE =
