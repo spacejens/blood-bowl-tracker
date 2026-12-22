@@ -95,7 +95,7 @@ describe('PlannedMatchesService', () => {
     it('checks again, in the update, that the match is still upcoming', async () => {
       const { chains } = await build([{ matchId: 7, externalId: 'gone' }], []);
 
-      // The match was played or rewritten between the two queries.
+      // The match was played or changed between the two queries.
       await expect(remove()).resolves.toEqual([]);
       expect(
         containsCondition(firstCallArg(chains[1].where), isUpcoming(matches)),

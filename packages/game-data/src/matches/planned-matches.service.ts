@@ -31,8 +31,8 @@ export interface RemoveUnlistedOptions {
   /** The id of every match the source lists for the competition. */
   listedExternalIds: ReadonlySet<string>;
   /**
-   * Leave a match written at or after this time alone: the source's list may
-   * be older than the match.
+   * Leave a match changed at or after this time alone: the source's list may
+   * be older than the change. A write that changes nothing does not count.
    */
   storedBefore: Date;
 }
@@ -63,7 +63,7 @@ export class PlannedMatchesService {
    * Flags as removed every upcoming match of the competition that the source
    * knows (it has an id under the system) but no longer lists under any of
    * its ids. Returns the matches flagged. The update repeats the conditions,
-   * so a match played or written again since it was read is left alone.
+   * so a match played or changed since it was read is left alone.
    */
   async removeUnlisted({
     competitionId,

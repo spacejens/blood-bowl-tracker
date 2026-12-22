@@ -6,6 +6,7 @@ import type {
 import {
   CompetitionsService,
   MatchesService,
+  PlannedMatchesService,
 } from '@blood-bowl-tracker/game-data';
 import {
   ImportResultService,
@@ -42,6 +43,7 @@ describe('TpMatchUpsertService', () => {
   let matches: MockProxy<MatchesService>;
   let competitions: MockProxy<CompetitionsService>;
   let identity: MockProxy<TpMatchIdentityService>;
+  let plannedMatches: MockProxy<PlannedMatchesService>;
   let errors: ImportError[];
 
   beforeEach(async () => {
@@ -50,6 +52,9 @@ describe('TpMatchUpsertService', () => {
     competitions = mock<CompetitionsService>();
     identity = mock<TpMatchIdentityService>();
     identity.externalIds.mockResolvedValue(MATCH_EXTERNAL_IDS);
+    matches.resolve.mockResolvedValue({ found: false });
+    plannedMatches = mock<PlannedMatchesService>();
+    plannedMatches.replaceTeams.mockResolvedValue({ applied: true });
     errors = [];
     matches.upsert.mockResolvedValue({
       match: mock<MatchWithTeamEras>({ id: MATCH_DB_ID }),
@@ -68,6 +73,7 @@ describe('TpMatchUpsertService', () => {
         { provide: MatchesService, useValue: matches },
         { provide: CompetitionsService, useValue: competitions },
         { provide: TpMatchIdentityService, useValue: identity },
+        { provide: PlannedMatchesService, useValue: plannedMatches },
       ],
     }).compile();
     service = moduleRef.get(TpMatchUpsertService);
@@ -189,6 +195,95 @@ describe('TpMatchUpsertService', () => {
       ]);
       expect(matches.upsert).not.toHaveBeenCalled();
     });
+
+    describe('the teams of a match already stored', () => {
+      const teamEraIds = [HOME_TEAM_ERA_ID, AWAY_TEAM_ERA_ID];
+
+      beforeEach(() => {
+        classifier.classify.mockReturnValue('normal');
+        matches.resolve.mockResolvedValue({ found: true, id: MATCH_DB_ID });
+      });
+
+      it('are replaced before the match is stored as played', async () => {
+        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        expect(matches.resolve).toHaveBeenCalledWith(MATCH_EXTERNAL_IDS[0]);
+        expect(plannedMatches.replaceTeams).toHaveBeenCalledWith({
+          matchId: MATCH_DB_ID,
+          teamEraIds,
+        });
+        // Teams are only replaced while the match is unplayed.
+        expect(
+          plannedMatches.replaceTeams.mock.invocationCallOrder[0],
+        ).toBeLessThan(matches.upsert.mock.invocationCallOrder[0]);
+        expect(errors).toEqual([]);
+      });
+
+      it('are looked up under every id the match is upserted under', async () => {
+        const predecessor = {
+          externalSystemId: TP_SYSTEM_ID,
+          externalId: '566088',
+        };
+        const externalIds = [...MATCH_EXTERNAL_IDS, predecessor];
+        identity.externalIds.mockResolvedValue(externalIds);
+        matches.resolve
+          .mockResolvedValueOnce({ found: false })
+          .mockResolvedValueOnce({ found: true, id: MATCH_DB_ID });
+
+        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        expect(matches.resolve.mock.calls).toEqual([
+          [MATCH_EXTERNAL_IDS[0]],
+          [predecessor],
+        ]);
+        expect(plannedMatches.replaceTeams).toHaveBeenCalledWith({
+          matchId: MATCH_DB_ID,
+          teamEraIds,
+        });
+      });
+
+      it('are left alone, and the match still upserted, when it is already played', async () => {
+        plannedMatches.replaceTeams.mockResolvedValue({ applied: false });
+
+        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        expect(matches.upsert).toHaveBeenCalledTimes(1);
+        expect(errors).toEqual([]);
+      });
+
+      it('are not replaced when the match is not stored yet', async () => {
+        matches.resolve.mockResolvedValue({ found: false });
+
+        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        expect(plannedMatches.replaceTeams).not.toHaveBeenCalled();
+        expect(matches.upsert).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        [
+          'replacing them',
+          () =>
+            plannedMatches.replaceTeams.mockRejectedValue(
+              new Error('surplus teams'),
+            ),
+        ],
+        [
+          'looking the match up',
+          () => matches.resolve.mockRejectedValue(new Error('surplus teams')),
+        ],
+      ])(
+        'record one error, and leave the match unplayed, when %s fails',
+        async (_step, fail) => {
+          fail();
+
+          await expect(upsertMatch()).resolves.toBeUndefined();
+          expect(errors).toEqual([
+            {
+              item: { match: MATCH_TP_ID, teamEraIds },
+              message: `Failed to link the teams of match ${MATCH_TP_ID}: surplus teams`,
+            },
+          ]);
+          expect(matches.upsert).not.toHaveBeenCalled();
+        },
+      );
+    });
   });
 
   describe('syncParticipation', () => {
@@ -215,6 +310,7 @@ describe('TpMatchUpsertService', () => {
         ],
         teamEraIds,
       });
+      expect(plannedMatches.replaceTeams).not.toHaveBeenCalled();
       expect(errors).toEqual([]);
     });
 
@@ -241,6 +337,49 @@ describe('TpMatchUpsertService', () => {
           message: `Failed to add the teams of match ${MATCH_TP_ID} to competition ${COMPETITION_TP_ID}: boom`,
         },
       ]);
+    });
+  });
+
+  describe('syncPlannedParticipation', () => {
+    const teamEraIds = [HOME_TEAM_ERA_ID, AWAY_TEAM_ERA_ID];
+    const sync = () =>
+      service.syncPlannedParticipation({
+        match: tpMatch(),
+        matchId: MATCH_DB_ID,
+        context: matchContext(),
+        errors,
+      });
+
+    it("replaces the match's teams and links both to its competition", async () => {
+      await expect(sync()).resolves.toBe(true);
+      expect(plannedMatches.replaceTeams).toHaveBeenCalledWith({
+        matchId: MATCH_DB_ID,
+        teamEraIds,
+      });
+      expect(matches.upsert).not.toHaveBeenCalled();
+      expect(competitions.upsert).toHaveBeenCalledWith({
+        externalIds: [
+          {
+            externalSystemId: TP_SYSTEM_ID,
+            externalId: String(COMPETITION_TP_ID),
+          },
+        ],
+        teamEraIds,
+      });
+      expect(errors).toEqual([]);
+    });
+
+    it('records one error naming the match, and skips the competition, when the teams cannot be replaced', async () => {
+      plannedMatches.replaceTeams.mockRejectedValue(new Error('surplus teams'));
+
+      await expect(sync()).resolves.toBe(false);
+      expect(errors).toEqual([
+        {
+          item: { match: MATCH_TP_ID, teamEraIds },
+          message: `Failed to link the teams of match ${MATCH_TP_ID}: surplus teams`,
+        },
+      ]);
+      expect(competitions.upsert).not.toHaveBeenCalled();
     });
   });
 });

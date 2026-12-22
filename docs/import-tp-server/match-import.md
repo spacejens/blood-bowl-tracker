@@ -249,7 +249,9 @@ the planned path instead (see [Planned matches](#planned-matches)):
   a stored UUID one: it is keyed by its numeric id.
 - **Participation**: both teams' eras are linked to the match (`match_teams`)
   and to the competition (`competition_teams`); both syncs only ever add, so
-  re-importing a match is harmless.
+  re-importing a match is harmless. A match stored as unplayed has had its
+  teams replaced before its row was upserted (see
+  [Planned matches](#planned-matches)).
   A team link the competition's
   [enrollment rules](../game-concepts/competitions/index.md#enforcement)
   reject (for example a second team of a coach already enrolled) fails this
@@ -293,9 +295,22 @@ import: the live ones, from the fixture lists, and the bulk one, through
 - It is keyed by its TP match id, named like a played match
   (`<Round name> <round>`), categorised `normal`, and given TP's scheduled
   date, or none. Both teams are linked to it and to the competition.
+- Each write leaves it linked to exactly TP's two current teams: when TP
+  changed a team, the old team's link is updated to the new one. Teams are
+  only replaced while the match is unplayed, and the old team stays
+  registered in the competition. A match that already has more than two teams
+  is reported as an error in `participation`, since a link cannot be deleted.
+- A match a live competition import flagged as removed (see
+  [competition-import.md](competition-import.md#removing-planned-matches)) is
+  restored when it is written again, planned or played.
 - It has no events, outcome or star player hires.
 - Once TP shows it as played, importing it completes the same match and
-  clears its scheduled date. A match already stored as played stays played.
+  clears its scheduled date. Its teams are first replaced with TP's two
+  current ones, in case TP changed a team since the match was last written.
+  If that fails, for example because the match has more than two teams, the
+  error is reported in `match` and the match stays unplayed: once it is
+  played its teams are never replaced. A match already stored as played stays
+  played.
 
 A live import of a single unplayed match does this only with
 `acceptUnplayed`; otherwise it is refused (step 2 above). It imports both
@@ -304,6 +319,11 @@ competition. The scheduled date always comes from TP's match data, so it is
 current even when the import runs late. For a playoff or qualifier match the
 teams and the competition are still imported, and the result carries
 `plannedMatchNotRecorded: true`, which is not a failure.
+
+Only a live competition import removes planned matches. A bulk run over a
+stale file of an unplayed match stores that match again, even when TP has
+since dropped it; the downloads are normally of complete competitions, which
+have no planned matches.
 
 ## The tpMatches.import procedure
 
@@ -339,7 +359,7 @@ as `TpBlockedError`, stopping at once, backfills included (see
 | `importMatchTeams` only: match request or parse failure, or an unexpected error                                                                                                                               | `match`                                     |
 | Tournament or fixture-list request/parse failure; live only                                                                                                                                                   | `competition`                               |
 | Unknown era, no dated fixtures, or competition upsert failure (including a new competition matching no curated group, or several); live only                                                                  | `competition`                               |
-| Competition not imported, team era unresolvable, unclassifiable bracket, or match upsert failure                                                                                                              | `match`                                     |
+| Competition not imported, team era unresolvable, unclassifiable bracket, failure to replace a stored unplayed match's teams, or match upsert failure                                                          | `match`                                     |
 | Hiring team era unresolved, star position or player upsert failure, characteristics lookup failure, missing catalog characteristics, or Name external-system upsert failure                                   | `starPlayerHires`                           |
 | Team-link failure, including an enrollment-rule rejection                                                                                                                                                     | `participation`                             |
 | Event upsert failure, or an unresolved player (a warning)                                                                                                                                                     | `events`                                    |
