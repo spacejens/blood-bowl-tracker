@@ -29,7 +29,9 @@ export interface IncompletePlayerGap {
  * One definition for every reader: game-data renders it as SQL for the
  * `/debugincompleteimport` query and for the manual fill of a missing player
  * (PlayerFillStateService), and the manual-import planner's SQL uses it too,
- * so a player the fill accepts as incomplete is exactly one the bot counts.
+ * so the bot counts every player the fill accepts as incomplete. The bot also
+ * counts the players UNEXPLAINED_PLAYER_GAPS describes, which a fill cannot
+ * correct.
  */
 export const INCOMPLETE_PLAYER_GAPS: readonly IncompletePlayerGap[] = [
   { column: 'move', test: 'eq0' },

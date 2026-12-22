@@ -39,9 +39,11 @@ export const STAT_REDUCTION_TYPES: StatReductionType[] =
 /**
  * game-data's INCOMPLETE_PLAYER_CRITERIA as one predicate over
  * `game_data.players`, so the generator selects exactly the players
- * `/debugincompleteimport` counts. It never yields NULL (the characteristic
- * columns are NOT NULL and the rest are `is null` tests), so `not(...)`
- * selects exactly the complete players.
+ * `/debugincompleteimport` counts for missing data. Players it counts only
+ * for an unexplained SPP adjustment are complete here, as a fill cannot
+ * correct that. It never yields NULL (the characteristic columns are NOT NULL
+ * and the rest are `is null` tests), so `not(...)` selects exactly the
+ * complete players.
  */
 export const INCOMPLETE_PLAYER: SQL = sql`(${sql.join(
   [...INCOMPLETE_PLAYER_CRITERIA],

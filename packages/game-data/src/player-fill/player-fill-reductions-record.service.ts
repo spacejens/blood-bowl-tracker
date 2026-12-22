@@ -17,7 +17,7 @@ import { PlayerFillStateService } from './player-fill-state.service';
  * for players filled before fills recorded them.
  *
  * The player must exist, have a TP external id, not be a star player and no
- * longer be counted as incomplete; otherwise the call is refused with an
+ * longer be missing data (INCOMPLETE_PLAYER_CRITERIA); otherwise the call is refused with an
  * IncompletePlayerFillError. A player with any reduction count stored is
  * left as he is, so recorded state is never overwritten. Otherwise the
  * counts PlayerFillReductionsService derives from his stored line and active

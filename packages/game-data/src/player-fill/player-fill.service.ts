@@ -24,7 +24,7 @@ import { PlayerFillStateService } from './player-fill-state.service';
 
 /**
  * Writes the complete data a manual import batch supplies for one existing
- * TP player still counted as incomplete (`players.fillIncomplete`; see
+ * TP player still missing data (`players.fillIncomplete`; see
  * docs/import-manual/filling-missing-players.md).
  *
  * The player must exist, have a TP external id and not be a star player.

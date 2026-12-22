@@ -26,9 +26,14 @@ implementation here means a rule change reaches both together.
   worse side of the position's baseline once the player's increases are
   counted.
 - **Incomplete-player gaps** — `INCOMPLETE_PLAYER_GAPS`, what makes a
-  player's imported data incomplete. It is the one definition every reader
-  uses, so a player the manual fill accepts as incomplete is exactly one the
-  bot counts.
+  player's imported data missing. It is the one definition every reader
+  uses (the bot's `/debugincompleteimport`, the manual fill and the
+  manual-import planner), so the bot counts every player the fill accepts as
+  incomplete.
+- **Unexplained-player gaps** — `UNEXPLAINED_PLAYER_GAPS`, what makes a
+  player's imported data present but unexplained: a non-zero SPP adjustment.
+  Only `/debugincompleteimport` reads it, for TP players, because a manual
+  fill cannot supply an explanation.
 - **Era end dates** — `EraEndDateService` is the one definition of what an
   era's end date means: the era's last day, inclusive. It answers whether an
   era has ended (only once that day is before today's UTC date), whether a
@@ -44,9 +49,9 @@ implementation here means a rule change reaches both together.
   with its rules set, as stored).
 
 Consumers: game-data uses the candidates, spend range, limits, lasting
-reduction and incomplete-player gaps; the Discord bot and import-bbl use the
-era end dates; import-manual-planner-cli uses reported pricing, lasting
-reduction and the limits, and the gaps through game-data's
+reduction and both lists of player gaps; the Discord bot and import-bbl use
+the era end dates; import-manual-planner-cli uses reported pricing, lasting
+reduction and the limits, and the incomplete-player gaps through game-data's
 `INCOMPLETE_PLAYER_CRITERIA`. An agreement spec ties reported pricing to the
 server's order check inside this package.
 
