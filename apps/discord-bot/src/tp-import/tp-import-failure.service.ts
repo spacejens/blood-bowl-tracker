@@ -182,6 +182,7 @@ export class TpImportFailureService {
       { label: 'Participation', result: result.participation },
       { label: 'Trophy awards', result: result.trophyAwards },
       { label: 'Extra trophy awards', result: result.extraTrophyAwards },
+      ...this.ranOnly('Planned matches', result.plannedMatches),
       ...this.ranOnly('Matches backfill', result.matchesBackfill),
       { label: 'SPP adjustments', result: result.sppAdjustments },
     ]);
@@ -248,9 +249,9 @@ export class TpImportFailureService {
 
   /**
    * The competition backfill a match import ran after creating the
-   * competition: its registered teams, their participation and awards, and
-   * every completed match, and, once it has awards, the trophies TP does not
-   * record. Nothing when it ran none.
+   * competition: its registered teams, their participation and awards, its
+   * planned matches and every completed match, and, once it has awards, the
+   * trophies TP does not record. Nothing when it ran none.
    */
   private matchBackfill(
     result: TpFetchMatchImportResult,
@@ -278,7 +279,10 @@ export class TpImportFailureService {
           result.extraTrophyAwards,
         ),
       ),
-      this.stages(this.ranOnly('Matches backfill', result.matchesBackfill)),
+      this.stages([
+        ...this.ranOnly('Planned matches', result.plannedMatches),
+        ...this.ranOnly('Matches backfill', result.matchesBackfill),
+      ]),
     ];
     return {
       rows: parts.flatMap((part) => part.rows),

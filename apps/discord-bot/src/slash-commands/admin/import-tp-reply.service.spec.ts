@@ -199,6 +199,38 @@ describe('ImportTpReplyService', () => {
         ].join('\n'),
       );
     });
+
+    it('reports the planned matches apart from the matches backfill', () => {
+      const reply = service.build({
+        kind: 'competition',
+        tournamentSlug: 's30',
+        result: {
+          competition: imported(1),
+          teams: [],
+          participation: imported(0),
+          trophyAwards: imported(0),
+          extraTrophyAwards: imported(0),
+          sppAdjustments: imported(0),
+          era: 'Fourth era',
+          plannedMatches: {
+            success: false,
+            imported: 9,
+            errors: [{ item: 1, message: 'no team era' }],
+          },
+          matchesBackfill: imported(5),
+        },
+      });
+
+      const { description } = embed(reply);
+      expect(description).toContain(
+        [
+          '- Extra trophy awards: 0 imported',
+          '- Planned matches: 9 imported',
+          '- Matches backfill: 5 imported',
+        ].join('\n'),
+      );
+      expect(description).toContain('- Planned matches: no team era');
+    });
   });
 
   describe('match', () => {
@@ -320,6 +352,7 @@ describe('ImportTpReplyService', () => {
             trophyAwards: imported(0),
             awardsFetched: 0,
           },
+          plannedMatches: imported(4),
           matchesBackfill: imported(6),
           extraTrophyAwards: imported(0),
         },
@@ -344,6 +377,7 @@ describe('ImportTpReplyService', () => {
           '- Backfilled participation: 1 imported',
           '- Backfilled trophy awards: 0 imported',
           '- Backfilled extra trophy awards: 0 imported',
+          '- Planned matches: 4 imported',
           '- Matches backfill: 6 imported',
           '- SPP adjustments: 0 imported',
           '',
