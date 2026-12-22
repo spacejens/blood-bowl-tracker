@@ -272,8 +272,8 @@ inferred to mean), checked in this order:
    in steps 1–3, so an entry with `isActive` is still decided at step 4 or 5.
 
 The source of the entry does not matter: a match snapshot is a download-time
-picture of the player just like a roster file. The bulk import reads only the
-first copy of each roster file, so players added to a team after that copy
+picture of the player just like a roster file. The bulk import sends only one
+copy of each team's roster, so players added to a team after that copy
 was downloaded are known only from snapshots, and their snapshot `state` and
 `isActive` are as trustworthy as a roster file's.
 

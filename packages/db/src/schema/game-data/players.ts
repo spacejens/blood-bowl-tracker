@@ -98,7 +98,7 @@ const playersTable = historyTrackedTable({
     // has ever suffered, while newer rules sets let these be healed between
     // competitions, so "what happened" and "what is still outstanding" are
     // two different facts. Both BBL (its player page's free-text "Sustained
-    // Injuries" field) and TP (`nigglingInjuries` / `canPlayNextGame`, plus a
+    // Injuries" field) and TP (`nigglingInjuries` / `canPlayNextGame`, plus
     // the `-1` entries of `attributeModifiers`, or a current-vs-template
     // characteristics diff for a roster stating none) publish the live state,
     // which is what these columns store.

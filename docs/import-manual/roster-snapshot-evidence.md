@@ -68,8 +68,10 @@ import also takes it from match files, which this does not read, so a UUID
 whose old id only a match names forms a group of its own here), the copies
 the import sends (`chosen`), the
 players they list (`listed`), and every other player any of its copies
-lists (`listedElsewhere`). On a tie the import's choice follows the order
-the directories are read in, so every tied copy is in `chosen`, `listed`
+lists (`listedElsewhere`). On a tie the import sends a copy that states
+`attributeModifiers` over one that does not, and otherwise follows the order
+the directories are read in. The planner does not model either, so every tied
+copy is in `chosen`, `listed`
 holds only the players all of them list, and a player some but not all of
 them list is in `listedElsewhere`.
 

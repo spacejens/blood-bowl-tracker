@@ -17,7 +17,7 @@ const variantSchema = z.object({
  * One era directory's copies of one team, `rosterId` being its team key:
  * its numeric id, else its old numeric id, else its UUID, so copies read
  * under either of a team's ids form one group. The copies the TP import sends
- * (`chosen`; several on a tie, none when a copy could not be read), the
+ * (`chosen`; every tied copy, none when a copy could not be read), the
  * players all of them list (`listed`) and every other player any of its
  * copies lists (`listedElsewhere`): those only unsent copies list, and on a
  * tie those some but not all of the tied copies list. Player ids are in
