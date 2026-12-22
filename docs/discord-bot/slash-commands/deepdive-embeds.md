@@ -292,9 +292,9 @@ line each:
 A count of zero is left out, and a competition with no matches at all has no
 `Matches:` section.
 
-After the team list — only when the competition handed out awards, with the whole section
-omitted otherwise rather than a placeholder line — a blank line and a
-`Trophies:` heading, followed by one `Trophy: recipient` line per award, in
+After the team list — only when the competition handed out awards, with the
+whole section omitted otherwise rather than a placeholder line — a blank line
+and a `Trophies:` heading, followed by one `Trophy: recipient` line per award, in
 the trophies' [sort order](../../game-concepts/trophies/index.md), then by trophy name. A team recipient is shown with its race and
 coach; a player recipient with their position, team, race and coach.
 
