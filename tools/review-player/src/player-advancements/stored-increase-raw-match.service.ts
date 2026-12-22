@@ -15,8 +15,8 @@ import type { RawIncreaseMatch, RawVerdict } from './raw-match.types';
  * matched with its order unknown, not as a mismatch. Markers nothing stored
  * accounts for come back as raw-only.
  *
- * TP publishes no increase markers, so a TP player's increases are not
- * compared at all.
+ * TP at most counts increases, without their place among the advancements, so
+ * a TP player's increases are not compared at all.
  */
 @Injectable()
 export class StoredIncreaseRawMatchService {

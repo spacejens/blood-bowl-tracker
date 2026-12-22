@@ -9,6 +9,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
+import { TpAttributeModifiersReaderService } from './tp-attribute-modifiers-reader.service';
 import type {
   TpEraFixture,
   TpTeamsFixture,
@@ -37,6 +38,7 @@ async function makeServiceFrom(
       TpRawPlayerSkillsIndexService,
       // Pure and dependency-free, so passed real rather than mocked.
       LenientPropertyService,
+      TpAttributeModifiersReaderService,
       TpFileNameService,
       { provide: TpFilesReaderService, useValue: tpFiles },
       { provide: ReviewPlayerConfigService, useValue: config },
@@ -800,5 +802,65 @@ describe('TpRawPlayerSkillsIndexService', () => {
     ]);
 
     expect(await service.advancementsFor('77')).toBeNull();
+  });
+
+  it("reports TP's improvements for every player of a roster that states modifiers", async () => {
+    const service = await makeService({
+      'rosters_1.json': {
+        lineUps: [
+          {
+            id: 1,
+            attributeModifiers: [
+              { attribute: 'AG', value: 1 },
+              { attribute: 'AG', value: -1 },
+            ],
+          },
+          { id: 2 },
+        ],
+      },
+    });
+
+    expect((await service.advancementsFor('1'))?.reportedImprovements).toEqual({
+      MA: 0,
+      ST: 0,
+      AG: 1,
+      PA: 0,
+      AV: 0,
+    });
+    expect((await service.advancementsFor('2'))?.reportedImprovements).toEqual({
+      MA: 0,
+      ST: 0,
+      AG: 0,
+      PA: 0,
+      AV: 0,
+    });
+  });
+
+  it('decides per roster file, following the snapshot it selects', async () => {
+    const service = await makeService({
+      'rosters_1.json': {
+        lineUps: [
+          { id: 1, totalStarPlayerPoints: 20 },
+          { id: 2, totalStarPlayerPoints: 5 },
+        ],
+      },
+      'rosters_2.json': {
+        lineUps: [
+          {
+            id: 1,
+            totalStarPlayerPoints: 10,
+            attributeModifiers: [{ attribute: 'MA', value: 1 }],
+          },
+          { id: 2, totalStarPlayerPoints: 10 },
+        ],
+      },
+    });
+
+    expect(
+      (await service.advancementsFor('1'))?.reportedImprovements,
+    ).toBeNull();
+    expect(
+      (await service.advancementsFor('2'))?.reportedImprovements,
+    ).not.toBeNull();
   });
 });

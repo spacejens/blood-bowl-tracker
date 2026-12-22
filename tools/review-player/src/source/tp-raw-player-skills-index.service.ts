@@ -1,3 +1,4 @@
+import type { PlayerCharacteristicCounts } from '@blood-bowl-tracker/domain-enums';
 import {
   TpFileNameService,
   TpFilesReaderService,
@@ -7,6 +8,7 @@ import { Injectable } from '@nestjs/common';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
 import type { RawCharacteristicIncreases } from './bbl-player-skills-cell.service';
+import { TpAttributeModifiersReaderService } from './tp-attribute-modifiers-reader.service';
 import { TpSkillMasterNamesService } from './tp-skill-master-names.service';
 
 /** One skill on a TP roster entry or its position template. */
@@ -52,13 +54,18 @@ export interface TpRawPlayerAdvancements {
    * minus template for MA/ST/AV, template minus current for AG/PA (a roll
    * target improves downwards), clamped at zero.
    *
-   * DERIVED, not reported. TP publishes no advancement counter at all, and a
-   * reduction (injury) and an advancement on the same characteristic cancel
-   * out here. It is shown for orientation, never compared against the stored
-   * characteristic increase rows, which the TP importer derives by its own,
-   * separate comparison against the position's baseline characteristics.
+   * DERIVED, not reported. A reduction (injury) and an advancement on the
+   * same characteristic cancel out here. It is shown for orientation, only
+   * when the roster does not state its players' modifiers
+   * (`reportedImprovements` is null), and never compared against the stored
+   * characteristic increase rows.
    */
   characteristicDiffs: RawCharacteristicIncreases;
+  /**
+   * TP's own count of improvements per characteristic, or null when the
+   * roster file states no modifiers for any player.
+   */
+  reportedImprovements: PlayerCharacteristicCounts | null;
   /** False when the roster entry carried no position template at all. */
   hasTemplate: boolean;
 }
@@ -128,6 +135,7 @@ export class TpRawPlayerSkillsIndexService {
     private readonly tpFiles: TpFilesReaderService,
     private readonly names: TpFileNameService,
     private readonly properties: LenientPropertyService,
+    private readonly modifiers: TpAttributeModifiersReaderService,
   ) {}
 
   async advancementsFor(
@@ -182,7 +190,9 @@ export class TpRawPlayerSkillsIndexService {
     players: Map<number, IndexedLineUp>,
     file: unknown,
   ): Promise<void> {
-    for (const entry of this.arrayProperty(file, 'lineUps')) {
+    const lineUps = this.arrayProperty(file, 'lineUps');
+    const statesModifiers = this.modifiers.statedBy(lineUps);
+    for (const entry of lineUps) {
       const id = this.properties.property(entry, 'id');
       if (typeof id !== 'number') {
         continue;
@@ -198,7 +208,7 @@ export class TpRawPlayerSkillsIndexService {
       }
       players.set(id, {
         totalStarPlayerPoints,
-        advancements: await this.advancements(entry),
+        advancements: await this.advancements(entry, statesModifiers),
         sppFigures: {
           totalStarPlayerPoints: this.numberProperty(
             entry,
@@ -214,7 +224,10 @@ export class TpRawPlayerSkillsIndexService {
     }
   }
 
-  private async advancements(entry: unknown): Promise<TpRawPlayerAdvancements> {
+  private async advancements(
+    entry: unknown,
+    statesModifiers: boolean,
+  ): Promise<TpRawPlayerAdvancements> {
     const template = this.properties.property(entry, 'lineUpMaster');
     const hasTemplate = typeof template === 'object' && template !== null;
     const startingSkills = (
@@ -247,6 +260,9 @@ export class TpRawPlayerSkillsIndexService {
       startingSkills,
       gainedSkills,
       characteristicDiffs: this.diffs(entry, template, hasTemplate),
+      reportedImprovements: statesModifiers
+        ? this.modifiers.countsOf(entry).improvements
+        : null,
       hasTemplate,
     };
   }

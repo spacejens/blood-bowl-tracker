@@ -13,10 +13,10 @@ const HEADERS = ['Row', ...PLAYER_CHARACTERISTICS] as const;
 /**
  * What the TP raw index says a player's MA/ST/AG/PA/AV are, read from the
  * downloaded roster files, under the position template they were recruited
- * from. TP reports nothing about a reduced characteristic and publishes no
- * advancement counter, so the gap between the two rows is left for the
- * reviewer to read: deciding which direction of a gap is a reduction is
- * exactly the judgement the importer makes.
+ * from. The gap between the two rows is left for the reviewer to read
+ * (improvements and reductions TP itself reports are shown in the advancements
+ * and lasting injuries parts): deciding which direction of a gap is a
+ * reduction is exactly the judgement the importer makes.
  *
  * Only a null value renders as the report's none marker; a zero (e.g. a
  * Kroxigor/Ogre's Passing) is a real characteristic value and prints like any

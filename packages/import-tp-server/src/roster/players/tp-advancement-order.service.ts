@@ -22,7 +22,7 @@ export interface LiveAdvancementEntriesOptions {
    * or omitted when they are in TP's list order.
    */
   gainedOrderKnown?: boolean;
-  /** Undefined when this import could not derive the increases. */
+  /** Undefined when the increases were neither stated nor derivable. */
   increases: PlayerCharacteristicCounts | undefined;
   /** Every active advancement row stored for the player before this import. */
   stored: StoredPlayerAdvancement[];

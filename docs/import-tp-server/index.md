@@ -157,7 +157,9 @@ in the roster file carries `attributeModifiers`; a player without the list
 then has none of either. These counts need no characteristics, position
 template or rules set. For a roster with no such list, both are derived by
 comparing the player's characteristics with the position template, where an
-increase and a reduction on the same characteristic cancel out. Importing an
+increase and a reduction on the same characteristic cancel out. Without a
+template, increases are instead measured against the position's stored
+characteristics under the era's rules set, and reductions are 0. Importing an
 older download without the list after a newer one brings the derived values
 back. A departed player seen only in a match snapshot gets neither, so their
 stored values are kept.

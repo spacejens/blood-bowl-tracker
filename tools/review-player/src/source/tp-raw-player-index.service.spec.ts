@@ -10,6 +10,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
+import { TpAttributeModifiersReaderService } from './tp-attribute-modifiers-reader.service';
 import type { TpEraFixture } from './tp-files-fixtures.test-helpers';
 import { stubTpFiles } from './tp-files-fixtures.test-helpers';
 import { TpMatchRecencyService } from './tp-match-recency.service';
@@ -105,6 +106,7 @@ describe('TpRawPlayerIndexService', () => {
         TpMatchRecencyService,
         TpIdOrderService,
         LenientPropertyService,
+        TpAttributeModifiersReaderService,
         { provide: TpFilesReaderService, useValue: tpFiles },
         { provide: ReviewPlayerConfigService, useValue: config },
       ],
@@ -977,5 +979,39 @@ describe('TpRawPlayerIndexService', () => {
     expect(player?.move).toBeNull();
     expect(tpFiles.listTeamsRulesSets).not.toHaveBeenCalled();
     expect(tpFiles.listTeamsFiles).not.toHaveBeenCalled();
+  });
+
+  it("reports TP's reductions for a roster that states modifiers", async () => {
+    writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
+    writeRoster(500, [
+      {
+        id: 2477481,
+        ma: 6,
+        attributeModifiers: [
+          { attribute: 'AV', value: -1 },
+          { attribute: 'AV', value: 1 },
+        ],
+      },
+      { id: 2616372, ma: 6 },
+    ]);
+
+    expect((await service.aggregateFor('2477481'))?.reportedReductions).toEqual(
+      { MA: 0, ST: 0, AG: 0, PA: 0, AV: 1 },
+    );
+    expect((await service.aggregateFor('2616372'))?.reportedReductions).toEqual(
+      { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 },
+    );
+  });
+
+  it('reports no reductions for a roster that states no modifiers, or without one', async () => {
+    writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
+    writeRoster(500, [{ id: 2477481, ma: 6 }]);
+
+    expect(
+      (await service.aggregateFor('2477481'))?.reportedReductions,
+    ).toBeNull();
+    expect(
+      (await service.aggregateFor('2616372'))?.reportedReductions,
+    ).toBeNull();
   });
 });

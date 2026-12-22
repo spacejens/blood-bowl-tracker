@@ -80,6 +80,7 @@ function tpRaw(starting: string[], gained: string[]): TpRawPlayerAdvancements {
       passing: 0,
       armour: 0,
     },
+    reportedImprovements: null,
     hasTemplate: true,
   };
 }
