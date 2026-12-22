@@ -21,9 +21,8 @@ from the channel's history are understood the same way.
 - `TpFeedParserService` classifies a message and parses it into a
   `TpFeedParseResult`: a typed `TpFeedEvent` per kind, or one of the three
   non-event statuses. A recognised kind whose fields do not parse is
-  `unrecognized`. A scheduled
-  match's time is kept as TP displays it (`scheduledText`), never parsed into
-  a date.
+  `unrecognized`. A scheduled match's time is kept as TP displays it
+  (`scheduledText`), never parsed into a date.
 - `TpFeedAdvancementParserService` turns one advancement embed into the
   full advancement report described below. The notification parser uses it
   for new skill/characteristic notifications, and its player-line parsing for

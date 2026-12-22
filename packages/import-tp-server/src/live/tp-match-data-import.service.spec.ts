@@ -206,13 +206,18 @@ describe('TpMatchDataImportService', () => {
     });
 
     it('still reports a failed match fetch when told to accept an unplayed match', async () => {
-      matchFetch.fetchMatch.mockResolvedValue(undefined);
+      const failure = { item: { matchId: MATCH_TP_ID }, message: 'refused' };
+      matchFetch.fetchMatch.mockImplementation(({ errors }) => {
+        errors.push(failure);
+        return Promise.resolve(undefined);
+      });
 
       const result = await service.importTeams({
         ...teamOptions(),
         acceptUnplayed: true,
       });
 
+      expect(result.matchFetch.errors).toEqual([failure]);
       expect(result.ready).toBeUndefined();
       expect(teamImport.importTeam).not.toHaveBeenCalled();
     });

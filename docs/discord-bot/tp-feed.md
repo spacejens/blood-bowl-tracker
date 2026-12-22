@@ -25,7 +25,9 @@ posts successfully.
 
 Nine notification kinds are recognised and interpreted:
 
-- Match scheduled, e.g. `Match scheduled: A (Human) vs B (Skaven), Monday, November 23, 2026 · 5:00:00 PM (UTC +1)`; the time is TP's own text, echoed as it is
+- Match scheduled, e.g.
+  `Match scheduled: A (Human) vs B (Skaven), Monday, November 23, 2026 · 5:00:00 PM (UTC +1)`;
+  the time is TP's own text, echoed as it is
 - Start of match
 - End of match (draw and win, with the score), e.g. `Match ended: A won 2-1 vs B` or `Match ended: A drew 1-1 vs B` (home team first for a draw)
 - New skill/characteristic gained by a player
@@ -232,7 +234,8 @@ nothing and sends no request to TP. Those notifications get no ✔️ reaction,
 since they were not imported; once scraping is back on, running `/importtp`
 on the link of each notification with no reaction from the bot brings them
 in. For a start-of-match notification this also imports the match itself, as
-planned while TP records no result for it.
+planned while TP records no result for it; a playoff or qualifier match not
+yet played is not stored.
 
 Setting the feed up (the channel variables, the bot's channel permissions and
 the Discord application's Message Content Intent) is covered in

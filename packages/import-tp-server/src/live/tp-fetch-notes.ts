@@ -17,7 +17,8 @@ export interface TpFetchedRoster {
  * the triggering match again. Created fresh at the entry of a live
  * competition or match import and dropped when that import ends, so a later
  * import always fetches fresh data, even through a shared TP session. Only a
- * page that was fetched and parsed successfully is kept.
+ * page that was fetched and parsed successfully is kept, and a match
+ * only once it has a recorded result, since TP may record one during the run.
  */
 export class TpFetchNotes {
   /** Fetched rosters, by TP roster id. */

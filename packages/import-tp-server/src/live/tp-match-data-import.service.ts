@@ -92,8 +92,9 @@ export interface TpMatchDataImportResult extends TpMatchImportResult {
  * imported. The shared primitive below both the single live match import
  * (which upserts the competition between the two phases) and the
  * completed-matches backfill (which already holds the bracket). Idempotent:
- * every write is an upsert. Failures are reported in the results; only an unexpected error
- * (such as a database failure) propagates, for the caller to catch.
+ * every write is an upsert. Failures are reported in the results; only an
+ * unexpected error (such as a database failure) propagates, for the caller to
+ * catch.
  */
 @Injectable()
 export class TpMatchDataImportService {

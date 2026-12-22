@@ -1,9 +1,9 @@
 # `/importtp`
 
-`/importtp` imports whatever [TP](../../glossary.md#tp) (tourplay.net) page a URL points to, right
-away: a competition with its registered teams and trophy awards, one match,
-played or not, with its teams and competition, one team roster, or TP's
-official team list. It lets a league administrator pull in TP data without
+`/importtp` imports whatever [TP](../../glossary.md#tp) (tourplay.net) page a
+URL points to, right away: a competition with its registered teams and trophy
+awards; one match (played or not) with its teams and competition; one team
+roster; or TP's official team list. It lets a league administrator pull in TP data without
 waiting for automatic imports, and recover when those missed something.
 
 Access is limited to the league-administrator role: where the deployment

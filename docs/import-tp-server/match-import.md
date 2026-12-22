@@ -65,8 +65,7 @@ an earlier one fails:
    players either team hired. An accepted unplayed match is stored as a
    planned match here (see [Planned matches](#planned-matches)).
 7. **Settle the players' SPP**, once step 6 wrote the match row: both
-   teams' players get their `spp_total` and `spp_adjustment`. An unplayed
-   match has no events, so nothing is settled for it. They come from
+   teams' players get their `spp_total` and `spp_adjustment` from
    game-data's `SppAdjustmentsService.syncReportedAdjustments`, the step
    the bulk TP import runs after its match events (see
    [SPP reconciliation](../import-tp/index.md#spp-reconciliation)). It
@@ -84,8 +83,10 @@ an earlier one fails:
    sum is then incomplete, and a player without career counts has no
    estimate to cover the gap. Such a player stays as is until a later
    successful import settles them; errors in other stages, such as the
-   outcome, do not hold settling back. When the bracket fetch or the competition upsert fails, nothing is written and
-   nothing is settled.
+   outcome, do not hold settling back. When the bracket fetch or the
+   competition upsert fails, nothing is written and nothing is settled. An
+   unplayed match has no events, so this step is skipped for it unless the
+   backfill below runs.
 
 Only the requested match is imported; its bracket siblings are used only for
 classification and the competition's dates — unless step 5 created the

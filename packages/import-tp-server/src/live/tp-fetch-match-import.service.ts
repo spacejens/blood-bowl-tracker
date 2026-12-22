@@ -145,9 +145,10 @@ export class TpFetchMatchImportService {
 
   /**
    * Import one match from TP's live API, a completed one unless
-   * `acceptUnplayed` is set: fetch it, import both its teams live (always, keeping their rosters current; the away team in the era
-   * the home team was imported under), fetch its tournament's whole bracket and
-   * upsert the competition, then import the match through the same server-side
+   * `acceptUnplayed` is set: fetch it, import both its teams live (always,
+   * keeping their rosters current; the away team in the era the home team was
+   * imported under), fetch its tournament's whole bracket and upsert the
+   * competition, then import the match through the same server-side
    * core `tpMatches.import` uses (which also imports the star players either
    * team hired). When this import creates the competition (or
    * `forceMatchBackfill` is set), it then backfills the competition's
@@ -158,8 +159,8 @@ export class TpFetchMatchImportService {
    * siblings used for classification and the competition's dates only.
    *
    * An accepted unplayed match is stored as a planned match, with no events
-   * and no SPP settled for it; a playoff or qualifier one is not stored, and
-   * the result carries `plannedMatchNotRecorded`.
+   * and no SPP settled for it unless the backfill runs; a playoff or qualifier
+   * one is not stored, and the result carries `plannedMatchNotRecorded`.
    *
    * The backfills report their own failures and never fail this import. Every
    * failure is reported in the returned results, never thrown; a stage whose
@@ -182,8 +183,9 @@ export class TpFetchMatchImportService {
    * backfilled matches' snapshots.
    *
    * Each call keeps its own fetch notes (`TpFetchNotes`) for its whole run,
-   * so the backfill fetches neither the requested match nor a roster already
-   * fetched in this run again; the notes are dropped when the call ends.
+   * so the backfill fetches neither the requested match (once it has a
+   * recorded result) nor a roster already fetched in this run again; the notes
+   * are dropped when the call ends.
    */
   async importMatch({
     matchId,

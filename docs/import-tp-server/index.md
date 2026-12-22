@@ -5,9 +5,9 @@ planned when asked to) with its teams and competition, one TP competition with
 its registered teams and trophy awards, or TP's official team list for every
 rules set, straight into the database. It is server-side code that calls
 `packages/game-data` in-process and never goes over RPC, and it is the
-server-side half of every TP import. Both kinds of import share it: the bot's live entry points call
-it directly, and the RPC procedures that `tools/import-tp`'s bulk run calls
-are implemented with it:
+server-side half of every TP import. Both kinds of import share it: the bot's
+live entry points call it directly, and the RPC procedures that
+`tools/import-tp`'s bulk run calls are implemented with it:
 
 - **The live team import**, `TpFetchTeamImportService.importTeam(...)`, which
   fetches a roster from TP's API first. `apps/discord-bot`'s
@@ -293,9 +293,11 @@ and, in a match or competition import, overwrites it in-process with the
 settled total once the match events are in. A live team import on its own
 leaves TP's raw total in place, so re-importing a bulk-imported player's team
 that way rewrites `spp_total` (raw, then settled again by the next match,
-competition or bulk import), adding history rows each way. Optionally
-`legacyTpId`, a UUID team's old numeric id: the team is keyed by it instead
-of the old id the roster's image file names. The bulk importer sends its
+competition or bulk import), adding history rows each way. Importing an
+unplayed match of an existing competition is the exception: it settles nobody,
+so the raw `spp_total` and a NULL adjustment stay until the next import that
+settles. Optionally `legacyTpId`, a UUID team's old numeric id: the team is
+keyed by it instead of the old id the roster's image file names. The bulk importer sends its
 run-wide old id. The live import passes the numeric id it fetched a UUID
 roster by (a match that still names the team by its old id), else none, so
 the image file's is used. Optionally `aliasTpIds`, other TP ids the team is
@@ -325,8 +327,8 @@ its team played (the match's roster snapshot is merged in, the raw roster is
 scanned for skills, and the import steps run per match), and a match import's
 backfill reaches the triggering match and its rosters again. So each run
 keeps fetch notes: every roster page it fetched (the parsed roster and the
-raw response) and every match page, by TP id. A page already in the notes is
-not requested again; the import steps (era resolution, the roster import per
+raw response) and every match page with a recorded result, by TP id. A page
+already in the notes is not requested again; the import steps (era resolution, the roster import per
 match) still run each time. A page answered from the notes makes no request,
 so it takes no pacing slot.
 
@@ -335,8 +337,10 @@ or `TpFetchMatchImportService.importMatch` is called, passed down next to the
 session, and dropped when that call ends, so a later import always fetches
 fresh data, even when the caller shares one TP session across imports. Only a
 page that was fetched and parsed successfully is kept; a failed fetch, a page
-that does not parse, and a TP block are not. A plain live team import and the
-match-teams import keep no notes: they fetch each page once per call anyway.
+that does not parse, and a TP block are not. Nor is a match with no recorded
+result: TP may record one during the run, so the backfill fetches it again. A
+plain live team import and the match-teams import keep no notes: they fetch
+each page once per call anyway.
 
 ## Failures
 
