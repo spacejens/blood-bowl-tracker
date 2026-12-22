@@ -40,9 +40,12 @@ export interface CollectedCompetitionSources {
   result: ImportResult;
   /** The TP external system's database id; undefined when it could not be set up. */
   tpSystemId: number | undefined;
-  /** Each valid competition directory, by its tournament's TP id. */
+  /**
+   * Each valid competition directory, by its tournament's TP id. A tournament
+   * that several directories carry is left out.
+   */
   competitionsByTpId: Map<number, TpCompetitionSource>;
-  /** Every parsed match, by its competition's TP id. */
+  /** The parsed matches of each competition in `competitionsByTpId`, by TP id. */
   matchesByCompetitionTpId: Map<number, TpMatch[]>;
   /**
    * The TP ids of the competitions with a match file that did not parse, so
@@ -64,6 +67,14 @@ interface CompetitionGroup {
   matchMissing: boolean;
 }
 
+/** A parsed tournament and every directory that carries it. */
+interface TournamentLocations {
+  /** As parsed from the first of the directories. */
+  tournament: TpTournament;
+  /** Each directory, as `<era>/<competition>`. */
+  locations: string[];
+}
+
 interface ValidateGroupOptions {
   group: CompetitionGroup;
   eraIds: ResolvedReferences;
@@ -71,6 +82,8 @@ interface ValidateGroupOptions {
   errors: ImportError[];
   /** Gains the group's TP id when one of its match files did not parse. */
   incompleteCompetitionTpIds: Set<number>;
+  /** Gains the group's directory, under its TP id, once its tournament parses. */
+  locationsByTpId: Map<number, TournamentLocations>;
 }
 
 interface AddMatchOptions {
@@ -149,6 +162,7 @@ export class TpCompetitionSourcesService {
     this.resolvedReferences.recordTransportFailure(eraIds, errors);
 
     const groups = await this.collectGroups(errors);
+    const locationsByTpId = new Map<number, TournamentLocations>();
     for (const group of groups.values()) {
       const source = this.validateGroup({
         group,
@@ -156,21 +170,40 @@ export class TpCompetitionSourcesService {
         tpSystemId,
         errors,
         incompleteCompetitionTpIds,
+        locationsByTpId,
       });
       if (source === undefined) {
         continue;
       }
-      const tpId = source.tournament.id;
-      competitionsByTpId.set(tpId, source);
-      // Accumulate rather than overwrite: two directories carrying the same
-      // TP tournament id would otherwise silently lose the earlier one's
-      // matches.
-      matchesByCompetitionTpId.set(tpId, [
-        ...(matchesByCompetitionTpId.get(tpId) ?? []),
-        ...group.matches,
-      ]);
+      competitionsByTpId.set(source.tournament.id, source);
+      matchesByCompetitionTpId.set(source.tournament.id, group.matches);
+    }
+
+    // Which of the directories is right cannot be told, so none is imported.
+    for (const [tpId, { tournament, locations }] of locationsByTpId) {
+      if (locations.length < 2) {
+        continue;
+      }
+      competitionsByTpId.delete(tpId);
+      matchesByCompetitionTpId.delete(tpId);
+      errors.push(this.duplicateError(tournament, locations));
     }
     return collected(tpSystemId);
+  }
+
+  /** The error for a tournament that more than one directory carries. */
+  private duplicateError(
+    tournament: TpTournament,
+    locations: string[],
+  ): ImportError {
+    const folders = locations.map((location) => `"${location}"`).join(', ');
+    return this.importResults.error({
+      item: tournament,
+      message:
+        `Skipping competition "${tournament.name}" (TP id ${tournament.id}): ` +
+        `more than one folder holds it: ${folders}. ` +
+        'Correct the data so only one folder holds the competition.',
+    });
   }
 
   /**
@@ -250,9 +283,9 @@ export class TpCompetitionSourcesService {
   /**
    * Validate one group into a competition source, or record a skip error and
    * return undefined. The group needs a parsable base tournament file, at
-   * least one dated match, and an era with a known database id. A missing match
-   * is marked on the tournament's TP id even when the group is skipped, since
-   * another directory may carry the same tournament.
+   * least one dated match, and an era with a known database id. Its directory
+   * is recorded under the tournament's TP id even when the group is skipped
+   * after parsing, since it still carries that tournament.
    */
   private validateGroup({
     group,
@@ -260,6 +293,7 @@ export class TpCompetitionSourcesService {
     tpSystemId,
     errors,
     incompleteCompetitionTpIds,
+    locationsByTpId,
   }: ValidateGroupOptions): TpCompetitionSource | undefined {
     const location = `${group.era}/${group.competition}`;
     // The slug and the content are always assigned together.
@@ -288,6 +322,13 @@ export class TpCompetitionSourcesService {
         }),
       );
       return undefined;
+    }
+
+    const known = locationsByTpId.get(tournament.id);
+    if (known === undefined) {
+      locationsByTpId.set(tournament.id, { tournament, locations: [location] });
+    } else {
+      known.locations.push(location);
     }
 
     if (group.matchMissing) {
