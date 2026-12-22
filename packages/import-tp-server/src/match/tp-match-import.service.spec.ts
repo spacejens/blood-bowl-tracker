@@ -261,6 +261,36 @@ describe('TpMatchImportService', () => {
     expect(matchUpsert.upsertMatch).not.toHaveBeenCalled();
   });
 
+  it('stores no planned match for an unplayed one outside the bracket', async () => {
+    const outside = {
+      item: { match: 'x' },
+      message: 'Skipping match x: not in the bracket.',
+    };
+    matchUpsert.outsideBracketError.mockReturnValue(outside);
+    const unplayed: TpMatch = {
+      ...tpMatch(),
+      playedDate: undefined,
+      winner: undefined,
+    };
+
+    const result = await service.importMatch({
+      match: unplayed,
+      bracket,
+      competitionTpId: COMPETITION_TP_ID,
+    });
+
+    expect(result.match).toEqual({
+      success: false,
+      imported: 0,
+      errors: [outside],
+    });
+    expect(matchUpsert.outsideBracketError).toHaveBeenCalledWith({
+      match: unplayed,
+      bracket,
+    });
+    expect(plannedMatches.importPlannedMatch).not.toHaveBeenCalled();
+  });
+
   it('stores no planned match for a played one', async () => {
     await importMatch();
 

@@ -106,6 +106,10 @@ export class TpMatchImportService {
   }: ImportMatchOptions): Promise<TpMatchImportResult> {
     const { playedDate } = match;
     if (playedDate === undefined) {
+      const outside = this.matchUpsert.outsideBracketError({ match, bracket });
+      if (outside !== undefined) {
+        return this.notImported({ matchErrors: [outside] });
+      }
       return {
         ...this.notImported({ matchErrors: [] }),
         ...(await this.plannedMatches.importPlannedMatch({
