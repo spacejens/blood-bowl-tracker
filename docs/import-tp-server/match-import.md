@@ -280,7 +280,8 @@ import: the live ones, from the fixture lists, and the bulk one, through
 `tpMatches.import`.
 
 - Only a main-phase match (phase order 1) is stored. One of a later phase
-  is skipped, with no error.
+  (a playoff or qualifier match) is skipped, with no error, and its result
+  carries `plannedMatchNotRecorded: true`.
 - It is keyed by its TP match id, named like a played match
   (`<Round name> <round>`), categorised `normal`, and given TP's scheduled
   date, or none. Both teams are linked to it and to the competition.
@@ -306,6 +307,8 @@ and a live one import a match through the same core. Input:
 Output: `{ match, participation, starPlayerHires, events, outcome }` — one
 `ImportResult` per stage — plus `hiredStarPlayers`: each hired star player's
 id and whether this import inserted it.
+`plannedMatchNotRecorded` is added only for an unplayed match that was
+skipped (see [Planned matches](#planned-matches)).
 
 ## Failures
 

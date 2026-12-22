@@ -97,7 +97,9 @@ export class TpMatchImportService {
    * nothing imported: nothing is imported without a context or a match row,
    * and events and outcome need the match's teams linked. A match TP records
    * no winner for is stored as not yet played instead
-   * (TpPlannedMatchUpsertService), with nothing imported for the other stages.
+   * (TpPlannedMatchUpsertService), with nothing imported for the other
+   * stages, or marked `plannedMatchNotRecorded` when it is not a main-phase
+   * match.
    */
   async importMatch({
     match,

@@ -44,6 +44,11 @@ export interface PlannedMatchImportResult {
   match: ImportResult;
   /** Linking both teams to the match and to its competition. */
   participation: ImportResult;
+  /**
+   * Set when the match was skipped on purpose because it is not a main-phase
+   * match: nothing was stored, and that is not a failure.
+   */
+  plannedMatchNotRecorded?: true;
 }
 
 /**
@@ -67,15 +72,16 @@ export class TpPlannedMatchUpsertService {
    * stored one: a match TP gives no date has its stored date cleared. A
    * match already stored as played stays played. Only a main-phase match is
    * stored: a later phase's category often cannot be told before the matches
-   * leading to it are played, so such a match is skipped with no error. A
-   * competition or team that cannot be resolved records one error.
+   * leading to it are played, so such a match is skipped with no error and
+   * marked `plannedMatchNotRecorded`. A competition or team that cannot be
+   * resolved records one error.
    */
   async importPlannedMatch({
     match,
     competitionTpId,
   }: ImportPlannedMatchOptions): Promise<PlannedMatchImportResult> {
     if (match.phaseOrder !== MAIN_PHASE_ORDER) {
-      return this.notImported([]);
+      return { ...this.notImported([]), plannedMatchNotRecorded: true };
     }
     const matchErrors: ImportError[] = [];
     const context = await this.context.resolve({
