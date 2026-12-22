@@ -61,12 +61,21 @@ const VANISHED = 'vanished';
 
 async function makeService(
   loaded: PlayerFillState | undefined,
-  resolved?: PlayerSkillEntry[],
-  lockedStatus: PlayerStatus | null | typeof VANISHED = loaded?.fields.status ??
-    null,
+  options: {
+    resolved?: PlayerSkillEntry[];
+    lockedStatus?: PlayerStatus | null | typeof VANISHED;
+    lockedReductions?: LastingReductionCounts;
+  } = {},
 ): Promise<Harness> {
+  const {
+    resolved,
+    lockedStatus = loaded?.fields.status ?? null,
+    lockedReductions = NO_REDUCTIONS,
+  } = options;
   const db = mockDb(
-    lockedStatus === VANISHED ? [] : [{ status: lockedStatus }],
+    lockedStatus === VANISHED
+      ? []
+      : [{ status: lockedStatus, ...lockedReductions }],
   );
   const state = mock<PlayerFillStateService>();
   state.load.mockResolvedValue(loaded);
@@ -463,10 +472,9 @@ describe('PlayerFillService', () => {
     const resolved = raw.map((entry) =>
       entry.skillId === 71 ? { ...entry, isFreeExtra: true } : entry,
     );
-    const { service, reads, spendCheck } = await makeService(
-      incomplete(),
+    const { service, reads, spendCheck } = await makeService(incomplete(), {
       resolved,
-    );
+    });
 
     await service.fill(twoSkills);
 
@@ -550,11 +558,9 @@ describe('PlayerFillService', () => {
   });
 
   it('publishes the change from the status read under lock inside the transaction', async () => {
-    const { service, db, statusEvents } = await makeService(
-      incomplete(),
-      undefined,
-      'active',
-    );
+    const { service, db, statusEvents } = await makeService(incomplete(), {
+      lockedStatus: 'active',
+    });
 
     await service.fill({ ...fill, status: 'dead' });
 
@@ -569,11 +575,9 @@ describe('PlayerFillService', () => {
   });
 
   it('throws and publishes nothing when the player vanished before the lock', async () => {
-    const { service, statusEvents } = await makeService(
-      incomplete(),
-      undefined,
-      VANISHED,
-    );
+    const { service, statusEvents } = await makeService(incomplete(), {
+      lockedStatus: VANISHED,
+    });
 
     await expect(service.fill({ ...fill, status: 'dead' })).rejects.toThrow(
       'Player 9 vanished while being filled',
@@ -644,19 +648,30 @@ describe('PlayerFillService', () => {
     );
   });
 
-  it('keeps the reductions already stored, deriving none over them', async () => {
-    const { service, db, reductions } = await makeService(
-      incomplete({
-        reductions: { ...NO_REDUCTIONS, strengthReductionCount: 1 },
-      }),
-    );
+  it('never lowers a stored reduction count, and adds the ones it derives', async () => {
+    const { service, db, reductions } = await makeService(incomplete(), {
+      lockedReductions: {
+        ...NO_REDUCTIONS,
+        strengthReductionCount: 2,
+        armourReductionCount: 1,
+      },
+    });
+    reductions.derive.mockResolvedValue({
+      ...NO_REDUCTIONS,
+      moveReductionCount: 1,
+      strengthReductionCount: 1,
+      armourReductionCount: 3,
+    });
 
     await service.fill(fill);
 
-    expect(reductions.derive).not.toHaveBeenCalled();
     expect(db.chains[1].set).toHaveBeenCalledWith(
-      expect.not.objectContaining({
-        strengthReductionCount: expect.anything() as number,
+      expect.objectContaining({
+        moveReductionCount: 1,
+        strengthReductionCount: 2,
+        agilityReductionCount: 0,
+        passingReductionCount: 0,
+        armourReductionCount: 3,
       }),
     );
   });

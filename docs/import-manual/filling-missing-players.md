@@ -419,9 +419,9 @@ reductions when it derives them (increases = better-side gap + reduction).
 Unlike that derivation, a reduction that cancels an increase is recorded,
 because the increases come from the player's stored advancements. A TP roster
 that lists its players' characteristic modifiers needs no derivation: the
-import stores its counts as they are. A fill keeps the reduction counts of a
-player who has any stored, and derives none for him. Niggling injuries and
-missing the next game are not recorded.
+import stores its counts as they are. A fill never lowers a stored count: for
+each characteristic it writes the higher of the stored and the derived one.
+Niggling injuries and missing the next game are not recorded.
 
 Players filled before fills recorded their reductions get them through the
 `lastingInjuryRepairs` section:
