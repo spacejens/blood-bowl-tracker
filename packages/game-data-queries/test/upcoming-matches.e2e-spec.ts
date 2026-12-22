@@ -33,7 +33,7 @@ import {
   seedTeam,
 } from './match-fixtures';
 
-describe('Readers ignore matches that are not yet played (real Postgres)', () => {
+describe('Readers of matches that are not yet played (real Postgres)', () => {
   let db: Db;
   let matchesQueries: MatchesQueriesService;
   let outcomeCounts: MatchOutcomeCountsService;
@@ -105,6 +105,21 @@ describe('Readers ignore matches that are not yet played (real Postgres)', () =>
     await expect(
       matchesQueries.countByCompetition(league.competitionId),
     ).resolves.toBe(1);
+  });
+
+  it('splits the upcoming matches into scheduled and planned', async () => {
+    await planMatch(db, {
+      competitionId: league.competitionId,
+      teamEraIds: [home, away],
+    });
+    await planMatch(db, {
+      competitionId: league.competitionId,
+      teamEraIds: [home, away],
+    });
+
+    await expect(
+      matchesQueries.countUpcomingByCompetition(league.competitionId),
+    ).resolves.toEqual({ scheduled: 1, planned: 2 });
   });
 
   it('counts only the played match per era and per league', async () => {
