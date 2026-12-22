@@ -68,6 +68,10 @@ export {
   MatchScheduleConflictError,
   MatchUpsertConflictError,
 } from './matches/matches.service';
+export {
+  PlannedMatchesService,
+  SurplusMatchTeamsError,
+} from './matches/planned-matches.service';
 export { PlayerFillModule } from './player-fill/player-fill.module';
 export { PlayerFillService } from './player-fill/player-fill.service';
 export { PlayerFillReductionsRecordService } from './player-fill/player-fill-reductions-record.service';

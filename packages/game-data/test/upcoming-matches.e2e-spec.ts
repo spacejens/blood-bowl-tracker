@@ -1,18 +1,5 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import {
-  coaches,
-  competitionGroups,
-  competitions,
-  DB,
-  eq,
-  eras,
-  externalSystems,
-  leagues,
-  matches,
-  races,
-  teamEras,
-  teams,
-} from '@blood-bowl-tracker/db';
+import { competitions, DB, eq, matches } from '@blood-bowl-tracker/db';
 import {
   closeTestDb,
   resetGameDataTables,
@@ -24,78 +11,14 @@ import { MatchOutcomeResolverService } from '../src/matches/match-outcome-resolv
 import { MatchOutcomesService } from '../src/matches/match-outcomes.service';
 import { MatchesService } from '../src/matches/matches.service';
 import { connectTestDb } from './e2e-database';
-
-interface Fixtures {
-  externalSystemId: number;
-  competitionId: number;
-  teamEraIds: [number, number];
-}
-
-async function seed(db: Db): Promise<Fixtures> {
-  const [system] = await db
-    .insert(externalSystems)
-    .values({ name: 'Test System', category: 'imported_data_source' })
-    .returning();
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Upcoming League' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({
-      name: 'Upcoming Era',
-      leagueId: league.id,
-      startDate: '2020-01-01',
-    })
-    .returning();
-  const [group] = await db
-    .insert(competitionGroups)
-    .values({
-      name: 'Upcoming Season',
-      leagueId: league.id,
-      namePattern: '^Upcoming Season$',
-    })
-    .returning();
-  const [competition] = await db
-    .insert(competitions)
-    .values({
-      name: 'Upcoming Season',
-      type: 'season',
-      eraId: era.id,
-      competitionGroupId: group.id,
-    })
-    .returning();
-  const [coach] = await db
-    .insert(coaches)
-    .values({ name: 'Coach' })
-    .returning();
-  const [race] = await db.insert(races).values({ name: 'Race' }).returning();
-  const [home, away] = await db
-    .insert(teams)
-    .values([
-      { name: 'Home', raceId: race.id, coachId: coach.id },
-      { name: 'Away', raceId: race.id, coachId: coach.id },
-    ])
-    .returning();
-  const [homeEra, awayEra] = await db
-    .insert(teamEras)
-    .values([
-      { teamId: home.id, eraId: era.id },
-      { teamId: away.id, eraId: era.id },
-    ])
-    .returning();
-  return {
-    externalSystemId: system.id,
-    competitionId: competition.id,
-    teamEraIds: [homeEra.id, awayEra.id],
-  };
-}
+import type { MatchFixtures } from './match-fixtures.test-helpers';
+import { seedMatchFixtures } from './match-fixtures.test-helpers';
 
 describe('Upcoming matches (real Postgres)', () => {
   let db: Db;
   let service: MatchesService;
   let outcomes: MatchOutcomesService;
-  let fixtures: Fixtures;
+  let fixtures: MatchFixtures;
 
   beforeAll(async () => {
     db = await connectTestDb();
@@ -107,7 +30,7 @@ describe('Upcoming matches (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    fixtures = await seed(db);
+    fixtures = await seedMatchFixtures(db);
     const moduleRef = await Test.createTestingModule({
       providers: [
         MatchesService,

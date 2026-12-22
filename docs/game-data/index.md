@@ -60,6 +60,13 @@ the match's `removed` flag.
 `MatchesService.findUnplayedExternalIds` lists a competition's matches not
 played yet, removed ones included, by their external ids under one system.
 
+`PlannedMatchesService` follows a source's changes to matches not played yet,
+and never touches a played one. `removeUnlisted` flags the upcoming matches a
+source no longer lists as `removed`, leaving alone any written since the list
+was fetched. `replaceTeams` links a match to exactly its current teams,
+updating the link of a replaced team in place. A match with more teams than
+that fails with a `SurplusMatchTeamsError`, since a link cannot be deleted.
+
 ## Testing
 
 `pnpm run test` runs the unit tests and then a real-Postgres integration
