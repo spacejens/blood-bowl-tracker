@@ -4,6 +4,7 @@ import {
   CompetitionEnrollmentError,
   ManualImportBatchContentMismatchError,
   MatchCategoryMismatchError,
+  MatchScheduleConflictError,
   MissingRequiredFieldError,
   SyncBatchValidationError,
   TrophyAwardCompetitionGroupMismatchError,
@@ -53,8 +54,9 @@ export type BatchUpsertItemResult<TEntity extends object> =
  * same failure.
  * A match whose category doesn't fit its competition's type (`MatchCategoryMismatchError`)
  * is likewise a payload-validity failure, not a conflict, and also becomes
- * BAD_REQUEST, as does a trophy award whose player id does not fit its
- * trophy's recipient kind (`TrophyAwardRecipientMismatchError`) and one whose
+ * BAD_REQUEST, as does a match upsert sending both a played and a scheduled
+ * time (`MatchScheduleConflictError`), a trophy award whose player id does
+ * not fit its trophy's recipient kind (`TrophyAwardRecipientMismatchError`) and one whose
  * competition belongs to a different competition group than its trophy is
  * curated for (`TrophyAwardCompetitionGroupMismatchError`), and one that names
  * a granted skill it cannot carry (`TrophyAwardGrantedSkillError`).
@@ -113,6 +115,7 @@ export class UpsertHandlerService {
         err instanceof MissingRequiredFieldError ||
         err instanceof CharacteristicFormatMismatchError ||
         err instanceof MatchCategoryMismatchError ||
+        err instanceof MatchScheduleConflictError ||
         err instanceof CompetitionEnrollmentError ||
         err instanceof TrophyAwardRecipientMismatchError ||
         err instanceof TrophyAwardCompetitionGroupMismatchError ||
@@ -227,6 +230,7 @@ export class UpsertHandlerService {
           err instanceof MissingRequiredFieldError ||
           err instanceof CharacteristicFormatMismatchError ||
           err instanceof MatchCategoryMismatchError ||
+          err instanceof MatchScheduleConflictError ||
           err instanceof CompetitionEnrollmentError ||
           err instanceof TrophyAwardRecipientMismatchError ||
           err instanceof TrophyAwardCompetitionGroupMismatchError ||

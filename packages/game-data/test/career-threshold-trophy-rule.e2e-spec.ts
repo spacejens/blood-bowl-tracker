@@ -186,14 +186,14 @@ async function addPlayer(
 async function addMatch(
   db: Db,
   fixtures: LeagueFixtures,
-  when: { competitionId: number; playedAt: string },
+  when: { competitionId: number; playedAt: string | null },
 ): Promise<SeededMatch> {
   const [match] = await db
     .insert(matches)
     .values({
       competitionId: when.competitionId,
-      playedAt: new Date(when.playedAt),
-      name: `Match ${when.playedAt}`,
+      playedAt: when.playedAt === null ? null : new Date(when.playedAt),
+      name: `Match ${when.playedAt ?? 'unplayed'}`,
       category: 'normal',
     })
     .returning();
@@ -396,6 +396,24 @@ describe('CareerThresholdTrophyRuleService (real Postgres)', () => {
       adjusted,
     ]);
     expect(await winnerIds(sppOptions(fixtures.competitionB))).toEqual([plain]);
+  });
+
+  it('ignores SPP from a match that has not been played yet', async () => {
+    const player = await addPlayer(db, fixtures, { name: 'Upcoming Hopeful' });
+    const january = await addMatch(db, fixtures, {
+      competitionId: fixtures.competitionA,
+      playedAt: '2020-01-10T12:00:00Z',
+    });
+    const upcoming = await addMatch(db, fixtures, {
+      competitionId: fixtures.competitionA,
+      playedAt: null,
+    });
+    await addSppEvent(db, january, { playerId: player, sppValue: 6 });
+    // Counted, this would take the player to 12 and over the threshold.
+    await addSppEvent(db, upcoming, { playerId: player, sppValue: 6 });
+
+    expect(await winnerIds(sppOptions(fixtures.competitionA))).toEqual([]);
+    expect(await winnerIds(sppOptions(fixtures.competitionB))).toEqual([]);
   });
 
   it('never awards a player whose adjustment alone clears the threshold with no match events', async () => {

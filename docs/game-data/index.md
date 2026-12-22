@@ -44,6 +44,18 @@ The generic helpers in `src/shared/` that take a table as a type parameter
 are loose functions rather than services; see `CLAUDE.md`'s "Service vs. loose
 function", case 1.
 
+## Matches
+
+A match can be stored before it is played: an upsert may send a
+`scheduledAt` instead of a `playedAt`, never both
+(`MatchScheduleConflictError`, a BAD_REQUEST through the API). A later
+upsert that sends `playedAt` completes the same match and clears its
+scheduled time. Outcome resolution reads played matches only, so an
+unplayed match is never reported as unresolved and its empty winner never
+reads as a draw. Creating a match with neither `playedAt` nor `scheduledAt`
+stores an unscheduled upcoming match; an update that omits both preserves
+the stored times.
+
 ## Testing
 
 `pnpm run test` runs the unit tests and then a real-Postgres integration

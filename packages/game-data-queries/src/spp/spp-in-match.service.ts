@@ -8,6 +8,7 @@ import {
   desc,
   eq,
   eras,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -253,7 +254,10 @@ export class SppInMatchService {
       .innerJoin(players, eq(players.id, matchEvents.actingPlayerId))
       .innerJoin(positions, eq(positions.id, players.positionId))
       .innerJoin(matchTeams, eq(matchTeams.id, matchEvents.actingMatchTeamId))
-      .innerJoin(matches, eq(matches.id, matchTeams.matchId))
+      .innerJoin(
+        matches,
+        and(eq(matches.id, matchTeams.matchId), isPlayed(matches)),
+      )
       .innerJoin(competitions, eq(competitions.id, matches.competitionId))
       .innerJoin(competitionEras, eq(competitionEras.id, competitions.eraId))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))

@@ -181,3 +181,35 @@ export async function playMatches(
     }
   }
 }
+
+export interface PlanMatchOptions {
+  competitionId: number;
+  teamEraIds: number[];
+  scheduledAt?: Date;
+}
+
+/**
+ * One match that is not yet played: no played time, no winner, and a
+ * `match_teams` row at score 0 per team era. Returns the match id.
+ */
+export async function planMatch(
+  db: Db,
+  options: PlanMatchOptions,
+): Promise<number> {
+  const [match] = await db
+    .insert(matches)
+    .values({
+      competitionId: options.competitionId,
+      scheduledAt: options.scheduledAt ?? null,
+      name: 'Upcoming',
+      category: 'normal',
+    })
+    .returning();
+  await db.insert(matchTeams).values(
+    options.teamEraIds.map((teamEraId) => ({
+      matchId: match.id,
+      teamEraId,
+    })),
+  );
+  return match.id;
+}

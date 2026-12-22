@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -65,6 +66,25 @@ describe('CoachParticipationCountsService', () => {
         service.countMatchesPlayedByCoach(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
+    });
+
+    it('countMatchesPlayedByCoach counts only played matches', async () => {
+      const { chains } = await build([]);
+      await service.countMatchesPlayedByCoach(FACT_SCOPE_ALL_TIME, 21);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
+    it('countCompetitionsByCoach counts only played category matches', async () => {
+      const { chains } = await build([]);
+      await service.countCompetitionsByCoach({ category: 'cup_final' }, 21);
+      expect(
+        containsCondition(
+          firstCallArg(chains[0].innerJoin, 6, 1),
+          isPlayed(matches),
+        ),
+      ).toBe(true);
     });
 
     it('countTeamsByCoach returns the rows the query resolves to', async () => {

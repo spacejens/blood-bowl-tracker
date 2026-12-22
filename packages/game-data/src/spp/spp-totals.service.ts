@@ -6,6 +6,7 @@ import {
   eq,
   eras,
   inArray,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -130,6 +131,7 @@ export class SppTotalsService {
       .innerJoin(positions, eq(positions.id, players.positionId))
       .where(
         and(
+          isPlayed(matches),
           this.matchScopeFilter.build(scope),
           eq(positions.isStarPlayer, false),
         ),

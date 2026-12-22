@@ -42,6 +42,14 @@ matches they gained SPP in, see
 helpers only these queries use, such as `MatchEventCountsService`,
 `PerMatchAverageSqlService` and `LikePatternService`.
 
+## Played matches only
+
+Every query here reads played matches only: each one that touches
+`matches` applies `isPlayed(matches)` from `packages/db`, which the
+`local/no-raw-matches-table` lint rule enforces, and its spec asserts the
+filter with `containsCondition`. A match that is not yet played has no
+result, so counting it would add a phantom draw.
+
 ## Testing
 
 Unit specs follow the repo-wide service testing rules in `CLAUDE.md`.

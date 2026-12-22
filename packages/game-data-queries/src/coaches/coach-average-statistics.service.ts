@@ -1,11 +1,13 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  and,
   asc,
   coaches,
   DB,
   desc,
   eq,
   eras,
+  isPlayed,
   matches,
   matchTeams,
   sql,
@@ -267,7 +269,7 @@ export class CoachAverageStatisticsService {
         ? joined
         : joined.leftJoin(perSideJoin.table, perSideJoin.on);
     return query
-      .where(this.perMatchAverage.scopeFilter(scope))
+      .where(and(isPlayed(matches), this.perMatchAverage.scopeFilter(scope)))
       .groupBy(coaches.id, coaches.name)
       .having(this.perMatchAverage.minimumMatches())
       .orderBy(

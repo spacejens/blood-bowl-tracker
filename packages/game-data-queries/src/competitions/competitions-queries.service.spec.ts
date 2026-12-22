@@ -4,11 +4,14 @@ import {
   DB,
   getColumnTable,
   getTableName,
+  isPlayed,
   leagues,
+  matches,
 } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   Column,
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -218,6 +221,17 @@ describe('CompetitionsQueriesService', () => {
       expect(extractJoinColumns(order)).toEqual(['matches.played_at']);
     });
 
+    it('joins only played matches so a competition with only upcoming matches still lists', async () => {
+      const { chains } = await build([]);
+      await service.listByEraChronological(5);
+      expect(
+        containsCondition(
+          firstCallArg(chains[0].leftJoin, 0, 1),
+          isPlayed(matches),
+        ),
+      ).toBe(true);
+    });
+
     it('returns an empty array when the era has no competitions', async () => {
       await build([]);
       await expect(service.listByEraChronological(5)).resolves.toEqual([]);
@@ -225,6 +239,17 @@ describe('CompetitionsQueriesService', () => {
   });
 
   describe('listByCompetitionGroupChronological', () => {
+    it('joins only played matches so a competition with only upcoming matches still lists', async () => {
+      const { chains } = await build([]);
+      await service.listByCompetitionGroupChronological(4);
+      expect(
+        containsCondition(
+          firstCallArg(chains[0].leftJoin, 0, 1),
+          isPlayed(matches),
+        ),
+      ).toBe(true);
+    });
+
     it('returns the group competitions the query resolves to', async () => {
       const rows = [
         {

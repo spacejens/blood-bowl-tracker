@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -194,6 +195,14 @@ describe('TeamsQueriesService', () => {
   });
 
   describe('getCareerSpan', () => {
+    it('spans only played matches', async () => {
+      const { chains } = await build([]);
+      await service.getCareerSpan(7);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
     it('returns the min/max match dates for the team', async () => {
       const { chains } = await build([
         { start: '2021-09-01', end: '2023-06-10' },

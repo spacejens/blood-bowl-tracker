@@ -28,6 +28,7 @@ export * from './game-data/manual-import-batches';
 export * from './game-data/match-events';
 export * from './game-data/match-events-external-ids';
 export * from './game-data/match-external-ids';
+export * from './game-data/match-played';
 export * from './game-data/matches';
 export * from './game-data/pg-schema';
 export * from './game-data/player-advancements';

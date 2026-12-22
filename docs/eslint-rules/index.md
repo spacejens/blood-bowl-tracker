@@ -12,6 +12,17 @@ imported directly by the root `eslint.config.ts` under the `local/` prefix.
   `*.test-helpers.ts` modules may not `new` a class with an injectable naming
   suffix (`*Service`, `*Parser`, `*Processor`, `*Reader`, `*Middleware`); they
   build it through `Test.createTestingModule`. See `CLAUDE.md`'s "Testing services".
+- **`local/no-raw-matches-table`** — production code may read the `matches`
+  table (`.from(matches)`, a join on it, or `matches` passed to another call)
+  only in a function that also calls `isPlayed(matches)` or
+  `isUpcoming(matches)` from `@blood-bowl-tracker/db`, so a query cannot
+  count a match that is not yet played. The one exemption is the upsert write
+  in `MatchesService`, marked with an `eslint-disable-next-line` comment. The
+  check is per function, not per query, so one filter covers every read in
+  the same function. It does not see reads of `matchTeams` alone, raw `sql`
+  text that mentions matches, or `matches` obtained by destructuring
+  (`const { matches } = schema`). See
+  [db](../db/index.md#played-and-upcoming-matches).
 - **`local/no-test-helper-imports`** — production code may not import a
   `*.test-helpers.ts` module.
 

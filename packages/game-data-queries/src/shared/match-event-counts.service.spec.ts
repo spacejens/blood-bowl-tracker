@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -168,6 +169,7 @@ describe('MatchEventCountsService', () => {
         9,
       ]);
       expect(extractJoinColumns(where)).toEqual([
+        'matches.played_at',
         'match_events.action_type',
         'match_events.consequence_type',
         'eras.league_id',
@@ -458,5 +460,43 @@ describe('MatchEventCountsService', () => {
         9,
       ]);
     });
+  });
+
+  describe('played matches only', () => {
+    const selector = { role: 'acting', types: ['touchdown'] } as const;
+
+    async function expectPlayed(run: () => Promise<unknown>): Promise<void> {
+      const { chains } = await build([{ count: 0 }]);
+      await run();
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    }
+
+    it('countMatchEventsByPlayer counts only played matches', () =>
+      expectPlayed(() =>
+        service.countMatchEventsByPlayer({ selector, limit: 21 }),
+      ));
+
+    it('countMatchEventsByTeam counts only played matches', () =>
+      expectPlayed(() =>
+        service.countMatchEventsByTeam({ selector, limit: 21 }),
+      ));
+
+    it('countMatchEventsByCoach counts only played matches', () =>
+      expectPlayed(() =>
+        service.countMatchEventsByCoach({ selector, limit: 21 }),
+      ));
+
+    it('countMatchEventsForPlayer counts only played matches', () =>
+      expectPlayed(() =>
+        service.countMatchEventsForPlayer({ playerId: 1, selector }),
+      ));
+
+    it('sumExpensiveMistakesByTeam sums only played matches', () =>
+      expectPlayed(() => service.sumExpensiveMistakesByTeam({ limit: 21 })));
+
+    it('listBiggestExpensiveMistakes lists only played matches', () =>
+      expectPlayed(() => service.listBiggestExpensiveMistakes({ limit: 21 })));
   });
 });

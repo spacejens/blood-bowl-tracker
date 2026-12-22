@@ -1,6 +1,7 @@
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -157,7 +158,7 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
       ['players.id', 'match_events.acting_player_id'],
       ['positions.id', 'players.position_id'],
       ['match_teams.id', 'match_events.acting_match_team_id'],
-      ['matches.id', 'match_teams.match_id'],
+      ['matches.id', 'match_teams.match_id', 'matches.played_at'],
       ['competitions.id', 'matches.competition_id'],
       ['competition_eras.id', 'competitions.era_id'],
       ['team_eras.id', 'match_teams.team_era_id'],
@@ -310,7 +311,7 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
       ['players.id', 'match_events.acting_player_id'],
       ['positions.id', 'players.position_id'],
       ['match_teams.id', 'match_events.acting_match_team_id'],
-      ['matches.id', 'match_teams.match_id'],
+      ['matches.id', 'match_teams.match_id', 'matches.played_at'],
       ['competitions.id', 'matches.competition_id'],
       ['competition_eras.id', 'competitions.era_id'],
       ['team_eras.id', 'match_teams.team_era_id'],
@@ -428,7 +429,7 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
       ['players.id', 'match_events.acting_player_id'],
       ['positions.id', 'players.position_id'],
       ['match_teams.id', 'match_events.acting_match_team_id'],
-      ['matches.id', 'match_teams.match_id'],
+      ['matches.id', 'match_teams.match_id', 'matches.played_at'],
       ['competitions.id', 'matches.competition_id'],
       ['competition_eras.id', 'competitions.era_id'],
       ['team_eras.id', 'match_teams.team_era_id'],
@@ -484,5 +485,24 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
     const orderBy = sqlText(firstCallArg(db.chains[1].orderBy));
     expect(orderBy).toContain('count(');
     expect(orderBy).toContain(' desc');
+  });
+});
+
+describe('SppInMatchService played matches only', () => {
+  it.each([
+    ['topPlayersBySppInMatch', 0],
+    ['topTeamsBySppInMatch', 0],
+    ['topPlayersByMatchesWithSpp', 0],
+  ] as const)('%s joins only played matches', async (method, chain) => {
+    const db = mockDb([], []);
+    const service = await makeService(db);
+
+    await service[method]({}, 21);
+
+    const joinCalls = db.chains[chain].innerJoin.mock.calls;
+    const matchesJoin = joinCalls.find(
+      ([table]: unknown[]) => table === matches,
+    );
+    expect(containsCondition(matchesJoin?.[1], isPlayed(matches))).toBe(true);
   });
 });

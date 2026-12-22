@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   eras,
+  isPlayed,
   matches,
   matchTeams,
   sql,
@@ -69,7 +70,7 @@ export class DateToplistService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
-      .where(this.matchScopeFilter.build(scope))
+      .where(and(isPlayed(matches), this.matchScopeFilter.build(scope)))
       .groupBy(month, day)
       .as('date_counts');
   }

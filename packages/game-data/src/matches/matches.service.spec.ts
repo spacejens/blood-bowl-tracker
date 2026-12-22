@@ -1,12 +1,21 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   DB,
+  isPlayed,
   matches,
   matchExternalIds,
   matchTeams,
+  playedAtOf,
 } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
-import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  containsCondition,
+  firstCallArg,
+  is,
+  mockDb,
+  PgDialect,
+  SQL,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +23,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MatchCategoryMismatchError,
   MatchesService,
+  MatchScheduleConflictError,
   MatchUpsertConflictError,
 } from './matches.service';
 
@@ -77,6 +87,7 @@ describe('MatchesService', () => {
       expect(firstCallArg(chains[2].values)).toEqual({
         competitionId: 20,
         playedAt: new Date('2021-09-25'),
+        scheduledAt: null,
         name: 'Final',
         category: 'normal',
       });
@@ -101,6 +112,7 @@ describe('MatchesService', () => {
       expect(firstCallArg(chains[2].set)).toEqual({
         competitionId: 20,
         playedAt: new Date('2021-09-25'),
+        scheduledAt: null,
         name: 'Final',
         category: 'normal',
       });
@@ -409,6 +421,89 @@ describe('MatchesService', () => {
     });
   });
 
+  describe('scheduled matches', () => {
+    it('inserts a planned match with its scheduledAt and no playedAt', async () => {
+      const { chains } = await build([{ type: 'season' }], [], [fakeMatch]);
+
+      await service.upsert({
+        ...baseData,
+        playedAt: undefined,
+        scheduledAt: new Date('2027-01-05T19:00:00Z'),
+      });
+
+      const values = firstCallArg(chains[2].values) as Record<string, unknown>;
+      expect(values.scheduledAt).toEqual(new Date('2027-01-05T19:00:00Z'));
+      expect(values).not.toHaveProperty('playedAt');
+    });
+
+    it('clears scheduledAt in the same write that sets playedAt', async () => {
+      const { chains } = await build(
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert({
+        playedAt: new Date('2027-01-05T21:00:00Z'),
+        teamEraIds: [],
+        externalIds: [{ externalSystemId: 1, externalId: '89' }],
+      });
+
+      expect(firstCallArg(chains[1].set)).toEqual({
+        playedAt: new Date('2027-01-05T21:00:00Z'),
+        scheduledAt: null,
+      });
+    });
+
+    it('leaves scheduledAt alone when neither time is sent', async () => {
+      const { chains } = await build(
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert({
+        name: 'Semi-final',
+        teamEraIds: [],
+        externalIds: [{ externalSystemId: 1, externalId: '89' }],
+      });
+
+      expect(firstCallArg(chains[1].set)).toEqual({ name: 'Semi-final' });
+    });
+
+    it('updates scheduledAt through a CASE on the stored played_at, not a plain value', async () => {
+      const { chains } = await build(
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert({
+        teamEraIds: [],
+        scheduledAt: new Date('2027-01-05T19:00:00Z'),
+        externalIds: [{ externalSystemId: 1, externalId: '89' }],
+      });
+
+      const set = firstCallArg(chains[1].set) as Record<string, unknown>;
+      expect(is(set.scheduledAt, SQL)).toBe(true);
+      const rendered = new PgDialect().sqlToQuery(
+        set.scheduledAt as SQL<unknown>,
+      );
+      expect(rendered.sql).toMatch(/CASE WHEN .*played_at.* IS NULL THEN/);
+      expect(rendered.sql).toContain('ELSE NULL END');
+      expect(rendered.params).toHaveLength(1);
+    });
+
+    it('rejects scheduledAt sent together with playedAt, before any query', async () => {
+      const { db } = await build();
+
+      await expect(
+        service.upsert({
+          ...baseData,
+          scheduledAt: new Date('2027-01-05T19:00:00Z'),
+        }),
+      ).rejects.toThrow(MatchScheduleConflictError);
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findByFixture', () => {
     const options = {
       competitionId: 20,
@@ -418,6 +513,16 @@ describe('MatchesService', () => {
     };
     const playedAt7 = new Date('2026-01-10T18:00:00.000Z');
     const playedAt8 = new Date('2026-02-07T18:00:00.000Z');
+
+    it('only looks at played matches', async () => {
+      const { chains } = await build([]);
+
+      await service.findByFixture(options);
+
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
 
     it('returns each match linked to every team era, with its played date, external ids and all its team eras', async () => {
       const { chains, db } = await build(
@@ -457,7 +562,7 @@ describe('MatchesService', () => {
       // selection itself is what shows the column is read.
       expect(db.select).toHaveBeenNthCalledWith(1, {
         id: matches.id,
-        playedAt: matches.playedAt,
+        playedAt: playedAtOf(matches),
       });
       expect(chains[0].from).toHaveBeenCalledWith(matches);
       expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchTeams);

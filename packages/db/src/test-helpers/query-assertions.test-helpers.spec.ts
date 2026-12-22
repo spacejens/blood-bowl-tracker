@@ -1,7 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { and, eq, inArray, players, teamEras } from '../index.js';
 import {
+  and,
+  eq,
+  inArray,
+  isPlayed,
+  isUpcoming,
+  matches,
+  matchTeams,
+  players,
+  sql,
+  teamEras,
+} from '../index.js';
+import { Column } from './drizzle.test-helpers.js';
+import {
+  containsCondition,
   extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
@@ -56,5 +69,48 @@ describe('query-assertions test helpers', () => {
       and(inArray(players.name, ['a', 'b']), eq(teamEras.eraId, 20)),
     );
     expect(values).toEqual(['a', 'b', 20]);
+  });
+});
+
+/** A column with no table: rendering any SQL that holds it throws. */
+function columnWithoutTable(): Column {
+  return Object.create(Column.prototype) as Column;
+}
+
+describe('containsCondition', () => {
+  it('finds a condition nested inside and(...)', () => {
+    const where = and(isPlayed(matches), eq(matches.competitionId, 3));
+    expect(containsCondition(where, isPlayed(matches))).toBe(true);
+  });
+
+  it('finds a condition inside a join ON clause', () => {
+    const on = and(eq(matches.id, matchTeams.matchId), isPlayed(matches));
+    expect(containsCondition(on, isPlayed(matches))).toBe(true);
+  });
+
+  it('does not confuse isUpcoming with isPlayed', () => {
+    expect(containsCondition(isUpcoming(matches), isPlayed(matches))).toBe(
+      false,
+    );
+  });
+
+  it('is false for a condition without it', () => {
+    expect(
+      containsCondition(eq(matches.competitionId, 3), isPlayed(matches)),
+    ).toBe(false);
+  });
+
+  it('is false for undefined', () => {
+    expect(containsCondition(undefined, isPlayed(matches))).toBe(false);
+  });
+
+  it('finds a matching child under a parent that cannot render', () => {
+    const unrenderable = sql`${columnWithoutTable()} ${isPlayed(matches)}`;
+    expect(containsCondition(unrenderable, isPlayed(matches))).toBe(true);
+  });
+
+  it('is false for a parent that cannot render and has no matching child', () => {
+    const unrenderable = sql`${columnWithoutTable()} ${eq(matches.id, 1)}`;
+    expect(containsCondition(unrenderable, isPlayed(matches))).toBe(false);
   });
 });

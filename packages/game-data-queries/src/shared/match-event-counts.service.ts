@@ -9,6 +9,7 @@ import {
   eras,
   inArray,
   isNotNull,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -93,6 +94,8 @@ export class MatchEventCountsService {
    * competition and/or match category. `undefined` for any scope field means
    * "no filter", matching the public `count*` signatures. An acting selector's
    * optional `consequenceTypes` adds a consequence-type filter on the same row.
+   * It does not narrow to played matches: every caller adds `isPlayed(matches)`
+   * next to the `matches` join it owns.
    */
   private matchEventFilter(
     selector: MatchEventSelector,
@@ -156,6 +159,8 @@ export class MatchEventCountsService {
       .innerJoin(positions, eq(positions.id, players.positionId))
       .where(
         and(
+          isPlayed(matches),
+          isPlayed(matches),
           this.matchEventFilter(selector, scope),
           eq(positions.isStarPlayer, false),
         ),
@@ -196,7 +201,7 @@ export class MatchEventCountsService {
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(this.matchEventFilter(selector, scope))
+      .where(and(isPlayed(matches), this.matchEventFilter(selector, scope)))
       .groupBy(teams.id, teams.name)
       .orderBy(desc(count(matchEvents.id)))
       .limit(limit);
@@ -234,7 +239,7 @@ export class MatchEventCountsService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .innerJoin(coaches, eq(coaches.id, teams.coachId))
-      .where(this.matchEventFilter(selector, scope))
+      .where(and(isPlayed(matches), this.matchEventFilter(selector, scope)))
       .groupBy(coaches.id, coaches.name)
       .orderBy(desc(count(matchEvents.id)))
       .limit(limit);
@@ -278,7 +283,11 @@ export class MatchEventCountsService {
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .where(
-        and(this.matchEventFilter(selector, scope), eq(players.id, playerId)),
+        and(
+          isPlayed(matches),
+          this.matchEventFilter(selector, scope),
+          eq(players.id, playerId),
+        ),
       );
     return row.count;
   }
@@ -310,7 +319,7 @@ export class MatchEventCountsService {
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(this.matchEventFilter(selector, scope))
+      .where(and(isPlayed(matches), this.matchEventFilter(selector, scope)))
       .groupBy(teams.id, teams.name)
       .orderBy(desc(total))
       .limit(limit);
@@ -364,6 +373,8 @@ export class MatchEventCountsService {
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .where(
         and(
+          isPlayed(matches),
+          isPlayed(matches),
           this.matchEventFilter(selector, scope),
           isNotNull(matchEvents.expensiveMistake),
         ),

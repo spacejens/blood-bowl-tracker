@@ -1,5 +1,6 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  and,
   coaches,
   competitionTeams,
   countDistinct,
@@ -9,6 +10,7 @@ import {
   eras,
   ilike,
   inArray,
+  isPlayed,
   matches,
   matchTeams,
   sql,
@@ -131,7 +133,7 @@ export class CoachesQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(eq(teams.coachId, coachId));
+      .where(and(isPlayed(matches), eq(teams.coachId, coachId)));
     if (row === undefined || row.start === null || row.end === null) {
       return undefined;
     }
@@ -162,7 +164,7 @@ export class CoachesQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(inArray(teams.coachId, coachIds))
+      .where(and(isPlayed(matches), inArray(teams.coachId, coachIds)))
       .groupBy(teams.coachId);
     return new Map(
       rows.map((row) => [row.coachId, { start: row.start, end: row.end }]),
@@ -183,7 +185,7 @@ export class CoachesQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(eq(teams.coachId, coachId))
+      .where(and(isPlayed(matches), eq(teams.coachId, coachId)))
       .groupBy(teams.id, teams.name)
       .orderBy(desc(countDistinct(matches.id)))
       .limit(limit);
@@ -209,7 +211,7 @@ export class CoachesQueriesService {
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(eq(teams.coachId, coachId))
+      .where(and(isPlayed(matches), eq(teams.coachId, coachId)))
       .groupBy(teams.id, teams.name)
       .orderBy(desc(lastPlayed), desc(teams.id))
       .limit(limit);

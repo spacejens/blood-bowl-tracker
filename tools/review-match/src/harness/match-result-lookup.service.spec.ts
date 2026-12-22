@@ -1,5 +1,9 @@
-import { DB } from '@blood-bowl-tracker/db';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -81,5 +85,19 @@ describe('MatchResultLookupService', () => {
 
     await expect(service.findByMatchIds([])).resolves.toEqual(new Map());
     expect(dbResult.chains).toHaveLength(0);
+  });
+
+  it('loads results of played matches only', async () => {
+    const dbResult = mockDb([]);
+    const service = await makeService(dbResult.db);
+
+    await service.findByMatchIds([1]);
+
+    expect(
+      containsCondition(
+        firstCallArg(dbResult.chains[0].where),
+        isPlayed(matches),
+      ),
+    ).toBe(true);
   });
 });

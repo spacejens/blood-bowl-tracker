@@ -1,8 +1,10 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  and,
   DB,
   eq,
   inArray,
+  isPlayed,
   matches,
   matchTeams,
   teamEras,
@@ -49,7 +51,7 @@ export class MatchResultLookupService {
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(inArray(matchTeams.matchId, matchIds));
+      .where(and(isPlayed(matches), inArray(matchTeams.matchId, matchIds)));
 
     const byMatchId = new Map<number, MatchResultSummary>();
     for (const row of rows) {

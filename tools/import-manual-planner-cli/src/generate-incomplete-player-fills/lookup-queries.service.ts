@@ -9,8 +9,11 @@ import {
   inArray,
   isNotNull,
   isNull,
+  isPlayed,
+  isUpcoming,
   matches,
   matchTeams,
+  or,
   playerAdvancements,
   positionExternalIds,
   positionRulesSetSkills,
@@ -35,7 +38,7 @@ import type { TpPositionIdRow, TpSkillIdRow } from './snapshot-fill.types';
 export class LookupQueriesService {
   /**
    * Every team of an ongoing competition: enrolled in it, or a side in one
-   * of its matches. A competition is ongoing when it has a `tourplay.net` id
+   * of its matches, played or not. A competition is ongoing when it has a `tourplay.net` id
    * and no end date; the TP importers store an end date only once TP shows
    * it finished. A player of such a team may still be active and gaining
    * SPP, so he is not filled. A competition with no team has no row.
@@ -81,7 +84,12 @@ export class LookupQueriesService {
       .from(matches)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
-      .where(inArray(matches.competitionId, ids));
+      .where(
+        and(
+          or(isPlayed(matches), isUpcoming(matches)),
+          inArray(matches.competitionId, ids),
+        ),
+      );
     const teams = [...enrolled, ...playing];
     return ongoing.flatMap((competition) =>
       [

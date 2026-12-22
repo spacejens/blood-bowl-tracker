@@ -1,12 +1,18 @@
 import {
+  and,
   competitions,
   DB,
   inArray,
+  isPlayed,
   matches,
   matchEvents,
 } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  containsCondition,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -221,12 +227,15 @@ describe('MatchEventStratificationService', () => {
       });
 
       expect(dbResult.chains[0].where.mock.calls[0][0]).toEqual(
-        inArray(matchEvents.consequenceType, [
-          'casualty',
-          'badly_hurt',
-          'serious_injury',
-          'death',
-        ]),
+        and(
+          isPlayed(matches),
+          inArray(matchEvents.consequenceType, [
+            'casualty',
+            'badly_hurt',
+            'serious_injury',
+            'death',
+          ]),
+        ),
       );
     });
 
@@ -303,5 +312,19 @@ describe('MatchEventStratificationService', () => {
 
       expect(externalSystems.getSystemId).toHaveBeenCalledWith('tp');
     });
+  });
+
+  it('samples played matches only', async () => {
+    const dbResult = mockDb([]);
+    const service = await makeService(dbResult);
+
+    await service.sampleStratum({ source: 'bbl', stratumId: 'foul', limit: 1 });
+
+    expect(
+      containsCondition(
+        firstCallArg(dbResult.chains[0].where),
+        isPlayed(matches),
+      ),
+    ).toBe(true);
   });
 });

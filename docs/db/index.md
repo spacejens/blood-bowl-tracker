@@ -64,6 +64,24 @@ URL in `TEST_DATABASE_URL`), `connectTestDb` and `testDatabaseUrl`. Each suite's
 `vitest.e2e.config.ts` stays its own, since the suites differ in timeouts and
 transform.
 
+## Played and upcoming matches
+
+A `matches` row exists before the match is played: `played_at` is NULL until
+then, and `scheduled_at` optionally says when it is planned. A CHECK
+constraint keeps a played match from also carrying a scheduled time. On a
+match that is not yet played, a NULL `winning_match_team_id` means "no result
+yet", not a draw.
+
+Queries narrow `matches` with `isPlayed(matches)` or `isUpcoming(matches)`.
+`playedAtOf(matches)` selects `played_at` typed as a non-null `Date` in a
+query already narrowed by `isPlayed`. The three helpers take the table (or an
+`alias()` of it) explicitly and return a SQL fragment, so they are loose
+functions here like `asBaseTable`. The custom `local/no-raw-matches-table`
+lint rule (see [eslint-rules](../eslint-rules/index.md)) rejects a query that
+reads `matches` without one of them, so a new reader cannot forget the
+filter. Specs assert the filter with `containsCondition` from
+`@blood-bowl-tracker/db/test-helpers`.
+
 ## Dependencies
 
 Its workspace dependencies are `packages/domain-enums` (for the Drizzle enums)

@@ -61,6 +61,7 @@ describe('MatchesImportService', () => {
     name: 'Test Match',
     category: 'normal' as const,
     playedAt: new Date('2021-09-25'),
+    scheduledAt: null,
     createdAt: new Date('2026-01-01'),
     created: true,
   };
@@ -188,6 +189,7 @@ describe('MatchesImportService.upsertMatchResult', () => {
     name: 'Test Match',
     category: 'normal' as const,
     playedAt: new Date('2021-09-25'),
+    scheduledAt: null,
     createdAt: new Date('2026-01-01'),
     created: true,
   };

@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -70,6 +71,7 @@ describe('MatchOutcomeCountsService', () => {
         limit: 21,
       });
       expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'matches.played_at',
         'matches.winning_match_team_id',
         'match_teams.id',
       ]);
@@ -83,6 +85,7 @@ describe('MatchOutcomeCountsService', () => {
         limit: 21,
       });
       expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'matches.played_at',
         'matches.winning_match_team_id',
         'matches.winning_match_team_id',
         'match_teams.id',
@@ -97,6 +100,7 @@ describe('MatchOutcomeCountsService', () => {
         limit: 21,
       });
       expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'matches.played_at',
         'matches.winning_match_team_id',
       ]);
     });
@@ -180,6 +184,7 @@ describe('MatchOutcomeCountsService', () => {
         limit: 21,
       });
       expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'matches.played_at',
         'matches.winning_match_team_id',
         'matches.winning_match_team_id',
         'match_teams.id',
@@ -222,8 +227,28 @@ describe('MatchOutcomeCountsService', () => {
         limit: 21,
       });
       expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'matches.played_at',
         'matches.winning_match_team_id',
       ]);
     });
+  });
+
+  describe('played matches only', () => {
+    it.each(['won', 'lost', 'drawn'] as const)(
+      'counts only played matches for a %s outcome by coach, team and race',
+      async (outcome) => {
+        const { chains } = await build([], [], []);
+        const options = { outcome, scope: FACT_SCOPE_ALL_TIME, limit: 21 };
+        await service.countMatchesWithOutcomeByCoach(options);
+        await service.countMatchesWithOutcomeByTeam(options);
+        await service.countMatchesWithOutcomeByRace(options);
+        for (const chain of chains) {
+          expect(
+            containsCondition(firstCallArg(chain.where), isPlayed(matches)),
+          ).toBe(true);
+        }
+        expect(chains).toHaveLength(3);
+      },
+    );
   });
 });

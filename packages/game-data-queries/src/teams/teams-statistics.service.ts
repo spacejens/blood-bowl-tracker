@@ -9,6 +9,7 @@ import {
   desc,
   eq,
   eras,
+  isPlayed,
   matches,
   matchTeams,
   players,
@@ -81,6 +82,7 @@ export class TeamsStatisticsService {
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .where(
         and(
+          isPlayed(matches),
           scope.leagueId === undefined
             ? undefined
             : eq(eras.leagueId, scope.leagueId),
@@ -174,6 +176,7 @@ export class TeamsStatisticsService {
           eq(matches.id, matchTeams.matchId),
           eq(matches.competitionId, competitions.id),
           eq(matches.category, scope.category),
+          isPlayed(matches),
         ),
       )
       .where(eraFilter)

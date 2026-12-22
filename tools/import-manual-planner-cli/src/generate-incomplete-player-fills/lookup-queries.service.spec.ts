@@ -47,6 +47,24 @@ describe('LookupQueriesService', () => {
       expect(renderedWhere(chains[2]).params).toEqual([1, 2, 3]);
     });
 
+    it('counts a team as playing through a played or an upcoming match', async () => {
+      const { db, chains } = mockDb(
+        [{ competitionId: 1, competitionName: 'Major Season 31' }],
+        [],
+        [],
+      );
+
+      await service.ongoingCompetitions(db);
+
+      const rendered = renderedWhere(chains[2]);
+      expect(rendered.sql).toBe(
+        '((((("game_data"."matches"."played_at" is not null)) or ' +
+          '(("game_data"."matches"."played_at" is null)))) and ' +
+          '("game_data"."matches"."competition_id" in ($1)))',
+      );
+      expect(rendered.params).toEqual([1]);
+    });
+
     it('lists nothing when no competition is ongoing', async () => {
       const { db, chains } = mockDb([]);
 

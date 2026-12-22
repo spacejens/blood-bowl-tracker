@@ -10,6 +10,7 @@ import {
   DB,
   eq,
   isNotNull,
+  isPlayed,
   matches,
   matchEvents,
   matchTeams,
@@ -34,6 +35,10 @@ import { MatchOutcomeResolverService } from './match-outcome-resolver.service';
  * A match the resolver cannot decide is left completely untouched and comes
  * back in `unresolvedMatchIds` — writing NULL there would read as a draw,
  * which is exactly the guess this feature refuses to make.
+ *
+ * Only played matches are read: a match that is not yet played has no
+ * result, so it is neither resolved nor reported as unresolved, and its
+ * NULL `winning_match_team_id` stays "no result yet".
  */
 @Injectable()
 export class MatchOutcomesService {
@@ -54,7 +59,7 @@ export class MatchOutcomesService {
         winningMatchTeamId: matches.winningMatchTeamId,
       })
       .from(matches)
-      .where(eq(matches.competitionId, competitionId));
+      .where(and(isPlayed(matches), eq(matches.competitionId, competitionId)));
 
     const teamRows = await this.db
       .select({
@@ -65,7 +70,7 @@ export class MatchOutcomesService {
       })
       .from(matchTeams)
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
-      .where(eq(matches.competitionId, competitionId));
+      .where(and(isPlayed(matches), eq(matches.competitionId, competitionId)));
 
     const touchdownRows = await this.db
       .select({
@@ -76,6 +81,7 @@ export class MatchOutcomesService {
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
       .where(
         and(
+          isPlayed(matches),
           eq(matches.competitionId, competitionId),
           eq(matchEvents.actionType, 'touchdown'),
           isNotNull(matchEvents.actingMatchTeamId),

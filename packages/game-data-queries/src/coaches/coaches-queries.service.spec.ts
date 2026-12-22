@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, teams } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches, teams } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -404,6 +405,14 @@ describe('CoachesQueriesService', () => {
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
     });
 
+    it('counts only played matches', async () => {
+      const { chains } = await build([{ start: null, end: null }]);
+      await service.getCareerSpan(7);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
     it('returns undefined when the coach has played no matches', async () => {
       await build([{ start: null, end: null }]);
       await expect(service.getCareerSpan(7)).resolves.toBeUndefined();
@@ -438,6 +447,14 @@ describe('CoachesQueriesService', () => {
       expect(spans.get(7)).toEqual({ start: '2021-09-01', end: '2023-06-10' });
       expect(spans.get(9)).toEqual({ start: '2024-03-16', end: '2024-03-16' });
       expect(spans.size).toBe(2);
+    });
+
+    it('counts only played matches', async () => {
+      const { chains } = await build([]);
+      await service.getCareerSpansByIds([7, 9]);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
     });
 
     it('filters on the requested coach ids and groups by coach', async () => {
@@ -495,6 +512,14 @@ describe('CoachesQueriesService', () => {
       expect(Object.keys(selectArg)).toContain('id');
     });
 
+    it('counts only played matches', async () => {
+      const { chains } = await build([]);
+      await service.getTopTeamsByMatchesPlayed(7, 10);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
     it('includes a tie group at the cutoff (relies on a generous limit)', async () => {
       // The service returns whatever the query yields; ranking/tie-cutoff is
       // the resolver's job. This asserts the limit is passed through so a
@@ -524,9 +549,18 @@ describe('CoachesQueriesService', () => {
 
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
       expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'matches.played_at',
         'teams.coach_id',
       ]);
       expect(chains[0].limit).toHaveBeenCalledWith(5);
+    });
+
+    it('lists only teams with a played match', async () => {
+      const { chains } = await build([]);
+      await service.getRecentTeams(7, 5);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
     });
 
     it('joins matches through match teams and team eras to teams', async () => {

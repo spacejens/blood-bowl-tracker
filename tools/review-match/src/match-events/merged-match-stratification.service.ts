@@ -4,8 +4,10 @@ import {
   competitions,
   DB,
   eq,
+  isPlayed,
   matches,
   matchExternalIds,
+  playedAtOf,
   sql,
 } from '@blood-bowl-tracker/db';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
@@ -69,7 +71,7 @@ export class MergedMatchStratificationService implements MatchStratifier {
         matchId: matches.id,
         matchName: matches.name,
         competitionName: competitions.name,
-        playedAt: matches.playedAt,
+        playedAt: playedAtOf(matches),
         category: matches.category,
         externalIds: sql<
           string[]
@@ -84,6 +86,7 @@ export class MergedMatchStratificationService implements MatchStratifier {
           eq(matchExternalIds.externalSystemId, externalSystemId),
         ),
       )
+      .where(isPlayed(matches))
       .groupBy(
         matches.id,
         matches.name,

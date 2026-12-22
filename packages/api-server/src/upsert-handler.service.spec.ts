@@ -6,6 +6,7 @@ import {
   KeywordValidationError,
   ManualImportBatchContentMismatchError,
   MatchCategoryMismatchError,
+  MatchScheduleConflictError,
   MissingRequiredFieldError,
   PositionSkillCategoryValidationError,
   PositionValidationError,
@@ -87,6 +88,15 @@ describe('UpsertHandlerService', () => {
       message:
         'Match category cup_final is not valid for competition type season',
     });
+  });
+
+  it('translates a match schedule conflict error into a BAD_REQUEST reply', async () => {
+    await expect(
+      handler.run(errors, TestConflictError, () => {
+        throw new MatchScheduleConflictError('both');
+      }),
+    ).rejects.toBeInstanceOf(BadRequestReply);
+    expect(errors.BAD_REQUEST).toHaveBeenCalledWith({ message: 'both' });
   });
 
   it('translates a competition enrollment error into a BAD_REQUEST reply', async () => {
@@ -214,6 +224,15 @@ describe('UpsertHandlerService', () => {
       });
     });
 
+    it('translates a match schedule conflict error into a BAD_REQUEST reply', async () => {
+      await expect(
+        handler.runWithoutConflict(errors, () => {
+          throw new MatchScheduleConflictError('both');
+        }),
+      ).rejects.toBeInstanceOf(BadRequestReply);
+      expect(errors.BAD_REQUEST).toHaveBeenCalledWith({ message: 'both' });
+    });
+
     it('rethrows any other error untouched', async () => {
       await expect(
         handler.runWithoutConflict(errors, () => {
@@ -304,6 +323,16 @@ describe('UpsertHandlerService', () => {
           'Match category cup_final is not valid for competition type season',
       },
     ]);
+  });
+
+  it('turns a match schedule conflict error into a per-item failure', async () => {
+    await expect(
+      handler.runBatch(TestConflictError, [
+        () => {
+          throw new MatchScheduleConflictError('both');
+        },
+      ]),
+    ).resolves.toEqual([{ success: false, error: 'both' }]);
   });
 
   it('turns a competition enrollment error into a per-item failure', async () => {

@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  containsCondition,
   extractAllFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -104,6 +105,14 @@ describe('CoachAverageStatisticsService', () => {
       expect(chains[0].limit).toHaveBeenCalledWith(21);
     });
 
+    it('counts only played matches', async () => {
+      const { chains } = await build([]);
+      await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      ).toBe(true);
+    });
+
     it('averages over distinct matches, rounded to two decimals as a double', async () => {
       const { db } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
@@ -161,18 +170,21 @@ describe('CoachAverageStatisticsService', () => {
       await service[method]({ eraId: 20 }, 'desc', 21);
       await service[method]({ category: 'season_final' }, 'desc', 21);
       expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+        'matches.played_at',
         'eras.league_id',
       ]);
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
         9,
       ]);
       expect(extractJoinColumns(firstCallArg(chains[1].where))).toEqual([
+        'matches.played_at',
         'team_eras.era_id',
       ]);
       expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
         20,
       ]);
       expect(extractJoinColumns(firstCallArg(chains[2].where))).toEqual([
+        'matches.played_at',
         'matches.category',
       ]);
       expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
