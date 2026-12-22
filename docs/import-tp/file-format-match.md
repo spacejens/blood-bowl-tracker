@@ -77,7 +77,7 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   timestamps.
 - Which stages a season's playoff has follows from its number of
   [playoff places](./file-format-tournament.md#playoff-places), never from how
-  many matches exist: matches are drawn only once the ones feeding them have
+  many matches exist: matches are drawn up only once the ones feeding them have
   winners, so a playoff under way shows only its first stages. In ascending
   `(phaseOrder, round)` order:
   - **6 places**: `season_qualifier`, `season_semi_final`, then the terminal
@@ -85,29 +85,31 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   - **4 places**: `season_semi_final`, then the terminal stage.
   - **2 places**: `season_final` alone, one match with no bronze match.
   - A stage holds one or two matches (the 2-place final just one), so a half
-    drawn stage is classified too. Any other number of places, none given,
+    drawn-up stage is classified too. Any other number of places, none given,
     more stages than the shape has, or a stage with too many matches is an
     error: the classifier throws rather than guessing.
 - A terminal stage's final and bronze match share an identical
-  `(phaseOrder, round)` tuple — nothing in the data tells them apart
-  directly. They're split by tracing which two teams _won_ the semifinal
-  stage's two matches (via
-  `winner`/`homeTeamTpId`/`awayTeamTpId`): the terminal match pairing the two
-  semifinal winners is `season_final`; the one pairing the two semifinal
-  losers is `season_bronze`. Verified by hand against real team ids and
-  scores for every season competition in the local data. One fixture
-  (`tloegbbl-sasong-29`) has a drawn semifinal (`winner: 'draw'`) — resolved
+  `(phaseOrder, round)` tuple — nothing in the data tells them apart directly. They're
+  split by tracing which two teams _won_ the semifinal stage's two matches
+  (via `winner`/`homeTeamTpId`/`awayTeamTpId`): the terminal match pairing
+  the two semifinal winners is `season_final`; the one pairing the two
+  semifinal losers is `season_bronze`. Verified by hand against real team
+  ids and scores for every season competition in the local data. One fixture
+  (`tloegbbl-sasong-29`) has a tied semifinal (`winner: 'draw'`) — resolved
   transitively, since the _other_ semifinal's confirmed winner can only
   appear in one of the two terminal matches, making that one the final and
-  the other bronze regardless of the drawn semifinal's own score. While
-  only one of the two is drawn, it is the final when it has a confirmed
-  semifinal winner in it, and otherwise the bronze match. If both
-  semifinal matches were ever drawn in the same season, there'd be no
-  confirmed winner to anchor that inference on — the classifier throws rather
-  than guessing (never observed locally). The bulk import's bracket names
-  each team by its team key (its numeric id, else its UUID's old id from the
-  run-wide alias map, else the UUID), so a semifinal naming a team by its
-  numeric id still traces into a final naming it by its UUID.
+  the other bronze regardless of the tied semifinal's own score. While only
+  one of the two is drawn up, it is the final when it has a confirmed
+  semifinal winner in it, and otherwise the bronze match. When both
+  semifinals have a confirmed winner, that lone match must have both of them
+  or neither; one of them alone is an inconsistent bracket, and the
+  classifier throws. If both semifinal matches were ever tied in the same
+  season, there'd be no confirmed winner to anchor that inference on — the
+  classifier throws rather than guessing (never observed locally). The bulk
+  import's bracket names each team by its team key (its numeric id, else its
+  UUID's old id from the run-wide alias map, else the UUID), so a semifinal
+  naming a team by its numeric id still traces into a final naming it by its
+  UUID.
 - A `cup` competition match with `phaseOrder !== 1` has no confirmed mapping
   (no local cup has more than one phase) and throws.
 

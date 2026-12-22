@@ -20,13 +20,14 @@ function match(
 }
 
 /**
- * The 6-match "qualifier -> semifinal -> final+bronze" shape seen in most
- * real season competitions (e.g. tloegbbl-major-season-25), reconstructed
- * from real fixture data by tracing team ids and scoreResume.winner across
- * rounds (see docs/import-tp/file-format-match.md for the evidence). Team ids: 1 v 2 and 3 v 4 in the qualifier; the qualifier
- * winners (here, 1 and 3) advance to face two new bye-seeded teams (5, 7) in
- * the semifinal; the semifinal winners (here, 1 and 5) meet in the final,
- * and the semifinal losers (7 and 3) meet in the bronze match.
+ * The 6-match "qualifier -> semifinal -> final+bronze" shape seen in most real
+ * season competitions (e.g. tloegbbl-major-season-25), reconstructed from real
+ * fixture data by tracing team ids and scoreResume.winner across rounds (see
+ * docs/import-tp/file-format-match.md for the evidence). Team ids: 1 v 2 and 3
+ * v 4 in the qualifier; the qualifier winners (here, 1 and 3) advance to face
+ * two new bye-seeded teams (5, 7) in the semifinal; the semifinal winners
+ * (here, 1 and 5) meet in the final, and the semifinal losers (7 and 3) meet
+ * in the bronze match.
  */
 function sixMatchSeason(): TpBracketMatch[] {
   return [
@@ -590,6 +591,33 @@ describe('TpMatchCategoryService', () => {
       },
     );
   });
+
+  it.each([
+    { home: '5', away: '3' },
+    { home: '1', away: '7' },
+  ])(
+    'throws when both semifinals have a winner and the only last-stage match drawn up, $home v $away, has one of them',
+    ({ home, away }) => {
+      const last = match({
+        id: '5',
+        phaseOrder: 3,
+        homeTeamTpId: home,
+        awayTeamTpId: away,
+        winner: undefined,
+      });
+      const semifinals = fourMatchSeason().slice(0, 2); // 5 and 7 win
+      expect(() =>
+        classify(service, {
+          match: last,
+          competitionType: 'season',
+          competitionMatches: [...semifinals, last],
+          playoffPlaces: 4,
+        }),
+      ).toThrow(
+        /its playoff stage could not be told: the only match of its last stage should have both semifinal winners or neither, but has one/,
+      );
+    },
+  );
 
   describe('2 playoff places', () => {
     const final = match({ id: '1', phaseOrder: 2, winner: undefined });

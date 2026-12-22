@@ -46,7 +46,7 @@ const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
  * only ever DAY/MATCHDAY/ROUND).
  *
  * Which stages a season's playoff has follows from its number of playoff
- * places, never from how many matches exist: a match is drawn only once the
+ * places, never from how many matches exist: a match is drawn up only once the
  * matches feeding it have winners, so a playoff under way shows only its first
  * stages, and its first stage looks the same whichever stage that is.
  *
@@ -57,12 +57,14 @@ const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
  * ascending position, unlike the numbers, always tracks `playedDate` order.
  *
  * A final and a bronze match share an identical `(phaseOrder, round)` tuple —
- * TP exposes no per-match signal separating them. They are told apart by
- * which teams won the preceding semifinals: the final has a confirmed winner
- * in it, the bronze match has none. That holds with one semifinal drawn, and
- * with only one of the two matches drawn up so far. Two drawn semifinals leave
- * nothing to anchor on and throw, as does any bracket that does not fit its
- * number of places — guessing would silently mislabel a final.
+ * TP exposes no per-match signal separating them. They are told apart by which
+ * teams won the preceding semifinals: the final has a confirmed winner in it,
+ * the bronze match has none. That holds with one semifinal tied, and with only
+ * one of the two matches drawn up so far; when both semifinals have a winner,
+ * that lone match must have both of them or neither. Two tied semifinals leave
+ * nothing to anchor on and throw, as does any bracket that is inconsistent or
+ * does not fit its number of places — guessing would silently mislabel a
+ * final.
  *
  * Every error message reads as a clause about the match, for the caller to
  * put after the match's id.
@@ -166,7 +168,7 @@ export class TpMatchCategoryService {
 
   /**
    * Tells a final from a bronze match by which teams won the semifinals. See
-   * the class doc comment for a drawn semifinal and a lone match.
+   * the class doc comment for a tied semifinal and a lone match.
    */
   private classifyFinalOrBronze(
     matchId: string,
@@ -194,6 +196,18 @@ export class TpMatchCategoryService {
         'exactly one of the two matches of its last stage should have a ' +
           `semifinal winner, but ${finals.length} do`,
       );
+    }
+    if (lastMatches.length === 1 && winners.length === 2) {
+      const [{ homeTeamTpId, awayTeamTpId }] = lastMatches;
+      const winnersIn = [homeTeamTpId, awayTeamTpId].filter((team) =>
+        winners.includes(team),
+      ).length;
+      if (winnersIn === 1) {
+        throw this.stageUnknown(
+          'the only match of its last stage should have both semifinal ' +
+            'winners or neither, but has one',
+        );
+      }
     }
     return finals.some((m) => m.id === matchId)
       ? 'season_final'

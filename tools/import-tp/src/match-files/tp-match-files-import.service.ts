@@ -79,20 +79,20 @@ export class TpMatchFilesImportService {
   ) {}
 
   /**
-   * Imports every match file through `tpMatches.import`: its raw content,
-   * its competition's TP id, that competition's whole bracket (every parsed
+   * Imports every match file through `tpMatches.import`: its raw content, its
+   * competition's TP id, that competition's whole bracket (every parsed
    * match's phase position, teams and winner) and its number of playoff
-   * places, both of which classifying a playoff match needs. The bracket names each team by its team key
-   * (TpIdShapeService's `teamKey`), so a playoff whose semifinal names a
-   * team by its numeric id and whose final names it by its UUID still traces
-   * the semifinal winners into the final; the match file itself is sent
-   * as-is. The server upserts the match, imports the star
-   * players its teams hired, links its teams, imports its events and
-   * resolves its outcome. The hired star players' ids are collected for the
-   * SPP and lasting-injury steps. Files are streamed again rather than kept
-   * from the competitions scan, so only one raw match is held at a time. A
-   * file under a competition that was not imported, or that did not parse
-   * during the competitions scan, was already reported there and is skipped.
+   * places, both of which classifying a playoff match needs. The bracket names
+   * each team by its team key (TpIdShapeService's `teamKey`), so a playoff
+   * whose semifinal names a team by its numeric id and whose final names it by
+   * its UUID still traces the semifinal winners into the final; the match file
+   * itself is sent as-is. The server upserts the match, imports the star
+   * players its teams hired, links its teams, imports its events and resolves
+   * its outcome. The hired star players' ids are collected for the SPP and
+   * lasting-injury steps. Files are streamed again rather than kept from the
+   * competitions scan, so only one raw match is held at a time. A file under a
+   * competition that was not imported, or that did not parse during the
+   * competitions scan, was already reported there and is skipped.
    */
   async importMatchFiles(
     options: ImportMatchFilesOptions,

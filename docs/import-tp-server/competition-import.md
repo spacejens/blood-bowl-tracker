@@ -73,16 +73,15 @@ when an earlier one fails:
    `TpAwardTeamLinkService`): the team's current roster id, keeping the
    award's own (old numeric) roster id as its fallback.
 6. **The shared core**, below.
-7. **Store the planned matches**, whenever the competition was imported.
-   Every match without a recorded result is stored as not yet played, by
+7. **Store the planned matches**, whenever the competition was imported. Every
+   match without a recorded result is stored as not yet played, by
    `TpPlannedMatchesImportService`, from the fixture lists of step 1, with no
-   further request to TP. Each import replaces a stored match's
-   scheduled date with TP's, clearing one TP has removed. A match whose
-   playoff stage cannot be told is not stored, and is an error in
-   `plannedMatches`. A match whose teams TP changed gets the new ones. The
-   stored planned matches TP no longer lists are then removed (see
-   [Removing planned matches](#removing-planned-matches)). See also
-   [match-import.md](match-import.md#planned-matches).
+   further request to TP. Each import replaces a stored match's scheduled date
+   with TP's, clearing one TP has removed. A match whose playoff stage cannot be
+   told is not stored, and is an error in `plannedMatches`. A match whose teams
+   TP changed gets the new ones. The stored planned matches TP no longer lists
+   are then removed (see [Removing planned matches](#removing-planned-matches)).
+   See also [match-import.md](match-import.md#planned-matches).
 8. **Backfill the completed matches**, only when the competition was
    imported: every completed match when the shared core newly created the
    competition or `forceMatchBackfill` is set; otherwise only the matches

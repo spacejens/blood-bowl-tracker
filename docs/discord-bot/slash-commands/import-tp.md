@@ -62,9 +62,9 @@ only when it creates the competition.
 The page of a single match that is not played yet imports both teams and the
 competition, and stores the match as planned, with TP's scheduled date when it
 has one. Importing it again updates the date, and imports the match as played
-once it has been. When the stage of a playoff match cannot be told, the
-match is not stored: its teams and competition are imported, and the reply is
-**Failed** with an error saying why.
+once it has been. When the stage of a playoff match cannot be told, the match is
+not stored: its teams and competition are imported, and the reply is **Failed**
+with an error saying why.
 
 ## The reply
 
