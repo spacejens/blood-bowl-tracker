@@ -74,12 +74,12 @@ when an earlier one fails:
    award's own (old numeric) roster id as its fallback.
 6. **The shared core**, below.
 7. **Store the planned matches**, whenever the competition was imported.
-   Every main-phase match without a recorded result is stored as not yet
-   played, by `TpPlannedMatchesImportService`, from the fixture lists of step
-   1, with no further request to TP. Each import replaces a stored match's
-   scheduled date with TP's, clearing one TP has removed. An unplayed match
-   of a later phase is skipped without an error, since its category often
-   cannot be told yet. A match whose teams TP changed gets the new ones. The
+   Every match without a recorded result is stored as not yet played, by
+   `TpPlannedMatchesImportService`, from the fixture lists of step 1, with no
+   further request to TP. Each import replaces a stored match's
+   scheduled date with TP's, clearing one TP has removed. A match whose
+   playoff stage cannot be told is not stored, and is an error in
+   `plannedMatches`. A match whose teams TP changed gets the new ones. The
    stored planned matches TP no longer lists are then removed (see
    [Removing planned matches](#removing-planned-matches)). See also
    [match-import.md](match-import.md#planned-matches).
@@ -275,7 +275,7 @@ as `TpBlockedError` and which stops it at once, mid-backfill included (see
 | Looking up an award's team fails                                                                                                                                                      | `trophyAwards`; the other awards are still recorded   |
 | Unresolvable trophy key                                                                                                                                                               | `trophyAwards`, once per key; further rows summarized |
 | Trophy award upsert failure                                                                                                                                                           | `trophyAwards`                                        |
-| A planned match's team unresolved, or its write fails; live only                                                                                                                      | `plannedMatches`; the other matches are still stored  |
+| A planned match's team or playoff stage unresolved, or its write fails; live only                                                                                                     | `plannedMatches`; the other matches are still stored  |
 | Removing the planned matches TP no longer lists fails; live only                                                                                                                      | `plannedMatches`; the rest of the import carries on   |
 | A backfilled match's fetch, team import or write fails; live only                                                                                                                     | `matchesBackfill`; the other matches still import     |
 | Computing the extra trophy awards fails; live only                                                                                                                                    | `extraTrophyAwards`; TP's own awards stay recorded    |

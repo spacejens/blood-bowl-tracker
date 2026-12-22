@@ -84,9 +84,12 @@ from the notification, so a notification handled late still stores the
 current date. A match TP already shows as played is imported as played. The
 match is stored under its TP match id, so a match already planned by a
 competition import is updated rather than duplicated, and an end-of-match
-import completes it. An unplayed playoff or qualifier match is not stored: only
-its teams and competition are imported, which is logged and counts as a
-success, with the ✔️ reaction and no failure line.
+import completes it. That covers playoff and qualifier matches too. When
+the bot cannot tell which playoff stage a match is, it does not store the
+match, and the import counts as failed: its line in the debug channel names
+the match and says why the stage could not be told, and the notification gets
+no ✔️ reaction. The same goes for the planned matches a competition import
+meets.
 
 A team import records each player's current status, so the import triggered
 by a player-temporarily-retired notification records that player as
@@ -234,8 +237,7 @@ nothing and sends no request to TP. Those notifications get no ✔️ reaction,
 since they were not imported; once scraping is back on, running `/importtp`
 on the link of each notification with no reaction from the bot brings them
 in. For a start-of-match notification this also imports the match itself, as
-planned while TP records no result for it; a playoff or qualifier match not
-yet played is not stored.
+planned while TP records no result for it.
 
 Setting the feed up (the channel variables, the bot's channel permissions and
 the Discord application's Message Content Intent) is covered in

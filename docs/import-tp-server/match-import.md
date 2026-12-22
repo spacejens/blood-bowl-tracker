@@ -276,7 +276,7 @@ the planned path instead (see [Planned matches](#planned-matches)):
   bracket progression for a tied qualifier or semifinal. Only this match is
   reported — a bracket-traced outcome (e.g. a tied semifinal, resolved by
   checking which team played in, and thus won, its final) settles once the
-  later-stage match is imported, not before. A tied semifinal imported
+  later-stage match is imported as played, not before. A tied semifinal imported
   before its final is recorded as a draw in the meantime, since that is what
   TP's own `scoreResume.winner` reports for it, and is corrected once the
   final is imported and the competition's outcomes are re-resolved.
@@ -291,12 +291,15 @@ A match is played when TP records a winner for it, and unplayed otherwise.
 import: the live ones, from the fixture lists, and the bulk one, through
 `tpMatches.import`.
 
-- Only a main-phase match (phase order 1) is stored. One of a later phase
-  (a playoff or qualifier match) is skipped, with no error, and its result
-  carries `plannedMatchNotRecorded: true`.
+- A match of any phase is stored. A playoff or qualifier match gets its
+  category as a played one does (see [The shared core](#the-shared-core)). When
+  its playoff stage cannot be told (the number of playoff places is unknown,
+  the bracket does not fit it, or it is a cup's later phase), the match is
+  not stored, and one error names it and says why: in `match`, or in
+  `plannedMatches` for a competition's planned matches.
 - It is keyed by its TP match id, named like a played match
-  (`<Round name> <round>`), categorised `normal`, and given TP's scheduled
-  date, or none. Both teams are linked to it and to the competition.
+  (`<Round name> <round>`), and given TP's scheduled date, or none.
+  Both teams are linked to it and to the competition.
 - Each write leaves it linked to exactly TP's two current teams: when TP
   changed a team, the old team's link is updated to the new one. Teams are
   only replaced while the match is unplayed, and the old team stays
@@ -320,9 +323,8 @@ A live import of a single unplayed match does this only with
 `acceptUnplayed`; otherwise it is refused (step 2 above). It imports both
 teams and the competition first, with the full backfill when it creates the
 competition. The scheduled date always comes from TP's match data, so it is
-current even when the import runs late. For a playoff or qualifier match the
-teams and the competition are still imported, and the result carries
-`plannedMatchNotRecorded: true`, which is not a failure.
+current even when the import runs late. When the match itself cannot be
+stored, its teams and competition are still imported.
 
 Only a live competition import removes planned matches. A bulk run over a
 stale file of an unplayed match stores that match again, even when TP has
@@ -346,8 +348,6 @@ and a live one import a match through the same core. Input:
 Output: `{ match, participation, starPlayerHires, events, outcome }` — one
 `ImportResult` per stage — plus `hiredStarPlayers`: each hired star player's
 id and whether this import inserted it.
-`plannedMatchNotRecorded` is added only for an unplayed match that was
-skipped (see [Planned matches](#planned-matches)).
 
 ## Failures
 
@@ -370,7 +370,7 @@ as `TpBlockedError`, stopping at once, backfills included (see
 | Event upsert failure, or an unresolved player (a warning)                                                                                                                                                     | `events`                                    |
 | Undecidable outcome                                                                                                                                                                                           | `outcome`                                   |
 | A backfilled team's import, the link or the awards fail, after creating the competition; live only                                                                                                            | `participantsBackfill`                      |
-| A planned match's team unresolved, or its write fails, after creating the competition; live only                                                                                                              | `plannedMatches`                            |
+| A planned match's team or playoff stage unresolved, or its write fails, after creating the competition; live only                                                                                             | `plannedMatches`                            |
 | A backfilled match's fetch, team import or write fails, after creating the competition; live only                                                                                                             | `matchesBackfill`                           |
 | Settling the end date or computing the extra trophy awards fails, after creating the competition, or they are skipped because `matchesBackfill` reported errors other than star player hire errors; live only | `extraTrophyAwards`                         |
 

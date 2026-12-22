@@ -65,10 +65,7 @@ interface Tally {
 }
 
 /** The result keys that each hold one stage's ImportResult. */
-type Stage = Exclude<
-  keyof TpMatchImportResult,
-  'hiredStarPlayers' | 'plannedMatchNotRecorded'
->;
+type Stage = Exclude<keyof TpMatchImportResult, 'hiredStarPlayers'>;
 
 @Injectable()
 export class TpMatchFilesImportService {

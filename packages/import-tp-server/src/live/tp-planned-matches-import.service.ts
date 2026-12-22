@@ -51,10 +51,11 @@ export class TpPlannedMatchesImportService {
   ) {}
 
   /**
-   * Stores every unplayed main-phase match of the bracket, refreshing the date
-   * of one already stored. The competition and its registered teams must
-   * already be imported. `imported` counts the matches written; one that fails, even by
-   * throwing, is reported and the rest are still written.
+   * Stores every unplayed match of the bracket, refreshing the date of one
+   * already stored. The competition and its registered teams must already be
+   * imported. `imported` counts the matches written; one that fails, even by
+   * throwing, or whose playoff stage cannot be told is reported, and the rest
+   * are still written.
    */
   async importPlannedMatches(bracket: TpBracket): Promise<ImportResult> {
     let imported = 0;
@@ -63,6 +64,8 @@ export class TpPlannedMatchesImportService {
       try {
         const result = await this.plannedMatches.importPlannedMatch({
           match,
+          bracket: bracket.matches,
+          playoffPlaces: bracket.tournament.playoffPlaces,
           competitionTpId: bracket.tournament.id,
         });
         imported += result.match.imported;

@@ -35,6 +35,7 @@ const BRACKET: TpBracket = {
     ruleSet: 25,
     phases: [],
     categoryIds: [],
+    playoffPlaces: 6,
   },
   matches: [
     bracketMatch({ id: '1' }),
@@ -100,11 +101,16 @@ describe('TpPlannedMatchesImportService', () => {
         imported: 2,
         errors: [],
       });
+      const shared = {
+        bracket: BRACKET.matches,
+        playoffPlaces: 6,
+        competitionTpId: COMPETITION_TP_ID,
+      };
       expect(
         plannedMatches.importPlannedMatch.mock.calls.map(([o]) => o),
       ).toEqual([
-        { match: FIRST, competitionTpId: COMPETITION_TP_ID },
-        { match: SECOND, competitionTpId: COMPETITION_TP_ID },
+        { match: FIRST, ...shared },
+        { match: SECOND, ...shared },
       ]);
     });
 

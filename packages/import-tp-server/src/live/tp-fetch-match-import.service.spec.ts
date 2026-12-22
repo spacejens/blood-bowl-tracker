@@ -517,7 +517,6 @@ describe('TpFetchMatchImportService', () => {
       });
       expect(result.competition).toEqual(one);
       expect(result.match).toEqual(one);
-      expect(result).not.toHaveProperty('plannedMatchNotRecorded');
     });
 
     it('settles no SPP, since it has no events', async () => {
@@ -540,21 +539,24 @@ describe('TpFetchMatchImportService', () => {
       expect(sppAdjustments.settle).toHaveBeenCalledTimes(1);
     });
 
-    it('reports that it was not recorded, keeping its teams and competition', async () => {
+    it('reports that it could not be stored, keeping its teams and competition', async () => {
+      const failed: ImportResult = {
+        success: false,
+        imported: 0,
+        errors: [{ item: 1, message: 'its playoff stage could not be told' }],
+      };
       matchData.writeMatch.mockResolvedValue({
         ...PLANNED_CORE,
-        match: nothing,
+        match: failed,
         participation: nothing,
-        plannedMatchNotRecorded: true,
       });
 
       const result = await importUnplayed();
 
-      expect(result.plannedMatchNotRecorded).toBe(true);
+      expect(result.match).toEqual(failed);
       expect(result.competition).toEqual(one);
       expect(result.homeTeam).toEqual(teamImported);
       expect(result.awayTeam).toEqual(teamImported);
-      expect(result.match).toEqual(nothing);
     });
   });
 

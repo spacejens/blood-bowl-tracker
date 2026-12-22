@@ -98,9 +98,8 @@ export class TpMatchImportService {
    * whose prerequisite failed is not attempted and reports nothing imported:
    * nothing is imported without a context or a match row, and events and
    * outcome need the match's teams linked. A match TP records no winner for
-   * takes the planned path instead (TpPlannedMatchUpsertService): a main-phase
-   * match is stored as not yet played, any other is not stored and is marked
-   * `plannedMatchNotRecorded`. Nothing is imported for the other stages.
+   * takes the planned path instead (TpPlannedMatchUpsertService): it is
+   * stored as not yet played. Nothing is imported for the other stages.
    */
   async importMatch({
     match,
@@ -118,6 +117,8 @@ export class TpMatchImportService {
         ...this.notImported({ matchErrors: [] }),
         ...(await this.plannedMatches.importPlannedMatch({
           match,
+          bracket,
+          playoffPlaces,
           competitionTpId,
         })),
       };

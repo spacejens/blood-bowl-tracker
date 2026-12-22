@@ -1,6 +1,7 @@
 import type {
   ImportError,
   ImportResult,
+  TpBracketMatch,
 } from '@blood-bowl-tracker/api-contract';
 import { MatchesService } from '@blood-bowl-tracker/game-data';
 import {
@@ -11,9 +12,6 @@ import { Injectable } from '@nestjs/common';
 
 import { TpMatchContextService } from './tp-match-context.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
-
-/** The phase order of a competition's main phase. */
-const MAIN_PHASE_ORDER = 1;
 
 /**
  * One TP match with no recorded result, as its own page or its phase's
@@ -35,6 +33,10 @@ export interface TpPlannedMatch {
 /** Options for {@link TpPlannedMatchUpsertService.importPlannedMatch}. */
 export interface ImportPlannedMatchOptions {
   match: TpPlannedMatch;
+  /** Every match in the match's competition, the match itself included. */
+  bracket: TpBracketMatch[];
+  /** How many teams go on to the playoffs; undefined when TP does not say. */
+  playoffPlaces: number | undefined;
   /** TP's id of the match's competition, which must already be imported. */
   competitionTpId: number;
 }
@@ -44,11 +46,6 @@ export interface PlannedMatchImportResult {
   match: ImportResult;
   /** Linking both teams to the match and to its competition. */
   participation: ImportResult;
-  /**
-   * Set when the match was skipped on purpose because it is not a main-phase
-   * match: nothing was stored, and that is not a failure.
-   */
-  plannedMatchNotRecorded?: true;
 }
 
 /**
@@ -71,19 +68,17 @@ export class TpPlannedMatchUpsertService {
    * later completed under, and links exactly its two current teams, replacing
    * any TP has changed. A match flagged as removed is restored. TP's schedule
    * replaces the stored one: a match TP gives no date has its stored date
-   * cleared. A match already stored as played stays played. Only a main-phase
-   * match is stored: a later phase's category often cannot be told before the
-   * matches leading to it are played, so such a match is skipped with no error
-   * and marked `plannedMatchNotRecorded`. A competition or team that cannot be
-   * resolved records one error.
+   * cleared. A match already stored as played stays played. The match gets
+   * the category its place in the bracket gives it, like a played one; when
+   * its playoff stage cannot be told it is not stored, and one error says why.
+   * A competition or team that cannot be resolved records one error.
    */
   async importPlannedMatch({
     match,
+    bracket,
+    playoffPlaces,
     competitionTpId,
   }: ImportPlannedMatchOptions): Promise<PlannedMatchImportResult> {
-    if (match.phaseOrder !== MAIN_PHASE_ORDER) {
-      return { ...this.notImported([]), plannedMatchNotRecorded: true };
-    }
     const matchErrors: ImportError[] = [];
     const context = await this.context.resolve({
       match,
@@ -93,13 +88,23 @@ export class TpPlannedMatchUpsertService {
     if (context === undefined) {
       return this.notImported(matchErrors);
     }
+    const category = this.matchUpsert.classifyMatch({
+      match,
+      bracket,
+      playoffPlaces,
+      context,
+      errors: matchErrors,
+    });
+    if (category === undefined) {
+      return this.notImported(matchErrors);
+    }
     const upserted = await this.recorder.record({
       run: () =>
         this.matches.upsert({
           competitionId: context.competitionId,
           scheduledAt: match.scheduledDate ?? null,
           name: match.name,
-          category: 'normal',
+          category,
           externalIds: [
             { externalSystemId: context.tpSystemId, externalId: match.id },
           ],

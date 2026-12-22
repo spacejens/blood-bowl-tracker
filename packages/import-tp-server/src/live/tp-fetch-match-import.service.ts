@@ -159,8 +159,8 @@ export class TpFetchMatchImportService {
    * siblings used for classification and the competition's dates only.
    *
    * An accepted unplayed match is stored as a planned match, with no events
-   * and no SPP settled for it unless the backfill runs; a playoff or qualifier
-   * one is not stored, and the result carries `plannedMatchNotRecorded`.
+   * and no SPP settled for it unless the backfill runs. One whose playoff
+   * stage cannot be told is not stored, which is an error in `match`.
    *
    * The backfills report their own failures and never fail this import. Every
    * failure is reported in the returned results, never thrown; a stage whose

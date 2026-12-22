@@ -257,6 +257,8 @@ describe('TpMatchImportService', () => {
     });
     expect(plannedMatches.importPlannedMatch).toHaveBeenCalledWith({
       match: unplayed,
+      bracket,
+      playoffPlaces: 6,
       competitionTpId: COMPETITION_TP_ID,
     });
     expect(context.resolve).not.toHaveBeenCalled();
@@ -295,29 +297,26 @@ describe('TpMatchImportService', () => {
     expect(plannedMatches.importPlannedMatch).not.toHaveBeenCalled();
   });
 
-  it('passes on that an unplayed match was not recorded', async () => {
+  it('reports an unplayed match that could not be stored', async () => {
+    const failed = {
+      success: false,
+      imported: 0,
+      errors: [failure('its playoff stage could not be told')],
+    };
     plannedMatches.importPlannedMatch.mockResolvedValue({
-      match: nothing,
+      match: failed,
       participation: nothing,
-      plannedMatchNotRecorded: true,
     });
 
-    await expect(
-      service.importMatch({
-        match: { ...tpMatch(), playedDate: undefined, winner: undefined },
-        bracket,
-        playoffPlaces: 6,
-        competitionTpId: COMPETITION_TP_ID,
-      }),
-    ).resolves.toEqual({
-      match: nothing,
-      participation: nothing,
-      plannedMatchNotRecorded: true,
-      starPlayerHires: nothing,
-      hiredStarPlayers: [],
-      events: nothing,
-      outcome: nothing,
+    const result = await service.importMatch({
+      match: { ...tpMatch(), playedDate: undefined, winner: undefined },
+      bracket,
+      playoffPlaces: 6,
+      competitionTpId: COMPETITION_TP_ID,
     });
+
+    expect(result.match).toEqual(failed);
+    expect(result.participation).toEqual(nothing);
   });
 
   it('stores no planned match for a played one', async () => {

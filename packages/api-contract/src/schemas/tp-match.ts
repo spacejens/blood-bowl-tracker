@@ -52,9 +52,7 @@ export const TpHiredStarPlayerSchema = z.object({
  * inducements), `events` and `outcome`. A stage whose prerequisite failed
  * reports nothing imported and no error of its own. `hiredStarPlayers` lists
  * every star player the hires stage upserted, each once. An unplayed match
- * reports only `match` and `participation`. One that is not stored before it
- * is played (a playoff or qualifier match) reports nothing imported, no
- * error, and `plannedMatchNotRecorded`.
+ * reports only `match` and `participation`.
  */
 export const TpMatchImportResultSchema = z.object({
   match: ImportResultSchema,
@@ -63,8 +61,6 @@ export const TpMatchImportResultSchema = z.object({
   events: ImportResultSchema,
   outcome: ImportResultSchema,
   hiredStarPlayers: z.array(TpHiredStarPlayerSchema),
-  /** Set only when an unplayed match was skipped on purpose. */
-  plannedMatchNotRecorded: z.literal(true).optional(),
 });
 
 export type TpBracketMatch = z.infer<typeof TpBracketMatchSchema>;
