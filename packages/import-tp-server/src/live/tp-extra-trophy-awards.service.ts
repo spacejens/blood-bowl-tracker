@@ -59,13 +59,13 @@ export class TpExtraTrophyAwardsService {
    * incomplete matches is never corrected later. Imports nothing and carries
    * one error saying so.
    */
-  skippedForBackfillErrors(tournamentSlug: string): ImportResult {
+  skippedForMissingMatches(tournamentSlug: string): ImportResult {
     return this.importResults.result({
       imported: 0,
       errors: [
         this.importResults.error({
           item: { tournamentSlug },
-          message: `Skipped awarding the extra trophies of competition ${tournamentSlug}: some matches may be missing or incomplete. Import the competition again once its matches import cleanly.`,
+          message: `Skipped awarding the extra trophies of competition ${tournamentSlug}: some matches may be missing or incomplete. Once the other errors are resolved, import the competition again from its scores page.`,
         }),
       ],
     });

@@ -169,7 +169,7 @@ describe('TpFetchCompetitionImportService', () => {
     });
     extraTrophyAwards = mock<TpExtraTrophyAwardsService>();
     extraTrophyAwards.computeExtras.mockResolvedValue(EXTRAS);
-    extraTrophyAwards.skippedForBackfillErrors.mockReturnValue(SKIPPED);
+    extraTrophyAwards.skippedForMissingMatches.mockReturnValue(SKIPPED);
     sppAdjustments = mock<TpSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(SETTLED);
     slugLookup = mock<TpCompetitionSlugLookupService>();
@@ -524,7 +524,7 @@ describe('TpFetchCompetitionImportService', () => {
       const result = await importCompetition();
 
       expect(extraTrophyAwards.computeExtras).not.toHaveBeenCalled();
-      expect(extraTrophyAwards.skippedForBackfillErrors).toHaveBeenCalledWith(
+      expect(extraTrophyAwards.skippedForMissingMatches).toHaveBeenCalledWith(
         's30',
       );
       expect(result.extraTrophyAwards).toEqual(SKIPPED);

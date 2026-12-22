@@ -418,7 +418,7 @@ export class TpFetchCompetitionImportService {
     matchesMayBeMissing: boolean;
   }): Promise<ImportResult> {
     if (matchesMayBeMissing) {
-      return this.extraTrophyAwards.skippedForBackfillErrors(tournamentSlug);
+      return this.extraTrophyAwards.skippedForMissingMatches(tournamentSlug);
     }
     return this.extraTrophyAwards.computeExtras({
       competitionId,

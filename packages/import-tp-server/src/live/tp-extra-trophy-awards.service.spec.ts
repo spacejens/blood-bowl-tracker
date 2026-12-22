@@ -61,14 +61,14 @@ describe('TpExtraTrophyAwardsService', () => {
   });
 
   it('builds the skipped result, with one error, for a backfill that reported errors', () => {
-    expect(service.skippedForBackfillErrors('s30')).toEqual({
+    expect(service.skippedForMissingMatches('s30')).toEqual({
       success: false,
       imported: 0,
       errors: [
         {
           item: { tournamentSlug: 's30' },
           message:
-            'Skipped awarding the extra trophies of competition s30: some matches may be missing or incomplete. Import the competition again once its matches import cleanly.',
+            'Skipped awarding the extra trophies of competition s30: some matches may be missing or incomplete. Once the other errors are resolved, import the competition again from its scores page.',
         },
       ],
     });

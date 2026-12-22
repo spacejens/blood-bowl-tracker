@@ -111,7 +111,8 @@ match backfill reported errors other than failed star player hires, the
 **Backfilled extra trophy awards** line
 instead carries one error saying the extra trophies were skipped. Without TP
 awards there is nothing to skip: that line shows zero and no error. The same
-holds for a competition import that ran a match backfill, as a scores-page
+holds when a competition import could not look up which planned matches have
+since been played, and for a competition import that ran a match backfill, as a scores-page
 `/importtp` always does: when TP returned awards and that backfill reports
 such errors, the competition import's own
 **Extra trophy awards** line carries the skipped error. When the errors do not

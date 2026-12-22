@@ -86,8 +86,8 @@ when an earlier one fails:
    competition or `forceMatchBackfill` is set; otherwise only the matches
    stored as planned that TP now shows as played, completing those same
    matches. With none of either it does not run. A match whose later stages
-   (team link, events) failed is no longer planned, so only the scores page
-   URL imports it again. A failed lookup of the planned matches is reported in
+   (team link, events) failed is no longer planned, so of the competition
+   imports only the scores page URL imports it again. A failed lookup of the planned matches is reported in
    `plannedMatches`, and no planned match is completed. A TP block while only
    completing planned matches does not set `backfillInterrupted`: a match not
    completed is still stored as planned, so any later import finds it. Each
@@ -254,6 +254,7 @@ as `TpBlockedError` and which stops it at once, mid-backfill included (see
 | A planned match's team unresolved, or its write fails; live only                                                                                                                      | `plannedMatches`; the other matches are still stored  |
 | A backfilled match's fetch, team import or write fails; live only                                                                                                                     | `matchesBackfill`; the other matches still import     |
 | Computing the extra trophy awards fails; live only                                                                                                                                    | `extraTrophyAwards`; TP's own awards stay recorded    |
+| Looking up the matches stored as planned fails; live only                                                                                                                             | `plannedMatches`; none is completed, extras skipped   |
 | The match backfill reported errors other than star player hire errors, so the extra trophy awards are skipped; live only                                                              | `extraTrophyAwards`; nothing awarded                  |
 
 A `skipped` result (`already-imported` or `deferred`, see `onlyIfNew`) is not a

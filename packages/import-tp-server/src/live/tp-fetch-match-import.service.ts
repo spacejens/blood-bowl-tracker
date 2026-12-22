@@ -356,7 +356,7 @@ export class TpFetchMatchImportService {
     });
     if (matchesBackfillFailed) {
       const skipped =
-        this.extraTrophyAwards.skippedForBackfillErrors(tournamentSlug);
+        this.extraTrophyAwards.skippedForMissingMatches(tournamentSlug);
       return this.failed([...errors, ...skipped.errors]);
     }
     const extras = await this.extraTrophyAwards.computeExtras({

@@ -179,7 +179,7 @@ describe('TpFetchMatchImportService', () => {
     });
     extraTrophyAwards = mock<TpExtraTrophyAwardsService>();
     extraTrophyAwards.computeExtras.mockResolvedValue(EXTRAS);
-    extraTrophyAwards.skippedForBackfillErrors.mockReturnValue(SKIPPED);
+    extraTrophyAwards.skippedForMissingMatches.mockReturnValue(SKIPPED);
     sppAdjustments = mock<TpSppAdjustmentsService>();
     sppAdjustments.settle.mockResolvedValue(SETTLED);
     plannedMatches = mock<TpPlannedMatchesImportService>();
@@ -824,7 +824,7 @@ describe('TpFetchMatchImportService', () => {
         expect.objectContaining({ overlayExisting: true, finished: true }),
       );
       expect(extraTrophyAwards.computeExtras).not.toHaveBeenCalled();
-      expect(extraTrophyAwards.skippedForBackfillErrors).toHaveBeenCalledWith(
+      expect(extraTrophyAwards.skippedForMissingMatches).toHaveBeenCalledWith(
         's30',
       );
       expect(result.extraTrophyAwards).toEqual(SKIPPED);
@@ -843,7 +843,7 @@ describe('TpFetchMatchImportService', () => {
       const result = await importMatch();
 
       expect(extraTrophyAwards.computeExtras).toHaveBeenCalledTimes(1);
-      expect(extraTrophyAwards.skippedForBackfillErrors).not.toHaveBeenCalled();
+      expect(extraTrophyAwards.skippedForMissingMatches).not.toHaveBeenCalled();
       expect(result.matchesBackfill).toEqual(FAILED_MATCHES_BACKFILL);
     });
 
