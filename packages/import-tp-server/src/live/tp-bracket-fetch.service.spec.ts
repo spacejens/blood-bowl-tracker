@@ -545,6 +545,48 @@ describe('TpBracketFetchService', () => {
       ).resolves.toBe(false);
     });
 
+    it('is true when a round yielding no fixtures precedes a listed match', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({
+            currentRound: 2,
+            roundNumbers: [1, 2],
+            fixtures: [fixture(1, 2)],
+          }),
+          [`${phaseUrl(FIRST)}&round=1`]: page({}),
+          [phaseUrl(LAST)]: listed(2, 1),
+        }),
+      ).resolves.toBe(true);
+    });
+
+    it('is true when a phase with no fixtures at all precedes a listed match', async () => {
+      await expect(
+        fetchUncertain({ [phaseUrl(LAST)]: listed(1, 1) }),
+      ).resolves.toBe(true);
+    });
+
+    it('is false when the last round and the last phase are not drawn yet', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({
+            currentRound: 1,
+            roundNumbers: [1, 2],
+            fixtures: [fixture(1, 1)],
+          }),
+          [`${phaseUrl(FIRST)}&round=2`]: page({}),
+        }),
+      ).resolves.toBe(false);
+    });
+
+    it('is false when a response naming no round is empty but the rounds of its phase list matches', async () => {
+      await expect(
+        fetchUncertain({
+          [phaseUrl(FIRST)]: page({ roundNumbers: [1] }),
+          [`${phaseUrl(FIRST)}&round=1`]: listed(1, 1),
+        }),
+      ).resolves.toBe(false);
+    });
+
     it('is false when only the main phase is incomplete', async () => {
       await expect(
         fetchUncertain({

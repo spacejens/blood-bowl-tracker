@@ -68,11 +68,11 @@ const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
  * teams won the preceding semifinals: the final has a confirmed winner in it,
  * the bronze match has none. That holds with one semifinal tied, and with only
  * one of the two matches drawn up so far; both teams of that lone match must
- * have played in the semifinals, and when both semifinals have a winner, it
- * must have both of them or neither. Two tied semifinals leave
- * nothing to anchor on and throw, as does any bracket that is inconsistent or
- * does not fit its number of places — guessing would silently mislabel a
- * final.
+ * have played in the semifinals, but not in the same one, and when both
+ * semifinals have a winner, it must have both of them or neither. Two tied
+ * semifinals leave nothing to anchor on and throw, as does any bracket that is
+ * inconsistent or does not fit its number of places — guessing would silently
+ * mislabel a final.
  *
  * Every error message reads as a clause about the match, for the caller to
  * put after the match's id.
@@ -222,8 +222,8 @@ export class TpMatchCategoryService {
 
   /**
    * Throws when the only last-stage match drawn up does not follow from the
-   * semifinals: both its teams must have played in them, and once both have a
-   * winner it must pair the two winners or the two losers.
+   * semifinals: both its teams must have played in them, in different ones, and
+   * once both have a winner it must pair the two winners or the two losers.
    */
   private checkLoneLastMatch(
     { homeTeamTpId, awayTeamTpId }: TpBracketMatch,
@@ -237,7 +237,10 @@ export class TpMatchCategoryService {
     ]);
     if (!teams.every((team) => semifinalists.includes(team))) {
       throw this.stageUnknown(
-        'the only match of its last stage has a team that played in neither semifinal',
+        semifinals.length === 1
+          ? 'the only match of its last stage has a team that did not play in ' +
+              'the only semifinal in the bracket, so the other semifinal is missing'
+          : 'the only match of its last stage has a team that played in neither semifinal',
       );
     }
     const winnersIn = teams.filter((team) => winners.includes(team)).length;
@@ -245,6 +248,14 @@ export class TpMatchCategoryService {
       throw this.stageUnknown(
         'the only match of its last stage should have both semifinal ' +
           'winners or neither, but has one',
+      );
+    }
+    const sameSemifinal = semifinals.some(
+      (m) => teams.includes(m.homeTeamTpId) && teams.includes(m.awayTeamTpId),
+    );
+    if (sameSemifinal) {
+      throw this.stageUnknown(
+        'the only match of its last stage pairs the two teams of one semifinal',
       );
     }
   }

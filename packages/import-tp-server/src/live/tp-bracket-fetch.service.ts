@@ -121,8 +121,9 @@ export class TpBracketFetchService {
    * (`TpBlockedError`) is rethrown instead, so the whole import stops rather
    * than carrying on against a TP that refuses every request. A response that
    * parses but lacks its rounds or matches list keeps the bracket but leaves
-   * it not `complete`, and `stagesUncertain` when that could shift the
-   * playoff stages of the matches listed.
+   * it not `complete`. That, or a playoff round or phase yielding no fixtures,
+   * makes it `stagesUncertain` when it could shift the playoff stages of the
+   * matches listed.
    */
   async fetchBracket({
     tournamentSlug,
@@ -208,8 +209,9 @@ export class TpBracketFetchService {
 
   /**
    * Where a playoff phase's fixtures may be missing: each round whose response
-   * has no matches list, and the phase's start when its rounds are unknown or
-   * such a response names no round. The main phase has no playoff stage.
+   * has no matches list or no fixtures, and the phase's start when its rounds
+   * are unknown, it yields no fixtures at all, or a response without a matches
+   * list names no round. The main phase has no playoff stage.
    */
   private incompleteParts(
     phaseOrder: number,
@@ -220,9 +222,16 @@ export class TpBracketFetchService {
     }
     const phaseStart = Number.NEGATIVE_INFINITY;
     const rounds = pages
-      .filter(({ content }) => !content.matchesListed)
+      .filter(
+        ({ round, content }) =>
+          !content.matchesListed ||
+          (round !== undefined && content.fixtures.length === 0),
+      )
       .map(({ round }) => round ?? phaseStart);
-    if (!pages[0].content.roundsListed) {
+    if (
+      !pages[0].content.roundsListed ||
+      pages.every(({ content }) => content.fixtures.length === 0)
+    ) {
       rounds.push(phaseStart);
     }
     return rounds.map((round) => ({ phaseOrder, round }));

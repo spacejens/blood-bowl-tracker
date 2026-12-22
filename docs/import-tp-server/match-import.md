@@ -294,12 +294,14 @@ playoff stage cannot be told, played or planned, when an incomplete part of a
 playoff phase (phase order above 1) comes before a listed match in
 `(phaseOrder, round)` order:
 
-- A round whose response has no matches list is incomplete at that round, or
-  from the start of its phase when the response names no round.
-- A phase whose first response has no rounds list is incomplete from its start.
+- A round whose response has no matches list, or lists no fixtures, is
+  incomplete at that round. A response without a matches list that names no
+  round is incomplete from the start of its phase.
+- A phase whose first response has no rounds list, or that lists no fixtures at
+  all, is incomplete from its start.
 
-A phase not drawn yet, with no listed match after it, changes nothing, and
-main-phase matches are always imported.
+A round or phase not drawn yet, with no listed match after it, changes nothing,
+and main-phase matches are always imported.
 
 ## Planned matches
 

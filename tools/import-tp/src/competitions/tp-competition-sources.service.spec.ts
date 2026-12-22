@@ -502,6 +502,27 @@ describe('TpCompetitionSourcesService', () => {
     expect(collected.incompleteCompetitionTpIds).toEqual(new Set([18442]));
   });
 
+  it('keeps a competition incomplete when a skipped directory of it has an unparsable match file', async () => {
+    const { service, matchParser } = await makeService({
+      files: [
+        tournamentFile('sasong-30'),
+        matchFile('sasong-30', tpMatch('1')),
+        tournamentFile('sasong-30-copy'),
+        matchFile('sasong-30-copy', tpMatch('2')),
+      ],
+    });
+    matchParser.parse.mockImplementationOnce(() => {
+      throw new Error('bad match');
+    });
+
+    const collected = await service.collect();
+
+    expect(collected.competitionsByTpId.get(18442)?.competition).toBe(
+      'sasong-30-copy',
+    );
+    expect(collected.incompleteCompetitionTpIds).toEqual(new Set([18442]));
+  });
+
   it('records one error and collects nothing when the TP system cannot be set up', async () => {
     const { service, resultSpy } = await makeService({
       files: [

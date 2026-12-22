@@ -663,12 +663,6 @@ describe('TpMatchCategoryService', () => {
         home: '9',
         away: '3',
       },
-      {
-        state: 'one semifinal drawn up',
-        semifinals: [bothWon[0]],
-        home: '5',
-        away: '7',
-      },
     ])('throws with $state and $home v $away', ({ semifinals, home, away }) => {
       const last = match({
         id: '5',
@@ -688,6 +682,66 @@ describe('TpMatchCategoryService', () => {
         'its playoff stage could not be told: the only match of its last stage has a team that played in neither semifinal',
       );
     });
+  });
+
+  describe('the only last-stage match drawn up does not fit the semifinals', () => {
+    // 5 beats 3, then 7 beats 1.
+    const [first, second] = fourMatchSeason().slice(0, 2);
+    const oneTied: TpBracketMatch[] = [first, { ...second, winner: 'draw' }];
+    const classifyLast = (
+      semifinals: TpBracketMatch[],
+      home: string,
+      away: string,
+    ) => {
+      const last = match({
+        id: '5',
+        phaseOrder: 3,
+        homeTeamTpId: home,
+        awayTeamTpId: away,
+        winner: undefined,
+      });
+      return () =>
+        classify(service, {
+          match: last,
+          competitionType: 'season',
+          competitionMatches: [...semifinals, last],
+          playoffPlaces: 4,
+        });
+    };
+
+    it.each([
+      {
+        state: 'the tied semifinal',
+        semifinals: oneTied,
+        home: '7',
+        away: '1',
+      },
+      {
+        state: 'the one semifinal drawn up',
+        semifinals: [first],
+        home: '5',
+        away: '3',
+      },
+    ])(
+      'throws when it pairs the two teams of $state, $home v $away',
+      ({ semifinals, home, away }) => {
+        expect(classifyLast(semifinals, home, away)).toThrow(
+          'its playoff stage could not be told: the only match of its last stage pairs the two teams of one semifinal',
+        );
+      },
+    );
+
+    it.each([
+      { home: '5', away: '7' },
+      { home: '9', away: '3' },
+    ])(
+      'blames the missing semifinal when only one is drawn up and the match is $home v $away',
+      ({ home, away }) => {
+        expect(classifyLast([first], home, away)).toThrow(
+          'its playoff stage could not be told: the only match of its last stage has a team that did not play in the only semifinal in the bracket, so the other semifinal is missing',
+        );
+      },
+    );
   });
 
   describe('2 playoff places', () => {

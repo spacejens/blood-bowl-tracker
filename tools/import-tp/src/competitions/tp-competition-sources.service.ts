@@ -69,6 +69,8 @@ interface ValidateGroupOptions {
   eraIds: ResolvedReferences;
   tpSystemId: number;
   errors: ImportError[];
+  /** Gains the group's TP id when one of its match files did not parse. */
+  incompleteCompetitionTpIds: Set<number>;
 }
 
 interface AddMatchOptions {
@@ -148,7 +150,13 @@ export class TpCompetitionSourcesService {
 
     const groups = await this.collectGroups(errors);
     for (const group of groups.values()) {
-      const source = this.validateGroup({ group, eraIds, tpSystemId, errors });
+      const source = this.validateGroup({
+        group,
+        eraIds,
+        tpSystemId,
+        errors,
+        incompleteCompetitionTpIds,
+      });
       if (source === undefined) {
         continue;
       }
@@ -161,9 +169,6 @@ export class TpCompetitionSourcesService {
         ...(matchesByCompetitionTpId.get(tpId) ?? []),
         ...group.matches,
       ]);
-      if (group.matchMissing) {
-        incompleteCompetitionTpIds.add(tpId);
-      }
     }
     return collected(tpSystemId);
   }
@@ -245,13 +250,16 @@ export class TpCompetitionSourcesService {
   /**
    * Validate one group into a competition source, or record a skip error and
    * return undefined. The group needs a parsable base tournament file, at
-   * least one dated match, and an era with a known database id.
+   * least one dated match, and an era with a known database id. A missing match
+   * is marked on the tournament's TP id even when the group is skipped, since
+   * another directory may carry the same tournament.
    */
   private validateGroup({
     group,
     eraIds,
     tpSystemId,
     errors,
+    incompleteCompetitionTpIds,
   }: ValidateGroupOptions): TpCompetitionSource | undefined {
     const location = `${group.era}/${group.competition}`;
     // The slug and the content are always assigned together.
@@ -280,6 +288,10 @@ export class TpCompetitionSourcesService {
         }),
       );
       return undefined;
+    }
+
+    if (group.matchMissing) {
+      incompleteCompetitionTpIds.add(tournament.id);
     }
 
     if (group.matches.length === 0) {
