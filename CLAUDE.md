@@ -63,11 +63,15 @@ browser. This applies to all investigation and development work, including
 by subagents.
 
 1. Use already downloaded source data when it covers the question
-   (`tools/import-tp/data/`, `tools/download-tp/data/`).
+   (`tools/import-tp/data/`, `tools/download-tp/data/`). Worktrees share the
+   former but not the latter, so from a worktree also look in the main
+   checkout's `tools/download-tp/data/`.
 2. Otherwise run `tools/download-tp`, which saves the API responses as local
    JSON files to read. It downloads everything its config lists, so narrow
-   `download.tournaments` and `download.rulesSets` to what the question
-   needs. See `docs/download-tp/index.md`.
+   `download.tournaments` and `download.rulesSets` to what the question needs
+   (`[]` skips either), and restore the config afterwards. In a worktree the
+   downloaded files disappear with it, so tell the developer about any worth
+   keeping. See `docs/download-tp/index.md`.
 3. If the TP tools cannot get what is needed, say what could not be
    verified. Do not look for another way in, and if TP refuses the download,
    do not work around the refusal.
