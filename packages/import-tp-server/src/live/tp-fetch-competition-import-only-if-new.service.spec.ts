@@ -18,6 +18,7 @@ import { TpCompetitionParticipantsBackfillService } from './tp-competition-parti
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchCompetitionImportService } from './tp-fetch-competition-import.service';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
+import { TpPlannedMatchesImportService } from './tp-planned-matches-import.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 const nothing: ImportResult = { success: true, imported: 0, errors: [] };
@@ -57,6 +58,7 @@ describe('TpFetchCompetitionImportService with onlyIfNew', () => {
   let competitionImport: MockProxy<TpCompetitionImportService>;
   let matchesBackfill: MockProxy<TpCompetitionMatchesBackfillService>;
   let sppAdjustments: MockProxy<TpSppAdjustmentsService>;
+  let plannedMatches: MockProxy<TpPlannedMatchesImportService>;
   let slugLookup: MockProxy<TpCompetitionSlugLookupService>;
 
   beforeEach(async () => {
@@ -82,9 +84,13 @@ describe('TpFetchCompetitionImportService with onlyIfNew', () => {
     sppAdjustments.settle.mockResolvedValue(nothing);
     slugLookup = mock<TpCompetitionSlugLookupService>();
     slugLookup.isImportedWithTeams.mockResolvedValue(false);
+    plannedMatches = mock<TpPlannedMatchesImportService>();
+    plannedMatches.importPlannedMatches.mockResolvedValue(nothing);
+    plannedMatches.completedMatchIds.mockResolvedValue(new Set());
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpFetchCompetitionImportService,
+        { provide: TpPlannedMatchesImportService, useValue: plannedMatches },
         ImportResultService,
         { provide: TpFetcherService, useValue: fetcher },
         { provide: TpBracketFetchService, useValue: bracketFetch },

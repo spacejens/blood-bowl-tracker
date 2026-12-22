@@ -21,6 +21,7 @@ import { TpCompetitionParticipantsBackfillService } from './tp-competition-parti
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpImportProgressListener } from './tp-import-progress';
+import { TpPlannedMatchesImportService } from './tp-planned-matches-import.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 export type { TpFetchCompetitionTeamResult } from './tp-competition-participants-backfill.service';
@@ -43,7 +44,8 @@ export interface ImportFetchCompetitionOptions {
   /**
    * Backfill every completed match of the competition even when it was
    * already imported. A competition this import newly creates always has
-   * its completed matches backfilled; this forces it for one that exists.
+   * its completed matches backfilled; this forces it for one that exists,
+   * which otherwise only has its stored planned matches completed.
    */
   forceMatchBackfill?: boolean;
   /**
@@ -99,9 +101,15 @@ export interface TpFetchCompetitionImportResult extends TpCompetitionImportResul
    */
   era: string | undefined;
   /**
-   * Importing every completed match of the competition's bracket. Present
-   * only when that backfill ran: the competition was newly created, or
-   * `forceMatchBackfill` was set, and the competition itself was imported.
+   * Storing the competition's matches not played yet, counted apart from
+   * the completed ones. Present whenever the competition was imported.
+   */
+  plannedMatches?: ImportResult;
+  /**
+   * Importing completed matches of the competition's bracket: every one when
+   * the competition was newly created or `forceMatchBackfill` was set, else
+   * those stored as planned that TP now shows as played. Present only when
+   * there was something to import that way.
    */
   matchesBackfill?: ImportResult;
   /** Set only when an `onlyIfNew` import did nothing on purpose (see TpFetchCompetitionImportSkip). */
@@ -121,6 +129,7 @@ export class TpFetchCompetitionImportService {
     private readonly importResults: ImportResultService,
     private readonly sppAdjustmentsSync: TpSppAdjustmentsService,
     private readonly slugLookup: TpCompetitionSlugLookupService,
+    private readonly plannedMatches: TpPlannedMatchesImportService,
   ) {}
 
   /**
@@ -129,9 +138,11 @@ export class TpFetchCompetitionImportService {
    * `tpCompetitions.import` also uses. See
    * docs/import-tp-server/competition-import.md for the stage order. Stages with
    * non-obvious conditions: registered teams are always imported live,
-   * keeping rosters current; the match backfill runs only when the
-   * competition was newly created or `forceMatchBackfill` is set; extra
-   * trophy awards need a finished competition and are skipped with one error
+   * keeping rosters current; matches not played yet are stored from the
+   * fixture lists on every import; the match backfill covers every completed
+   * match only when the competition was newly created or `forceMatchBackfill`
+   * is set, and otherwise just the stored planned matches TP now shows as
+   * played; extra trophy awards need a finished competition and are skipped with one error
    * when the backfill reported errors, since a missing match would skew them
    * for good; SPP settlement follows the backfill because it re-imports
    * rosters.
@@ -263,19 +274,33 @@ export class TpFetchCompetitionImportService {
         sppAdjustments: this.importResults.result({ imported: 0, errors: [] }),
         era: competitionEra,
       };
-      backfilling =
-        core.competition.imported > 0 &&
-        (core.competitionCreated || forceMatchBackfill);
-      const backfilledMatches = backfilling
-        ? await this.matchesBackfill.backfill({
-            tournamentSlug,
-            era: competitionEra,
-            session: visit,
-            bracket,
-            notes,
-            onProgress,
-          })
+      const competitionImported = core.competition.imported > 0;
+      const plannedMatches = competitionImported
+        ? await this.plannedMatches.importPlannedMatches(bracket)
         : undefined;
+      backfilling =
+        competitionImported && (core.competitionCreated || forceMatchBackfill);
+      // Completing planned matches is not a backfill a retry must force: one
+      // TP blocks is still stored as planned, so any later import finds it.
+      const onlyMatchIds =
+        backfilling || core.competitionId === undefined
+          ? undefined
+          : await this.plannedMatches.completedMatchIds({
+              bracket,
+              competitionId: core.competitionId,
+            });
+      const backfilledMatches =
+        backfilling || (onlyMatchIds !== undefined && onlyMatchIds.size > 0)
+          ? await this.matchesBackfill.backfill({
+              tournamentSlug,
+              era: competitionEra,
+              session: visit,
+              bracket,
+              notes,
+              onlyMatchIds,
+              onProgress,
+            })
+          : undefined;
       const matchesBackfill = backfilledMatches?.result;
       const finished = awards !== undefined && awards.length > 0;
       const extraTrophyAwards =
@@ -302,6 +327,7 @@ export class TpFetchCompetitionImportService {
         ...imported,
         extraTrophyAwards,
         sppAdjustments,
+        ...(plannedMatches === undefined ? {} : { plannedMatches }),
         ...(matchesBackfill === undefined ? {} : { matchesBackfill }),
       };
     } catch (error) {

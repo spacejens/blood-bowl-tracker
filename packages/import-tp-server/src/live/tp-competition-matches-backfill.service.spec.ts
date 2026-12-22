@@ -103,6 +103,28 @@ describe('TpCompetitionMatchesBackfillService', () => {
     );
   });
 
+  it('imports only the given matches, counting only them as progress', async () => {
+    const onProgress = vi.fn<(progress: TpImportProgress) => void>();
+
+    await service.backfill({
+      tournamentSlug: 's30',
+      era: 'Fourth era',
+      session,
+      bracket: BRACKET,
+      onlyMatchIds: new Set(['3']),
+      onProgress,
+    });
+
+    expect(
+      matchData.importMatchData.mock.calls.map(([options]) => options.matchId),
+    ).toEqual(['3']);
+    expect(onProgress).toHaveBeenLastCalledWith({
+      stage: 'matches',
+      done: 1,
+      total: 1,
+    });
+  });
+
   it("passes the run's notes to every match import", async () => {
     const notes = new TpFetchNotes();
 
