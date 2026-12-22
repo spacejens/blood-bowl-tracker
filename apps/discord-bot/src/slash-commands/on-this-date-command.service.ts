@@ -57,7 +57,7 @@ export class OnThisDateCommandService implements OnModuleInit {
     return {
       name: 'onthisdate',
       description:
-        'Show what happened on one calendar date across every recorded year',
+        'Show what happened on a calendar date, and the matches scheduled for it',
       options: [
         {
           name: 'date',
