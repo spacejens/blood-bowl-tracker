@@ -183,10 +183,10 @@ competitions`). Each listed group also gets a button that opens that
 - `date.onThisDate` — an embed for today's calendar date carrying the matches
   scheduled for today, the match count for that month and day across every
   recorded year, the event breakdown, and the most notable players who died on
-  it with who killed them. Always resolved against today, because the phrase means nothing relative to any
-  other moment. Available for any date through the
-  [`/onthisdate`](on-this-date.md) command. See
-  [On this date](../../insights/on-this-date.md) for the underlying rules.
+  it with who killed them. Always resolved against today, because the phrase
+  means nothing relative to any other moment. Available for any date through
+  the [`/onthisdate`](on-this-date.md) command. See [On this
+  date](../../insights/on-this-date.md) for the underlying rules.
 
 Each date listed by the `date.toplist.*` facts also gets a button, in the
 same order as the list, that opens that date's

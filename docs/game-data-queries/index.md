@@ -29,17 +29,16 @@ change.
 
 ## Layout
 
-Per entity, a `<Entity>QueriesService` holds that entity's bot-only reads,
-for example `CoachesQueriesService` beside `game-data`'s `CoachesService`.
+Per entity, a `<Entity>QueriesService` holds that entity's bot-only reads, for
+example `CoachesQueriesService` beside `game-data`'s `CoachesService`.
 Statistics that grew into their own services keep their own names, such as
 `TeamsStatisticsService`, `TeamAverageStatisticsService`,
-`CoachAverageStatisticsService`, `PlayerDeathService`,
-`OnThisDateService`, `OnThisDateScheduledMatchesService`,
-`BountyToplistQueriesService` (bounty gold totals behind the `/insights` bounty
-toplists) and `SppInMatchService` (SPP gained
-per player, or per team, in a single match, and players ranked by how many
-matches they gained SPP in, see
-[star player points](../database/star-player-points.md)). `src/shared/` holds the read
+`CoachAverageStatisticsService`, `PlayerDeathService`, `OnThisDateService`,
+`OnThisDateScheduledMatchesService`, `BountyToplistQueriesService` (bounty gold
+totals behind the `/insights` bounty toplists) and `SppInMatchService` (SPP
+gained per player, or per team, in a single match, and players ranked by how
+many matches they gained SPP in, see [star player
+points](../database/star-player-points.md)). `src/shared/` holds the read
 helpers only these queries use, such as `MatchEventCountsService`,
 `PerMatchAverageSqlService` and `LikePatternService`.
 
@@ -50,8 +49,8 @@ Every query that touches `matches` applies `isPlayed(matches)` or
 `local/no-raw-matches-table` lint rule enforces, and its spec asserts the
 filter with `containsCondition`. They read played matches only, because a match
 that is not yet played has no result, so counting it would add a phantom draw.
-The exceptions read exactly the matches not played
-yet: `MatchesQueriesService.countUpcomingByCompetition` counts them, and
+The exceptions read exactly the matches not played yet:
+`MatchesQueriesService.countUpcomingByCompetition` counts them, and
 `OnThisDateScheduledMatchesService` lists those scheduled for a calendar date.
 
 ## Testing

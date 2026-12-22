@@ -20,10 +20,10 @@ import { SlashCommandRegistryService } from './slash-command-registry.service';
 
 /**
  * The `/onthisdate` slash command: what happened on one calendar date across
- * every recorded year. The scope options, their autocomplete and their
- * not-found messages all come from `InsightsCommandService`'s shared seams,
- * so this command scopes identically to `/insights` by construction rather
- * than by convention. The rendering itself lives in `OnThisDateFactsService`,
+ * every recorded year, and which matches are scheduled for it. The scope
+ * options, their autocomplete and their not-found messages all come from
+ * `InsightsCommandService`'s shared seams, so this command scopes identically
+ * to `/insights` by construction rather than by convention. The rendering itself lives in `OnThisDateFactsService`,
  * which is also a fact-tree leaf (used by the random-insights scheduler).
  *
  * This service also owns the date drill-down buttons the date toplists post,

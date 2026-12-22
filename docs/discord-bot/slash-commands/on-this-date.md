@@ -43,8 +43,8 @@ cannot crowd out the rest; matches that do not fit are counted in a closing
 out.
 
 A date on which nothing was ever played shows only its scheduled matches, or a
-short message when it has none of those either. A database timeout falls back to a plain message with no
-embed.
+short message when it has none of those either. A database timeout falls back
+to a plain message with no embed.
 
 ## Random insights
 
