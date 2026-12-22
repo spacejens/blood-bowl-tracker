@@ -51,6 +51,7 @@ export class TpRoutesService {
         this.tpMatchImport.importRawMatch({
           content: input.match,
           bracket: input.bracket,
+          playoffPlaces: input.playoffPlaces,
           competitionTpId: input.competitionTpId,
         }),
       ),

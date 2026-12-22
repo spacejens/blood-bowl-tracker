@@ -359,9 +359,9 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
   competition's database id once, for the match files and the
   missing-trophy-awards pass.
 - **TpMatchFilesImportService** — streams every `match_*.json` again and sends
-  each raw to `tpMatches.import` with its competition's TP id and bracket (an
-  unplayed match's file is stored as a planned match, even one TP has since
-  removed); [import-tp-server's match import](../import-tp-server/match-import.md)
+  each raw to `tpMatches.import` with its competition's TP id, bracket and playoff
+  places (an unplayed match's file is stored as a planned match, even one TP has
+  since removed); [import-tp-server's match import](../import-tp-server/match-import.md)
   describes what the server does with it (upserting the match, importing the star
   players its teams hired, linking its teams, importing its events — see
   [file-format-match.md](./file-format-match.md) for the full decode table — and

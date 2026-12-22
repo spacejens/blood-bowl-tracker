@@ -74,6 +74,17 @@ describe('ImportTpMatchSchema', () => {
     expect(parsed.bracket).toEqual([bracketMatch]);
   });
 
+  it("accepts the competition's playoff places, and does without them", () => {
+    const input = { match: {}, bracket: [], competitionTpId: 1 };
+    expect(
+      ImportTpMatchSchema.parse({ ...input, playoffPlaces: 6 }).playoffPlaces,
+    ).toBe(6);
+    expect(ImportTpMatchSchema.parse(input).playoffPlaces).toBeUndefined();
+    expect(
+      ImportTpMatchSchema.safeParse({ ...input, playoffPlaces: 'six' }).success,
+    ).toBe(false);
+  });
+
   it('accepts and drops an externalSystemName an older client still sends', () => {
     const parsed = ImportTpMatchSchema.parse({
       match: {},

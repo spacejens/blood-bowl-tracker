@@ -26,6 +26,19 @@ export interface UpsertTpMatchOptions {
   match: TpPlayedMatch;
   /** Every match in the match's competition, the match itself included. */
   bracket: TpBracketMatch[];
+  /** How many teams go on to the playoffs; undefined when TP does not say. */
+  playoffPlaces: number | undefined;
+  context: TpMatchContext;
+  errors: ImportError[];
+}
+
+/** Options for {@link TpMatchUpsertService.classifyMatch}. */
+export interface ClassifyMatchOptions {
+  match: Pick<TpBracketMatch, 'id' | 'phaseOrder'>;
+  /** Every match in the match's competition, the match itself included. */
+  bracket: TpBracketMatch[];
+  /** How many teams go on to the playoffs; undefined when TP does not say. */
+  playoffPlaces: number | undefined;
   context: TpMatchContext;
   errors: ImportError[];
 }
@@ -89,6 +102,36 @@ export class TpMatchUpsertService {
   }
 
   /**
+   * The match's category, from its place in its competition's bracket. One
+   * whose playoff stage cannot be told records one error saying so and why,
+   * and must not be written, played or not.
+   */
+  classifyMatch({
+    match,
+    bracket,
+    playoffPlaces,
+    context,
+    errors,
+  }: ClassifyMatchOptions): MatchCategory | undefined {
+    try {
+      return this.categoryClassifier.classify({
+        match,
+        competitionType: context.competitionType,
+        competitionMatches: bracket,
+        playoffPlaces,
+      });
+    } catch (error) {
+      errors.push(
+        this.importResults.error({
+          item: { match: match.id },
+          message: `Skipping match ${match.id}: ${this.recorder.messageOf(error)}`,
+        }),
+      );
+      return undefined;
+    }
+  }
+
+  /**
    * Classifies the match's category from its place in its competition's
    * bracket, then upserts its row under the TP system, keyed by its TP match
    * id. A UUID match stored earlier under TP's old numeric id is found
@@ -107,6 +150,7 @@ export class TpMatchUpsertService {
   async upsertMatch({
     match,
     bracket,
+    playoffPlaces,
     context,
     errors,
   }: UpsertTpMatchOptions): Promise<number | undefined> {
@@ -115,20 +159,14 @@ export class TpMatchUpsertService {
       errors.push(outside);
       return undefined;
     }
-    let category: MatchCategory;
-    try {
-      category = this.categoryClassifier.classify({
-        match,
-        competitionType: context.competitionType,
-        competitionMatches: bracket,
-      });
-    } catch (error) {
-      errors.push(
-        this.importResults.error({
-          item: { match: match.id },
-          message: `Skipping match ${match.id}: ${this.recorder.messageOf(error)}`,
-        }),
-      );
+    const category = this.classifyMatch({
+      match,
+      bracket,
+      playoffPlaces,
+      context,
+      errors,
+    });
+    if (category === undefined) {
       return undefined;
     }
     const item = { match: match.id };

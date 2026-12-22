@@ -83,6 +83,7 @@ describe('TpMatchImportService', () => {
     service.importMatch({
       match: tpMatch(),
       bracket,
+      playoffPlaces: 6,
       competitionTpId: COMPETITION_TP_ID,
     });
 
@@ -103,6 +104,7 @@ describe('TpMatchImportService', () => {
     expect(matchUpsert.upsertMatch).toHaveBeenCalledWith({
       match: tpMatch(),
       bracket,
+      playoffPlaces: 6,
       context: matchContext(),
       errors: [],
     });
@@ -242,6 +244,7 @@ describe('TpMatchImportService', () => {
       service.importMatch({
         match: unplayed,
         bracket,
+        playoffPlaces: 6,
         competitionTpId: COMPETITION_TP_ID,
       }),
     ).resolves.toEqual({
@@ -276,6 +279,7 @@ describe('TpMatchImportService', () => {
     const result = await service.importMatch({
       match: unplayed,
       bracket,
+      playoffPlaces: 6,
       competitionTpId: COMPETITION_TP_ID,
     });
 
@@ -302,6 +306,7 @@ describe('TpMatchImportService', () => {
       service.importMatch({
         match: { ...tpMatch(), playedDate: undefined, winner: undefined },
         bracket,
+        playoffPlaces: 6,
         competitionTpId: COMPETITION_TP_ID,
       }),
     ).resolves.toEqual({
@@ -329,6 +334,7 @@ describe('TpMatchImportService', () => {
       const result = await service.importRawMatch({
         content,
         bracket,
+        playoffPlaces: 6,
         competitionTpId: COMPETITION_TP_ID,
       });
 
@@ -344,6 +350,7 @@ describe('TpMatchImportService', () => {
       const result = await service.importRawMatch({
         content: {},
         bracket,
+        playoffPlaces: 6,
         competitionTpId: COMPETITION_TP_ID,
       });
 

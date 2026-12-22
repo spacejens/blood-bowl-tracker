@@ -58,6 +58,7 @@ const BRACKET: TpBracket = {
     ruleSet: 25,
     phases: [],
     categoryIds: [22308],
+    playoffPlaces: 6,
   },
   matches: [bracketMatch(), bracketMatch({ id: '662797', winner: undefined })],
   unplayedMatches: [],
@@ -261,6 +262,7 @@ describe('TpMatchDataImportService', () => {
       expect(matchImport.importMatch).toHaveBeenCalledWith({
         match: tpMatch(),
         bracket: BRACKET.matches,
+        playoffPlaces: 6,
         competitionTpId: 18442,
       });
     });
@@ -291,6 +293,7 @@ describe('TpMatchDataImportService', () => {
       expect(matchImport.importMatch).toHaveBeenCalledWith({
         match: tpMatch(),
         bracket: BRACKET.matches,
+        playoffPlaces: 6,
         competitionTpId: 18442,
       });
     });

@@ -10,7 +10,7 @@ import {
   ImportRunnerService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
-import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpMatch, TpTournament } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -18,8 +18,15 @@ import { TpSourceReader } from '../source/tp-source-reader';
 
 /** Options for {@link TpMatchFilesImportService.importMatchFiles}. */
 export interface ImportMatchFilesOptions {
-  /** Each imported competition's directory, by TP id. */
-  competitionsByTpId: ReadonlyMap<number, { era: string; competition: string }>;
+  /** Each imported competition's directory and tournament, by TP id. */
+  competitionsByTpId: ReadonlyMap<
+    number,
+    {
+      era: string;
+      competition: string;
+      tournament: Pick<TpTournament, 'playoffPlaces'>;
+    }
+  >;
   /** Each imported competition's database id, by TP id; only these are imported. */
   competitionIdsByTpId: ReadonlyMap<number, number>;
   /** Every parsed match, by its competition's TP id. */
@@ -48,6 +55,7 @@ export interface MatchFilesImportOutcome {
 interface CompetitionOfFiles {
   tpId: number;
   bracket: TpBracketMatch[];
+  playoffPlaces: number | undefined;
   matchIds: Set<string>;
 }
 
@@ -75,9 +83,9 @@ export class TpMatchFilesImportService {
 
   /**
    * Imports every match file through `tpMatches.import`: its raw content,
-   * its competition's TP id, and that competition's whole bracket (every
-   * parsed match's phase position, teams and winner), which classifying a
-   * playoff match needs. The bracket names each team by its team key
+   * its competition's TP id, that competition's whole bracket (every parsed
+   * match's phase position, teams and winner) and its number of playoff
+   * places, both of which classifying a playoff match needs. The bracket names each team by its team key
    * (TpIdShapeService's `teamKey`), so a playoff whose semifinal names a
    * team by its numeric id and whose final names it by its UUID still traces
    * the semifinal winners into the final; the match file itself is sent
@@ -121,6 +129,7 @@ export class TpMatchFilesImportService {
             this.client.tpMatches.import({
               match: file.content,
               bracket: competition.bracket,
+              playoffPlaces: competition.playoffPlaces,
               competitionTpId: competition.tpId,
             }),
           item: { match: matchId, competition: competition.tpId },
@@ -185,6 +194,7 @@ export class TpMatchFilesImportService {
           awayTeamTpId: this.ids.teamKey(match.awayTeamTpId, legacyIdsByUuid),
           winner: match.winner,
         })),
+        playoffPlaces: entry.tournament.playoffPlaces,
         matchIds: new Set(matches.map((match) => match.id)),
       });
     }

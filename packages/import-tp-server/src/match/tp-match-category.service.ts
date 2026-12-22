@@ -6,7 +6,7 @@ import type {
 import { Injectable } from '@nestjs/common';
 
 export interface ClassifyTpMatchOptions {
-  match: TpBracketMatch;
+  match: Pick<TpBracketMatch, 'id' | 'phaseOrder'>;
   /** The owning competition's type -- cups never get a season_* category. */
   competitionType: CompetitionType;
   /**
@@ -16,6 +16,8 @@ export interface ClassifyTpMatchOptions {
    * tracing across the rest of the competition's matches can.
    */
   competitionMatches: TpBracketMatch[];
+  /** How many teams go on to the playoffs; undefined when TP does not say. */
+  playoffPlaces: number | undefined;
 }
 
 /** One `(phaseOrder, round)` position, and the matches sharing it. */
@@ -26,9 +28,27 @@ interface Stage {
 }
 
 /**
+ * What one playoff stage is: `finalAndBronze` holds both last matches,
+ * `finalOnly` is the single match of a playoff with no semifinals.
+ */
+type PlayoffStage = 'qualifier' | 'semiFinal' | 'finalAndBronze' | 'finalOnly';
+
+/** The stages of a season's playoff, in order, by its number of places. */
+const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
+  [6, ['qualifier', 'semiFinal', 'finalAndBronze']],
+  [4, ['semiFinal', 'finalAndBronze']],
+  [2, ['finalOnly']],
+]);
+
+/**
  * Classifies a TP match's category from its `(phaseOrder, round)` position
  * within its competition's bracket — TP names no stage in text (`roundName` is
  * only ever DAY/MATCHDAY/ROUND).
+ *
+ * Which stages a season's playoff has follows from its number of playoff
+ * places, never from how many matches exist: a match is drawn only once the
+ * matches feeding it have winners, so a playoff under way shows only its first
+ * stages, and its first stage looks the same whichever stage that is.
  *
  * Stages are identified by the ascending *position* of the distinct
  * `(phaseOrder, round)` pairs, never by their literal values: which numeric
@@ -36,95 +56,91 @@ interface Stage {
  * even groups its qualifier and semifinal under a single `phaseOrder`. The
  * ascending position, unlike the numbers, always tracks `playedDate` order.
  *
- * The terminal stage's two matches share an identical `(phaseOrder, round)`
- * tuple — TP exposes no per-match signal separating a final from a bronze
- * match. They are told apart by which two teams won the preceding semifinal
- * stage. A drawn semifinal is resolved transitively: exactly one terminal
- * match can contain the other semifinal's confirmed winner, so that one is the
- * final. Two drawn semifinals leave nothing to anchor on and throw, as does
- * any bracket shape not seen in real data — guessing would silently mislabel a
- * final.
+ * A final and a bronze match share an identical `(phaseOrder, round)` tuple —
+ * TP exposes no per-match signal separating them. They are told apart by
+ * which teams won the preceding semifinals: the final has a confirmed winner
+ * in it, the bronze match has none. That holds with one semifinal drawn, and
+ * with only one of the two matches drawn up so far. Two drawn semifinals leave
+ * nothing to anchor on and throw, as does any bracket that does not fit its
+ * number of places — guessing would silently mislabel a final.
+ *
+ * Every error message reads as a clause about the match, for the caller to
+ * put after the match's id.
  */
 @Injectable()
 export class TpMatchCategoryService {
-  classify(options: ClassifyTpMatchOptions): MatchCategory {
-    const { match, competitionType, competitionMatches } = options;
-
+  classify({
+    match,
+    competitionType,
+    competitionMatches,
+    playoffPlaces,
+  }: ClassifyTpMatchOptions): MatchCategory {
     if (match.phaseOrder === 1) {
       return 'normal';
     }
-
     if (competitionType === 'cup') {
-      throw new Error(
-        `TP match ${match.id}: phase order ${match.phaseOrder} is not the ` +
-          'main phase (order 1), but no cup competition in the confirmed ' +
-          'mapping ever has more than one phase. Extend ' +
-          'TpMatchCategoryService once real data confirms what this phase ' +
-          'means for a cup.',
+      throw this.stageUnknown(
+        `phase order ${match.phaseOrder} is not the main phase (order 1), ` +
+          'and no cup is known to have a later phase',
       );
     }
-
-    const nonMain = competitionMatches.filter((m) => m.phaseOrder !== 1);
-    const stages = this.buildStages(nonMain);
-
-    if (nonMain.length !== 4 && nonMain.length !== 6) {
-      throw new Error(
-        `TP match ${match.id}: its competition has ${nonMain.length} ` +
-          'non-main-phase matches, but the confirmed mapping only covers a ' +
-          'season with 4 (semifinal + final/bronze) or 6 (qualifier + ' +
-          'semifinal + final/bronze) non-main-phase matches. This is an ' +
-          'unanticipated bracket shape.',
+    const shape = this.playoffShape(playoffPlaces);
+    const stages = this.buildStages(
+      competitionMatches.filter((m) => m.phaseOrder !== 1),
+    );
+    if (stages.length > shape.length) {
+      throw this.stageUnknown(
+        `its competition has ${stages.length} playoff stages, but one with ` +
+          `${playoffPlaces} playoff places has at most ${shape.length}`,
       );
     }
-    for (const stage of stages) {
-      if (stage.matches.length !== 2) {
-        throw new Error(
-          `TP match ${match.id}: phase order ${stage.phaseOrder} round ` +
-            `${stage.round} has ${stage.matches.length} matches, but the ` +
-            'confirmed mapping expects exactly 2 per stage. This is an ' +
-            'unanticipated bracket shape.',
+    for (const [index, stage] of stages.entries()) {
+      const most = shape[index] === 'finalOnly' ? 1 : 2;
+      if (stage.matches.length > most) {
+        throw this.stageUnknown(
+          `phase order ${stage.phaseOrder} round ${stage.round} has ` +
+            `${stage.matches.length} matches, but that stage has at most ${most}`,
         );
       }
     }
-
     const stageIndex = stages.findIndex((stage) =>
       stage.matches.some((m) => m.id === match.id),
     );
     if (stageIndex === -1) {
-      // Unreachable from TpMatchUpsertService, whose bracket always includes the match itself --
-      // but guard explicitly rather than let findIndex's "not found" sentinel (-1) collide with a stage
-      // index below, which would otherwise silently misclassify instead of
-      // throwing.
-      throw new Error(
-        `TP match ${match.id}: it was not found among its own ` +
-          'competitionMatches, so its bracket stage cannot be determined.',
-      );
+      throw this.stageUnknown("it is not in its competition's bracket");
     }
-    const isSixMatchShape = nonMain.length === 6;
-    // The 4-match shape has no qualifier stage at all -- `undefined`, not a
-    // numeric sentinel, so it can never accidentally equal a real stageIndex.
-    const qualifierIndex = isSixMatchShape ? 0 : undefined;
-    const semifinalIndex = isSixMatchShape ? 1 : 0;
-    const terminalIndex = isSixMatchShape ? 2 : 1;
+    switch (shape[stageIndex]) {
+      case 'qualifier':
+        return 'season_qualifier';
+      case 'semiFinal':
+        return 'season_semi_final';
+      case 'finalOnly':
+        return 'season_final';
+      case 'finalAndBronze':
+        // Never the first stage of a shape, so the semifinals precede it.
+        return this.classifyFinalOrBronze(
+          match.id,
+          stages[stageIndex - 1].matches,
+          stages[stageIndex].matches,
+        );
+    }
+  }
 
-    if (qualifierIndex !== undefined && stageIndex === qualifierIndex) {
-      return 'season_qualifier';
-    }
-    if (stageIndex === semifinalIndex) {
-      return 'season_semi_final';
-    }
-    if (stageIndex === terminalIndex) {
-      return this.classifyTerminal(
-        match,
-        stages[semifinalIndex].matches,
-        stages[terminalIndex].matches,
+  private playoffShape(
+    playoffPlaces: number | undefined,
+  ): readonly PlayoffStage[] {
+    if (playoffPlaces === undefined) {
+      throw this.stageUnknown(
+        'its tournament gives no single number of playoff places',
       );
     }
-    // Unreachable given the stage-count/bucket-size checks above, but keeps
-    // the function total rather than implicitly returning undefined.
-    throw new Error(
-      `TP match ${match.id}: could not place it in a recognized bracket stage.`,
-    );
+    const shape = STAGES_BY_PLAYOFF_PLACES.get(playoffPlaces);
+    if (shape === undefined) {
+      throw this.stageUnknown(
+        `its tournament gives ${playoffPlaces} playoff places, and only 2, 4 and 6 are known`,
+      );
+    }
+    return shape;
   }
 
   /** Every distinct `(phaseOrder, round)` pair among `nonMain`, sorted ascending. */
@@ -149,51 +165,42 @@ export class TpMatchCategoryService {
   }
 
   /**
-   * Splits the terminal stage's two matches into `season_final`/
-   * `season_bronze` by tracing which teams won the semifinal stage's two
-   * matches. See the class doc comment for the transitive-inference rule
-   * covering a drawn semifinal.
+   * Tells a final from a bronze match by which teams won the semifinals. See
+   * the class doc comment for a drawn semifinal and a lone match.
    */
-  private classifyTerminal(
-    match: TpBracketMatch,
-    semifinalMatches: TpBracketMatch[],
-    terminalMatches: TpBracketMatch[],
+  private classifyFinalOrBronze(
+    matchId: string,
+    semifinals: TpBracketMatch[],
+    lastMatches: TpBracketMatch[],
   ): MatchCategory {
-    const winnerTeamId = (m: TpBracketMatch): string | undefined =>
+    const winners = semifinals.flatMap((m) =>
       m.winner === 'home'
-        ? m.homeTeamTpId
+        ? [m.homeTeamTpId]
         : m.winner === 'away'
-          ? m.awayTeamTpId
-          : undefined;
-
-    const confirmedWinners = semifinalMatches
-      .map(winnerTeamId)
-      .filter((id): id is string => id !== undefined);
-
-    if (confirmedWinners.length === 0) {
-      throw new Error(
-        `TP match ${match.id}: both semifinal-stage matches feeding it are ` +
-          'drawn ties, so there is no confirmed winner to trace the ' +
-          'final/bronze split from. This split is unresolvable with the ' +
-          'data available.',
+          ? [m.awayTeamTpId]
+          : [],
+    );
+    if (winners.length === 0) {
+      throw this.stageUnknown(
+        'neither semifinal has a winner, so the final cannot be told from the bronze match',
       );
     }
-
-    const containsAnyWinner = (m: TpBracketMatch): boolean =>
-      confirmedWinners.includes(m.homeTeamTpId) ||
-      confirmedWinners.includes(m.awayTeamTpId);
-
-    const finalCandidates = terminalMatches.filter(containsAnyWinner);
-    if (finalCandidates.length !== 1) {
-      throw new Error(
-        `TP match ${match.id}: expected exactly one terminal-stage match ` +
-          `to contain a confirmed semifinal winner, found ` +
-          `${finalCandidates.length}. This contradicts the confirmed ` +
-          'bracket model.',
+    const finals = lastMatches.filter(
+      (m) =>
+        winners.includes(m.homeTeamTpId) || winners.includes(m.awayTeamTpId),
+    );
+    if (lastMatches.length === 2 && finals.length !== 1) {
+      throw this.stageUnknown(
+        'exactly one of the two matches of its last stage should have a ' +
+          `semifinal winner, but ${finals.length} do`,
       );
     }
+    return finals.some((m) => m.id === matchId)
+      ? 'season_final'
+      : 'season_bronze';
+  }
 
-    const isFinal = finalCandidates[0].id === match.id;
-    return isFinal ? 'season_final' : 'season_bronze';
+  private stageUnknown(reason: string): Error {
+    return new Error(`its playoff stage could not be told: ${reason}`);
   }
 }

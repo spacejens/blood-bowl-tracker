@@ -25,6 +25,8 @@ export interface ImportMatchOptions {
   match: TpMatch;
   /** Every match in the match's competition, the match itself included. */
   bracket: TpBracketMatch[];
+  /** How many teams go on to the playoffs; undefined when TP does not say. */
+  playoffPlaces: number | undefined;
   /** TP's id of the match's competition, which must already be imported. */
   competitionTpId: number;
 }
@@ -103,6 +105,7 @@ export class TpMatchImportService {
   async importMatch({
     match,
     bracket,
+    playoffPlaces,
     competitionTpId,
   }: ImportMatchOptions): Promise<TpMatchImportResult> {
     const { playedDate } = match;
@@ -137,6 +140,7 @@ export class TpMatchImportService {
     const matchId = await this.matchUpsert.upsertMatch({
       match: played,
       bracket,
+      playoffPlaces,
       context,
       errors: matchErrors,
     });

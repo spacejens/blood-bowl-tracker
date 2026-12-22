@@ -75,18 +75,23 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   its competition's non-main-phase matches — that always matches
   chronological (`playedDate`) order, confirmed against real `startInstant`
   timestamps.
-- Sorting a season's non-main matches by `(phaseOrder, round)` yields exactly
-  2 or 3 stages of 2 matches each, developer-confirmed against the real
-  `tLoEGBBL` playoff format:
-  - **6 non-main matches** (3 stages): stage 1 = `season_qualifier`, stage 2 =
-    `season_semi_final`, stage 3 = the terminal (final + bronze) stage.
-  - **4 non-main matches** (2 stages, no qualifying round that season): stage
-    1 = `season_semi_final`, stage 2 = the terminal stage.
-  - Any other non-main match count, or a stage without exactly 2 matches, is
-    an unanticipated shape and the classifier throws rather than guessing.
-- The terminal stage's two matches share an identical `(phaseOrder, round)`
-  tuple — nothing in the data tells them apart directly. They're split by
-  tracing which two teams _won_ the semifinal stage's two matches (via
+- Which stages a season's playoff has follows from its number of
+  [playoff places](./file-format-tournament.md#playoff-places), never from how
+  many matches exist: matches are drawn only once the ones feeding them have
+  winners, so a playoff under way shows only its first stages. In ascending
+  `(phaseOrder, round)` order:
+  - **6 places**: `season_qualifier`, `season_semi_final`, then the terminal
+    stage (final and bronze). Every downloaded season has this shape.
+  - **4 places**: `season_semi_final`, then the terminal stage.
+  - **2 places**: `season_final` alone, one match with no bronze match.
+  - A stage holds one or two matches (the 2-place final just one), so a half
+    drawn stage is classified too. Any other number of places, none given,
+    more stages than the shape has, or a stage with too many matches is an
+    error: the classifier throws rather than guessing.
+- A terminal stage's final and bronze match share an identical
+  `(phaseOrder, round)` tuple — nothing in the data tells them apart
+  directly. They're split by tracing which two teams _won_ the semifinal
+  stage's two matches (via
   `winner`/`homeTeamTpId`/`awayTeamTpId`): the terminal match pairing the two
   semifinal winners is `season_final`; the one pairing the two semifinal
   losers is `season_bronze`. Verified by hand against real team ids and
@@ -94,7 +99,9 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   (`tloegbbl-sasong-29`) has a drawn semifinal (`winner: 'draw'`) — resolved
   transitively, since the _other_ semifinal's confirmed winner can only
   appear in one of the two terminal matches, making that one the final and
-  the other bronze regardless of the drawn semifinal's own score. If both
+  the other bronze regardless of the drawn semifinal's own score. While
+  only one of the two is drawn, it is the final when it has a confirmed
+  semifinal winner in it, and otherwise the bronze match. If both
   semifinal matches were ever drawn in the same season, there'd be no
   confirmed winner to anchor that inference on — the classifier throws rather
   than guessing (never observed locally). The bulk import's bracket names

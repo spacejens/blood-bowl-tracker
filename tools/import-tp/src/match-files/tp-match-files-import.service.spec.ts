@@ -84,7 +84,14 @@ function outcome(
 
 const OPTIONS = {
   competitionsByTpId: new Map([
-    [18442, { era: 'Fourth era', competition: 'sasong-30' }],
+    [
+      18442,
+      {
+        era: 'Fourth era',
+        competition: 'sasong-30',
+        tournament: { playoffPlaces: 6 },
+      },
+    ],
   ]),
   competitionIdsByTpId: new Map([[18442, 12]]),
   matchesByCompetitionTpId: new Map([
@@ -161,6 +168,7 @@ describe('TpMatchFilesImportService', () => {
           winner: undefined,
         },
       ],
+      playoffPlaces: 6,
       competitionTpId: 18442,
     });
   });
@@ -215,6 +223,28 @@ describe('TpMatchFilesImportService', () => {
     expect(client.tpMatches.import).toHaveBeenCalledWith(
       expect.objectContaining({ match: matchFile(uuid).content }),
     );
+  });
+
+  it('sends no playoff places when the tournament gives none', async () => {
+    sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(1)]));
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+    client.tpMatches.import.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles({
+      ...OPTIONS,
+      competitionsByTpId: new Map([
+        [
+          18442,
+          { era: 'Fourth era', competition: 'sasong-30', tournament: {} },
+        ],
+      ]),
+    });
+    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    await options.upsert();
+
+    expect(
+      client.tpMatches.import.mock.calls[0][0].playoffPlaces,
+    ).toBeUndefined();
   });
 
   it("sends a bracket naming each team by its team key, so a mixed-format playoff's winners trace", async () => {

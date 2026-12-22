@@ -101,12 +101,14 @@ describe('TpRoutesService', () => {
       call(service.tpMatches().import, {
         match: raw,
         bracket,
+        playoffPlaces: 6,
         competitionTpId: 18442,
       }),
     ).resolves.toEqual(outcome);
     expect(matchImport.importRawMatch).toHaveBeenCalledWith({
       content: raw,
       bracket,
+      playoffPlaces: 6,
       competitionTpId: 18442,
     });
   });

@@ -219,10 +219,12 @@ the planned path instead (see [Planned matches](#planned-matches)):
   that id until its roster is imported again.
 - **Star player hires**: see [Star player hires](#star-player-hires).
 - **Classification**: by the match's ascending `(phaseOrder, round)` position
-  among its competition's bracket — see
+  among its competition's bracket and the competition's number of playoff
+  places — see
   [import-tp's match category classification](../import-tp/file-format-match.md#match-category-classification-phasetypephaseorderroundwinner)
   for the full algorithm, including how a final is told from a bronze match
-  by which teams won the preceding semifinals.
+  by which teams won the preceding semifinals. A match whose playoff stage
+  cannot be told is not written, and one error in `match` says why.
 - **The match row**: upserted under the TP system, keyed by its TP match id
   (matches carry no Name external id — match names are not unique). A match
   TP names by UUID may already be stored under its old numeric id, which its
@@ -337,6 +339,7 @@ and a live one import a match through the same core. Input:
   match: unknown,        // one TP match exactly as TP's API returns it; parsed server-side
   bracket: TpBracketMatch[], // every match in the match's competition, itself included
   competitionTpId: number,   // TP's tournament id; must already be imported
+  playoffPlaces?: number,    // teams going on to the playoffs; a season's playoff match needs it
 }
 ```
 

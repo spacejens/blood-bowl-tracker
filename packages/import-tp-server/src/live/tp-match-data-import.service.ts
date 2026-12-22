@@ -191,6 +191,7 @@ export class TpMatchDataImportService {
     return this.matchImport.importMatch({
       match,
       bracket: bracket.matches,
+      playoffPlaces: bracket.tournament.playoffPlaces,
       competitionTpId: bracket.tournament.id,
     });
   }

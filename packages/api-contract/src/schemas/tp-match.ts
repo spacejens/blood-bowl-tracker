@@ -7,8 +7,9 @@ import { TpIdSchema } from './tp-id';
  * One match's position in its TP competition's bracket: all a match's
  * category classification reads. A season's playoff stage is identified by
  * the ascending `(phaseOrder, round)` position among every match in the
- * competition, and a final is told from a bronze match by which teams won
- * the semifinals — so classifying one match needs this for all of them.
+ * competition, together with its number of playoff places, and a final is
+ * told from a bronze match by which teams won the semifinals — so classifying
+ * one match needs this for all of them.
  */
 export const TpBracketMatchSchema = z.object({
   id: TpIdSchema,
@@ -28,6 +29,12 @@ export const ImportTpMatchSchema = z.object({
   bracket: z.array(TpBracketMatchSchema),
   /** TP's id of the match's competition (its tournament id), already imported. */
   competitionTpId: z.number().int(),
+  /**
+   * How many teams go on to the competition's playoffs, which decides what
+   * stages its playoff has. Without it, a season's playoff match is reported
+   * as an error rather than imported; other matches do not need it.
+   */
+  playoffPlaces: z.number().optional(),
 });
 
 /** A star player a match's team hired through its inducements, by DB id. */
