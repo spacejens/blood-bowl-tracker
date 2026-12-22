@@ -121,21 +121,27 @@ From the database:
     own skills as gained, each gained skill with TP's `isRandom` (shown as
     "not recorded" when TP has no flag, which is not the same as chosen),
     `isElite` and `isExtra`. When TP published no position template, a note
-    says starting skills are unavailable. TP publishes no advancement counter,
-    so a **Characteristic improvements (derived from position template)**
-    table follows: current stat line against the template, Agility and
-    Passing counted downwards because a lower roll target is an improvement.
-    It is shown for orientation only and never compared, since an injury and
-    an advancement on the same characteristic cancel out in it.
+    says starting skills are unavailable. When any player in the roster file
+    carries TP's `attributeModifiers`, a **Characteristic improvements
+    (reported by TP)** table follows with TP's own count per characteristic,
+    zero for a player without the list. For any other roster with a
+    position template it is a **Characteristic improvements (derived from
+    position template)** table instead: current stat line against the template, Agility and Passing
+    counted downwards because a lower roll target is an improvement. The
+    derived table is for orientation only, since an injury and an advancement
+    on the same characteristic cancel out in it. Neither table is compared with
+    what is stored.
 - **Characteristics** — the player's MA/ST/AG/PA/AV as the source publishes
   them: BBL's stat row, verbatim; or, for TP, the position template row and
   the player's current row from the roster file (TP publishes
-  characteristics only in `rosters_<id>.json`). TP reports nothing about a
-  reduced characteristic, so the gap between the two rows is left for the
-  reviewer to read. Only a missing value renders as a dash; a zero prints.
+  characteristics only in `rosters_<id>.json`). The gap between the two
+  rows is left for the reviewer to read. Only a missing value renders as a
+  dash; a zero prints.
 - **Lasting injuries** — BBL's "Sustained Injuries" free text, verbatim; TP's
-  `nigglingInjuries` and `canPlayNextGame`, verbatim. Neither is
-  interpreted: deciding what the text or the stat gap means is exactly the
+  `nigglingInjuries` and `canPlayNextGame`, verbatim, followed by a
+  **Characteristic reductions (reported by TP)** table when the roster file
+  carries `attributeModifiers` on any player. Nothing else is interpreted:
+  deciding what the text or the stat gap means is exactly the
   judgement the importer makes.
 
 ### Right: what was stored
@@ -188,12 +194,13 @@ From the database:
     `skills_external_ids` (`Name` system). For a BBL player, an increase
     matches a marker of the same characteristic at the same place among the
     advancements; one stored without an order matches a leftover marker of
-    the same characteristic and reads `yes, order unknown`. TP publishes no
-    increase markers, so a TP player's increases read `not compared`. A stored
-    row the raw source lacks is highlighted (`not in the raw source`), and a
-    raw skill or marker nothing stored accounts for is appended as its own
-    highlighted row (`in the raw source only`). `not read` means the raw
-    source could not be read for this player.
+    the same characteristic and reads `yes, order unknown`. TP at most counts
+    increases, without their place among the advancements, so a TP player's
+    increases read `not compared`. A stored row the raw source lacks is
+    highlighted (`not in the raw source`), and a raw skill or marker nothing
+    stored accounts for is appended as its own highlighted row
+    (`in the raw source only`). `not read` means the raw source could not be
+    read for this player.
 - **Characteristics (against position baseline)** — the baseline row for
   the player's position under the resolved rules set, then the stored
   `players` row, each cell formatted the way that rules set displays it and

@@ -51,8 +51,10 @@ depend on it, so a change here reaches bulk and live imports together.
   Used by BBL, TP bulk and TP live.
 - **`RosterCopyPrecedenceService`** — which downloaded copies of one TP roster
   count: the one whose newest match finished last, a copy with no finish
-  instant counting as older than any with one. The TP import keeps the first
-  copy on a tie; the manual-import planner counts every tied copy.
+  instant counting as older than any with one. The TP import sends one of the
+  tied copies (see [roster
+  copies](../import-tp/file-format-rosters.md#roster-copies)); the
+  manual-import planner counts every tied copy.
 
 ## Why the Name ids must be shared
 

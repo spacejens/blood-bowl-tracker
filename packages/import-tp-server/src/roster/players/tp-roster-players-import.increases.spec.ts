@@ -208,4 +208,50 @@ describe('TpRosterPlayersImportService characteristic increases', () => {
       }),
     );
   });
+
+  describe('when the roster states the modifiers', () => {
+    const characteristicModifiers = {
+      increases: COUNTS,
+      reductions: { MA: 1, ST: 0, AG: 0, PA: 0, AV: 0 },
+    };
+
+    it("returns TP's own counts without deriving any", async () => {
+      const service = await makeService();
+
+      const outcome = await run(service, {
+        players: [rosterPlayer({ characteristics, characteristicModifiers })],
+      });
+
+      expect(outcome.increasesByPlayerId).toEqual(new Map([[700, COUNTS]]));
+      expect(mocks.increases.forPlayer).not.toHaveBeenCalled();
+    });
+
+    it('returns them for a player with no characteristics or template and no single rules set', async () => {
+      const service = await makeService();
+
+      const outcome = await run(service, {
+        players: [rosterPlayer({ characteristicModifiers })],
+        context: rosterContext({ rulesSet: undefined }),
+      });
+
+      expect(outcome.increasesByPlayerId).toEqual(new Map([[700, COUNTS]]));
+      expect(errors).toEqual([]);
+    });
+
+    it('returns all-zero counts, so stored increases TP does not report are removed', async () => {
+      const none = { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 };
+      const service = await makeService();
+
+      const outcome = await run(service, {
+        players: [
+          rosterPlayer({
+            characteristics,
+            characteristicModifiers: { increases: none, reductions: none },
+          }),
+        ],
+      });
+
+      expect(outcome.increasesByPlayerId).toEqual(new Map([[700, none]]));
+    });
+  });
 });

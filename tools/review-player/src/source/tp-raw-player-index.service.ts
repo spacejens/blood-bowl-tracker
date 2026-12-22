@@ -1,3 +1,4 @@
+import type { PlayerCharacteristicCounts } from '@blood-bowl-tracker/domain-enums';
 import {
   TpFileNameService,
   TpFilesReaderService,
@@ -6,6 +7,7 @@ import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
+import { TpAttributeModifiersReaderService } from './tp-attribute-modifiers-reader.service';
 import type {
   TpLatestSnapshot,
   TpMatchStamp,
@@ -91,8 +93,8 @@ export interface TpRawPlayerAggregate {
    *
    * (See `templateKeywordCodes` below for how `isBigGuy` there is decoded.)
    *
-   * The template is what makes a stat reduction visible at all: TP has no
-   * explicit flag for one, and the review panel shows the current value next
+   * In a roster that states no modifiers, the template is what makes a stat
+   * reduction visible at all: the review panel shows the current value next
    * to its template so a reviewer can see the gap the importer claims to have
    * read — without this tool re-deriving the importer's own conclusion.
    */
@@ -103,6 +105,12 @@ export interface TpRawPlayerAggregate {
   templateAgility: number | null;
   templatePassing: number | null;
   templateArmour: number | null;
+  /**
+   * TP's own count of reductions per characteristic, from the same roster
+   * entry. Null when that roster file states no modifiers for any player, or
+   * when no downloaded roster file carries the player.
+   */
+  reportedReductions: PlayerCharacteristicCounts | null;
   /**
    * The keyword codes of the position template this player was recruited
    * from, merged from all three fields TP spreads them over on
@@ -185,6 +193,7 @@ interface RawCharacteristics {
   templateAgility: number | null;
   templatePassing: number | null;
   templateArmour: number | null;
+  reportedReductions: PlayerCharacteristicCounts | null;
   templateKeywordCodes: number[] | null;
   templatePositionTypes: number | null;
   templateIsBigGuy: boolean | null;
@@ -230,6 +239,7 @@ export class TpRawPlayerIndexService {
     private readonly names: TpFileNameService,
     private readonly recency: TpMatchRecencyService,
     private readonly properties: LenientPropertyService,
+    private readonly modifiers: TpAttributeModifiersReaderService,
   ) {}
 
   async aggregateFor(externalId: string): Promise<TpRawPlayerAggregate | null> {
@@ -342,6 +352,7 @@ export class TpRawPlayerIndexService {
         player.templateAgility = line.templateAgility;
         player.templatePassing = line.templatePassing;
         player.templateArmour = line.templateArmour;
+        player.reportedReductions = line.reportedReductions;
         player.templateKeywordCodes = line.templateKeywordCodes;
         player.templatePositionTypes = line.templatePositionTypes;
         player.templateIsBigGuy = line.templateIsBigGuy;
@@ -407,6 +418,7 @@ export class TpRawPlayerIndexService {
       templateAgility: null,
       templatePassing: null,
       templateArmour: null,
+      reportedReductions: null,
       templateKeywordCodes: null,
       templatePositionTypes: null,
       templateIsBigGuy: null,
@@ -461,9 +473,10 @@ export class TpRawPlayerIndexService {
    * only ever grows over a player's career, so the higher value on the entry
    * itself is always the more complete, more recent snapshot.
    *
-   * Two snapshots that disagree while sharing the exact same
-   * `totalStarPlayerPoints` are an anomaly TP gives no further signal to
-   * resolve — the sorted file listings make which one wins
+   * At the exact same `totalStarPlayerPoints`, a snapshot from a file that
+   * states modifiers, the current TP data format, goes before one without.
+   * Otherwise two snapshots that disagree are an anomaly TP gives no further
+   * signal to resolve — the sorted file listings make which one wins
    * at least reproducible across runs and platforms, but it is still an
    * arbitrary pick, not a verified "more recent" one. This tool surfaces
    * disagreements between the raw and imported sides; it does not also try to
@@ -474,7 +487,9 @@ export class TpRawPlayerIndexService {
     file: unknown,
     fileName: string,
   ): void {
-    for (const entry of this.arrayProperty(file, 'lineUps')) {
+    const lineUps = this.arrayProperty(file, 'lineUps');
+    const statesModifiers = this.modifiers.statedBy(lineUps);
+    for (const entry of lineUps) {
       const id = this.properties.property(entry, 'id');
       const move = this.numberProperty(entry, 'ma');
       if (typeof id !== 'number' || move === null) {
@@ -485,7 +500,9 @@ export class TpRawPlayerIndexService {
       const existing = characteristics.get(id);
       if (
         existing !== undefined &&
-        existing.totalStarPlayerPoints >= totalStarPlayerPoints
+        (existing.totalStarPlayerPoints > totalStarPlayerPoints ||
+          (existing.totalStarPlayerPoints === totalStarPlayerPoints &&
+            (existing.reportedReductions !== null || !statesModifiers)))
       ) {
         continue;
       }
@@ -521,6 +538,9 @@ export class TpRawPlayerIndexService {
           this.properties.property(entry, 'lineUpMaster'),
           'av',
         ),
+        reportedReductions: statesModifiers
+          ? this.modifiers.countsOf(entry).reductions
+          : null,
         templateKeywordCodes: this.templateKeywordCodes(
           this.properties.property(entry, 'lineUpMaster'),
         ),

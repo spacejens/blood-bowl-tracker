@@ -12,6 +12,7 @@ import { BblPlayerSkillsCellService } from './bbl-player-skills-cell.service';
 import { BblRawPlayerPageLoaderService } from './bbl-raw-player-page-loader.service';
 import { BblUnspentSppReaderService } from './bbl-unspent-spp-reader.service';
 import { ManualRawKeywordsService } from './manual-raw-keywords.service';
+import { TpAttributeModifiersReaderService } from './tp-attribute-modifiers-reader.service';
 import { TpMatchRecencyService } from './tp-match-recency.service';
 import { TpRawPlayerIndexService } from './tp-raw-player-index.service';
 import { TpRawPlayerSkillsIndexService } from './tp-raw-player-skills-index.service';
@@ -31,6 +32,7 @@ import { TpSkillMasterNamesService } from './tp-skill-master-names.service';
     LenientPropertyService,
     ManualBatchReaderService,
     ManualRawKeywordsService,
+    TpAttributeModifiersReaderService,
     TpMatchRecencyService,
     TpRawPlayerIndexService,
     TpRawPlayerSkillsIndexService,

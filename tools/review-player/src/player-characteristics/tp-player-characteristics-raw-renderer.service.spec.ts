@@ -37,6 +37,7 @@ function aggregate(
     templateKeywordCodes: null,
     templatePositionTypes: null,
     templateIsBigGuy: null,
+    reportedReductions: null,
     rosterStatus: null,
     matchStatus: null,
     ...overrides,

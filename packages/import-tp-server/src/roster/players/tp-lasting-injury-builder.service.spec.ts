@@ -368,4 +368,101 @@ describe('TpLastingInjuryBuilderService', () => {
       }),
     ).toEqual(CLEAN);
   });
+
+  describe('when the roster states the modifiers', () => {
+    const ZERO = { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 };
+
+    it("takes every reduction count from TP's own", () => {
+      expect(
+        service.forRosterPlayer({
+          player: player({
+            characteristicModifiers: {
+              increases: ZERO,
+              reductions: { MA: 1, ST: 2, AG: 3, PA: 4, AV: 5 },
+            },
+          }),
+          rulesSet: bb2020,
+        }),
+      ).toEqual({
+        ...CLEAN,
+        moveReductionCount: 1,
+        strengthReductionCount: 2,
+        agilityReductionCount: 3,
+        passingReductionCount: 4,
+        armourReductionCount: 5,
+      });
+    });
+
+    it('records a reduction an increase on the same characteristic hides', () => {
+      // The current line equals the template, so the comparison sees nothing.
+      expect(
+        service.forRosterPlayer({
+          player: player({
+            characteristicModifiers: {
+              increases: { ...ZERO, AV: 1 },
+              reductions: { ...ZERO, AV: 1 },
+            },
+          }),
+          rulesSet: bb2020,
+        }),
+      ).toEqual({ ...CLEAN, armourReductionCount: 1 });
+    });
+
+    it('ignores a gap to the template that TP reports no reduction for', () => {
+      expect(
+        service.forRosterPlayer({
+          player: player({
+            characteristics: {
+              move: 4,
+              strength: 2,
+              agility: 3,
+              passing: 4,
+              armour: 7,
+            },
+            characteristicModifiers: { increases: ZERO, reductions: ZERO },
+          }),
+          rulesSet: bb2020,
+        }),
+      ).toEqual(CLEAN);
+    });
+
+    it('needs no characteristics, template or rules set', () => {
+      expect(
+        service.forRosterPlayer({
+          player: player({
+            characteristics: undefined,
+            positionTemplate: undefined,
+            lastingInjuries: { nigglingInjuries: 1, canPlayNextGame: false },
+            characteristicModifiers: {
+              increases: ZERO,
+              reductions: { ...ZERO, MA: 1 },
+            },
+          }),
+          rulesSet: undefined,
+        }),
+      ).toEqual({
+        ...CLEAN,
+        missNextGame: true,
+        nigglingInjuryCount: 1,
+        moveReductionCount: 1,
+      });
+    });
+
+    it('sends nothing without the live lasting-injury state', () => {
+      // The upsert takes all seven fields or none, and the other two are not
+      // known here.
+      expect(
+        service.forRosterPlayer({
+          player: player({
+            lastingInjuries: undefined,
+            characteristicModifiers: {
+              increases: ZERO,
+              reductions: { ...ZERO, MA: 1 },
+            },
+          }),
+          rulesSet: bb2020,
+        }),
+      ).toBeUndefined();
+    });
+  });
 });

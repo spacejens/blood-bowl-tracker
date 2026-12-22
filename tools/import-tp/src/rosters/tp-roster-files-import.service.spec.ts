@@ -379,6 +379,24 @@ describe('TpRosterFilesImportService', () => {
   });
 
   describe('choosing one copy per era and roster', () => {
+    const tiedCopy = (
+      competition: string,
+      options: { statesModifiers?: boolean; finishedAt?: number } = {},
+    ): RosterEntry => {
+      const base = copy({
+        era: 'Fourth era',
+        competition,
+        content: competition,
+        lastMatchFinishedAt: options.finishedAt,
+      });
+      const none = { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 };
+      const player = mock<TpRoster['players'][number]>();
+      player.characteristicModifiers = options.statesModifiers
+        ? { increases: none, reductions: none }
+        : undefined;
+      return { ...base, roster: { ...base.roster, players: [player] } };
+    };
+
     const sentCompetitions = async (rosters: RosterEntry[]) => {
       importRunner.recordUpsertResult.mockResolvedValue(outcome());
       client.tpRosters.import.mockResolvedValue(outcome());
@@ -397,6 +415,28 @@ describe('TpRosterFilesImportService', () => {
       }
       return sent;
     };
+
+    it.each([100, undefined])(
+      'prefers the copy stating modifiers on a tie (finished at %s)',
+      async (finishedAt) => {
+        const sent = await sentCompetitions([
+          tiedCopy('without', { finishedAt }),
+          tiedCopy('with', { finishedAt, statesModifiers: true }),
+          tiedCopy('also-with', { finishedAt, statesModifiers: true }),
+        ]);
+
+        expect(sent).toEqual(['with']);
+      },
+    );
+
+    it('keeps a newer copy without modifiers over an older one stating them', async () => {
+      const sent = await sentCompetitions([
+        tiedCopy('older-with', { finishedAt: 100, statesModifiers: true }),
+        tiedCopy('newer-without', { finishedAt: 200 }),
+      ]);
+
+      expect(sent).toEqual(['newer-without']);
+    });
 
     it('keeps the copy whose newest match finished last', async () => {
       const sent = await sentCompetitions([

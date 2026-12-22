@@ -152,6 +152,18 @@ the same way as a roster player's. A team import also retires the team era's sto
 who are in neither the roster nor the snapshots, unless already dead, and does
 nothing of the kind when the roster lists no players (see the same section).
 
+Characteristic increases and reductions are TP's own counts when any player
+in the roster file carries `attributeModifiers`; a player without the list
+then has none of either. These counts need no characteristics, position
+template or rules set. For a roster with no such list, both are derived by
+comparing the player's characteristics with the position template, where an
+increase and a reduction on the same characteristic cancel out. Without a
+template, increases are instead measured against the position's stored
+characteristics under the era's rules set, and reductions are 0. Importing an
+older download without the list after a newer one brings the derived values
+back. A departed player seen only in a match snapshot gets neither, so their
+stored values are kept.
+
 Skills are written to `player_advancements`: the position template's as
 `starting`, the player's gained ones as `chosen` or `random` (TP's own
 `isRandom`), numbered as described in [Order of advancements](#order-of-advancements). A gained skill TP flags `isExtra` is written as a free extra. TP names a skill only by
@@ -199,6 +211,11 @@ SPP figures are known and the cost model finds the spend does not allow it
 there, when it is left unconfirmed. Several new ones are ordered from the
 spend as above, numbered after the stored ones. Increases already stored are
 resent as stored, so a confirmed order is never replaced by a guess.
+
+One accepted limit: a roster without `attributeModifiers` hides an increase
+netted against a reduction of the same characteristic. When a later roster's
+modifiers reveal it, it counts as newly taken, so its order number can be
+wrong.
 
 In the bulk import, only a stored paid advancement with a confirmed order is
 history to keep. A bulk import of a player with one cannot tell when the rest

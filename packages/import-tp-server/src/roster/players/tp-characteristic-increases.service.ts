@@ -68,11 +68,13 @@ const ZERO_REDUCTIONS: PlayerCharacteristicReductions = {
  * Derives how many times each of a player's five characteristics has been
  * increased by advancement.
  *
- * Neither source records advancements as events. What both DO expose is the
- * player's current characteristics, and what the position they hold starts
- * with under their own rules set is already stored in `position_rules_sets` --
- * read back over the API rather than held as a second, hand-duplicated copy,
- * the same thing `TpMercenaryCharacteristicsService` does with the same call.
+ * Used for a roster that does not state its players' characteristic
+ * modifiers; one that does needs no arithmetic. What such a roster does give
+ * is the player's current characteristics, and what the position they hold
+ * starts with under their own rules set is already stored in
+ * `position_rules_sets` -- read back rather than held as a second,
+ * hand-duplicated copy, the same thing `TpMercenaryCharacteristicsService`
+ * does with the same call.
  *
  * For each characteristic:
  *

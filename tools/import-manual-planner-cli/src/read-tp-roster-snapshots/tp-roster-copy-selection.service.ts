@@ -26,8 +26,8 @@ interface Collected {
 /**
  * Tells, per era directory and team, which downloaded copy the TP import
  * sends. The precedence is import-shared's RosterCopyPrecedenceService, the
- * rule the TP import applies; every tied copy counts as sent here, since the
- * import's read order is not known. A team is grouped by its team key, as the
+ * rule the TP import applies; every tied copy counts as sent here, since
+ * which one the import picks among them is not modelled. A team is grouped by its team key, as the
  * TP import groups it, so a copy read under its numeric id and one read under
  * its UUID fall in one group. A UUID's old numeric id comes from every
  * readable roster copy of it together, so copies of which only some name

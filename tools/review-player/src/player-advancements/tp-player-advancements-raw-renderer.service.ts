@@ -25,13 +25,14 @@ const EXTRA_CAVEAT =
  * template's skills as starting and the entry's own skills as gained, each
  * gained skill with TP's `isRandom`, `isElite` and `isExtra` (a missing
  * `isRandom` reads "not recorded" — absent is not "chosen" and is never
- * guessed at); and the characteristic improvements derived from the current
- * stat line against the template.
+ * guessed at); and the characteristic improvements: TP's own counts when the
+ * roster states its players' modifiers, else derived from the current stat
+ * line against the template.
  *
  * The derived improvements count AG/PA downwards, because a roll target
- * improves by falling. TP publishes no advancement counter, and an injury and
- * an advancement on the same characteristic cancel out in the difference,
- * so it is shown for orientation only and never compared.
+ * improves by falling. An injury and an advancement on the same
+ * characteristic cancel out in the difference, so it is shown for orientation
+ * only. Neither table is compared with what is stored.
  *
  * A player with an extra skill gets a line on how the modelled range prices
  * it, since it can legitimately put the player in the unspent-SPP stratum.
@@ -89,7 +90,9 @@ export class TpPlayerAdvancementsRawRendererService {
       (advancements.hasTemplate
         ? ''
         : this.html.note(
-            'TP published no position template for this player, so starting skills and derived increases are unavailable.',
+            advancements.reportedImprovements === null
+              ? 'TP published no position template for this player, so starting skills and derived increases are unavailable.'
+              : 'TP published no position template for this player, so starting skills are unavailable.',
           )) +
       this.html.table(
         ['Skill', 'Source', 'isRandom', 'isElite', 'isExtra'],
@@ -111,6 +114,17 @@ export class TpPlayerAdvancementsRawRendererService {
   }
 
   private improvementsSection(advancements: TpRawPlayerAdvancements): string {
+    const reported = advancements.reportedImprovements;
+    if (reported !== null) {
+      return (
+        this.html.subheading('Characteristic improvements (reported by TP)') +
+        this.html.table(PLAYER_CHARACTERISTICS, [
+          PLAYER_CHARACTERISTICS.map((characteristic) =>
+            String(reported[characteristic]),
+          ),
+        ])
+      );
+    }
     if (!advancements.hasTemplate) {
       return '';
     }

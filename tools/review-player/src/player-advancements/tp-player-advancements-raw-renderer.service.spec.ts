@@ -46,6 +46,7 @@ function advancements(
       passing: 0,
       armour: 0,
     },
+    reportedImprovements: null,
     hasTemplate: true,
     ...overrides,
   };
@@ -220,5 +221,41 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
     expect(await service.render('2477481')).toContain(
       'No downloaded TP roster file carries line-up 2477481.',
     );
+  });
+
+  it("shows TP's reported improvements in place of the derived ones", async () => {
+    index.advancementsFor.mockResolvedValue(
+      advancements({
+        reportedImprovements: { MA: 0, ST: 2, AG: 0, PA: 1, AV: 0 },
+      }),
+    );
+
+    const html = await service.render('2477481');
+
+    expect(html).toContain(
+      '<h5>Characteristic improvements (reported by TP)</h5><table>',
+    );
+    expect(html).toContain(
+      '<tr><td>0</td><td>2</td><td>0</td><td>1</td><td>0</td></tr>',
+    );
+    expect(html).not.toContain('derived from position template');
+  });
+
+  it('shows the reported improvements of a player without a template', async () => {
+    index.advancementsFor.mockResolvedValue(
+      advancements({
+        startingSkills: [],
+        hasTemplate: false,
+        reportedImprovements: { MA: 1, ST: 0, AG: 0, PA: 0, AV: 0 },
+      }),
+    );
+
+    const html = await service.render('2477481');
+
+    expect(html).toContain(
+      '<p class="note">TP published no position template for this player, ' +
+        'so starting skills are unavailable.</p>',
+    );
+    expect(html).toContain('Characteristic improvements (reported by TP)');
   });
 });

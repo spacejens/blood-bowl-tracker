@@ -39,13 +39,15 @@ interface Comparison {
 }
 
 /**
- * Derives a TP player's currently outstanding lasting injuries.
+ * Builds a TP player's currently outstanding lasting injuries.
  *
  * TP reports two of the three kinds outright: `nigglingInjuries` is a count,
- * and `canPlayNextGame: false` is its spelling of miss-next-game. It has no
- * equivalent flag for "this characteristic is currently reduced" at all — so
- * that third kind is derived by diffing the player's own current
- * characteristics against the position template they were recruited from.
+ * and `canPlayNextGame: false` is its spelling of miss-next-game. The third,
+ * reduced characteristics, is taken from TP's own reduction counts when the
+ * roster states its players' modifiers. For a roster that does not, it is
+ * derived by diffing the player's own current characteristics against the
+ * position template they were recruited from. The rest of this comment is
+ * about that diff.
  *
  * The diff is sound because advancement only ever moves a stat toward better,
  * never worse: any current value on the WORSE side of the template is
@@ -59,9 +61,9 @@ interface Comparison {
  * That soundness argument does not extend to an advancement and an injury on
  * the SAME characteristic: a `+1` advancement and a `-1` injury applied to
  * the same stat in the same run net to zero and leave the current value equal
- * to the template, so the injury is completely undetectable by this diff. TP
- * exposes no field that would let the two be disentangled, so this is an
- * inherent limitation of the available data, not something a different diff
+ * to the template, so the injury is completely undetectable by this diff.
+ * Such a roster has no field that would let the two be disentangled, so this
+ * is an inherent limitation of its data, not something a different diff
  * strategy could fix.
  *
  * Pure and dependency-free: no I/O, no collaborators, no state.
@@ -75,12 +77,16 @@ export class TpLastingInjuryBuilderService {
    * overwriting real state with zeroes inferred from an absence would be worse
    * than saying nothing.
    *
-   * When the live state IS present but no baseline can be established (no
-   * template — a mercenary hire has no catalog entry — or no resolved rules
-   * set to say which direction is worse), the two directly-reported kinds are
-   * still sent and every reduction count is 0. That is honest: those two are
-   * facts TP stated, and a reduction this importer cannot see is not a
-   * reduction it should invent.
+   * When the live state IS present, the roster states no modifiers and no
+   * baseline can be established (no template — a mercenary hire has no catalog
+   * entry — or no resolved rules set to say which direction is worse), the two
+   * directly-reported kinds are still sent and every reduction count is 0.
+   * That is honest: those two are facts TP stated, and a reduction this
+   * importer cannot see is not a reduction it should invent.
+   *
+   * TP's own reduction counts need neither baseline nor rules set, but are
+   * still sent only with the live state: the upsert takes the whole
+   * lasting-injury group or none of it.
    */
   forRosterPlayer(options: {
     player: TpRosterPlayer;
@@ -101,6 +107,18 @@ export class TpLastingInjuryBuilderService {
       passingReductionCount: 0,
       armourReductionCount: 0,
     };
+
+    if (player.characteristicModifiers !== undefined) {
+      const { reductions } = player.characteristicModifiers;
+      return {
+        ...injuries,
+        moveReductionCount: reductions.MA,
+        strengthReductionCount: reductions.ST,
+        agilityReductionCount: reductions.AG,
+        passingReductionCount: reductions.PA,
+        armourReductionCount: reductions.AV,
+      };
+    }
 
     const current = player.characteristics;
     const template = player.positionTemplate;

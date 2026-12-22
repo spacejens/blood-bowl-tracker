@@ -13,30 +13,35 @@ A [player](../../glossary.md#player) is an individual on a [team era](../team-er
   reported has an _unknown_ status, which is deliberately kept distinct from
   being known to be active. This is the source's live state; deaths derived
   from [match events](../match-events/index.md) are a separate thing.
-- A player has a **current [lasting injury](../../glossary.md#lasting-injury) state**: whether they must miss
-  their next game, how many niggling injuries they carry, and how many
-  reductions each of their five [characteristics](../../glossary.md#characteristics)
-  currently sits under. This is live state, not history: newer
-  [rules sets](../rules-sets/index.md) let these heal between
-  [competitions](../competitions/index.md), so what a player has ever suffered
-  (which the [match events](../match-events/index.md) record) and what is
-  still outstanding are two different facts. [BBL](../../glossary.md#bbl) publishes this live state
-  directly. [TP](../../glossary.md#tp) publishes miss-next-game and niggling injuries directly, while
-  the importer derives characteristic reductions from characteristic values.
-- A reduction count is the _effective_ magnitude — how far the stored
-  characteristic actually sits below the player's baseline — not a tally of
-  every reduction ever suffered. A reduction the rules absorbed, because the
-  characteristic was already at its floor or at the rules' cap on reductions,
-  moved nothing and counts zero.
-- A player's **[characteristic increases](../../glossary.md#characteristic-increase)**
-  are recorded one by one, as [advancements](../../glossary.md#advancement) beside their
-  gained skills, each naming the characteristic it raised. An increase carries
-  its place among the player's advancements where a source knows it and no
-  place otherwise (see [advancement order](../skills/index.md#player-skills)).
-  Neither source publishes a per-increase event: BBL lists them in its
-  advancement list, and TP never records them, so they are inferred by
-  diffing a player's current characteristics against their position's
-  baseline. The [deepdive](../../discord-bot/slash-commands/deepdive-embeds-player.md#skills)
+- A player has a **current [lasting injury](../../glossary.md#lasting-injury)
+  state**: whether they must miss their next game, how many niggling injuries
+  they carry, and how many reductions each of their five
+  [characteristics](../../glossary.md#characteristics) currently sits under.
+  This is live state, not history: newer [rules sets](../rules-sets/index.md)
+  let these heal between [competitions](../competitions/index.md), so what a
+  player has ever suffered (which the [match events](../match-events/index.md)
+  record) and what is still outstanding are two different facts.
+  [BBL](../../glossary.md#bbl) publishes this live state directly.
+  [TP](../../glossary.md#tp) publishes miss-next-game and niggling injuries
+  directly. Its newer roster downloads also list each characteristic reduction;
+  for older ones the importer derives reductions from characteristic values.
+- A reduction count is what is outstanding now, not a tally of every reduction
+  ever suffered. Where TP lists its reductions, it is the number listed.
+  Otherwise it is the _effective_ magnitude: how far the stored characteristic
+  actually sits below the player's baseline. Counted that way, a reduction the
+  rules absorbed, because the characteristic was already at its floor or at the
+  rules' cap on reductions, moved nothing and counts zero.
+- A player's **[characteristic
+  increases](../../glossary.md#characteristic-increase)** are recorded one by
+  one, as [advancements](../../glossary.md#advancement) beside their gained
+  skills, each naming the characteristic it raised. An increase carries its
+  place among the player's advancements where a source knows it and no place
+  otherwise (see [advancement order](../skills/index.md#player-skills)). Neither
+  source publishes a per-increase event: BBL lists them in its advancement list,
+  and TP's newer roster downloads list them without a place. For an older TP
+  download they are inferred by diffing a player's current characteristics
+  against their position's baseline. The
+  [deepdive](../../discord-bot/slash-commands/deepdive-embeds-player.md#skills)
   shows them on its Advancements line.
 - A player has a set of **skills**, recorded individually rather than implied
   by their position — see [skills](../skills/index.md). Every skill a player
