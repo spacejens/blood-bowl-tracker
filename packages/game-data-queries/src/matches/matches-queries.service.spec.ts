@@ -1,5 +1,5 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, isPlayed, matches } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, isUpcoming, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
@@ -200,6 +200,38 @@ describe('MatchesQueriesService', () => {
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
       ).toEqual(['matches.id', 'match_events.match_id']);
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+    });
+
+    it('countUpcomingByCompetition splits the upcoming matches into scheduled and planned', async () => {
+      const { db, chains } = await build([{ total: 8, scheduled: 3 }]);
+      await expect(service.countUpcomingByCompetition(7)).resolves.toEqual({
+        scheduled: 3,
+        planned: 5,
+      });
+      expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['total', 'scheduled']);
+      // count(scheduled_at) skips the matches without a scheduled date
+      const selection = firstCallArg(db.select) as { scheduled: unknown };
+      expect(extractJoinColumns(selection.scheduled)).toEqual([
+        'matches.scheduled_at',
+      ]);
+      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+    });
+
+    it('countUpcomingByCompetition counts only upcoming matches', async () => {
+      const { chains } = await build([{ total: 8, scheduled: 3 }]);
+      await service.countUpcomingByCompetition(7);
+      expect(
+        containsCondition(firstCallArg(chains[0].where), isUpcoming(matches)),
+      ).toBe(true);
+    });
+
+    it('countUpcomingByCompetition returns zeros without upcoming matches', async () => {
+      await build([{ total: 0, scheduled: 0 }]);
+      await expect(service.countUpcomingByCompetition(7)).resolves.toEqual({
+        scheduled: 0,
+        planned: 0,
+      });
     });
   });
 });
