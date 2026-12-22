@@ -30,7 +30,7 @@ export interface UpsertTpMatchOptions {
 
 /** Options for {@link TpMatchUpsertService.syncParticipation}. */
 export interface SyncTpMatchParticipationOptions {
-  match: TpMatch;
+  match: Pick<TpMatch, 'id'>;
   context: TpMatchContext;
   errors: ImportError[];
 }
@@ -167,7 +167,7 @@ export class TpMatchUpsertService {
   }
 
   private matchExternalIds(
-    match: TpMatch,
+    match: Pick<TpMatch, 'id'>,
     context: TpMatchContext,
   ): UpsertMatch['externalIds'] {
     return [{ externalSystemId: context.tpSystemId, externalId: match.id }];

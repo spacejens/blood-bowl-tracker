@@ -38,9 +38,19 @@ export interface TpMatchContext {
   awayTeamLegacyTpIds: string[];
 }
 
+/** What of a match its context is resolved from, played or not. */
+export type TpMatchTeams = Pick<
+  TpMatch,
+  | 'id'
+  | 'homeTeamTpId'
+  | 'awayTeamTpId'
+  | 'homeTeamLegacyTpId'
+  | 'awayTeamLegacyTpId'
+>;
+
 /** Options for {@link TpMatchContextService.resolve}. */
 export interface ResolveMatchContextOptions {
-  match: TpMatch;
+  match: TpMatchTeams;
   competitionTpId: number;
   errors: ImportError[];
 }
@@ -143,7 +153,7 @@ export class TpMatchContextService {
    * is read when neither side is named by UUID.
    */
   private async storedLegacyTpIds(
-    match: TpMatch,
+    match: TpMatchTeams,
     refs: ResolveResult[],
     tpSystemId: number,
   ): Promise<string[][]> {
@@ -173,7 +183,7 @@ export class TpMatchContextService {
    * numeric side is never retried: its own id is already its old id.
    */
   private async resolveTeams(
-    match: TpMatch,
+    match: TpMatchTeams,
     tpSystemId: number,
   ): Promise<ResolveResult[]> {
     const sides = [
