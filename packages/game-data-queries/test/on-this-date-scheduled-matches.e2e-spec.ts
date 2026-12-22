@@ -113,15 +113,24 @@ describe('OnThisDateScheduledMatchesService (real Postgres)', () => {
     await expect(listedIds({ month: 3, day: 1 })).resolves.toEqual([]);
   });
 
-  it('keeps a match from the start of today and drops one from yesterday', async () => {
-    const startOfToday = new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS);
-    const endOfYesterday = new Date(startOfToday.getTime() - 1000);
-    const today = await schedule(startOfToday);
-    await schedule(endOfYesterday);
+  // The fixture's "today" comes from this process's clock and the query's from
+  // the database's, so a run that crosses UTC midnight between the two fails.
+  // The retry reseeds and rereads the date.
+  it(
+    'keeps a match from the start of today and drops one from yesterday',
+    { retry: 1 },
+    async () => {
+      const startOfToday = new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS);
+      const endOfYesterday = new Date(startOfToday.getTime() - 1000);
+      const today = await schedule(startOfToday);
+      await schedule(endOfYesterday);
 
-    await expect(listedIds(monthDayOf(startOfToday))).resolves.toEqual([today]);
-    await expect(listedIds(monthDayOf(endOfYesterday))).resolves.toEqual([]);
-  });
+      await expect(listedIds(monthDayOf(startOfToday))).resolves.toEqual([
+        today,
+      ]);
+      await expect(listedIds(monthDayOf(endOfYesterday))).resolves.toEqual([]);
+    },
+  );
 
   it('leaves out planned matches without a date and played matches', async () => {
     await schedule();
