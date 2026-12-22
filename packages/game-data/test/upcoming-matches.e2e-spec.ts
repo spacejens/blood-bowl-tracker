@@ -250,6 +250,40 @@ describe('Upcoming matches (real Postgres)', () => {
     await expect(upcoming()).resolves.toEqual([]);
   });
 
+  it("leaves another competition's planned match out of the list", async () => {
+    await plan();
+    const [own] = await db
+      .select()
+      .from(competitions)
+      .where(eq(competitions.id, fixtures.competitionId));
+    const [other] = await db
+      .insert(competitions)
+      .values({
+        name: 'Other Season',
+        type: 'season',
+        eraId: own.eraId,
+        competitionGroupId: own.competitionGroupId,
+      })
+      .returning();
+    await service.upsert({
+      competitionId: other.id,
+      name: 'Round 1',
+      category: 'normal',
+      scheduledAt: new Date('2027-01-06T19:00:00Z'),
+      externalIds: [
+        { externalSystemId: fixtures.externalSystemId, externalId: 'other-r1' },
+      ],
+      teamEraIds: fixtures.teamEraIds,
+    });
+
+    await expect(
+      service.findUpcomingExternalIds({
+        competitionId: fixtures.competitionId,
+        externalSystemId: fixtures.externalSystemId,
+      }),
+    ).resolves.toEqual(['r4']);
+  });
+
   it('does not find a planned match by fixture', async () => {
     await plan();
 

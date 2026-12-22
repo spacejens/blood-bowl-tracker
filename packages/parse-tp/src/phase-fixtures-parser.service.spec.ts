@@ -84,13 +84,19 @@ describe('PhaseFixturesParserService', () => {
       matches: [
         fixture({ matchId: 1, scoreResume: null }),
         fixture({ matchId: 2, scoreResume: null, scheduledDate: undefined }),
+        fixture({ matchId: 3, scoreResume: null, scheduledDate: null }),
       ],
     });
     expect(fixtures.map((f) => f.scheduledDate)).toEqual([
       new Date('2026-06-13T14:00:00+00:00'),
       undefined,
+      undefined,
     ]);
-    expect(fixtures.map((f) => f.playedDate)).toEqual([undefined, undefined]);
+    expect(fixtures.map((f) => f.playedDate)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it("maps TP's Local and Draw winners, and no recorded winner to undefined", () => {

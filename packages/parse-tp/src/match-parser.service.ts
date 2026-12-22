@@ -152,33 +152,29 @@ export class MatchParserService {
   ) {}
 
   /**
-   * Validate and extract
-   * `{ id, playedDate, name, homeTeamTpId, awayTeamTpId, matchEvents }` from a
-   * parsed TP match JSON body. `matchId` maps to `id`; `playedDate` (a match
-   * with a winner) is `scoreResume.startInstant` when set, else
-   * `scheduledDate` when set, else `createdInstant`; `scheduledDate` is given
-   * only for a match without a winner, when TP has one. `name` is `group.phase.roundName` title-cased plus a
-   * space and `round`.
+   * Validate and extract `{ id, playedDate, name, homeTeamTpId, awayTeamTpId,
+   * matchEvents }` from a parsed TP match JSON body. `matchId` maps to `id`;
+   * `playedDate` (a match with a winner) is `scoreResume.startInstant` when
+   * set, else `scheduledDate` when set, else `createdInstant`; `scheduledDate`
+   * is given only for a match without a winner, when TP has one. `name` is
+   * `group.phase.roundName` title-cased plus a space and `round`.
    * `homeTeamTpId`/`awayTeamTpId` are `inscriptionLocal.roster.id` /
    * `inscriptionVisitor.roster.id`. Each id, numeric or UUID, is normalised
-   * through `TpIdShapeService`. `homeTeamLegacyTpId`/`awayTeamLegacyTpId`
-   * are each side's old numeric id read from its roster's `imageFile`, left
-   * out when absent or equal to the team's id. `matchEvents` is the raw
+   * through `TpIdShapeService`. `homeTeamLegacyTpId`/`awayTeamLegacyTpId` are
+   * each side's old numeric id read from its roster's `imageFile`, left out
+   * when absent or equal to the team's id. `matchEvents` is the raw
    * `matchEvents[]` array decoded via `MatchEventParserService.parse`.
    * `homeRosterPlayers`/`awayRosterPlayers` map
-   * `inscriptionLocal.roster.lineUps[]` /
-   * `inscriptionVisitor.roster.lineUps[]` field-for-field the same way
-   * `RosterParserService.parse()` maps its own `lineUps[]` to `players`,
-   * except a missing `rosterId` (real match-embedded entries omit it)
-   * defaults to the parent roster's own `id`, and each entry's bare
-   * `skills[]` list becomes its `skillMasterIds`. `phaseType`/`phaseOrder` map
-   * `group.phase.type`/`group.phase.order`; `round` maps the top-level
-   * `round` field. `winner` maps `scoreResume.winner`
-   * (`Local`/`Visitor`/`Draw` to `home`/`away`/`draw`), or left out when
-   * absent.
-   * Extra fields are allowed and dropped. Throws an Error whose message names
-   * the failing field on any shape mismatch, or when the resolved date string
-   * cannot be parsed.
+   * `inscriptionLocal.roster.lineUps[]` / `inscriptionVisitor.roster.lineUps[]`
+   * field-for-field the same way `RosterParserService.parse()` maps its own
+   * `lineUps[]` to `players`, except a missing `rosterId` (real match-embedded
+   * entries omit it) defaults to the parent roster's own `id`, and each entry's
+   * bare `skills[]` list becomes its `skillMasterIds`. `phaseType`/`phaseOrder`
+   * map `group.phase.type`/`group.phase.order`; `round` maps the top-level
+   * `round` field. `winner` maps `scoreResume.winner` (`Local`/`Visitor`/`Draw`
+   * to `home`/`away`/`draw`), or left out when absent. Extra fields are allowed
+   * and dropped. Throws an Error whose message names the failing field on any
+   * shape mismatch, or when the resolved date string cannot be parsed.
    */
   parse(content: unknown): TpMatch {
     const result = TpMatchSchema.safeParse(content);

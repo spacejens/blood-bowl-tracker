@@ -35,7 +35,7 @@ export class TpPlannedMatchesImportService {
   ) {}
 
   /**
-   * Stores every unplayed match of the bracket, refreshing the date of one
+   * Stores every unplayed main-phase match of the bracket, refreshing the date of one
    * already stored. The competition and its registered teams must already be
    * imported. `imported` counts the matches written; one that fails, even by
    * throwing, is reported and the rest are still written.

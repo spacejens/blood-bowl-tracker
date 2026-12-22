@@ -106,7 +106,7 @@ export interface TpFetchMatchImportResult extends Omit<
    * Finishing the competition this import backfilled, once its backfill
    * fetched TP awards: re-upserting it as finished (settling its end date)
    * and awarding the trophies TP does not record itself, unless the match
-   * backfill reported errors (one error is recorded instead). Present only
+   * backfill blocked the awards (one error is recorded instead). Present only
    * when the backfill ran; nothing imported when TP has no awards for it yet
    * or its awards could not be fetched.
    */
@@ -139,37 +139,36 @@ export class TpFetchMatchImportService {
 
   /**
    * Import one completed match from TP's live API: fetch it, import both its
-   * teams live (always, keeping their rosters current; the away team in the
-   * era the home team was imported under), fetch its tournament's whole
-   * bracket and upsert the competition, then import the match through the
-   * same server-side core `tpMatches.import` uses (which also imports the
-   * star players either team hired). When this import creates
-   * the competition (or `forceMatchBackfill` is set), it then backfills the
-   * competition's registered teams (with their participation links and its
-   * trophy awards), stores its matches not played yet, and imports every
-   * completed match of the bracket, the requested
-   * match included again (harmless: every write is an upsert); otherwise
-   * only the requested match is imported, its bracket siblings used for
-   * classification and the competition's dates only. The backfills report
-   * their own failures and never fail this import. Every failure is
-   * reported in the returned results, never thrown; a stage whose
+   * teams live (always, keeping their rosters current; the away team in the era
+   * the home team was imported under), fetch its tournament's whole bracket and
+   * upsert the competition, then import the match through the same server-side
+   * core `tpMatches.import` uses (which also imports the star players either
+   * team hired). When this import creates the competition (or
+   * `forceMatchBackfill` is set), it then backfills the competition's
+   * registered teams (with their participation links and its trophy awards),
+   * stores its matches not played yet, and imports every completed match of the
+   * bracket, the requested match included again (harmless: every write is an
+   * upsert); otherwise only the requested match is imported, its bracket
+   * siblings used for classification and the competition's dates only. The
+   * backfills report their own failures and never fail this import. Every
+   * failure is reported in the returned results, never thrown; a stage whose
    * prerequisite failed is not attempted and reports nothing imported. A TP
-   * block (`TpBlockedError`) is the one exception: it is rethrown at once,
-   * so no further team or match is attempted against a TP that refuses
-   * every request. A block met during the competition's backfill has its
-   * `backfillInterrupted` set first, so a retry knows to force the backfill
-   * of a competition that now exists. The competition is created
-   * unfinished, with no end date. When the participants backfill fetched TP
-   * awards, the competition is finished after both backfills: re-upserted as
-   * finished, which settles its end date, and awarded the trophies TP does
-   * not record, reported in `extraTrophyAwards` (skipped, with one error,
-   * when the match backfill reported errors). A failed awards fetch leaves
-   * the finished state unknown, so neither happens. Last, once the match row is
-   * written (and after the backfill, when it ran), the SPP total and
-   * adjustment of the players whose events it wrote are settled through
-   * `TpSppAdjustmentsService`, reported in `sppAdjustments`; after a
-   * backfill that covers every player it imported, including those seen only
-   * in the backfilled matches' snapshots.
+   * block (`TpBlockedError`) is the one exception: it is rethrown at once, so
+   * no further team or match is attempted against a TP that refuses every
+   * request. A block met during the competition's backfill has its
+   * `backfillInterrupted` set first, so a retry knows to force the backfill of
+   * a competition that now exists. The competition is created unfinished, with
+   * no end date. When the participants backfill fetched TP awards, the
+   * competition is finished after both backfills: re-upserted as finished,
+   * which settles its end date, and awarded the trophies TP does not record,
+   * reported in `extraTrophyAwards` (skipped, with one error, when the match
+   * backfill blocked the awards). A failed awards fetch leaves the finished
+   * state unknown, so neither happens. Last, once the match row is written (and
+   * after the backfill, when it ran), the SPP total and adjustment of the
+   * players whose events it wrote are settled through
+   * `TpSppAdjustmentsService`, reported in `sppAdjustments`; after a backfill
+   * that covers every player it imported, including those seen only in the
+   * backfilled matches' snapshots.
    *
    * Each call keeps its own fetch notes (`TpFetchNotes`) for its whole run,
    * so the backfill fetches neither the requested match nor a roster already

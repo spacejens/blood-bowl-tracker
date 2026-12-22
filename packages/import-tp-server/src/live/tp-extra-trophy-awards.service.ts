@@ -54,10 +54,10 @@ export class TpExtraTrophyAwardsService {
   }
 
   /**
-   * The result of not awarding a competition's extras because the match
-   * backfill run in the same import reported errors: some matches may be
-   * missing, and an award computed from incomplete matches is never
-   * corrected later. Imports nothing and carries one error saying so.
+   * The result of not awarding a competition's extras because the import
+   * found that some matches may be missing: an award computed from
+   * incomplete matches is never corrected later. Imports nothing and carries
+   * one error saying so.
    */
   skippedForBackfillErrors(tournamentSlug: string): ImportResult {
     return this.importResults.result({

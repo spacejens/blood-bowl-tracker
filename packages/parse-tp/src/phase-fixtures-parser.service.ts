@@ -10,9 +10,10 @@ import { TpRawIdSchema } from './tp-raw-id.schema';
  * bracket stage, dating its competition and storing it before it is played
  * need. It is a bracket match without its phase's order (the caller knows
  * which phase it fetched) plus its date. A fixture with a `winner` is
- * played, and has `playedDate`: `scoreResume.startInstant` when set, else
- * TP's `scheduledDate`. One without is unplayed, and has `scheduledDate`
- * only when TP has a time set for it.
+ * played: its `playedDate` is `scoreResume.startInstant` when set, else TP's
+ * `scheduledDate`, and stays undefined when TP has neither. One without a
+ * winner is unplayed, and has `scheduledDate` only when TP has a time set for
+ * it.
  */
 export interface TpFixture extends Omit<TpBracketMatch, 'phaseOrder'> {
   playedDate: Date | undefined;

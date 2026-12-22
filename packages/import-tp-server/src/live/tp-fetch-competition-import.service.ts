@@ -21,7 +21,10 @@ import { TpCompetitionParticipantsBackfillService } from './tp-competition-parti
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
 import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpImportProgressListener } from './tp-import-progress';
-import { TpPlannedMatchesImportService } from './tp-planned-matches-import.service';
+import {
+  type CompletedMatchIdsOptions,
+  TpPlannedMatchesImportService,
+} from './tp-planned-matches-import.service';
 import { TpSppAdjustmentsService } from './tp-spp-adjustments.service';
 
 export type { TpFetchCompetitionTeamResult } from './tp-competition-participants-backfill.service';
@@ -84,7 +87,9 @@ export interface TpFetchCompetitionImportResult extends TpCompetitionImportResul
    * Awarding the trophies TP does not record itself (see
    * TpExtraTrophyAwardsService), run only once the competition is finished:
    * its awards fetch returned at least one award. Nothing imported otherwise,
-   * and one error when the import's own match backfill reported errors.
+   * and one error when skipped because matches may be missing: the import's
+   * own match backfill blocked the awards, or the planned matches since
+   * played could not be looked up.
    */
   extraTrophyAwards: ImportResult;
   /**
@@ -102,7 +107,8 @@ export interface TpFetchCompetitionImportResult extends TpCompetitionImportResul
   era: string | undefined;
   /**
    * Storing the competition's matches not played yet, counted apart from
-   * the completed ones. Present whenever the competition was imported.
+   * the completed ones, plus one error when the stored ones since played
+   * could not be looked up. Present whenever the competition was imported.
    */
   plannedMatches?: ImportResult;
   /**
@@ -136,16 +142,17 @@ export class TpFetchCompetitionImportService {
    * Import one competition from TP's live API: fetch its bracket, registered
    * teams and awards, then import them through the shared core
    * `tpCompetitions.import` also uses. See
-   * docs/import-tp-server/competition-import.md for the stage order. Stages with
-   * non-obvious conditions: registered teams are always imported live,
+   * docs/import-tp-server/competition-import.md for the stage order. Stages
+   * with non-obvious conditions: registered teams are always imported live,
    * keeping rosters current; matches not played yet are stored from the
    * fixture lists on every import; the match backfill covers every completed
    * match only when the competition was newly created or `forceMatchBackfill`
    * is set, and otherwise just the stored planned matches TP now shows as
-   * played; extra trophy awards need a finished competition and are skipped with one error
-   * when the backfill reported errors, since a missing match would skew them
-   * for good; SPP settlement follows the backfill because it re-imports
-   * rosters.
+   * played; extra trophy awards need a finished competition and are skipped
+   * with one error when matches may be missing (the backfill blocked the
+   * awards, or the stored planned matches could not be looked up), since a
+   * missing match would skew them for good; SPP settlement follows the
+   * backfill because it re-imports rosters.
    *
    * Failures are reported in the returned results, never thrown. The one
    * exception is `TpBlockedError`, rethrown at once so no further request is
@@ -282,13 +289,16 @@ export class TpFetchCompetitionImportService {
         competitionImported && (core.competitionCreated || forceMatchBackfill);
       // Completing planned matches is not a backfill a retry must force: one
       // TP blocks is still stored as planned, so any later import finds it.
-      const onlyMatchIds =
+      const completed =
         backfilling || core.competitionId === undefined
           ? undefined
-          : await this.plannedMatches.completedMatchIds({
+          : await this.completedPlannedMatches({
               bracket,
               competitionId: core.competitionId,
+              tournamentSlug,
             });
+      const onlyMatchIds = completed?.ids;
+      const lookupError = completed?.error;
       const backfilledMatches =
         backfilling || (onlyMatchIds !== undefined && onlyMatchIds.size > 0)
           ? await this.matchesBackfill.backfill({
@@ -308,7 +318,9 @@ export class TpFetchCompetitionImportService {
           ? await this.extras({
               competitionId: core.competitionId,
               tournamentSlug,
-              matchesBackfill,
+              matchesMayBeMissing:
+                lookupError !== undefined ||
+                backfilledMatches?.awardsBlocked === true,
             })
           : imported.extraTrophyAwards;
       const sppAdjustments =
@@ -327,7 +339,17 @@ export class TpFetchCompetitionImportService {
         ...imported,
         extraTrophyAwards,
         sppAdjustments,
-        ...(plannedMatches === undefined ? {} : { plannedMatches }),
+        ...(plannedMatches === undefined
+          ? {}
+          : {
+              plannedMatches:
+                lookupError === undefined
+                  ? plannedMatches
+                  : this.importResults.result({
+                      imported: plannedMatches.imported,
+                      errors: [...plannedMatches.errors, lookupError],
+                    }),
+            }),
         ...(matchesBackfill === undefined ? {} : { matchesBackfill }),
       };
     } catch (error) {
@@ -352,8 +374,36 @@ export class TpFetchCompetitionImportService {
   }
 
   /**
-   * The extra trophy awards, unless the match backfill run in this import
-   * reported errors: some matches may then be missing, and an award computed
+   * The stored planned matches TP now shows as played. A failed lookup gives
+   * none, plus the error to report, so the rest of the import carries on. A
+   * TP block is rethrown.
+   */
+  private async completedPlannedMatches({
+    tournamentSlug,
+    ...options
+  }: CompletedMatchIdsOptions & { tournamentSlug: string }): Promise<{
+    ids: Set<string>;
+    error?: ImportError;
+  }> {
+    try {
+      return { ids: await this.plannedMatches.completedMatchIds(options) };
+    } catch (error) {
+      if (error instanceof TpBlockedError) {
+        throw error;
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        ids: new Set(),
+        error: this.importResults.error({
+          item: { tournamentSlug },
+          message: `Unexpected error finding the planned matches since played of competition ${tournamentSlug}: ${message}`,
+        }),
+      };
+    }
+  }
+
+  /**
+   * The extra trophy awards, unless matches may be missing: an award computed
    * from incomplete matches is never corrected later (trophies already
    * awarded are skipped). The skip is recorded as one error. Without a
    * backfill in this import, the extras rely on the matches imported earlier.
@@ -361,13 +411,13 @@ export class TpFetchCompetitionImportService {
   private async extras({
     competitionId,
     tournamentSlug,
-    matchesBackfill,
+    matchesMayBeMissing,
   }: {
     competitionId: number;
     tournamentSlug: string;
-    matchesBackfill: ImportResult | undefined;
+    matchesMayBeMissing: boolean;
   }): Promise<ImportResult> {
-    if (matchesBackfill !== undefined && matchesBackfill.errors.length > 0) {
+    if (matchesMayBeMissing) {
       return this.extraTrophyAwards.skippedForBackfillErrors(tournamentSlug);
     }
     return this.extraTrophyAwards.computeExtras({

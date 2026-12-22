@@ -109,9 +109,10 @@ const SKIP_NOTES = {
  * Any real failure — `failed` or `completedWithErrors` — is worth a
  * maintainer's attention; `isRealFailure` is that rule.
  *
- * A backfill the import ran (a new competition's matches and, for a match
- * import, its registered teams) gets its own rows after the import's own
- * stages. A match or competition import's SPP adjustments, settled last, get
+ * A backfill the import ran (completed matches, whether every one of a new or
+ * force-backfilled competition or just the planned ones since played, and,
+ * for a match import, registered teams) gets its own rows after the import's
+ * own stages. A match or competition import's SPP adjustments, settled last, get
  * the last row.
  *
  * Pure, depending only on the pure `NumberFormatterService`, so specs may pass

@@ -85,7 +85,10 @@ when an earlier one fails:
    imported: every completed match when the shared core newly created the
    competition or `forceMatchBackfill` is set; otherwise only the matches
    stored as planned that TP now shows as played, completing those same
-   matches. With none of either it does not run. A TP block while only
+   matches. With none of either it does not run. A match whose later stages
+   (team link, events) failed is no longer planned, so only the scores page
+   URL imports it again. A failed lookup of the planned matches is reported in
+   `plannedMatches`, and no planned match is completed. A TP block while only
    completing planned matches does not set `backfillInterrupted`: a match not
    completed is still stored as planned, so any later import finds it. Each
    match is imported one at a time through the same session, exactly as a
@@ -98,7 +101,7 @@ when an earlier one fails:
 9. **Award the extra trophies**: only once the competition is imported and
    finished, meaning step 5 returned at least one award.
    - The trophies TP does not record itself (`max_count`, `max_spp_sum` and `career_threshold` rules) are computed by game-data's `MissingTrophyAwardsService`, the same service `tools/import-tp`'s bulk run calls at its end.
-   - This runs after step 8 and is skipped, with one error in `extraTrophyAwards`, when step 8 reported errors other than star player hire errors (a failed hire leaves its match imported, so it does not skew the awards): a trophy already awarded is never recomputed, so an award computed while a match is missing would stay wrong.
+   - This runs after step 8 and is skipped, with one error in `extraTrophyAwards`, when step 8 reported errors other than star player hire errors (a failed hire leaves its match imported, so it does not skew the awards), or when its lookup of the planned matches failed: a trophy already awarded is never recomputed, so an award computed while a match is missing would stay wrong.
    - In a plain re-import of an existing competition, step 8 covers at most the planned matches since played, so the step relies on the matches imported earlier, and cannot tell whether any other is missing.
    - The step is idempotent, so re-importing is harmless.
 10. **Settle the players' SPP**: once the competition is imported, every
@@ -136,9 +139,9 @@ The result carries:
 - `competition`, `participation` and `trophyAwards` (one `ImportResult` each).
 - `teams`: one live team import result per registered team, with its `rosterId`.
 - `era`: the era the competition was imported under — the given one or the one the teams agreed on — or undefined when the import stopped before settling one.
-- `plannedMatches`: one `ImportResult` counting the planned matches step 7 stored, with their errors. Absent when the competition was not imported.
+- `plannedMatches`: one `ImportResult` counting the planned matches step 7 stored, with their errors and step 8's failed lookup. Absent when the competition was not imported.
 - When step 8 ran, `matchesBackfill`: one `ImportResult` counting the matches written and holding every backfilled match's errors.
-- `extraTrophyAwards`: one `ImportResult` counting the awards step 9 created (nothing imported when it did not run, and one error when it was skipped because step 8 reported errors other than star player hire errors).
+- `extraTrophyAwards`: one `ImportResult` counting the awards step 9 created (nothing imported when it did not run, and one error when it was skipped because step 8 reported errors other than star player hire errors, or could not look up the planned matches).
 - `sppAdjustments`: one `ImportResult` counting the players step 10 settled (nothing imported when the competition was not imported).
 
 A team whose coach was never imported before is still imported: the live
