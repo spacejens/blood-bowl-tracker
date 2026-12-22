@@ -68,7 +68,7 @@ describe('TpExtraTrophyAwardsService', () => {
         {
           item: { tournamentSlug: 's30' },
           message:
-            'Skipped awarding the extra trophies of competition s30: the match backfill reported errors, so some matches may be missing. Import the competition again once its matches import cleanly.',
+            'Skipped awarding the extra trophies of competition s30: some matches may be missing or incomplete. Import the competition again once its matches import cleanly.',
         },
       ],
     });

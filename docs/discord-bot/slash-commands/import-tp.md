@@ -107,12 +107,13 @@ its competition, these are the backfilled teams, participation and trophy
 awards, a **Backfilled extra trophy awards** line counting the extra trophies
 awarded once the competition turned out to be finished, the **Planned
 matches** and the **Matches backfill**. When TP returned awards, so the extra trophies were due, but the
-match backfill reported errors, the **Backfilled extra trophy awards** line
+match backfill reported errors other than failed star player hires, the
+**Backfilled extra trophy awards** line
 instead carries one error saying the extra trophies were skipped. Without TP
 awards there is nothing to skip: that line shows zero and no error. The same
 holds for a competition import that ran a match backfill, as a scores-page
 `/importtp` always does: when TP returned awards and that backfill reports
-errors, the competition import's own
+such errors, the competition import's own
 **Extra trophy awards** line carries the skipped error. When the errors do not
 all fit within Discord's embed limit, the reply lists the first ones that do and
 ends with a line saying how many more were left out, such as "…and 12 more

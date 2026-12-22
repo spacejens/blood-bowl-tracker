@@ -65,7 +65,7 @@ export class TpExtraTrophyAwardsService {
       errors: [
         this.importResults.error({
           item: { tournamentSlug },
-          message: `Skipped awarding the extra trophies of competition ${tournamentSlug}: the match backfill reported errors, so some matches may be missing. Import the competition again once its matches import cleanly.`,
+          message: `Skipped awarding the extra trophies of competition ${tournamentSlug}: some matches may be missing or incomplete. Import the competition again once its matches import cleanly.`,
         }),
       ],
     });
