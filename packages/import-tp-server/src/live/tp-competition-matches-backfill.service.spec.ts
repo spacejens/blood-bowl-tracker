@@ -50,6 +50,7 @@ const BRACKET: TpBracket = {
     bracketMatch({ id: '2', winner: undefined }),
     bracketMatch({ id: '3', winner: 'draw' }),
   ],
+  unplayedMatches: [],
   playedDates: [new Date('2026-06-13')],
 };
 

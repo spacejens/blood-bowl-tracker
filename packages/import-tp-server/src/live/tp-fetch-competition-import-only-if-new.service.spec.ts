@@ -31,6 +31,7 @@ const BRACKET: TpBracket = {
     categoryIds: [22309],
   },
   matches: [],
+  unplayedMatches: [],
   playedDates: [],
 };
 const NONE_REGISTERED: TpRegisteredTeamsImport = {

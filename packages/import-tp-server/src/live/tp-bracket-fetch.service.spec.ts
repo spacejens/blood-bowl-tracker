@@ -10,6 +10,7 @@ import type {
 import {
   PhaseFixturesParserService,
   TournamentParserService,
+  TpMatchNameService,
 } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import {
@@ -50,6 +51,7 @@ function fixture(id: number, round: number, playedDate?: Date) {
     homeTeamTpId: String(id * 10),
     awayTeamTpId: String(id * 10 + 1),
     playedDate,
+    scheduledDate: undefined,
     winner: 'home' as const,
   };
 }
@@ -114,6 +116,7 @@ const EXPECTED_BRACKET = {
       winner: 'home',
     },
   ],
+  unplayedMatches: [],
   playedDates: [new Date('2026-02-01'), new Date('2026-01-10')],
 };
 
@@ -161,6 +164,7 @@ describe('TpBracketFetchService', () => {
         { provide: PhaseFixturesParserService, useValue: phaseParser },
         ImportResultService,
         UpsertRecorderService,
+        TpMatchNameService,
       ],
     }).compile();
     service = moduleRef.get(TpBracketFetchService);
@@ -268,5 +272,85 @@ describe('TpBracketFetchService', () => {
       service.fetchBracket({ tournamentSlug: 's30', errors }),
     ).rejects.toBe(blocked);
     expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the matches without a result as unplayed, named and dated by the fixture lists, and dates the competition by their schedule too', async () => {
+    const scheduledDate = new Date('2027-01-05T19:00:00Z');
+    const unplayed = (id: number, date?: Date) => ({
+      ...fixture(id, 2),
+      winner: undefined,
+      scheduledDate: date,
+    });
+    phaseParser.parse.mockImplementation((body) => ({
+      currentRound: 2,
+      roundNumbers: [2],
+      fixtures:
+        body === phaseUrl(31255)
+          ? [
+              fixture(1, 2, new Date('2026-01-10')),
+              unplayed(4, scheduledDate),
+              unplayed(5),
+            ]
+          : [unplayed(6)],
+    }));
+
+    const bracket = await service.fetchBracket({
+      tournamentSlug: 's30',
+      errors,
+    });
+
+    expect(bracket?.unplayedMatches).toEqual([
+      {
+        id: '4',
+        name: 'Matchday 2',
+        phaseOrder: 1,
+        homeTeamTpId: '40',
+        awayTeamTpId: '41',
+        scheduledDate,
+      },
+      {
+        id: '5',
+        name: 'Matchday 2',
+        phaseOrder: 1,
+        homeTeamTpId: '50',
+        awayTeamTpId: '51',
+      },
+      {
+        id: '6',
+        name: 'Day 2',
+        phaseOrder: 2,
+        homeTeamTpId: '60',
+        awayTeamTpId: '61',
+      },
+    ]);
+    expect(bracket?.matches.map((match) => match.id)).toEqual([
+      '1',
+      '4',
+      '5',
+      '6',
+    ]);
+    expect(bracket?.playedDates).toEqual([
+      new Date('2026-01-10'),
+      scheduledDate,
+    ]);
+  });
+
+  it('does not list a match as unplayed when a later page shows its result', async () => {
+    phaseParser.parse.mockImplementation((body) => ({
+      currentRound: 2,
+      roundNumbers: [1, 2],
+      fixtures: [
+        body === phaseUrl(31255)
+          ? { ...fixture(1, 2), winner: undefined }
+          : fixture(1, 2, new Date('2026-01-10')),
+      ],
+    }));
+
+    const bracket = await service.fetchBracket({
+      tournamentSlug: 's30',
+      errors,
+    });
+
+    expect(bracket?.unplayedMatches).toEqual([]);
   });
 });

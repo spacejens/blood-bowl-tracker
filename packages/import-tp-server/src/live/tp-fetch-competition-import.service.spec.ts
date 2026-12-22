@@ -69,6 +69,7 @@ const BRACKET: TpBracket = {
     bracketMatch({ id: '1' }),
     bracketMatch({ id: '2', winner: undefined }),
   ],
+  unplayedMatches: [],
   playedDates: [new Date('2026-01-10'), new Date('2026-06-20')],
 };
 const AWARD: TpCompetitionAward = {

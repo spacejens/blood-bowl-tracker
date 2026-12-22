@@ -6,16 +6,17 @@ import { TpIdShapeService } from './tp-id-shape.service';
 import { TpRawIdSchema } from './tp-raw-id.schema';
 
 /**
- * One match as a TP phase fixture list shows it: only what classifying a
- * match's bracket stage and dating its competition need. It is a bracket
- * match without its phase's order (the caller knows which phase it fetched)
- * plus `playedDate`: `scoreResume.startInstant` when set, else
- * `scheduledDate`; a fixture list carries no `createdInstant`, so an
- * unscheduled, unplayed fixture has none. `winner` is absent or undefined
- * when TP records no result yet.
+ * One match as a TP phase fixture list shows it: what classifying a match's
+ * bracket stage, dating its competition and storing it before it is played
+ * need. It is a bracket match without its phase's order (the caller knows
+ * which phase it fetched) plus its date. A fixture with a `winner` is
+ * played, and has `playedDate`: `scoreResume.startInstant` when set, else
+ * TP's `scheduledDate`. One without is unplayed, and has `scheduledDate`
+ * only when TP has a time set for it.
  */
 export interface TpFixture extends Omit<TpBracketMatch, 'phaseOrder'> {
   playedDate: Date | undefined;
+  scheduledDate: Date | undefined;
 }
 
 /** One response of TP's `tournament/<slug>/phases?...` endpoint. */
@@ -80,15 +81,20 @@ export class PhaseFixturesParserService {
       if (!entry.rosterLocal || !entry.rosterVisitor) {
         continue;
       }
+      const winner = this.winnerOf(entry.scoreResume?.winner ?? undefined);
+      const scheduled = entry.scheduledDate ?? undefined;
       fixtures.push({
         id: this.ids.normalize(entry.matchId),
         round: entry.round,
         homeTeamTpId: this.ids.normalize(entry.rosterLocal.id),
         awayTeamTpId: this.ids.normalize(entry.rosterVisitor.id),
-        playedDate: this.dateOf(
-          entry.scoreResume?.startInstant ?? entry.scheduledDate ?? undefined,
-        ),
-        winner: this.winnerOf(entry.scoreResume?.winner ?? undefined),
+        playedDate:
+          winner === undefined
+            ? undefined
+            : this.dateOf(entry.scoreResume?.startInstant ?? scheduled),
+        scheduledDate:
+          winner === undefined ? this.dateOf(scheduled) : undefined,
+        winner,
       });
     }
     return {

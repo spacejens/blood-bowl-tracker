@@ -11,7 +11,10 @@ export type { TpMatch, TpPlayedMatch } from './match-parser.service';
 export { MatchParserService } from './match-parser.service';
 export { OfficialTeamsParserService } from './official-teams-parser.service';
 export { ParseTpModule } from './parse-tp.module';
-export type { TpPhaseFixtures } from './phase-fixtures-parser.service';
+export type {
+  TpFixture,
+  TpPhaseFixtures,
+} from './phase-fixtures-parser.service';
 export { PhaseFixturesParserService } from './phase-fixtures-parser.service';
 export type {
   TpGainedSkillRef,
