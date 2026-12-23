@@ -245,7 +245,7 @@ describe('curated data files - characteristics', () => {
     );
 
     // NTBB2015 republishes 24 team lists, fully covered (pages 3-8).
-    // Chaos Pact (NTBB2015 p.3) has no matching race at all in the inventory
+    // Chaos Pact (NTBB2015 p.3) has no matching race at all
     // -- see the // UNMATCHED: block below -- so only 23 of the 24 team
     // lists actually gain entries here.
     expect(races.size).toBeGreaterThanOrEqual(23);
@@ -374,9 +374,9 @@ describe('curated data files - characteristics', () => {
     );
 
     // Teams of Legend covers 14 races; the 4 boxed-set races (Human, Orc,
-    // Dwarf, Skaven) and the 6 further CRP-legacy races Teams of Legend
-    // skipped are transcribed from the physical rulebooks (Dark Elf, Elven
-    // Union, High Elf, Wood Elf, Nurgle) or from NTBB2015 (Slann).
+    // Dwarf, Skaven) and the 5 further CRP-legacy races Teams of Legend
+    // skipped (Dark Elf, Elven Union, High Elf, Wood Elf, Nurgle) are
+    // transcribed from the physical rulebooks, and Slann from NTBB2015.
     expect(races.size).toBeGreaterThanOrEqual(24);
     for (const entry of bb2016) {
       expect(entry.passing).toBeUndefined();

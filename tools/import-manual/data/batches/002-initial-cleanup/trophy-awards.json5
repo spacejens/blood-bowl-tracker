@@ -6,8 +6,8 @@
 // (`direct_source`) or computed from imported match events
 // (`max_count`/`max_spp_sum`/`career_threshold`), so no human ever has to
 // name its winner. A `manual` trophy has neither: no underlying statistic
-// determines it, and no importer records it, so its winners can only be
-// entered by hand -- here.
+// determines it. BBL's trophy pages record the winners of the BBL-era awards;
+// a winner no importer records is entered by hand -- here.
 //
 // There are currently exactly two of them:
 //
@@ -22,9 +22,7 @@
 // player's own and the API derives it from the resolved player. Nothing has
 // to state it here.
 //
-// The `trophyAwards` array below holds only the winners established so far.
-// Most historical winners are not known yet; this file is the place to record
-// them as they are, one entry at a time.
+// The `trophyAwards` array below holds the winners no importer records.
 //
 // WHY THIS FILE LIVES IN 002-initial-cleanup
 //

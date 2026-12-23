@@ -1,8 +1,7 @@
 // Batch 004 (continued): every position's primary and secondary skill
 // categories under the rules sets TP's official team list does not cover
 // (CRP, CRP+ and BB2016). Gap-fill entries for BB2020, DB2021 and BB2025
-// pairs that TP does not supply are allowed here too, but there are
-// currently none (see below).
+// pairs that TP does not supply are allowed here too (see below).
 //
 // Each entry is the pair's COMPLETE set: the sync flags any category an entry
 // leaves out as removed. Only learnable categories appear (general, agility,
@@ -20,10 +19,10 @@
 // Otherwise the next TP import replaces it with TP's set (see
 // docs/import-manual/curated-files.md, "Batch 004").
 //
-// No gap-fill entries are needed: every regular BB2020, DB2021 and BB2025
-// position with characteristics has its categories from TP, except DB2021's
-// College of Beasts Beer Boar, which TP itself lists with no skill
-// categories at all.
+// No gap-fill entries are curated: TP's official team lists supply categories
+// for every regular BB2020, DB2021 and BB2025 position with characteristics,
+// except DB2021's College of Beasts Beer Boar, which TP itself lists with no
+// skill categories at all.
 //
 // Sources, per rules set:
 //   CRP    -- m750496a_BB_Competition_Rules_Pack.pdf, roster pages 23-25

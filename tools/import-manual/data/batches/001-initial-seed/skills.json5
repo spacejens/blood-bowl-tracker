@@ -544,7 +544,8 @@
     // and Blood Lust (p.9, "(EXTRAORDINARY)"). CRP's Extraordinary category
     // maps to 'trait' (see the CRP skills group above); all six are spelled
     // identically to their CRP entries. Categories for the remaining,
-    // unlabelled roster skills are taken from CRP's own p.21 table. ---
+    // unlabelled roster skills are taken from CRP's own p.21 table, since a
+    // named skill keeps its category across these editions. ---
     { skill: { system: 'Name', id: 'Block' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Tackle' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Frenzy' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
@@ -616,13 +617,13 @@
     { skill: { system: 'Name', id: 'Weeping Dagger' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'trait' },
     { skill: { system: 'Name', id: 'Timmm-ber!' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'trait' },
 
-    // --- BB2016: additional skills needed only by the ten legacy races Teams
-    // of Legend does not cover (Human, Orc, Dwarf, Skaven, Dark Elf, Elven
-    // Union, High Elf, Wood Elf, Nurgle, Slann). Their positions are curated
-    // from the physical BB2016 rulebook, except Slann's, which are from
-    // NTBB2015.pdf. The categories below are from the developer's physical copy
-    // of the Inaugural Blood Bowl Almanac, BB2016's most up-to-date printed
-    // skill list, rather than the core rulebook. ---
+    // --- BB2016: additional skills needed only by the ten races Teams of
+    // Legend does not cover (the CRP-legacy races Human, Orc, Dwarf, Skaven,
+    // Dark Elf, Elven Union, High Elf, Wood Elf and Nurgle, plus Slann).
+    // Their positions are curated from the physical BB2016 rulebook, except
+    // Slann's, which are from NTBB2015.pdf. The categories below are from the
+    // developer's physical copy of the Inaugural Blood Bowl Almanac, BB2016's
+    // most up-to-date printed skill list, rather than the core rulebook. ---
     { skill: { system: 'Name', id: 'Dirty Player' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Shadowing' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Diving Catch' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'agility' },

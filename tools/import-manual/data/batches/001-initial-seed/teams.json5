@@ -87,8 +87,8 @@
     },
     {
       // Tobias / Tobias G, Ogre: BBL 'Tynnered Titans' / TP 'Toltorp
-      // Titans' (both real Gothenburg districts). One franchise, although the
-      // coach has two other Ogre teams in BBL.
+      // Titans' (both real Gothenburg districts). One franchise per the
+      // developer, although the coach has two other Ogre teams in BBL.
       name: 'Toltorp Titans',
       race: { system: 'tloeg.bbleague.se', id: '21' },
       coach: { system: 'tloeg.bbleague.se', id: 'Tobias' },
@@ -99,8 +99,8 @@
     },
     {
       // Tobias / Tobias G, College of Life: BBL 'Ängårdsbergen Avengers'
-      // / TP 'Kallebäcks Komposterare' -- one franchise, although the names
-      // share no similarity at all.
+      // / TP 'Kallebäcks Komposterare' -- one franchise per the developer,
+      // although the names share no similarity at all.
       name: 'Kallebäcks Komposterare',
       race: { system: 'tloeg.bbleague.se', id: '52' },
       coach: { system: 'tloeg.bbleague.se', id: 'Tobias' },
@@ -111,10 +111,11 @@
     },
     {
       // Jack / JackG, Norse: BBL 'Gyttjevrålarna FC' (team code 'gyt') / TP
-      // 'Gyttjevrålarna' -- one franchise, not two teams differing by the
-      // suffix. TP's name matches a second BBL team code ('jac') verbatim, so
-      // that code carries both TP ids on the same row; both BBL codes are listed
-      // here so a fresh import of either lands on this one record.
+      // 'Gyttjevrålarna' -- per the developer one franchise, not two teams
+      // differing by the suffix. TP's name matches a second BBL team code
+      // ('jac') verbatim, so that code carries both TP ids on the same row;
+      // both BBL codes are listed here so a fresh import of either lands on
+      // this one record.
       name: 'Gyttjevrålarna',
       race: { system: 'tloeg.bbleague.se', id: '14' },
       coach: { system: 'tloeg.bbleague.se', id: 'Jack' },

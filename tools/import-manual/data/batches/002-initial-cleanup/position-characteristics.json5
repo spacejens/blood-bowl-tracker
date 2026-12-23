@@ -214,7 +214,7 @@
     // - Skryre Slaves (Stunty Leeg handbook p.10): Slaves, Poisoned Wind
     //   Globadier, Jezzails, Mechavermin, Doomwheel -- no matching race.
     // - Snotling (Stunty Leeg handbook p.11): Snotling Mobs, Snotling Goons,
-    //   Splatta Wagon, Pump Wagons, Trolls -- the database's "Snotling" race
+    //   Splatta Wagon, Pump Wagons, Trolls -- the "Snotling" race
     //   exists, but its only positions (Fun-hoppa, Fungus Flinga, Pump Wagon,
     //   Snotling Lineman, Stilty Runna, Trained Troll) are the later,
     //   differently-named Snotling Team roster -- e.g. that "Pump Wagon" is
@@ -244,9 +244,8 @@
     { position: { system: 'Name', id: 'Chaos Dwarf: Bull Centaur' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 6, strength: 4, agility: 2, armour: 9 },
     { position: { system: 'Name', id: 'Chaos Dwarf: Enslaved Minotaur' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 5, strength: 5, agility: 2, armour: 8 },
 
-    // Chaos Pact (NTBB2015 p.3) is not curated: the race does not exist at
-    // all in the inventory (no "Chaos Pact" row in the races table, no
-    // "Chaos Pact:"-prefixed positions) -- see UNMATCHED below.
+    // Chaos Pact (NTBB2015 p.3) is not curated: there is no "Chaos Pact" race
+    // and no "Chaos Pact:"-prefixed position -- see UNMATCHED below.
 
     // --- CRP+: Dark Elf (NTBB2015 p.4) ---
     { position: { system: 'Name', id: 'Dark Elf: Dark Elf Lineman' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 6, strength: 3, agility: 4, armour: 8 },
@@ -383,14 +382,12 @@
 
     // UNMATCHED:
     // - Chaos Pact (NTBB2015 p.3): Marauders, Skaven Renegade, Dark Elf
-    //   Renegade, Goblin Renegade, Chaos Troll, Chaos Ogre, Minotaur -- the
-    //   race does not exist in the inventory at all (no "Chaos Pact" row in
-    //   the races table, no "Chaos Pact:"-prefixed positions). "Chaos
-    //   Renegade Team" exists but lists an unrelated roster (Renegade
+    //   Renegade, Goblin Renegade, Chaos Troll, Chaos Ogre, Minotaur -- there
+    //   is no "Chaos Pact" race and no "Chaos Pact:"-prefixed position.
+    //   "Chaos Renegade Team" exists but lists an unrelated roster (Renegade
     //   Skaven/Dark Elf/Goblin/Human/Orc/Ogre/Minotaur/Troll/Rat Ogre with
     //   different naming and, being a BB2020-era race, different stats), so
-    //   it is not a safe match. This stays unmatched until a genuine "Chaos
-    //   Pact" race exists in the inventory for these rows to attach to.
+    //   it is not a safe match.
 
     // --- BB2016: Amazon (Teams of Legend p.1) ---
     { position: { system: 'Name', id: 'Amazon: Tribal Linewoman' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 6, strength: 3, agility: 3, armour: 7 },
@@ -407,7 +404,7 @@
     // --- BB2016: Chaos Renegades (Teams of Legend p.2) ---
     // No CRP/CRP+ baseline exists for this race -- Chaos
     // Renegades was added by Teams of Legend itself. Resolves to the
-    // inventory's "Chaos Renegade Team" race: its seven positions
+    // "Chaos Renegade Team" race: its seven positions
     // (Renegade Human Lineman/Goblin/Skaven/Dark Elf/Troll/Ogre/Minotaur)
     // match this roster's seven rows exactly, and exclude the later
     // BB2020-era additions (Renegade Orc, Renegade Human Thrower, Renegade
@@ -488,7 +485,7 @@
     { position: { system: 'Name', id: 'Vampire: Vampire Blitzers' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 6, strength: 4, agility: 4, armour: 8 },
 
     // Teams of Legend is 9 pages total and does not cover the BB2016
-    // boxed-set teams or BB2016 CRP-legacy races -- Slann is from
+    // boxed-set teams, the CRP-legacy races it skips, or Slann. Slann is from
     // NTBB2015.pdf, and the others are transcribed from the developer's
     // physical rulebooks.
 
