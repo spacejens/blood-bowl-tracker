@@ -15,11 +15,11 @@ const RESULTS_PAGE_TYPE = 'sr';
  * Reads every competition's award rows in a single pass over the sr results
  * pages, keyed by competition BBL id (the `s` param). This is a
  * per-competition summary, not a per-match artifact, so it is read once per
- * run and shared by both consumers: the trophy-award importer (which wants
- * every row) and the match-outcome importer (which wants only the placement
- * view derived from them). The first page seen per `s` wins if the mirror
- * holds duplicates. Per-page parse failures are recorded and skipped. The
- * result is memoized on the instance, matching
+ * run and shared by its consumers: the referenced-pids step and the
+ * trophy-award importer (which want every row) and the match-outcome importer
+ * (which wants only the placement view derived from them). The first page seen
+ * per `s` wins if the mirror holds duplicates. Per-page parse failures are
+ * recorded and skipped. The result is memoized on the instance, matching
  * BblCompetitionStandingsReaderService.
  */
 @Injectable()

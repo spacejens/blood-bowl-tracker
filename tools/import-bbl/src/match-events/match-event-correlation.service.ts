@@ -276,9 +276,9 @@ export class MatchEventCorrelationService {
       this.withoutConflicts(this.tentativePairings(combined, group)),
     );
 
-    // Phase 3: commit. Walked acting-team-outer / group-inner, exactly as
-    // before the two-phase split, so merged-event order — and therefore the
-    // external-id occurrence indices derived from it — is unchanged.
+    // Phase 3: commit. Walked acting-team-outer / group-inner, which fixes
+    // merged-event order, and therefore the external-id occurrence indices
+    // derived from it.
     for (const actingTeamCode of combined.teamCodes) {
       for (const pairings of survivingPairings) {
         const pairing = pairings.find(
@@ -457,7 +457,7 @@ export class MatchEventCorrelationService {
    * Whether every candidate on a side is identical to the others. Comparing
    * each key against the first is sufficient because key equality is plain
    * string equality, and therefore transitive. An empty or single-element list
-   * is vacuously identical, which is what makes the existing one-action /
+   * is vacuously identical, which is what makes a one-action /
    * one-consequence merge a trivial instance of the general rule.
    */
   private allIdentical(keys: string[]): boolean {

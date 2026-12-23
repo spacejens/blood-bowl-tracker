@@ -45,8 +45,9 @@ export class BblMatchOutcomesImportService {
   ) {}
 
   /**
-   * The last step of a BBL import: for each competition, ask the server to
-   * count every match team's touchdowns and settle every match's winner.
+   * The match-outcome step of a BBL import: for each competition, ask the
+   * server to count every match team's touchdowns and settle every match's
+   * winner.
    *
    * Two kinds of hint are sent. A configured `matches.resultOverrides` entry
    * becomes an override (it wins over any computed result). The competition's

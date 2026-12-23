@@ -14,7 +14,7 @@ import { Injectable } from '@nestjs/common';
  * accumulated niggling injuries and stat reductions from `match_events`, and
  * `match_events` rows foreign-key into `players.id`, so the players step
  * necessarily runs first and the accumulated data does not exist yet at
- * player-insert time. That ordering is the whole reason this is its own final
+ * player-insert time. That ordering is the whole reason this is its own later
  * step rather than something folded into the players step.
  *
  * Scoped to players this run INSERTED. An existing player already carries
