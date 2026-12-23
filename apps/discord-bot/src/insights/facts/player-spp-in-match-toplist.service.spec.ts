@@ -11,8 +11,8 @@ import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../../deepdive/button-custom-ids';
 import {
-  PLAYER_TOPLIST_NO_DATA_MESSAGE,
-  PLAYER_TOPLIST_TIMEOUT_MESSAGE,
+  PLAYER_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE,
+  PLAYER_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { ResolveToplistOptions } from '../leaderboard.service';
@@ -93,8 +93,12 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
 
     const options = capturedOptions(leaderboard);
     expect(options.title).toBe('Players by SPP gained in a single match');
-    expect(options.timeoutMessage).toBe(PLAYER_TOPLIST_TIMEOUT_MESSAGE);
-    expect(options.noDataMessage).toBe(PLAYER_TOPLIST_NO_DATA_MESSAGE);
+    expect(options.timeoutMessage).toBe(
+      PLAYER_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE,
+    );
+    expect(options.noDataMessage).toBe(
+      PLAYER_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE,
+    );
     const links = [options.entityLink, ...(options.extraEntityLinks ?? [])];
     const row: DecoratedRow = {
       ...griffRow,

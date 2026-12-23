@@ -9,6 +9,10 @@ import type { InteractionReplyOptions } from 'discord.js';
 
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
+  TEAM_AVERAGE_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_AVERAGE_TOPLIST_TIMEOUT_MESSAGE,
+  TEAM_COUNT_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE,
   TEAM_TOPLIST_NO_DATA_MESSAGE,
   TEAM_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
@@ -234,8 +238,8 @@ export class TeamToplistService {
       title: options.title,
       fetchRows: async (limit) =>
         this.decorateTeamRows(await options.fetchRows(limit)),
-      timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: TEAM_COUNT_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.teamLink,
       formatRow: (row) => this.formatTeamRow(row),
     });
@@ -334,8 +338,8 @@ export class TeamToplistService {
             ({ average, ...row }) => ({ ...row, count: average }),
           ),
         ),
-      timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: TEAM_AVERAGE_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: TEAM_AVERAGE_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.teamLink,
       formatRow: (row) =>
         `${row.rank}. ${row.name}${row.contextSuffix ?? ''} — ${this.numbers.decimal(row.count)} per match`,

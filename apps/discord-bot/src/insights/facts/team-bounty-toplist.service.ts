@@ -5,8 +5,8 @@ import type { InteractionReplyOptions } from 'discord.js';
 
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
-  TEAM_TOPLIST_NO_DATA_MESSAGE,
-  TEAM_TOPLIST_TIMEOUT_MESSAGE,
+  TEAM_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { EntityLink } from '../leaderboard.service';
@@ -65,8 +65,8 @@ export class TeamBountyToplistService {
         sumBountiesClaimedByTeam: 'Teams by bounty gold claimed',
         sumBountiesEscapedByTeam: 'Teams by bounty gold escaped',
       },
-      timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: TEAM_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.teamLink,
       decorateRows: (rows) => this.decorateTeamRows(rows),
       formatRow: (row) =>

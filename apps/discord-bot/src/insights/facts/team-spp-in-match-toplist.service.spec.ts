@@ -10,8 +10,8 @@ import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../../deepdive/button-custom-ids';
 import {
-  TEAM_TOPLIST_NO_DATA_MESSAGE,
-  TEAM_TOPLIST_TIMEOUT_MESSAGE,
+  TEAM_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { ResolveToplistOptions } from '../leaderboard.service';
@@ -86,8 +86,12 @@ describe('TeamSppInMatchToplistService.resolve', () => {
 
     const options = capturedOptions(leaderboard);
     expect(options.title).toBe('Teams by SPP gained in a single match');
-    expect(options.timeoutMessage).toBe(TEAM_TOPLIST_TIMEOUT_MESSAGE);
-    expect(options.noDataMessage).toBe(TEAM_TOPLIST_NO_DATA_MESSAGE);
+    expect(options.timeoutMessage).toBe(
+      TEAM_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE,
+    );
+    expect(options.noDataMessage).toBe(
+      TEAM_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE,
+    );
     const links = [options.entityLink, ...(options.extraEntityLinks ?? [])];
     const row: DecoratedRow = {
       ...reaversRow,

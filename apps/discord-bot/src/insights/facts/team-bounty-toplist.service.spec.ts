@@ -8,8 +8,8 @@ import { mock } from 'vitest-mock-extended';
 
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
-  TEAM_TOPLIST_NO_DATA_MESSAGE,
-  TEAM_TOPLIST_TIMEOUT_MESSAGE,
+  TEAM_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { TeamContextService } from '../team-context.service';
@@ -118,10 +118,10 @@ describe('TeamBountyToplistService', () => {
 
     it('uses the team toplist timeout and no-data messages', () => {
       expect(toplist.options().timeoutMessage).toBe(
-        TEAM_TOPLIST_TIMEOUT_MESSAGE,
+        TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       );
       expect(toplist.options().noDataMessage).toBe(
-        TEAM_TOPLIST_NO_DATA_MESSAGE,
+        TEAM_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       );
     });
 

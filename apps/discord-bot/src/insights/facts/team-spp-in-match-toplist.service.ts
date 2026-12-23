@@ -12,8 +12,8 @@ import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../../deepdive/button-custom-ids';
 import {
-  TEAM_TOPLIST_NO_DATA_MESSAGE,
-  TEAM_TOPLIST_TIMEOUT_MESSAGE,
+  TEAM_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { EntityLink, ExtraEntityLink } from '../leaderboard.service';
@@ -88,8 +88,8 @@ export class TeamSppInMatchToplistService {
         this.decorate(
           await this.teamsQueries.topTeamsBySppInMatch(scope, limit),
         ),
-      timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: TEAM_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: TEAM_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.teamLink,
       extraEntityLinks: this.extraLinks,
       formatRow: (row) => this.formatRow(row, scope),

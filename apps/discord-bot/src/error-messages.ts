@@ -83,6 +83,54 @@ export const COACH_TOPLIST_TIMEOUT_MESSAGE =
   'The coaches are still bickering on the sideline.';
 export const COACH_TOPLIST_NO_DATA_MESSAGE =
   'The referee has ejected the coaches from the stadium.';
+export const PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE =
+  'The bounty office is still matching names to the wanted posters.';
+export const PLAYER_BOUNTY_TOPLIST_NO_DATA_MESSAGE =
+  'There is not a single wanted poster on the wall.';
+export const PLAYER_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE =
+  'The scouts are still arguing over who had the best afternoon of their life.';
+export const PLAYER_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE =
+  'No player has ever had an afternoon worth writing home about.';
+export const TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE =
+  'The league clerk is still ticking teams off the attendance sheets.';
+export const TEAM_COUNT_TOPLIST_NO_DATA_MESSAGE =
+  "There is not one team name in the league clerk's book.";
+export const TEAM_AVERAGE_TOPLIST_TIMEOUT_MESSAGE =
+  "The abacus goblin is still dividing every team's tally by its matches.";
+export const TEAM_AVERAGE_TOPLIST_NO_DATA_MESSAGE =
+  'No team has played enough matches for the abacus goblin to bother.';
+export const EXPENSIVE_MISTAKES_TOTAL_TOPLIST_TIMEOUT_MESSAGE =
+  'The accountants are still adding up what every team has frittered away.';
+export const EXPENSIVE_MISTAKES_TOTAL_TOPLIST_NO_DATA_MESSAGE =
+  'Every treasury is accounted for, down to the last gold piece.';
+export const EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_TIMEOUT_MESSAGE =
+  'The auditors are still arguing over which blunder cost the most.';
+export const EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_NO_DATA_MESSAGE =
+  'Nobody has made a blunder worth auditing yet.';
+export const TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE =
+  'The bounty office is still working out which team owes what.';
+export const TEAM_BOUNTY_TOPLIST_NO_DATA_MESSAGE =
+  'No team has any gold riding on a bounty.';
+export const TEAM_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE =
+  "The scouts are still comparing every team's finest hour.";
+export const TEAM_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE =
+  'No team has had its finest hour yet.';
+export const COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE =
+  'The historian is still counting how many ages each coach has lived through.';
+export const COACH_ERAS_ACTIVE_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has left a mark on any age so far.';
+export const COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE =
+  'The calendar keeper is still counting the days each coach stayed away.';
+export const COACH_MATCH_GAP_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has come back for a second match yet.';
+export const COACH_AVERAGE_TOPLIST_TIMEOUT_MESSAGE =
+  'The abacus goblin dropped the beads halfway through the coaches.';
+export const COACH_AVERAGE_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has played enough matches to be worth averaging.';
+export const COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE =
+  'The bounty office is still chasing the coaches for their receipts.';
+export const COACH_BOUNTY_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has so much as a gold piece tied up in bounties.';
 export const RACE_TOPLIST_TIMEOUT_MESSAGE =
   'The team wagons are stuck in traffic outside the stadium.';
 export const RACE_TOPLIST_NO_DATA_MESSAGE = 'The NAF has collapsed.';

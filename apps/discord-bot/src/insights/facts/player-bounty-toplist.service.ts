@@ -5,8 +5,8 @@ import type { InteractionReplyOptions } from 'discord.js';
 
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
-  PLAYER_TOPLIST_NO_DATA_MESSAGE,
-  PLAYER_TOPLIST_TIMEOUT_MESSAGE,
+  PLAYER_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
+  PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { EntityLink } from '../leaderboard.service';
@@ -60,8 +60,8 @@ export class PlayerBountyToplistService {
         sumBountiesPlacedByPlayer: 'Players by bounty gold placed on them',
         sumBountiesEscapedByPlayer: 'Players by bounty gold escaped',
       },
-      timeoutMessage: PLAYER_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: PLAYER_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: PLAYER_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.playerLink,
       decorateRows: (rows, scope) => this.decoratePlayerRows(rows, scope),
       formatRow: (row) =>

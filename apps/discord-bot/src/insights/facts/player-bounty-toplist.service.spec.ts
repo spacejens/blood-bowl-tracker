@@ -8,8 +8,8 @@ import { mock } from 'vitest-mock-extended';
 
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
-  PLAYER_TOPLIST_NO_DATA_MESSAGE,
-  PLAYER_TOPLIST_TIMEOUT_MESSAGE,
+  PLAYER_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
+  PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { PlayerContextService } from '../player-context.service';
@@ -105,10 +105,10 @@ describe('PlayerBountyToplistService', () => {
 
     it('uses the player toplist timeout and no-data messages', () => {
       expect(toplist.options().timeoutMessage).toBe(
-        PLAYER_TOPLIST_TIMEOUT_MESSAGE,
+        PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       );
       expect(toplist.options().noDataMessage).toBe(
-        PLAYER_TOPLIST_NO_DATA_MESSAGE,
+        PLAYER_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       );
     });
 
