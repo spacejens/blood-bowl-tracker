@@ -1,4 +1,3 @@
-import type { ExternalId } from '@blood-bowl-tracker/api-contract';
 import { NAME_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
   ImportResultService,
@@ -31,24 +30,6 @@ export interface StartingSkillRef {
    * no concept of eliteness (BBL) supplies `false`.
    */
   isElite: boolean;
-  /**
-   * Extra external ids to register on this skill at upsert time, alongside
-   * the synthetic Name id. The BBL importer, the only production caller, has
-   * no skill ids of its own and supplies none. Ignored once the skill has
-   * already been upserted this run, since a name is upserted at most once per
-   * run (see `skillIdsByName`), so a ref must carry the COMPLETE set rather
-   * than growing it ref by ref.
-   */
-  externalIds?: ExternalId[];
-  /**
-   * A skill id the caller has already resolved; no production caller supplies
-   * one. When present, the upsert-by-name step is skipped entirely and this id
-   * is used directly; every other check (curated category, elite mismatch,
-   * dedup, error reporting) runs completely unchanged, because those are
-   * already keyed by skill id rather than by name. `name` is then only a cache
-   * key and an error-message token -- it never reaches the database.
-   */
-  skillId?: number;
 }
 
 /** positionId -> rulesSetId -> the position's starting skill refs there. */
@@ -151,7 +132,7 @@ export class StartingSkillsImportService {
         for (const ref of refs) {
           const { name, attributeValue } = ref;
           const skillId = await this.resolveSkillId({
-            ref,
+            name,
             nameSystemId,
             skillIdsByName,
             errors,
@@ -273,27 +254,18 @@ export class StartingSkillsImportService {
   }
 
   /**
-   * One skill's database id, upserted at most once per run.
-   *
-   * A ref that already carries `skillId` needs no upsert at all: it is cached
-   * under the ref's name and returned as-is, so the rest of the pipeline is
-   * untouched. Otherwise the skill is upserted under its Name external id, plus
-   * any extra external ids the ref supplies.
+   * One skill's database id, upserted under its Name external id at most once
+   * per run.
    */
   private async resolveSkillId(options: {
-    ref: StartingSkillRef;
+    name: string;
     nameSystemId: number;
     skillIdsByName: Map<string, number | undefined>;
     errors: ImportError[];
   }): Promise<number | undefined> {
-    const { ref, nameSystemId, skillIdsByName, errors } = options;
-    const { name } = ref;
+    const { name, nameSystemId, skillIdsByName, errors } = options;
     if (skillIdsByName.has(name)) {
       return skillIdsByName.get(name);
-    }
-    if (ref.skillId !== undefined) {
-      skillIdsByName.set(name, ref.skillId);
-      return ref.skillId;
     }
     const upserted = await this.skillsImport.upsert(
       {
@@ -303,7 +275,6 @@ export class StartingSkillsImportService {
             externalSystemId: nameSystemId,
             externalId: this.nameExternalId.forSkill(name),
           },
-          ...(ref.externalIds ?? []),
         ],
       },
       errors,
