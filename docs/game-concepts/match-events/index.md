@@ -14,4 +14,4 @@ A [match event](../../glossary.md#match-event) records a noteworthy occurrence d
 - How each source records them: [TP](../../import-tp/file-format-match.md#match-events)
   and [BBL](../../import-bbl/file-format.md#m-pages)
 - The importers: [TP](../../import-tp-server/match-import.md) and
-  [BBL](../../import-bbl/index.md#matcheventsmodule)
+  [BBL](../../import-bbl/modules.md#matcheventsmodule)

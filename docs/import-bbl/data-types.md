@@ -72,33 +72,37 @@ skipped with a recorded error. Imported after races and teams (both referenced).
 
 ## Position characteristics
 
-From the same `p=pt` page, written to
-`position_rules_sets`. A position gets one row per rules set eligible for
-it (positive evidence only — an override, star-player status, or recorded
-player use; the same rule as race-era availability), not hardcoded to
-BB2020: an era spanning a rules-set change yields a row per rules set in
-that span, all carrying the same scraped values, since BBL is a single
-BB2020-era snapshot. BBL only inserts these rows (`insertOnly`): a row that
-already exists is left alone, so a re-run never rewrites the values TP's
-later run writes for the same pair. Because the writes are insert-only, a
-later change to BBL's conversion code or a corrected BBL mirror never reaches
-rows that already exist (including BBL-only pairs TP never covers); correct
-them through a data migration (see
-[Changing data in a long-lived database](../database.md#changing-data-in-a-long-lived-database)).
-The three pre-BB2020 rules sets are the exception:
-BBL writes no row for a rules set with bare Agility and Armour
-(`agilityFormat: 'bare'` — CRP, CRP+, BB2016), because one BB2020
-snapshot cannot describe them; values come only from `tools/import-manual`'s
-curated after-phase file. A position with no positive evidence for a rules
-set gets no row at all — not even a wrong one — including under BB2020;
-gaps are filled by hand in `tools/import-manual`. `Passing` is resolved per
-target rules set: `null` where the rules set declares no Passing
-characteristic, and otherwise the scraped value, or `0` where the page
-showed `-` — a position that cannot pass under a rules set with Passing.
-One sync call is made per position, so rejected characteristics do not sink
-the rest of the run. A position whose characteristics table could not be
-read records an error and is skipped; its identity still imports. Imported
-after rules sets, positions, and positions_race_eras (all referenced).
+From the same `p=pt` page, written to `position_rules_sets`. A position gets one
+row per rules set eligible for it (positive evidence only — an override,
+star-player status, or recorded player use; the same rule as race-era
+availability), not hardcoded to BB2020: an era spanning a rules-set change
+yields a row per rules set in that span, all carrying the same scraped values,
+since BBL is a single BB2020-era snapshot. A position with no positive evidence
+for a rules set gets no row at all — not even a wrong one — including under
+BB2020; gaps are filled by hand in `tools/import-manual`.
+
+BBL only inserts these rows (`insertOnly`): a row that already exists is left
+alone, so a re-run never rewrites the values TP's later run writes for the same
+pair. Because the writes are insert-only, a later change to BBL's conversion
+code or a corrected BBL mirror never reaches rows that already exist (including
+BBL-only pairs TP never covers); correct them through a data migration (see
+[Changing data in a long-lived
+database](../database.md#changing-data-in-a-long-lived-database)).
+
+The three pre-BB2020 rules sets are the exception to one row per eligible rules
+set: BBL writes no row for a rules set with bare Agility and Armour
+(`agilityFormat: 'bare'` — CRP, CRP+, BB2016), because one BB2020 snapshot
+cannot describe them; values come only from `tools/import-manual`'s curated
+after-phase file.
+
+`Passing` is resolved per target rules set: `null` where the rules set declares
+no Passing characteristic, and otherwise the scraped value, or `0` where the
+page showed `-` — a position that cannot pass under a rules set with Passing.
+
+One sync call is made per position, so rejected characteristics do not sink the
+rest of the run. A position whose characteristics table could not be read
+records an error and is skipped; its identity still imports. Imported after
+rules sets, positions, and positions_race_eras (all referenced).
 
 ## Position starting skills
 
@@ -162,29 +166,33 @@ Imported after rules sets, teams, team eras, and positions (all referenced).
 
 ## Competitions
 
-From the master competition dropdown on the `se`/`sr`
-pages (id/name) plus each competition's `p=ma&so=s&s=<id>` match-list page
-(dates). Keyed by the numeric BBL id (`s` param) under the BBL
-external system (`tloeg.bbleague.se`). `type` is `cup` when the match dates
-span 3 days or fewer, else `season`; `eraId` is the first configured era
-whose curated date range (the dates the eras step returned, start and end
-both inclusive: an era's end date is its last day) contains the earliest
-match date, considering only eras with `autoAssignByDate: true`
-that the eras step returned — an era with `autoAssignByDate: false` is reached
-only through its `competitions.overrides` entries. A competition listed in
-an era's `competitions.overrides` is instead hard-assigned that era and
-forced to that entry's `type`, bypassing match-date resolution entirely —
-but its `startDate`/`endDate` still come from its own matches when it has
-any, falling back to that override entry's configured dates only when it
-has none. `startDate`/`endDate` (`YYYY-MM-DD`) are set on every imported
-competition from the earliest/latest date among its matches (or, for a
-match-less override, from its `competitions.overrides` entry); the database
-allows a null start date for a TP competition not started yet, but BBL never
-writes one. A competition with no dated matches, no configured override dates, and no
-applicable override at all, or whose earliest date is outside every
-configured era, is skipped with a recorded error. The `p=cp` pages are out
-of scope (generic content pages, not reliably competitions).
-Imported after eras (referenced by `eraId`).
+From the master competition dropdown on the `se`/`sr` pages (id/name) plus each
+competition's `p=ma&so=s&s=<id>` match-list page (dates). Keyed by the numeric
+BBL id (`s` param) under the BBL external system (`tloeg.bbleague.se`).
+
+`type` is `cup` when the match dates span 3 days or fewer, else `season`;
+`eraId` is the first configured era whose curated date range (the dates the eras
+step returned, start and end both inclusive: an era's end date is its last day)
+contains the earliest match date, considering only eras with `autoAssignByDate:
+true` that the eras step returned — an era with `autoAssignByDate: false` is
+reached only through its `competitions.overrides` entries.
+
+A competition listed in an era's `competitions.overrides` is instead
+hard-assigned that era and forced to that entry's `type`, bypassing match-date
+resolution entirely — but its `startDate`/`endDate` still come from its own
+matches when it has any, falling back to that override entry's configured dates
+only when it has none.
+
+`startDate`/`endDate` (`YYYY-MM-DD`) are set on every imported competition from
+the earliest/latest date among its matches (or, for a match-less override, from
+its `competitions.overrides` entry); the database allows a null start date for a
+TP competition not started yet, but BBL never writes one.
+
+A competition with no dated matches, no configured override dates, and no
+applicable override at all, or whose earliest date is outside every configured
+era, is skipped with a recorded error. The `p=cp` pages are out of scope
+(generic content pages, not reliably competitions). Imported after eras
+(referenced by `eraId`).
 
 ## Matches
 
@@ -195,10 +203,10 @@ there is no `Name` external id, since matches have no natural name. The
 played date is the row's "result added" date. Imported after competitions
 (referenced by `competitionId`). Per-team results and per-player events are
 both imported by later steps: see
-[MatchesModule](index.md#matchesmodule) for per-team results and outcomes, and
-[MatchEventsModule](index.md#matcheventsmodule) for per-player events.
+[MatchesModule](modules.md#matchesmodule) for per-team results and outcomes, and
+[MatchEventsModule](modules.md#matcheventsmodule) for per-player events.
 A pair configured under an era's `matches.merges` (per-era; see
-[Configuration](index.md#configuration)) is imported as a single match
+[Configuration](configuration.md)) is imported as a single match
 rather than two: BBL cannot record a match with more than two teams, so each
 four-team "Bierhallentodball" final exists as two two-team rows that this
 import folds back into one N-team match (both external ids, four teams, and
