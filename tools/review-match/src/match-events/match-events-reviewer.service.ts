@@ -21,13 +21,12 @@ export class MatchEventsReviewerService implements DataTypeReviewer {
   ) {}
 
   getRawSource(match: SampledMatch): Promise<string> {
+    const externalIds = match.secondaryExternalId
+      ? [match.externalId, match.secondaryExternalId]
+      : [match.externalId];
     return match.source === 'bbl'
-      ? this.bblRaw.render(
-          match.secondaryExternalId
-            ? [match.externalId, match.secondaryExternalId]
-            : [match.externalId],
-        )
-      : this.tpRaw.render(match.externalId);
+      ? this.bblRaw.render(externalIds)
+      : this.tpRaw.render(externalIds);
   }
 
   getImportedView(match: SampledMatch): Promise<string> {

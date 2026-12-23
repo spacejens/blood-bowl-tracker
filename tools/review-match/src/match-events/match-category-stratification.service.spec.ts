@@ -11,6 +11,7 @@ import {
   containsCondition,
   firstCallArg,
   mockDb,
+  sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
@@ -18,6 +19,7 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
+import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import { MatchCategoryStratificationService } from './match-category-stratification.service';
 
 const dbRow = {
@@ -37,6 +39,7 @@ async function makeService(
   const moduleRef = await Test.createTestingModule({
     providers: [
       MatchCategoryStratificationService,
+      MatchExternalIdsAggregateService,
       { provide: DB, useValue: dbResult.db },
       { provide: ExternalSystemLookupService, useValue: externalSystems },
     ],
@@ -104,6 +107,24 @@ describe('MatchCategoryStratificationService', () => {
   });
 
   describe('sampleStratum', () => {
+    it('orders the external ids without casting them to numbers', async () => {
+      const dbResult = mockDb([dbRow]);
+      const service = await makeService(dbResult);
+
+      await service.sampleStratum({
+        source: 'tp',
+        stratumId: 'cup_final',
+        limit: 3,
+      });
+
+      const fields = firstCallArg(dbResult.db.select) as {
+        externalIds: unknown;
+      };
+      expect(sqlText(fields.externalIds)).toBe(
+        "array_agg( order by  ~ '^[0-9]+$', length(), )",
+      );
+    });
+
     it.each([
       ['cup_final', 'cup_final'],
       ['season_semi_final', 'season_semi_final'],
@@ -209,6 +230,7 @@ describe('MatchCategoryStratificationService', () => {
       const moduleRef = await Test.createTestingModule({
         providers: [
           MatchCategoryStratificationService,
+          MatchExternalIdsAggregateService,
           { provide: DB, useValue: dbResult.db },
           { provide: ExternalSystemLookupService, useValue: externalSystems },
         ],
