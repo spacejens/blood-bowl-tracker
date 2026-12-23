@@ -15,6 +15,7 @@ import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import type {
   MatchStratifier,
   StratumSampleRequest,
@@ -86,6 +87,7 @@ export class MatchCategoryStratificationService implements MatchStratifier {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly externalSystems: ExternalSystemLookupService,
+    private readonly externalIdsAggregate: MatchExternalIdsAggregateService,
   ) {}
 
   listStrata(): ReviewStratum[] {
@@ -104,17 +106,14 @@ export class MatchCategoryStratificationService implements MatchStratifier {
     // system by design. Without this, such a match would surface as two
     // duplicate rows here — for the cup_final/season_final strata that's
     // exactly the case most likely to occur, and it would let one merged
-    // match consume multiple of a stratum's sample slots. `array_agg`
-    // (ordered numerically, not lexicographically) collects every external
-    // id for the match rather than collapsing to just the lowest one, so a
-    // merged match's second source page isn't silently dropped from the
-    // report — matching `MergedMatchStratificationService`'s approach.
+    // match consume multiple of a stratum's sample slots. The aggregate
+    // collects every external id for the match rather than collapsing to
+    // just one, so a merged match's second source page isn't silently
+    // dropped from the report.
     const rows = await this.db
       .select({
         matchId: matches.id,
-        externalIds: sql<
-          string[]
-        >`array_agg(${matchExternalIds.externalId} order by ${matchExternalIds.externalId}::integer)`,
+        externalIds: this.externalIdsAggregate.orderedIds(),
         matchName: matches.name,
         competitionName: competitions.name,
         playedAt: playedAtOf(matches),
@@ -143,8 +142,7 @@ export class MatchCategoryStratificationService implements MatchStratifier {
       .orderBy(sql`random()`)
       .limit(limit);
 
-    // Numerically ascending above, so the lower id is first — matching the
-    // importer's own "primary = numerically lower id" convention.
+    // The aggregate puts a merged match's primary id first.
     return rows.map(({ externalIds, ...row }) => ({
       source,
       category,

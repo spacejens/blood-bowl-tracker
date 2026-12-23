@@ -18,6 +18,7 @@ import {
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import type {
   MatchStratifier,
   StratumSampleRequest,
@@ -77,6 +78,7 @@ export class MatchEventStratificationService implements MatchStratifier {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly externalSystems: ExternalSystemLookupService,
+    private readonly externalIdsAggregate: MatchExternalIdsAggregateService,
   ) {}
 
   listStrata(): ReviewStratum[] {
@@ -102,19 +104,14 @@ export class MatchEventStratificationService implements MatchStratifier {
         // under the same system, and grouping by the raw column would
         // surface it as two rows here — halving its effective sample and
         // dropping one of the merge's two source pages from the report.
-        // `array_agg` (ordered numerically, not lexicographically) collects
-        // both ids instead of collapsing to one, matching
-        // `MergedMatchStratificationService`'s approach. Not DISTINCT: this
-        // query joins matchEvents (many rows per match) against
-        // matchExternalIds (one row per external id), so each external id
-        // repeats once per event row -- Postgres also rejects
-        // `array_agg(DISTINCT ... ORDER BY x::integer)` outright (the ORDER
-        // BY expression must match the DISTINCT argument exactly). Dedup
-        // happens in JS below instead, after the numeric ordering is already
+        // The aggregate is not DISTINCT: this query joins matchEvents (many
+        // rows per match) against matchExternalIds (one row per external
+        // id), so each external id repeats once per event row -- but
+        // Postgres rejects an `array_agg(DISTINCT x ORDER BY ...)` whose
+        // ORDER BY has any expression other than `x`, such as `length(x)`.
+        // Dedup happens in JS below instead, after the ordering is already
         // applied.
-        externalIds: sql<
-          string[]
-        >`array_agg(${matchExternalIds.externalId} order by ${matchExternalIds.externalId}::integer)`,
+        externalIds: this.externalIdsAggregate.orderedIds(),
         matchName: matches.name,
         competitionName: competitions.name,
         playedAt: playedAtOf(matches),
@@ -145,9 +142,8 @@ export class MatchEventStratificationService implements MatchStratifier {
       .orderBy(sql`random()`)
       .limit(limit);
 
-    // Numerically ascending above, so the lower id is first — matching the
-    // importer's own "primary = numerically lower id" convention. `Set`
-    // dedups the per-event-row repeats while preserving that order.
+    // The aggregate puts a merged match's primary id first. `Set` dedups the
+    // per-event-row repeats while preserving that order.
     return rows.map(({ externalIds, ...row }) => {
       const uniqueExternalIds = [...new Set(externalIds)];
       return {

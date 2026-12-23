@@ -4,12 +4,14 @@ import {
   containsCondition,
   firstCallArg,
   mockDb,
+  sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
+import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import { MergedMatchStratificationService } from './merged-match-stratification.service';
 
 const dbRow = {
@@ -30,6 +32,7 @@ async function makeService(
   const moduleRef = await Test.createTestingModule({
     providers: [
       MergedMatchStratificationService,
+      MatchExternalIdsAggregateService,
       { provide: DB, useValue: dbResult.db },
       { provide: ExternalSystemLookupService, useValue: externalSystems },
     ],
@@ -61,6 +64,24 @@ describe('MergedMatchStratificationService', () => {
   });
 
   describe('sampleStratum', () => {
+    it('orders the external ids without casting them to numbers', async () => {
+      const dbResult = mockDb([dbRow]);
+      const service = await makeService(dbResult);
+
+      await service.sampleStratum({
+        source: 'bbl',
+        stratumId: 'merged',
+        limit: 3,
+      });
+
+      const fields = firstCallArg(dbResult.db.select) as {
+        externalIds: unknown;
+      };
+      expect(sqlText(fields.externalIds)).toBe(
+        'array_agg( order by length(), )',
+      );
+    });
+
     it('splits the two aggregated ids into primary and secondary', async () => {
       const service = await makeService(mockDb([dbRow]));
 
@@ -130,6 +151,7 @@ describe('MergedMatchStratificationService', () => {
       const moduleRef = await Test.createTestingModule({
         providers: [
           MergedMatchStratificationService,
+          MatchExternalIdsAggregateService,
           { provide: DB, useValue: dbResult.db },
           { provide: ExternalSystemLookupService, useValue: externalSystems },
         ],

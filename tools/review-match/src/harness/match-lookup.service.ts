@@ -9,11 +9,11 @@ import {
   matches,
   matchExternalIds,
   playedAtOf,
-  sql,
 } from '@blood-bowl-tracker/db';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import type { ReviewMatch, ReviewSource } from '../shared/review.types';
 
 /**
@@ -26,6 +26,7 @@ export class MatchLookupService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly externalSystems: ExternalSystemLookupService,
+    private readonly externalIdsAggregate: MatchExternalIdsAggregateService,
   ) {}
 
   async findByExternalIds(
@@ -52,8 +53,7 @@ export class MatchLookupService {
     // Every external id under this system for each matched match, not just
     // the ones named in `externalIds` — a merged BBL match reached via only
     // one of its two source ids still needs its partner id so the raw-source
-    // panel can render both source pages. Mirrors
-    // `MergedMatchStratificationService`'s array_agg approach.
+    // panel can render both source pages.
     const rows = await this.db
       .select({
         matchId: matches.id,
@@ -61,9 +61,7 @@ export class MatchLookupService {
         competitionName: competitions.name,
         playedAt: playedAtOf(matches),
         category: matches.category,
-        externalIds: sql<
-          string[]
-        >`array_agg(${matchExternalIds.externalId} order by ${matchExternalIds.externalId}::integer)`,
+        externalIds: this.externalIdsAggregate.orderedIds(),
       })
       .from(matches)
       .innerJoin(competitions, eq(competitions.id, matches.competitionId))
