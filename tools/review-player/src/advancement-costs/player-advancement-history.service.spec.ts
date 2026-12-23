@@ -186,7 +186,7 @@ describe('PlayerAdvancementHistoryService', () => {
           advancementOrder: 2,
           orderConfirmed: false,
           isFreeExtra: true,
-          category: null,
+          category: undefined,
           isElite: false,
         },
       ],
@@ -282,12 +282,13 @@ describe('PlayerAdvancementHistoryService', () => {
 
     const history = (await service.forPlayers([42])).get(42);
 
-    expect(history?.rulesSet).toBeNull();
+    expect(history).toBeDefined();
+    expect(history?.rulesSet).toBeUndefined();
     expect(history?.costs).toEqual([]);
     expect(history?.skills.map((skill) => skill.category)).toEqual([
-      null,
-      null,
-      null,
+      undefined,
+      undefined,
+      undefined,
     ]);
     expect(history?.skills.map((skill) => skill.isElite)).toEqual([
       false,
@@ -315,9 +316,9 @@ describe('PlayerAdvancementHistoryService', () => {
     expect(history?.primaryCategories).toEqual(new Set(['passing']));
     expect(history?.secondaryCategories).toEqual(new Set());
     expect(history?.skills.map((skill) => skill.category)).toEqual([
-      null,
+      undefined,
       'general',
-      null,
+      undefined,
     ]);
   });
 

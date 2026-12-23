@@ -12,7 +12,7 @@ const KIND_PRICED: UnspentSppModel = {
   rows: [],
   totalSpp: 60,
   range: { spentMin: 10, spentMax: 20, unspentMin: 40, unspentMax: 50 },
-  unknownReason: null,
+  unknownReason: undefined,
 };
 const FIXED: UnspentSppModel = { ...KIND_PRICED, fixedThresholds: true };
 
@@ -100,11 +100,11 @@ describe('StoredUnspentSppCheckService', () => {
 
   it('has no source comparison without a figure, and no placement without a range', () => {
     expect(
-      service.check({ ...KIND_PRICED, range: null }, 45, undefined),
+      service.check({ ...KIND_PRICED, range: undefined }, 45, undefined),
     ).toEqual({
       kind: 'stored',
       stored: 45,
-      placement: null,
+      placement: undefined,
       source: 'no_figure',
       sourceUnspent: undefined,
     });

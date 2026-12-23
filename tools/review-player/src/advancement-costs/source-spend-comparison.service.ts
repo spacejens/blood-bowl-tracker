@@ -22,7 +22,7 @@ export class SourceSpendComparisonService {
     figure: SourceUnspentSppFigure | undefined,
   ): SpendComparison {
     if (
-      model.range === null ||
+      model.range === undefined ||
       figure === undefined ||
       figure.reportedTotal === undefined ||
       figure.unspent === undefined

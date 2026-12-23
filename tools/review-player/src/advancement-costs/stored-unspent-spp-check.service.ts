@@ -51,9 +51,9 @@ export class StoredUnspentSppCheckService {
   private placement(
     model: UnspentSppModel,
     stored: number,
-  ): FigurePlacement | null {
-    if (model.range === null) {
-      return null;
+  ): FigurePlacement | undefined {
+    if (model.range === undefined) {
+      return undefined;
     }
     if (stored < model.range.unspentMin) {
       return 'below';

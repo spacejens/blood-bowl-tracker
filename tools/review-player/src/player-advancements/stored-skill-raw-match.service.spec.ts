@@ -39,7 +39,7 @@ function stored(
     advancementOrder: source === 'starting' ? null : 1,
     orderConfirmed: false,
     isFreeExtra: false,
-    category: null,
+    category: undefined,
     isElite: false,
   };
 }

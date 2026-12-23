@@ -31,7 +31,7 @@ function skill(
     advancementOrder: source === 'starting' ? null : 1,
     orderConfirmed: false,
     isFreeExtra: false,
-    category: null,
+    category: undefined,
     isElite: false,
     ...extra,
   };
@@ -52,7 +52,7 @@ const ROWS: ModelledAdvancement[] = [
     label: 'Block',
     kind: 'starting',
     storedSource: 'starting',
-    advancementNumber: null,
+    advancementNumber: undefined,
     candidates: [],
     skill: BLOCK,
   },
@@ -60,7 +60,7 @@ const ROWS: ModelledAdvancement[] = [
     label: 'Tentacles',
     kind: 'free_extra',
     storedSource: 'chosen',
-    advancementNumber: null,
+    advancementNumber: undefined,
     candidates: [],
     skill: TENTACLES,
   },
@@ -79,7 +79,7 @@ const ROWS: ModelledAdvancement[] = [
   {
     label: '+ST',
     kind: 'characteristic',
-    storedSource: null,
+    storedSource: undefined,
     advancementNumber: 2,
     candidates: [{ advancementKind: 'random_characteristic', sppCost: 20 }],
     increaseOrder: { known: true, confirmed: false },
@@ -93,7 +93,7 @@ const MODEL: UnspentSppModel = {
   rows: ROWS,
   totalSpp: 40,
   range: { spentMin: 23, spentMax: 26, unspentMin: 14, unspentMax: 17 },
-  unknownReason: null,
+  unknownReason: undefined,
 };
 
 function skillsMatch(
@@ -356,7 +356,7 @@ describe('AdvancementTableService', () => {
             ? { ...row, orderConfirmed: true, orderClash: true }
             : row,
         ),
-        range: null,
+        range: undefined,
         unknownReason: 'order_clash',
       },
       ...ALL_YES,
@@ -407,7 +407,7 @@ describe('AdvancementTableService', () => {
           },
         ],
         totalSpp: 200,
-        range: null,
+        range: undefined,
         unknownReason: 'unpriced_advancement',
       },
       skills: skillsMatch([]),
@@ -427,9 +427,9 @@ describe('AdvancementTableService', () => {
     const html = service.render({
       model: {
         ...MODEL,
-        rulesSetName: null,
+        rulesSetName: undefined,
         rows: [],
-        range: null,
+        range: undefined,
         unknownReason: 'no_rules_set',
       },
       skills: skillsMatch([]),
@@ -515,7 +515,7 @@ describe('AdvancementTableService', () => {
           {
             label: '+ST',
             kind: 'characteristic',
-            storedSource: null,
+            storedSource: undefined,
             advancementNumber: 3,
             candidates: [],
             increaseOrder: { known: true, confirmed: false },

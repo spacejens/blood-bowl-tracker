@@ -65,7 +65,7 @@ export class UnspentSppTableService {
           this.storedRow(input),
         ],
       ) +
-      (reason === null
+      (reason === undefined
         ? ''
         : `<p>${this.html.escape(UNKNOWN_REASONS[reason])}</p>`)
     );
@@ -75,13 +75,13 @@ export class UnspentSppTableService {
     return [
       [
         'Modelled spend',
-        model.range === null
+        model.range === undefined
           ? NONE
           : this.span(model.range.spentMin, model.range.spentMax),
       ],
       [
         'Modelled unspent',
-        model.range === null
+        model.range === undefined
           ? NONE
           : this.span(model.range.unspentMin, model.range.unspentMax),
       ],
@@ -146,7 +146,7 @@ export class UnspentSppTableService {
     const notes = [
       this.storedPlacementNote(check.placement),
       this.storedSourceNote(check),
-    ].filter((note): note is string => note !== null);
+    ].filter((note): note is string => note !== undefined);
     const text =
       notes.length === 0
         ? String(check.stored)
@@ -158,10 +158,10 @@ export class UnspentSppTableService {
   }
 
   private storedPlacementNote(
-    placement: FigurePlacement | null,
-  ): string | null {
-    if (placement === null) {
-      return null;
+    placement: FigurePlacement | undefined,
+  ): string | undefined {
+    if (placement === undefined) {
+      return undefined;
     }
     return placement === 'inside'
       ? 'inside the modelled unspent range'
@@ -170,7 +170,7 @@ export class UnspentSppTableService {
 
   private storedSourceNote(
     check: Extract<StoredUnspentCheck, { kind: 'stored' }>,
-  ): string | null {
+  ): string | undefined {
     switch (check.source) {
       case 'matches':
         return 'matches the source figure';
@@ -179,7 +179,7 @@ export class UnspentSppTableService {
       case 'not_compared':
         return 'not compared with the source figure under this rules set';
       case 'no_figure':
-        return null;
+        return undefined;
     }
   }
 

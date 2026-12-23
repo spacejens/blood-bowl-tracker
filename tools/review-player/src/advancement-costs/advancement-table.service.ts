@@ -64,7 +64,7 @@ export class AdvancementTableService {
 
   render(input: AdvancementTableInput): string {
     const { model } = input;
-    if (model.rulesSetName === null) {
+    if (model.rulesSetName === undefined) {
       return this.html.note(
         'The era maps to no rules set, so there is no advancement table.',
       );
@@ -154,7 +154,7 @@ export class AdvancementTableService {
    * than the number the row is priced at.
    */
   private numberLabel(row: ModelledAdvancement): string {
-    if (row.advancementNumber === null) {
+    if (row.advancementNumber === undefined) {
       return 'free';
     }
     const notes = this.numberNotes(row);

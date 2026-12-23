@@ -38,7 +38,7 @@ const KIND_PRICED: UnspentSppModel = {
   rows: [],
   totalSpp: 60,
   range: { spentMin: 10, spentMax: 20, unspentMin: 40, unspentMax: 50 },
-  unknownReason: null,
+  unknownReason: undefined,
 };
 const FIXED: UnspentSppModel = {
   ...KIND_PRICED,
@@ -47,7 +47,7 @@ const FIXED: UnspentSppModel = {
 };
 const UNKNOWN: UnspentSppModel = {
   ...KIND_PRICED,
-  range: null,
+  range: undefined,
   unknownReason: 'no_costs',
 };
 

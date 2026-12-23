@@ -66,7 +66,7 @@ function skill(
     advancementOrder: source === 'starting' ? null : 1,
     orderConfirmed: false,
     isFreeExtra: false,
-    category: null,
+    category: undefined,
     attributeValue: null,
     isElite: false,
   };
@@ -158,7 +158,7 @@ describe('AdvancementCostRangeService', () => {
       unspentMin: 9,
       unspentMax: 9,
     });
-    expect(model.unknownReason).toBeNull();
+    expect(model.unknownReason).toBeUndefined();
   });
 
   it('narrows a kind-priced row to random or chosen by stored source', () => {
@@ -429,7 +429,7 @@ describe('AdvancementCostRangeService', () => {
     expect(model.rows[1]).toEqual({
       label: '+ST',
       kind: 'characteristic',
-      storedSource: null,
+      storedSource: undefined,
       advancementNumber: 2,
       candidates: [{ advancementKind: 'random_characteristic', sppCost: 20 }],
       increaseOrder: { known: false, confirmed: false },
@@ -528,7 +528,7 @@ describe('AdvancementCostRangeService', () => {
       ],
     );
     expect(clashing(model)).toEqual(['+ST']);
-    expect(model.range).toBeNull();
+    expect(model.range).toBeUndefined();
     expect(model.unknownReason).toBe('order_clash');
   });
 
@@ -554,7 +554,7 @@ describe('AdvancementCostRangeService', () => {
     );
 
     expect(clashing(model)).toEqual(['Dodge', '+AG']);
-    expect(model.range).toBeNull();
+    expect(model.range).toBeUndefined();
     expect(model.unknownReason).toBe('order_clash');
   });
 
@@ -609,7 +609,7 @@ describe('AdvancementCostRangeService', () => {
     );
 
     expect(clashing(model)).toEqual([]);
-    expect(model.unknownReason).toBeNull();
+    expect(model.unknownReason).toBeUndefined();
   });
 
   it('pins a confirmed skill to its order and numbers the rest around it', () => {
@@ -720,7 +720,7 @@ describe('AdvancementCostRangeService', () => {
 
     expect(model.rows.map((row) => [row.label, row.advancementNumber])).toEqual(
       [
-        ['Block', null],
+        ['Block', undefined],
         ['Guard', 7],
         ['+PA', 1],
         ['+AV', 2],
@@ -764,8 +764,8 @@ describe('AdvancementCostRangeService', () => {
     );
 
     expect(model.rows.map((row) => [row.kind, row.advancementNumber])).toEqual([
-      ['starting', null],
-      ['free_extra', null],
+      ['starting', undefined],
+      ['free_extra', undefined],
       ['skill', 1],
     ]);
     expect(model.range?.spentMin).toBe(6);
@@ -826,19 +826,19 @@ describe('AdvancementCostRangeService', () => {
     const model = service.model(history({ sppTotal: 400, skills: seven }));
 
     expect(model.rows[6].candidates).toEqual([]);
-    expect(model.range).toBeNull();
+    expect(model.range).toBeUndefined();
     expect(model.unknownReason).toBe('unpriced_advancement');
   });
 
   it.each<[Partial<AdvancementHistory>, UnknownRangeReason]>([
     [{ isStarPlayer: true }, 'star_player'],
     [{ sppTotal: null }, 'no_total_spp'],
-    [{ rulesSet: null }, 'no_rules_set'],
+    [{ rulesSet: undefined }, 'no_rules_set'],
     [{ costs: [] }, 'no_costs'],
   ])('gives no range for %o', (overrides, reason) => {
     const model = service.model(history(overrides));
 
-    expect(model.range).toBeNull();
+    expect(model.range).toBeUndefined();
     expect(model.unknownReason).toBe(reason);
   });
 
@@ -879,7 +879,7 @@ describe('AdvancementCostRangeService', () => {
     );
 
     expect(clashing(model)).toEqual([]);
-    expect(model.unknownReason).toBeNull();
+    expect(model.unknownReason).toBeUndefined();
   });
 
   it('does not count starting skills among the paid advancements a confirmed number may reach', () => {
@@ -931,10 +931,10 @@ describe('AdvancementCostRangeService', () => {
 
   it('builds no rows when the era has no rules set', () => {
     const model = service.model(
-      history({ rulesSet: null, skills: [skill('Block', 'chosen')] }),
+      history({ rulesSet: undefined, skills: [skill('Block', 'chosen')] }),
     );
 
     expect(model.rows).toEqual([]);
-    expect(model.rulesSetName).toBeNull();
+    expect(model.rulesSetName).toBeUndefined();
   });
 });
