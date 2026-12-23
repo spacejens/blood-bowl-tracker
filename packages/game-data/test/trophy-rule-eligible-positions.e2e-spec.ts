@@ -303,7 +303,7 @@ describe('trophy award rule eligible positions (real Postgres)', () => {
 
     // The same fixture without the curated rows: no restriction means every
     // non-star player is a candidate, which is what the other trophies rely
-    // on. This is what Bierhallenführer did before the restriction existed.
+    // on.
     await expect(awardedPlayerIds(fixtures.trophyId)).resolves.toEqual([
       fixtures.gnoblarId,
     ]);

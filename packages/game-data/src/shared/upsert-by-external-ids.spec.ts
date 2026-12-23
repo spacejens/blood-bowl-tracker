@@ -322,8 +322,9 @@ describe('upsertByExternalIds', () => {
   });
 
   it('inserts when every no-default NOT NULL column is supplied, ignoring defaulted ones', async () => {
-    // id/createdAt/updatedAt/historyVersion/historyPeriod are NOT NULL but
-    // carry database defaults, so their absence must not trip the check.
+    // id/createdAt/updatedAt/historyVersion/historyPeriod/endEventPublished
+    // are NOT NULL but carry database defaults, so their absence must not trip
+    // the check.
     const { db, insertValues } = makeDb({
       resolveRows: [],
       entityRow: { id: 7, name: 'New era' },

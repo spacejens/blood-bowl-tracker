@@ -106,8 +106,8 @@ export interface PlayerSkillsSyncOptions {
  * `unique` skill recorded as gained is accepted. Imported data is trusted as
  * the external source's own record, because house rules and
  * competition-specific quirks can legitimately produce a combination that
- * looks impossible under the base rules. That is the one way this service
- * differs from PositionRulesSetSkillsService, which it otherwise mirrors.
+ * looks impossible under the base rules. PositionRulesSetSkillsService, by
+ * contrast, rejects a skill the rules set does not have.
  */
 @Injectable()
 export class PlayerSkillsService {

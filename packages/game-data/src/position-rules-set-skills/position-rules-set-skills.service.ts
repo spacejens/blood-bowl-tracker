@@ -74,8 +74,8 @@ export class PositionRulesSetSkillsService {
   /**
    * Insert any supplied starting skill that is not already recorded, matched
    * on its natural key `(positionId, rulesSetId, skillId)`. Idempotent: an
-   * entry that already exists needs no write at all, since the natural key
-   * is the whole row — its id is returned unchanged.
+   * existing entry is written only when it supplies a different
+   * `attributeValue`; its id is returned either way.
    *
    * Every validation runs over the whole batch before any write, so one bad
    * entry fails the call rather than half-applying it.
