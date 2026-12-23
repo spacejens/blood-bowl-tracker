@@ -469,9 +469,12 @@ See [Running import tools against production](../discord-bot/production-imports.
   recording an `ImportError` per unresolved reference.
 - **ExternalSystemsProcessor** — bootstraps every external system referenced in
   the pooled data, building a name → id map.
-- **Entity processors** (rules sets, keywords, leagues, eras, races, positions,
-  position characteristics, coaches, teams, competition groups, competitions,
-  SPP award values, advancement costs, trophies) — each resolves its
+- **Entity processors** (rules sets, skills, skill categories per rules set,
+  keywords, leagues, eras, races, positions, position characteristics, position
+  starting skills, position skill categories, coaches, teams, competition
+  groups, competitions, SPP award values, advancement costs, trophies, trophy
+  awards, player advancement orders, incomplete-player fills, lasting-injury
+  repairs) — each resolves its
   references and calls the shared `*ImportService` from [packages/import](../import/index.md). The positions processor
   additionally calls `syncRaceEras` to set race/era availability; a curated
   pair whose race has no `race_eras` row for that era fails that position's

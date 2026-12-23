@@ -126,8 +126,8 @@ coach: its TP coach id (`player.applicationUserId`) and name
 unknown coach is created under the roster's name; a known one keeps its stored
 name. The team's own name is likewise set only when the team is created. TP's
 roster carries no NAF number, so a coach created
-live has none until a later bulk import (`tools/import-tp` or
-`tools/import-bbl`) adds it.
+live has none until a later bulk import (`tools/import-tp`) or a curated
+[import-manual](../import-manual/index.md) batch adds it.
 
 A missing race or a failed coach upsert skips the team, and a missing
 position skips that player. Each is reported as an error.
@@ -394,8 +394,8 @@ other failures:
 | External systems cannot be set up                                                                                     | `team`                                               |
 | Race unresolvable, coach or team upsert failure                                                                       | `team`                                               |
 | Position unresolvable, player upsert failure                                                                          | `players`                                            |
-| Skill id neither named by the roster nor carried by a skill; live only                                                | `players`, once per id                               |
-| Hatred/Animosity keyword code not curated; live only                                                                  | `players`, once per skill and code                   |
+| Skill id neither named by the roster nor carried by a skill                                                           | `players`, once per id                               |
+| Hatred/Animosity keyword code not curated                                                                             | `players`, once per skill and code                   |
 | Skill upsert, skill lookup, keyword catalogue read or player-skill write                                              | `players`                                            |
 
 When the team is not imported, its players are not attempted and `players`

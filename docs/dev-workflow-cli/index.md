@@ -352,7 +352,7 @@ A refused or failed entry never stops the rest, and the exit code stays 0. Unpar
 ## Development
 
 Its entrypoint runs on [cli-shared](../cli-shared/index.md)'s `runCli`
-subcommand dispatcher, and it uses that package's shared helpers.
+subcommand dispatcher.
 
 ```bash
 pnpm --filter @blood-bowl-tracker/dev-workflow-cli run test        # unit tests with coverage

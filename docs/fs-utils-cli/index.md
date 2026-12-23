@@ -33,7 +33,7 @@ Run from the repo root. On success, every subcommand prints JSON on stdout; fail
 ## Development
 
 Its entrypoint runs on [cli-shared](../cli-shared/index.md)'s `runCli`
-subcommand dispatcher, and it uses that package's shared helpers.
+subcommand dispatcher.
 
 ```bash
 pnpm --filter @blood-bowl-tracker/fs-utils-cli run test        # unit tests with coverage

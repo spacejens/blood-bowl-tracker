@@ -427,8 +427,8 @@ the already-described `CompetitionTrophyPageParser` /
 `BblCompetitionTrophyReaderService`), resolving each award to a
 previously-curated trophy (seeded by `tools/import-manual`, which always runs
 first) and to the winning team era or player. Runs after team participation
-and players (it needs their resolved team-era/player ids) and after match
-outcomes (see the note in the MatchesModule paragraph above).
+and players (it needs their resolved team-era/player ids). `main.ts` runs it
+after match outcomes, but it uses nothing from that step.
 
 ### BountiesModule
 

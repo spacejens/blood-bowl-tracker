@@ -68,14 +68,14 @@ for the specifics. Only participants in that pipeline are listed.
 - **`tools/download-tp`** (downloader) — fetches TP's API into local JSON files; `tools/import-tp` can only import what it recorded (and not all of that: news, classifications, honours and statistics are download-only). See [download-tp](download-tp/index.md).
 - **`packages/scrape-tp`** (shared fetching) — the one implementation of HTTP requests TP accepts, shared by `tools/download-tp` and `packages/import-tp-server`. See [scrape-tp](scrape-tp/index.md).
 - **`packages/tp-paths`** (shared TP paths) — every TP path the repo requests, and which kind of TP page a URL points to; shared by `tools/download-tp`, `packages/import-tp-server` and `apps/discord-bot`. See [tp-paths](tp-paths/index.md).
-- **`packages/parse-tp`** (shared parsing) — decodes `tools/download-tp`'s JSON for `tools/import-tp` and `packages/import-tp-server`, typed with the contract's TP wire shapes; it has no BBL counterpart. See [parse-tp](parse-tp/index.md).
+- **`packages/parse-tp`** (shared parsing) — decodes `tools/download-tp`'s JSON for `tools/import-tp`, `packages/import-tp-server` and `tools/import-manual-planner-cli` (which uses its roster parser and TP id handling), typed with the contract's TP wire shapes; it has no BBL counterpart. See [parse-tp](parse-tp/index.md).
 - **`packages/parse-tp-feed`** (shared TP feed parsing) — classifies and parses the TP feed channel's notifications for the bot's live feed and for `tools/import-manual-planner-cli`'s `read-tp-feed-history`, so a live notification and one read back from history are understood alike. See [parse-tp-feed](parse-tp-feed/index.md).
 - **`packages/read-bbl-mirror`** (shared mirror access) — mechanical BBL mirror file access, without interpretation, for `tools/import-bbl` and every review tool. See [read-bbl-mirror](read-bbl-mirror/index.md).
-- **`packages/read-tp-files`** (shared TP file access) — mechanical access to `tools/download-tp`'s files (layout, listings, filename classification, safe JSON reading), without interpretation, for the TP importer, `tools/import-manual-planner-cli` (which reads roster snapshots through it) and review tools. See [read-tp-files](read-tp-files/index.md).
+- **`packages/read-tp-files`** (shared TP file access) — mechanical access to `tools/download-tp`'s files (layout, listings, filename classification, safe JSON reading), without interpretation, for `tools/download-tp` itself (its layout constants), the TP importer, `tools/import-manual-planner-cli` (which reads roster snapshots through it) and review tools. See [read-tp-files](read-tp-files/index.md).
 - **`packages/import-tp-server`** (TP import, server-side) — imports one TP roster, match, competition or official team list through `packages/game-data`; it backs both the `tp*.import` procedures and the bot's live imports, so a change reaches bulk and live imports together. See [import-tp-server](import-tp-server/index.md).
 - **`packages/import-shared`** (shared import rules) — the I/O-free rules bulk and live imports must apply identically, including the identity-critical Name ids. See [import-shared](import-shared/index.md).
-- **`packages/game-rules`** (shared game rules) — the advancement, lasting-reduction and incomplete-player rules `packages/game-data` and `tools/import-manual-planner-cli` both apply, so a rule change reaches the server and the planner together. See [game-rules](game-rules/index.md).
-- **`packages/manual-batch`** (shared batch layout) — the batch directory layout and the fill and repair entry schemas `tools/import-manual` applies and `tools/import-manual-planner-cli` writes, so a change to what an entry accepts reaches both. See [manual-batch](manual-batch/index.md).
+- **`packages/game-rules`** (shared game rules) — the advancement, lasting-reduction and incomplete-player rules `packages/game-data` and `tools/import-manual-planner-cli` both apply, and the era end-date rule `apps/discord-bot` and `tools/import-bbl` use, so a rule change reaches all of its users together. See [game-rules](game-rules/index.md).
+- **`packages/manual-batch`** (shared batch layout) — the batch directory layout and the fill and repair entry schemas `tools/import-manual` applies and `tools/import-manual-planner-cli` writes, so a change to what an entry accepts reaches both. `packages/review-harness` and `tools/review-player`, `tools/review-race` and `tools/review-star-player` read the curated batches through the same layout. See [manual-batch](manual-batch/index.md).
 - **`packages/import`** (shared import orchestration) — used by every `tools/import-*`; a change here reaches all importers at once. See [import](import/index.md).
 - **`packages/config-loader`** (shared config loading) — how every config-reading tool reads its JSON5 file, not what it accepts. See [config-loader](config-loader/index.md).
 - **`packages/api-contract`** (shared shapes) — newly imported data must exist in the contract before an importer can send it or a consumer can read it. See [API](api/index.md#api-contract).
@@ -184,20 +184,31 @@ Every error or status message the Discord bot can send to a user lives in
 `apps/discord-bot/src/error-messages.ts` as a named `SCREAMING_SNAKE_CASE`
 string constant.
 
-- **One constant per call site.** Each constant is referenced from exactly one
-  place in production code — or, for a fact backed by a shared helper (e.g.
-  `resolveToplist` in `insights/leaderboard.service.ts`), from every call site
-  within that one originating fact, since the helper takes the message as a
-  parameter rather than hardcoding it. When a user reports a message,
-  searching the codebase for that exact text points to the single code path
-  (or single fact) that produced it.
-- **In-universe, never technical.** Message text is deliberately lighthearted
-  and Blood Bowl-flavored (apothecaries, referees, coaching staff, historians,
-  …). It never describes the underlying failure (a database timeout, a missing
-  row) in technical terms.
+- **One place per message.** Each constant is referenced from exactly one
+  place in production code (imports not counted), and no two constants have
+  the same text. When a user reports a message, searching for its text finds
+  the constant, and the constant leads to the one place that sends it. The
+  one exception is `DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE`: it deliberately
+  has the same text as `ACCESS_DENIED_MESSAGE` in
+  `packages/discord-client/src/interaction-reply-shape.service.ts`, so that
+  text has two senders. A
+  shared helper may take the message as a parameter (e.g. `resolveToplist` in
+  `insights/leaderboard.service.ts`): the reference is then the one place that
+  passes it in, even when that call serves several insights.
+  `error-messages.spec.ts` fails when a constant breaks either rule.
+- **In-universe for coaches, plain for tooling.** Text a coach sees is
+  deliberately lighthearted and Blood Bowl-flavored (apothecaries, referees,
+  coaching staff, historians, …) and never describes the underlying failure (a
+  database timeout, a missing row) in technical terms. Replies of the debug and
+  administrator commands are plain instead.
 - **Out of scope.** Internal-only log/console output, startup/config-validation
   errors thrown before the bot can reply, and embed _titles_ for successful
-  results are not messages of this kind and stay where they are.
+  results are not messages of this kind and stay where they are. So do replies
+  built around runtime values, such as the give-up replay succeeded and failed
+  replies in
+  `slash-commands/admin/given-up-events-button-handler.service.ts` and the TP
+  blocking reply in `slash-commands/admin/import-tp-reply.service.ts`: they
+  are written where they are built.
 
 ## Docker
 

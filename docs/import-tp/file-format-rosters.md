@@ -192,12 +192,13 @@ entry: each resolves a team era (roster id + era) and a position
 server-side, by `lineUpMasterId`, against whatever `TpOfficialPositionsUpsertService` upserted from the
 official team list. If that lookup fails but the player is flagged
 `isBigGuy: true` (a mercenary Big Guy hire like "Giant", with no catalog
-entry in either `rosterMaster` array at all — see "Still not handled" below
-for why), it falls back to a reused `isStarPlayer: true` Position keyed by
-the player's own inline `fallbackPositionName` (bare-name TP external id),
-the same treatment a star player gets. A player whose team era can't be
-resolved, or whose position can't be resolved even via that fallback, is
-recorded as an error and skipped. Players carry only a TP external id (the
+entry in either `rosterMaster` array at all — see
+[Mercenary Big Guys](#mercenary-big-guys)), it falls back to a reused
+`isStarPlayer: true` Position keyed by the player's own inline
+`fallbackPositionName` (bare-name TP external id), the same treatment a star
+player gets. A player whose team era can't be resolved, or whose position
+can't be resolved even via that fallback, is recorded as an error and
+skipped. Players carry only a TP external id (the
 `lineUps[].id`) — no Name external id, since player names aren't guaranteed
 unique. Returns `playerIdsByLineUpId`, consumed by match-event import to
 resolve a `matchEvents[].lineUpId` to a player.

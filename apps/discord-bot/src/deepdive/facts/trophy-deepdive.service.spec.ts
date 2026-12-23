@@ -29,7 +29,9 @@ import {
   DEEPDIVE_TROPHY_NO_RECIPIENTS_MESSAGE,
   DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE,
   DEEPDIVE_TROPHY_RECIPIENT_CONTEXT_TIMEOUT_MESSAGE,
+  DEEPDIVE_TROPHY_RECIPIENT_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_TROPHY_RECIPIENTS_TIMEOUT_MESSAGE,
+  DEEPDIVE_TROPHY_RULE_TIMEOUT_MESSAGE,
   DEEPDIVE_TROPHY_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { PlayerContextService } from '../../insights/player-context.service';
@@ -241,6 +243,22 @@ describe('TrophyDeepdiveService', () => {
     );
   });
 
+  it('returns the award-rule timeout message when the award rule lookup times out', async () => {
+    const databaseTimeout = mockDatabaseTimeout();
+    // A computed award rule reads its event types right after the header.
+    databaseTimeout.run.mockImplementationOnce(async (work) => work);
+    stubDatabaseTimeoutOnce(databaseTimeout);
+    const { service } = await makeService({
+      trophies: makeTrophies(trophyHeader({ awardRuleKind: 'max_count' })),
+      trophyAwards: makeAwards([]),
+      databaseTimeout,
+    });
+
+    await expect(service.resolve(1)).resolves.toBe(
+      DEEPDIVE_TROPHY_RULE_TIMEOUT_MESSAGE,
+    );
+  });
+
   it('returns the recipients timeout message when the recipient count times out', async () => {
     const databaseTimeout = mockDatabaseTimeout();
     // trophyHeader()'s default awardRuleKind ('direct_source') skips the
@@ -266,7 +284,6 @@ describe('TrophyDeepdiveService', () => {
     // trophyHeader()'s default awardRuleKind ('direct_source') skips the
     // award rule's event-type query entirely, so the header and the count
     // pass through; the third run() (the list of recipients) times out.
-    // Both recipient calls share one message.
     databaseTimeout.run.mockImplementationOnce(async (work) => work);
     databaseTimeout.run.mockImplementationOnce(async (work) => work);
     stubDatabaseTimeoutOnce(databaseTimeout);
@@ -277,7 +294,7 @@ describe('TrophyDeepdiveService', () => {
     });
 
     await expect(service.resolve(1)).resolves.toBe(
-      DEEPDIVE_TROPHY_RECIPIENTS_TIMEOUT_MESSAGE,
+      DEEPDIVE_TROPHY_RECIPIENT_LIST_TIMEOUT_MESSAGE,
     );
   });
 

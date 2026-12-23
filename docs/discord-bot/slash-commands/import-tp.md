@@ -75,13 +75,13 @@ channel, the reply has a Share publicly button that posts it to the channel (see
 result replaces that reply (or arrives as a new channel message, see below).
 
 While a competition import runs (or a match import that backfills the
-competition it just created), the underway reply gains progress
-lines below the underway text, one per stage as it starts, updated after each
-team or match:
+competition it just created), the reply changes to a progress text with a
+line below it per stage, added as the stage starts and updated after each team
+or match:
 
 ```text
-Import underway. It can take a long while, because requests to TP are paced.
-(the rest of the underway text)
+The import is running. It can take a long while, because requests to TP are paced.
+(the rest of the progress text)
 
 Teams: 12/12 ✓
 Matches: 3/22
@@ -160,8 +160,10 @@ then arrives as a new message mentioning the admin, and the progress message
 is removed. Unlike the private reply, that message is visible to everyone in
 the channel, so it leaves out error detail, which can hold raw internal
 exception text.
-It is the only reply to an interaction the bot ever posts publicly: Discord
-does not let the bot reply privately once the interaction's 15 minutes are up.
+Apart from replies a user shares with the Share publicly button, these
+progress and result messages are the only public replies to an interaction:
+Discord does not let the bot reply privately once the interaction's 15 minutes
+are up.
 An import that broke outright is posted there only as **TP
 import failed** with the **Failed** status and a line saying the details are
 in the bot's server log. An import that collected errors keeps its status and

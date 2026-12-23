@@ -362,6 +362,7 @@ and a live one import a match through the same core. Input:
   bracket: TpBracketMatch[], // every match in the match's competition, itself included
   competitionTpId: number,   // TP's tournament id; must already be imported
   playoffPlaces?: number,    // teams going on to the playoffs; a season's playoff match needs it
+  stagesUncertain?: boolean,  // part of the bracket is missing or unreadable, so a season's playoff match is an error
 }
 ```
 

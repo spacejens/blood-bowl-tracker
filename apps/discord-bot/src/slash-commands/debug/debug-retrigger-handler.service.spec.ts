@@ -14,8 +14,10 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 
 import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+  DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
+  DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE,
 } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
@@ -332,7 +334,7 @@ describe('DebugRetriggerHandlerService', () => {
     discordClient.findButtonHandler.mockReturnValue(undefined);
 
     expect(await service.handle(click('11'))).toEqual({
-      content: DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
+      content: DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
   });
@@ -414,7 +416,7 @@ describe('DebugRetriggerHandlerService', () => {
     discordClient.findSelectMenuHandler.mockReturnValue(undefined);
 
     expect(await service.handle(click('11'))).toEqual({
-      content: DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
+      content: DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
   });

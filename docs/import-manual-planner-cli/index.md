@@ -269,7 +269,7 @@ an unreadable copy where parse-tp rejects the file.
 ## Development
 
 Its entrypoint runs on [cli-shared](../cli-shared/index.md)'s `runCli`
-subcommand dispatcher, and it uses that package's shared helpers.
+subcommand dispatcher.
 
 ```bash
 pnpm --filter @blood-bowl-tracker/import-manual-planner-cli run test        # unit tests with coverage

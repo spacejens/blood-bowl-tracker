@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  INSIGHTS_COMPETITION_NOT_FOUND_MESSAGE,
-  INSIGHTS_ERA_NOT_FOUND_MESSAGE,
-  INSIGHTS_LEAGUE_NOT_FOUND_MESSAGE,
+  INSIGHTS_BUTTON_COMPETITION_NOT_FOUND_MESSAGE,
+  INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE,
+  INSIGHTS_BUTTON_LEAGUE_NOT_FOUND_MESSAGE,
 } from '../error-messages';
 import type { MakeServiceResult } from './insights-command.service.test-helpers';
 import { makeService } from './insights-command.service.test-helpers';
@@ -50,7 +50,7 @@ describe('InsightsCommandService — resolving a scope from an id', () => {
       service.resolveScopeById({ kind: 'league', id: 5 }),
     ).resolves.toEqual({
       kind: 'error',
-      message: INSIGHTS_LEAGUE_NOT_FOUND_MESSAGE,
+      message: INSIGHTS_BUTTON_LEAGUE_NOT_FOUND_MESSAGE,
     });
   });
 
@@ -83,7 +83,7 @@ describe('InsightsCommandService — resolving a scope from an id', () => {
       service.resolveScopeById({ kind: 'era', id: 12 }),
     ).resolves.toEqual({
       kind: 'error',
-      message: INSIGHTS_ERA_NOT_FOUND_MESSAGE,
+      message: INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE,
     });
   });
 
@@ -120,7 +120,7 @@ describe('InsightsCommandService — resolving a scope from an id', () => {
       service.resolveScopeById({ kind: 'competition', id: 7 }),
     ).resolves.toEqual({
       kind: 'error',
-      message: INSIGHTS_COMPETITION_NOT_FOUND_MESSAGE,
+      message: INSIGHTS_BUTTON_COMPETITION_NOT_FOUND_MESSAGE,
     });
   });
 

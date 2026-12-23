@@ -9,7 +9,10 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import { passthroughEntityComponents } from '../../entity-components-mock.test-helpers';
-import { DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE } from '../../error-messages';
+import {
+  DEEPDIVE_PLAYER_KILL_LIST_TIMEOUT_MESSAGE,
+  DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE,
+} from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
 import {
   championsOfDeath,
@@ -263,7 +266,7 @@ describe('PlayerDeepdiveService kills section', () => {
         return service.resolve(1);
       },
       () => undefined,
-      DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE,
+      DEEPDIVE_PLAYER_KILL_LIST_TIMEOUT_MESSAGE,
     );
   });
 

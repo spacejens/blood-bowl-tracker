@@ -5,8 +5,8 @@ import type { InteractionReplyOptions } from 'discord.js';
 
 import { COACH_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
-  COACH_TOPLIST_NO_DATA_MESSAGE,
-  COACH_TOPLIST_TIMEOUT_MESSAGE,
+  COACH_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
+  COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { EntityLink } from '../leaderboard.service';
@@ -54,8 +54,8 @@ export class CoachBountyToplistService {
         sumBountiesClaimedByCoach: 'Coaches by bounty gold claimed',
         sumBountiesEscapedByCoach: 'Coaches by bounty gold escaped',
       },
-      timeoutMessage: COACH_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: COACH_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: COACH_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.coachLink,
       formatRow: (row) =>
         `${row.rank}. ${row.name} — ${this.numbers.gp(row.count)}`,

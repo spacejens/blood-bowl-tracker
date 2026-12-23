@@ -37,7 +37,8 @@ api-client.
 - A change here reaches `apps/discord-bot`, `packages/api-server`,
   `packages/api-client`, `packages/game-data`, `packages/game-data-queries`,
   `packages/import`, `packages/import-shared`, `packages/manual-batch`,
-  `tools/import-bbl`, `tools/import-manual`, `tools/import-tp` and, for the TP
+  `tools/import-bbl`, `tools/import-manual`,
+  `tools/import-manual-planner-cli`, `tools/import-tp` and, for the TP
   wire shapes, `packages/parse-tp` and `packages/import-tp-server` together.
 - Its only workspace dependency is `packages/domain-enums`, which its Zod
   enums are built from. Built only on that and external libraries, it is

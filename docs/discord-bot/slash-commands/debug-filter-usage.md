@@ -27,9 +27,9 @@ the command it belongs to. This is worked out from how each command is
 actually defined today, not from a fixed list, so any current or future
 optional argument is covered with no maintenance.
 
-Almost every argument in the bot is optional today; [`/importtp`](import-tp.md)'s
-`url` argument is the one required exception, and the classification
-correctly excludes it from filter-counting. Aside from that, this
+Most arguments in the bot are optional. The required ones, such as
+[`/importtp`](import-tp.md)'s `url` and the `player` and `amount` of
+[`/addbounty`](bounties.md), never count as a filter. Aside from those, this
 classification covers literally any argument on any command that has one,
 including `/deepdive`'s subject-selector arguments (`coach`, `team`,
 `player`, and the rest): picking one of those is effectively how you use
@@ -38,10 +38,6 @@ counts it as a filter all the same. This is a known and accepted
 characteristic of the current command surface, not a bug — read the
 "Plain only" list with that in mind for a command whose every option
 happens to be a mandatory-in-practice selector.
-
-A command can require an argument, and such an argument never counts as
-a filter — [`/importtp`](import-tp.md)'s `url` argument is a current
-example.
 
 ## Arguments
 
@@ -80,7 +76,7 @@ against Discord's 4096-character embed limit.
 
 When neither list has anyone in it — most plausibly a `days` window with
 no activity in it — the reply is the plain message `No bot usage recorded
-for those filters.` with no embed.
+in that period.` with no embed.
 
 The reply is ephemeral, visible only to whoever ran the command: which specific
 users do what is not public-channel content. In a server channel, the reply has

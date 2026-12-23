@@ -14,9 +14,11 @@ import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
 import {
-  DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
-  GIVE_UP_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_ACCESS_DENIED_MESSAGE,
+  GIVE_UP_DISMISS_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_DISMISS_BUSY_MESSAGE,
   GIVE_UP_DISMISS_DEFERRED_MESSAGE,
+  GIVE_UP_REPLAY_ALREADY_RESOLVED_MESSAGE,
   GIVE_UP_REPLAY_BUSY_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
   GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE,
@@ -78,63 +80,65 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
   async dismiss(
     interaction: ButtonInteraction,
   ): Promise<InteractionReplyOptions> {
-    if (this.denied(interaction)) {
-      return this.ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE);
+    const refusal = this.refusal(interaction);
+    if (refusal !== undefined) {
+      return refusal;
     }
     const giveUpId = this.giveUpId(
       interaction,
       GIVE_UP_DISMISS_CUSTOM_ID_PREFIX,
     );
-    if (giveUpId === undefined) {
-      return this.alreadyResolved();
+    if (giveUpId !== undefined) {
+      // Resolving waits, for a bounded time, on the give-up's row lock while
+      // a replay holds it, which can outlast Discord's acknowledgement window.
+      if (typeof interaction.deferReply === 'function') {
+        await this.commandDeferral.defer(interaction, {
+          name: 'givenupevents',
+          deferEphemeral: true,
+          deferredMessage: GIVE_UP_DISMISS_DEFERRED_MESSAGE,
+        });
+      }
+      const outcome = await this.giveUps.resolveBounded(giveUpId, 'dismissed');
+      switch (outcome.kind) {
+        case 'busy':
+          return this.ephemeral(GIVE_UP_DISMISS_BUSY_MESSAGE);
+        case 'resolved':
+          return this.ephemeral(
+            `Dismissed give-up for \`${outcome.giveUp.subscriber}\` on event ${outcome.giveUp.eventId}.`,
+          );
+        case 'not-open':
+          break;
+      }
     }
-    // Resolving waits, for a bounded time, on the give-up's row lock while a
-    // replay holds it, which can outlast Discord's acknowledgement window.
-    if (typeof interaction.deferReply === 'function') {
-      await this.commandDeferral.defer(interaction, {
-        name: 'givenupevents',
-        deferEphemeral: true,
-        deferredMessage: GIVE_UP_DISMISS_DEFERRED_MESSAGE,
-      });
-    }
-    const outcome = await this.giveUps.resolveBounded(giveUpId, 'dismissed');
-    switch (outcome.kind) {
-      case 'not-open':
-        return this.alreadyResolved();
-      case 'busy':
-        return this.ephemeral(GIVE_UP_REPLAY_BUSY_MESSAGE);
-      case 'resolved':
-        return this.ephemeral(
-          `Dismissed give-up for \`${outcome.giveUp.subscriber}\` on event ${outcome.giveUp.eventId}.`,
-        );
-    }
+    // An id that is not a give-up id names no open give-up either.
+    return this.ephemeral(GIVE_UP_DISMISS_ALREADY_RESOLVED_MESSAGE);
   }
 
   async replay(
     interaction: ButtonInteraction,
   ): Promise<InteractionReplyOptions> {
-    if (this.denied(interaction)) {
-      return this.ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE);
+    const refusal = this.refusal(interaction);
+    if (refusal !== undefined) {
+      return refusal;
     }
     const giveUpId = this.giveUpId(
       interaction,
       GIVE_UP_REPLAY_CUSTOM_ID_PREFIX,
     );
-    if (giveUpId === undefined) {
-      return this.alreadyResolved();
+    if (giveUpId !== undefined) {
+      if (typeof interaction.deferReply === 'function') {
+        await this.commandDeferral.defer(interaction, {
+          name: 'givenupevents',
+          deferEphemeral: true,
+          deferredMessage: GIVE_UP_REPLAY_DEFERRED_MESSAGE,
+        });
+      }
+      const outcome = await this.replays.replay(giveUpId);
+      if (outcome.kind !== 'already-resolved') {
+        return this.ephemeral(this.describe(outcome));
+      }
     }
-    if (typeof interaction.deferReply === 'function') {
-      await this.commandDeferral.defer(interaction, {
-        name: 'givenupevents',
-        deferEphemeral: true,
-        deferredMessage: GIVE_UP_REPLAY_DEFERRED_MESSAGE,
-      });
-    }
-    const outcome = await this.replays.replay(giveUpId);
-    if (outcome.kind === 'already-resolved') {
-      return this.alreadyResolved();
-    }
-    return this.ephemeral(this.describe(outcome));
+    return this.ephemeral(GIVE_UP_REPLAY_ALREADY_RESOLVED_MESSAGE);
   }
 
   private describe(outcome: ReportedOutcome): string {
@@ -152,11 +156,17 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
     }
   }
 
-  private denied(interaction: ButtonInteraction): boolean {
-    return (
-      this.adminRoleId !== undefined &&
-      !this.memberRoleAccess.hasRole(interaction.member, this.adminRoleId)
-    );
+  /** The refusal for a member without the admin role, or undefined. */
+  private refusal(
+    interaction: ButtonInteraction,
+  ): InteractionReplyOptions | undefined {
+    if (
+      this.adminRoleId === undefined ||
+      this.memberRoleAccess.hasRole(interaction.member, this.adminRoleId)
+    ) {
+      return undefined;
+    }
+    return this.ephemeral(GIVE_UP_ACCESS_DENIED_MESSAGE);
   }
 
   private giveUpId(
@@ -174,10 +184,6 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
       return message;
     }
     return `${characters.slice(0, MAX_REPLAY_ERROR_LENGTH - 1).join('')}…`;
-  }
-
-  private alreadyResolved(): InteractionReplyOptions {
-    return this.ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE);
   }
 
   private ephemeral(content: string): InteractionReplyOptions {

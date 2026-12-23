@@ -6,8 +6,9 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
+  DEEPDIVE_TEAM_HONOR_CONTEXT_TIMEOUT_MESSAGE,
+  DEEPDIVE_TEAM_HONOR_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_TEAM_HONORS_TIMEOUT_MESSAGE,
-  DEEPDIVE_TEAM_PLAYER_CONTEXT_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
 import { passthroughLeaderboard } from '../../insights/leaderboard-mock.test-helpers';
@@ -166,11 +167,11 @@ describe('TeamDeepdiveService buttons', () => {
         return service.resolve(1);
       },
       () => undefined,
-      DEEPDIVE_TEAM_HONORS_TIMEOUT_MESSAGE,
+      DEEPDIVE_TEAM_HONOR_LIST_TIMEOUT_MESSAGE,
     );
   });
 
-  it('falls back to the player-context timeout message when decorating player honors times out', async () => {
+  it('falls back to the honor-context timeout message when decorating player honors times out', async () => {
     await expectTimeoutFallback(
       async () => {
         const databaseTimeout = mockDatabaseTimeout();
@@ -207,7 +208,7 @@ describe('TeamDeepdiveService buttons', () => {
         return service.resolve(1);
       },
       () => undefined,
-      DEEPDIVE_TEAM_PLAYER_CONTEXT_TIMEOUT_MESSAGE,
+      DEEPDIVE_TEAM_HONOR_CONTEXT_TIMEOUT_MESSAGE,
     );
   });
 

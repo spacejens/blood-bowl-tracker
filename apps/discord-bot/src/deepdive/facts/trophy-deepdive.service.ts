@@ -17,7 +17,9 @@ import {
   DEEPDIVE_TROPHY_NO_RECIPIENTS_MESSAGE,
   DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE,
   DEEPDIVE_TROPHY_RECIPIENT_CONTEXT_TIMEOUT_MESSAGE,
+  DEEPDIVE_TROPHY_RECIPIENT_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_TROPHY_RECIPIENTS_TIMEOUT_MESSAGE,
+  DEEPDIVE_TROPHY_RULE_TIMEOUT_MESSAGE,
   DEEPDIVE_TROPHY_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { PlayerContextService } from '../../insights/player-context.service';
@@ -95,8 +97,7 @@ export class TrophyDeepdiveService {
     // awardProcedure and never touches the curated event types, so skip this
     // read entirely for those two kinds — an unrelated timeout on an unused
     // query must not turn a fine "recorded procedure" answer into a spurious
-    // timeout. The three computed kinds still share the header's own timeout
-    // message rather than the recipients' or context's.
+    // timeout. The three computed kinds have a timeout message of their own.
     const ruleCuration: {
       includedActionTypes: string[];
       includedConsequenceTypes: string[];
@@ -118,7 +119,7 @@ export class TrophyDeepdiveService {
             null,
           );
     if (ruleCuration === null) {
-      return DEEPDIVE_TROPHY_TIMEOUT_MESSAGE;
+      return DEEPDIVE_TROPHY_RULE_TIMEOUT_MESSAGE;
     }
     const awardRule = this.awardRuleDescription.describe({
       awardRuleKind: trophy.awardRuleKind,
@@ -133,9 +134,6 @@ export class TrophyDeepdiveService {
       eligiblePositions: ruleCuration.eligiblePositions,
     });
 
-    // Both recipient queries share one timeout message: they are two halves
-    // of the same "who has won this?" answer, and telling the reader which of
-    // them was slow would not help them.
     const total: number | null = await this.databaseTimeout.run(
       this.trophyAwardsQueries.countRecipients(trophyId),
       null,
@@ -157,7 +155,7 @@ export class TrophyDeepdiveService {
         null,
       );
       if (rows === null) {
-        return DEEPDIVE_TROPHY_RECIPIENTS_TIMEOUT_MESSAGE;
+        return DEEPDIVE_TROPHY_RECIPIENT_LIST_TIMEOUT_MESSAGE;
       }
       shown = rows;
     }
@@ -171,9 +169,9 @@ export class TrophyDeepdiveService {
       playerSuffixes: new Map(),
     };
     if (shown.length > 0) {
-      // Team and player context lookups share one timeout message for the
-      // same reason the recipient queries above do: they are two halves of
-      // decorating whatever recipients were found.
+      // Team and player context lookups run as one timed step with one
+      // timeout message: they are two halves of decorating whatever recipients
+      // were found.
       const resolvedContext: RecipientContext | null =
         await this.databaseTimeout.run(this.buildRecipientContext(shown), null);
       if (resolvedContext === null) {

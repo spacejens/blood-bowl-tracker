@@ -1,7 +1,9 @@
 /**
  * The user-facing error and status messages of the bot's commands and
- * insights, as named constants. A message a user reports seeing can be searched
- * for here, and its name then leads to the code that sends it. Text is
+ * insights, as named constants. Each is used in exactly one place in
+ * production code and no two share a text (`error-messages.spec.ts` checks
+ * both), so a message a user reports seeing can be searched for here, and its
+ * name then leads to the one place that sends it. Text is
  * deliberately lighthearted and in-universe (Blood Bowl flavor), never a
  * technical description of the underlying failure, except in the sections
  * marked as maintainer or administrator tooling.
@@ -34,6 +36,8 @@ export const ON_THIS_DATE_NO_EVENTS_MESSAGE =
 // --- On this date command (slash-commands/on-this-date-command.service.ts) ---
 export const ON_THIS_DATE_INVALID_DATE_MESSAGE =
   "The scoreboard scribe can't find that day on any calendar - give it as MM-DD, like 02-29.";
+export const ON_THIS_DATE_BUTTON_INVALID_MESSAGE =
+  'The ink on that button has run, and nobody can read which day it was for.';
 
 // --- Date toplist (insights/facts/date-toplist.service.ts) ---
 export const DATE_TOPLIST_TIMEOUT_MESSAGE =
@@ -81,6 +85,54 @@ export const COACH_TOPLIST_TIMEOUT_MESSAGE =
   'The coaches are still bickering on the sideline.';
 export const COACH_TOPLIST_NO_DATA_MESSAGE =
   'The referee has ejected the coaches from the stadium.';
+export const PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE =
+  'The bounty office is still matching names to the wanted posters.';
+export const PLAYER_BOUNTY_TOPLIST_NO_DATA_MESSAGE =
+  'There is not a single wanted poster on the wall.';
+export const PLAYER_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE =
+  'The scouts are still arguing over who had the best afternoon of their life.';
+export const PLAYER_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE =
+  'No player has ever had an afternoon worth writing home about.';
+export const TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE =
+  'The league clerk is still ticking teams off the attendance sheets.';
+export const TEAM_COUNT_TOPLIST_NO_DATA_MESSAGE =
+  "There is not one team name in the league clerk's book.";
+export const TEAM_AVERAGE_TOPLIST_TIMEOUT_MESSAGE =
+  "The abacus goblin is still dividing every team's tally by its matches.";
+export const TEAM_AVERAGE_TOPLIST_NO_DATA_MESSAGE =
+  'No team has played enough matches for the abacus goblin to bother.';
+export const EXPENSIVE_MISTAKES_TOTAL_TOPLIST_TIMEOUT_MESSAGE =
+  'The accountants are still adding up what every team has frittered away.';
+export const EXPENSIVE_MISTAKES_TOTAL_TOPLIST_NO_DATA_MESSAGE =
+  'Every treasury is accounted for, down to the last gold piece.';
+export const EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_TIMEOUT_MESSAGE =
+  'The auditors are still arguing over which blunder cost the most.';
+export const EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_NO_DATA_MESSAGE =
+  'Nobody has made a blunder worth auditing yet.';
+export const TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE =
+  'The bounty office is still working out which team owes what.';
+export const TEAM_BOUNTY_TOPLIST_NO_DATA_MESSAGE =
+  'No team has any gold riding on a bounty.';
+export const TEAM_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE =
+  "The scouts are still comparing every team's finest hour.";
+export const TEAM_SPP_IN_MATCH_TOPLIST_NO_DATA_MESSAGE =
+  'No team has had its finest hour yet.';
+export const COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE =
+  'The historian is still counting how many ages each coach has lived through.';
+export const COACH_ERAS_ACTIVE_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has left a mark on any age so far.';
+export const COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE =
+  'The calendar keeper is still counting the days each coach stayed away.';
+export const COACH_MATCH_GAP_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has come back for a second match yet.';
+export const COACH_AVERAGE_TOPLIST_TIMEOUT_MESSAGE =
+  'The abacus goblin dropped the beads halfway through the coaches.';
+export const COACH_AVERAGE_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has played enough matches to be worth averaging.';
+export const COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE =
+  'The bounty office is still chasing the coaches for their receipts.';
+export const COACH_BOUNTY_TOPLIST_NO_DATA_MESSAGE =
+  'No coach has so much as a gold piece tied up in bounties.';
 export const RACE_TOPLIST_TIMEOUT_MESSAGE =
   'The team wagons are stuck in traffic outside the stadium.';
 export const RACE_TOPLIST_NO_DATA_MESSAGE = 'The NAF has collapsed.';
@@ -112,11 +164,20 @@ export const INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE =
   'The stadium turnstiles are jammed shut.';
 export const INSIGHTS_CATEGORY_UNSUPPORTED_FOR_MATCH_CATEGORY_MESSAGE =
   'The scoreboard scribe has misfiled that stack of match reports.';
+// The scope a date toplist's button carries, when it has since been deleted.
+export const INSIGHTS_BUTTON_LEAGUE_NOT_FOUND_MESSAGE =
+  'That league has packed up its dugouts and left town since this list was posted.';
+export const INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE =
+  'Somebody has torn that era out of the history books since this list was posted.';
+export const INSIGHTS_BUTTON_COMPETITION_NOT_FOUND_MESSAGE =
+  'That competition has been struck off the fixture list since this list was posted.';
 
 // --- /deepdive command (slash-commands/deepdive-command.service.ts) and
 //     its facts (deepdive/facts/*.service.ts) ---
 export const DEEPDIVE_USAGE_MESSAGE =
   'Tell the loremaster what to dig into (try one of the options).';
+export const DEEPDIVE_INVALID_TARGET_MESSAGE =
+  "The loremaster can't make out that scrawl. Pick one of the suggestions instead.";
 export const DEEPDIVE_ERA_NOT_FOUND_MESSAGE =
   'The team wizard has turned themselves into a frog.';
 export const DEEPDIVE_ERA_TIMEOUT_MESSAGE =
@@ -143,10 +204,16 @@ export const DEEPDIVE_COACH_TEAMS_TIMEOUT_MESSAGE =
   "The equipment manager is still counting up this coach's roster of teams.";
 export const DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE =
   'The scribe is still tracking down which races those teams belong to.';
+export const DEEPDIVE_COACH_RECENT_TEAM_CONTEXT_TIMEOUT_MESSAGE =
+  "The kit manager is still sorting this coach's latest jerseys by race.";
+export const DEEPDIVE_COACH_TROPHY_CONTEXT_TIMEOUT_MESSAGE =
+  "The engraver is still checking who lifted each of this coach's trophies.";
 export const DEEPDIVE_COACH_RECENT_TEAMS_TIMEOUT_MESSAGE =
   "The kit manager is still checking which of this coach's teams took the pitch last.";
 export const DEEPDIVE_COACH_TROPHIES_TIMEOUT_MESSAGE =
   "The trophy cabinet is still being unlocked to see what this coach's teams have won.";
+export const DEEPDIVE_COACH_TROPHY_LIST_TIMEOUT_MESSAGE =
+  "The butler is still carrying this coach's trophies out one at a time.";
 export const DEEPDIVE_MULTIPLE_TARGETS_MESSAGE =
   'The referees are arguing amongst themselves about which one you meant — pick a single target.';
 export const DEEPDIVE_TEAM_NOT_FOUND_MESSAGE =
@@ -161,10 +228,14 @@ export const DEEPDIVE_TEAM_PLAYERS_TIMEOUT_MESSAGE =
   'The roster manager is still tallying up who did what on the pitch.';
 export const DEEPDIVE_TEAM_PLAYER_CONTEXT_TIMEOUT_MESSAGE =
   'The team scout is still checking which positions those players line up in.';
+export const DEEPDIVE_TEAM_HONOR_CONTEXT_TIMEOUT_MESSAGE =
+  'The team scout is still checking which positions the prize winners played.';
 export const DEEPDIVE_TEAM_ERAS_TIMEOUT_MESSAGE =
   'The league registrar is still digging out which eras this team signed up for.';
 export const DEEPDIVE_TEAM_HONORS_TIMEOUT_MESSAGE =
   'The trophy cabinet is still being unlocked to see what this lot have won.';
+export const DEEPDIVE_TEAM_HONOR_LIST_TIMEOUT_MESSAGE =
+  "The kit boy is still lugging this team's silverware up from the cellar.";
 export const DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE =
   'No such player has ever pulled on a jersey in this league.';
 export const DEEPDIVE_PLAYER_TIMEOUT_MESSAGE =
@@ -175,10 +246,14 @@ export const DEEPDIVE_PLAYER_NO_EVENTS_MESSAGE =
   "This player hasn't done anything worth writing home about yet.";
 export const DEEPDIVE_PLAYER_HONORS_TIMEOUT_MESSAGE =
   "The groundskeeper is still polishing this one's share of the trophy cabinet.";
+export const DEEPDIVE_PLAYER_HONOR_LIST_TIMEOUT_MESSAGE =
+  "The engraver is still reading this one's name off the trophies.";
 export const DEEPDIVE_PLAYER_DEATH_TIMEOUT_MESSAGE =
   'The apothecary is still filling in the paperwork on how this one went down.';
 export const DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE =
   'The undertaker is still counting the bodies this one left behind.';
+export const DEEPDIVE_PLAYER_KILL_LIST_TIMEOUT_MESSAGE =
+  "The gravedigger is still reading out the headstones of this one's victims.";
 export const DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE =
   'No star of that name has ever taken an inducement fee around here.';
 export const DEEPDIVE_STAR_PLAYER_TIMEOUT_MESSAGE =
@@ -201,6 +276,8 @@ export const DEEPDIVE_PLAYER_CHARACTERISTICS_TIMEOUT_MESSAGE =
   'The team physician is still measuring this one up against the rulebook.';
 export const DEEPDIVE_PLAYER_SKILLS_TIMEOUT_MESSAGE =
   'The coaching staff are still arguing over what this one has actually learned.';
+export const DEEPDIVE_PLAYER_INCREASES_TIMEOUT_MESSAGE =
+  'The strength trainer is still working out how much this one has improved.';
 export const DEEPDIVE_PLAYER_KEYWORDS_TIMEOUT_MESSAGE =
   'The team secretary is still checking what this one is written down as.';
 export const DEEPDIVE_RACE_NOT_FOUND_MESSAGE =
@@ -257,8 +334,12 @@ export const DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE =
   'No such trophy has ever been polished in this cabinet.';
 export const DEEPDIVE_TROPHY_TIMEOUT_MESSAGE =
   'The curator is still fumbling with the keys to the trophy cabinet.';
+export const DEEPDIVE_TROPHY_RULE_TIMEOUT_MESSAGE =
+  'The committee is still debating what this trophy is actually awarded for.';
 export const DEEPDIVE_TROPHY_RECIPIENTS_TIMEOUT_MESSAGE =
   'The engraver is still working down the list of names on the plinth.';
+export const DEEPDIVE_TROPHY_RECIPIENT_LIST_TIMEOUT_MESSAGE =
+  'The herald is still clearing his throat before reading out the winners.';
 export const DEEPDIVE_TROPHY_NO_RECIPIENTS_MESSAGE =
   'Nobody has got their hands on this one yet.';
 export const DEEPDIVE_TROPHY_RECIPIENT_CONTEXT_TIMEOUT_MESSAGE =
@@ -297,14 +378,20 @@ export const DEBUG_INTERACTIONS_NO_RESULTS_MESSAGE =
   'No matching interactions found.';
 export const DEBUG_NO_USAGE_RECORDED_MESSAGE =
   'No bot usage recorded for those filters.';
+export const DEBUG_FILTER_USAGE_NO_RESULTS_MESSAGE =
+  'No bot usage recorded in that period.';
 export const DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE =
   'That interaction is no longer on record.';
 export const DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE =
   'Nothing answers to that any more - it has been renamed or removed.';
+export const DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE =
+  'That button no longer does anything - its handler has been renamed or removed.';
+export const DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE =
+  'That select menu no longer does anything - its handler has been renamed or removed.';
 // Wording deliberately kept identical to discord-client's own
 // ACCESS_DENIED_MESSAGE
 // (packages/discord-client/src/interaction-reply-shape.service.ts), so a
-// refused button reads the same as a refused command, even though the two
+// refused retrigger reads the same as the refused command, even though the two
 // packages don't share a message module.
 export const DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE =
   "You don't have permission to use this command.";
@@ -313,6 +400,8 @@ export const DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE =
 // Plain maintainer wording, like the other debug messages.
 export const DEBUG_INCOMPLETE_IMPORT_NO_RESULTS_MESSAGE =
   'No players with incomplete import data.';
+export const DEBUG_INCOMPLETE_IMPORT_ACCESS_DENIED_MESSAGE =
+  "You don't have permission to page through this list.";
 
 // --- Import TP command (slash-commands/admin/import-tp-command.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
@@ -322,6 +411,10 @@ export const IMPORT_TP_DISABLED_MESSAGE =
   'TP scraping is disabled in this deployment, so nothing can be imported from TP right now.';
 export const IMPORT_TP_UNDERWAY_MESSAGE =
   'Import underway. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, or as a new message in this channel if Discord no longer lets this one be updated. Such a new message is visible to everyone in the channel.';
+// Replaces the underway text, above the progress lines, once the import
+// reports progress.
+export const IMPORT_TP_PROGRESS_MESSAGE =
+  'The import is running. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, or as a new message in this channel if Discord no longer lets this one be updated. Such a new message is visible to everyone in the channel.';
 // Shown instead when /importtp is retriggered from /debuginteractions, whose
 // reply has no channel-message fallback.
 export const IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE =
@@ -380,14 +473,20 @@ export const DEFAULT_LEAGUE_NOT_FOUND_MESSAGE =
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
 export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';
-export const GIVE_UP_ALREADY_RESOLVED_MESSAGE =
+export const GIVE_UP_DISMISS_ALREADY_RESOLVED_MESSAGE =
   'That give-up is already resolved or no longer exists. Run /givenupevents for the current list.';
+export const GIVE_UP_REPLAY_ALREADY_RESOLVED_MESSAGE =
+  'Nothing to replay: that give-up is already resolved or no longer exists. Run /givenupevents for the current list.';
 export const GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE =
   'The subscriber that gave up is no longer part of the bot, so the event cannot be replayed. Dismiss the give-up instead.';
 export const GIVE_UP_UNPARSEABLE_EVENT_MESSAGE =
   'The stored event no longer matches the current event schema, so there is nothing to replay. Dismiss the give-up instead.';
 export const GIVE_UP_REPLAY_BUSY_MESSAGE =
   'This give-up is being replayed, or too many replays are already running. Try again in a moment, or run /givenupevents to see whether it resolved.';
+export const GIVE_UP_ACCESS_DENIED_MESSAGE =
+  "You don't have permission to resolve give-ups.";
+export const GIVE_UP_DISMISS_BUSY_MESSAGE =
+  'A replay is working on this give-up, so it was not dismissed. Try again in a moment, or run /givenupevents to see whether it resolved.';
 // Shown while a Replay button runs the subscriber; the result replaces it.
 export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
   'Replaying the event. The result will appear here in a moment.';

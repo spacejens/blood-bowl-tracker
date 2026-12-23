@@ -6,7 +6,12 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
-import { TEAM_TOPLIST_TIMEOUT_MESSAGE } from '../../error-messages';
+import {
+  EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_NO_DATA_MESSAGE,
+  EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_TIMEOUT_MESSAGE,
+  EXPENSIVE_MISTAKES_TOTAL_TOPLIST_NO_DATA_MESSAGE,
+  EXPENSIVE_MISTAKES_TOTAL_TOPLIST_TIMEOUT_MESSAGE,
+} from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { ResolveToplistOptions } from '../leaderboard.service';
 import {
@@ -130,12 +135,14 @@ describe('ExpensiveMistakesToplistService.resolveTotal', () => {
     statistics.sumExpensiveMistakesByTeam.mockResolvedValue([]);
     const { service, leaderboard } = await makeService(statistics);
     leaderboard.resolveToplist.mockResolvedValueOnce(
-      TEAM_TOPLIST_TIMEOUT_MESSAGE,
+      EXPENSIVE_MISTAKES_TOTAL_TOPLIST_TIMEOUT_MESSAGE,
     );
     const result = await service.resolveTotal({});
-    expect(result).toBe(TEAM_TOPLIST_TIMEOUT_MESSAGE);
+    expect(result).toBe(EXPENSIVE_MISTAKES_TOTAL_TOPLIST_TIMEOUT_MESSAGE);
     expect(leaderboard.resolveToplist).toHaveBeenCalledWith(
-      expect.objectContaining({ timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE }),
+      expect.objectContaining({
+        timeoutMessage: EXPENSIVE_MISTAKES_TOTAL_TOPLIST_TIMEOUT_MESSAGE,
+      }),
     );
   });
 
@@ -250,12 +257,14 @@ describe('ExpensiveMistakesToplistService.resolveBiggest', () => {
     statistics.listBiggestExpensiveMistakes.mockResolvedValue([]);
     const { service, leaderboard } = await makeService(statistics);
     leaderboard.resolveToplist.mockResolvedValueOnce(
-      TEAM_TOPLIST_TIMEOUT_MESSAGE,
+      EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_TIMEOUT_MESSAGE,
     );
     const result = await service.resolveBiggest({});
-    expect(result).toBe(TEAM_TOPLIST_TIMEOUT_MESSAGE);
+    expect(result).toBe(EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_TIMEOUT_MESSAGE);
     expect(leaderboard.resolveToplist).toHaveBeenCalledWith(
-      expect.objectContaining({ timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE }),
+      expect.objectContaining({
+        timeoutMessage: EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_TIMEOUT_MESSAGE,
+      }),
     );
   });
 
@@ -351,5 +360,23 @@ describe('ExpensiveMistakesToplistService.resolveBiggest', () => {
         contextSuffix: ' (Orc, Skarsnik)',
       }),
     ).toBe('1. 40 grinders (Orc, Skarsnik) — 90,000 gp (2026-06-13)');
+  });
+});
+
+describe('ExpensiveMistakesToplistService no-data messages', () => {
+  it('gives each toplist its own no-data message', async () => {
+    const { service, leaderboard } =
+      await makeService(mock<TeamsStatisticsService>());
+    leaderboard.resolveToplist.mockResolvedValue('canned');
+    await service.resolveTotal({});
+    await service.resolveBiggest({});
+    expect(
+      leaderboard.resolveToplist.mock.calls.map(
+        ([options]) => options.noDataMessage,
+      ),
+    ).toEqual([
+      EXPENSIVE_MISTAKES_TOTAL_TOPLIST_NO_DATA_MESSAGE,
+      EXPENSIVE_MISTAKES_BIGGEST_TOPLIST_NO_DATA_MESSAGE,
+    ]);
   });
 });

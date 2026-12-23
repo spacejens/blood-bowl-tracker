@@ -10,7 +10,11 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
-import { TEAM_TOPLIST_TIMEOUT_MESSAGE } from '../../error-messages';
+import {
+  TEAM_COUNT_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE,
+  TEAM_TOPLIST_TIMEOUT_MESSAGE,
+} from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { ResolveToplistOptions } from '../leaderboard.service';
 import {
@@ -547,13 +551,14 @@ describe.each(handWrittenCases)(
       statistics[method].mockResolvedValue(rows);
       const { service, leaderboard } = await makeService(statistics);
       leaderboard.resolveToplist.mockResolvedValueOnce(
-        TEAM_TOPLIST_TIMEOUT_MESSAGE,
+        TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE,
       );
       const result = await resolve(service, FACT_SCOPE_ALL_TIME);
-      expect(result).toBe(TEAM_TOPLIST_TIMEOUT_MESSAGE);
+      expect(result).toBe(TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE);
       expect(leaderboard.resolveToplist).toHaveBeenCalledWith(
         expect.objectContaining({
-          timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
+          timeoutMessage: TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE,
+          noDataMessage: TEAM_COUNT_TOPLIST_NO_DATA_MESSAGE,
         }),
       );
     });
