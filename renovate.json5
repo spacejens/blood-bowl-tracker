@@ -83,18 +83,26 @@
       // patch and minor update into one shared automerging PR, an
       // all-or-nothing failure mode where one broken dependency blocks
       // automerge for every other one in the same PR.
-      // Scoped to the npm manager only: what CI (.github/workflows/ci.yml)
-      // runs on a pull request validates an npm dependency patch or minor
-      // bump. Docker image updates (such as docker-compose's
-      // postgres/schemaspy tags) are not automerged. The npm scope also
-      // excludes the github-actions manager
-      // (actions/checkout, actions/setup-node, flyctl), deliberately: every
-      // action is pinned to a full commit SHA, and a new SHA is only trusted
-      // once a human has reviewed it — automerging it would defeat the point
-      // of pinning. CI would not catch a bad one either: it never runs the
-      // workflows that hold production credentials (deploy.yml and the
-      // backup workflows), nor the flyctl action only deploy.yml uses.
-      matchManagers: ['npm'],
+      // Scoped to the managers whose updates CI (.github/workflows/ci.yml)
+      // exercises on a pull request:
+      // - npm: the whole build, lint, typecheck and test run.
+      // - docker-compose: the images in docker-compose.yml are pulled and
+      //   run, postgres by docker-build and schemaspy-build, SchemaSpy by
+      //   schemaspy-build against the migrated schema. CI checks that
+      //   SchemaSpy exits successfully, not what it generates. In practice
+      //   this covers SchemaSpy only: the postgres:18-alpine tag only gets
+      //   major updates, which keep waiting for a human.
+      // The dockerfile manager is left out because its only images are
+      // node, which Renovate does not update at all (see the node rule
+      // above). The github-actions manager (actions/checkout,
+      // actions/setup-node, flyctl, and workflow service images) is left
+      // out deliberately: every action is pinned to a full commit SHA, and a
+      // new SHA is only trusted once a human has reviewed it — automerging
+      // it would defeat the point of pinning. CI would not catch a bad one
+      // either: it never runs the workflows that hold production
+      // credentials (deploy.yml and the backup workflows), nor the flyctl
+      // action only deploy.yml uses.
+      matchManagers: ['npm', 'docker-compose'],
       matchUpdateTypes: ['patch', 'minor'],
       automerge: true,
     },
@@ -118,7 +126,7 @@
       // automerge: false because every bump of this pinned pre-release is a
       // deliberate, reviewed change (see the drizzle notes in
       // docs/db/index.md), even when Renovate classes it as a patch.
-      // This rule must stay below the npm patch/minor automerge rule: later
+      // This rule must stay below the patch/minor automerge rule: later
       // packageRules override earlier ones, so above it this automerge:
       // false would be overridden.
       groupName: 'drizzle',
@@ -160,10 +168,11 @@
       // via the GitHub API the first time it applies it, in default gray.
       // `addLabels`, not `labels`: Renovate merges `addLabels` across every
       // matching packageRule by appending, whereas `labels` replaces the
-      // whole list. For npm patch and minor PRs, this overlaps with the
-      // automerge rule above (which is npm-only, unlike this rule); either
-      // way, `addLabels` is what guarantees the update-type label is added
-      // without clobbering, or being clobbered by, labels set elsewhere.
+      // whole list. For npm and docker-compose patch and minor PRs, this
+      // overlaps with the automerge rule above (which is limited to those
+      // managers, unlike this rule); either way, `addLabels` is what
+      // guarantees the update-type label is added without clobbering, or
+      // being clobbered by, labels set elsewhere.
       // One rule covers all six types because `{{updateType}}` is
       // Renovate's own per-PR template interpolation, resolving to whichever
       // type applies. lockFileMaintenance and replacement are deliberately
