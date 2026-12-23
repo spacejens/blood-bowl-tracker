@@ -14,19 +14,7 @@ import { RaceDeepdiveService } from '../deepdive/facts/race-deepdive.service';
 import { StarPlayerDeepdiveService } from '../deepdive/facts/star-player-deepdive.service';
 import { TeamDeepdiveService } from '../deepdive/facts/team-deepdive.service';
 import { TrophyDeepdiveService } from '../deepdive/facts/trophy-deepdive.service';
-import {
-  DEEPDIVE_COACH_NOT_FOUND_MESSAGE,
-  DEEPDIVE_COMPETITION_GROUP_NOT_FOUND_MESSAGE,
-  DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE,
-  DEEPDIVE_ERA_NOT_FOUND_MESSAGE,
-  DEEPDIVE_LEAGUE_NOT_FOUND_MESSAGE,
-  DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE,
-  DEEPDIVE_POSITION_NOT_FOUND_MESSAGE,
-  DEEPDIVE_RACE_NOT_FOUND_MESSAGE,
-  DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE,
-  DEEPDIVE_TEAM_NOT_FOUND_MESSAGE,
-  DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE,
-} from '../error-messages';
+import { DEEPDIVE_INVALID_TARGET_MESSAGE } from '../error-messages';
 import { DeepdiveTargetResolverService } from './deepdive-target-resolver.service';
 
 const embed: InteractionReplyOptions = { embeds: [{ title: 'x' }] };
@@ -87,7 +75,14 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer era id without hitting the deepdive', async () => {
     expect(await service.resolveEra('abc')).toBe(
-      DEEPDIVE_ERA_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
+    );
+    expect(eraDeepdive.resolve).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing value without hitting the deepdive', async () => {
+    expect(await service.resolveEra(undefined)).toBe(
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(eraDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -100,7 +95,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer coach id without hitting the deepdive', async () => {
     expect(await service.resolveCoach('1.5')).toBe(
-      DEEPDIVE_COACH_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(coachDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -113,7 +108,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer team id without hitting the deepdive', async () => {
     expect(await service.resolveTeam('3.5')).toBe(
-      DEEPDIVE_TEAM_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(teamDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -126,7 +121,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer player id without hitting the deepdive', async () => {
     expect(await service.resolvePlayer('x')).toBe(
-      DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(playerDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -139,7 +134,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer race id without hitting the deepdive', async () => {
     expect(await service.resolveRace('y')).toBe(
-      DEEPDIVE_RACE_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(raceDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -152,7 +147,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer competition id without hitting the deepdive', async () => {
     expect(await service.resolveCompetition('z')).toBe(
-      DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(competitionDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -165,7 +160,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer trophy id without hitting the deepdive', async () => {
     expect(await service.resolveTrophy('q')).toBe(
-      DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(trophyDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -178,7 +173,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer competition group id without hitting the deepdive', async () => {
     expect(await service.resolveCompetitionGroup('w')).toBe(
-      DEEPDIVE_COMPETITION_GROUP_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(competitionGroupDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -191,7 +186,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer star player id without hitting the deepdive', async () => {
     expect(await service.resolveStarPlayer('Griff')).toBe(
-      DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(starPlayerDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -203,9 +198,9 @@ describe('DeepdiveTargetResolverService', () => {
     expect(positionDeepdive.resolve).toHaveBeenCalledWith(4);
   });
 
-  it('returns the not-found message for a non-integer position value', async () => {
+  it('returns the invalid-target message for a non-integer position value', async () => {
     await expect(service.resolvePosition('nope')).resolves.toBe(
-      DEEPDIVE_POSITION_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
     expect(positionDeepdive.resolve).not.toHaveBeenCalled();
   });
@@ -218,7 +213,7 @@ describe('DeepdiveTargetResolverService', () => {
 
   it('rejects a non-integer league id', async () => {
     expect(await service.resolveLeague('abc')).toBe(
-      DEEPDIVE_LEAGUE_NOT_FOUND_MESSAGE,
+      DEEPDIVE_INVALID_TARGET_MESSAGE,
     );
   });
 });

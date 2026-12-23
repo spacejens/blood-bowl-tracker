@@ -3,8 +3,8 @@ import { Injectable } from '@nestjs/common';
 
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 import {
+  DEEPDIVE_COACH_RECENT_TEAM_CONTEXT_TIMEOUT_MESSAGE,
   DEEPDIVE_COACH_RECENT_TEAMS_TIMEOUT_MESSAGE,
-  DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { TeamContextService } from '../../insights/team-context.service';
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../button-custom-ids';
@@ -52,7 +52,7 @@ export class CoachRecentTeamsSectionService {
         null,
       );
     if (decorated === null) {
-      return DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE;
+      return DEEPDIVE_COACH_RECENT_TEAM_CONTEXT_TIMEOUT_MESSAGE;
     }
 
     return {

@@ -10,18 +10,7 @@ import type {
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import {
-  DEEPDIVE_COACH_NOT_FOUND_MESSAGE,
-  DEEPDIVE_COMPETITION_GROUP_NOT_FOUND_MESSAGE,
-  DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE,
-  DEEPDIVE_ERA_NOT_FOUND_MESSAGE,
-  DEEPDIVE_LEAGUE_NOT_FOUND_MESSAGE,
   DEEPDIVE_MULTIPLE_TARGETS_MESSAGE,
-  DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE,
-  DEEPDIVE_POSITION_NOT_FOUND_MESSAGE,
-  DEEPDIVE_RACE_NOT_FOUND_MESSAGE,
-  DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE,
-  DEEPDIVE_TEAM_NOT_FOUND_MESSAGE,
-  DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE,
   DEEPDIVE_USAGE_MESSAGE,
 } from '../error-messages';
 import { DeepdiveAutocompleteService } from './deepdive-autocomplete.service';
@@ -420,110 +409,66 @@ export class DeepdiveCommandService implements OnModuleInit {
   async handleEraSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_ERA_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveEra(value);
+    return this.targetResolver.resolveEra(interaction.values[0]);
   }
 
   async handleCoachSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_COACH_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveCoach(value);
+    return this.targetResolver.resolveCoach(interaction.values[0]);
   }
 
   async handleTeamSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_TEAM_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveTeam(value);
+    return this.targetResolver.resolveTeam(interaction.values[0]);
   }
 
   async handlePlayerSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolvePlayer(value);
+    return this.targetResolver.resolvePlayer(interaction.values[0]);
   }
 
   async handleStarPlayerSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveStarPlayer(value);
+    return this.targetResolver.resolveStarPlayer(interaction.values[0]);
   }
 
   async handleRaceSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_RACE_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveRace(value);
+    return this.targetResolver.resolveRace(interaction.values[0]);
   }
 
   async handlePositionSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_POSITION_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolvePosition(value);
+    return this.targetResolver.resolvePosition(interaction.values[0]);
   }
 
   async handleCompetitionSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveCompetition(value);
+    return this.targetResolver.resolveCompetition(interaction.values[0]);
   }
 
   async handleTrophySelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveTrophy(value);
+    return this.targetResolver.resolveTrophy(interaction.values[0]);
   }
 
   async handleCompetitionGroupSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_COMPETITION_GROUP_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveCompetitionGroup(value);
+    return this.targetResolver.resolveCompetitionGroup(interaction.values[0]);
   }
 
   async handleLeagueSelect(
     interaction: StringSelectMenuInteraction,
   ): Promise<string | InteractionReplyOptions> {
-    const [value] = interaction.values;
-    if (value === undefined) {
-      return DEEPDIVE_LEAGUE_NOT_FOUND_MESSAGE;
-    }
-    return this.targetResolver.resolveLeague(value);
+    return this.targetResolver.resolveLeague(interaction.values[0]);
   }
 }

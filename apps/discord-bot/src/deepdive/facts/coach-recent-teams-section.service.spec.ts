@@ -10,8 +10,8 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
+  DEEPDIVE_COACH_RECENT_TEAM_CONTEXT_TIMEOUT_MESSAGE,
   DEEPDIVE_COACH_RECENT_TEAMS_TIMEOUT_MESSAGE,
-  DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
@@ -113,7 +113,7 @@ describe('CoachRecentTeamsSectionService', () => {
     stubDatabaseTimeoutOnce(databaseTimeout);
 
     await expect(service.build(7)).resolves.toBe(
-      DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE,
+      DEEPDIVE_COACH_RECENT_TEAM_CONTEXT_TIMEOUT_MESSAGE,
     );
   });
 });

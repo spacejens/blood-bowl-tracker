@@ -174,6 +174,8 @@ export const INSIGHTS_BUTTON_COMPETITION_NOT_FOUND_MESSAGE =
 //     its facts (deepdive/facts/*.service.ts) ---
 export const DEEPDIVE_USAGE_MESSAGE =
   'Tell the loremaster what to dig into (try one of the options).';
+export const DEEPDIVE_INVALID_TARGET_MESSAGE =
+  "The loremaster can't make out that scrawl. Pick one of the suggestions instead.";
 export const DEEPDIVE_ERA_NOT_FOUND_MESSAGE =
   'The team wizard has turned themselves into a frog.';
 export const DEEPDIVE_ERA_TIMEOUT_MESSAGE =
@@ -200,10 +202,16 @@ export const DEEPDIVE_COACH_TEAMS_TIMEOUT_MESSAGE =
   "The equipment manager is still counting up this coach's roster of teams.";
 export const DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE =
   'The scribe is still tracking down which races those teams belong to.';
+export const DEEPDIVE_COACH_RECENT_TEAM_CONTEXT_TIMEOUT_MESSAGE =
+  "The kit manager is still sorting this coach's latest jerseys by race.";
+export const DEEPDIVE_COACH_TROPHY_CONTEXT_TIMEOUT_MESSAGE =
+  "The engraver is still checking who lifted each of this coach's trophies.";
 export const DEEPDIVE_COACH_RECENT_TEAMS_TIMEOUT_MESSAGE =
   "The kit manager is still checking which of this coach's teams took the pitch last.";
 export const DEEPDIVE_COACH_TROPHIES_TIMEOUT_MESSAGE =
   "The trophy cabinet is still being unlocked to see what this coach's teams have won.";
+export const DEEPDIVE_COACH_TROPHY_LIST_TIMEOUT_MESSAGE =
+  "The butler is still carrying this coach's trophies out one at a time.";
 export const DEEPDIVE_MULTIPLE_TARGETS_MESSAGE =
   'The referees are arguing amongst themselves about which one you meant — pick a single target.';
 export const DEEPDIVE_TEAM_NOT_FOUND_MESSAGE =
@@ -218,10 +226,14 @@ export const DEEPDIVE_TEAM_PLAYERS_TIMEOUT_MESSAGE =
   'The roster manager is still tallying up who did what on the pitch.';
 export const DEEPDIVE_TEAM_PLAYER_CONTEXT_TIMEOUT_MESSAGE =
   'The team scout is still checking which positions those players line up in.';
+export const DEEPDIVE_TEAM_HONOR_CONTEXT_TIMEOUT_MESSAGE =
+  'The team scout is still checking which positions the prize winners played.';
 export const DEEPDIVE_TEAM_ERAS_TIMEOUT_MESSAGE =
   'The league registrar is still digging out which eras this team signed up for.';
 export const DEEPDIVE_TEAM_HONORS_TIMEOUT_MESSAGE =
   'The trophy cabinet is still being unlocked to see what this lot have won.';
+export const DEEPDIVE_TEAM_HONOR_LIST_TIMEOUT_MESSAGE =
+  "The kit boy is still lugging this team's silverware up from the cellar.";
 export const DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE =
   'No such player has ever pulled on a jersey in this league.';
 export const DEEPDIVE_PLAYER_TIMEOUT_MESSAGE =
@@ -232,10 +244,14 @@ export const DEEPDIVE_PLAYER_NO_EVENTS_MESSAGE =
   "This player hasn't done anything worth writing home about yet.";
 export const DEEPDIVE_PLAYER_HONORS_TIMEOUT_MESSAGE =
   "The groundskeeper is still polishing this one's share of the trophy cabinet.";
+export const DEEPDIVE_PLAYER_HONOR_LIST_TIMEOUT_MESSAGE =
+  "The engraver is still reading this one's name off the trophies.";
 export const DEEPDIVE_PLAYER_DEATH_TIMEOUT_MESSAGE =
   'The apothecary is still filling in the paperwork on how this one went down.';
 export const DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE =
   'The undertaker is still counting the bodies this one left behind.';
+export const DEEPDIVE_PLAYER_KILL_LIST_TIMEOUT_MESSAGE =
+  "The gravedigger is still reading out the headstones of this one's victims.";
 export const DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE =
   'No star of that name has ever taken an inducement fee around here.';
 export const DEEPDIVE_STAR_PLAYER_TIMEOUT_MESSAGE =
@@ -258,6 +274,8 @@ export const DEEPDIVE_PLAYER_CHARACTERISTICS_TIMEOUT_MESSAGE =
   'The team physician is still measuring this one up against the rulebook.';
 export const DEEPDIVE_PLAYER_SKILLS_TIMEOUT_MESSAGE =
   'The coaching staff are still arguing over what this one has actually learned.';
+export const DEEPDIVE_PLAYER_INCREASES_TIMEOUT_MESSAGE =
+  'The strength trainer is still working out how much this one has improved.';
 export const DEEPDIVE_PLAYER_KEYWORDS_TIMEOUT_MESSAGE =
   'The team secretary is still checking what this one is written down as.';
 export const DEEPDIVE_RACE_NOT_FOUND_MESSAGE =
@@ -314,8 +332,12 @@ export const DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE =
   'No such trophy has ever been polished in this cabinet.';
 export const DEEPDIVE_TROPHY_TIMEOUT_MESSAGE =
   'The curator is still fumbling with the keys to the trophy cabinet.';
+export const DEEPDIVE_TROPHY_RULE_TIMEOUT_MESSAGE =
+  'The committee is still debating what this trophy is actually awarded for.';
 export const DEEPDIVE_TROPHY_RECIPIENTS_TIMEOUT_MESSAGE =
   'The engraver is still working down the list of names on the plinth.';
+export const DEEPDIVE_TROPHY_RECIPIENT_LIST_TIMEOUT_MESSAGE =
+  'The herald is still clearing his throat before reading out the winners.';
 export const DEEPDIVE_TROPHY_NO_RECIPIENTS_MESSAGE =
   'Nobody has got their hands on this one yet.';
 export const DEEPDIVE_TROPHY_RECIPIENT_CONTEXT_TIMEOUT_MESSAGE =

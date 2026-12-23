@@ -75,6 +75,8 @@ One line per target — what its embed shows at a glance. The full embed format
 for each, including its drill-down buttons, is in
 [`/deepdive` embed formats](deepdive-embeds.md).
 
+- **A value typed by hand instead of picked from the suggestions** — the bot
+  asks for one of the suggestions.
 - **`era:<era>`** — an embed for that era: its league, its start-end dates, its
   rules sets, and a chronological list of its competitions. See
   [the full format](deepdive-embeds.md#era).
