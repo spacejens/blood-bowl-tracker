@@ -304,6 +304,7 @@ node tools/dev-workflow-cli/dist/main.js list-scratch-files
 Read-only. Runs `git status --porcelain -z --ignored=matching --untracked-files=all` in the checkout it runs in and, from a worktree, in the main checkout too; outside a worktree only the one checkout is scanned, labelled `main`. Running git inside this process is what lets a worktree-isolated session see the main checkout. It keeps the untracked (`??`) and ignored (`!!`) entries and leaves out:
 
 - build output and dependencies: `node_modules/`, `dist/`, `build/`, `coverage`, `*.tsbuildinfo`
+- IDE settings: every `.vscode/` directory
 - `docs/plans`, `docs/superpowers/` and `.superpowers/`
 - every `tools/<name>/data`
 - the gitignored config files in `packages/dev-workflow-shared/src/gitignored-files.ts`, and every `.env*` file

@@ -176,14 +176,13 @@ node tools/dev-workflow-cli/dist/main.js list-scratch-files
 It runs `git status` in both checkouts itself and leaves out these known locations:
 
 - build output and dependencies: `node_modules/`, `dist/`, `build/`, `coverage`, `*.tsbuildinfo`
+- IDE settings: every `.vscode/` directory, which is the developer's own and is kept
 - `docs/plans`, `docs/superpowers/` (Area 1 covers them) and `.superpowers/`
 - data directories: every `tools/<name>/data`
 - the gitignored config files listed in `packages/dev-workflow-shared/src/gitignored-files.ts`, and every `.env*` file
 - local Claude state: `.claude/worktrees/`, `.claude/review-lock/`, `.claude/settings.local.json`
 
 It prints three groups, `scratch`, `regenerable` and `mainUntracked`, each entry with `checkout` (`worktree` or `main`), `path` (relative to that checkout), `kind` (`file` or `directory`) and `sizeBytes`. A `directory` entry never contains an excluded path: an ignored directory that does is listed only as its other files, one by one (a generated report such as `docs/schemaspy-output/` bundles a `dist` directory, so it comes out as hundreds of files; show those summarized per top-level directory with a total size, and pass every listed file under it when the developer confirms it). See [dev-workflow-cli's `list-scratch-files` usage](../../../docs/dev-workflow-cli/index.md#list-scratch-files-usage).
-
-`.vscode/` holds the developer's IDE settings: it is kept, never offered for deletion, and only mentioned as kept.
 
 Look up the last modified time of every `scratch` and `mainUntracked` entry (`stat`), and give it for each item both in the findings and in the question that asks about deleting it: the developer cannot judge a scratch item without knowing how old it is.
 

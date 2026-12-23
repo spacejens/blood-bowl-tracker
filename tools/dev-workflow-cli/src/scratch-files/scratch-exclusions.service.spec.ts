@@ -39,6 +39,9 @@ describe('ScratchExclusionsService', () => {
     '.claude/worktrees/issue-1-x/notes.md',
     '.claude/review-lock/state.json',
     '.claude/settings.local.json',
+    '.vscode/',
+    '.vscode/settings.json',
+    'tmp/experiment/.vscode/',
   ])('excludes %s', (path) => {
     expect(service.isExcluded(path)).toBe(true);
   });
