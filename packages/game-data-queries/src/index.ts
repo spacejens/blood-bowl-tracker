@@ -1,3 +1,12 @@
+export { AdvancementsQueriesModule } from './advancements/advancements-queries.module';
+export type { PlayerCharacteristicAdvancementRow } from './advancements/characteristic-advancements-queries.service';
+export { CharacteristicAdvancementsQueriesService } from './advancements/characteristic-advancements-queries.service';
+export { PlayerPricingModelService } from './advancements/player-pricing-model.service';
+export { PlayerUnspentSppService } from './advancements/player-unspent-spp.service';
+export type {
+  PlayerUnspentSppResult,
+  SettledUnspentSpp,
+} from './advancements/player-unspent-spp.types';
 export { BountiesQueriesModule } from './bounties/bounties-queries.module';
 export type {
   ActivePlayerBounty,

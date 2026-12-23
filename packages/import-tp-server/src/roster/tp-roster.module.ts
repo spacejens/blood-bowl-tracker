@@ -1,4 +1,5 @@
 import {
+  AdvancementsModule,
   CoachesModule,
   ErasModule,
   ExternalSystemsModule,
@@ -10,7 +11,6 @@ import {
   RacesModule,
   RulesSetsModule,
   SkillsModule,
-  SppModule,
   TeamsModule,
 } from '@blood-bowl-tracker/game-data';
 import { ImportSharedModule } from '@blood-bowl-tracker/import-shared';
@@ -43,7 +43,7 @@ import { TpRosterImportService } from './tp-roster-import.service';
  * `tpRosters.import`; ImportTpServerModule imports it for the live import.
  * Both sync the roster players' skills and characteristic increases
  * (reading the curated keyword catalogue for Hatred/Animosity targets) and
- * deduce the order of advancements through SppModule.
+ * deduce the order of advancements through AdvancementsModule.
  * The importing app provides packages/db's `DB`.
  */
 @Module({
@@ -61,7 +61,7 @@ import { TpRosterImportService } from './tp-roster-import.service';
     RacesModule,
     RulesSetsModule,
     SkillsModule,
-    SppModule,
+    AdvancementsModule,
     TeamsModule,
   ],
   providers: [

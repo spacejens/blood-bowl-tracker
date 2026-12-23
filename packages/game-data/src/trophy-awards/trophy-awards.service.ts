@@ -16,9 +16,9 @@ import {
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { UnspentSppDecisionService } from '../advancements/unspent-spp-decision.service';
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
 import { GameDataError } from '../shared/game-data-error';
-import { UnspentSppDecisionService } from '../spp/unspent-spp-decision.service';
 
 /**
  * The award's `playerId` does not fit the referenced trophy's

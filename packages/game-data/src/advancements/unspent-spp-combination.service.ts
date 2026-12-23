@@ -51,8 +51,6 @@ export class UnspentSppCombinationService {
       unspentMax: totalSpp - spentMin,
       cheapestNextCost,
       coversAnother: this.mergeVerdicts(fits.map((fit) => fit.coversAnother)),
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     };
   }
 

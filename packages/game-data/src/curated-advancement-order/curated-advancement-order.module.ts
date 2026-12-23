@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 
-import { CuratedAdvancementOrderMatcherService } from '../player-skills/curated-advancement-order-matcher.service';
+import { AdvancementsModule } from '../advancements/advancements.module';
 import { PlayerSkillsModule } from '../player-skills/player-skills.module';
-import { SppModule } from '../spp/spp.module';
 import { CuratedAdvancementOrderService } from './curated-advancement-order.service';
+import { CuratedAdvancementOrderMatcherService } from './curated-advancement-order-matcher.service';
 
 @Module({
-  imports: [PlayerSkillsModule, SppModule],
+  imports: [PlayerSkillsModule, AdvancementsModule],
   providers: [
     CuratedAdvancementOrderService,
     CuratedAdvancementOrderMatcherService,

@@ -1,8 +1,8 @@
 import type {
-  KnownUnspentSpp,
-  UnspentSppResult,
-} from '@blood-bowl-tracker/game-data';
-import { UnspentSppService } from '@blood-bowl-tracker/game-data';
+  PlayerUnspentSppResult,
+  SettledUnspentSpp,
+} from '@blood-bowl-tracker/game-data-queries';
+import { PlayerUnspentSppService } from '@blood-bowl-tracker/game-data-queries';
 import type { InteractionReplyOptions } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -16,7 +16,7 @@ import {
   makeUnspentSpp,
 } from './player-deepdive.test-helpers';
 
-const covers: KnownUnspentSpp = {
+const covers: SettledUnspentSpp = {
   status: 'known',
   totalSpp: 12,
   advancementsGained: 1,
@@ -107,8 +107,8 @@ describe('PlayerDeepdiveService unspent SPP line', () => {
     // (the idiom the keywords and skills timeout specs use), and leave every
     // other query answering normally. Faithful to the real `run`: the
     // timed-out call resolves with the caller's own fallback.
-    const unspentSpp = mock<UnspentSppService>();
-    const work = Promise.resolve<UnspentSppResult | undefined>(covers);
+    const unspentSpp = mock<PlayerUnspentSppService>();
+    const work = Promise.resolve<PlayerUnspentSppResult | undefined>(covers);
     unspentSpp.forPlayer.mockReturnValue(work);
     const databaseTimeout = mockDatabaseTimeout();
     databaseTimeout.run.mockImplementation(async (pending, fallback) =>
@@ -130,7 +130,7 @@ describe('PlayerDeepdiveService unspent SPP line', () => {
   });
 
   it('shows unknown, logs and keeps the rest of the embed when the lookup rejects', async () => {
-    const unspentSpp = mock<UnspentSppService>();
+    const unspentSpp = mock<PlayerUnspentSppService>();
     const failure = new Error('connection lost');
     unspentSpp.forPlayer.mockRejectedValue(failure);
 

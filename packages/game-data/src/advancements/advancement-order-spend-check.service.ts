@@ -3,12 +3,12 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB, inArray, playerAdvancements } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { CuratedOrderStoredRow } from '../player-skills/curated-advancement-order-matcher.service';
 import { PlayerAdvancementReadsService } from '../player-skills/player-advancement-reads.service';
 import {
   AdvancementOrderDeductionService,
   MAX_DEDUCED,
 } from './advancement-order-deduction.service';
+import type { CuratedOrderStoredRow } from './curated-order-stored-row';
 import { UnspentSppService } from './unspent-spp.service';
 import type { RulesSetAdvancementInput } from './unspent-spp.types';
 

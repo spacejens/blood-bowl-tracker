@@ -10,13 +10,13 @@ import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { BblSkillSourceInferenceService } from './bbl-skill-source-inference.service';
-import { ConfirmedAdvancementOrderRecheckService } from './confirmed-advancement-order-recheck.service';
+import { BblSkillSourceInferenceService } from '../advancements/bbl-skill-source-inference.service';
+import { ConfirmedAdvancementOrderRecheckService } from '../advancements/confirmed-advancement-order-recheck.service';
+import { UnspentSppDecisionService } from '../advancements/unspent-spp-decision.service';
 import { SppAdjustmentsService } from './spp-adjustments.service';
 import { SppForcedRateService } from './spp-forced-rate.service';
 import { SppOngoingEstimateService } from './spp-ongoing-estimate.service';
 import { SppTotalsService } from './spp-totals.service';
-import { UnspentSppDecisionService } from './unspent-spp-decision.service';
 
 interface Harness {
   service: SppAdjustmentsService;

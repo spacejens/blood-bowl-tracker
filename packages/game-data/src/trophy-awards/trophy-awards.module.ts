@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 
+import { AdvancementsModule } from '../advancements/advancements.module';
 import { PlayerSkillsModule } from '../player-skills/player-skills.module';
 import { MatchScopeFilterModule } from '../shared/match-scope-filter.module';
-import { SppModule } from '../spp/spp.module';
 import { MaxCountTrophyRuleService } from './max-count-trophy-rule.service';
 import { MaxSppSumTrophyRuleService } from './max-spp-sum-trophy-rule.service';
 import { MissingTrophyAwardsService } from './missing-trophy-awards.service';
@@ -13,7 +13,7 @@ import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.s
 import { TrophyTiedWinnersService } from './trophy-tied-winners.service';
 
 @Module({
-  imports: [MatchScopeFilterModule, PlayerSkillsModule, SppModule],
+  imports: [MatchScopeFilterModule, PlayerSkillsModule, AdvancementsModule],
   providers: [
     TrophyAwardsService,
     TrophyRuleEventTypeFilterService,

@@ -38,7 +38,7 @@ describe('UnspentSppService loading', () => {
     const db = unspentSppDb({ players: [] });
     const service = await makeUnspentSppService(db);
 
-    expect(await service.forPlayers([])).toEqual(new Map());
+    expect(await service.modelledForPlayers([])).toEqual(new Map());
     expect(db.chains).toHaveLength(0);
   });
 
@@ -46,21 +46,15 @@ describe('UnspentSppService loading', () => {
     const db = unspentSppDb({ players: [] });
     const service = await makeUnspentSppService(db);
 
-    expect(await service.forPlayers([5])).toEqual(new Map());
+    expect(await service.modelledForPlayers([5])).toEqual(new Map());
     expect(db.chains).toHaveLength(1);
-  });
-
-  it('returns undefined from forPlayer for an unknown player', async () => {
-    const service = await makeUnspentSppService(unspentSppDb({ players: [] }));
-
-    expect(await service.forPlayer(5)).toBeUndefined();
   });
 
   it('asks for each requested id once', async () => {
     const db = unspentSppDb({ players: [] });
     const service = await makeUnspentSppService(db);
 
-    await service.forPlayers([1, 1]);
+    await service.modelledForPlayers([1, 1]);
 
     expect(filterValues(db.chains[0].where)).toEqual([1]);
   });
@@ -77,7 +71,7 @@ describe('UnspentSppService loading', () => {
     });
     const service = await makeUnspentSppService(db);
 
-    const results = await service.forPlayers([1, 2]);
+    const results = await service.modelledForPlayers([1, 2]);
 
     expect([...results.keys()]).toEqual([1, 2]);
     expect(db.chains).toHaveLength(6);
@@ -106,7 +100,7 @@ describe('UnspentSppService loading', () => {
     });
     const service = await makeUnspentSppService(db);
 
-    expect(await service.forPlayer(1)).toEqual({
+    expect((await service.modelledForPlayers([1])).get(1)?.result).toEqual({
       status: 'unknown',
       reason: 'no_rules_set',
     });
@@ -122,7 +116,9 @@ describe('UnspentSppService loading', () => {
     });
     const service = await makeUnspentSppService(db);
 
-    expect(await service.forPlayer(1)).toMatchObject({
+    expect(
+      (await service.modelledForPlayers([1])).get(1)?.result,
+    ).toMatchObject({
       status: 'known',
       advancementsGained: 2,
       unspentMin: 0,
@@ -137,7 +133,7 @@ describe('UnspentSppService loading', () => {
     const db = unspentSppDb({ players: [playerRow()] });
     const service = await makeUnspentSppService(db);
 
-    await service.forPlayer(1);
+    await service.modelledForPlayers([1]);
 
     expect(extractJoinColumns(firstCallArg(db.chains[2].where))).toEqual(
       expect.arrayContaining(['player_advancements.removed']),
@@ -157,10 +153,13 @@ describe('UnspentSppService loading', () => {
     });
     const service = await makeUnspentSppService(db);
 
-    const results = await service.forPlayers([1, 2]);
+    const results = await service.modelledForPlayers([1, 2]);
 
-    expect(results.get(1)).toMatchObject({ status: 'known', unspentMin: 0 });
-    expect(results.get(2)).toEqual({
+    expect(results.get(1)?.result).toMatchObject({
+      status: 'known',
+      unspentMin: 0,
+    });
+    expect(results.get(2)?.result).toEqual({
       status: 'unknown',
       reason: 'no_total_spp',
     });
@@ -256,8 +255,6 @@ describe('UnspentSppService under fixed thresholds', () => {
       unspentMax: 9,
       cheapestNextCost: 20,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -290,8 +287,6 @@ describe('UnspentSppService under fixed thresholds', () => {
       unspentMin: 24,
       cheapestNextCost: undefined,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -307,8 +302,6 @@ describe('UnspentSppService under fixed thresholds', () => {
       unspentMin: -3,
       unspentMax: -3,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -331,8 +324,6 @@ describe('UnspentSppService under fixed thresholds', () => {
       unspentMin: 0,
       cheapestNextCost: 10,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 });
@@ -356,8 +347,6 @@ describe('UnspentSppService under type-priced rules sets', () => {
       unspentMax: 23,
       cheapestNextCost: 6,
       coversAnother: 'maybe',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -386,8 +375,6 @@ describe('UnspentSppService under type-priced rules sets', () => {
       unspentMin: 4,
       cheapestNextCost: 4,
       coversAnother: 'yes',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -406,8 +393,6 @@ describe('UnspentSppService under type-priced rules sets', () => {
       unspentMin: 2,
       cheapestNextCost: 6,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -479,8 +464,6 @@ describe("UnspentSppService with a league's granted skill", () => {
       unspentMin: 19,
       cheapestNextCost: undefined,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -496,8 +479,6 @@ describe("UnspentSppService with a league's granted skill", () => {
       unspentMin: 125,
       cheapestNextCost: 125,
       coversAnother: 'yes',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -536,8 +517,6 @@ describe('UnspentSppService with several rules sets in the era', () => {
       unspentMax: 14,
       cheapestNextCost: 4,
       coversAnother: 'maybe',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -614,8 +593,6 @@ describe('UnspentSppService with several rules sets in the era', () => {
       unspentMax: 69,
       cheapestNextCost: 15,
       coversAnother: 'maybe',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -652,8 +629,6 @@ describe('UnspentSppService with several rules sets in the era', () => {
       unspentMax: 19,
       cheapestNextCost: 8,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -682,8 +657,6 @@ describe('UnspentSppService verdict boundaries', () => {
       unspentMin: 10,
       cheapestNextCost: 10,
       coversAnother: 'yes',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -699,8 +672,6 @@ describe('UnspentSppService verdict boundaries', () => {
       unspentMax: 9,
       cheapestNextCost: 10,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -718,8 +689,6 @@ describe('UnspentSppService verdict boundaries', () => {
       unspentMax: 6,
       cheapestNextCost: 6,
       coversAnother: 'maybe',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 });

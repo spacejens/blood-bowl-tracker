@@ -10,10 +10,9 @@ import {
   players,
   teamEras,
 } from '@blood-bowl-tracker/db';
+import type { PricingModel } from '@blood-bowl-tracker/game-data';
+import { AdvancementPricingModelService } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
-
-import { AdvancementPricingModelService } from './advancement-pricing-model.service';
-import type { PricingModel } from './unspent-spp.types';
 
 /**
  * How one player's era prices advancements, for a reader that needs only
