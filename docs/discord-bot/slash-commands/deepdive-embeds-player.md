@@ -154,6 +154,8 @@ An advancement can carry markers before its name, always in this order:
 
 The embed has no legend for the markers.
 
+Markers are plain Unicode symbols such as `★`, never colourful emoji.
+
 ## Keywords
 
 Last of this group of condition lines — after the characteristics,

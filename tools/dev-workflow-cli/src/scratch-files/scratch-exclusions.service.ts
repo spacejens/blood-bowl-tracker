@@ -13,6 +13,9 @@ const BUILD_AND_DEPENDENCY_SEGMENTS: ReadonlySet<string> = new Set([
   'coverage',
 ]);
 
+/** A developer's IDE settings are kept, wherever the directory sits. */
+const IDE_SETTINGS_SEGMENT = '.vscode';
+
 /**
  * Locations another hygiene area covers (specs and plans), local data, and
  * Claude Code's own state. Each covers the path itself and everything under it.
@@ -33,8 +36,8 @@ const CONFIG_FILES: ReadonlySet<string> = new Set(GITIGNORED_DRIFT_FILES);
 
 /**
  * The known untracked and ignored locations `local-hygiene` never offers as
- * scratch: they hold dependencies, build output, local data, configuration or
- * session state rather than leftovers.
+ * scratch: they hold dependencies, build output, local data, configuration, IDE
+ * settings or session state rather than leftovers.
  */
 @Injectable()
 export class ScratchExclusionsService {
@@ -46,6 +49,7 @@ export class ScratchExclusionsService {
       segments.some(
         (segment) =>
           BUILD_AND_DEPENDENCY_SEGMENTS.has(segment) ||
+          segment === IDE_SETTINGS_SEGMENT ||
           segment.startsWith('.env'),
       )
     ) {

@@ -43,6 +43,8 @@ Takes no arguments.
 
    If the union holds "Run the full import" together with any of the four individual importers ("Run the manual import (first batch)", "Run the BBL import", "Run the TP import", "Run the manual import (remaining batches)"), stop and ask before running anything, with `AskUserQuestion` (single-select, `header` `Full import`), `question` "You selected Run the full import together with <the selected individual importers>. Should I run the full import only, or the full import followed by those importers?", with the options **Full import only** (skip the selected individual import sections) and **Full import, then the selected importers** (run the full import, then the selected individual import sections in their usual order, right after it). The other selected sections — deploy, backup restore, review tools, diagram — are unaffected by the answer and run in their usual places.
 
+   When the questions serve a specific purpose, such as verifying a change, say in the message which options to select for it. Before running a review tool to verify a change, add to its config the players, positions or races that exercise the changed behaviour, since an unscoped report may never reach it.
+
 ### Sync gitignored config into the worktree
 
 Run this once, before any of the selected sections below, whenever at least one action was selected in step 0. Skip it entirely when the union was empty.
