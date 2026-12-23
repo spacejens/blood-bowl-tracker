@@ -75,13 +75,13 @@ channel, the reply has a Share publicly button that posts it to the channel (see
 result replaces that reply (or arrives as a new channel message, see below).
 
 While a competition import runs (or a match import that backfills the
-competition it just created), the underway reply gains progress
-lines below the underway text, one per stage as it starts, updated after each
-team or match:
+competition it just created), the reply changes to a progress text with a
+line below it per stage, added as the stage starts and updated after each team
+or match:
 
 ```text
-Import underway. It can take a long while, because requests to TP are paced.
-(the rest of the underway text)
+The import is running. It can take a long while, because requests to TP are paced.
+(the rest of the progress text)
 
 Teams: 12/12 ✓
 Matches: 3/22

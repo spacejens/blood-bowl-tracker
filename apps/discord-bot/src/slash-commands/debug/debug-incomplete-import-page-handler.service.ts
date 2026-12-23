@@ -7,7 +7,7 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
-import { DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE } from '../../error-messages';
+import { DEBUG_INCOMPLETE_IMPORT_ACCESS_DENIED_MESSAGE } from '../../error-messages';
 import { DEBUG_INCOMPLETE_IMPORT_CUSTOM_ID_PREFIX } from './debug-custom-ids';
 import { DebugIncompleteImportReplyService } from './debug-incomplete-import-reply.service';
 
@@ -50,7 +50,7 @@ export class DebugIncompleteImportPageHandlerService implements OnModuleInit {
       !this.memberRoleAccess.hasRole(interaction.member, this.debugRoleId)
     ) {
       return {
-        content: DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+        content: DEBUG_INCOMPLETE_IMPORT_ACCESS_DENIED_MESSAGE,
         flags: MessageFlags.Ephemeral,
       };
     }

@@ -17,8 +17,10 @@ import { MessageFlags } from 'discord.js';
 
 import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+  DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
+  DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE,
 } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
@@ -72,10 +74,11 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
     const eventId = Number(
       interaction.customId.slice(DEBUG_RETRIGGER_CUSTOM_ID_PREFIX.length),
     );
-    if (!Number.isInteger(eventId) || eventId <= 0) {
-      return this.ephemeral(DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE);
-    }
-    const event = await this.events.findById(eventId);
+    // An id that cannot be a row is treated as a missing row, unqueried.
+    const event =
+      Number.isInteger(eventId) && eventId > 0
+        ? await this.events.findById(eventId)
+        : undefined;
     if (event === undefined) {
       return this.ephemeral(DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE);
     }
@@ -154,7 +157,7 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
     const handler = this.discordClient.findButtonHandler(customId);
     if (handler === undefined) {
       return Promise.resolve(
-        this.ephemeral(DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE),
+        this.ephemeral(DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE),
       );
     }
     return handler({
@@ -171,7 +174,7 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
     const handler = this.discordClient.findSelectMenuHandler(customId);
     if (handler === undefined) {
       return Promise.resolve(
-        this.ephemeral(DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE),
+        this.ephemeral(DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE),
       );
     }
     const selectedValues = event.parameters

@@ -14,8 +14,9 @@ import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
 import {
-  DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+  GIVE_UP_ACCESS_DENIED_MESSAGE,
   GIVE_UP_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_DISMISS_BUSY_MESSAGE,
   GIVE_UP_DISMISS_DEFERRED_MESSAGE,
   GIVE_UP_REPLAY_BUSY_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
@@ -78,8 +79,9 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
   async dismiss(
     interaction: ButtonInteraction,
   ): Promise<InteractionReplyOptions> {
-    if (this.denied(interaction)) {
-      return this.ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE);
+    const refusal = this.refusal(interaction);
+    if (refusal !== undefined) {
+      return refusal;
     }
     const giveUpId = this.giveUpId(
       interaction,
@@ -102,7 +104,7 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
       case 'not-open':
         return this.alreadyResolved();
       case 'busy':
-        return this.ephemeral(GIVE_UP_REPLAY_BUSY_MESSAGE);
+        return this.ephemeral(GIVE_UP_DISMISS_BUSY_MESSAGE);
       case 'resolved':
         return this.ephemeral(
           `Dismissed give-up for \`${outcome.giveUp.subscriber}\` on event ${outcome.giveUp.eventId}.`,
@@ -113,8 +115,9 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
   async replay(
     interaction: ButtonInteraction,
   ): Promise<InteractionReplyOptions> {
-    if (this.denied(interaction)) {
-      return this.ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE);
+    const refusal = this.refusal(interaction);
+    if (refusal !== undefined) {
+      return refusal;
     }
     const giveUpId = this.giveUpId(
       interaction,
@@ -152,11 +155,17 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
     }
   }
 
-  private denied(interaction: ButtonInteraction): boolean {
-    return (
-      this.adminRoleId !== undefined &&
-      !this.memberRoleAccess.hasRole(interaction.member, this.adminRoleId)
-    );
+  /** The refusal for a member without the admin role, or undefined. */
+  private refusal(
+    interaction: ButtonInteraction,
+  ): InteractionReplyOptions | undefined {
+    if (
+      this.adminRoleId === undefined ||
+      this.memberRoleAccess.hasRole(interaction.member, this.adminRoleId)
+    ) {
+      return undefined;
+    }
+    return this.ephemeral(GIVE_UP_ACCESS_DENIED_MESSAGE);
   }
 
   private giveUpId(

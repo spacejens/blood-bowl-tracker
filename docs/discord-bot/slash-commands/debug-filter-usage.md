@@ -76,7 +76,7 @@ against Discord's 4096-character embed limit.
 
 When neither list has anyone in it — most plausibly a `days` window with
 no activity in it — the reply is the plain message `No bot usage recorded
-for those filters.` with no embed.
+in that period.` with no embed.
 
 The reply is ephemeral, visible only to whoever ran the command: which specific
 users do what is not public-channel content. In a server channel, the reply has

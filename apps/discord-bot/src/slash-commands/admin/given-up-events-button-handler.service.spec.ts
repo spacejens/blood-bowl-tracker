@@ -17,8 +17,9 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import {
-  DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+  GIVE_UP_ACCESS_DENIED_MESSAGE,
   GIVE_UP_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_DISMISS_BUSY_MESSAGE,
   GIVE_UP_DISMISS_DEFERRED_MESSAGE,
   GIVE_UP_REPLAY_BUSY_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
@@ -162,7 +163,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       memberRoleAccess.hasRole.mockReturnValue(false);
 
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
-        ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE),
+        ephemeral(GIVE_UP_ACCESS_DENIED_MESSAGE),
       );
       expect(giveUps.resolveBounded).not.toHaveBeenCalled();
     });
@@ -181,7 +182,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       giveUps.resolveBounded.mockResolvedValue({ kind: 'busy' });
 
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
-        ephemeral(GIVE_UP_REPLAY_BUSY_MESSAGE),
+        ephemeral(GIVE_UP_DISMISS_BUSY_MESSAGE),
       );
     });
 
@@ -292,7 +293,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       memberRoleAccess.hasRole.mockReturnValue(false);
 
       await expect(service.replay(click(replayId))).resolves.toEqual(
-        ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE),
+        ephemeral(GIVE_UP_ACCESS_DENIED_MESSAGE),
       );
       expect(replays.replay).not.toHaveBeenCalled();
       expect(commandDeferral.defer).not.toHaveBeenCalled();

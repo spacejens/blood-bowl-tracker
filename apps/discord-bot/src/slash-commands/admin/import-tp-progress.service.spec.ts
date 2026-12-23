@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { IMPORT_TP_UNDERWAY_MESSAGE } from '../../error-messages';
+import { IMPORT_TP_PROGRESS_MESSAGE } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
   IMPORT_TP_PROGRESS_INTERVAL_MS,
@@ -14,7 +14,7 @@ import {
 } from './import-tp-progress.service';
 
 const INTERVAL = IMPORT_TP_PROGRESS_INTERVAL_MS;
-const TOP = `${IMPORT_TP_UNDERWAY_MESSAGE}\n\n`;
+const TOP = `${IMPORT_TP_PROGRESS_MESSAGE}\n\n`;
 
 describe('ImportTpProgressService', () => {
   let service: ImportTpProgressService;
@@ -43,7 +43,7 @@ describe('ImportTpProgressService', () => {
     vi.useRealTimers();
   });
 
-  it('shows the first stage at once, under the full underway text', async () => {
+  it('shows the first stage at once, under the full progress text', async () => {
     service.report(interaction, { stage: 'teams', done: 0, total: 12 });
     await service.settle(interaction);
 

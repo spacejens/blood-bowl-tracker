@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE } from '../../error-messages';
+import { DEBUG_INCOMPLETE_IMPORT_ACCESS_DENIED_MESSAGE } from '../../error-messages';
 import { DEBUG_INCOMPLETE_IMPORT_CUSTOM_ID_PREFIX } from './debug-custom-ids';
 import { DebugIncompleteImportPageHandlerService } from './debug-incomplete-import-page-handler.service';
 import { DebugIncompleteImportReplyService } from './debug-incomplete-import-reply.service';
@@ -102,7 +102,7 @@ describe('DebugIncompleteImportPageHandlerService', () => {
     memberRoleAccess.hasRole.mockReturnValue(false);
 
     await expect(service.handle(click('2'))).resolves.toEqual({
-      content: DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+      content: DEBUG_INCOMPLETE_IMPORT_ACCESS_DENIED_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
     expect(reply.buildReply).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe('DebugIncompleteImportPageHandlerService', () => {
     } as unknown as ButtonInteraction;
 
     await expect(service.handle(dmClick)).resolves.toEqual({
-      content: DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+      content: DEBUG_INCOMPLETE_IMPORT_ACCESS_DENIED_MESSAGE,
       flags: MessageFlags.Ephemeral,
     });
     expect(memberRoleAccess.hasRole).toHaveBeenCalledWith(null, 'role-1');

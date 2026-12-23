@@ -297,14 +297,20 @@ export const DEBUG_INTERACTIONS_NO_RESULTS_MESSAGE =
   'No matching interactions found.';
 export const DEBUG_NO_USAGE_RECORDED_MESSAGE =
   'No bot usage recorded for those filters.';
+export const DEBUG_FILTER_USAGE_NO_RESULTS_MESSAGE =
+  'No bot usage recorded in that period.';
 export const DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE =
   'That interaction is no longer on record.';
 export const DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE =
   'Nothing answers to that any more - it has been renamed or removed.';
+export const DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE =
+  'That button no longer does anything - its handler has been renamed or removed.';
+export const DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE =
+  'That select menu no longer does anything - its handler has been renamed or removed.';
 // Wording deliberately kept identical to discord-client's own
 // ACCESS_DENIED_MESSAGE
 // (packages/discord-client/src/interaction-reply-shape.service.ts), so a
-// refused button reads the same as a refused command, even though the two
+// refused retrigger reads the same as the refused command, even though the two
 // packages don't share a message module.
 export const DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE =
   "You don't have permission to use this command.";
@@ -313,6 +319,8 @@ export const DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE =
 // Plain maintainer wording, like the other debug messages.
 export const DEBUG_INCOMPLETE_IMPORT_NO_RESULTS_MESSAGE =
   'No players with incomplete import data.';
+export const DEBUG_INCOMPLETE_IMPORT_ACCESS_DENIED_MESSAGE =
+  "You don't have permission to page through this list.";
 
 // --- Import TP command (slash-commands/admin/import-tp-command.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
@@ -322,6 +330,10 @@ export const IMPORT_TP_DISABLED_MESSAGE =
   'TP scraping is disabled in this deployment, so nothing can be imported from TP right now.';
 export const IMPORT_TP_UNDERWAY_MESSAGE =
   'Import underway. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, or as a new message in this channel if Discord no longer lets this one be updated. Such a new message is visible to everyone in the channel.';
+// Replaces the underway text, above the progress lines, once the import
+// reports progress.
+export const IMPORT_TP_PROGRESS_MESSAGE =
+  'The import is running. It can take a long while, because requests to TP are paced. The result will appear here when it is finished, or as a new message in this channel if Discord no longer lets this one be updated. Such a new message is visible to everyone in the channel.';
 // Shown instead when /importtp is retriggered from /debuginteractions, whose
 // reply has no channel-message fallback.
 export const IMPORT_TP_RETRIGGER_UNDERWAY_MESSAGE =
@@ -388,6 +400,10 @@ export const GIVE_UP_UNPARSEABLE_EVENT_MESSAGE =
   'The stored event no longer matches the current event schema, so there is nothing to replay. Dismiss the give-up instead.';
 export const GIVE_UP_REPLAY_BUSY_MESSAGE =
   'This give-up is being replayed, or too many replays are already running. Try again in a moment, or run /givenupevents to see whether it resolved.';
+export const GIVE_UP_ACCESS_DENIED_MESSAGE =
+  "You don't have permission to resolve give-ups.";
+export const GIVE_UP_DISMISS_BUSY_MESSAGE =
+  'A replay is working on this give-up, so it was not dismissed. Try again in a moment, or run /givenupevents to see whether it resolved.';
 // Shown while a Replay button runs the subscriber; the result replaces it.
 export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
   'Replaying the event. The result will appear here in a moment.';

@@ -10,10 +10,10 @@ maintainer tooling rather than a regular bot feature. The prefix itself is a
 visibility convention; access control is separate, and optional. Where the
 deployment sets `DEBUG_COMMAND_DISCORD_ROLE_ID` to a Discord server role id, only
 members holding that role can run this command or use its page buttons —
-anyone else gets a private "you don't have permission to use this command"
-reply, as does anyone who uses it in a direct message with the bot, since a
-direct message carries no server role to check. Where that variable is
-unset, the command is open to everyone who can see it.
+anyone else gets a private reply that they don't have permission, as does
+anyone who uses it in a direct message with the bot, since a direct message
+carries no server role to check. Where that variable is unset, the command is
+open to everyone who can see it.
 
 The command takes no arguments and is global: incomplete data is a property
 of the recorded data, not of any one guild.
