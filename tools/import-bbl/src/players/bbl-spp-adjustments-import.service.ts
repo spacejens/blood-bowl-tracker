@@ -8,8 +8,8 @@ import { Injectable } from '@nestjs/common';
 
 /** The SPP figures one BBL player page shows, from its "Unspent SPP" row. */
 export interface BblScrapedSpp {
-  scrapedTotal: number | null;
-  reportedUnspentSpp: number | null;
+  scrapedTotal: number | undefined;
+  reportedUnspentSpp: number | undefined;
 }
 
 /**
@@ -54,8 +54,10 @@ export class BblSppAdjustmentsImportService {
     const entries = [...scrapedSppByPlayerId].map(
       ([playerId, { scrapedTotal, reportedUnspentSpp }]) => ({
         playerId,
-        scrapedTotal,
-        ...(reportedUnspentSpp === null || incompletePlayerIds.has(playerId)
+        // The API requires the key; null tells it the page had no total.
+        scrapedTotal: scrapedTotal ?? null,
+        ...(reportedUnspentSpp === undefined ||
+        incompletePlayerIds.has(playerId)
           ? {}
           : { reportedUnspentSpp }),
       }),

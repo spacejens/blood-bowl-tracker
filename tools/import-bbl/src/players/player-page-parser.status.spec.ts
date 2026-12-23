@@ -113,11 +113,11 @@ describe('PlayerPageParser status', () => {
     ).toBe('retired');
   });
 
-  it('returns null when the page has no player header block', () => {
+  it('returns undefined when the page has no player header block', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' + LINKS + CHARACTERISTICS,
     );
 
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 });

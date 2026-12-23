@@ -54,7 +54,7 @@ describe('BblSppAdjustmentsImportService', () => {
     service = moduleRef.get(BblSppAdjustmentsImportService);
   });
 
-  it('sends every player with their scraped total, including a null one', async () => {
+  it('sends every player with their scraped total, and null for one without', async () => {
     adjustments.syncScrapedSppAdjustments.mockResolvedValue({
       updatedPlayerIds: [1, 2],
     });
@@ -62,7 +62,7 @@ describe('BblSppAdjustmentsImportService', () => {
     await service.importSppAdjustments(
       new Map([
         [1, { scrapedTotal: 16, reportedUnspentSpp: -2 }],
-        [2, { scrapedTotal: null, reportedUnspentSpp: null }],
+        [2, { scrapedTotal: undefined, reportedUnspentSpp: undefined }],
       ]),
     );
 
@@ -76,6 +76,9 @@ describe('BblSppAdjustmentsImportService', () => {
       },
       [],
     );
+    const [{ players }] = adjustments.syncScrapedSppAdjustments.mock.calls[0];
+    expect(players[1]).toHaveProperty('scrapedTotal', null);
+    expect(players[1]).not.toHaveProperty('reportedUnspentSpp');
     expect(resultArgs(importResults)).toEqual({ imported: 2, errors: [] });
   });
 
@@ -106,7 +109,7 @@ describe('BblSppAdjustmentsImportService', () => {
   it('chunks a player list larger than DEFAULT_BATCH_CHUNK_SIZE, summing imported across chunks', async () => {
     const scraped = new Map<number, BblScrapedSpp>();
     for (let i = 1; i <= DEFAULT_BATCH_CHUNK_SIZE + 3; i += 1) {
-      scraped.set(i, { scrapedTotal: i, reportedUnspentSpp: null });
+      scraped.set(i, { scrapedTotal: i, reportedUnspentSpp: undefined });
     }
     adjustments.syncScrapedSppAdjustments
       .mockResolvedValueOnce({
@@ -132,7 +135,10 @@ describe('BblSppAdjustmentsImportService', () => {
   it('keeps going after a failed chunk and counts the surviving one', async () => {
     const scraped = new Map<number, BblScrapedSpp>();
     for (let i = 1; i <= DEFAULT_BATCH_CHUNK_SIZE + 1; i += 1) {
-      scraped.set(i, { scrapedTotal: null, reportedUnspentSpp: null });
+      scraped.set(i, {
+        scrapedTotal: undefined,
+        reportedUnspentSpp: undefined,
+      });
     }
     adjustments.syncScrapedSppAdjustments
       .mockResolvedValueOnce(undefined)

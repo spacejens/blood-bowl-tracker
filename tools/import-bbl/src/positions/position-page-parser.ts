@@ -44,7 +44,7 @@ export interface BblPosition {
   name: string;
   races: BblPositionRace[];
   isStarPlayer: boolean;
-  characteristics: BblPositionCharacteristics | null;
+  characteristics: BblPositionCharacteristics | undefined;
   /**
    * The Skills column's comma-separated list, one ref per skill. A trailing
    * parenthetical (`Loner (4+)`, `Mighty Blow (+1)`) is split out into
@@ -66,16 +66,16 @@ export class PositionPageParser {
    * races are the "Can play for:" links, each `default.asp?p=tl#<raceId>` with
    * the race display name as its text (the same `p=tl#<id>` convention team
    * pages use for races). On a `pt` page those are the only `p=tl#` links, so
-   * every such anchor is a listed race. Returns null when the page has no
+   * every such anchor is a listed race. Returns undefined when the page has no
    * `<h1>` name or the `typID` param is absent; returns an empty `races` array
    * when the position lists no race.
    */
-  extractPosition(page: BblPage): BblPosition | null {
+  extractPosition(page: BblPage): BblPosition | undefined {
     const typId = page.params.typID ?? '';
     const $ = page.load();
     const name = this.normalizeText.normalize($('h1').first().text());
     if (!name || !typId) {
-      return null;
+      return undefined;
     }
 
     const races: BblPositionRace[] = [];
@@ -120,7 +120,7 @@ export class PositionPageParser {
    * The MA/ST/AG/PA/AV values from the characteristics table: the row whose
    * first five cells are exactly those headers, and the `td`s of the row
    * immediately after it. A `pt` page carries several `trlisthead` rows, so the
-   * table is found by its header *text*, not by its class. Returns null when
+   * table is found by its header *text*, not by its class. Returns undefined when
    * no such table is found, a required (non-Passing) value is unreadable, or
    * the Passing cell holds something other than a genuine `-` or a readable
    * number — an anomaly on real BBL data, guarded defensively rather than
@@ -128,7 +128,7 @@ export class PositionPageParser {
    */
   private extractCharacteristics(
     $: CheerioAPI,
-  ): BblPositionCharacteristics | null {
+  ): BblPositionCharacteristics | undefined {
     for (const row of $('tr').toArray()) {
       const headers = $(row)
         .children('th, td')
@@ -139,7 +139,7 @@ export class PositionPageParser {
       }
       const cells = $(row).next('tr').children('td').toArray();
       if (cells.length < PLAYER_CHARACTERISTICS.length) {
-        return null;
+        return undefined;
       }
       const texts = cells
         .slice(0, PLAYER_CHARACTERISTICS.length)
@@ -157,17 +157,17 @@ export class PositionPageParser {
       const passing =
         passingText === '-' ? null : this.parseCharacteristic(passingText);
       if (
-        move === null ||
-        strength === null ||
-        agility === null ||
-        armour === null ||
-        (passingText !== '-' && passing === null)
+        move === undefined ||
+        strength === undefined ||
+        agility === undefined ||
+        armour === undefined ||
+        passing === undefined
       ) {
-        return null;
+        return undefined;
       }
       return { move, strength, agility, passing, armour };
     }
-    return null;
+    return undefined;
   }
 
   /**
@@ -207,13 +207,13 @@ export class PositionPageParser {
   /**
    * One characteristics cell: parses a plain or `+`-suffixed number (the
    * trailing `+` is display formatting the database does not store),
-   * returning null for anything unparseable. Matches the whole cell text
+   * returning undefined for anything unparseable. Matches the whole cell text
    * against the expected shape first — `Number.parseInt` alone would accept
    * a numeric prefix followed by garbage (e.g. `parseInt('6x', 10) === 6`).
    */
-  private parseCharacteristic(text: string): number | null {
+  private parseCharacteristic(text: string): number | undefined {
     if (!/^\d+\+?$/.test(text)) {
-      return null;
+      return undefined;
     }
     return Number.parseInt(text, 10);
   }

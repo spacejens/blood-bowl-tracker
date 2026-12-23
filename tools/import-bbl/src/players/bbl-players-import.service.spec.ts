@@ -595,7 +595,7 @@ describe('BblPlayersImportService', () => {
 
   it('records an error and skips players the parser cannot read', async () => {
     const { service, mocks } = await makeService(
-      mockBblSourceReaderByType({ pl: [plPage(null, '388')] }),
+      mockBblSourceReaderByType({ pl: [plPage(undefined, '388')] }),
     );
 
     await service.importPlayers(importOptions);
@@ -614,8 +614,8 @@ describe('BblPlayersImportService', () => {
       name: '',
       typId: '33',
       teamCode: 'knu',
-      sppTotal: null,
-      reportedUnspentSpp: null,
+      sppTotal: undefined,
+      reportedUnspentSpp: undefined,
       characteristics: goodPlayer.characteristics,
       lastingInjuries: goodPlayer.lastingInjuries,
       skills: [],
@@ -769,8 +769,8 @@ describe('BblPlayersImportService', () => {
       name: 'Bad Player',
       typId: '33',
       teamCode: 'bad',
-      sppTotal: null,
-      reportedUnspentSpp: null,
+      sppTotal: undefined,
+      reportedUnspentSpp: undefined,
       characteristics: goodPlayer.characteristics,
       lastingInjuries: goodPlayer.lastingInjuries,
       skills: [],
@@ -859,8 +859,8 @@ describe('BblPlayersImportService', () => {
     const playerWithout: BblPlayer = {
       ...goodPlayer,
       pid: '43',
-      sppTotal: null,
-      reportedUnspentSpp: null,
+      sppTotal: undefined,
+      reportedUnspentSpp: undefined,
     };
     const { service, mocks } = await makeService(
       mockBblSourceReaderByType({
@@ -876,7 +876,7 @@ describe('BblPlayersImportService', () => {
     expect(outcome.scrapedSppByPlayerId).toEqual(
       new Map([
         [101, { scrapedTotal: 16, reportedUnspentSpp: -2 }],
-        [102, { scrapedTotal: null, reportedUnspentSpp: null }],
+        [102, { scrapedTotal: undefined, reportedUnspentSpp: undefined }],
       ]),
     );
   });

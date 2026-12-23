@@ -59,7 +59,7 @@ describe('PositionPageParser', () => {
       name: 'Orc Lineman',
       races: [{ bblId: '16', name: 'Orc Team' }],
       isStarPlayer: false,
-      characteristics: null,
+      characteristics: undefined,
       skills: [],
     });
   });
@@ -80,7 +80,7 @@ describe('PositionPageParser', () => {
         { bblId: '7', name: 'Goblin Team' },
       ],
       isStarPlayer: false,
-      characteristics: null,
+      characteristics: undefined,
       skills: [],
     });
   });
@@ -95,7 +95,7 @@ describe('PositionPageParser', () => {
       name: 'Norse Catchers',
       races: [],
       isStarPlayer: false,
-      characteristics: null,
+      characteristics: undefined,
       skills: [],
     });
   });
@@ -112,21 +112,21 @@ describe('PositionPageParser', () => {
     ]);
   });
 
-  it('returns null when the position page has no <h1> name', () => {
+  it('returns undefined when the position page has no <h1> name', () => {
     const page = positionPage(
       '<div>Can play for:</div><a href="default.asp?p=tl#16">Orc Team</a>',
       '10',
     );
-    expect(parser.extractPosition(page)).toBeNull();
+    expect(parser.extractPosition(page)).toBeUndefined();
   });
 
-  it('returns null when the typID param is missing', () => {
+  it('returns undefined when the typID param is missing', () => {
     const page: BblPage = {
       type: 'pt',
       params: {},
       load: () => load('<h1>Orc Lineman</h1>'),
     };
-    expect(parser.extractPosition(page)).toBeNull();
+    expect(parser.extractPosition(page)).toBeUndefined();
   });
 
   it('flags a star player when the None (star player) marker is present', () => {
@@ -158,7 +158,7 @@ describe('PositionPageParser', () => {
       name: 'Orc Lineman',
       races: [{ bblId: '16', name: 'Orc Team' }],
       isStarPlayer: false,
-      characteristics: null,
+      characteristics: undefined,
       skills: [],
     });
   });
@@ -212,15 +212,15 @@ describe('PositionPageParser', () => {
     });
   });
 
-  it('returns null characteristics when the page has no characteristics table', () => {
+  it('returns undefined characteristics when the page has no characteristics table', () => {
     const page = positionPage(
       '<h1>Orc Lineman</h1><a href="default.asp?p=tl#16">Orc Team</a>',
       '10',
     );
-    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+    expect(parser.extractPosition(page)?.characteristics).toBeUndefined();
   });
 
-  it('returns null characteristics when the values row has fewer than five cells', () => {
+  it('returns undefined characteristics when the values row has fewer than five cells', () => {
     const page = positionPage(
       '<h1>Orc Lineman</h1>' +
         '<table>' +
@@ -233,7 +233,7 @@ describe('PositionPageParser', () => {
         '</table>',
       '10',
     );
-    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+    expect(parser.extractPosition(page)?.characteristics).toBeUndefined();
   });
 
   it('does not read a table whose headers are out of MA/ST/AG/PA/AV order', () => {
@@ -249,7 +249,7 @@ describe('PositionPageParser', () => {
         '</table>',
       '10',
     );
-    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+    expect(parser.extractPosition(page)?.characteristics).toBeUndefined();
   });
 
   it('ignores other trlisthead tables and reads the MA/ST/AG/PA/AV one', () => {
@@ -269,7 +269,7 @@ describe('PositionPageParser', () => {
     });
   });
 
-  it('returns null characteristics when a non-Passing cell is unreadable', () => {
+  it('returns undefined characteristics when a non-Passing cell is unreadable', () => {
     const page = positionPage(
       '<h1>Orc Lineman</h1>' +
         '<table>' +
@@ -282,10 +282,10 @@ describe('PositionPageParser', () => {
         '</table>',
       '10',
     );
-    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+    expect(parser.extractPosition(page)?.characteristics).toBeUndefined();
   });
 
-  it('returns null characteristics when the Passing cell is unreadable garbage, not a dash', () => {
+  it('returns undefined characteristics when the Passing cell is unreadable garbage, not a dash', () => {
     const page = positionPage(
       '<h1>Orc Lineman</h1>' +
         '<table>' +
@@ -298,7 +298,7 @@ describe('PositionPageParser', () => {
         '</table>',
       '10',
     );
-    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+    expect(parser.extractPosition(page)?.characteristics).toBeUndefined();
   });
 
   it('rejects a cell with a numeric prefix followed by garbage', () => {
@@ -314,7 +314,7 @@ describe('PositionPageParser', () => {
         '</table>',
       '10',
     );
-    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+    expect(parser.extractPosition(page)?.characteristics).toBeUndefined();
   });
 
   it('does not flag a star player when no table cell carries the marker', () => {
@@ -385,7 +385,7 @@ describe('PositionPageParser', () => {
         '</table>',
       '10',
     );
-    expect(parser.extractPosition(page)?.characteristics).toBeNull();
+    expect(parser.extractPosition(page)?.characteristics).toBeUndefined();
   });
 
   it('reads the skills from the MA/ST/AG/PA/AV table, not from another trlisthead table', () => {

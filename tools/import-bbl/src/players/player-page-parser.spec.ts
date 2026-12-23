@@ -62,8 +62,8 @@ describe('PlayerPageParser', () => {
       name: 'Griff Oberwald',
       typId: '33',
       teamCode: 'knu',
-      sppTotal: null,
-      reportedUnspentSpp: null,
+      sppTotal: undefined,
+      reportedUnspentSpp: undefined,
       characteristics: {
         move: 5,
         strength: 3,
@@ -91,8 +91,8 @@ describe('PlayerPageParser', () => {
       name: 'Aspgren',
       typId: '169',
       teamCode: 'gås',
-      sppTotal: null,
-      reportedUnspentSpp: null,
+      sppTotal: undefined,
+      reportedUnspentSpp: undefined,
       characteristics: {
         move: 5,
         strength: 3,
@@ -122,8 +122,8 @@ describe('PlayerPageParser', () => {
       name: 'Griff Oberwald',
       typId: '33',
       teamCode: 'knu',
-      sppTotal: null,
-      reportedUnspentSpp: null,
+      sppTotal: undefined,
+      reportedUnspentSpp: undefined,
       characteristics: {
         move: 5,
         strength: 3,
@@ -138,27 +138,27 @@ describe('PlayerPageParser', () => {
     });
   });
 
-  it('returns null when the position link is missing', () => {
+  it('returns undefined when the position link is missing', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         '<a href="default.asp?p=tm&t=knu">Knights</a>',
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
-  it('returns null when the team link is missing', () => {
+  it('returns undefined when the team link is missing', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         '<a href="default.asp?p=pt&typID=33">Goblin Linemen</a>',
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
-  it('returns null for a page with no relevant links', () => {
+  it('returns undefined for a page with no relevant links', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' + '<a href="default.asp?p=tl#16">Orc Team</a>',
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
   it('returns a player with an empty name when the h1 is present but empty', () => {
@@ -175,8 +175,8 @@ describe('PlayerPageParser', () => {
       name: '',
       typId: '53',
       teamCode: 'nyt3',
-      sppTotal: null,
-      reportedUnspentSpp: null,
+      sppTotal: undefined,
+      reportedUnspentSpp: undefined,
       characteristics: {
         move: 5,
         strength: 3,
@@ -191,14 +191,14 @@ describe('PlayerPageParser', () => {
     });
   });
 
-  it('returns null when there is no h1 element at all', () => {
+  it('returns undefined when there is no h1 element at all', () => {
     const page = playerPage(
       PLAYER_LINKS + characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
-  it('returns null when the pid param is missing', () => {
+  it('returns undefined when the pid param is missing', () => {
     const page: BblPage = {
       type: 'pl',
       params: {},
@@ -209,7 +209,7 @@ describe('PlayerPageParser', () => {
             characteristicsTable('5', '3', '3+', '4+', '8+'),
         ),
     };
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
   const UNSPENT_SPP_ROW =
@@ -275,12 +275,12 @@ describe('PlayerPageParser', () => {
         characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
     expect(parser.extractPlayer(page)).toMatchObject({
-      sppTotal: null,
+      sppTotal: undefined,
       reportedUnspentSpp: 5,
     });
   });
 
-  it('returns a null unspent figure when the middle cell is not a whole number', () => {
+  it('returns an undefined unspent figure when the middle cell is not a whole number', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         PLAYER_LINKS +
@@ -291,7 +291,7 @@ describe('PlayerPageParser', () => {
     );
     expect(parser.extractPlayer(page)).toMatchObject({
       sppTotal: 11,
-      reportedUnspentSpp: null,
+      reportedUnspentSpp: undefined,
     });
   });
 
@@ -307,7 +307,7 @@ describe('PlayerPageParser', () => {
   });
 
   it.each(['5x', 'x5'])(
-    'returns a null unspent figure when the cell is %s, a number with other text',
+    'returns an undefined unspent figure when the cell is %s, a number with other text',
     (cell) => {
       const page = playerPage(
         '<h1>Griff Oberwald</h1>' +
@@ -316,26 +316,26 @@ describe('PlayerPageParser', () => {
           `<td class="esmall" align="center">${cell}</td></tr></table>` +
           characteristicsTable('5', '3', '3+', '4+', '8+'),
       );
-      expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBeNull();
+      expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBeUndefined();
     },
   );
 
-  it('returns a null unspent figure when the page has no Unspent SPP row', () => {
+  it('returns an undefined unspent figure when the page has no Unspent SPP row', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         PLAYER_LINKS +
         characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBeNull();
+    expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBeUndefined();
   });
 
-  it('returns a null career total when the page has no Unspent SPP row', () => {
+  it('returns an undefined career total when the page has no Unspent SPP row', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         PLAYER_LINKS +
         characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)?.sppTotal).toBeNull();
+    expect(parser.extractPlayer(page)?.sppTotal).toBeUndefined();
   });
 
   it('skips over unrelated td cells while looking for the Unspent SPP row', () => {
@@ -350,7 +350,7 @@ describe('PlayerPageParser', () => {
     expect(parser.extractPlayer(page)?.sppTotal).toBe(11);
   });
 
-  it('returns a null career total when the row carries no parenthesized figure', () => {
+  it('returns an undefined career total when the row carries no parenthesized figure', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         PLAYER_LINKS +
@@ -358,7 +358,7 @@ describe('PlayerPageParser', () => {
         '<td class="esmall" align="center">5</td></tr></table>' +
         characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)?.sppTotal).toBeNull();
+    expect(parser.extractPlayer(page)?.sppTotal).toBeUndefined();
   });
 
   it('extracts the characteristics line, stripping the plus suffixes', () => {
@@ -410,37 +410,37 @@ describe('PlayerPageParser', () => {
     });
   });
 
-  it('returns null when a non-Passing characteristic cell is unreadable', () => {
+  it('returns undefined when a non-Passing characteristic cell is unreadable', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         PLAYER_LINKS +
         characteristicsTable('5', '?', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
   it.each(['6x', 'x6'])(
-    'returns null when a characteristic cell is %s, a number with other text',
+    'returns undefined when a characteristic cell is %s, a number with other text',
     (cell) => {
       const page = playerPage(
         '<h1>Griff Oberwald</h1>' +
           PLAYER_LINKS +
           characteristicsTable(cell, '3', '3+', '4+', '8+'),
       );
-      expect(parser.extractPlayer(page)).toBeNull();
+      expect(parser.extractPlayer(page)).toBeUndefined();
     },
   );
 
-  it('returns null when the Passing cell is neither a dash nor a number', () => {
+  it('returns undefined when the Passing cell is neither a dash nor a number', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         PLAYER_LINKS +
         characteristicsTable('5', '3', '3+', 'n/a', '8+'),
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
-  it('returns null when the value row has fewer cells than the header row', () => {
+  it('returns undefined when the value row has fewer cells than the header row', () => {
     const page = playerPage(
       '<h1>Griff Oberwald</h1>' +
         PLAYER_LINKS +
@@ -451,12 +451,12 @@ describe('PlayerPageParser', () => {
         '<tr><td>5</td><td>3</td></tr>' +
         '</table>',
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
-  it('returns null when the page has no characteristics table at all', () => {
+  it('returns undefined when the page has no characteristics table at all', () => {
     const page = playerPage('<h1>Griff Oberwald</h1>' + PLAYER_LINKS);
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
   it('does not read a table whose headers are out of MA/ST/AG/PA/AV order', () => {
@@ -470,7 +470,7 @@ describe('PlayerPageParser', () => {
         '<tr><td>3</td><td>5</td><td>3+</td><td>4+</td><td>8+</td><td>Sure Hands</td></tr>' +
         '</table>',
     );
-    expect(parser.extractPlayer(page)).toBeNull();
+    expect(parser.extractPlayer(page)).toBeUndefined();
   });
 
   /** The real markup of a player page's Sustained Injuries row. */
@@ -541,7 +541,7 @@ describe('PlayerPageParser', () => {
     );
 
     const player = parser.extractPlayer(page);
-    expect(player).not.toBeNull();
+    expect(player).not.toBeUndefined();
     expect(player?.lastingInjuries.nigglingInjuryCount).toBe(0);
   });
 
