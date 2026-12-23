@@ -102,7 +102,7 @@ describe('TpRawStarPlayerIndexService', () => {
           eligibleTeamRaces: ['WoodElf_BB2025'],
           skills: [],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
         },
       ],
@@ -319,13 +319,14 @@ describe('TpRawStarPlayerIndexService', () => {
 
     const star = await service.starFor('Eldril Sidewinder');
 
-    expect(star?.entries[0]?.specialRuleName).toBeNull();
+    expect(star?.entries[0]).toBeDefined();
+    expect(star?.entries[0]?.specialRuleName).toBeUndefined();
   });
 
-  it('returns null for a star TP does not carry', async () => {
+  it('returns undefined for a star TP does not carry', async () => {
     writeRulesSet('BB2025', { rosterMasters: [], starplayerMasters: [] });
 
-    expect(await service.starFor('Nobody At All')).toBeNull();
+    expect(await service.starFor('Nobody At All')).toBeUndefined();
   });
 
   it('lists every star name it indexed', async () => {
@@ -363,7 +364,7 @@ describe('TpRawStarPlayerIndexService', () => {
     expect(await service.allNames()).toEqual([]);
   });
 
-  it('reports null characteristics when a characteristic is missing', async () => {
+  it('reports undefined characteristics when a characteristic is missing', async () => {
     const { ma: _ma, ...withoutMove } = ELDRIL;
     writeRulesSet('BB2025', {
       rosterMasters: [WOOD_ELF],
@@ -372,7 +373,8 @@ describe('TpRawStarPlayerIndexService', () => {
 
     const star = await service.starFor('Eldril Sidewinder');
 
-    expect(star?.entries[0]?.characteristics).toBeNull();
+    expect(star?.entries[0]).toBeDefined();
+    expect(star?.entries[0]?.characteristics).toBeUndefined();
   });
 
   it('propagates a non-ENOENT error reading the teams directory', async () => {
@@ -405,7 +407,7 @@ describe('TpRawStarPlayerIndexService', () => {
     const star = await service.starFor('Eldril Sidewinder');
 
     expect(star?.entries[0]?.skills).toEqual([
-      { skillMasterId: 196, attributeValue: null },
+      { skillMasterId: 196, attributeValue: undefined },
       { skillMasterId: 278, attributeValue: '4+' },
     ]);
   });
@@ -480,7 +482,7 @@ describe('TpRawStarPlayerIndexService', () => {
     const star = await service.starFor('Eldril Sidewinder');
 
     expect(star?.entries[0]?.keywordCodes).toEqual([116, 134]);
-    expect(star?.entries[0]?.positionTypes).toBeNull();
+    expect(star?.entries[0]?.positionTypes).toBeUndefined();
     expect(star?.entries[0]?.isBigGuy).toBe(true);
   });
 
@@ -543,7 +545,8 @@ describe('TpRawStarPlayerIndexService', () => {
 
     const star = await service.starFor('Eldril Sidewinder');
 
-    expect(star?.entries[0]?.positionTypes).toBeNull();
+    expect(star?.entries[0]).toBeDefined();
+    expect(star?.entries[0]?.positionTypes).toBeUndefined();
     expect(star?.entries[0]?.isBigGuy).toBe(false);
     expect(star?.entries[0]?.keywordCodes).toEqual([]);
   });
@@ -557,7 +560,7 @@ describe('TpRawStarPlayerIndexService', () => {
     const star = await service.starFor('Eldril Sidewinder');
 
     expect(star?.entries[0]?.keywordCodes).toEqual([116]);
-    expect(star?.entries[0]?.positionTypes).toBeNull();
+    expect(star?.entries[0]?.positionTypes).toBeUndefined();
   });
 
   it('scans the mirror only once per process', async () => {
@@ -569,7 +572,7 @@ describe('TpRawStarPlayerIndexService', () => {
     await service.starFor('Eldril Sidewinder');
     teams.length = 0;
 
-    expect(await service.starFor('Eldril Sidewinder')).not.toBeNull();
+    expect(await service.starFor('Eldril Sidewinder')).not.toBeUndefined();
     expect(tpFiles.listTeamsRulesSets).toHaveBeenCalledTimes(1);
   });
 });

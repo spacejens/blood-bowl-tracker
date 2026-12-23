@@ -48,7 +48,7 @@ export class StarPlayerSkillsRawRendererService {
   private async bblSection(star: SampledStarPlayer): Promise<string> {
     const found = await this.lookup.bblStarFor(star);
     const row =
-      found.star === null
+      found.star === undefined
         ? this.html.highlight([found.notFoundNote])
         : [
             this.join(
@@ -92,7 +92,7 @@ export class StarPlayerSkillsRawRendererService {
   /** One entry's skills, with its exclusive skill merged in first. */
   private async entrySkills(entry: TpRawStarPlayerEntry): Promise<string[]> {
     const skills: string[] = [];
-    if (entry.specialRuleName !== null) {
+    if (entry.specialRuleName !== undefined) {
       skills.push(
         this.skillFormat.format({
           name: entry.specialRuleName,

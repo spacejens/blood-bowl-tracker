@@ -28,7 +28,7 @@ function deps(): Deps {
   externalIds.allForPosition.mockResolvedValue([]);
   const lookup = mock<StarSourceLookupService>();
   lookup.bblStarFor.mockResolvedValue({
-    star: null,
+    star: undefined,
     notFoundNote:
       'no BBL page found for "Eldril Sidewinder" (no BBL typID recorded)',
   });
@@ -76,7 +76,7 @@ const MANUAL_STATS = {
   move: 6,
   strength: 3,
   agility: 3,
-  passing: null,
+  passing: undefined,
   armour: 9,
 };
 
@@ -108,9 +108,9 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
         characteristics: {
           move: '8',
@@ -138,15 +138,15 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
         characteristics: {
           move: '8',
           strength: '3',
           agility: '2+',
-          passing: null,
+          passing: undefined,
           armour: '8+',
         },
       },
@@ -170,11 +170,11 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -196,7 +196,7 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
             {
               rulesSet: 'BB2020',
               cost: 230000,
-              specialRuleName: null,
+              specialRuleName: undefined,
               characteristics: {
                 move: 8,
                 strength: 3,
@@ -207,13 +207,13 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
               eligibleTeamRaces: [],
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
             {
               rulesSet: 'BB2025',
               cost: 220000,
-              specialRuleName: null,
+              specialRuleName: undefined,
               characteristics: {
                 move: 8,
                 strength: 3,
@@ -224,7 +224,7 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
               eligibleTeamRaces: [],
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
           ],
@@ -251,13 +251,13 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
           entries: [
             {
               rulesSet: 'BB2020',
-              cost: null,
-              specialRuleName: null,
-              characteristics: null,
+              cost: undefined,
+              specialRuleName: undefined,
+              characteristics: undefined,
               eligibleTeamRaces: [],
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
           ],
@@ -344,7 +344,7 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
         move: 8,
         strength: 3,
         agility: 3,
-        passing: null,
+        passing: undefined,
         armour: 8,
       },
     ]);
@@ -359,15 +359,15 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
         characteristics: {
           move: '8',
           strength: '3',
           agility: '2+',
-          passing: null,
+          passing: undefined,
           armour: '8+',
         },
       },
@@ -380,8 +380,8 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
           entries: [
             {
               rulesSet: 'BB2020',
-              cost: null,
-              specialRuleName: null,
+              cost: undefined,
+              specialRuleName: undefined,
               characteristics: {
                 move: 8,
                 strength: 3,
@@ -392,18 +392,18 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
               eligibleTeamRaces: [],
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
             {
               rulesSet: 'CRP',
-              cost: null,
-              specialRuleName: null,
-              characteristics: null,
+              cost: undefined,
+              specialRuleName: undefined,
+              characteristics: undefined,
               eligibleTeamRaces: [],
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
           ],
@@ -442,11 +442,11 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });

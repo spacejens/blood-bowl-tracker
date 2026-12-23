@@ -21,8 +21,8 @@ export interface BblRawCharacteristics {
   move: string;
   strength: string;
   agility: string;
-  /** null when the page shows a literal `-`. */
-  passing: string | null;
+  /** undefined when the page shows a literal `-`. */
+  passing: string | undefined;
   armour: string;
 }
 
@@ -40,18 +40,18 @@ export interface BblRawStarPlayer {
   typId: string;
   name: string;
   /** The inducement price line verbatim, e.g. `230 000 gp`. */
-  cost: string | null;
+  cost: string | undefined;
   /** The "Can play for:" cell's text, e.g. `Any team with Elven Kingdoms League`. */
-  canPlayFor: string | null;
+  canPlayFor: string | undefined;
   /** The skills cell verbatim; shown but never compared. */
-  skills: string | null;
+  skills: string | undefined;
   /**
    * The same skills cell, split into refs. The verbatim `skills` string above
    * stays as-is for display; these refs are what the starting-skills panel
    * formats and compares.
    */
   skillRefs: BblRawSkillRef[];
-  characteristics: BblRawCharacteristics | null;
+  characteristics: BblRawCharacteristics | undefined;
 }
 
 /**
@@ -75,7 +75,7 @@ export interface BblRawStarPlayer {
  */
 @Injectable()
 export class BblRawStarPlayerPageService {
-  private readonly byTypId = new Map<string, BblRawStarPlayer | null>();
+  private readonly byTypId = new Map<string, BblRawStarPlayer | undefined>();
   private sweep: Promise<NameIndex> | undefined;
 
   constructor(
@@ -84,16 +84,15 @@ export class BblRawStarPlayerPageService {
     private readonly skillEntries: BblSkillEntryService,
   ) {}
 
-  async starFor(typId: string): Promise<BblRawStarPlayer | null> {
+  async starFor(typId: string): Promise<BblRawStarPlayer | undefined> {
     if (!NUMERIC_TYP_ID.test(typId)) {
-      return null;
+      return undefined;
     }
-    const cached = this.byTypId.get(typId);
-    if (cached !== undefined) {
-      return cached;
+    if (this.byTypId.has(typId)) {
+      return this.byTypId.get(typId);
     }
     const page = await this.reader.readPage(`default.asp?p=pt&typID=${typId}`);
-    const parsed = page === undefined ? null : this.parse(typId, page);
+    const parsed = page === undefined ? undefined : this.parse(typId, page);
     this.byTypId.set(typId, parsed);
     return parsed;
   }
@@ -102,13 +101,12 @@ export class BblRawStarPlayerPageService {
    * The star page whose `<h1>` names this star: an exact fold match first,
    * then a fall back to `StarPlayerNameMatcherService.normalize()`.
    */
-  async starForName(name: string): Promise<BblRawStarPlayer | null> {
+  async starForName(name: string): Promise<BblRawStarPlayer | undefined> {
     this.sweep ??= this.buildNameIndex();
     const index = await this.sweep;
     return (
       index.exact.get(this.key(name)) ??
-      index.normalized.get(this.names.normalize(name)) ??
-      null
+      index.normalized.get(this.names.normalize(name))
     );
   }
 
@@ -118,7 +116,7 @@ export class BblRawStarPlayerPageService {
     for (const filename of await this.reader.listPositionPageFilenames()) {
       const typId = filename.slice(filename.lastIndexOf('=') + 1);
       const star = await this.starFor(typId);
-      if (star === null) {
+      if (star === undefined) {
         continue;
       }
       this.addFirst(exact, this.key(star.name), star);
@@ -142,16 +140,19 @@ export class BblRawStarPlayerPageService {
   }
 
   /** A page is a star player's exactly when it carries the marker cell. */
-  private parse(typId: string, page: string): BblRawStarPlayer | null {
+  private parse(typId: string, page: string): BblRawStarPlayer | undefined {
     const $ = cheerio.load(page);
     const name = this.text($('h1').first().text());
     if (name === '' || !this.isStarPlayer($)) {
-      return null;
+      return undefined;
     }
     const row = this.characteristicsRow($);
-    const characteristics = row === null ? null : this.characteristics($, row);
+    const characteristics =
+      row === undefined ? undefined : this.characteristics($, row);
     const skills =
-      row === null || characteristics === null ? null : this.skills($, row);
+      row === undefined || characteristics === undefined
+        ? undefined
+        : this.skills($, row);
     return {
       typId,
       name,
@@ -169,9 +170,9 @@ export class BblRawStarPlayerPageService {
       .some((cell) => this.text($(cell).text()) === STAR_MARKER);
   }
 
-  private cost($: cheerio.CheerioAPI): string | null {
+  private cost($: cheerio.CheerioAPI): string | undefined {
     const match = INDUCEMENT_PRICE.exec(this.text($('body').text()));
-    return match === null ? null : this.text(match[1] ?? '');
+    return match === null ? undefined : this.text(match[1] ?? '');
   }
 
   /**
@@ -180,35 +181,35 @@ export class BblRawStarPlayerPageService {
    * `Any team with <special rule>`; both are shown verbatim, because deciding
    * what that phrase implies is exactly the reviewer's job.
    */
-  private canPlayFor($: cheerio.CheerioAPI): string | null {
+  private canPlayFor($: cheerio.CheerioAPI): string | undefined {
     for (const row of $('tr').toArray()) {
       const header = this.text($(row).children('th').first().text());
       if (header !== 'Can play for:') {
         continue;
       }
       const cell = this.text($(row).next('tr').children('td').first().text());
-      return cell === '' ? null : cell;
+      return cell === '' ? undefined : cell;
     }
-    return null;
+    return undefined;
   }
 
   private skills(
     $: cheerio.CheerioAPI,
     row: NonNullable<ReturnType<typeof this.characteristicsRow>>,
-  ): string | null {
+  ): string | undefined {
     const cells = row.children('td').toArray();
     const skills = cells[PLAYER_CHARACTERISTICS.length];
     const text = skills === undefined ? '' : this.text($(skills).text());
-    return text === '' ? null : text;
+    return text === '' ? undefined : text;
   }
 
   private characteristics(
     $: cheerio.CheerioAPI,
     row: NonNullable<ReturnType<typeof this.characteristicsRow>>,
-  ): BblRawCharacteristics | null {
+  ): BblRawCharacteristics | undefined {
     const cells = row.children('td').toArray();
     if (cells.length < PLAYER_CHARACTERISTICS.length) {
-      return null;
+      return undefined;
     }
     const texts = cells
       .slice(0, PLAYER_CHARACTERISTICS.length)
@@ -225,23 +226,25 @@ export class BblRawStarPlayerPageService {
         .map((cell) => this.text($(cell).text()));
       if (PLAYER_CHARACTERISTICS.every((header, i) => headers[i] === header)) {
         const next = $(row).next('tr');
-        return next.length > 0 ? next : null;
+        return next.length > 0 ? next : undefined;
       }
     }
-    return null;
+    return undefined;
   }
 
-  private characteristicsFrom(texts: string[]): BblRawCharacteristics | null {
+  private characteristicsFrom(
+    texts: string[],
+  ): BblRawCharacteristics | undefined {
     const [move, strength, agility, passingText, armour] = texts;
-    const passing = passingText === '-' ? null : this.value(passingText);
+    const passing = passingText === '-' ? undefined : this.value(passingText);
     if (
-      this.value(move) === null ||
-      this.value(strength) === null ||
-      this.value(agility) === null ||
-      this.value(armour) === null ||
-      (passingText !== '-' && passing === null)
+      this.value(move) === undefined ||
+      this.value(strength) === undefined ||
+      this.value(agility) === undefined ||
+      this.value(armour) === undefined ||
+      (passingText !== '-' && passing === undefined)
     ) {
-      return null;
+      return undefined;
     }
     return {
       move: move,
@@ -253,8 +256,8 @@ export class BblRawStarPlayerPageService {
   }
 
   /** A plain or `+`-suffixed number as scraped; anything else is unreadable. */
-  private value(text: string | undefined): string | null {
-    return text !== undefined && /^\d+\+?$/.test(text) ? text : null;
+  private value(text: string | undefined): string | undefined {
+    return text !== undefined && /^\d+\+?$/.test(text) ? text : undefined;
   }
 
   private text(raw: string): string {

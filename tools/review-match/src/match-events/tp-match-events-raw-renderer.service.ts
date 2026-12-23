@@ -101,7 +101,7 @@ export class TpMatchEventsRawRendererService {
   /** The file's events as a table, or a note when it has no events array. */
   private eventsTable(file: unknown): string {
     const events = this.eventsOf(file);
-    if (events === null) {
+    if (events === undefined) {
       return this.html.note('The raw TP match file has no matchEvents array.');
     }
     // Built once per match, not per row: every row resolves ids against the
@@ -170,10 +170,10 @@ export class TpMatchEventsRawRendererService {
       : `Player: ${name} (${details.join(', ')})`;
   }
 
-  /** The raw `matchEvents` array, or null when the file has no such array. */
-  private eventsOf(file: unknown): unknown[] | null {
+  /** The raw `matchEvents` array, or undefined when the file has no such array. */
+  private eventsOf(file: unknown): unknown[] | undefined {
     const events = this.properties.property(file, 'matchEvents');
-    return Array.isArray(events) ? events : null;
+    return Array.isArray(events) ? events : undefined;
   }
 
   private row(

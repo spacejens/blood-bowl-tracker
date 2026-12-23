@@ -89,16 +89,16 @@ describe('BblRawRaceIndexService', () => {
     expect(race?.teamPageName).toBe('Dwarf Team');
   });
 
-  it('returns null for a bblId no source page mentions', async () => {
+  it('returns undefined for a bblId no source page mentions', async () => {
     reader.readPage.mockResolvedValue('<a name="5"></a><b>Dwarf Team</b>');
     reader.listTeamPageFilenames.mockResolvedValue([]);
 
     const race = await service.raceFor('999');
 
-    expect(race).toBeNull();
+    expect(race).toBeUndefined();
   });
 
-  it('returns an entry with listName null for a race known only from team pages', async () => {
+  it('returns an entry with listName undefined for a race known only from team pages', async () => {
     const teamPageHtml =
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) => {
@@ -114,8 +114,8 @@ describe('BblRawRaceIndexService', () => {
 
     const race = await service.raceFor('5');
 
-    expect(race).not.toBeNull();
-    expect(race?.listName).toBeNull();
+    expect(race).not.toBeUndefined();
+    expect(race?.listName).toBeUndefined();
     expect(race?.teamPageName).toBe('Dwarf Team');
   });
 
@@ -146,7 +146,7 @@ describe('BblRawRaceIndexService', () => {
     const race5 = await service.raceFor('5');
     const race6 = await service.raceFor('6');
 
-    expect(race5).toBeNull();
+    expect(race5).toBeUndefined();
     expect(race6?.listName).toBe('Elven Union Team');
   });
 
@@ -185,7 +185,7 @@ describe('BblRawRaceIndexService', () => {
 
     const race = await service.raceFor('5');
 
-    expect(race).toBeNull();
+    expect(race).toBeUndefined();
   });
 
   it('falls back to the filename when a team page filename does not match the t= pattern', async () => {
@@ -249,8 +249,8 @@ describe('BblRawRaceIndexService', () => {
 
     const race = await service.raceFor('5');
 
-    expect(race).not.toBeNull();
-    expect(race?.listName).toBeNull();
+    expect(race).not.toBeUndefined();
+    expect(race?.listName).toBeUndefined();
   });
 
   it('keeps multi-digit race ids from both the race list and team page links', async () => {
@@ -279,7 +279,7 @@ describe('BblRawRaceIndexService', () => {
       );
       reader.listTeamPageFilenames.mockResolvedValue([]);
 
-      expect(await service.raceFor(anchor)).toBeNull();
+      expect(await service.raceFor(anchor)).toBeUndefined();
     },
   );
 
@@ -336,8 +336,8 @@ describe('BblRawRaceIndexService', () => {
     );
     reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
 
-    expect(await service.raceFor('9')).toBeNull();
-    expect(await service.raceFor('6')).toBeNull();
+    expect(await service.raceFor('9')).toBeUndefined();
+    expect(await service.raceFor('6')).toBeUndefined();
     expect((await service.raceFor('5'))?.teamPageName).toBe('Dwarf Team');
   });
 

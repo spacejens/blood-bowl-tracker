@@ -69,7 +69,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: '6',
         strength: '3',
         agility: '3',
-        passing: null,
+        passing: undefined,
         armour: '8',
       },
       skills: [],
@@ -118,7 +118,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
       name: 'Dwarf Blitzer',
       isStarPlayer: false,
       races: [],
-      characteristics: null,
+      characteristics: undefined,
       skills: [],
     });
 
@@ -135,7 +135,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
 
   it('renders "page not in the mirror" when the BBL position page cannot be read', async () => {
     typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
-    bbl.positionFor.mockResolvedValue(null);
+    bbl.positionFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 
@@ -168,9 +168,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
             isOfficial: true,
             skills: [],
             keywordCodes: [],
-            positionTypes: null,
+            positionTypes: undefined,
             isBigGuy: false,
-            specialRuleName: null,
+            specialRuleName: undefined,
             rulesSet: 'BB2025',
             characteristics: {
               move: 6,
@@ -187,9 +187,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
             isOfficial: true,
             skills: [],
             keywordCodes: [],
-            positionTypes: null,
+            positionTypes: undefined,
             isBigGuy: false,
-            specialRuleName: null,
+            specialRuleName: undefined,
             rulesSet: 'BB2025',
             characteristics: {
               move: 3,
@@ -230,9 +230,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
           isOfficial: true,
           skills: [],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
           rulesSet: 'BB2020',
           characteristics: {
             move: 6,
@@ -249,9 +249,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
           isOfficial: true,
           skills: [],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
           rulesSet: 'BB2025',
           characteristics: {
             move: 6,
@@ -295,9 +295,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
               isOfficial,
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
-              specialRuleName: null,
+              specialRuleName: undefined,
               rulesSet: 'BB2020',
               characteristics: {
                 move: 5,
@@ -348,7 +348,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 2,
-        passing: null,
+        passing: undefined,
         armour: 9,
       },
     ]);
@@ -384,9 +384,9 @@ describe('PositionCharacteristicsRawRendererService', () => {
             isOfficial: true,
             skills: [],
             keywordCodes: [],
-            positionTypes: null,
+            positionTypes: undefined,
             isBigGuy: false,
-            specialRuleName: null,
+            specialRuleName: undefined,
             rulesSet: 'BB2020',
             characteristics: {
               move: 5,
@@ -408,7 +408,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
     expect(html).not.toContain('<td>5</td><td>5</td><td>5</td>');
   });
 
-  it('shows — for every characteristic a curated entry leaves null', async () => {
+  it('shows — for every characteristic a curated entry leaves undefined', async () => {
     query.positionsFor.mockResolvedValue([
       {
         positionId: 1,
@@ -424,11 +424,11 @@ describe('PositionCharacteristicsRawRendererService', () => {
       {
         position: { system: 'Name', id: 'Dwarf: Blitzer' },
         rulesSet: { system: 'Name', id: 'BB2020' },
-        move: null,
-        strength: null,
-        agility: null,
-        passing: null,
-        armour: null,
+        move: undefined,
+        strength: undefined,
+        agility: undefined,
+        passing: undefined,
+        armour: undefined,
       },
     ]);
 
@@ -458,7 +458,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 3,
-        passing: null,
+        passing: undefined,
         armour: 8,
       },
     ]);
@@ -487,7 +487,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 3,
-        passing: null,
+        passing: undefined,
         armour: 8,
       },
     ]);
@@ -516,7 +516,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 2,
-        passing: null,
+        passing: undefined,
         armour: 9,
       },
     ]);

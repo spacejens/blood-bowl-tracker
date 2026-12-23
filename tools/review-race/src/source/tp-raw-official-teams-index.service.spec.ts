@@ -116,10 +116,10 @@ describe('TpRawOfficialTeamsIndexService', () => {
     });
   }
 
-  it('returns null for a race code no official list carries', async () => {
+  it('returns undefined for a race code no official list carries', async () => {
     write('BB2025', { rosterMasters: [roster()] });
 
-    expect(await service.raceFor('Ogre_BB2025')).toBeNull();
+    expect(await service.raceFor('Ogre_BB2025')).toBeUndefined();
   });
 
   it('reads a race name, its rules sets and its positions from one rules set folder', async () => {
@@ -147,9 +147,9 @@ describe('TpRawOfficialTeamsIndexService', () => {
           },
           skills: [],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -201,20 +201,21 @@ describe('TpRawOfficialTeamsIndexService', () => {
       },
       skills: [],
       keywordCodes: [100],
-      positionTypes: null,
+      positionTypes: undefined,
       isBigGuy: false,
-      specialRuleName: null,
+      specialRuleName: undefined,
     });
   });
 
-  it('carries a null tpPositionId when the official list has no numeric id', async () => {
+  it('carries an undefined tpPositionId when the official list has no numeric id', async () => {
     write('BB2025', {
       rosterMasters: [roster({ lineUpMasters: [lineman({ id: undefined })] })],
     });
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0]?.tpPositionId).toBeNull();
+    expect(race?.positions[0]).toBeDefined();
+    expect(race?.positions[0]?.tpPositionId).toBeUndefined();
   });
 
   it('deduplicates a position repeated within one rules set', async () => {
@@ -274,8 +275,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
     ]);
   });
 
-  it('returns null when the teams directory does not exist', async () => {
-    expect(await service.raceFor('Dwarf_BB2025')).toBeNull();
+  it('returns undefined when the teams directory does not exist', async () => {
+    expect(await service.raceFor('Dwarf_BB2025')).toBeUndefined();
     expect(tpFiles.listTeamsRulesSets).toHaveBeenCalledWith('/data/tp');
   });
 
@@ -286,7 +287,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
       ],
     });
 
-    expect(await service.raceFor('HighElf_BB2025_Legacy')).not.toBeNull();
+    expect(await service.raceFor('HighElf_BB2025_Legacy')).not.toBeUndefined();
   });
 
   it('marks a legacy roster’s positions as not official', async () => {
@@ -334,9 +335,9 @@ describe('TpRawOfficialTeamsIndexService', () => {
       ],
     });
 
-    expect(await service.raceFor('Gnome_BB2025_SecretBowl')).toBeNull();
-    expect(await service.raceFor('Khemri_BB2025_Exp')).toBeNull();
-    expect(await service.raceFor('Dwarf_BB2025')).not.toBeNull();
+    expect(await service.raceFor('Gnome_BB2025_SecretBowl')).toBeUndefined();
+    expect(await service.raceFor('Khemri_BB2025_Exp')).toBeUndefined();
+    expect(await service.raceFor('Dwarf_BB2025')).not.toBeUndefined();
   });
 
   it('includes the experimental Slann_BB2025 roster', async () => {
@@ -355,7 +356,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
       rosterMasters: [roster({ teamRace: 'Slann_BB2025', teamRosterType: 3 })],
     });
 
-    expect(await service.raceFor('Slann_BB2025')).toBeNull();
+    expect(await service.raceFor('Slann_BB2025')).toBeUndefined();
   });
 
   it('omits a star no bitmask makes available to the race', async () => {
@@ -436,10 +437,12 @@ describe('TpRawOfficialTeamsIndexService', () => {
     expect(race?.positions).toHaveLength(1);
   });
 
-  it('sets raceName to null when the roster carries no name', async () => {
+  it('sets raceName to undefined when the roster carries no name', async () => {
     write('BB2025', { rosterMasters: [roster({ name: 42 })] });
 
-    expect((await service.raceFor('Dwarf_BB2025'))?.raceName).toBeNull();
+    const race = await service.raceFor('Dwarf_BB2025');
+    expect(race).toBeDefined();
+    expect(race?.raceName).toBeUndefined();
   });
 
   it('skips a file whose JSON does not parse', async () => {
@@ -449,7 +452,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
       body: new Error('Failed to parse TP file teams/BB2025: not json'),
     });
 
-    expect(await service.raceFor('Dwarf_BB2025')).toBeNull();
+    expect(await service.raceFor('Dwarf_BB2025')).toBeUndefined();
   });
 
   it('rethrows a listing failure that is not a missing directory', async () => {
@@ -498,7 +501,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
     const race = await service.raceFor('goblin-25');
 
     expect(race?.positions[0].skills).toEqual([
-      { skillMasterId: 199, attributeValue: null },
+      { skillMasterId: 199, attributeValue: undefined },
       { skillMasterId: 278, attributeValue: '4+' },
     ]);
   });
@@ -537,7 +540,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
     const race = await service.raceFor('goblin-25');
 
     expect(race?.positions[0].skills).toEqual([]);
-    expect(race?.positions[0].specialRuleName).toBeNull();
+    expect(race?.positions[0].specialRuleName).toBeUndefined();
   });
 
   it("reads a BB2025 entry's keyword codes from its race array", async () => {
@@ -617,7 +620,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].positionTypes).toBeNull();
+    expect(race?.positions[0]).toBeDefined();
+    expect(race?.positions[0]?.positionTypes).toBeUndefined();
     expect(race?.positions[0].isBigGuy).toBe(true);
     expect(race?.positions[0].keywordCodes).toEqual([102, 134]);
   });
@@ -630,7 +634,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].positionTypes).toBeNull();
+    expect(race?.positions[0]).toBeDefined();
+    expect(race?.positions[0]?.positionTypes).toBeUndefined();
     expect(race?.positions[0].isBigGuy).toBe(false);
     expect(race?.positions[0].keywordCodes).toEqual([]);
   });
@@ -706,7 +711,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].positionTypes).toBeNull();
+    expect(race?.positions[0]).toBeDefined();
+    expect(race?.positions[0]?.positionTypes).toBeUndefined();
     expect(race?.positions[0].keywordCodes).toEqual([100]);
   });
 
@@ -733,7 +739,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
   it('ignores a roster whose team race code is empty', async () => {
     write('BB2025', { rosterMasters: [roster({ teamRace: '' })] });
 
-    expect(await service.raceFor('')).toBeNull();
+    expect(await service.raceFor('')).toBeUndefined();
   });
 
   it('keeps the first official entry when an official roster repeats a position a legacy roster already held', async () => {
@@ -801,7 +807,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     expect(race?.positions[0]?.positionTypes).toBe(12);
     expect(race?.positions[0]?.specialRuleName).toBe('Brawlin');
-    expect(race?.positions[1]?.specialRuleName).toBeNull();
+    expect(race?.positions[1]).toBeDefined();
+    expect(race?.positions[1]?.specialRuleName).toBeUndefined();
   });
 
   it('keeps only the numeric entries of a race array as keyword codes', async () => {
