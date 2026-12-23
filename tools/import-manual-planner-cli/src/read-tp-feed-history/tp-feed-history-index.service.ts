@@ -103,7 +103,7 @@ export class TpFeedHistoryIndexService {
         continue;
       }
       const found = result.advancement;
-      if (found.gain === null) {
+      if (found.gain === undefined) {
         const reason = `advancement not understood: ${found.valueText}`;
         unparsed.push({ reason, messageId: message.id, link });
         continue;

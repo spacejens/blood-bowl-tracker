@@ -42,8 +42,8 @@ export type TpFeedEvent =
       homeScore: number;
       awayScore: number;
       outcome: 'draw' | 'win';
-      /** Null for a draw; otherwise the winner as TP's own text names it. */
-      winnerName: string | null;
+      /** Undefined for a draw; otherwise the winner as TP's own text names it. */
+      winnerName: string | undefined;
       link: string;
     }
   | {

@@ -99,7 +99,7 @@ describe('TpFeedParserService', () => {
         homeScore: 0,
         awayScore: 0,
         outcome: 'draw',
-        winnerName: null,
+        winnerName: undefined,
         link: 'https://tourplay.net/en/blood-bowl/tloeg-blood-bowl-league-sasong-31/match/670570',
       },
     });

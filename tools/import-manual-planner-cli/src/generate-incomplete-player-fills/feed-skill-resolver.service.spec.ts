@@ -140,10 +140,10 @@ describe('FeedSkillResolverService', () => {
       'a skill under the characteristics category',
       report({ category: 'characteristics' }),
     ],
-    ['a missing selection', report({ selection: null })],
-    ['a missing category', report({ category: null })],
-    ['a missing gain', report({ gain: null })],
-    ['a missing cost', report({ sppCost: null })],
+    ['a missing selection', report({ selection: undefined })],
+    ['a missing category', report({ category: undefined })],
+    ['a missing gain', report({ gain: undefined })],
+    ['a missing cost', report({ sppCost: undefined })],
   ])('cannot resolve %s', (_name, unresolved) => {
     expect(
       service.resolve({ reports: [report(), unresolved], skillNames: NAMES }),

@@ -35,19 +35,19 @@ export interface TpFeedPlayerLine {
 }
 
 /**
- * One parsed advancement report. `gain` is null when the value text is not
- * understood; `selection`, `category` and `sppCost` are null too when none of
- * the value text's shape matched.
+ * One parsed advancement report. `gain` is undefined when the value text is
+ * not understood; `selection`, `category` and `sppCost` are undefined too when
+ * none of the value text's shape matched.
  */
 export interface TpFeedAdvancement extends TpFeedPlayerLine {
   readonly teamName: string;
   /** The roster page, from the embed author's url. */
   readonly rosterLink: string;
-  readonly selection: TpFeedAdvancementSelection | null;
-  readonly category: TpFeedAdvancementCategory | null;
-  readonly gain: TpFeedAdvancementGain | null;
+  readonly selection: TpFeedAdvancementSelection | undefined;
+  readonly category: TpFeedAdvancementCategory | undefined;
+  readonly gain: TpFeedAdvancementGain | undefined;
   /** The number after the star. */
-  readonly sppCost: number | null;
+  readonly sppCost: number | undefined;
   /** The field value with backticks removed and whitespace collapsed. */
   readonly valueText: string;
   /** The field value exactly as TP wrote it. */

@@ -168,7 +168,7 @@ export class FeedPlayerMatcherService {
       for (const row of lookups.playersByKey.get(key) ?? []) {
         if (
           row.sppTotal === null ||
-          report.sppCost === null ||
+          report.sppCost === undefined ||
           row.sppTotal >= report.sppCost
         ) {
           owners.set(row.playerId, row);
