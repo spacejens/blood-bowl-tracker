@@ -115,6 +115,7 @@ async function makeService({
   const baseSlugs = new Map([
     ['tournament_sasong-30.json', 'sasong-30'],
     ['tournament_sasong-30-copy.json', 'sasong-30-copy'],
+    ['tournament_sasong-30-old.json', 'sasong-30-old'],
     ['tournament_chaos-cup.json', 'chaos-cup'],
   ]);
   sourceReader.baseTournamentSlug.mockImplementation((filename) =>
@@ -335,22 +336,132 @@ describe('TpCompetitionSourcesService', () => {
     expect(tournamentParser.parse).toHaveBeenCalledTimes(1);
   });
 
-  it('accumulates the matches of two directories carrying the same tournament', async () => {
-    const { service } = await makeService({
-      files: [
-        tournamentFile('sasong-30'),
-        matchFile('sasong-30', tpMatch('1')),
-        tournamentFile('sasong-30-copy'),
-        matchFile('sasong-30-copy', tpMatch('2')),
-      ],
+  describe('when several directories carry the same tournament', () => {
+    it('skips the competition with one error naming both, and still collects the others', async () => {
+      const otherTournament: TpTournament = { ...TOURNAMENT, id: 99 };
+      const { service, resultSpy } = await makeService({
+        files: [
+          tournamentFile('sasong-30'),
+          matchFile('sasong-30', tpMatch('1')),
+          tournamentFile('sasong-30-copy'),
+          matchFile('sasong-30-copy', tpMatch('2')),
+          tournamentFile('chaos-cup', otherTournament),
+          matchFile('chaos-cup', tpMatch('3')),
+        ],
+      });
+
+      const collected = await service.collect();
+
+      expect([...collected.competitionsByTpId.keys()]).toEqual([99]);
+      expect(collected.matchesByCompetitionTpId).toEqual(
+        new Map([[99, [tpMatch('3')]]]),
+      );
+      expect(collected.skippedMatches).toEqual([tpMatch('1'), tpMatch('2')]);
+      expect(errorsOf(resultSpy)).toEqual([
+        {
+          item: TOURNAMENT,
+          message:
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Fourth era/sasong-30", "Fourth era/sasong-30-copy". Correct the data so only one folder holds the competition.',
+        },
+      ]);
     });
 
-    const collected = await service.collect();
+    it('skips the competition when the directories are under different eras', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [
+          { ...tournamentFile('sasong-30'), era: 'Third era' },
+          { ...matchFile('sasong-30', tpMatch('1')), era: 'Third era' },
+          tournamentFile('sasong-30'),
+          matchFile('sasong-30', tpMatch('2')),
+        ],
+        eraIdsByName: new Map([
+          ['Third era', 500],
+          [ERA, 600],
+        ]),
+      });
 
-    expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([
-      tpMatch('1'),
-      tpMatch('2'),
-    ]);
+      const collected = await service.collect();
+
+      expect(collected.competitionsByTpId.size).toBe(0);
+      expect(collected.matchesByCompetitionTpId.size).toBe(0);
+      expect(errorsOf(resultSpy)).toEqual([
+        {
+          item: TOURNAMENT,
+          message:
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Third era/sasong-30", "Fourth era/sasong-30". Correct the data so only one folder holds the competition.',
+        },
+      ]);
+    });
+
+    it('names the data subdirectories on disk, not the eras display names', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [
+          tournamentFile('sasong-30'),
+          matchFile('sasong-30', tpMatch('1')),
+          tournamentFile('sasong-30-copy'),
+          matchFile('sasong-30-copy', tpMatch('2')),
+        ],
+        getEras: () => [{ name: ERA, dataSubdir: './tp/fourth-era' }],
+      });
+
+      await service.collect();
+
+      expect(errorsOf(resultSpy)[0].message).toContain(
+        'more than one folder holds it: "tp/fourth-era/sasong-30", "tp/fourth-era/sasong-30-copy".',
+      );
+    });
+
+    it('names all of three directories in one error', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [
+          tournamentFile('sasong-30'),
+          matchFile('sasong-30', tpMatch('1')),
+          tournamentFile('sasong-30-copy'),
+          matchFile('sasong-30-copy', tpMatch('2')),
+          tournamentFile('sasong-30-old'),
+          matchFile('sasong-30-old', tpMatch('3')),
+        ],
+      });
+
+      const collected = await service.collect();
+
+      expect(collected.competitionsByTpId.size).toBe(0);
+      expect(collected.matchesByCompetitionTpId.size).toBe(0);
+      expect(errorsOf(resultSpy)).toEqual([
+        {
+          item: TOURNAMENT,
+          message:
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Fourth era/sasong-30", "Fourth era/sasong-30-copy", "Fourth era/sasong-30-old". Correct the data so only one folder holds the competition.',
+        },
+      ]);
+    });
+
+    it('counts a directory with no dated matches, and still reports that too', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [
+          tournamentFile('sasong-30'),
+          matchFile('sasong-30', tpMatch('1')),
+          tournamentFile('sasong-30-copy'),
+        ],
+      });
+
+      const collected = await service.collect();
+
+      expect(collected.competitionsByTpId.size).toBe(0);
+      expect(collected.matchesByCompetitionTpId.size).toBe(0);
+      expect(errorsOf(resultSpy)).toEqual([
+        {
+          item: TOURNAMENT,
+          message:
+            'Skipping competition "Säsong 30" in "Fourth era/sasong-30-copy": no dated matches found.',
+        },
+        {
+          item: TOURNAMENT,
+          message:
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Fourth era/sasong-30", "Fourth era/sasong-30-copy". Correct the data so only one folder holds the competition.',
+        },
+      ]);
+    });
   });
 
   it('skips a directory with no base tournament file', async () => {
@@ -481,46 +592,6 @@ describe('TpCompetitionSourcesService', () => {
           'Could not parse match file "match_1.json" in "Fourth era/sasong-30": bad match',
       },
     ]);
-  });
-
-  it('keeps a competition incomplete when only the first of its two directories has an unparsable match file', async () => {
-    const { service, matchParser } = await makeService({
-      files: [
-        tournamentFile('sasong-30'),
-        matchFile('sasong-30', tpMatch('1')),
-        matchFile('sasong-30', tpMatch('2')),
-        tournamentFile('sasong-30-copy'),
-        matchFile('sasong-30-copy', tpMatch('3')),
-      ],
-    });
-    matchParser.parse.mockImplementationOnce(() => {
-      throw new Error('bad match');
-    });
-
-    const collected = await service.collect();
-
-    expect(collected.incompleteCompetitionTpIds).toEqual(new Set([18442]));
-  });
-
-  it('keeps a competition incomplete when a skipped directory of it has an unparsable match file', async () => {
-    const { service, matchParser } = await makeService({
-      files: [
-        tournamentFile('sasong-30'),
-        matchFile('sasong-30', tpMatch('1')),
-        tournamentFile('sasong-30-copy'),
-        matchFile('sasong-30-copy', tpMatch('2')),
-      ],
-    });
-    matchParser.parse.mockImplementationOnce(() => {
-      throw new Error('bad match');
-    });
-
-    const collected = await service.collect();
-
-    expect(collected.competitionsByTpId.get(18442)?.competition).toBe(
-      'sasong-30-copy',
-    );
-    expect(collected.incompleteCompetitionTpIds).toEqual(new Set([18442]));
   });
 
   it('records one error and collects nothing when the TP system cannot be set up', async () => {
