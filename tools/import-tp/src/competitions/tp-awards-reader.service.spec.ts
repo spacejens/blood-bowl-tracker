@@ -62,6 +62,7 @@ function file(type: TpSourceFile['type'], filename: string): TpSourceFile {
   return {
     era: 'Fourth era',
     competition: 'ogretoberfest-14',
+    folder: 'fourth-era/ogretoberfest-14',
     type,
     filename,
     content: {},
@@ -85,6 +86,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'tloegbbl-sasong-29',
+          folder: 'third-era/tloegbbl-sasong-29',
           type: 'awards',
           filename: 'awards_tloegbbl-sasong-29_awards.json',
           content: { '1': [] },
@@ -135,6 +137,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'tloegbbl-sasong-29',
+          folder: 'third-era/tloegbbl-sasong-29',
           type: 'awards',
           filename: 'awards_tloegbbl-sasong-29_awards.json',
           content: { '1': [] },
@@ -142,6 +145,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'tloegbbl-sasong-29',
+          folder: 'third-era/tloegbbl-sasong-29',
           type: 'awards',
           filename: 'awards_tloegbbl-sasong-29_awards_2.json',
           content: { '1': [] },
@@ -178,6 +182,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'broken',
+          folder: 'third-era/broken',
           type: 'awards',
           filename: 'awards_broken_awards.json',
           content: {},
@@ -185,6 +190,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'good',
+          folder: 'third-era/good',
           type: 'awards',
           filename: 'awards_good_awards.json',
           content: {},
@@ -206,7 +212,7 @@ describe('TpAwardsReaderService', () => {
           filename: 'awards_broken_awards.json',
         },
         message:
-          'Could not parse awards file "awards_broken_awards.json" in "Third era/broken": bad shape',
+          'Could not parse awards file "awards_broken_awards.json" in "third-era/broken": bad shape',
       },
     ]);
   });
@@ -222,6 +228,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'broken',
+          folder: 'third-era/broken',
           type: 'awards',
           filename: 'awards_broken_awards.json',
           content: {},
@@ -234,7 +241,7 @@ describe('TpAwardsReaderService', () => {
     await service.getAwardsByDirectory(errors);
 
     expect(errors[0].message).toBe(
-      'Could not parse awards file "awards_broken_awards.json" in "Third era/broken": plain text failure',
+      'Could not parse awards file "awards_broken_awards.json" in "third-era/broken": plain text failure',
     );
   });
 
@@ -254,6 +261,7 @@ describe('TpAwardsReaderService', () => {
         onUnreadable?.({
           era: 'Third era',
           competition: 'broken',
+          folder: 'third-era/broken',
           type: 'inscriptions',
           filename: 'inscriptions_broken_inscriptions.json',
           error: new Error('Unexpected end of JSON input'),
@@ -261,6 +269,7 @@ describe('TpAwardsReaderService', () => {
         yield {
           era: 'Third era',
           competition: 'good',
+          folder: 'third-era/good',
           type: 'awards',
           filename: 'awards_good_awards.json',
           content: {},
@@ -280,7 +289,7 @@ describe('TpAwardsReaderService', () => {
           filename: 'inscriptions_broken_inscriptions.json',
         },
         message:
-          'Could not parse inscriptions file "inscriptions_broken_inscriptions.json" in "Third era/broken": Unexpected end of JSON input',
+          'Could not parse inscriptions file "inscriptions_broken_inscriptions.json" in "third-era/broken": Unexpected end of JSON input',
       },
     ]);
   });
@@ -456,7 +465,7 @@ describe('TpAwardsReaderService', () => {
         },
         message:
           `Could not parse inscriptions file "${INSCRIPTIONS_FILE}" in ` +
-          '"Fourth era/ogretoberfest-14": bad shape',
+          '"fourth-era/ogretoberfest-14": bad shape',
       },
     ]);
     expect(awardLink.link).toHaveBeenCalledWith({

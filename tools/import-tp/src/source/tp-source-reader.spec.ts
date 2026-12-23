@@ -89,6 +89,7 @@ describe('TpSourceReader', () => {
     expect(byName.get('match_566088.json')).toEqual({
       era: 'Fourth era',
       competition: 'chaos-cup-8',
+      folder: 'fourth-era/chaos-cup-8',
       type: 'match',
       filename: 'match_566088.json',
       content: { id: 566088 },
@@ -270,6 +271,7 @@ describe('TpSourceReader', () => {
       {
         era: 'Fourth era',
         competition: 'chaos-cup-8',
+        folder: 'fourth-era/chaos-cup-8',
         type: 'awards',
         filename: 'awards_a_awards.json',
         error: failure,
@@ -300,11 +302,11 @@ describe('TpSourceReader', () => {
   });
 
   it.each([
-    ['./fourth-era', DATA_DIR],
-    ['archive/fourth-era', '/data/archive'],
+    ['./fourth-era', DATA_DIR, 'fourth-era/chaos-cup-8'],
+    ['archive/fourth-era', '/data/archive', 'archive/fourth-era/chaos-cup-8'],
   ])(
     'resolves a configured dataSubdir of %s relative to the data dir',
-    async (dataSubdir, parent) => {
+    async (dataSubdir, parent, folder) => {
       const { reader, tpFiles } = await makeReader([
         { ...fourthEra, dataSubdir },
       ]);
@@ -316,6 +318,7 @@ describe('TpSourceReader', () => {
       const files = await collect(reader.files());
 
       expect(files.map((f) => f.filename)).toEqual(['match_1.json']);
+      expect(files[0].folder).toBe(folder);
       expect(tpFiles.hasEraDirectory).toHaveBeenCalledWith(
         parent,
         'fourth-era',

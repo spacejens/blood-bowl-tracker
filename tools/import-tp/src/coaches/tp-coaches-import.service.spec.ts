@@ -136,6 +136,7 @@ function inscriptionsFile(
   return {
     era,
     competition,
+    folder: `fourth-era/${competition}`,
     type: 'inscriptions',
     filename: `inscriptions_${competition}_inscriptions.json`,
     content: coaches,
@@ -264,6 +265,7 @@ describe('TpCoachesImportService', () => {
         {
           era: 'Fourth era',
           competition: 'chaos-cup-8',
+          folder: 'fourth-era/chaos-cup-8',
           type: 'inscriptions',
           filename: 'inscriptions_chaos-cup-8_inscriptions.json',
           content: undefined, // triggers the parseCoaches throw below
@@ -291,7 +293,7 @@ describe('TpCoachesImportService', () => {
           filename: 'inscriptions_chaos-cup-8_inscriptions.json',
         },
         message:
-          'Could not parse inscriptions file "inscriptions_chaos-cup-8_inscriptions.json" in "Fourth era/chaos-cup-8": player.id: Required',
+          'Could not parse inscriptions file "inscriptions_chaos-cup-8_inscriptions.json" in "fourth-era/chaos-cup-8": player.id: Required',
       },
     ]);
   });
@@ -304,6 +306,7 @@ describe('TpCoachesImportService', () => {
         {
           era: 'Fourth era',
           competition: 'chaos-cup-8',
+          folder: 'fourth-era/chaos-cup-8',
           type: 'tournament',
           filename: 'tournament_chaos-cup-8.json',
           content: { id: 1, name: 'X', ruleSet: 20 },
@@ -311,6 +314,7 @@ describe('TpCoachesImportService', () => {
         {
           era: 'Fourth era',
           competition: 'chaos-cup-8',
+          folder: 'fourth-era/chaos-cup-8',
           type: 'awards',
           filename: 'awards_chaos-cup-8_awards.json',
           content: { '1': [] },

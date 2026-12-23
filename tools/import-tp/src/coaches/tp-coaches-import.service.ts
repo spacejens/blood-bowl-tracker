@@ -113,7 +113,7 @@ export class TpCoachesImportService {
               },
               message:
                 `Could not parse inscriptions file "${file.filename}" in ` +
-                `"${file.era}/${file.competition}": ` +
+                `"${file.folder}": ` +
                 `${error instanceof Error ? error.message : String(error)}`,
             }),
           );

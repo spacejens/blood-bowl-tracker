@@ -100,7 +100,10 @@ export class TpAwardsReaderService {
   }
 
   private unparsable(
-    file: Pick<TpSourceFile, 'era' | 'competition' | 'type' | 'filename'>,
+    file: Pick<
+      TpSourceFile,
+      'era' | 'competition' | 'folder' | 'type' | 'filename'
+    >,
     error: unknown,
   ): ImportError {
     return this.importResults.error({
@@ -111,7 +114,7 @@ export class TpAwardsReaderService {
       },
       message:
         `Could not parse ${file.type} file "${file.filename}" in ` +
-        `"${file.era}/${file.competition}": ` +
+        `"${file.folder}": ` +
         `${error instanceof Error ? error.message : String(error)}`,
     });
   }

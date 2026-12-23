@@ -70,7 +70,7 @@ export class SkillMasterNameCollectionService {
               },
               message:
                 `Could not read skill names from "${file.filename}" in ` +
-                `"${file.era}/${file.competition}": ` +
+                `"${file.folder}": ` +
                 `${error instanceof Error ? error.message : String(error)}`,
             }),
           );

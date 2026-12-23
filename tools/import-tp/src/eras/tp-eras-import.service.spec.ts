@@ -143,6 +143,7 @@ function tournamentFile(
   return {
     era,
     competition: 'comp',
+    folder: 'third-era/comp',
     type: 'tournament',
     filename,
     content: { id: 1, name: 'T', ruleSet },
@@ -305,6 +306,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'match',
           filename: 'tournament_b.json',
           content: { id: 2 },
@@ -399,6 +401,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'tournament',
           filename: 'tournament_broken.json',
           content: { file: 'tournament_broken.json' },
@@ -467,6 +470,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'tournament',
           filename: 'tournament_broken1.json',
           content: { file: 'tournament_broken1.json' },
@@ -474,6 +478,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'tournament',
           filename: 'tournament_broken2.json',
           content: { file: 'tournament_broken2.json' },

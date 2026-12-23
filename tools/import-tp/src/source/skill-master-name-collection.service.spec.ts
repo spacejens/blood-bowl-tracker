@@ -19,6 +19,7 @@ describe('SkillMasterNameCollectionService', () => {
     return {
       era: 'third',
       competition: 'cup',
+      folder: 'third-era/cup',
       type,
       filename,
       content: {},
@@ -110,7 +111,7 @@ describe('SkillMasterNameCollectionService', () => {
         item: { era: 'third', competition: 'cup', filename: 'rosters_1.json' },
         message:
           'Could not read skill names from "rosters_1.json" in ' +
-          '"third/cup": boom',
+          '"third-era/cup": boom',
       },
     ]);
   });

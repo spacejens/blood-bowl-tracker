@@ -15,6 +15,12 @@ export interface TpSourceFile {
   era: string;
   /** The competition subdirectory name under the era directory. */
   competition: string;
+  /**
+   * The competition's directory on disk, relative to the data directory.
+   * Messages name the directory by this, since the era's data subdirectory
+   * need not be named after the era.
+   */
+  folder: string;
   /** read-tp-files' classification of the filename. */
   type: TpFileKind['kind'];
   filename: string;
@@ -26,6 +32,8 @@ export interface TpSourceFile {
 export interface TpUnreadableSourceFile {
   era: string;
   competition: string;
+  /** As {@link TpSourceFile.folder}. */
+  folder: string;
   type: TpFileKind['kind'];
   filename: string;
   error: unknown;
@@ -109,6 +117,7 @@ export class TpSourceReader {
       }
       const competitions = await this.tpFiles.listCompetitions(parent, eraName);
       for (const competition of competitions) {
+        const folder = join(era.dataSubdir, competition);
         const filenames = await this.tpFiles.listFiles(
           parent,
           eraName,
@@ -130,13 +139,21 @@ export class TpSourceReader {
             if (onUnreadable === undefined) {
               throw error;
             }
-            onUnreadable({ era: era.name, competition, type, filename, error });
+            onUnreadable({
+              era: era.name,
+              competition,
+              folder,
+              type,
+              filename,
+              error,
+            });
             continue;
           }
           if (file !== null) {
             yield {
               era: era.name,
               competition,
+              folder,
               type,
               filename,
               content: file.content,
