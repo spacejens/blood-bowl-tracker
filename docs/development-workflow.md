@@ -243,7 +243,7 @@ Every issue, and every pull request opened by `implement`, carries at least one 
 - **`development`** — internal developer tooling (`tools/`), automated tests, CI/build/deploy process, documentation, or Claude-skill / dev-workflow changes — work that is not part of the deployed application at all. _Test: is this dev-process work outside the deployed application — `tools/`, tests, CI, docs, or skills — rather than application code under `apps/` or the `packages/` that back them?_ Newness is not the test; whether the work is part of the deployed application is. The data importers are the one case where code under `tools/` can be `internal` or `bug` (see the worked examples).
 - **`internal`** — the change is inside the deployed application (`apps/`, or the `packages/` that back it) but has no end-user-visible effect. _Test: is this application code that an end user's experience is entirely unaffected by (backend logic, internal refactor, internal data plumbing)?_
   - A `packages/` package that backs both the deployed application and a `tools/` CLI (e.g. `packages/db`, `packages/api-client`) is labeled by where the specific change lands, not by the package as a whole:
-    - A change only a CLI tool exercises is `development`.
+    - A change only a CLI tool exercises is `development`, except a change to how an importer gets data into the application, which is `internal`.
     - A change that changes application behavior (even invisibly) is `internal`.
 
 More than one kind label may apply — e.g. a fix for an incorrect stat shown to users that also requires updating the import tooling that produced the bad data gets both `bug` (the user-visible stat was wrong) and `internal` (the importer that produced the data also needed fixing).
@@ -257,7 +257,7 @@ Worked examples:
 - A refactor of internal skill or CLI code with no behavior change visible to app users → `development`.
 - A refactor of `apps/discord-bot` internals (e.g. restructuring services, no behavior change) → `internal` — it's inside the deployed application.
 - A refactor of `tools/import-bbl` internals (e.g. restructuring services, no behavior change) → `development` — import tooling is dev-process, not deployed to end users.
-- A change to how an importer (`tools/import-*`) gets data into the application (e.g. how it resolves players) → `internal`, plus `bug` when a user-visible result is wrong — the importers produce the data the deployed app serves.
+- A change to the behaviour of how an importer (`tools/import-*`, or the packages behind it) gets data into the application (e.g. how it resolves players) → `internal`, plus `bug` when a user-visible result is wrong — the importers produce the data the deployed app serves.
 
 The remaining labels are **state or meta labels**. They are never chosen at issue-creation time and are not part of the kind-label decision:
 

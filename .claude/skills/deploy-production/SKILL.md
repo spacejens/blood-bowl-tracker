@@ -378,7 +378,7 @@ Run this section only if at least one of the five "against production" import ac
 
 Everything here automates the flow documented in `docs/discord-bot/production-imports.md`; read that page when something here fails.
 
-The importers run from the local checkout but write to whatever is deployed on Fly. Before an import meant to exercise a recent change, check that the deploy containing it has completed: an older server silently drops fields it does not know.
+The importers run from the local checkout but write to whatever is deployed on Fly. Before an import meant to exercise a recent change, check that the deploy containing it has completed (`gh run list --workflow=deploy.yml --branch main --limit 5 --json status,conclusion,headSha`, where a successful run's `headSha` contains the change): an older server silently drops fields it does not know.
 
 1. Sync the gitignored production config files and data directories that a fresh worktree lacks. Copy configs only when missing, symlink the (potentially very large) data directories rather than copying them, and never overwrite anything already present:
    ```bash
