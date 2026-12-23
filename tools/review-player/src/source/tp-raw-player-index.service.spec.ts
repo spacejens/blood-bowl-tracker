@@ -364,6 +364,7 @@ describe('TpRawPlayerIndexService', () => {
 
     const player = await service.aggregateFor('2477481');
 
+    expect(player).toBeDefined();
     expect(player?.move).toBeUndefined();
   });
 
@@ -509,6 +510,7 @@ describe('TpRawPlayerIndexService', () => {
 
     const player = await service.aggregateFor('2477481');
 
+    expect(player).toBeDefined();
     expect(player?.move).toBeUndefined();
   });
 
@@ -570,6 +572,7 @@ describe('TpRawPlayerIndexService', () => {
 
     const aggregate = await service.aggregateFor('2477481');
 
+    expect(aggregate).toBeDefined();
     expect(aggregate?.templateKeywordCodes).toBeUndefined();
   });
 
@@ -642,6 +645,7 @@ describe('TpRawPlayerIndexService', () => {
     const aggregate = await service.aggregateFor('2477481');
 
     expect(aggregate?.templateKeywordCodes).toEqual([118, 134]);
+    expect(aggregate).toBeDefined();
     expect(aggregate?.templatePositionTypes).toBeUndefined();
     expect(aggregate?.templateIsBigGuy).toBe(true);
   });
@@ -690,6 +694,7 @@ describe('TpRawPlayerIndexService', () => {
 
     const aggregate = await service.aggregateFor('2477481');
 
+    expect(aggregate).toBeDefined();
     expect(aggregate?.templateKeywordCodes).toBeUndefined();
     expect(aggregate?.templatePositionTypes).toBeUndefined();
     expect(aggregate?.templateIsBigGuy).toBeUndefined();
@@ -701,6 +706,7 @@ describe('TpRawPlayerIndexService', () => {
     const aggregate = await service.aggregateFor('2477481');
 
     expect(aggregate?.templateKeywordCodes).toEqual([]);
+    expect(aggregate).toBeDefined();
     expect(aggregate?.templatePositionTypes).toBeUndefined();
     expect(aggregate?.templateIsBigGuy).toBe(false);
   });
@@ -711,6 +717,7 @@ describe('TpRawPlayerIndexService', () => {
     const aggregate = await service.aggregateFor('2477481');
 
     expect(aggregate?.templateKeywordCodes).toEqual([104]);
+    expect(aggregate).toBeDefined();
     expect(aggregate?.templatePositionTypes).toBeUndefined();
   });
 
@@ -727,6 +734,7 @@ describe('TpRawPlayerIndexService', () => {
 
     const aggregate = await service.aggregateFor('2477482');
 
+    expect(aggregate).toBeDefined();
     expect(aggregate?.nigglingInjuries).toBeUndefined();
     expect(aggregate?.canPlayNextGame).toBeUndefined();
     expect(aggregate?.templateArmour).toBeUndefined();
@@ -983,6 +991,7 @@ describe('TpRawPlayerIndexService', () => {
 
     const player = await service.aggregateFor('2477481');
 
+    expect(player).toBeDefined();
     expect(player?.move).toBeUndefined();
     expect(tpFiles.listTeamsRulesSets).not.toHaveBeenCalled();
     expect(tpFiles.listTeamsFiles).not.toHaveBeenCalled();
