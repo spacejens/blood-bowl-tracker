@@ -146,7 +146,7 @@ other.
   walks the configured eras through
   [`packages/read-tp-files`](../read-tp-files/index.md), classifies each file
   with its `TpFileNameService` and streams one `TpSourceFile` per file (era
-  name, competition, type, filename, JSON-parsed content), one at a time. This is the pattern future
+  name, competition, folder on disk, type, filename, JSON-parsed content), one at a time. This is the pattern future
   data-type extractors reuse.
 
 ### Leagues, rules sets, eras and coaches
@@ -340,7 +340,7 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
 
 - **TpAwardsReaderService** — parses every competition directory's `awards_*.json`
   file, each award's team linked through the directory's inscriptions files
-  (`packages/parse-tp`), returning them keyed by `${era}::${competition}` (the same directory key
+  (`packages/parse-tp`), returning them and the folder on disk keyed by `${era}::${competition}` (the key
   `TpCompetitionSourcesService` groups its competitions by). A directory with no
   awards file is simply absent from the map (normal for an unfinished
   competition); a malformed file records an error and costs only that
