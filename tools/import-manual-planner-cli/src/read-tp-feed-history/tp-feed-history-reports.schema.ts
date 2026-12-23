@@ -20,8 +20,12 @@ const gainSchema = z.union([
 const tpFeedHistoryReportSchema = z.object({
   messageId: z.string().regex(/^\d+$/u),
   link: z.string(),
-  // JSON holds the time as text.
-  timestamp: z.string().transform((text) => new Date(text)),
+  // JSON holds the time as text. An unreadable time (an invalid Date) is stored
+  // as null, and reads back as an invalid Date.
+  timestamp: z
+    .string()
+    .nullable()
+    .transform((text) => new Date(text ?? Number.NaN)),
   teamName: z.string(),
   playerNumber: z.string(),
   playerName: z.string(),

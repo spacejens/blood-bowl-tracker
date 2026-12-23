@@ -368,6 +368,22 @@ describe('TpFeedHistoryStoreService', () => {
       await service.writeIndex(CHANNEL, { reports: REPORTS, unparsed: [] });
 
       await expect(service.readReports(CHANNEL)).resolves.toEqual(REPORTS);
+      expect(readFileSync(join(channelDir, 'reports.json'), 'utf8')).toContain(
+        '"timestamp": "2022-12-29T10:29:18.938Z"',
+      );
+    });
+
+    it('reads an unreadable report time back as an invalid Date', async () => {
+      const reports: TpFeedHistoryReports = {
+        Firestarters: {
+          key: [{ ...REPORT, timestamp: new Date('not a date') }],
+        },
+      };
+      await service.writeIndex(CHANNEL, { reports, unparsed: [] });
+
+      const read = await service.readReports(CHANNEL);
+
+      expect(read.Firestarters.key[0].timestamp.getTime()).toBeNaN();
     });
 
     it("reads a report time written in Discord's own format", async () => {

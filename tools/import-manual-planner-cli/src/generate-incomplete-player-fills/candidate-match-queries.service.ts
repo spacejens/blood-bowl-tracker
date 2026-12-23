@@ -147,7 +147,7 @@ export class CandidateMatchQueriesService {
       playerId: row.playerId,
       characteristic: STAT_REDUCTION_CHARACTERISTIC[row.consequenceType],
       competitionId: row.competitionId,
-      playedAt: this.shapes.matchTime(row.playedAt),
+      playedAt: row.playedAt,
     }));
   }
 

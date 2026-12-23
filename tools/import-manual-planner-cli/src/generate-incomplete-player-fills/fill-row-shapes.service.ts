@@ -33,10 +33,9 @@ export class FillRowShapesService {
   }
 
   /**
-   * A match time a fill query read, without the null its type allows:
-   * drizzle types `min`, `max` and the nullable `played_at` column as
-   * possibly null, but every query using this keeps only played matches,
-   * which always have a time.
+   * An aggregated match time a fill query read, without the null its type
+   * allows: drizzle types `min` and `max` as possibly null, but every query
+   * using this keeps only played matches, which always have a time.
    */
   matchTime(value: Date | null): Date {
     if (value === null) {
