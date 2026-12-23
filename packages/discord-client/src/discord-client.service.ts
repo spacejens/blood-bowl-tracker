@@ -248,9 +248,10 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Opens the gateway session and resolves once the client is ready. Called
-   * exactly once, by the leader-election service, after this instance wins the
-   * advisory lock. Rejecting here is recoverable — the caller releases the
+   * Opens the gateway session and resolves once the client is ready. Called by
+   * the leader-election service after this instance wins the advisory lock, and
+   * again after a later win if the attempt failed; never after one has
+   * succeeded. Rejecting here is recoverable — the caller releases the
    * lock and re-enters the election rather than crashing the process — but
    * only if the login is actually abandoned first: a bare timeout would leave
    * `login()` in flight, and a login that later succeeds after this machine

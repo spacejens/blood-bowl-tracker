@@ -64,15 +64,10 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
 /**
  * Test-only helper. Do not import from production code.
  *
- * Shared fixtures and builders for `PlayerDeepdiveService` specs, split across
- * `player-deepdive.service.spec.ts` (header, honors, category counts, SPP
- * totals, and killer/Status line), `player-deepdive-kills.service.spec.ts`
- * (the Kills section) and `player-deepdive-status.spec.ts` (the `Status:`
- * line for every stored status, and kill/status conflicts) and
- * `player-deepdive-unspent-spp.spec.ts` (the `Unspent SPP:` line) and
- * `player-deepdive-bounty.spec.ts` (the bounty line) to keep each file
- * under the repo's 1000-line spec ceiling — see `CLAUDE.md`'s "Maximum file
- * size".
+ * Shared fixtures and builders for the `PlayerDeepdiveService` specs
+ * (`player-deepdive.service.spec.ts` and the `player-deepdive-*.spec.ts`
+ * files), split to keep each file under the repo's 1000-line spec ceiling —
+ * see `CLAUDE.md`'s "Maximum file size".
  *
  * `makeService` compiles `PlayerDeepdiveService` with its pure formatting
  * collaborators passed real: the chain `PlayerKillsSectionService` →
@@ -91,8 +86,8 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * (the game-data services, `DatabaseTimeoutService`,
  * `EntityComponentsService`, `ClockService` (stubbed at `TODAY`),
  * `PlayerStatusConflictReporterService`, `PlayerSkillPricingService`,
- * `PlayerBountySectionService` and `ErrorLogService`) is a mock, built fresh
- * per call.
+ * `PlayerBountySectionService`, `TpLinksService` and `ErrorLogService`) is a
+ * mock, built fresh per call.
  * `DateRangeFormatterService` is stubbed with a canned era label.
  */
 
