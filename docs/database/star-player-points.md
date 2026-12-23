@@ -33,10 +33,11 @@ match data is imported.
 ## Reading SPP from match events
 
 `SppTotalsService` in `packages/game-data` sums `match_events.spp_value` over
-the events a player acted in: one player's total, a batch of players' totals,
-or players ranked by their sum within a competition or match category (where
-`players.spp_total` cannot be used, because a manual adjustment cannot be
-attributed to a narrower scope than the player's era).
+the events a player acted in: one player's total or a batch of players'
+totals. `SppToplistService` in `packages/game-data-queries` ranks players by
+the same sum within a competition or match category, where `players.spp_total`
+cannot be used, because a manual adjustment cannot be attributed to a narrower
+scope than the player's era.
 
 `SppInMatchService` in `packages/game-data-queries` (a read only the Discord
 bot uses) sums the same values per match instead: it ranks player-and-match
@@ -93,7 +94,10 @@ to work out how much of a player's SPP is unspent (see
 set the player's era lists, using that rules set's rows plus the player's
 league's rows, and reads the player's characteristic increases as advancement
 rows, pinning each entry whose order is confirmed to its advancement number
-(see [Order of advancements](#order-of-advancements)). It has no RPC route.
+(see [Order of advancements](#order-of-advancements)). The result is a range
+that does not depend on the stored figure. `PlayerUnspentSppService` in
+`packages/game-data-queries` settles that range against `players.unspent_spp`
+for the player deepdive. Neither has an RPC route.
 
 `BblSkillSourceInferenceService` reads the same rows, in the BBL SPP
 adjustment sync, to record a gained skill's `player_advancements.source` as

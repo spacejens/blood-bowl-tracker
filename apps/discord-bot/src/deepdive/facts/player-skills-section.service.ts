@@ -1,8 +1,6 @@
 import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
-import type {
-  PlayerCharacteristicAdvancementRow,
-  PlayerSkillRow,
-} from '@blood-bowl-tracker/game-data';
+import type { PlayerSkillRow } from '@blood-bowl-tracker/game-data';
+import type { PlayerCharacteristicAdvancementRow } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 
 import { UNIQUE_SKILL_MARKER } from './skill-markers';

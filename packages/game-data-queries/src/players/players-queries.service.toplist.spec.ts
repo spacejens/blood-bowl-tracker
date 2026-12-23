@@ -22,7 +22,6 @@ import {
   SENT_OFF_TYPES,
   SERIOUS_INJURY_CAUSED_TYPES,
   SERIOUS_INJURY_SUFFERED_TYPES,
-  SppTotalsService,
   TOUCHDOWN_TYPES,
 } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
@@ -34,12 +33,13 @@ import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
 import { SppInMatchService } from '../spp/spp-in-match.service';
+import { SppToplistService } from '../spp/spp-toplist.service';
 import { PlayersQueriesService } from './players-queries.service';
 
 describe('PlayersQueriesService toplist queries', () => {
   let service: PlayersQueriesService;
   let likePattern: MockProxy<LikePatternService>;
-  let sppTotals: MockProxy<SppTotalsService>;
+  let sppToplist: MockProxy<SppToplistService>;
   let sppInMatch: MockProxy<SppInMatchService>;
   let matchEventCounts: MockProxy<MatchEventCountsService>;
   let trophyAwardCounts: MockProxy<TrophyAwardCountsService>;
@@ -54,7 +54,7 @@ describe('PlayersQueriesService toplist queries', () => {
         PlayersQueriesService,
         { provide: LikePatternService, useValue: likePattern },
         { provide: SppInMatchService, useValue: sppInMatch },
-        { provide: SppTotalsService, useValue: sppTotals },
+        { provide: SppToplistService, useValue: sppToplist },
         { provide: MatchEventCountsService, useValue: matchEventCounts },
         { provide: TrophyAwardCountsService, useValue: trophyAwardCounts },
         { provide: DB, useValue: db },
@@ -66,7 +66,7 @@ describe('PlayersQueriesService toplist queries', () => {
 
   beforeEach(() => {
     likePattern = mock<LikePatternService>();
-    sppTotals = mock<SppTotalsService>();
+    sppToplist = mock<SppToplistService>();
     sppInMatch = mock<SppInMatchService>();
     matchEventCounts = mock<MatchEventCountsService>();
     trophyAwardCounts = mock<TrophyAwardCountsService>();
@@ -177,7 +177,7 @@ describe('PlayersQueriesService toplist queries', () => {
       service.topPlayersByTotalSpp(FACT_SCOPE_ALL_TIME, 21),
     ).resolves.toEqual(rows);
     expect(db.select).toHaveBeenCalledTimes(1);
-    expect(sppTotals.topPlayersBySppSum).not.toHaveBeenCalled();
+    expect(sppToplist.topPlayersBySppSum).not.toHaveBeenCalled();
     expect(chains[0].limit).toHaveBeenCalledWith(21);
     // players -> teamEras -> eras -> positions, so a league scope can filter on eras.
     expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
@@ -254,12 +254,12 @@ describe('PlayersQueriesService toplist queries', () => {
   it('topPlayersByTotalSpp sums match events instead when a competition is scoped', async () => {
     const rows = [{ playerId: 1, name: 'Griff Oberwald', count: 12 }];
     const { db } = await build([]);
-    sppTotals.topPlayersBySppSum.mockResolvedValue(rows);
+    sppToplist.topPlayersBySppSum.mockResolvedValue(rows);
 
     await expect(
       service.topPlayersByTotalSpp({ competitionId: 30 }, 21),
     ).resolves.toEqual(rows);
-    expect(sppTotals.topPlayersBySppSum).toHaveBeenCalledWith(
+    expect(sppToplist.topPlayersBySppSum).toHaveBeenCalledWith(
       { competitionId: 30 },
       21,
     );
@@ -269,12 +269,12 @@ describe('PlayersQueriesService toplist queries', () => {
   it('topPlayersByTotalSpp sums match events instead when a match category is scoped', async () => {
     const rows = [{ playerId: 1, name: 'Griff Oberwald', count: 5 }];
     const { db } = await build([]);
-    sppTotals.topPlayersBySppSum.mockResolvedValue(rows);
+    sppToplist.topPlayersBySppSum.mockResolvedValue(rows);
 
     await expect(
       service.topPlayersByTotalSpp({ category: 'season_final' }, 21),
     ).resolves.toEqual(rows);
-    expect(sppTotals.topPlayersBySppSum).toHaveBeenCalledWith(
+    expect(sppToplist.topPlayersBySppSum).toHaveBeenCalledWith(
       { category: 'season_final' },
       21,
     );

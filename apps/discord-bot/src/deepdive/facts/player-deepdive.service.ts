@@ -1,31 +1,31 @@
 import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
 import type {
-  PlayerCharacteristicAdvancementRow,
   PlayerSkillRow,
   PositionCharacteristicsContext,
   PositionKeyword,
-  UnspentSppResult,
 } from '@blood-bowl-tracker/game-data';
 import {
-  PlayerAdvancementReadsService,
   PlayerSkillsService,
   PositionRulesSetKeywordsService,
   PositionRulesSetsService,
-  UnspentSppService,
 } from '@blood-bowl-tracker/game-data';
 import type {
+  PlayerCharacteristicAdvancementRow,
   PlayerDeepdiveCategoryCounts,
   PlayerDetail,
   PlayerHonor,
   PlayerKillEntry,
   PlayerKillerInfo,
+  PlayerUnspentSppResult,
   StarPlayerIdentity,
 } from '@blood-bowl-tracker/game-data-queries';
 import {
+  CharacteristicAdvancementsQueriesService,
   CharacteristicDisplayFormattingService,
   PlayerDeathService,
   PlayerDeepdiveCountsService,
   PlayersQueriesService,
+  PlayerUnspentSppService,
   StarPlayersService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
@@ -155,9 +155,9 @@ export class PlayerDeepdiveService {
     private readonly statusConflicts: PlayerStatusConflictReporterService,
     private readonly errorLog: ErrorLogService,
     private readonly sppSection: PlayerSppSectionService,
-    private readonly unspentSpp: UnspentSppService,
+    private readonly unspentSpp: PlayerUnspentSppService,
     private readonly skillPricing: PlayerSkillPricingService,
-    private readonly advancementReads: PlayerAdvancementReadsService,
+    private readonly advancementReads: CharacteristicAdvancementsQueriesService,
     private readonly lastingInjuries: PlayerLastingInjuriesLineService,
     private readonly bountySection: PlayerBountySectionService,
     private readonly tpLinks: TpLinksService,
@@ -309,7 +309,7 @@ export class PlayerDeepdiveService {
     // unknown instead of discarding the rest of the deepdive. Skipped
     // without a total: the whole total section is then absent. Comes after
     // the queries above so their timeout specs keep their `run` ordering.
-    const unspent: UnspentSppResult | undefined | null =
+    const unspent: PlayerUnspentSppResult | undefined | null =
       player.sppTotal === null
         ? undefined
         : await this.databaseTimeout

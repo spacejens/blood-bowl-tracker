@@ -20,8 +20,9 @@ change.
   that an importer, the API or `game-data` itself also uses stays in
   `packages/game-data`, and the bot calls it there.
 - The dependency points one way: this package imports `packages/game-data`
-  (for `FactScope`, the match scope filter, the match event type groups and
-  SPP totals); `packages/game-data` never imports this package.
+  (for `FactScope`, the match scope filter, the match event type groups, the
+  advancement pricing model and modelled unspent SPP); `packages/game-data`
+  never imports this package.
 - Only `apps/discord-bot` depends on this package.
 - Its workspace dependencies are [game-data](../game-data/index.md) (one-way:
   game-data never imports it), `packages/db`, `packages/domain-enums` and
@@ -38,7 +39,13 @@ Statistics that grew into their own services keep their own names, such as
 totals behind the `/insights` bounty toplists) and `SppInMatchService` (SPP
 gained per player, or per team, in a single match, and players ranked by how
 many matches they gained SPP in, see [star player
-points](../database/star-player-points.md)). `src/shared/` holds the read
+points](../database/star-player-points.md)). `SppToplistService` ranks players
+by SPP earned within a competition or match category. `src/advancements/` holds
+what the player deepdive shows about advancements:
+`CharacteristicAdvancementsQueriesService` (characteristic increases),
+`PlayerPricingModelService` (how the player's era prices advancements) and
+`PlayerUnspentSppService` (`game-data`'s modelled unspent SPP, settled against
+the stored figure). `src/shared/` holds the read
 helpers only these queries use, such as `MatchEventCountsService`,
 `PerMatchAverageSqlService` and `LikePatternService`.
 

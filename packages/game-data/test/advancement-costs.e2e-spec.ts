@@ -13,8 +13,8 @@ import {
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { AdvancementCostsService } from '../src/advancements/advancement-costs.service';
 import { AdvancementCostValidationError } from '../src/shared/advancement-cost-validation-error';
-import { AdvancementCostsService } from '../src/spp/advancement-costs.service';
 import { connectTestDb } from './e2e-database';
 
 describe('AdvancementCostsService.sync (real Postgres)', () => {

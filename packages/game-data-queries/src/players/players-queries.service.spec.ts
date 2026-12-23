@@ -8,7 +8,6 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
-import { SppTotalsService } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -18,6 +17,7 @@ import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
 import { SppInMatchService } from '../spp/spp-in-match.service';
+import { SppToplistService } from '../spp/spp-toplist.service';
 import { PlayersQueriesService } from './players-queries.service';
 
 const fakePlayer = {
@@ -55,7 +55,7 @@ describe('PlayersQueriesService', () => {
           useValue: mock<MatchEventCountsService>(),
         },
         { provide: SppInMatchService, useValue: mock<SppInMatchService>() },
-        { provide: SppTotalsService, useValue: mock<SppTotalsService>() },
+        { provide: SppToplistService, useValue: mock<SppToplistService>() },
         {
           provide: TrophyAwardCountsService,
           useValue: mock<TrophyAwardCountsService>(),

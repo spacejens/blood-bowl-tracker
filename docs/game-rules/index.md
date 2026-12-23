@@ -56,8 +56,8 @@ reduction and the limits, and the incomplete-player gaps through game-data's
 server's order check inside this package.
 
 The package exports `GameRulesModule`, which provides and exports every
-service. `packages/game-data` imports it through its `SppModule` and
-re-exports the services, so its consumers keep their imports.
+service. `packages/game-data` imports it in the modules that need it, such as
+`AdvancementsModule` and `PlayerFillModule`.
 
 ## Why it is shared
 

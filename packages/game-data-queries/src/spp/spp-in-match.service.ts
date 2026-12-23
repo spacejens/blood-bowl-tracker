@@ -124,7 +124,7 @@ const matchColumns = {
  * matches with SPP share the same rules:
  *
  * - Groups whose sum is 0 are dropped (`HAVING ... <> 0`, the same rule as
- *   `SppTotalsService.topPlayersBySppSum`). Star players are excluded, as in
+ *   `SppToplistService.topPlayersBySppSum`). Star players are excluded, as in
  *   every other cross-player ranking: they dominate SPP by nature.
  * - A match has two or more sides (a merged final has four), so a row names
  *   every other side as an opponent, ordered by team id, and is still one row

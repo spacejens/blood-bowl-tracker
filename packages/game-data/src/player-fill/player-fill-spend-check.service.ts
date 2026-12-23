@@ -3,13 +3,13 @@ import { and, DB, inArray, skillRulesSets } from '@blood-bowl-tracker/db';
 import type { SkillCategory } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { SpendCheckOrder } from '../spp/advancement-order-spend-check.service';
-import { AdvancementOrderSpendCheckService } from '../spp/advancement-order-spend-check.service';
-import { UnspentSppService } from '../spp/unspent-spp.service';
+import type { SpendCheckOrder } from '../advancements/advancement-order-spend-check.service';
+import { AdvancementOrderSpendCheckService } from '../advancements/advancement-order-spend-check.service';
+import { UnspentSppService } from '../advancements/unspent-spp.service';
 import type {
   AdvancementRow,
   RulesSetAdvancementInput,
-} from '../spp/unspent-spp.types';
+} from '../advancements/unspent-spp.types';
 import type { PlannedFillRow } from './player-fill.types';
 
 export interface PlayerFillSpendInput {

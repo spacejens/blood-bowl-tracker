@@ -7,16 +7,16 @@ import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { CuratedAdvancementOrderMatcherService } from '../player-skills/curated-advancement-order-matcher.service';
-import { PlayerAdvancementReadsService } from '../player-skills/player-advancement-reads.service';
-import { PlayerSkillsService } from '../player-skills/player-skills.service';
-import { CuratedAdvancementOrderError } from '../shared/curated-advancement-order-error';
 import type {
   SpendCheckRow,
   StoredWithFreeExtras,
-} from '../spp/advancement-order-spend-check.service';
-import { AdvancementOrderSpendCheckService } from '../spp/advancement-order-spend-check.service';
+} from '../advancements/advancement-order-spend-check.service';
+import { AdvancementOrderSpendCheckService } from '../advancements/advancement-order-spend-check.service';
+import { PlayerAdvancementReadsService } from '../player-skills/player-advancement-reads.service';
+import { PlayerSkillsService } from '../player-skills/player-skills.service';
+import { CuratedAdvancementOrderError } from '../shared/curated-advancement-order-error';
 import { CuratedAdvancementOrderService } from './curated-advancement-order.service';
+import { CuratedAdvancementOrderMatcherService } from './curated-advancement-order-matcher.service';
 
 interface Harness {
   service: CuratedAdvancementOrderService;

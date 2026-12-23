@@ -1,8 +1,8 @@
+import type { KnownUnspentSpp } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { StoredUnspentSppSettlementService } from './stored-unspent-spp-settlement.service';
-import type { KnownUnspentSpp } from './unspent-spp.types';
 
 /** BB2020, total 30, two gained skills of unknown kind. */
 const RANGE: KnownUnspentSpp = {
@@ -15,8 +15,6 @@ const RANGE: KnownUnspentSpp = {
   unspentMax: 23,
   cheapestNextCost: 6,
   coversAnother: 'maybe',
-  storedVerdict: 'none_stored',
-  storedUnspentSpp: null,
 };
 
 describe('StoredUnspentSppSettlementService', () => {
@@ -30,9 +28,11 @@ describe('StoredUnspentSppSettlementService', () => {
   });
 
   it('leaves the range alone when nothing is stored', () => {
-    expect(service.settle(RANGE, { stored: null, nextCosts: [6] })).toEqual(
-      RANGE,
-    );
+    expect(service.settle(RANGE, { stored: null, nextCosts: [6] })).toEqual({
+      ...RANGE,
+      storedVerdict: 'none_stored',
+      storedUnspentSpp: null,
+    });
   });
 
   it('settles the range to a stored figure inside it', () => {

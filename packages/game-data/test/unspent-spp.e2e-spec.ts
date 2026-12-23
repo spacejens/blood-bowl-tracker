@@ -37,17 +37,16 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-import { AdvancementPricingModelService } from '../src/spp/advancement-pricing-model.service';
-import { BblSkillSourceInferenceService } from '../src/spp/bbl-skill-source-inference.service';
-import { ConfirmedAdvancementOrderRecheckService } from '../src/spp/confirmed-advancement-order-recheck.service';
+import { AdvancementPricingModelService } from '../src/advancements/advancement-pricing-model.service';
+import { BblSkillSourceInferenceService } from '../src/advancements/bbl-skill-source-inference.service';
+import { ConfirmedAdvancementOrderRecheckService } from '../src/advancements/confirmed-advancement-order-recheck.service';
+import { UnspentSppService } from '../src/advancements/unspent-spp.service';
+import { UnspentSppCombinationService } from '../src/advancements/unspent-spp-combination.service';
+import { UnspentSppDecisionService } from '../src/advancements/unspent-spp-decision.service';
 import { SppAdjustmentsService } from '../src/spp/spp-adjustments.service';
 import { SppForcedRateService } from '../src/spp/spp-forced-rate.service';
 import { SppOngoingEstimateService } from '../src/spp/spp-ongoing-estimate.service';
 import { SppTotalsService } from '../src/spp/spp-totals.service';
-import { StoredUnspentSppSettlementService } from '../src/spp/stored-unspent-spp-settlement.service';
-import { UnspentSppService } from '../src/spp/unspent-spp.service';
-import { UnspentSppCombinationService } from '../src/spp/unspent-spp-combination.service';
-import { UnspentSppDecisionService } from '../src/spp/unspent-spp-decision.service';
 import { connectTestDb } from './e2e-database';
 
 /** The players seeded for the batch, one per scenario. */
@@ -421,7 +420,7 @@ async function seed(db: Db): Promise<SeededPlayers> {
   };
 }
 
-describe('UnspentSppService.forPlayers (real Postgres)', () => {
+describe('UnspentSppService.modelledForPlayers (real Postgres)', () => {
   let db: Db;
   let service: UnspentSppService;
   let seeded: SeededPlayers;
@@ -437,14 +436,13 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
   beforeEach(async () => {
     await resetGameDataTables(db);
     seeded = await seed(db);
-    // The five collaborators are pure and dependency-free, so they are real.
+    // The four collaborators are pure and dependency-free, so they are real.
     const moduleRef = await Test.createTestingModule({
       providers: [
         UnspentSppService,
         AdvancementKindCandidatesService,
         AdvancementSpendRangeService,
         AdvancementPricingModelService,
-        StoredUnspentSppSettlementService,
         UnspentSppCombinationService,
         { provide: DB, useValue: db },
       ],
@@ -452,8 +450,15 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
     service = moduleRef.get(UnspentSppService);
   });
 
+  async function resultsFor(playerIds: number[]) {
+    const modelled = await service.modelledForPlayers(playerIds);
+    return new Map(
+      [...modelled].map(([playerId, { result }]) => [playerId, result]),
+    );
+  }
+
   it('works out every player of one batch from the stored rows', async () => {
-    const results = await service.forPlayers([
+    const results = await resultsFor([
       seeded.fixedThreshold,
       seeded.fanFavourite,
       seeded.typePriced,
@@ -485,8 +490,6 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       unspentMax: 4,
       cheapestNextCost: 15,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
     // The other league's 50-SPP Fan Favourite row does not apply.
     expect(results.get(seeded.fanFavourite)).toEqual({
@@ -499,8 +502,6 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       unspentMax: 19,
       cheapestNextCost: undefined,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
     // Block chosen primary; Mighty Blow chosen primary or secondary.
     expect(results.get(seeded.typePriced)).toEqual({
@@ -513,8 +514,6 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       unspentMax: 16,
       cheapestNextCost: 6,
       coversAnother: 'yes',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
     expect(results.get(seeded.trophyGranted)).toEqual({
       status: 'known',
@@ -526,8 +525,6 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       unspentMax: 0,
       cheapestNextCost: 10,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
     expect(results.get(seeded.starPlayer)).toEqual({
       status: 'unknown',
@@ -544,24 +541,6 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       unspentMax: 19,
       cheapestNextCost: 8,
       coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
-    });
-  });
-
-  it('answers a single player with forPlayer', async () => {
-    expect(await service.forPlayer(seeded.fixedThreshold)).toEqual({
-      status: 'known',
-      totalSpp: 20,
-      advancementsGained: 2,
-      spentMin: 16,
-      spentMax: 16,
-      unspentMin: 4,
-      unspentMax: 4,
-      cheapestNextCost: 15,
-      coversAnother: 'no',
-      storedVerdict: 'none_stored',
-      storedUnspentSpp: null,
     });
   });
 
@@ -596,7 +575,7 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       })
       .returning();
 
-    expect(await service.forPlayer(raised.id)).toMatchObject({
+    expect((await resultsFor([raised.id])).get(raised.id)).toMatchObject({
       advancementsGained: 2,
       spentMin: 22,
       spentMax: 26,
@@ -607,31 +586,25 @@ describe('UnspentSppService.forPlayers (real Postgres)', () => {
       .set({ orderConfirmed: true })
       .where(eq(playerAdvancements.id, increase.id));
 
-    expect(await service.forPlayer(raised.id)).toMatchObject({
+    expect((await resultsFor([raised.id])).get(raised.id)).toMatchObject({
       advancementsGained: 2,
       spentMin: 23,
       spentMax: 26,
     });
   });
 
-  it('settles a player to the stored figure inside the modelled range', async () => {
+  it('hands on the stored figure without changing the range', async () => {
     await db
       .update(players)
       .set({ unspentSpp: 12 })
       .where(eq(players.id, seeded.typePriced));
 
-    expect(await service.forPlayer(seeded.typePriced)).toEqual({
-      status: 'known',
-      totalSpp: 30,
-      advancementsGained: 2,
-      spentMin: 18,
-      spentMax: 18,
-      unspentMin: 12,
-      unspentMax: 12,
-      cheapestNextCost: 6,
-      coversAnother: 'yes',
-      storedVerdict: 'settled',
+    const modelled = await service.modelledForPlayers([seeded.typePriced]);
+
+    expect(modelled.get(seeded.typePriced)).toMatchObject({
+      result: { unspentMin: 10, unspentMax: 16 },
       storedUnspentSpp: 12,
+      nextCosts: [6],
     });
   });
 });
@@ -676,7 +649,6 @@ describe('unspent_spp storage (real Postgres)', () => {
         AdvancementKindCandidatesService,
         AdvancementSpendRangeService,
         AdvancementPricingModelService,
-        StoredUnspentSppSettlementService,
         UnspentSppCombinationService,
         { provide: DB, useValue: db },
         { provide: SppTotalsService, useValue: totals },

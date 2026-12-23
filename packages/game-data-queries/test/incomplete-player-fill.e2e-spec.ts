@@ -7,7 +7,6 @@ import {
   and,
   asc,
   coaches,
-  DB,
   eq,
   eraRulesSets,
   eras,
@@ -44,25 +43,13 @@ import {
   SkillValidationError,
 } from '@blood-bowl-tracker/game-data';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
-import type { DynamicModule } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { IncompleteImportPlayersService } from '../src/players/incomplete-import-players.service';
 import { PlayersQueriesModule } from '../src/players/players-queries.module';
+import { makeDbModule } from './db-module';
 import { connectTestDb } from './e2e-database';
-
-class TestDbModule {}
-
-/** Provides the DB token globally, the way the application's DbModule does. */
-function makeDbModule(db: Db): DynamicModule {
-  return {
-    module: TestDbModule,
-    global: true,
-    providers: [{ provide: DB, useValue: db }],
-    exports: [DB],
-  };
-}
 
 interface Seed {
   playerId: number;

@@ -35,7 +35,6 @@ import {
   SENT_OFF_TYPES,
   SERIOUS_INJURY_CAUSED_TYPES,
   SERIOUS_INJURY_SUFFERED_TYPES,
-  SppTotalsService,
   TOUCHDOWN_TYPES,
 } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
@@ -47,6 +46,7 @@ import type { TeamTopPlayer } from '../shared/team-top-player';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
 import type { PlayerSppInMatchRow } from '../spp/spp-in-match.service';
 import { SppInMatchService } from '../spp/spp-in-match.service';
+import { SppToplistService } from '../spp/spp-toplist.service';
 
 /**
  * One player with the names and ids of their team, race, position and era —
@@ -92,7 +92,7 @@ export class PlayersQueriesService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly likePattern: LikePatternService,
-    private readonly sppTotals: SppTotalsService,
+    private readonly sppToplist: SppToplistService,
     private readonly sppInMatch: SppInMatchService,
     private readonly matchEventCounts: MatchEventCountsService,
     private readonly trophyAwardCounts: TrophyAwardCountsService,
@@ -379,7 +379,7 @@ export class PlayersQueriesService {
    *   there is nothing to rank and the player is excluded.
    * - Competition or match category: those scopes are narrower than an era and
    *   an adjustment cannot be attributed to one, so the per-event sum is used
-   *   instead — see SppTotalsService.topPlayersBySppSum.
+   *   instead — see SppToplistService.topPlayersBySppSum.
    *
    * Star players are excluded from both branches: each hire of a star is its
    * own `players` row, so one star would otherwise occupy several slots —
@@ -390,7 +390,7 @@ export class PlayersQueriesService {
     limit: number,
   ): Promise<{ playerId: number; name: string; count: number }[]> {
     if (scope.competitionId !== undefined || scope.category !== undefined) {
-      return this.sppTotals.topPlayersBySppSum(scope, limit);
+      return this.sppToplist.topPlayersBySppSum(scope, limit);
     }
     // Typed through sql<number> because the column is nullable in general;
     // the isNotNull guard below is what makes every returned row a number.
@@ -462,7 +462,7 @@ export class PlayersQueriesService {
    * routing consumes.
    *
    * Ordered by the stored total alone — no secondary tiebreak — matching
-   * `topPlayersByTotalSpp` and `SppTotalsService.topPlayersBySppSum`. Equal
+   * `topPlayersByTotalSpp` and `SppToplistService.topPlayersBySppSum`. Equal
    * totals come back in whatever order the database produces, and the caller
    * groups them into one rank.
    */

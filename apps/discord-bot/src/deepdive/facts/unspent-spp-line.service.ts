@@ -1,14 +1,16 @@
 import type {
   CoversAnother,
-  KnownUnspentSpp,
-  UnspentSppResult,
   UnspentSppUnknownReason,
 } from '@blood-bowl-tracker/game-data';
+import type {
+  PlayerUnspentSppResult,
+  SettledUnspentSpp,
+} from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 
-/** Why the figure is unknown, in plain words, per `UnspentSppService` reason. */
+/** Why the figure is unknown, per `PlayerUnspentSppService` reason. */
 const UNKNOWN_REASONS: Record<UnspentSppUnknownReason, string> = {
   star_player: 'star players do not advance',
   no_rules_set: "no rules set for the player's era",
@@ -35,9 +37,10 @@ const OUTSIDE_RANGE_NOTE =
   'the stored figure lies outside the calculated range, so the recorded advancement history may be incomplete or misrecorded';
 
 /**
- * The player deepdive's `Unspent SPP:` line, from `UnspentSppService`'s
- * result. `null` is a lookup that timed out or failed: the line then reads as unknown
- * rather than costing the reader the rest of the deepdive.
+ * The player deepdive's `Unspent SPP:` line, from
+ * `PlayerUnspentSppService`'s result. `null` is a lookup that timed out or
+ * failed: the line then reads as unknown rather than costing the reader the
+ * rest of the deepdive.
  *
  * A figure is one number when the spend is exact, otherwise the least and
  * most it could be joined by an en dash. Nothing to spend (the largest
@@ -52,7 +55,7 @@ const OUTSIDE_RANGE_NOTE =
 export class UnspentSppLineService {
   constructor(private readonly numbers: NumberFormatterService) {}
 
-  build(result: UnspentSppResult | null): string {
+  build(result: PlayerUnspentSppResult | null): string {
     if (result === null) {
       return 'Unspent SPP: unknown (lookup unavailable)';
     }
@@ -68,26 +71,26 @@ export class UnspentSppLineService {
       : `Unspent SPP: ${figure} (${notes.join('; ')})`;
   }
 
-  private storedNote(result: KnownUnspentSpp): string | undefined {
+  private storedNote(result: SettledUnspentSpp): string | undefined {
     return result.storedVerdict === 'outside_range'
       ? OUTSIDE_RANGE_NOTE
       : undefined;
   }
 
-  private figureText(result: KnownUnspentSpp): string {
+  private figureText(result: SettledUnspentSpp): string {
     return result.storedVerdict === 'outside_range' &&
       result.storedUnspentSpp !== null
       ? `${this.numbers.count(result.storedUnspentSpp)} stored, ${this.figure(result)} calculated`
       : this.figure(result);
   }
 
-  private figure({ unspentMin, unspentMax }: KnownUnspentSpp): string {
+  private figure({ unspentMin, unspentMax }: SettledUnspentSpp): string {
     return unspentMin === unspentMax
       ? this.numbers.count(unspentMin)
       : `${this.numbers.count(unspentMin)}–${this.numbers.count(unspentMax)}`;
   }
 
-  private note(result: KnownUnspentSpp): string | undefined {
+  private note(result: SettledUnspentSpp): string | undefined {
     if (result.unspentMax <= 0) {
       return undefined;
     }
