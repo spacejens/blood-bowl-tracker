@@ -126,11 +126,10 @@ describe('TpRulesSetsImportService', () => {
       upsertRulesSet,
     });
 
-    const outcome = await service.importRulesSets(new Map());
+    await service.importRulesSets(new Map());
 
     expect(resultArgs(resultSpy)).toEqual({ imported: 0, errors: [] });
     expect(upsertRulesSet).not.toHaveBeenCalled();
-    expect(outcome.rulesSetsByName.size).toBe(0);
   });
 
   it('records one error and imports nothing when an external system upsert fails', async () => {
@@ -176,13 +175,12 @@ describe('TpRulesSetsImportService', () => {
       upsertRulesSet,
     });
 
-    const outcome = await service.importRulesSets(erasByName);
+    await service.importRulesSets(erasByName);
 
     expect(resultArgs(resultSpy)).toEqual({
       imported: 1,
       errors: [missingField],
     });
-    expect([...outcome.rulesSetsByName.keys()]).toEqual(['LRB6']);
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
@@ -196,31 +194,8 @@ describe('TpRulesSetsImportService', () => {
       upsertRulesSet,
     });
 
-    const { result } = await service.importRulesSets(erasByName);
+    const result = await service.importRulesSets(erasByName);
 
     expect(result).toBe(resultSpy.mock.results[0].value);
-  });
-
-  it('returns every upserted rules set by name, with its characteristic formats', async () => {
-    // The formats say which direction of a current-vs-template stat gap is a
-    // reduction rather than an advancement.
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertRulesSet = vi.fn().mockResolvedValue({
-      id: 900,
-      name: 'BB2020',
-      moveFormat: 'bare',
-      strengthFormat: 'bare',
-      agilityFormat: 'plus',
-      passingFormat: 'plus',
-      armourFormat: 'plus',
-      createdAt: new Date('2026-01-01'),
-      created: true,
-    });
-    const { service } = await makeService({ bootstrap, upsertRulesSet });
-
-    const outcome = await service.importRulesSets(erasByName);
-
-    expect(outcome.rulesSetsByName.get('BB2020')?.agilityFormat).toBe('plus');
-    expect(outcome.rulesSetsByName.get('BB2020')?.id).toBe(900);
   });
 });

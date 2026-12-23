@@ -38,9 +38,6 @@ tmp/
 tools/import-bbl/data
 tools/import-tp/data
 tools/import-manual-planner-cli/data
-# Collected evidence a checkout may still hold here, to be moved by hand to
-# import-manual-planner-cli's data directory
-tools/production-ops-cli/data
 
 # tools/import-bbl real configs, local and production (the committed template
 # for both is import-bbl-config.example.json5). They hold connection settings,

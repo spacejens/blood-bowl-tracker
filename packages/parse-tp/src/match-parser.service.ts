@@ -83,15 +83,6 @@ export interface TpMatch extends TpBracketMatch {
    */
   awayRosterPlayers: TpMatchEmbeddedPlayer[];
   /**
-   * `group.phase.type` — TP's numeric phase-kind code (e.g. 160 for the main
-   * phase, 30/110 for playoff phases in the local data). TP never names a
-   * match's stage in text (`roundName` only ever holds DAY/MATCHDAY/ROUND),
-   * and this code carries no fixed stage meaning either (it is not stable
-   * across seasons), so `TpMatchCategoryService` in packages/import-tp-server
-   * keys off `phaseOrder`/`round` position and nothing reads `phaseType`.
-   */
-  phaseType: number;
-  /**
    * The home team's old numeric roster id, from its roster's `imageFile`
    * prefix, when that differs from `homeTeamTpId`. A star hire is keyed by
    * it so a hire keeps its external id across TP's switch to UUIDs.
@@ -112,7 +103,6 @@ const TpMatchSchema = z.object({
   group: z.object({
     phase: z.object({
       roundName: z.string(),
-      type: z.number(),
       order: z.number(),
     }),
   }),
@@ -167,10 +157,10 @@ export class MatchParserService {
    * field-for-field the same way `RosterParserService.parse()` maps its own
    * `lineUps[]` to `players`, except a missing `rosterId` (real match-embedded
    * entries omit it) defaults to the parent roster's own `id`, and each entry's
-   * bare `skills[]` list becomes its `skillMasterIds`. `phaseType`/`phaseOrder`
-   * map `group.phase.type`/`group.phase.order`; `round` maps the top-level
-   * `round` field. `winner` maps `scoreResume.winner` (`Local`/`Visitor`/`Draw`
-   * to `home`/`away`/`draw`), or left out when absent. Extra fields are allowed
+   * bare `skills[]` list becomes its `skillMasterIds`. `phaseOrder` maps
+   * `group.phase.order`; `round` maps the top-level `round` field. `winner`
+   * maps `scoreResume.winner` (`Local`/`Visitor`/`Draw` to
+   * `home`/`away`/`draw`), or left out when absent. Extra fields are allowed
    * and dropped. Throws an Error whose message names the failing field on any
    * shape mismatch, or when the resolved date string cannot be parsed.
    */
@@ -265,7 +255,6 @@ export class MatchParserService {
       awayRosterPlayers: inscriptionVisitor.roster.lineUps.map((entry) =>
         toRosterPlayer(entry, awayTeamTpId),
       ),
-      phaseType: group.phase.type,
       phaseOrder: group.phase.order,
       round,
       ...(winner === undefined ? {} : { winner }),

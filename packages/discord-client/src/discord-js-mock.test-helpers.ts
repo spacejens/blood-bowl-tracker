@@ -34,14 +34,9 @@ export interface MockChannel {
   send: MockFn;
 }
 
-export interface MockGuild {
-  commands: { set: MockFn };
-}
-
 export interface MockClient {
   channels: { fetch: MockFn };
   application: { commands: { set: MockFn } };
-  guilds: { cache: Map<string, MockGuild> };
   once: MockFn;
   on: MockFn;
   off: MockFn;
@@ -96,7 +91,6 @@ export function installDiscordJsMocks(): DiscordJsMocks {
     client: {
       channels: { fetch: vi.fn() },
       application: { commands: { set: vi.fn() } },
-      guilds: { cache: new Map<string, MockGuild>() },
       once: vi.fn(),
       on: vi.fn(),
       off: vi.fn(),

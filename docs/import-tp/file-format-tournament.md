@@ -14,7 +14,7 @@ and each played 6 playoff matches. Later phases and the downloaded cups give
 `null` or nothing. The parser exposes it as `playoffPlaces`, absent when TP
 gives none or when a tournament's categories disagree. It decides which playoff
 stages a season has: see
-[match category classification](./file-format-match.md#match-category-classification-phasetypephaseorderroundwinner).
+[match category classification](./file-format-match.md#match-category-classification-phaseorderroundwinner).
 
 The main phase's `positionsImportant` (`2` in the same seasons) is a different
 number and is not read.

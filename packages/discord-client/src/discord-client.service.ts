@@ -335,13 +335,6 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * usable in a DM; `integrationTypes` keeps the guild-install model, so a
    * user still has to share a server with the bot to DM it.
    *
-   * Also clears the own command list of every guild the client has cached, so
-   * no guild-scoped command stays beside the global ones (a guild shows both
-   * copies of a command registered both ways). Nothing in this application
-   * registers guild-scoped commands. Cleanup is best-effort: a failure for one
-   * guild is logged and does not prevent cleanup of the rest, since global
-   * registration (the essential step) has already succeeded by this point.
-   *
    * `application.commands.set` REPLACES the application's entire command list,
    * so all slash commands across the application must be registered via a
    * single call to this method. If another service calls `registerCommands`
@@ -372,17 +365,6 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     // `application` is only null before the client is ready, and this method
     // is always called after `connect()` awaited the `ready` event.
     await this.client.application!.commands.set(commandData);
-    for (const guild of this.client.guilds.cache.values()) {
-      try {
-        await guild.commands.set([]);
-      } catch (error) {
-        this.errorLog.logWarn(
-          this.logger,
-          `Failed to clear guild-scoped commands for guild ${guild.id}`,
-          error,
-        );
-      }
-    }
   }
 
   /**
