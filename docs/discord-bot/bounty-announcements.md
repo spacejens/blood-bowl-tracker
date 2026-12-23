@@ -170,7 +170,8 @@ announced on the retry.
 
 A failure is logged, naming the channel, player and message ids, and rethrown:
 the dispatcher retries the event a few times and then gives it up with a log
-line and a give-up record (see [dispatch](../game-events/index.md#dispatch)).
+line and a give-up record (see
+[failing handlers](../game-events/index.md#failing-handlers)).
 Once the cause is fixed, an admin can replay it with
 [`/givenupevents`](slash-commands/given-up-events.md).
 

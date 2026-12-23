@@ -47,6 +47,12 @@ backups](../discord-bot/production-backups.md).
 
 ### Behaviors worth knowing
 
+- Every subcommand that reads the bucket's contents (`list`, `prune`,
+  `check-freshness`, and the "newest backup" default of `download`, `verify`,
+  `restore` and `restore-production`) sees only objects under `production/`
+  whose key ends in `.dump`; any other object is neither listed, pruned nor
+  counted towards freshness.
+
 #### Listing and creating
 
 - The dump is a custom-format archive that keeps its ownership entries
@@ -54,11 +60,6 @@ backups](../discord-bot/production-backups.md).
   `pg_restore --no-owner` when the target database has different roles.
 - `create` dumps into a temporary directory and removes it afterwards,
   whether the backup succeeded or not.
-- Every subcommand that reads the bucket's contents (`list`, `prune`,
-  `check-freshness`, and the "newest backup" default of `download`, `verify`,
-  `restore` and `restore-production`) sees only objects under `production/`
-  whose key ends in `.dump`; any other object is neither listed, pruned nor
-  counted towards freshness.
 
 #### `prune`
 
@@ -204,7 +205,8 @@ backups](../discord-bot/production-backups.md).
 - `psql`, `pg_dump` and `pg_restore` run through `packages/production-access`'s `PgClientService`,
   which removes the libpq variables `PGHOSTADDR`, `PGHOST`, `PGSERVICE` and
   `PGSERVICEFILE` from their environment, so they cannot redirect a
-  connection `LocalDatabaseGuardService` judged local. It passes the URL as `--dbname=` and,
+  connection `LocalDatabaseGuardService` judged local. `PgClientService` passes
+  the URL as `--dbname=` and,
   through `packages/production-access`'s `DatabaseUrlRedactorService`, masks the URL's
   password in every error. `tools/production-ops-cli`'s
   `run-production-query` uses the same runner.

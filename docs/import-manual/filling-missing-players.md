@@ -144,9 +144,10 @@ a player's lasting stat reductions are derived and recorded, and the
 
 ## Order
 
-This section runs last, after every section that creates the skills it
-references and after `playerAdvancementOrders`; `lastingInjuryRepairs` runs
-after it, so a player filled in the same batch is complete by then. The
+`incompletePlayerFills` runs near the end, after every section that creates the
+skills it references and after `playerAdvancementOrders`;
+`lastingInjuryRepairs` runs after it, so a player filled in the same batch is
+complete by then. The
 players come from the TP importer, so a batch using either applies after the
 source importers, in a plain `apply`, once batch 004's advancement costs
 exist to price the advancements.

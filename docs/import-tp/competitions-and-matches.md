@@ -8,7 +8,8 @@ reconciles each player's SPP with the imported events.
 - **TpAwardsReaderService** — parses every competition directory's `awards_*.json`
   file, each award's team linked through the directory's inscriptions files
   (`packages/parse-tp`), returning them and the folder on disk keyed by `${era}::${competition}` (the key
-  `TpCompetitionSourcesService` groups its competitions by). A directory with no
+  [`TpCompetitionSourcesService`](./catalog-import.md#leagues-rules-sets-eras-and-coaches)
+  groups its competitions by). A directory with no
   awards file is simply absent from the map (normal for an unfinished
   competition); a malformed file records an error and costs only that
   competition's awards. Two files in the same directory accumulate rather than

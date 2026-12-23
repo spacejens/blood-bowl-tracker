@@ -313,4 +313,4 @@ skill grant and external ids are described in [Trophies section](trophies.md).
 ## Other sections
 
 `playerAdvancementOrders` is described in [Player advancement orders](player-advancement-orders.md),
-and `incompletePlayerFills` and `lastingInjuryRepairs` in [Filling in missing players](filling-missing-players.md). What the downloaded TP roster snapshots show is recorded in [Roster snapshot evidence](roster-snapshot-evidence.md).
+`incompletePlayerFills` in [Filling in missing players](filling-missing-players.md), and `lastingInjuryRepairs` in [Recording lasting reductions](recording-lasting-reductions.md#repairing-players-filled-earlier). What the downloaded TP roster snapshots show is recorded in [Roster snapshot evidence](roster-snapshot-evidence.md).

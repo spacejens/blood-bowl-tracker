@@ -88,8 +88,8 @@ an earlier one fails:
 
    When the bracket fetch or the competition upsert fails, nothing is written
    and nothing is settled. An unplayed match has no events, so this step is
-   skipped for it unless the backfill below runs. When the backfill below runs,
-   this step moves to the very end instead.
+   skipped for it unless the backfill below runs. In that case it also moves to
+   the very end of the import.
 
 Only the requested match is imported; its bracket siblings are used only for
 classification and the competition's dates — unless step 5 created the

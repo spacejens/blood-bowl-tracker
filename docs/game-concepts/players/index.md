@@ -188,10 +188,10 @@ kind, so it does not read as chosen.
 ## Journeymen
 
 A [journeyman](../../glossary.md#journeyman) is marked explicitly on the
-player, not inferred from his name when read. Every importer applies the same
-rule: a player named Journeyman, in any case, in a basic position, meaning a
-position of the team's race that is not a star player's, mercenary or Big Guy
-hire.
+player, not inferred from his name when read. The BBL and TP importers apply
+the same rule: a player named Journeyman, in any case, in a basic position,
+meaning a position of the team's race that is not a star player's, mercenary or
+Big Guy hire.
 
 - **Where the marker comes from.** A roster (or a BBL player page) states it:
   the player is a journeyman while it lists Loner for him, and stops being one

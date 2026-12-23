@@ -441,7 +441,7 @@ Notable remaining fields seen:
     entry's `skillMasterIds`, which the import reads for Loner when deciding
     whether a player named Journeyman is a journeyman.
 - `scoreResume { startInstant, finishInstant }`.
-- Importantly, `scheduledDate`/`endScheduledDate`.
+- The important ones, `scheduledDate`/`endScheduledDate`, are covered below.
 
 `scheduledDate` (and `scoreResume.startInstant`, which tracks it closely) is
 the closest thing to "when the match was actually played" anywhere in TP's
