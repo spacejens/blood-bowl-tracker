@@ -174,8 +174,8 @@ export const contract = {
     upsertBatch: batchUpsertProcedure(UpsertPlayerSchema, PlayerSchema),
     // Not upserts: these recompute already-imported players' SPP columns in
     // place, so there is no external-id conflict to detect and no
-    // entity+created shape to return — only the ids actually written, the
-    // same result shape as positions.syncRaceEras.
+    // entity+created shape to return — only the ids actually written, plus,
+    // from the reported sync, what needs a person's review.
     syncScrapedSppAdjustments: oc
       .input(SyncScrapedSppAdjustmentsSchema)
       .output(SyncSppAdjustmentsResultSchema),
@@ -222,10 +222,9 @@ export const contract = {
         },
       })
       .output(RecordLastingReductionsResultSchema),
-    // Players became resolvable when tools/import-manual gained a curated
-    // trophy-awards file: a manually curated award names its winning player
-    // by external id, across tools and phases, exactly like every other
-    // cross-reference.
+    // A manually curated trophy award (tools/import-manual) names its winning
+    // player by external id, across tools and phases, exactly like every
+    // other cross-reference.
     resolve: resolveProcedure(),
     resolveBatch: resolveBatchProcedure(),
     // Not a resolve: the same batched, read-only lookup, but a found answer
@@ -462,22 +461,21 @@ export const contract = {
   },
   competitionGroups: {
     // Deliberately no `upsertBatch`: the only caller is tools/import-manual
-    // with 16 curated rows, so batching saves nothing (same reasoning as
-    // `trophies`).
+    // with a small curated catalog, so batching saves nothing (same reasoning
+    // as `trophies`).
     upsert: upsertProcedure(
       UpsertCompetitionGroupSchema,
       CompetitionGroupSchema,
     ),
     resolve: resolveProcedure(),
     resolveBatch: resolveBatchProcedure(),
-    // The one read procedure in this contract. tools/import-tp's awards
-    // import holds a competition's competitionGroupId (from its own
-    // competition upsert's response) but needs the group's curated *name* to
-    // build a trophy's TP external id; `upsert` cannot answer that, because
-    // the name is its input. The catalog is 16 rows, so the whole list is
-    // returned unfiltered and mapped once per import run. Input is an empty
-    // object rather than no input at all, so the generated client call site
-    // is unambiguous (`list({})`).
+    // For an importer that holds a competition's competitionGroupId but needs
+    // the group's curated *name*: tools/import-bbl's trophy awards import
+    // builds a trophy's BBL external id from it, and `upsert` cannot answer
+    // that, because the name is its input. The catalog is small, so the whole
+    // list is returned unfiltered and mapped once per import run. Input is an
+    // empty object rather than no input at all, so the generated client call
+    // site is unambiguous (`list({})`).
     list: oc.input(z.object({})).output(z.array(CompetitionGroupSchema)),
   },
   matches: {
@@ -503,14 +501,17 @@ export const contract = {
     resolveBatch: resolveBatchProcedure(),
   },
   trophies: {
-    // Deliberately no `upsertBatch`: the only caller is tools/import-manual
-    // with 29 curated rows, so batching saves nothing. Same reasoning as
-    // `sppAwardValues`, which likewise defines a non-standard router.
+    // Deliberately no `upsertBatch`: the curated catalog that
+    // tools/import-manual writes is a few dozen rows, and tools/import-bbl
+    // calls this only to resolve single trophies by external id, so batching
+    // saves nothing. Same reasoning as `sppAwardValues`, which likewise
+    // defines a non-standard router.
     upsert: upsertProcedure(UpsertTrophySchema, TrophySchema),
     // Deliberately by *name*, not the external-id `resolve` every other
     // resolvable entity exposes: trophies carry no shared "Name"-system id,
-    // because same-named trophies across competition tiers are genuinely
-    // different rows. `tools/import-manual`'s curated trophy awards are
+    // because identically labelled source trophies in different competition
+    // tiers are genuinely different rows. `tools/import-manual`'s curated
+    // trophy awards are
     // hand-authored alongside `trophies.json5` itself, so the exact curated
     // name is the identity they already have to spell correctly. Answers with
     // the same `{found, id}` shape as `resolve`, and for the same reason: a
@@ -542,7 +543,7 @@ export const contract = {
       .output(ComputeMissingTrophyAwardsResultSchema),
   },
   externalSystems: {
-    // The only upsert with no CONFLICT error: an external system is matched
+    // The only upsert that declares no errors: an external system is matched
     // by name alone (see ExternalSystemsService.upsert), so there's no
     // possibility of multiple existing rows to conflict between.
     upsert: upsertProcedureWithoutConflict(

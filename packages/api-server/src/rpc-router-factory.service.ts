@@ -450,7 +450,8 @@ export class RpcRouterFactoryService {
       }),
       trophies: {
         // Only `upsert`: the contract defines no `upsertBatch` for trophies
-        // (29 curated rows, imported one at a time by tools/import-manual).
+        // (a small curated catalog, imported one row at a time by
+        // tools/import-manual).
         ...this.buildUpsertRoute({
           procedure: contract.trophies.upsert,
           service: this.trophiesService,

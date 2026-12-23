@@ -14,9 +14,8 @@ import { ExternalIdSchema } from './external-id';
  * them, because the only writer restates every field on every run.
  * `externalIds` (min 1) is the
  * load-bearing one -- upsert matches an existing row by external id, never by
- * name, which is what makes re-running tools/import-manual (whose phases run
- * as separate processes) resolve the same curated group onto the same row
- * instead of duplicating it.
+ * name, which is what makes re-running tools/import-manual resolve the same
+ * curated group onto the same row instead of duplicating it.
  */
 export const CompetitionGroupSchema = z.object({
   id: z.number(),

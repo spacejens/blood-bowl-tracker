@@ -27,7 +27,7 @@ import { TpRawIdSchema } from './tp-raw-id.schema';
 const MatchLineUpSchema = LineUpSchema.partial({ rosterId: true });
 
 /**
- * The subset of a TP `match_<id>.json` body this tool cares about.
+ * The subset of a TP `match_<id>.json` body this package reads.
  *
  * A match is played when TP records a winner. A played match's `playedDate`
  * prefers `scoreResume.startInstant` (its own recorded start, the most
@@ -86,11 +86,9 @@ export interface TpMatch extends TpBracketMatch {
    * `group.phase.type` — TP's numeric phase-kind code (e.g. 160 for the main
    * phase, 30/110 for playoff phases in the local data). TP never names a
    * match's stage in text (`roundName` only ever holds DAY/MATCHDAY/ROUND),
-   * so this plus `phaseOrder` is the only stage signal available. Decoded by
-   * `TpMatchCategoryService` in packages/import-tp-server -- but note that
-   * `type`'s literal value carries no fixed stage meaning by itself (it is not stable
-   * across seasons); the classifier keys off `phaseOrder`/`round` position
-   * instead, and only carries `phaseType` for possible future use.
+   * and this code carries no fixed stage meaning either (it is not stable
+   * across seasons), so `TpMatchCategoryService` in packages/import-tp-server
+   * keys off `phaseOrder`/`round` position and nothing reads `phaseType`.
    */
   phaseType: number;
   /**

@@ -48,10 +48,10 @@ export type ResilientFetchInit = {
 
 /**
  * `fetch` for oRPC's `RPCLink`, bounding each attempt with a timeout and
- * retrying transport-level failures with exponential backoff. The imports
- * this client serves upsert everything they send, so a retried request is
- * safe to repeat. `ApiClientModule` injects this service into its
- * `API_CLIENT` factory and hands `fetch` to `createApiClient`.
+ * retrying transport-level failures with exponential backoff. What the
+ * imports send through this client (upserts, syncs and the like) is safe to
+ * repeat, so a request can be retried. `ApiClientModule` injects this service
+ * into its `API_CLIENT` factory and hands `fetch` to `createApiClient`.
  *
  * It also stops an import against an API that is down: once
  * MAX_CONSECUTIVE_EXHAUSTED_REQUESTS requests in a row have used all their

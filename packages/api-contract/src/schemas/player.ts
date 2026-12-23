@@ -50,8 +50,8 @@ export const PlayerSchema = z.object({
   teamEraId: z.number().int(),
   positionId: z.number().int(),
   // The player's own current characteristics. Required, not optional: every
-  // stored row has concrete values (a placeholder 0 for the four NOT NULL
-  // columns until the BBL and TP imports populate real ones). `passing` is
+  // stored row has concrete values (a placeholder 0 in the four NOT NULL
+  // columns where no import has supplied a real one). `passing` is
   // nullable because null asserts that the player's rules set has no Passing
   // characteristic at all.
   ...CharacteristicLineSchema.shape,
@@ -61,8 +61,7 @@ export const PlayerSchema = z.object({
   // The player's currently outstanding lasting injuries. Plain required
   // fields rather than the characteristics precedent's superRefine: there is
   // no NULL/absent ambiguity to model here (false and 0 are permanently
-  // legitimate "no injury" values, not placeholders), and both importers ship
-  // support for them together.
+  // legitimate "no injury" values, not placeholders).
   ...PlayerLastingInjuriesSchema.shape,
   // The player's unspent SPP when it is known exactly; null means not known
   // exactly, never an estimate. Decided server-side by the SPP adjustment
@@ -320,14 +319,13 @@ export const SyncSppAdjustmentsResultSchema = z.object({
  * injuries their already-imported match events record (niggling injuries and
  * stat reductions only — deliberately NOT miss-next-game, which clears after
  * exactly one game and would otherwise flag nearly every player who has ever
- * been hurt). Where that accumulated state differs from the real current
- * state already on the row, it writes the accumulated values and then
- * immediately writes the real ones back, producing the two history versions
- * in the correct order.
+ * been hurt). Where the events record such an injury but the row shows no
+ * lasting injury (miss-next-game included), and the player's history never
+ * has, it writes the accumulated values and then immediately writes the real
+ * ones back, producing the two history versions in the correct order.
  *
- * Callers must send only players INSERTED during the same import run: an
- * existing player already has whatever history their earlier runs built, and
- * re-manufacturing it would add a spurious version pair on every import.
+ * Callers send only players INSERTED during the same import run: an existing
+ * player already has whatever history their earlier runs built.
  *
  * Not an upsert (same rationale as positions.syncRaceEras): no external ids,
  * no conflict to detect, no entity+created shape to return.
@@ -338,9 +336,8 @@ export const SyncLastingInjuryHistorySchema = z.object({
 
 export const SyncLastingInjuryHistoryResultSchema = z.object({
   /**
-   * Only the players that actually needed a backfill — i.e. whose accumulated
-   * state differed from their current state. A player whose events agree with
-   * their current row is left completely untouched and is absent here.
+   * Only the players that actually needed a backfill. Every other player is
+   * left completely untouched and is absent here.
    */
   backfilledPlayerIds: z.array(z.number().int()),
 });

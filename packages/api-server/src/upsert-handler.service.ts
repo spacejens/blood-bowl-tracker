@@ -94,10 +94,9 @@ export class UpsertHandlerService {
   /**
    * {@link run} for an entity whose contract declares no CONFLICT error,
    * because its natural key is enforced by a database constraint and so can
-   * never match more than one row. `trophyAwards.upsert` is the only caller:
-   * its unique constraint (see
-   * packages/db/src/schema/game-data/trophy-awards.ts)
-   * makes an ambiguous match impossible, but it can still reject a payload
+   * never match more than one row. `trophyAwards.upsert` is the only route
+   * that calls this directly ({@link run} delegates to it too): its unique
+   * constraint (see packages/db/src/schema/game-data/trophy-awards.ts) makes an ambiguous match impossible, but it can still reject a payload
    * whose player id does not fit the trophy's recipient kind, so BAD_REQUEST
    * remains. Deliberately a distinct method rather than an optional
    * `conflictErrorClass`, so the omission is visible at every call site.
@@ -187,13 +186,7 @@ export class UpsertHandlerService {
    * The batch counterpart of {@link run}: performs each item's upsert in turn
    * and answers with one result per item, in input order. It classifies
    * failures exactly as `run` does, but a known domain failure (this entity's
-   * conflict error, `MissingRequiredFieldError`, `MatchCategoryMismatchError`,
-   * a competition upsert breaking an enrollment rule
-   * (`CompetitionEnrollmentError`), a trophy award whose player id does not
-   * fit its trophy's recipient kind (`TrophyAwardRecipientMismatchError`), a
-   * trophy award whose competition is in a different competition group than
-   * its trophy (`TrophyAwardCompetitionGroupMismatchError`), a bounty whose
-   * settlement does not fit its outcome (`BountySettlementError`)) becomes that
+   * conflict error, or any error `run` turns into BAD_REQUEST) becomes that
    * item's `{success: false}` entry instead of a thrown contract error, so one
    * bad item never costs its siblings their upserts. Anything else still
    * propagates untouched and aborts the whole batch — an unexpected server

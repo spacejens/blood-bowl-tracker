@@ -265,8 +265,7 @@ export class OfficialTeamsParserService {
       skills: [
         ...entry.skills.map((skill) => this.mapper.skillRef(skill)),
         // Unconditional rather than gated on isStarPlayer: no roster this
-        // importer reads (teamRosterType 0 or 1) carries the field on a
-        // non-star entry, so a gate would guard a case the data proves
+        // importer reads carries the field on a non-star entry, so a gate would guard a case the data proves
         // unreachable.
         ...(entry.specialRuleName === undefined
           ? []
