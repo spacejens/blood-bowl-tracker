@@ -72,9 +72,9 @@
 // group-scoped siblings (see the composite-id note above) carry the other
 // groups BBL actually awarded them in. Legendary Player and Trogen Tjänst are
 // league-scoped instead and carry no competition group, since they are
-// awarded across every group rather than tied to one. Bierhallenführer and Gudarnas Förkämpe follow their own
-// description text, which is already explicit about the event they are
-// awarded at.
+// awarded across every group rather than tied to one. Bierhallenführer and
+// Gudarnas Förkämpe follow their own description text, which is already
+// explicit about the event they are awarded at.
 //
 // Every entry also curates an award rule, classifying how its winner is
 // actually determined so missing awards can be computed from imported match
