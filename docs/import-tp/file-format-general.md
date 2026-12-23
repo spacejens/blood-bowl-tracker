@@ -16,6 +16,13 @@ rule-set codes are — and are not — used. See
   `tournament_..._clasifications?type=COACH.json`-style filenames that embed a
   literal `?type=COACH` query string (preserved verbatim from the mirrored
   API URL, not a real query string on disk).
+- Each competition must be in only one competition subdirectory, across all
+  eras. When several hold a base tournament file with the same `tournament.id`,
+  the bulk import reports one error naming them all and imports no competition,
+  participations, awards or matches from any of them. Their roster files are
+  still imported, and their match sides still tell which old numeric team ids
+  belong to which UUIDs. Correct the data so only one subdirectory holds the
+  competition, then import again.
 - Files are JSON (unlike BBL's HTML), one JSON document per file. Encoding is
   UTF-8.
 - Filename convention: `<type>_<rest>.json`. The importer's `type` is

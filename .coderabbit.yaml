@@ -48,7 +48,7 @@ reviews:
           lines, excluding blank and comment lines. Suggest splitting a file
           rather than raising or suppressing the limit.
         - Do not suggest adding dependencies, changing the package manager
-          (pnpm 11 workspaces), or restructuring the workspace layout.
+          (pnpm workspaces), or restructuring the workspace layout.
     - path: "**/*.spec.ts"
       instructions: |
         Tests follow the patterns in CLAUDE.md ("Testing services"):

@@ -224,7 +224,7 @@ describe('TpMatchFilesImportService', () => {
     },
   );
 
-  it('counts a playoff match found twice, in two directories of one competition, once', async () => {
+  it('counts a playoff match parsed twice once', async () => {
     sourceReader.filesOfType.mockReturnValue(filesFrom([matchFile(1)]));
     importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
     client.tpMatches.import.mockResolvedValue(outcome(0));
