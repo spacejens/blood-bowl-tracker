@@ -43,14 +43,14 @@ describe('FillRowShapesService', () => {
     });
   });
 
-  it('writes a time as an ISO timestamp', () => {
-    expect(service.iso(new Date('2024-03-01T19:00:00+00:00'))).toBe(
-      '2024-03-01T19:00:00.000Z',
-    );
+  it('hands on a match time as it is', () => {
+    const time = new Date('2024-03-01T19:00:00+00:00');
+
+    expect(service.matchTime(time)).toBe(time);
   });
 
   it('refuses a missing time', () => {
-    expect(() => service.iso(null)).toThrow(
+    expect(() => service.matchTime(null)).toThrow(
       new Error('A match time the query guarantees is missing'),
     );
   });

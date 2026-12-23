@@ -17,7 +17,7 @@ function copy(
     era: 'fourth-era',
     rosterId,
     source: `fourth-era/${competition}/rosters_${rosterId}.json`,
-    finishedAt,
+    finishedAt: finishedAt === undefined ? undefined : new Date(finishedAt),
     playerIds,
   };
 }
@@ -163,7 +163,7 @@ describe('TpRosterCopySelectionService', () => {
       era: 'fourth-era',
       rosterId,
       source: `fourth-era/c/rosters_${rosterId}.json`,
-      finishedAt: 1,
+      finishedAt: new Date(1),
       playerIds: ['1'],
     });
 
@@ -193,7 +193,7 @@ describe('TpRosterCopySelectionService', () => {
       rosterId: uuid,
       legacyId: '164848',
       source: `fourth-era/new/rosters_${uuid}.json`,
-      finishedAt,
+      finishedAt: new Date(finishedAt),
       playerIds,
     });
 

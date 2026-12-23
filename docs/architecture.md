@@ -115,6 +115,8 @@ that rules out.
 
 **`undefined` for an absent value.** A value that is absent, could not be parsed or was not found is `undefined` in every service, so a caller tests one thing. `null` appears only where it mirrors a nullable database column (such as `eras.end_date` or `players.unspent_spp`) or an external API that returns it (such as discord.js's `getString()`), where it is an explicit API instruction (such as a `claimingPlayerId` of `null`, which clears the stored value), where it is part of a serialized format (JSON files and CLI JSON output, whose keys would disappear if they were `undefined`), and as the fallback value a `DatabaseTimeoutService` timeout returns.
 
+**`Date` for a point in time, a UTC day string for a calendar day.** A point in time, such as when a match was played, is a `Date` in every service, converted where it is read; two of them are compared through `getTime()`, since equal `Date` objects are not `===`. A calendar day, such as an era's start date, is a `YYYY-MM-DD` string computed in UTC, so it never depends on the process's or the database session's time zone. A time stays a string only where it is part of a file or wire format.
+
 ## Testing
 
 Unit tests run under Vitest as `*.spec.ts` files alongside the code they cover,

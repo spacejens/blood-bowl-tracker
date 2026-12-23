@@ -50,7 +50,7 @@ export interface AdvancementStageInput {
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
   /** When he died; undefined when no death is recorded. */
-  diedAt: string | undefined;
+  diedAt: Date | undefined;
   /** He holds an award of a trophy that grants a skill, or a stored gained free skill. */
   freeSkillRisk: boolean;
   stored: readonly StoredAdvancementRow[];

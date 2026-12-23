@@ -370,10 +370,7 @@ describe('OnThisDateService', () => {
       expect(Object.keys(selected)).toEqual(
         expect.arrayContaining(['matchDate', 'eraId', 'eraName']),
       );
-      const dateText = sqlText(selected.matchDate);
-      expect(dateText).toContain('time zone');
-      expect(dateText).toContain('to_char');
-      expect(dateText).not.toContain('::date');
+      expect(sqlText(selected.matchDate)).toBe("( at time zone 'UTC')::date");
     });
 
     it('selects only confirmed death consequences', async () => {

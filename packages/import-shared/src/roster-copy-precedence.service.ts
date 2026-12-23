@@ -4,8 +4,8 @@ export type RosterCopyTiePolicy = 'first' | 'all';
 
 export interface NewestRosterCopiesInput<T> {
   copies: readonly T[];
-  /** When the copy's newest match finished (epoch ms); undefined when none did. */
-  finishedAt: (copy: T) => number | undefined;
+  /** When the copy's newest match finished; undefined when none did. */
+  finishedAt: (copy: T) => Date | undefined;
   /** `first` keeps the first tied copy, `all` every tied copy. */
   ties: RosterCopyTiePolicy;
 }
@@ -23,7 +23,7 @@ export interface NewestRosterCopiesInput<T> {
 export class RosterCopyPrecedenceService {
   newest<T>(input: NewestRosterCopiesInput<T>): T[] {
     const finish = (copy: T): number =>
-      input.finishedAt(copy) ?? Number.NEGATIVE_INFINITY;
+      input.finishedAt(copy)?.getTime() ?? Number.NEGATIVE_INFINITY;
     let best = Number.NEGATIVE_INFINITY;
     for (const copy of input.copies) {
       best = Math.max(best, finish(copy));

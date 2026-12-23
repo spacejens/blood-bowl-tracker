@@ -96,7 +96,7 @@ describe('CandidateMatchQueriesService', () => {
     );
 
     await expect(service.deathTimes(db, [1, 2, 3])).resolves.toEqual([
-      { playerId: 1, diedAt: '2024-03-15T19:00:00.000Z' },
+      { playerId: 1, diedAt: new Date('2024-03-15T19:00:00.000Z') },
     ]);
 
     expect(renderedWhere(chains[0]).params).toEqual(['death', 1, 2, 3]);
@@ -121,7 +121,7 @@ describe('CandidateMatchQueriesService', () => {
         playerId: 2,
         characteristic: 'pa',
         competitionId: 50,
-        playedAt: '2024-03-01T19:00:00.000Z',
+        playedAt: new Date('2024-03-01T19:00:00.000Z'),
       },
     ]);
 
@@ -162,14 +162,14 @@ describe('CandidateMatchQueriesService', () => {
       {
         playerId: 2,
         competitionId: 50,
-        firstPlayedAt: '2024-02-01T19:00:00.000Z',
-        lastPlayedAt: '2024-04-01T19:00:00.000Z',
+        firstPlayedAt: new Date('2024-02-01T19:00:00.000Z'),
+        lastPlayedAt: new Date('2024-04-01T19:00:00.000Z'),
       },
       {
         playerId: 3,
         competitionId: 50,
-        firstPlayedAt: '2024-02-01T19:00:00.000Z',
-        lastPlayedAt: '2024-04-01T19:00:00.000Z',
+        firstPlayedAt: new Date('2024-02-01T19:00:00.000Z'),
+        lastPlayedAt: new Date('2024-04-01T19:00:00.000Z'),
       },
     ]);
 

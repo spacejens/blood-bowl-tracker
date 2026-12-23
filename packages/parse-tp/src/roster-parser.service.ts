@@ -214,13 +214,12 @@ export interface TpRoster {
   players: TpRosterPlayer[];
   /**
    * When the newest of the roster's `lastMatches[]` finished
-   * (`scores[].finishInstant`, epoch milliseconds), or `undefined` when the
-   * file lists no finished match. A roster file appears under every
-   * competition its team played in, each copy downloaded at its own time, so
-   * this tells the copies apart: the one with the latest value is the
-   * freshest.
+   * (`scores[].finishInstant`), or `undefined` when the file lists no
+   * finished match. A roster file appears under every competition its team
+   * played in, each copy downloaded at its own time, so this tells the
+   * copies apart: the one with the latest value is the freshest.
    */
-  lastMatchFinishedAt?: number;
+  lastMatchFinishedAt?: Date;
 }
 
 const CharacteristicsFields = {
@@ -460,12 +459,12 @@ export class RosterParserService {
   /** The latest parseable finish instant, or `undefined` when there is none. */
   private lastMatchFinishedAt(
     lastMatches: { scores: { finishInstant?: string | null }[] }[] | undefined,
-  ): number | undefined {
+  ): Date | undefined {
     const instants = (lastMatches ?? [])
       .flatMap((match) => match.scores)
       .map((score) => Date.parse(score.finishInstant ?? ''))
       .filter((instant) => !Number.isNaN(instant));
-    return instants.length === 0 ? undefined : Math.max(...instants);
+    return instants.length === 0 ? undefined : new Date(Math.max(...instants));
   }
 
   /**

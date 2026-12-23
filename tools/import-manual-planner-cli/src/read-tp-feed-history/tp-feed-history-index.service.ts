@@ -18,7 +18,7 @@ const PROCESSED_REACTION_PREFIX = '✔';
 export interface TpFeedHistoryReport {
   readonly messageId: string;
   readonly link: string;
-  readonly timestamp: string;
+  readonly timestamp: Date;
   readonly teamName: string;
   readonly playerNumber: string;
   readonly playerName: string;
@@ -135,7 +135,7 @@ export class TpFeedHistoryIndexService {
     return {
       messageId: message.id,
       link,
-      timestamp: message.timestamp,
+      timestamp: new Date(message.timestamp),
       teamName: found.teamName,
       playerNumber: found.playerNumber,
       playerName: found.playerName,

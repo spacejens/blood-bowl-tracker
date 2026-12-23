@@ -15,7 +15,7 @@ export interface LastingInjuryInput {
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
   /** When the earliest match recording his death was played; undefined when none is recorded. */
-  diedAt: string | undefined;
+  diedAt: Date | undefined;
 }
 
 /** LastingInjuryInput with its reduction times read. */
@@ -73,7 +73,7 @@ export class LastingInjuryProofService {
       return false;
     }
     const rows = input.reductions.map((row) => ({
-      time: Date.parse(row.playedAt),
+      time: row.playedAt.getTime(),
       competitionId: row.competitionId,
     }));
     if (rows.some((row) => Number.isNaN(row.time))) {
@@ -100,7 +100,7 @@ export class LastingInjuryProofService {
     }
     const playedTo = input.competitions
       .filter((row) => !ids.has(row.competitionId))
-      .map((row) => Date.parse(row.lastPlayedAt));
+      .map((row) => row.lastPlayedAt.getTime());
     return playedTo.every((time) => !Number.isNaN(time) && time <= earliest);
   }
 
@@ -113,15 +113,15 @@ export class LastingInjuryProofService {
     if (input.diedAt === undefined) {
       return false;
     }
-    const diedAt = Date.parse(input.diedAt);
+    const diedAt = input.diedAt.getTime();
     if (Number.isNaN(diedAt) || reducedAt.some((time) => time > diedAt)) {
       return false;
     }
     return input.competitions
       .filter((row) => row.competitionId !== home)
       .every((row) => {
-        const first = Date.parse(row.firstPlayedAt);
-        const last = Date.parse(row.lastPlayedAt);
+        const first = row.firstPlayedAt.getTime();
+        const last = row.lastPlayedAt.getTime();
         if (Number.isNaN(first) || Number.isNaN(last)) {
           return false;
         }

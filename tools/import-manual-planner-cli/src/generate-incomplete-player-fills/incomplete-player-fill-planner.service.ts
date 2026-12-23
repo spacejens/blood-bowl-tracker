@@ -46,7 +46,7 @@ import {
 interface PlannerIndex {
   statReduction: Set<number>;
   death: Set<number>;
-  deathTimes: Map<number, string>;
+  deathTimes: Map<number, Date>;
   stored: Map<number, StoredAdvancementRow[]>;
   freeSkillRisk: Set<number>;
   ongoingTeams: Set<number>;
@@ -415,7 +415,7 @@ export class IncompletePlayerFillPlannerService {
    */
   private healing(gated: Gated): {
     rulesSetsNeverHeal: boolean[];
-    diedAt: string | undefined;
+    diedAt: Date | undefined;
   } {
     const { candidate, index } = gated;
     const contradicted =

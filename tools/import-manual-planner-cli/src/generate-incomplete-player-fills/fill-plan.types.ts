@@ -316,8 +316,8 @@ export type CharacteristicEventKind = 'increase' | 'reduction';
 export interface CharacteristicEvent {
   kind: CharacteristicEventKind;
   characteristic: CharacteristicKey;
-  /** When it happened, as an ISO timestamp. */
-  at: string;
+  /** When it happened. */
+  at: Date;
 }
 
 /** The line a replay of characteristic events gives, or why it gives none. */
@@ -392,23 +392,23 @@ export interface StatReductionEventRow {
   playerId: number;
   characteristic: CharacteristicKey;
   competitionId: number;
-  /** When the match was played, as an ISO timestamp. */
-  playedAt: string;
+  /** When the match was played. */
+  playedAt: Date;
 }
 
 /** A competition a candidate's team era played in, with its first and last match. */
 export interface TeamCompetitionRow {
   playerId: number;
   competitionId: number;
-  firstPlayedAt: string;
-  lastPlayedAt: string;
+  firstPlayedAt: Date;
+  lastPlayedAt: Date;
 }
 
 /** The earliest match recording a candidate's death. */
 export interface DeathTimeRow {
   playerId: number;
-  /** When that match was played, as an ISO timestamp. */
-  diedAt: string;
+  /** When that match was played. */
+  diedAt: Date;
 }
 
 /** What the feed says of one stored player. */
