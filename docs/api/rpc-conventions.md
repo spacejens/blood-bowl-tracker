@@ -150,9 +150,9 @@ id across files, phases or tools.
 Bounties expose `resolve` and `resolveBatch` on the standard routes, because
 the bounty import references them by external id.
 
-Players resolve for `tools/import-manual`, whose curated `trophyAwards`,
-`playerAdvancementOrders`, `incompletePlayerFills` and `lastingInjuryRepairs`
-entries name a player by an external id the [BBL](../glossary.md#bbl) or
+Players resolve for `tools/import-manual`, whose curated trophy awards, player
+advancement orders, incomplete-player fills and lasting-injury repairs each name
+a player by an external id the [BBL](../glossary.md#bbl) or
 [TP](../glossary.md#tp) importer created in an earlier phase.
 
 Players also expose `lookupBatch`, a variant of `resolveBatch` whose found
@@ -170,8 +170,8 @@ Trophies carry a variant of this: `trophies.resolveByName` answers the same
 an `(external system, identifier)` pair — trophies carry no shared external
 id (see [import-manual](../import-manual/index.md#trophies)), so a name is
 the only identity a curated reference has to quote.
-`tools/import-manual`'s curated `trophyAwards` entries use it, to name the
-trophy an entry awards.
+`tools/import-manual`'s curated trophy awards use it, to name the trophy each
+one awards.
 
 ## Other procedures
 
