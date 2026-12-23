@@ -228,7 +228,7 @@ Run this section only if "Run the BBL import" was selected in step 0 above. Runs
    ```bash
    cat tools/import-bbl/import-bbl-config.json5 2>/dev/null
    ```
-   If the file doesn't exist, doesn't set `dataDir`, still has the `import-bbl-config.example.json5` placeholder value (`dataDir: 'data/<subfolder>'`), or its value points to a folder that doesn't exist under `tools/import-bbl/`, ask the developer for the path to their BBL data download (per `docs/import-bbl/index.md`: "Ask the developer for the download if you don't have it"). Then write it into `import-bbl-config.json5`:
+   If the file doesn't exist, doesn't set `dataDir`, still has the `import-bbl-config.example.json5` placeholder value (`dataDir: 'data/<subfolder>'`), or its value points to a folder that doesn't exist under `tools/import-bbl/`, ask the developer for the path to their BBL data download (per `docs/import-bbl/configuration.md`: "Ask the developer for the download if you don't have it"). Then write it into `import-bbl-config.json5`:
    ```bash
    if [ ! -f tools/import-bbl/import-bbl-config.json5 ]; then
      cp tools/import-bbl/import-bbl-config.example.json5 tools/import-bbl/import-bbl-config.json5
