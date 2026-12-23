@@ -154,10 +154,10 @@ export class TrophiesQueriesService {
    * that describes it.
    *
    * Action types and consequence types are kept separate rather than merged
-   * into one list per included/excluded. A compound rule curates a `foul`
-   * action type together with consequence types — meaning "a foul that ALSO
-   * caused one of these consequences", an AND of the two columns, not a flat
-   * OR list of unrelated event types. Only keeping the columns apart lets
+   * into one list per included/excluded. A compound rule (say, a `foul` action
+   * type together with consequence types) means "a foul that ALSO caused one
+   * of these consequences", an AND of the two columns, not a flat OR list of
+   * unrelated event types. Only keeping the columns apart lets
    * TrophyAwardRuleDescriptionService render that AND correctly.
    *
    * Eligible positions are read as the curated `Name`-system external ids the
