@@ -509,7 +509,7 @@ export class PlayerDeepdiveService {
       ...categoryLines,
       ...totalLines,
       ...killsSection.lines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

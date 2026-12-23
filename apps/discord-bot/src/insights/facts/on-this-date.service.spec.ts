@@ -733,6 +733,7 @@ describe('OnThisDateFactsService victim section', () => {
     const description = await renderWithFiller({ fillerLength: 1 });
     expect(description).not.toContain('more tied');
     expect(description).not.toContain('more not shown');
+    expect(description.endsWith('\n')).toBe(false);
   });
 
   it('does not call a full tie group open-ended when the fetch window was not saturated', async () => {

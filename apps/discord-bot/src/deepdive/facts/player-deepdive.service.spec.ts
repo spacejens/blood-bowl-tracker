@@ -229,7 +229,7 @@ describe('PlayerDeepdiveService', () => {
     ];
     entityComponents.buildEntityComponents.mockReturnValue({
       components: cannedComponents,
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const { service } = await makeService({
       players: makePlayers({ player: griff }),

@@ -234,7 +234,7 @@ export class PositionDeepdiveService {
       '',
       'Top players by SPP:',
       ...playerLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

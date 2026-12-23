@@ -472,7 +472,7 @@ describe('TeamDeepdiveService', () => {
   // The no-matches early return builds its own components (header-only, since
   // no leaderboard data has been fetched yet) and threads the overflow note
   // into the description. The shared entity-components stubs hardcode
-  // `overflowNote: null`, so this branch needs a per-test override to be
+  // `overflowNote: undefined`, so this branch needs a per-test override to be
   // exercised with a note present.
   it('appends the overflow note on the no-matches path', async () => {
     const entityComponents = entityComponentsMock();

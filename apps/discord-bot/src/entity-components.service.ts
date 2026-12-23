@@ -196,11 +196,11 @@ export interface EntityComponents {
   components: EntityComponentRow[];
   /**
    * Line to append to the embed description when entries did not fit, e.g.
-   * `…and 3 more without a link.`; `null` when everything got a component.
+   * `…and 3 more without a link.`; `undefined` when everything got a component.
    * The embed text still lists those entries — only their drill-down
    * component is missing, hence "without a link" rather than "not shown".
    */
-  overflowNote: string | null;
+  overflowNote: string | undefined;
 }
 
 /**
@@ -226,7 +226,10 @@ export class EntityComponentsService {
     }));
     const unique = this.dedupe(resolved);
     if (unique.length <= MAX_BUTTON_ENTRIES) {
-      return { components: this.buildButtonRows(unique), overflowNote: null };
+      return {
+        components: this.buildButtonRows(unique),
+        overflowNote: undefined,
+      };
     }
     const { rows, rendered } = this.buildSelectRows(unique);
     const dropped = unique.length - rendered;
@@ -235,7 +238,7 @@ export class EntityComponentsService {
       overflowNote:
         dropped > 0
           ? `…and ${this.numberFormatter.count(dropped)} more without a link.`
-          : null,
+          : undefined,
     };
   }
 

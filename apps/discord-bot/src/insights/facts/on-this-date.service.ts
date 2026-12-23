@@ -161,7 +161,7 @@ export class OnThisDateFactsService {
       this.entityComponents.buildEntityComponents(entries);
     const description = [
       ...lines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
     return { embeds: [{ title, description }], components };
   }
@@ -175,7 +175,7 @@ export class OnThisDateFactsService {
    */
   private rankVictims(victims: OnThisDateVictim[]): {
     shown: (CountedVictim & { rank: number })[];
-    remainder: string | null;
+    remainder: string | undefined;
   } {
     const saturated = victims.length === TOPLIST_FETCH_LIMIT;
     const considered = (saturated ? victims.slice(0, -1) : victims).map(
@@ -191,7 +191,7 @@ export class OnThisDateFactsService {
     const exact =
       truncatedCount > 0
         ? `…and ${this.numbers.count(truncatedCount)} more tied.`
-        : null;
+        : undefined;
     return {
       shown: rows,
       remainder: openEnded ? '…and lots more tied.' : exact,
@@ -213,7 +213,7 @@ export class OnThisDateFactsService {
    */
   private buildVictimSection(options: {
     victims: RankedVictim[];
-    remainder: string | null;
+    remainder: string | undefined;
     otherLines: string[];
     showEra: boolean;
   }): { lines: string[]; shown: RankedVictim[] } {
@@ -223,7 +223,7 @@ export class OnThisDateFactsService {
     }
 
     const heading = ['', 'Famous deaths:'];
-    const remainderLines = remainder === null ? [] : [remainder];
+    const remainderLines = remainder === undefined ? [] : [remainder];
     let budget =
       MAX_DESCRIPTION_LENGTH -
       otherLines.join('\n').length -
@@ -251,7 +251,7 @@ export class OnThisDateFactsService {
     if (truncatedCount > 0) {
       lines.push(`…and ${this.numbers.count(truncatedCount)} more not shown.`);
     }
-    if (remainder !== null) {
+    if (remainder !== undefined) {
       lines.push(remainder);
     }
     return { lines, shown };

@@ -51,7 +51,7 @@ beforeEach(async () => {
   entityComponents = entityComponentsMock();
   entityComponents.buildEntityComponents.mockReturnValue({
     components: [],
-    overflowNote: null,
+    overflowNote: undefined,
   });
   // Individual tests that need the timeout branch override this per-call.
   leaderboardService = await makeService(entityComponents);
@@ -380,7 +380,7 @@ describe('formatLeaderboardEmbed', () => {
     const components = entityComponentsMock();
     components.buildEntityComponents.mockReturnValue({
       components: cannedComponents,
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const localService = await makeService(components);
     const result = localService.formatLeaderboardEmbed({
@@ -422,7 +422,7 @@ describe('formatLeaderboardEmbed', () => {
     const components = entityComponentsMock();
     components.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const localService = await makeService(components);
     localService.formatLeaderboardEmbed({
@@ -473,7 +473,7 @@ describe('formatLeaderboardEmbed', () => {
     const components = entityComponentsMock();
     components.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const localService = await makeService(components);
     localService.formatLeaderboardEmbed({
@@ -564,7 +564,7 @@ describe('formatLeaderboardEmbed', () => {
     const components = entityComponentsMock();
     components.buildEntityComponents.mockReturnValue({
       components: cannedComponents,
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const localService = await makeService(components);
     localService.formatLeaderboardEmbed({

@@ -129,7 +129,7 @@ export class EraDeepdiveService {
       `External systems: ${externalSystemsLine}`,
       '',
       ...competitionLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

@@ -23,13 +23,13 @@ describe('ListDescriptionService.build', () => {
   }
 
   it('joins the lines with newlines when nothing needs truncating', () => {
-    expect(service.build(['first', 'second', 'third'], null)).toBe(
+    expect(service.build(['first', 'second', 'third'], undefined)).toBe(
       'first\nsecond\nthird',
     );
   });
 
   it('returns an empty string for an empty line list with no overflow note', () => {
-    expect(service.build([], null)).toBe('');
+    expect(service.build([], undefined)).toBe('');
   });
 
   it('appends the overflow note on its own line when nothing needs truncating', () => {
@@ -40,7 +40,7 @@ describe('ListDescriptionService.build', () => {
 
   it('leads with a blank line before the overflow note when there are no lines', () => {
     // Unreachable by any current caller (each returns its own no-data message
-    // before calling build, and overflowNote is only non-null past ~125
+    // before calling build, and overflowNote is only set past ~125
     // entries), but this is a general-purpose shared service, so pinning the
     // behavior documents it for future callers.
     expect(service.build([], '…and 3 more without a link.')).toBe(
@@ -51,7 +51,7 @@ describe('ListDescriptionService.build', () => {
   it('keeps text of exactly the Discord embed cap untouched', () => {
     const exact = 'x'.repeat(MAX_DESCRIPTION_LENGTH);
 
-    expect(service.build([exact], null)).toBe(exact);
+    expect(service.build([exact], undefined)).toBe(exact);
   });
 
   it('keeps lines that exactly fill the budget left by the overflow note', () => {
@@ -77,7 +77,7 @@ describe('ListDescriptionService.build', () => {
   });
 
   it('truncates to the Discord embed cap with an ellipsis when there is no overflow note', () => {
-    const description = service.build(longLines(), null);
+    const description = service.build(longLines(), undefined);
 
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);

@@ -36,13 +36,13 @@ describe('BountyLinesService', () => {
       expect(
         service.total(
           [bounty({ amount: 50000 }), bounty({ amount: 30000 })],
-          null,
+          undefined,
         ),
       ).toBe('**Total: 80,000 gp** from 2 bounties');
     });
 
     it('counts a single bounty in the singular', () => {
-      expect(service.total([bounty({})], null)).toBe(
+      expect(service.total([bounty({})], undefined)).toBe(
         '**Total: 50,000 gp** from 1 bounty',
       );
     });
