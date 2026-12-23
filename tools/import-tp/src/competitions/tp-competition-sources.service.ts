@@ -26,7 +26,7 @@ import { TpSourceReader } from '../source/tp-source-reader';
 /** One valid competition directory, ready to import. */
 export interface TpCompetitionSource {
   tournament: TpTournament;
-  /** The era directory's name: the era's name, and its TP external id. */
+  /** The era's configured name, which is also its TP external id. */
   era: string;
   /** The competition directory's name. */
   competition: string;
