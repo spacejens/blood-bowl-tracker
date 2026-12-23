@@ -4,7 +4,7 @@
 is `{ name, recipientKind, description?, competitionGroup?, league?,
 grantsSkill?, sortOrder?, externalIds }` plus its award rule: `recipientKind` is either
 `team` or `player`, and `competitionGroup` names the competition group (see
-[Competition groups](index.md#competition-groups)) the trophy is
+[Competition groups](data-file-format.md#competition-groups)) the trophy is
 applicable for; `league` names the league it is awarded across instead, when
 it is not tied to one competition group. `league` is optional and mutually
 exclusive with `competitionGroup` — the database's own check constraint
@@ -13,7 +13,7 @@ existing trophy's stored classification alone, but a new trophy declaring
 neither (or, impossibly, both) is rejected by that constraint at write time;
 an entry naming an unknown group or league is likewise recorded as an
 import error. This section is processed after the leagues and competition
-groups it references. See [Data files](index.md#data-files) for how
+groups it references. See [Data file format](data-file-format.md) for how
 sections are pooled.
 
 `grantsSkill` is `true` for a trophy whose award gives its player a skill
@@ -21,7 +21,7 @@ outside his advancements: Gudarnas Förkämpe's free mutation is an example,
 and batch 012 restates it with the flag. Omitting it leaves the stored value
 alone, and a new trophy gets `false`. The incomplete-player fill generator
 treats only an award of such a trophy as a possible free skill (see
-[Filling in missing players](filling-missing-players.md#generated-fills)). A
+[Generated fills](generated-fills.md)). A
 restated entry repeats the whole award rule, because the processor writes an
 omitted rule column as null.
 

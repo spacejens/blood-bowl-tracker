@@ -7,7 +7,7 @@ reads a local restore of a production backup read-only, the TP feed
 channel's history and the TP downloads, and changes no data itself:
 `tools/import-manual` applies the batch files it writes like any other
 batch (see
-[Filling in missing players](../import-manual/filling-missing-players.md#generated-fills)).
+[Generated fills](../import-manual/generated-fills.md)).
 
 ## Subcommands
 
@@ -61,7 +61,7 @@ once TP shows the competition finished, so one that has ended but is not
 fully imported still counts. No list of competition names is kept, and a run
 with no ongoing competition skips no team for that reason.
 What it selects and why is described in
-[Filling in missing players](../import-manual/filling-missing-players.md#generated-fills).
+[Generated fills](../import-manual/generated-fills.md).
 A trophy award makes its player a free-skill risk only when the trophy is
 curated as granting a skill (`game_data.trophies.grants_skill`) or the award
 records a granted skill. The queries also read
@@ -77,7 +77,7 @@ it is empty when none is ongoing. The batch file also
 gets a `lastingInjuryRepairs` section listing every complete non-star TP
 player with a stat reduction recorded in a match and none stored whose
 stored line shows a reduction the server would record (see
-[Recording lasting reductions](../import-manual/filling-missing-players.md#recording-lasting-reductions)).
+[Recording lasting reductions](../import-manual/recording-lasting-reductions.md)).
 The generator works out each candidate's counts from his stored line,
 active characteristic increases and the rules set context the query
 resolves, with game-rules' `LastingReductionService`, the same rule
@@ -95,7 +95,7 @@ is empty: a file that could not be read may show him, so while any is
 listed he is left out.
 `report.lastingInjuryRepairsScratchIncomplete` gives their count and TP ids
 (see
-[Recording lasting reductions](../import-manual/filling-missing-players.md#recording-lasting-reductions)).
+[Recording lasting reductions](../import-manual/recording-lasting-reductions.md)).
 The generated file is checked against manual-batch's fill and repair
 schemas before it is written, and earlier batches are walked through
 manual-batch's layout.
@@ -117,7 +117,7 @@ from snapshots, and from the feed completed by snapshots)
 and `feed` (how many feed player keys gave their reports to stored
 players, stayed ambiguous, or named no stored TP player of a candidate's
 team who can afford their reports; `null` without the flag; see
-[Generated fills](../import-manual/filling-missing-players.md#generated-fills)).
+[Generated fills](../import-manual/generated-fills.md)).
 `journeymenFilled` counts the entries filled as journeymen
 (`journeyman: true`), which `eligibleByStage.noAdvancement` also counts.
 
@@ -138,7 +138,7 @@ evidence file's age is not checked, so run `read-tp-roster-snapshots` again
 after downloading. The queries also read every skill's and every candidate
 position's `tourplay.net` ids, and the skills held with a variant anywhere.
 `report.eligibleByStage.snapshot` counts the snapshot fills. See
-[Generated fills](../import-manual/filling-missing-players.md#generated-fills).
+[Generated fills](../import-manual/generated-fills.md).
 
 ## Reading the TP feed history
 

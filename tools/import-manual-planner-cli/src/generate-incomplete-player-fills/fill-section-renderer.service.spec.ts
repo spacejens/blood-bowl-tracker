@@ -65,9 +65,7 @@ describe('FillSectionRendererService', () => {
 
     expect(header).toHaveLength(13);
     expect(header.every((line) => line.startsWith('// '))).toBe(true);
-    expect(header.at(-1)).toBe(
-      '// docs/import-manual/filling-missing-players.md#generated-fills.',
-    );
+    expect(header.at(-1)).toBe('// docs/import-manual/generated-fills.md.');
   });
 
   it('single-quotes a string that holds an apostrophe, escaping it', () => {

@@ -168,7 +168,7 @@ errors.
 Trophies carry a variant of this: `trophies.resolveByName` answers the same
 `{ found, id }` shape, but keyed by the trophy's curated `name` rather than
 an `(external system, identifier)` pair — trophies carry no shared external
-id (see [import-manual](../import-manual/index.md#trophies)), so a name is
+id (see [import-manual](../import-manual/data-file-format.md#trophies)), so a name is
 the only identity a curated reference has to quote.
 `tools/import-manual`'s curated trophy awards use it, to name the trophy each
 one awards.

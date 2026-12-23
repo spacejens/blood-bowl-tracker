@@ -285,7 +285,7 @@ from `players`, so the rows are the only current record of increases;
 ## How the costs are curated
 
 The costs are curated by `tools/import-manual` in batch 004 (see
-[batches](../import-manual/batches.md)): fixed thresholds of 6, 16, 31, 51, 76
+[batch history](../import-manual/batch-history.md#004-advancement-costs)): fixed thresholds of 6, 16, 31, 51, 76
 and 176 SPP for CRP, CRP+ and BB2016, and costs by kind for BB2020, DB2021
 and BB2025.
 

@@ -27,7 +27,7 @@ BB2020, DB2021 and BB2025, under which they can heal between competitions.
 It is named for the `true` case so that the default means "may heal": a rules
 set nobody has curated, such as one a source importer creates, is never
 assumed to keep its injuries. The values are curated in `tools/import-manual`
-(see [batches](../import-manual/batches.md)). The BBL and TP importers say
+(see [batch history](../import-manual/batch-history.md#015-rules-set-lasting-injuries)). The BBL and TP importers say
 nothing about it and leave the stored value alone.
 
 ## Position characteristics

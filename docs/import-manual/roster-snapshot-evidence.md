@@ -97,5 +97,5 @@ sends the sasong-30 copies, which no longer list TP players 2463398,
 `read-tp-roster-snapshots` again after every download.
 
 The generator's rules for the snapshot stage and its skip reasons are in
-[Generated fills](filling-missing-players.md#generated-fills). Players the
+[Generated fills](generated-fills.md). Players the
 evidence cannot settle stay incomplete and are reported under their reason.

@@ -10,7 +10,7 @@
 // Unlike import-tp/import-bbl, there is no `dataDir` key: the command line
 // picks what to import, e.g.
 //   node dist/main.js apply
-// (see docs/import-manual/batches.md for every command).
+// (see docs/import-manual/batch-commands.md for every command).
 {
   // Runtime settings for reaching the api-server to import into. This group
   // itself is required, mirroring import-tp-config.json5's convention.

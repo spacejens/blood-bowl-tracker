@@ -266,7 +266,7 @@ every write path is safe to repeat:
   A scratch import runs the BBL and TP importers twice, before and after the
   remaining manual batches, because they read the advancement costs those
   batches supply (see
-  [batches](import-manual/batches.md#operating-procedure)).
+  [batches](import-manual/batch-commands.md#operating-procedure)).
 
 ## Era dates
 
