@@ -182,7 +182,7 @@ export class ReviewLockStateService {
   private writeAtomically(path: string, state: ReviewLockState): void {
     const temporary = `${path}.tmp-${process.pid}`;
     // An undefined holder would drop the key from the file.
-    const persisted = { holder: state.holder ?? null, queue: state.queue };
+    const persisted = { ...state, holder: state.holder ?? null };
     const fd = openSync(temporary, 'w');
     try {
       writeSync(fd, `${JSON.stringify(persisted, null, 2)}\n`, null, 'utf8');

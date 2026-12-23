@@ -37,20 +37,20 @@ export interface StaleWorktreeClassification {
   readonly reason: string;
 }
 
+/** Turns every field that may be `undefined` into one that may be `null`. */
+type NullForAbsent<T> = {
+  readonly [K in keyof T]: undefined extends T[K]
+    ? Exclude<T[K], undefined> | null
+    : T[K];
+};
+
 /**
  * One printed entry. An absent field is `null` here, since an undefined key
  * would disappear from the JSON output.
  */
-export interface StaleWorktreeEntry extends Omit<
-  BranchFacts,
-  'branch' | 'worktreePath' | 'locked' | 'pullRequest'
-> {
-  readonly branch: string | null;
-  readonly worktreePath: string | null;
-  readonly locked: string | null;
-  readonly pullRequest: PullRequestRef | null;
+export type StaleWorktreeEntry = NullForAbsent<BranchFacts> & {
   readonly reason: string;
-}
+};
 
 export interface ListStaleWorktreesResult {
   readonly removable: readonly StaleWorktreeEntry[];
