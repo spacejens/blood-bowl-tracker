@@ -92,7 +92,7 @@ export class StarPlayerSkillsRawRendererService {
   /** One entry's skills, with its exclusive skill merged in first. */
   private async entrySkills(entry: TpRawStarPlayerEntry): Promise<string[]> {
     const skills: string[] = [];
-    if (entry.specialRuleName !== null) {
+    if (entry.specialRuleName !== undefined) {
       skills.push(
         this.skillFormat.format({
           name: entry.specialRuleName,

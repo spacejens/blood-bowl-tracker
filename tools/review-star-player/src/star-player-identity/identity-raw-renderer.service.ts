@@ -82,7 +82,7 @@ export class StarPlayerIdentityRawRendererService {
       star.entries.map((entry) => [
         star.name,
         entry.rulesSet,
-        entry.cost === null ? '—' : String(entry.cost),
+        entry.cost === undefined ? '—' : String(entry.cost),
         entry.specialRuleName ?? '—',
         String(entry.eligibleTeamRaces.length),
       ]),

@@ -101,7 +101,7 @@ export class StarPlayerCharacteristicsRawRendererService {
       tpStar.entries.map((entry) => [
         entry.rulesSet,
         ...this.characteristicCells(
-          entry.characteristics === null
+          entry.characteristics === undefined
             ? [null, null, null, null, null]
             : [
                 entry.characteristics.move,

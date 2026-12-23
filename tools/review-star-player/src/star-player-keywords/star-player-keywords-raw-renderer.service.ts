@@ -81,7 +81,7 @@ export class StarPlayerKeywordsRawRendererService {
     catalogue: Map<string, string>,
   ): TableRow {
     const raw = [
-      entry.positionTypes === null
+      entry.positionTypes === undefined
         ? NO_POSITION_TYPES
         : String(entry.positionTypes),
       entry.isBigGuy ? 'yes' : 'no',

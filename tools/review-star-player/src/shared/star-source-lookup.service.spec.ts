@@ -28,7 +28,7 @@ function deps(): Deps {
   bbl.starFor.mockResolvedValue(undefined);
   bbl.starForName.mockResolvedValue(undefined);
   const tp = mock<TpRawStarPlayerIndexService>();
-  tp.starFor.mockResolvedValue(null);
+  tp.starFor.mockResolvedValue(undefined);
   return { externalIds, bbl, tp };
 }
 
@@ -132,7 +132,7 @@ describe('StarSourceLookupService', () => {
         name: [],
       });
       d.tp.starFor.mockImplementation((spelling) =>
-        Promise.resolve(spelling.startsWith('Eldril') ? TP_STAR : null),
+        Promise.resolve(spelling.startsWith('Eldril') ? TP_STAR : undefined),
       );
       const service = await makeService(d);
 

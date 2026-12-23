@@ -69,7 +69,10 @@ export class StarSourceLookupService {
     const found: TpRawStarPlayer[] = [];
     for (const spelling of spellings) {
       const tpStar = await this.tp.starFor(spelling);
-      if (tpStar !== null && !found.some((one) => one.name === tpStar.name)) {
+      if (
+        tpStar !== undefined &&
+        !found.some((one) => one.name === tpStar.name)
+      ) {
         found.push(tpStar);
       }
     }
