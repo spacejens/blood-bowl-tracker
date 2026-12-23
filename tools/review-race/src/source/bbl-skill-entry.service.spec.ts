@@ -15,9 +15,9 @@ describe('BblSkillEntryService', () => {
 
   it('splits a comma-separated cell into one ref per skill', () => {
     expect(service.parseCell('Block, Dodge, Tackle')).toEqual([
-      { name: 'Block', attributeValue: null },
-      { name: 'Dodge', attributeValue: null },
-      { name: 'Tackle', attributeValue: null },
+      { name: 'Block', attributeValue: undefined },
+      { name: 'Dodge', attributeValue: undefined },
+      { name: 'Tackle', attributeValue: undefined },
     ]);
   });
 
@@ -35,11 +35,11 @@ describe('BblSkillEntryService', () => {
 
   it('collapses non-breaking spaces and runs of whitespace', () => {
     expect(service.parseCell('Thick\u00a0Skull ,  Block')).toEqual([
-      { name: 'Thick Skull', attributeValue: null },
-      { name: 'Block', attributeValue: null },
+      { name: 'Thick Skull', attributeValue: undefined },
+      { name: 'Block', attributeValue: undefined },
     ]);
     expect(service.parseCell('Thick  \u00a0 Skull')).toEqual([
-      { name: 'Thick Skull', attributeValue: null },
+      { name: 'Thick Skull', attributeValue: undefined },
     ]);
   });
 
@@ -51,13 +51,13 @@ describe('BblSkillEntryService', () => {
     // The importer repairs known garbled entries; this tool must show what
     // the page actually says, because that repair is under review.
     expect(service.parseCell('Secret Weapon 6+)')).toEqual([
-      { name: 'Secret Weapon 6+)', attributeValue: null },
+      { name: 'Secret Weapon 6+)', attributeValue: undefined },
     ]);
   });
 
   it('keeps an entry verbatim when text follows the closing parenthesis', () => {
     expect(service.parseCell('Loner (4+) extra')).toEqual([
-      { name: 'Loner (4+) extra', attributeValue: null },
+      { name: 'Loner (4+) extra', attributeValue: undefined },
     ]);
   });
 });

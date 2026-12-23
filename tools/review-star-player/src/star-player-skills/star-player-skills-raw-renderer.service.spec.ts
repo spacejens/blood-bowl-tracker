@@ -27,14 +27,14 @@ describe('StarPlayerSkillsRawRendererService', () => {
     lookup = mock<StarSourceLookupService>();
     masters = mock<TpSkillMasterNamesService>();
     lookup.bblStarFor.mockResolvedValue({
-      star: null,
+      star: undefined,
       notFoundNote: 'no BBL page found for typID(s) 900',
     });
     lookup.tpStarsFor.mockResolvedValue({
       stars: [],
       notFoundNote: 'no TP entry found for spelling(s) Grombrindal',
     });
-    masters.masterFor.mockResolvedValue(null);
+    masters.masterFor.mockResolvedValue(undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         StarPlayerSkillsRawRendererService,
@@ -56,10 +56,10 @@ describe('StarPlayerSkillsRawRendererService', () => {
         canPlayFor: 'Any team',
         skills: 'Block, Loner (4+)',
         skillRefs: [
-          { name: 'Block', attributeValue: null },
+          { name: 'Block', attributeValue: undefined },
           { name: 'Loner', attributeValue: '4+' },
         ],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -81,7 +81,7 @@ describe('StarPlayerSkillsRawRendererService', () => {
         canPlayFor: 'Any team',
         skills: '',
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -117,12 +117,12 @@ describe('StarPlayerSkillsRawRendererService', () => {
             {
               rulesSet: 'BB2025',
               cost: 250000,
-              specialRuleName: null,
-              characteristics: null,
+              specialRuleName: undefined,
+              characteristics: undefined,
               eligibleTeamRaces: [],
-              skills: [{ skillMasterId: 220, attributeValue: null }],
+              skills: [{ skillMasterId: 220, attributeValue: undefined }],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
           ],
@@ -151,11 +151,11 @@ describe('StarPlayerSkillsRawRendererService', () => {
               rulesSet: 'BB2025',
               cost: 70000,
               specialRuleName: 'Catch of the Day',
-              characteristics: null,
+              characteristics: undefined,
               eligibleTeamRaces: [],
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
           ],
@@ -177,13 +177,13 @@ describe('StarPlayerSkillsRawRendererService', () => {
           entries: [
             {
               rulesSet: 'BB2025',
-              cost: null,
-              specialRuleName: null,
-              characteristics: null,
+              cost: undefined,
+              specialRuleName: undefined,
+              characteristics: undefined,
               eligibleTeamRaces: [],
-              skills: [{ skillMasterId: 999, attributeValue: null }],
+              skills: [{ skillMasterId: 999, attributeValue: undefined }],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
           ],
@@ -206,12 +206,12 @@ describe('StarPlayerSkillsRawRendererService', () => {
             {
               rulesSet: 'BB2025',
               cost: 250000,
-              specialRuleName: null,
-              characteristics: null,
+              specialRuleName: undefined,
+              characteristics: undefined,
               eligibleTeamRaces: [],
               skills: [],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
             },
           ],

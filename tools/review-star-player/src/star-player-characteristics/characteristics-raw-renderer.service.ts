@@ -47,16 +47,16 @@ export class StarPlayerCharacteristicsRawRendererService {
       await this.bblSection(star),
       await this.tpSection(star),
       await this.manualSection(star),
-    ].filter((section) => section !== null);
+    ].filter((section) => section !== undefined);
     return sections.join('\n');
   }
 
   private async bblSection(star: SampledStarPlayer): Promise<string> {
     const found = await this.lookup.bblStarFor(star);
     const row: TableRow =
-      found.star === null
+      found.star === undefined
         ? this.html.highlight([found.notFoundNote, NONE, NONE, NONE, NONE])
-        : found.star.characteristics === null
+        : found.star.characteristics === undefined
           ? this.html.highlight([
               'unreadable — no characteristics table on the page',
               NONE,
@@ -101,8 +101,8 @@ export class StarPlayerCharacteristicsRawRendererService {
       tpStar.entries.map((entry) => [
         entry.rulesSet,
         ...this.characteristicCells(
-          entry.characteristics === null
-            ? [null, null, null, null, null]
+          entry.characteristics === undefined
+            ? [undefined, undefined, undefined, undefined, undefined]
             : [
                 entry.characteristics.move,
                 entry.characteristics.strength,
@@ -119,13 +119,15 @@ export class StarPlayerCharacteristicsRawRendererService {
     );
   }
 
-  private async manualSection(star: SampledStarPlayer): Promise<string | null> {
+  private async manualSection(
+    star: SampledStarPlayer,
+  ): Promise<string | undefined> {
     const owned = await this.externalIds.allForPosition(star.positionId);
     const entries = (await this.manual.characteristics()).filter((entry) =>
       this.matchesStar(entry, star, owned),
     );
     if (entries.length === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableCell[][] = entries.map((entry) => [
       entry.rulesSet.id,
@@ -158,7 +160,9 @@ export class StarPlayerCharacteristicsRawRendererService {
   }
 
   /** MA/ST/AG/PA/AV, each rendered as a dash where the source has no value. */
-  private characteristicCells(values: readonly (number | null)[]): TableCell[] {
-    return values.map((value) => (value === null ? NONE : String(value)));
+  private characteristicCells(
+    values: readonly (number | undefined)[],
+  ): TableCell[] {
+    return values.map((value) => (value === undefined ? NONE : String(value)));
   }
 }

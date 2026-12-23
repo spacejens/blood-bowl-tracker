@@ -79,7 +79,7 @@ describe('BblRawPositionPageService', () => {
       move: '5',
       strength: '3',
       agility: '3+',
-      passing: null,
+      passing: undefined,
       armour: '9',
     });
   });
@@ -96,7 +96,7 @@ describe('BblRawPositionPageService', () => {
     expect(position?.characteristics?.armour).toBe('9+');
   });
 
-  it('returns null characteristics when a required cell is unparseable', async () => {
+  it('returns undefined characteristics when a required cell is unparseable', async () => {
     reader.readPage.mockResolvedValue(
       `<h1>Position</h1>
 <table><tr><td>MA</td><td>ST</td><td>AG</td><td>PA</td><td>AV</td></tr>
@@ -105,7 +105,8 @@ describe('BblRawPositionPageService', () => {
 
     const position = await service.positionFor('310');
 
-    expect(position?.characteristics).toBeNull();
+    expect(position).toBeDefined();
+    expect(position?.characteristics).toBeUndefined();
   });
 
   it('caches a parsed position and does not re-read the page on a second call', async () => {
@@ -115,6 +116,15 @@ describe('BblRawPositionPageService', () => {
     const second = await service.positionFor('310');
 
     expect(second?.name).toBe('Dwarf Blitzer');
+    expect(reader.readPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches a missing page and does not re-read it on a second call', async () => {
+    reader.readPage.mockResolvedValue(undefined);
+
+    await service.positionFor('310');
+
+    expect(await service.positionFor('310')).toBeUndefined();
     expect(reader.readPage).toHaveBeenCalledTimes(1);
   });
 
@@ -130,7 +140,7 @@ describe('BblRawPositionPageService', () => {
     expect(position?.races).toEqual([{ bblId: '5', name: 'Dwarf Team' }]);
   });
 
-  it('returns null characteristics when the row after the header has fewer than 5 cells', async () => {
+  it('returns undefined characteristics when the row after the header has fewer than 5 cells', async () => {
     reader.readPage.mockResolvedValue(
       `<h1>Position</h1>
 <table><tr><td>MA</td><td>ST</td><td>AG</td><td>PA</td><td>AV</td></tr>
@@ -139,7 +149,8 @@ describe('BblRawPositionPageService', () => {
 
     const position = await service.positionFor('310');
 
-    expect(position?.characteristics).toBeNull();
+    expect(position).toBeDefined();
+    expect(position?.characteristics).toBeUndefined();
   });
 
   it('keeps the passing value verbatim when the cell is not a literal dash', async () => {
@@ -154,7 +165,7 @@ describe('BblRawPositionPageService', () => {
     expect(position?.characteristics?.passing).toBe('6+');
   });
 
-  it('returns null characteristics when passing is present but unparseable', async () => {
+  it('returns undefined characteristics when passing is present but unparseable', async () => {
     reader.readPage.mockResolvedValue(
       `<h1>Position</h1>
 <table><tr><td>MA</td><td>ST</td><td>AG</td><td>PA</td><td>AV</td></tr>
@@ -163,35 +174,36 @@ describe('BblRawPositionPageService', () => {
 
     const position = await service.positionFor('310');
 
-    expect(position?.characteristics).toBeNull();
+    expect(position).toBeDefined();
+    expect(position?.characteristics).toBeUndefined();
   });
 
-  it('returns null for a non-numeric typId without calling readPage', async () => {
+  it('returns undefined for a non-numeric typId without calling readPage', async () => {
     const position = await service.positionFor('abc');
 
-    expect(position).toBeNull();
+    expect(position).toBeUndefined();
     expect(reader.readPage).not.toHaveBeenCalled();
   });
 
-  it('returns null when the page is absent', async () => {
+  it('returns undefined when the page is absent', async () => {
     reader.readPage.mockResolvedValue(undefined);
 
     const position = await service.positionFor('310');
 
-    expect(position).toBeNull();
+    expect(position).toBeUndefined();
   });
 
-  it('returns null when the page has no h1', async () => {
+  it('returns undefined when the page has no h1', async () => {
     reader.readPage.mockResolvedValue('<div>No heading</div>');
 
     const position = await service.positionFor('310');
 
-    expect(position).toBeNull();
+    expect(position).toBeUndefined();
   });
 
   it('parses the sixth cell of the characteristics row as the skills cell', async () => {
     skillEntries.parseCell.mockReturnValue([
-      { name: 'Block', attributeValue: null },
+      { name: 'Block', attributeValue: undefined },
       { name: 'Loner', attributeValue: '4+' },
     ]);
     reader.readPage.mockResolvedValue(
@@ -206,7 +218,7 @@ describe('BblRawPositionPageService', () => {
 
     expect(skillEntries.parseCell).toHaveBeenCalledWith('Block, Loner (4+)');
     expect(position?.skills).toEqual([
-      { name: 'Block', attributeValue: null },
+      { name: 'Block', attributeValue: undefined },
       { name: 'Loner', attributeValue: '4+' },
     ]);
   });
@@ -226,9 +238,9 @@ describe('BblRawPositionPageService', () => {
   });
 
   it.each(['x123', '123x'])(
-    'returns null for a typId that is not purely numeric (%s) without calling readPage',
+    'returns undefined for a typId that is not purely numeric (%s) without calling readPage',
     async (typId) => {
-      expect(await service.positionFor(typId)).toBeNull();
+      expect(await service.positionFor(typId)).toBeUndefined();
       expect(reader.readPage).not.toHaveBeenCalled();
     },
   );
@@ -257,7 +269,7 @@ describe('BblRawPositionPageService', () => {
 
   it('reads the characteristics and skills from the MA/ST/AG/PA/AV header row, ignoring look-alike rows before it', async () => {
     skillEntries.parseCell.mockReturnValue([
-      { name: 'Block', attributeValue: null },
+      { name: 'Block', attributeValue: undefined },
     ]);
     reader.readPage.mockResolvedValue(
       '<h1>Dwarf Blitzer</h1>' +
@@ -292,7 +304,8 @@ describe('BblRawPositionPageService', () => {
 
       const position = await service.positionFor('310');
 
-      expect(position?.characteristics).toBeNull();
+      expect(position).toBeDefined();
+      expect(position?.characteristics).toBeUndefined();
     },
   );
 
@@ -309,7 +322,7 @@ describe('BblRawPositionPageService', () => {
       move: '10',
       strength: '3',
       agility: '3+',
-      passing: null,
+      passing: undefined,
       armour: '11+',
     });
   });

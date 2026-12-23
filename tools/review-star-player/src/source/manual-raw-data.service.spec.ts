@@ -225,7 +225,7 @@ describe('ManualRawDataService', () => {
           move: 7,
           strength: 4,
           agility: 3,
-          passing: null,
+          passing: undefined,
           armour: 9,
         },
       ];
@@ -234,7 +234,7 @@ describe('ManualRawDataService', () => {
       await expect(service.characteristics()).resolves.toBe(kept);
     });
 
-    it('shapes an entry, reading an omitted passing as null', async () => {
+    it('shapes an entry, reading an omitted passing as undefined', async () => {
       reader.section.mockResolvedValue([
         {
           position: { system: 'Name', id: 'Griff Oberwald' },
@@ -255,7 +255,7 @@ describe('ManualRawDataService', () => {
           move: 7,
           strength: 4,
           agility: 3,
-          passing: null,
+          passing: undefined,
           armour: 9,
         },
       ]);
@@ -361,7 +361,7 @@ describe('ManualRawDataService', () => {
         },
         {
           key: 'Name|Big Guy',
-          keyword: { name: 'Big Guy', kind: 'positional', code: null },
+          keyword: { name: 'Big Guy', kind: 'positional', code: undefined },
         },
       ]);
     });

@@ -25,10 +25,10 @@ function deps(): Deps {
   externalIds.bblTypIdsFor.mockResolvedValue([]);
   externalIds.forPosition.mockResolvedValue({ bbl: [], tp: [], name: [] });
   const bbl = mock<BblRawStarPlayerPageService>();
-  bbl.starFor.mockResolvedValue(null);
-  bbl.starForName.mockResolvedValue(null);
+  bbl.starFor.mockResolvedValue(undefined);
+  bbl.starForName.mockResolvedValue(undefined);
   const tp = mock<TpRawStarPlayerIndexService>();
-  tp.starFor.mockResolvedValue(null);
+  tp.starFor.mockResolvedValue(undefined);
   return { externalIds, bbl, tp };
 }
 
@@ -54,7 +54,7 @@ const BBL_STAR = {
   canPlayFor: 'Any team with Elven Kingdoms League',
   skills: 'Catch, Dodge',
   skillRefs: [],
-  characteristics: null,
+  characteristics: undefined,
 };
 
 const TP_STAR = {
@@ -94,7 +94,7 @@ describe('StarSourceLookupService', () => {
 
       const lookup = await service.bblStarFor(STAR);
 
-      expect(lookup.star).toBeNull();
+      expect(lookup.star).toBeUndefined();
       expect(lookup.notFoundNote).toContain('126, 127');
     });
 
@@ -103,7 +103,7 @@ describe('StarSourceLookupService', () => {
 
       const lookup = await service.bblStarFor(STAR);
 
-      expect(lookup.star).toBeNull();
+      expect(lookup.star).toBeUndefined();
       expect(lookup.notFoundNote).toContain('no BBL typID recorded');
     });
   });
@@ -132,7 +132,7 @@ describe('StarSourceLookupService', () => {
         name: [],
       });
       d.tp.starFor.mockImplementation((spelling) =>
-        Promise.resolve(spelling.startsWith('Eldril') ? TP_STAR : null),
+        Promise.resolve(spelling.startsWith('Eldril') ? TP_STAR : undefined),
       );
       const service = await makeService(d);
 

@@ -45,7 +45,7 @@ export class RaceIdentityRawRendererService {
       this.bblSection(ids.bbl, bblRaces),
       this.tpSection(ids.tp, tpRaces),
       await this.manualSection(race),
-    ].filter((section) => section !== null);
+    ].filter((section) => section !== undefined);
 
     if (sections.length === 0) {
       return this.html.note(
@@ -53,19 +53,21 @@ export class RaceIdentityRawRendererService {
       );
     }
     const agreement = this.agreementSection(bblRaces, tpRaces);
-    return [...sections, agreement].filter((part) => part !== null).join('\n');
+    return [...sections, agreement]
+      .filter((part) => part !== undefined)
+      .join('\n');
   }
 
   private bblSection(
     bblIds: string[],
     races: Awaited<ReturnType<BblRawRaceIndexService['raceFor']>>[],
-  ): string | null {
+  ): string | undefined {
     if (bblIds.length === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableCell[][] = bblIds.map((id, index) => {
       const race = races[index];
-      return race === null || race === undefined
+      return race === undefined
         ? [id, 'not in the mirror', '—', '0', '—']
         : [
             id,
@@ -108,13 +110,13 @@ export class RaceIdentityRawRendererService {
   private tpSection(
     tpCodes: string[],
     races: Awaited<ReturnType<TpRawOfficialTeamsIndexService['raceFor']>>[],
-  ): string | null {
+  ): string | undefined {
     if (tpCodes.length === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableCell[][] = tpCodes.map((code, index) => {
       const race = races[index];
-      return race === null || race === undefined
+      return race === undefined
         ? [code, 'not on any official team list', '—', '0']
         : [
             code,
@@ -132,13 +134,13 @@ export class RaceIdentityRawRendererService {
     );
   }
 
-  private async manualSection(race: SampledRace): Promise<string | null> {
+  private async manualSection(race: SampledRace): Promise<string | undefined> {
     const owned = await this.externalIds.allForRace(race.raceId);
     const entries = (await this.manual.races()).filter((entry) =>
       this.matcher.matchesRace(entry, race.raceName, owned),
     );
     if (entries.length === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableCell[][] = entries.map((entry) => [
       entry.name,
@@ -159,20 +161,15 @@ export class RaceIdentityRawRendererService {
   private agreementSection(
     bblRaces: Awaited<ReturnType<BblRawRaceIndexService['raceFor']>>[],
     tpRaces: Awaited<ReturnType<TpRawOfficialTeamsIndexService['raceFor']>>[],
-  ): string | null {
+  ): string | undefined {
     const bblName = bblRaces
-      .map((race) => race?.listName ?? race?.teamPageName ?? null)
-      .find((name) => name !== null);
+      .map((race) => race?.listName ?? race?.teamPageName)
+      .find((name) => name !== undefined);
     const tpName = tpRaces
-      .map((race) => race?.raceName ?? null)
-      .find((name) => name !== null);
-    if (
-      bblName === undefined ||
-      bblName === null ||
-      tpName === undefined ||
-      tpName === null
-    ) {
-      return null;
+      .map((race) => race?.raceName)
+      .find((name) => name !== undefined);
+    if (bblName === undefined || tpName === undefined) {
+      return undefined;
     }
     const agrees = this.names.agree(bblName, tpName);
     const cells: TableCell[] = [bblName, tpName, agrees ? 'agree' : 'MISMATCH'];

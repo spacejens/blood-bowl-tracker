@@ -57,8 +57,8 @@ describe('BblRawStarPlayerPageService', () => {
     const skillEntries = defaultSkillEntries();
     skillEntries.parseCell.mockReturnValue([
       { name: 'Loner', attributeValue: '4+' },
-      { name: 'Catch', attributeValue: null },
-      { name: 'Dodge', attributeValue: null },
+      { name: 'Catch', attributeValue: undefined },
+      { name: 'Dodge', attributeValue: undefined },
     ]);
     const service = await makeService(reader, skillEntries);
 
@@ -70,8 +70,8 @@ describe('BblRawStarPlayerPageService', () => {
       skills: 'Loner(4+), Catch, Dodge',
       skillRefs: [
         { name: 'Loner', attributeValue: '4+' },
-        { name: 'Catch', attributeValue: null },
-        { name: 'Dodge', attributeValue: null },
+        { name: 'Catch', attributeValue: undefined },
+        { name: 'Dodge', attributeValue: undefined },
       ],
       characteristics: {
         move: '8',
@@ -83,27 +83,27 @@ describe('BblRawStarPlayerPageService', () => {
     });
   });
 
-  it('returns null for a page that is not a star player', async () => {
+  it('returns undefined for a page that is not a star player', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.readPage.mockResolvedValue(REGULAR_PAGE);
     const service = await makeService(reader);
 
-    expect(await service.starFor('7')).toBeNull();
+    expect(await service.starFor('7')).toBeUndefined();
   });
 
-  it('returns null for a typID that is not in the mirror', async () => {
+  it('returns undefined for a typID that is not in the mirror', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.readPage.mockResolvedValue(undefined);
     const service = await makeService(reader);
 
-    expect(await service.starFor('999')).toBeNull();
+    expect(await service.starFor('999')).toBeUndefined();
   });
 
   it('rejects a non-numeric typID without touching the mirror', async () => {
     const reader = mock<BblMirrorReaderService>();
     const service = await makeService(reader);
 
-    expect(await service.starFor('../etc')).toBeNull();
+    expect(await service.starFor('../etc')).toBeUndefined();
     expect(reader.readPage).not.toHaveBeenCalled();
   });
 
@@ -113,7 +113,7 @@ describe('BblRawStarPlayerPageService', () => {
       const reader = mock<BblMirrorReaderService>();
       const service = await makeService(reader);
 
-      expect(await service.starFor(typId)).toBeNull();
+      expect(await service.starFor(typId)).toBeUndefined();
       expect(reader.readPage).not.toHaveBeenCalled();
     },
   );
@@ -126,6 +126,20 @@ describe('BblRawStarPlayerPageService', () => {
     await service.starFor('126');
     await service.starFor('126');
 
+    expect(reader.readPage).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a page that is not in the mirror', undefined],
+    ['a page that is not a star player', REGULAR_PAGE],
+  ])('caches the miss for %s', async (_label, page) => {
+    const reader = mock<BblMirrorReaderService>();
+    reader.readPage.mockResolvedValue(page);
+    const service = await makeService(reader);
+
+    await service.starFor('7');
+
+    expect(await service.starFor('7')).toBeUndefined();
     expect(reader.readPage).toHaveBeenCalledTimes(1);
   });
 
@@ -196,15 +210,15 @@ describe('BblRawStarPlayerPageService', () => {
     expect(star?.typId).toBe('127');
   });
 
-  it('returns null for a name no star page carries', async () => {
+  it('returns undefined for a name no star page carries', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.listPositionPageFilenames.mockResolvedValue([]);
     const service = await makeService(reader);
 
-    expect(await service.starForName('Nobody At All')).toBeNull();
+    expect(await service.starForName('Nobody At All')).toBeUndefined();
   });
 
-  it('renders a page with no readable characteristics table as null characteristics', async () => {
+  it('renders a page with no readable characteristics table as undefined characteristics', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.readPage.mockResolvedValue(
       '<html><body><h1>Mystery Star</h1><table><tr><td>None (star player)</td></tr></table></body></html>',
@@ -216,15 +230,15 @@ describe('BblRawStarPlayerPageService', () => {
     expect(star).toEqual({
       typId: '55',
       name: 'Mystery Star',
-      cost: null,
-      canPlayFor: null,
-      skills: null,
+      cost: undefined,
+      canPlayFor: undefined,
+      skills: undefined,
       skillRefs: [],
-      characteristics: null,
+      characteristics: undefined,
     });
   });
 
-  it('renders null characteristics and skills when the data row is short a cell', async () => {
+  it('renders undefined characteristics and skills when the data row is short a cell', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.readPage.mockResolvedValue(
       `<html><body><h1>Short Row Star</h1>
@@ -237,11 +251,12 @@ describe('BblRawStarPlayerPageService', () => {
 
     const star = await service.starFor('56');
 
-    expect(star?.characteristics).toBeNull();
-    expect(star?.skills).toBeNull();
+    expect(star).toBeDefined();
+    expect(star?.characteristics).toBeUndefined();
+    expect(star?.skills).toBeUndefined();
   });
 
-  it('renders null characteristics when a characteristic cell is unreadable', async () => {
+  it('renders undefined characteristics when a characteristic cell is unreadable', async () => {
     const reader = mock<BblMirrorReaderService>();
     reader.readPage.mockResolvedValue(
       `<html><body><h1>Bad Value Star</h1>
@@ -254,8 +269,9 @@ describe('BblRawStarPlayerPageService', () => {
 
     const star = await service.starFor('57');
 
-    expect(star?.characteristics).toBeNull();
-    expect(star?.skills).toBeNull();
+    expect(star).toBeDefined();
+    expect(star?.characteristics).toBeUndefined();
+    expect(star?.skills).toBeUndefined();
   });
 
   it('parses the sixth cell of the characteristics row as the skills cell', async () => {
@@ -270,7 +286,7 @@ describe('BblRawStarPlayerPageService', () => {
     );
     const skillEntries = defaultSkillEntries();
     skillEntries.parseCell.mockReturnValue([
-      { name: 'Block', attributeValue: null },
+      { name: 'Block', attributeValue: undefined },
       { name: 'Loner', attributeValue: '4+' },
     ]);
     const service = await makeService(reader, skillEntries);
@@ -279,7 +295,7 @@ describe('BblRawStarPlayerPageService', () => {
 
     expect(skillEntries.parseCell).toHaveBeenCalledWith('Block, Loner (4+)');
     expect(star?.skillRefs).toEqual([
-      { name: 'Block', attributeValue: null },
+      { name: 'Block', attributeValue: undefined },
       { name: 'Loner', attributeValue: '4+' },
     ]);
   });
@@ -343,7 +359,7 @@ describe('BblRawStarPlayerPageService', () => {
       );
       const service = await makeService(reader);
 
-      expect(await service.starFor('2')).toBeNull();
+      expect(await service.starFor('2')).toBeUndefined();
     });
 
     it('reads no eligibility line from an empty Can play for cell', async () => {
@@ -351,7 +367,8 @@ describe('BblRawStarPlayerPageService', () => {
         '<table><tr><th>Can play for:</th></tr><tr><td> </td></tr></table>',
       );
 
-      expect(star?.canPlayFor).toBeNull();
+      expect(star).toBeDefined();
+      expect(star?.canPlayFor).toBeUndefined();
     });
 
     it('only takes a th as the Can play for header and a td as its cell', async () => {
@@ -362,8 +379,10 @@ describe('BblRawStarPlayerPageService', () => {
         '<table><tr><th>Can play for:</th></tr><tr><th>Any team</th></tr></table>',
       );
 
-      expect(notHeader?.canPlayFor).toBeNull();
-      expect(notCell?.canPlayFor).toBeNull();
+      expect(notHeader).toBeDefined();
+      expect(notCell).toBeDefined();
+      expect(notHeader?.canPlayFor).toBeUndefined();
+      expect(notCell?.canPlayFor).toBeUndefined();
     });
 
     it('reads an empty skills cell as no skills', async () => {
@@ -371,8 +390,8 @@ describe('BblRawStarPlayerPageService', () => {
         `<table>${HEADER}<tr><td>8</td><td>3</td><td>2+</td><td>5+</td><td>8+</td><td> </td></tr></table>`,
       );
 
-      expect(star?.characteristics).not.toBeNull();
-      expect(star?.skills).toBeNull();
+      expect(star?.characteristics).not.toBeUndefined();
+      expect(star?.skills).toBeUndefined();
     });
 
     it('reads a characteristics row that has no skills cell', async () => {
@@ -390,7 +409,7 @@ describe('BblRawStarPlayerPageService', () => {
       });
     });
 
-    it('reads a dash passing value as null while keeping the rest', async () => {
+    it('reads a dash passing value as undefined while keeping the rest', async () => {
       const star = await parsed(
         `<table>${HEADER}<tr><td>6</td><td>3</td><td>3+</td><td>-</td><td>9+</td><td>Block</td></tr></table>`,
       );
@@ -399,7 +418,7 @@ describe('BblRawStarPlayerPageService', () => {
         move: '6',
         strength: '3',
         agility: '3+',
-        passing: null,
+        passing: undefined,
         armour: '9+',
       });
     });
@@ -433,7 +452,8 @@ describe('BblRawStarPlayerPageService', () => {
           `<table>${HEADER}<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}<td>Block</td></tr></table>`,
         );
 
-        expect(star?.characteristics).toBeNull();
+        expect(star).toBeDefined();
+        expect(star?.characteristics).toBeUndefined();
       },
     );
 

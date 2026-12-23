@@ -76,13 +76,13 @@ export class NameMismatchStratificationService implements RaceStratifier {
     const ids = await this.externalIds.forRace(raceId);
     const bblName = await this.firstName(ids.bbl, async (id) => {
       const race = await this.bbl.raceFor(id);
-      return race?.listName ?? race?.teamPageName ?? null;
+      return race?.listName ?? race?.teamPageName;
     });
     const tpName = await this.firstName(
       ids.tp,
-      async (code) => (await this.tp.raceFor(code))?.raceName ?? null,
+      async (code) => (await this.tp.raceFor(code))?.raceName,
     );
-    if (bblName === null || tpName === null) {
+    if (bblName === undefined || tpName === undefined) {
       return false;
     }
     return !this.names.agree(bblName, tpName);
@@ -90,14 +90,14 @@ export class NameMismatchStratificationService implements RaceStratifier {
 
   private async firstName(
     ids: string[],
-    resolve: (id: string) => Promise<string | null>,
-  ): Promise<string | null> {
+    resolve: (id: string) => Promise<string | undefined>,
+  ): Promise<string | undefined> {
     for (const id of ids) {
       const name = await resolve(id);
-      if (name !== null) {
+      if (name !== undefined) {
         return name;
       }
     }
-    return null;
+    return undefined;
   }
 }

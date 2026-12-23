@@ -24,7 +24,7 @@ const NO_POSITION_TYPES = 'none';
  * itself is not rendered separately here.
  *
  * Structured exactly like `PositionStartingSkillsRawRendererService`: private
- * `*Section(...)` methods returning `string | null`, joined by `render`.
+ * `*Section(...)` methods returning `string | undefined`, joined by `render`.
  */
 @Injectable()
 export class PositionKeywordsRawRendererService {
@@ -38,7 +38,7 @@ export class PositionKeywordsRawRendererService {
   async render(race: SampledRace): Promise<string> {
     const catalogue = await this.catalogueByCode();
     const tpSection = await this.tpSection(race, catalogue);
-    if (tpSection === null) {
+    if (tpSection === undefined) {
       return this.html.note(`No raw keyword data for race "${race.raceName}".`);
     }
     return tpSection;
@@ -53,7 +53,7 @@ export class PositionKeywordsRawRendererService {
   private async tpSection(
     race: SampledRace,
     catalogue: Map<string, string>,
-  ): Promise<string | null> {
+  ): Promise<string | undefined> {
     const ids = await this.raceIds.forRace(race.raceId);
     const byKey = new Map<string, TpRawOfficialPosition>();
     for (const code of ids.tp) {
@@ -77,7 +77,7 @@ export class PositionKeywordsRawRendererService {
       rows.push(this.tpRow(position, catalogue));
     }
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('TP') +
@@ -104,7 +104,7 @@ export class PositionKeywordsRawRendererService {
     catalogue: Map<string, string>,
   ): TableRow {
     const raw = [
-      position.positionTypes === null
+      position.positionTypes === undefined
         ? NO_POSITION_TYPES
         : String(position.positionTypes),
       position.isBigGuy ? 'yes' : 'no',
@@ -130,7 +130,7 @@ export class PositionKeywordsRawRendererService {
     const entries = await this.manual.keywords();
     const byCode = new Map<string, string>();
     for (const entry of entries) {
-      if (entry.code !== null) {
+      if (entry.code !== undefined) {
         byCode.set(entry.code, entry.name);
       }
     }

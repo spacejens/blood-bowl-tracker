@@ -64,7 +64,7 @@ const DB2021_BIG_GUY_BIT = 128;
  */
 export interface TpRawSkillRef {
   skillMasterId: number;
-  attributeValue: string | null;
+  attributeValue: string | undefined;
 }
 
 /** TP's five characteristics on a star entry. */
@@ -81,9 +81,9 @@ export interface TpRawStarPlayerCharacteristics {
 export interface TpRawStarPlayerEntry {
   /** The `teams/<rulesSet>/` folder this entry was read from. */
   rulesSet: string;
-  cost: number | null;
-  specialRuleName: string | null;
-  characteristics: TpRawStarPlayerCharacteristics | null;
+  cost: number | undefined;
+  specialRuleName: string | undefined;
+  characteristics: TpRawStarPlayerCharacteristics | undefined;
   /** `teamRace` codes of the canonical rosters that may hire this star. */
   eligibleTeamRaces: string[];
   /**
@@ -102,13 +102,13 @@ export interface TpRawStarPlayerEntry {
   keywordCodes: number[];
   /**
    * TP's raw `positionTypes` value, shown beside the decoded codes so a
-   * reviewer can check the decode without reading the JSON by hand. Null
-   * when TP carries no numeric value -- TP simply omits the field rather
-   * than writing a literal `null`, both for a Big Guy entry (though some
+   * reviewer can check the decode without reading the JSON by hand.
+   * Undefined when TP carries no numeric value -- TP simply omits the field
+   * rather than writing a literal `null`, both for a Big Guy entry (though some
    * BB2025 entries carry both a `positionTypes` bit and `isBigGuy` at once)
    * and for every pre-BB2025 entry.
    */
-  positionTypes: number | null;
+  positionTypes: number | undefined;
   /** TP's raw `isBigGuy` flag; false when TP carries no boolean value. */
   isBigGuy: boolean;
 }
@@ -164,14 +164,14 @@ export class TpRawStarPlayerIndexService {
     private readonly properties: LenientPropertyService,
   ) {}
 
-  async starFor(name: string): Promise<TpRawStarPlayer | null> {
+  async starFor(name: string): Promise<TpRawStarPlayer | undefined> {
     this.index ??= this.buildIndex();
     const exact = (await this.index).get(name);
     if (exact !== undefined) {
       return exact;
     }
     this.normalizedIndex ??= this.buildNormalizedIndex();
-    return (await this.normalizedIndex).get(this.names.normalize(name)) ?? null;
+    return (await this.normalizedIndex).get(this.names.normalize(name));
   }
 
   private async buildNormalizedIndex(): Promise<Map<string, TpRawStarPlayer>> {
@@ -295,7 +295,7 @@ export class TpRawStarPlayerIndexService {
       return [
         {
           skillMasterId,
-          attributeValue: typeof value === 'string' ? value : null,
+          attributeValue: typeof value === 'string' ? value : undefined,
         },
       ];
     });
@@ -331,20 +331,20 @@ export class TpRawStarPlayerIndexService {
 
   private characteristics(
     star: unknown,
-  ): TpRawStarPlayerCharacteristics | null {
+  ): TpRawStarPlayerCharacteristics | undefined {
     const move = this.number(star, 'ma');
     const strength = this.number(star, 'st');
     const agility = this.number(star, 'ag');
     const passing = this.number(star, 'pa');
     const armour = this.number(star, 'av');
     if (
-      move === null ||
-      strength === null ||
-      agility === null ||
-      passing === null ||
-      armour === null
+      move === undefined ||
+      strength === undefined ||
+      agility === undefined ||
+      passing === undefined ||
+      armour === undefined
     ) {
-      return null;
+      return undefined;
     }
     return { move, strength, agility, passing, armour };
   }
@@ -355,14 +355,16 @@ export class TpRawStarPlayerIndexService {
     return typeof property === 'number' ? property : 0;
   }
 
-  private number(value: unknown, key: string): number | null {
+  private number(value: unknown, key: string): number | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'number' ? property : null;
+    return typeof property === 'number' ? property : undefined;
   }
 
-  private string(value: unknown, key: string): string | null {
+  private string(value: unknown, key: string): string | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'string' && property !== '' ? property : null;
+    return typeof property === 'string' && property !== ''
+      ? property
+      : undefined;
   }
 
   private arrayProperty(value: unknown, key: string): unknown[] {
