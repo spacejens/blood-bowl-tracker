@@ -42,7 +42,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // it runs before the rules-sets step, which reads their rules-set names.
   const leagueOutcome = await app.get(TpLeaguesImportService).importLeague();
   const eraOutcome = await app.get(TpErasImportService).importEras();
-  const rulesSetsOutcome = await app
+  const rulesSetsResult = await app
     .get(TpRulesSetsImportService)
     .importRulesSets(eraOutcome.erasByName);
 
@@ -309,7 +309,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   const results = [
     leagueOutcome.result,
     eraOutcome.result,
-    rulesSetsOutcome.result,
+    rulesSetsResult,
     competitionSources.result,
     coachOutcome.result,
     rosterCollectionResult,
