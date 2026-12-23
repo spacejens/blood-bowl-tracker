@@ -83,7 +83,7 @@ One commit per task, `pnpm verify` after each (per implement's Development phase
 
 Node's base-image tag is tied to the Node version this repo runs, so it can't be bumped on its own: it moves together with `.nvmrc` and every workspace's `@types/node`, all three in lock-step. That lock-step requirement — plus LTS-aware resolution of the `-alpine` tag suffix this repo uses — is why this one update stays here instead of going to Renovate (see https://github.com/renovatebot/renovate/issues/13270). Every *other* npm dependency and every other pinned Docker image tag (currently `postgres` and `schemaspy` in `docker-compose.yml`) is Renovate's job, and `renovate.json5` sets `enabled: false` for `node` and `@types/node` so the two systems never propose competing updates.
 
-Scope: `.nvmrc`, every `FROM node:...` line in every `Dockerfile*` (currently `node:26.15.1-alpine3.24`, in the two build stages of `apps/discord-bot/Dockerfile`), and every workspace `package.json` that declares `@types/node`. These all change together, in a single commit.
+Scope: `.nvmrc`, every `FROM node:...` line in every `Dockerfile*` (currently the two build stages of `apps/discord-bot/Dockerfile`), and every workspace `package.json` that declares `@types/node`. These all change together, in a single commit.
 
 This task computes its four targets fresh from external sources every run — never diffed against "what changed since last time" — so a run started with `.nvmrc`, the Dockerfile tag, and `@types/node` already out of step with each other (e.g. from a manual edit) self-heals to the same computed target. No separate drift-detection mode is needed.
 

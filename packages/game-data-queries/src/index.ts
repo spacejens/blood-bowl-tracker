@@ -31,10 +31,7 @@ export type {
 } from './insights/on-this-date.service';
 export { OnThisDateService } from './insights/on-this-date.service';
 export { OnThisDateScheduledMatchesModule } from './insights/on-this-date-scheduled-matches.module';
-export type {
-  OnThisDateScheduledMatch,
-  OnThisDateScheduledTeam,
-} from './insights/on-this-date-scheduled-matches.service';
+export type { OnThisDateScheduledMatch } from './insights/on-this-date-scheduled-matches.service';
 export { OnThisDateScheduledMatchesService } from './insights/on-this-date-scheduled-matches.service';
 export { KeywordsQueriesModule } from './keywords/keywords-queries.module';
 export { KeywordsQueriesService } from './keywords/keywords-queries.service';
