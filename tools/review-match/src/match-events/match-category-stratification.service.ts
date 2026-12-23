@@ -142,7 +142,7 @@ export class MatchCategoryStratificationService implements MatchStratifier {
       .orderBy(sql`random()`)
       .limit(limit);
 
-    // The aggregate puts a merged match's primary id first.
+    // The aggregate puts the match's primary id first.
     return rows.map(({ externalIds, ...row }) => ({
       source,
       category,

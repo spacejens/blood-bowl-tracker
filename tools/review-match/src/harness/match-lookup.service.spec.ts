@@ -47,7 +47,9 @@ describe('MatchLookupService', () => {
     await service.findByExternalIds('tp', ['1830']);
 
     const fields = firstCallArg(dbResult.db.select) as { externalIds: unknown };
-    expect(sqlText(fields.externalIds)).toBe('array_agg( order by length(), )');
+    expect(sqlText(fields.externalIds)).toBe(
+      "array_agg( order by  ~ '^[0-9]+$', length(), )",
+    );
   });
 
   it('returns the matches found for the given external ids', async () => {

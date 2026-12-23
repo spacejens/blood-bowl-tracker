@@ -51,9 +51,10 @@ export class MatchLookupService {
     }
 
     // Every external id under this system for each matched match, not just
-    // the ones named in `externalIds` — a merged BBL match reached via only
-    // one of its two source ids still needs its partner id so the raw-source
-    // panel can render both source pages.
+    // the ones named in `externalIds` — a match reached via only one of its
+    // two ids still needs the other one for the raw-source panel: a merged BBL
+    // match renders both source pages, and a TP match's raw file may be named
+    // by either id.
     const rows = await this.db
       .select({
         matchId: matches.id,

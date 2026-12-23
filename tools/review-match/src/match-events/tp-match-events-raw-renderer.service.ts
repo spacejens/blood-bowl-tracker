@@ -36,6 +36,9 @@ const CLASSIC_WEATHER_TABLE = 0;
  * one-line summary of who or what the event is about, and every other field as
  * raw JSON behind a collapsed disclosure.
  *
+ * A match with several external ids has one file shown: that of the first id
+ * that has one.
+ *
  * The summary names the resolved player (prefixed `Player: `, with the
  * injury outcome appended for a code-8 event and the turn number appended
  * whenever the raw event carries one), the decoded weather condition, the
@@ -64,20 +67,27 @@ export class TpMatchEventsRawRendererService {
     private readonly properties: LenientPropertyService,
   ) {}
 
-  async render(externalId: string): Promise<string> {
+  async render(externalIds: string[]): Promise<string> {
     let file: unknown;
-    try {
-      file = await this.loader.loadMatchFile(externalId);
-    } catch (error) {
-      return this.html.note(
-        `Raw TP match file for match ${externalId} could not be read: ` +
-          `${error instanceof Error ? error.message : String(error)}`,
-      );
+    for (const externalId of externalIds) {
+      try {
+        file = await this.loader.loadMatchFile(externalId);
+      } catch (error) {
+        return this.html.note(
+          `Raw TP match file for match ${externalId} could not be read: ` +
+            `${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      if (file !== undefined) {
+        break;
+      }
     }
     if (file === undefined) {
+      const fileNames = externalIds.map((id) => `match_${id}.json`);
       return this.html.note(
-        `Raw TP match file not found for match ${externalId} (expected ` +
-          `match_${externalId}.json under the configured TP data directory).`,
+        `Raw TP match file not found for match ${externalIds.join(' or ')} ` +
+          `(expected ${fileNames.join(' or ')} under the configured TP data ` +
+          'directory).',
       );
     }
 

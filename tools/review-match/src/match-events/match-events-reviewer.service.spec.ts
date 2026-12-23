@@ -75,8 +75,17 @@ describe('MatchEventsReviewerService', () => {
     await expect(service.getRawSource(match('tp'))).resolves.toBe(
       '<p>tp raw</p>',
     );
-    expect(tp.render).toHaveBeenCalledWith('344820');
+    expect(tp.render).toHaveBeenCalledWith(['344820']);
     expect(bbl.render).not.toHaveBeenCalled();
+  });
+
+  it('passes both ids of a TP match to the TP raw panel, primary first', async () => {
+    await service.getRawSource({
+      ...match('tp'),
+      secondaryExternalId: '99',
+    });
+
+    expect(tp.render).toHaveBeenCalledWith(['344820', '99']);
   });
 
   it('renders the imported panel from the database for either source', async () => {

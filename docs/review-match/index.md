@@ -87,8 +87,9 @@ services.
      codes. A BBL four-team match that the importer merged from two two-team
      source rows shows both source pages' tables stacked, each under a
      `Source match <id>` heading, since its single imported panel holds the
-     union of both. Neither panel uses the importers' interpretation logic, so
-     an importer bug shows up as a difference instead of being mirrored. TP's
+     union of both. A TP match with both a UUID and an older numeric id shows
+     one file: the UUID's, or the numeric id's when the UUID has none. Neither
+     panel uses the importers' interpretation logic, so an importer bug shows up as a difference instead of being mirrored. TP's
      raw panel also shows hand-written `(label)` hints next to the
      numeric event code and, for a weather event, next to the weather code
      (which TP only makes unique _within_ its weather table, so both numbers

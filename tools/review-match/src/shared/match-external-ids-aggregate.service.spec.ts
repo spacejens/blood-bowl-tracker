@@ -14,13 +14,14 @@ describe('MatchExternalIdsAggregateService', () => {
     service = moduleRef.get(MatchExternalIdsAggregateService);
   });
 
-  it('orders the ids by length and then text, without casting them', () => {
+  it('orders non-numeric ids first, then numeric ids numerically, without casting', () => {
     const { sql, params } = new PgDialect().sqlToQuery(service.orderedIds());
 
     // The schema qualifier is left out of the comparison: only the
     // expression's shape matters here.
     expect(sql.replaceAll('"game_data".', '')).toBe(
       'array_agg("matches_external_ids"."external_id" order by ' +
+        '"matches_external_ids"."external_id" ~ \'^[0-9]+$\', ' +
         'length("matches_external_ids"."external_id"), ' +
         '"matches_external_ids"."external_id")',
     );

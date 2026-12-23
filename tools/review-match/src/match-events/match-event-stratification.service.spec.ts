@@ -119,7 +119,7 @@ describe('MatchEventStratificationService', () => {
         externalIds: unknown;
       };
       expect(sqlText(fields.externalIds)).toBe(
-        'array_agg( order by length(), )',
+        "array_agg( order by  ~ '^[0-9]+$', length(), )",
       );
     });
 

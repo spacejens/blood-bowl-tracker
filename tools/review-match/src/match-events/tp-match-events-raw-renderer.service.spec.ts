@@ -82,7 +82,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>code:4</td>');
     expect(html).toContain('<td>7</td>');
@@ -91,7 +91,7 @@ describe('TpMatchEventsRawRendererService', () => {
   it('heads the table with the reviewable columns and no instant column', async () => {
     const service = await makeService({ matchEvents: [{ id: 1 }] });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain(
       '<tr><th>#</th><th>Code</th><th>Event id</th><th>Summary</th>' +
@@ -105,7 +105,7 @@ describe('TpMatchEventsRawRendererService', () => {
     });
     const service = await makeServiceWith(mocks);
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Player: player:5</td>');
     expect(mocks.players.nameFor).toHaveBeenCalledWith(NAMES, 5);
@@ -124,7 +124,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Player: player:5 (Dead)</td>');
   });
@@ -142,7 +142,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Player: player:5 (turn 3)</td>');
   });
@@ -161,7 +161,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Player: player:5 (Dead, turn 7)</td>');
   });
@@ -179,7 +179,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Player: player:5</td>');
   });
@@ -194,7 +194,7 @@ describe('TpMatchEventsRawRendererService', () => {
     const mocks = makeMocks(file);
     const service = await makeServiceWith(mocks);
 
-    await service.render('344820');
+    await service.render(['344820']);
 
     expect(mocks.players.namesFrom).toHaveBeenCalledTimes(1);
     expect(mocks.players.namesFrom).toHaveBeenCalledWith(file);
@@ -215,7 +215,7 @@ describe('TpMatchEventsRawRendererService', () => {
     });
     const service = await makeServiceWith(mocks);
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>w:13:40</td>');
     expect(mocks.weather.describe).toHaveBeenCalledWith(13, 40);
@@ -234,7 +234,7 @@ describe('TpMatchEventsRawRendererService', () => {
     });
     const service = await makeServiceWith(mocks);
 
-    await service.render('344820');
+    await service.render(['344820']);
 
     expect(mocks.weather.describe).toHaveBeenCalledWith(0, 30);
   });
@@ -245,7 +245,7 @@ describe('TpMatchEventsRawRendererService', () => {
     });
     const service = await makeServiceWith(mocks);
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>—</td>');
     expect(mocks.weather.describe).not.toHaveBeenCalled();
@@ -266,7 +266,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Griff Oberwald, Morg n Thorg</td>');
   });
@@ -287,7 +287,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Griff Oberwald; Treasury: 50000</td>');
   });
@@ -308,7 +308,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Treasury: 25000</td>');
   });
@@ -325,7 +325,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>—</td>');
   });
@@ -342,7 +342,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>—</td>');
   });
@@ -359,7 +359,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>A</td>');
   });
@@ -371,7 +371,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>—</td>');
   });
@@ -388,7 +388,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>—</td>');
   });
@@ -408,7 +408,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Dedicated fans: local +1, visitor -1</td>');
   });
@@ -425,7 +425,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Dedicated fans: local +2, visitor ?</td>');
   });
@@ -437,7 +437,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>—</td>');
   });
@@ -455,7 +455,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<details><summary>expand</summary>');
     expect(html).not.toContain('<details open');
@@ -469,7 +469,7 @@ describe('TpMatchEventsRawRendererService', () => {
       matchEvents: [{ id: 7, matchEventType: 4 }],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).not.toContain('<details>');
   });
@@ -481,7 +481,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('&quot;instant&quot;:');
   });
@@ -493,7 +493,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('…');
     expect(html.length).toBeLessThan(1600);
@@ -502,7 +502,7 @@ describe('TpMatchEventsRawRendererService', () => {
   it('shows an entry without a numeric code rather than skipping it', async () => {
     const service = await makeService({ matchEvents: [{ id: 2 }] });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>—</td>');
   });
@@ -510,7 +510,7 @@ describe('TpMatchEventsRawRendererService', () => {
   it('renders a note when the raw match file is not in the mirror', async () => {
     const service = await makeService(undefined);
 
-    const html = await service.render('42');
+    const html = await service.render(['42']);
 
     expect(html).toBe(
       '<p class="note">Raw TP match file not found for match 42 (expected ' +
@@ -518,10 +518,52 @@ describe('TpMatchEventsRawRendererService', () => {
     );
   });
 
+  it('renders only the first id that has a raw file', async () => {
+    const mocks = makeMocks(undefined);
+    mocks.loader.loadMatchFile.mockImplementation((id) =>
+      Promise.resolve(
+        id === '42' ? undefined : { matchEvents: [{ id: Number(id) }] },
+      ),
+    );
+    const service = await makeServiceWith(mocks);
+
+    const html = await service.render(['42', '43', '44']);
+
+    expect(html).toContain('<td>43</td>');
+    expect(html).not.toContain('<td>44</td>');
+    expect(mocks.loader.loadMatchFile).not.toHaveBeenCalledWith('44');
+  });
+
+  it('names every id tried and its file when none is in the mirror', async () => {
+    const service = await makeService(undefined);
+
+    const html = await service.render(['42', '43']);
+
+    expect(html).toBe(
+      '<p class="note">Raw TP match file not found for match 42 or 43 ' +
+        '(expected match_42.json or match_43.json under the configured TP ' +
+        'data directory).</p>',
+    );
+  });
+
+  it('names the id whose file fails to read after an absent one', async () => {
+    const mocks = makeMocks(undefined);
+    mocks.loader.loadMatchFile
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('bad JSON'));
+    const service = await makeServiceWith(mocks);
+
+    const html = await service.render(['42', '43']);
+
+    expect(html).toContain(
+      'Raw TP match file for match 43 could not be read: bad JSON',
+    );
+  });
+
   it('renders a note when the file has no matchEvents array', async () => {
     const service = await makeService({ matchId: 42 });
 
-    const html = await service.render('42');
+    const html = await service.render(['42']);
 
     expect(html).toBe(
       '<p class="note">The raw TP match file has no matchEvents array.</p>',
@@ -531,7 +573,7 @@ describe('TpMatchEventsRawRendererService', () => {
   it('renders a note when the file cannot be read or parsed', async () => {
     const service = await makeService(undefined, new Error('bad json'));
 
-    const html = await service.render('42');
+    const html = await service.render(['42']);
 
     expect(html).toBe(
       '<p class="note">Raw TP match file for match 42 could not be read: ' +
@@ -547,7 +589,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<tr><td>1</td><td>code:4</td><td>7</td>');
     expect(html).toContain('<tr><td>2</td><td>code:5</td><td>8</td>');
@@ -556,7 +598,7 @@ describe('TpMatchEventsRawRendererService', () => {
   it('shows a dash rather than "undefined" for an event with no id', async () => {
     const service = await makeService({ matchEvents: [{ matchEventType: 4 }] });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>code:4</td><td>—</td>');
     expect(html).not.toContain('undefined');
@@ -567,7 +609,7 @@ describe('TpMatchEventsRawRendererService', () => {
       matchEvents: [null, 'oops', { id: 3, matchEventType: 4 }],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<tr><td>1</td><td>—</td><td>—</td><td>—</td>');
     expect(html).toContain('<tr><td>2</td><td>—</td><td>—</td><td>—</td>');
@@ -585,7 +627,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).not.toContain('Dedicated fans');
   });
@@ -601,7 +643,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Dedicated fans: local ?, visitor -2</td>');
   });
@@ -620,7 +662,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Dedicated fans: local +0, visitor +0</td>');
   });
@@ -632,7 +674,7 @@ describe('TpMatchEventsRawRendererService', () => {
         matchEvents: [{ id: 5, matchEventType, extraData: null }],
       });
 
-      const html = await service.render('344820');
+      const html = await service.render(['344820']);
 
       expect(html).toContain('<td>5</td><td>—</td>');
     },
@@ -649,7 +691,7 @@ describe('TpMatchEventsRawRendererService', () => {
       ],
     });
 
-    const html = await service.render('344820');
+    const html = await service.render(['344820']);
 
     expect(html).toContain('<td>Morg</td>');
   });
@@ -661,7 +703,7 @@ describe('TpMatchEventsRawRendererService', () => {
       const service = await makeService({
         matchEvents: [{ blob: blobOfJsonLength(jsonLength) }],
       });
-      return service.render('344820');
+      return service.render(['344820']);
     };
 
     it('keeps a payload of exactly the budget whole', async () => {

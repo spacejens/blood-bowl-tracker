@@ -31,12 +31,13 @@ export interface ReviewMatch {
    */
   category: Match['category'];
   /**
-   * The paired source's own match id, for a BBL match merged from two
-   * original two-team source rows. Set by every stratifier that groups by
+   * The match's other external id, if it has one: the partner id of a BBL
+   * match merged from two original two-team source rows, or a TP match's
+   * older numeric id beside its UUID. Set by every stratifier that groups by
    * match (they all collect every external id the match has, not just the
-   * lowest), and by `MatchLookupService.findByExternalIds` (which does the
+   * primary), and by `MatchLookupService.findByExternalIds` (which does the
    * same for a match reached only via `overrides`), so the raw-source panel
-   * can render both merge partners regardless of how the match was picked.
+   * has every id regardless of how the match was picked.
    * `MatchSamplerService.merge()` additionally backfills it from whichever
    * result carries it, for a match picked by more than one path.
    */
