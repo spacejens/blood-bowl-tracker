@@ -1,4 +1,5 @@
 import {
+  AdvancementsModule,
   BountiesModule,
   CoachesModule,
   CompetitionGroupsModule,
@@ -81,6 +82,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
     KeywordsModule,
     ManualImportBatchesModule,
     SppModule,
+    AdvancementsModule,
     TrophiesModule,
     TrophyAwardsModule,
     TpRosterModule,

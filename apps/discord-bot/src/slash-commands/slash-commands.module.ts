@@ -1,4 +1,4 @@
-import { SppModule } from '@blood-bowl-tracker/game-data';
+import { AdvancementsModule } from '@blood-bowl-tracker/game-data';
 import {
   BountiesQueriesModule,
   TrophiesQueriesModule,
@@ -53,8 +53,8 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // InsightsModule re-exports the game-data modules the other deepdives need;
   // trophies (TrophiesQueriesModule), trophy awards
   // (TrophyAwardsQueriesModule), bounties (BountiesQueriesModule, for the
-  // player deepdive's bounty line) and SPP (the player deepdive's unspent SPP
-  // and its era's advancement pricing model) are needed here but not by
+  // player deepdive's bounty line) and advancements (the player deepdive's
+  // unspent SPP and its era's advancement pricing model) are needed here but not by
   // insights, so they are imported directly rather than widening the insights
   // surface. Competition
   // groups arrive transitively through InsightsModule (it needs
@@ -83,7 +83,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     TrophiesQueriesModule,
     TrophyAwardsQueriesModule,
     BountiesQueriesModule,
-    SppModule,
+    AdvancementsModule,
     DebugModule,
     AdminModule,
     BountyModule,

@@ -2,7 +2,7 @@ import type { PlayerSkillEntry } from '@blood-bowl-tracker/api-contract';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { CuratedOrderStoredRow } from './curated-advancement-order-matcher.service';
+import type { CuratedOrderStoredRow } from '../advancements/curated-order-stored-row';
 import { CuratedAdvancementOrderMatcherService } from './curated-advancement-order-matcher.service';
 
 function row(

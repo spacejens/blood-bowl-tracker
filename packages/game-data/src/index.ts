@@ -1,3 +1,16 @@
+export { AdvancementCostsService } from './advancements/advancement-costs.service';
+export { AdvancementOrderDeductionService } from './advancements/advancement-order-deduction.service';
+export { AdvancementPricingModelService } from './advancements/advancement-pricing-model.service';
+export { AdvancementsModule } from './advancements/advancements.module';
+export { PlayerPricingModelService } from './advancements/player-pricing-model.service';
+export { UnspentSppService } from './advancements/unspent-spp.service';
+export type {
+  CoversAnother,
+  KnownUnspentSpp,
+  RulesSetAdvancementInput,
+  UnspentSppResult,
+  UnspentSppUnknownReason,
+} from './advancements/unspent-spp.types';
 export { BountiesModule } from './bounties/bounties.module';
 export type { BountyDetailChanges } from './bounties/bounties.service';
 export {
@@ -158,21 +171,10 @@ export {
   SkillsService,
   SkillUpsertConflictError,
 } from './skills/skills.service';
-export { AdvancementCostsService } from './spp/advancement-costs.service';
-export { AdvancementOrderDeductionService } from './spp/advancement-order-deduction.service';
-export { PlayerPricingModelService } from './spp/player-pricing-model.service';
 export { SppModule } from './spp/spp.module';
 export { SppAdjustmentsService } from './spp/spp-adjustments.service';
 export { SppAwardValuesService } from './spp/spp-award-values.service';
 export { SppTotalsService } from './spp/spp-totals.service';
-export { UnspentSppService } from './spp/unspent-spp.service';
-export type {
-  CoversAnother,
-  KnownUnspentSpp,
-  RulesSetAdvancementInput,
-  UnspentSppResult,
-  UnspentSppUnknownReason,
-} from './spp/unspent-spp.types';
 export { TeamsModule } from './teams/teams.module';
 export { TeamsService, TeamUpsertConflictError } from './teams/teams.service';
 export { TrophiesModule } from './trophies/trophies.module';
