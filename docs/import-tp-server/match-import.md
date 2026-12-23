@@ -68,7 +68,7 @@ an earlier one fails:
    teams' players get their `spp_total` and `spp_adjustment` from
    game-data's `SppAdjustmentsService.syncReportedAdjustments`, the step
    the bulk TP import runs after its match events (see
-   [SPP reconciliation](../import-tp/index.md#spp-reconciliation)). It
+   [SPP reconciliation](../import-tp/competitions-and-matches.md#spp-reconciliation)). It
    measures TP's reported career total against the imported match events,
    after an estimate of the SPP from competitions not imported yet (from
    TP's career action counts, which only a roster player has). Reported in

@@ -97,7 +97,7 @@ temporarily retired, and a later import records them as active again once
 TP lists them as back. The import after a player-fired notification no longer
 finds that player on the roster, so it records them as retired (unless
 already dead; see
-[Player status](../import-tp/index.md#player-status)).
+[Player status](../import-tp/player-import.md#player-status)).
 
 A trophy announcement is only a signal. It imports all of the competition's
 awards, not just the trophy it names. TP posts one per trophy, all at once.

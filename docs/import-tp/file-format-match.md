@@ -8,37 +8,43 @@ number in older files, a UUID string in newer ones; see
 [entity identifiers](./file-format-general.md#entity-identifiers)) to `id`,
 building `name` from `group.phase.roundName` title-cased plus `round` (e.g.
 `"Round 3"`, `"Day 2"`; only `"ROUND"`, `"DAY"` and `"MATCHDAY"` roundNames
-appear in the dataset, but the field is treated as an arbitrary string). A
-match is played when `scoreResume.winner` is recorded. Only a played match
-gets a `playedDate`, resolved with a three-step fallback: `scoreResume.startInstant` (a
-completed match's own recorded start time — the most direct "actually played"
-signal TP exposes — see below) when present and non-null, else `scheduledDate`
-(the agreed play date), else `createdInstant` as a last resort. `createdInstant` is
-only a record-setup timestamp (when the match slot was created, e.g. at
-schedule generation) and can predate the actual play date by months — it is
-deliberately not an earlier fallback. An unplayed match gets only
-`scheduledDate`, when TP has one, and never `createdInstant`, so it
-contributes only its scheduled date to its competition's span. TP competition
-import uses these dates to
-classify a competition as a cup or season by their span. Each match is then
-imported as a `Match` row linked to its competition through `tpMatches.import`
-(`tools/import-tp`'s `TpMatchFilesImportService` sends each match file's raw
-content to it; a live match import calls the same shared core — see
-[import-tp-server's match import](../import-tp-server/match-import.md)), carrying
-only a TP external id (the `matchId` as a string); match names are not unique,
-so they are never used as an external id. A UUID match file carries no trace
-of the match's old numeric id; a match stored under that old id is found by
-its fixture instead (see
-[import-tp-server's match import](../import-tp-server/match-import.md)). The
-parser also reads
-`inscriptionLocal.roster.id` / `inscriptionVisitor.roster.id` (the home/away
-team roster ids); the server resolves these to team eras and links them to the
-match (`match_teams`), and the competition import (`tpCompetitions.import`)
-separately links every team registered to the competition — in bulk, the
-roster files under its directory. Each side's roster `imageFile` gives that
-team's old numeric id, parsed as `homeTeamLegacyTpId` / `awayTeamLegacyTpId`
-when it differs from the team's id; star hires are keyed by it (see
-[Match events](#match-events)).
+appear in the dataset, but the field is treated as an arbitrary string).
+
+A match is played when `scoreResume.winner` is recorded. Only a played match
+gets a `playedDate`, resolved with a three-step fallback:
+
+1. `scoreResume.startInstant` (a completed match's own recorded start time —
+   the most direct "actually played" signal TP exposes — see
+   [Remaining fields](#remaining-fields)) when present and non-null;
+2. else `scheduledDate` (the agreed play date);
+3. else `createdInstant` as a last resort. It is only a record-setup timestamp
+   (when the match slot was created, e.g. at schedule generation) and can
+   predate the actual play date by months — it is deliberately not an earlier
+   fallback.
+
+An unplayed match gets only `scheduledDate`, when TP has one, and never
+`createdInstant`, so it contributes only its scheduled date to its
+competition's span. TP competition import uses these dates to classify a
+competition as a cup or season by their span.
+
+Each match is then imported as a `Match` row linked to its competition through
+`tpMatches.import` (`tools/import-tp`'s `TpMatchFilesImportService` sends each
+match file's raw content to it; a live match import calls the same shared
+core — see [import-tp-server's match import](../import-tp-server/match-import.md)),
+carrying only a TP external id (the `matchId` as a string); match names are not
+unique, so they are never used as an external id. A UUID match file carries no
+trace of the match's old numeric id; a match stored under that old id is found
+by its fixture instead (see
+[import-tp-server's match import](../import-tp-server/match-import.md)).
+
+The parser also reads `inscriptionLocal.roster.id` /
+`inscriptionVisitor.roster.id` (the home/away team roster ids); the server
+resolves these to team eras and links them to the match (`match_teams`), and
+the competition import (`tpCompetitions.import`) separately links every team
+registered to the competition — in bulk, the roster files under its directory.
+Each side's roster `imageFile` gives that team's old numeric id, parsed as
+`homeTeamLegacyTpId` / `awayTeamLegacyTpId` when it differs from the team's id;
+star hires are keyed by it (see [Match events](#match-events)).
 
 An unplayed match has `state: 0`, no `scoreResume` and no events, but both
 teams. It has `scheduledDate` only when a time is set: a planned match
@@ -104,22 +110,29 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   `winner`/`homeTeamTpId`/`awayTeamTpId`): the terminal match pairing the two
   semifinal winners is `season_final`; the one pairing the two semifinal losers
   is `season_bronze`. Verified by hand against real team ids and scores for
-  every season competition in the local data. One fixture (`tloegbbl-sasong-29`)
-  has a tied semifinal (`winner: 'draw'`) — resolved transitively, since the
-  _other_ semifinal's confirmed winner can only appear in one of the two
-  terminal matches, making that one the final and the other bronze regardless of
-  the tied semifinal's own score. While only one of the two is drawn up, it is
-  the final when it has a confirmed semifinal winner in it, and otherwise the
-  bronze match. Both teams of that lone match must have played in the
-  semifinals, but not in the same one, and when both semifinals have a confirmed
-  winner, it must pair the two winners or the two losers; anything else is an
-  inconsistent bracket, and the classifier throws. If both semifinal matches
-  were ever tied in the same season, there'd be no confirmed winner to anchor
-  that inference on — the classifier throws rather than guessing (never observed
-  locally). The bulk import's bracket names each team by its team key (its
-  numeric id, else its UUID's old id from the run-wide alias map, else the
-  UUID), so a semifinal naming a team by its numeric id still traces into a
-  final naming it by its UUID.
+  every season competition in the local data.
+
+  One fixture (`tloegbbl-sasong-29`) has a tied semifinal (`winner: 'draw'`) —
+  resolved transitively, since the _other_ semifinal's confirmed winner can
+  only appear in one of the two terminal matches, making that one the final and
+  the other bronze regardless of the tied semifinal's own score.
+
+  While only one of the two terminal matches is drawn up, it is the final when
+  it has a confirmed semifinal winner in it, and otherwise the bronze match.
+  Both teams of that lone match must have played in the semifinals, but not in
+  the same one, and when both semifinals have a confirmed winner, it must pair
+  the two winners or the two losers; anything else is an inconsistent bracket,
+  and the classifier throws.
+
+  If both semifinal matches were ever tied in the same season, there'd be no
+  confirmed winner to anchor that inference on — the classifier throws rather
+  than guessing (never observed locally).
+
+  The bulk import's bracket names each team by its team key (its numeric id,
+  else its UUID's old id from the run-wide alias map, else the UUID), so a
+  semifinal naming a team by its numeric id still traces into a final naming it
+  by its UUID.
+
 - A `cup` competition match with `phaseOrder !== 1` has no confirmed mapping
   (no local cup has more than one phase) and throws.
 
@@ -134,35 +147,47 @@ cross-reference against for any of these competitions.
 
 `matchEvents[]` — TP's per-roll event log for the match — is decoded by
 `packages/parse-tp`'s `MatchEventParserService.parse()` into `TpMatchEvent[]`,
-keyed by the raw numeric `matchEventType` code. **Modeled codes**: `3`
-completion, `4` touchdown, `5` interception, `25` deflection, `31` foul, and
-`46` successful landing are all structurally identical single-actor action
-events (`lineUpId`, acting `rosterId`); `7` mvp_award is the same shape
-(`lineUpId` of the awarded player, their team's `rosterId` — occurs
-essentially exactly once per team per completed match); `32` sent off is the
-same raw shape again but consequence-side (the player sent off, not an actor
-earning credit); `6`
-casualty_caused (`lineUpId`, ACTING `rosterId`, optional `turnNumber` — see
-below) is the action of a player breaking armor; `8` injury (`lineUpId`,
-victim `rosterId`, optional `turnRosterId` — the acting team's roster id when
-present — optional `turnNumber`, and `injuryType`) is the roll reporting the
-victim and severity; the administrative rolls `10` weather, `11` inducements
-(incl. any hired star players, `extraData.starPlayers[]`), `12` winnings,
-`13` fan factor, `14` expensive mistake, `15` journeyman signing, `20`
-concession, `23` prayers to Nuffle, `26` dedicated fans, and `42` secret
-objective. **Skip-listed codes** — dropped unconditionally, along with any
-unrecognized code, so new/unmapped TP codes never crash the import: `0, 1,
-18, 19, 27` — these are structural markers or per-roll noise with no useful
-modeled payload (e.g. code `27`, "player assigned to line-up", is a
-structural row, not a modeled roll). Every event's `rosterId` and
-`turnRosterId` is a number in older files and 32 bare hex digits in newer
-ones, normalised to the roster's hyphenated UUID. A code-11 event's
-`extraData.starPlayers[].rosterId` stays the hiring team's old numeric id
-even in newer files and is not read: the hire belongs to the event's own
-`rosterId`, and is keyed by that team's `homeTeamLegacyTpId` /
+keyed by the raw numeric `matchEventType` code.
+
+**Modeled codes**:
+
+- `3` completion, `4` touchdown, `5` interception, `25` deflection, `31` foul,
+  and `46` successful landing are all structurally identical single-actor
+  action events (`lineUpId`, acting `rosterId`).
+- `7` mvp_award is the same shape (`lineUpId` of the awarded player, their
+  team's `rosterId` — occurs essentially exactly once per team per completed
+  match).
+- `32` sent off is the same raw shape again but consequence-side (the player
+  sent off, not an actor earning credit).
+- `6` casualty_caused (`lineUpId`, ACTING `rosterId`, optional `turnNumber` —
+  see below) is the action of a player breaking armor.
+- `8` injury (`lineUpId`, victim `rosterId`, optional `turnRosterId` — the
+  acting team's roster id when present — optional `turnNumber`, and
+  `injuryType`) is the roll reporting the victim and severity.
+- The administrative rolls are `10` weather, `11` inducements (incl. any hired
+  star players, `extraData.starPlayers[]`), `12` winnings, `13` fan factor,
+  `14` expensive mistake, `15` journeyman signing, `20` concession, `23`
+  prayers to Nuffle, `26` dedicated fans, and `42` secret objective.
+
+**Skip-listed codes** are dropped unconditionally:
+
+- `0, 1, 18, 19, 27` — these are structural markers or per-roll noise with no
+  useful modeled payload (e.g. code `27`, "player assigned to line-up", is a
+  structural row, not a modeled roll).
+- Any unrecognized code is dropped along with them, so new/unmapped TP codes
+  never crash the import.
+
+Every event's `rosterId` and `turnRosterId` is a number in older files and 32
+bare hex digits in newer ones, normalised to the roster's hyphenated UUID.
+
+A code-11 event's `extraData.starPlayers[].rosterId` stays the hiring team's
+old numeric id even in newer files and is not read: the hire belongs to the
+event's own `rosterId`, and is keyed by that team's `homeTeamLegacyTpId` /
 `awayTeamLegacyTpId` when it has one (and also by its UUID), so a hire keeps
-the external id it was first stored under. A `None` `injuryType` is a real,
-imported event (a genuine "Badly Hurt" result — see below).
+the external id it was first stored under.
+
+A `None` `injuryType` is a real, imported event (a genuine "Badly Hurt"
+result — see below).
 
 `packages/import-tp-server`'s match event builders turn each decoded event
 into zero, one, or two `UpsertMatchEvent`s (see
@@ -391,28 +416,33 @@ different matches for different rosters.
 
 ## Remaining fields
 
-Notable remaining fields seen: `matchId`, `state`, `statePostMatch`,
-`createdInstant`, `ruleSet`, `weatherTable`, `round`, `order`,
-`turn { current, half, ... }`,
-`inscriptionLocal.roster { id, imageFile, lineUps, ... }` /
-`inscriptionVisitor.roster { id, imageFile, lineUps, ... }` (the home/away
-teams — each side's roster `id` is parsed into `homeTeamTpId`/`awayTeamTpId`,
-its `imageFile` into the legacy id above, and its
-`lineUps[]` — a per-match snapshot of that side's roster, same shape as the
-standalone roster file's own `lineUps[]` — is parsed into
-`homeRosterPlayers`/`awayRosterPlayers`, see [`rosters_<id>.json`](./file-format-rosters.md);
-each snapshot entry's `state`, `isActive` and `starPlayerPoints` (the unspent
-SPP, beside the entry's `totalStarPlayerPoints`) are kept too, but they
-describe the player as of the download, not as of the match, so a snapshot
-also says whether a player who has since left died, retired or is temporarily
-retired; the unspent figure is used for players no roster file lists;
-a snapshot entry's `skills[]` is a bare `{ skillMasterId }` list with no
-position template, no `isRandom` and no names, so it is kept only as the
-entry's `skillMasterIds`, which the import reads for Loner when deciding
-whether a player named Journeyman is a journeyman;
-the rest of these nested roster bodies remains unhandled), `scoreResume
-{ startInstant, finishInstant }`, and — importantly — `scheduledDate`/
-`endScheduledDate`.
+Notable remaining fields seen:
+
+- `matchId`, `state`, `statePostMatch`, `createdInstant`, `ruleSet`,
+  `weatherTable`, `round`, `order`, `turn { current, half, ... }`.
+- `inscriptionLocal.roster { id, imageFile, lineUps, ... }` /
+  `inscriptionVisitor.roster { id, imageFile, lineUps, ... }` — the home/away
+  teams. The rest of these nested roster bodies, beyond the fields below,
+  remains unhandled.
+  - Each side's roster `id` is parsed into `homeTeamTpId`/`awayTeamTpId`.
+  - Its `imageFile` is parsed into the legacy id above.
+  - Its `lineUps[]` — a per-match snapshot of that side's roster, same shape as
+    the standalone roster file's own `lineUps[]` — is parsed into
+    `homeRosterPlayers`/`awayRosterPlayers`, see
+    [`rosters_<id>.json`](./file-format-rosters.md).
+  - Each snapshot entry's `state`, `isActive` and `starPlayerPoints` (the
+    unspent SPP, beside the entry's `totalStarPlayerPoints`) are kept too, but
+    they describe the player as of the download, not as of the match, so a
+    snapshot also says whether a player who has since left died, retired or is
+    temporarily retired. The unspent figure is used for players no roster file
+    lists.
+  - A snapshot entry's `skills[]` is a bare `{ skillMasterId }` list with no
+    position template, no `isRandom` and no names, so it is kept only as the
+    entry's `skillMasterIds`, which the import reads for Loner when deciding
+    whether a player named Journeyman is a journeyman.
+- `scoreResume { startInstant, finishInstant }`.
+- Importantly, `scheduledDate`/`endScheduledDate`.
+
 `scheduledDate` (and `scoreResume.startInstant`, which tracks it closely) is
 the closest thing to "when the match was actually played" anywhere in TP's
 data; there is no tournament- or era-level date-boundary field, so the era

@@ -8,7 +8,8 @@ and star players come from TP's official team list, not from this file — see
 [docs/import-tp-server/index.md](../import-tp-server/index.md)). Roster files
 remain the source for teams, players, and (via the
 match/competition directory structure) the teams registered to a competition
-(see `TpCompetitionsImportService` in [index.md](./index.md)).
+(see `TpCompetitionsImportService` in
+[competitions-and-matches.md](./competitions-and-matches.md)).
 
 ## Roster copies
 
@@ -21,28 +22,34 @@ exposes as `lastMatchFinishedAt` (a `Date`). A copy with no finish
 instant counts as older than any copy with one. On a tie, a copy in which any
 player carries `attributeModifiers` (the current TP data format) goes before
 one without; otherwise the copy first seen in the order the source reader
-walks the folders is kept. A newer finished match wins over the format. A team is told
-by its team key (`TpIdShapeService.teamKey`): its id when numeric, else its
-old numeric id, else its UUID. A UUID's old id is collected once per run
-from every roster copy and match side naming one, so copies of one UUID
-roster of which only some name the old id still share one key. When copies
-claim different old ids for one UUID, the numerically lowest wins. So a
-team downloaded under its numeric id in an older directory and under its
-UUID in a newer one is one team, and only its freshest copy is sent. The
-players seen only in match snapshots are filed under the same key, so the
-copy sent gets those of matches naming the team in either format. A UUID
-copy is sent with its run-wide old id as `legacyTpId`, so the team keeps
-that id even when the copy sent names none, or names another. Every other
-id the team is known by is sent as `aliasTpIds`, so each of them resolves
-to the team too: the ids its dropped copies were read under (its UUIDs when
-a numeric copy wins), and every UUID the alias map ties to the team's old
-id, even one seen only on a match side with no roster file of its own. Only the
-first kind belongs to the era being imported, so the call also sends it as
-`eraAliasTpIds`; the alias map's UUIDs span every era and stay team-level, so
-another era's UUID never becomes this era's team-era id. One old id
-mapped to by more than one UUID, or a UUID whose old id's numeric roster
-copies share neither a team name nor a coach with its own, is reported as an
-import error; the teams are still imported as one.
+walks the folders is kept. A newer finished match wins over the format.
+
+A team is told by its team key (`TpIdShapeService.teamKey`): its id when
+numeric, else its old numeric id, else its UUID. A UUID's old id is collected
+once per run from every roster copy and match side naming one, so copies of one
+UUID roster of which only some name the old id still share one key. When copies
+claim different old ids for one UUID, the numerically lowest wins. So a team
+downloaded under its numeric id in an older directory and under its UUID in a
+newer one is one team, and only its freshest copy is sent. The players seen
+only in match snapshots are filed under the same key, so the copy sent gets
+those of matches naming the team in either format.
+
+The copy is sent with the other ids the team is known by:
+
+- `legacyTpId` — a UUID copy is sent with its run-wide old id, so the team
+  keeps that id even when the copy sent names none, or names another.
+- `aliasTpIds` — every other id the team is known by, so each of them resolves
+  to the team too: the ids its dropped copies were read under (its UUIDs when a
+  numeric copy wins), and every UUID the alias map ties to the team's old id,
+  even one seen only on a match side with no roster file of its own.
+- `eraAliasTpIds` — only the first kind of alias, the ids of dropped copies,
+  belongs to the era being imported, so the call also sends it here. The alias
+  map's UUIDs span every era and stay team-level, so another era's UUID never
+  becomes this era's team-era id.
+
+One old id mapped to by more than one UUID, or a UUID whose old id's numeric
+roster copies share neither a team name nor a coach with its own, is reported
+as an import error; the teams are still imported as one.
 
 ## What the parser extracts
 
@@ -138,7 +145,7 @@ number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`.
     by bit 16.
     Both fields are optional to the parser: an entry without them parses as
     before. How they become a player's status is described in
-    [index.md](./index.md#player-status).
+    [player-import.md](./player-import.md#player-status).
 
   - `attributeModifiers` — the player's characteristic modifiers, a list of
     `{ "attribute": "MA"|"ST"|"AG"|"PA"|"AV", "value": 1|-1 }`. `1` is an
@@ -210,22 +217,26 @@ Player identity is sourced from BOTH `rosters_<id>.json`'s top-level
 mirror was downloaded) AND each `match_<id>.json`'s
 `inscriptionLocal.roster.lineUps[]` / `inscriptionVisitor.roster.lineUps[]`
 (a per-match historical snapshot of that side's roster at match time, parsed
-into `MatchParserService`'s `homeRosterPlayers`/`awayRosterPlayers`). This is
-because a player who has since left/been replaced on a roster is silently
-absent from the standalone roster file, even though historical
+into `MatchParserService`'s `homeRosterPlayers`/`awayRosterPlayers`).
+
+This is because a player who has since left/been replaced on a roster is
+silently absent from the standalone roster file, even though historical
 `matchEvents[]` (in this or another match) can still reference them by
 `lineUpId` — without the match-embedded snapshot, that player's identity
-(and thus the event's player attribution) is lost. `main.ts` pre-scans every
-match's `homeRosterPlayers`/`awayRosterPlayers`, grouping them by roster id
-into `matchEmbeddedPlayersByRosterId`, and each roster's match-snapshot
-players are sent with its `tpRosters.import` call, where
-`TpRosterPlayersImportService` merges them with `roster.players`, keyed by
-player id — the standalone file's data wins on conflict for a given id
+(and thus the event's player attribution) is lost.
+
+`main.ts` pre-scans every match's `homeRosterPlayers`/`awayRosterPlayers`,
+grouping them by roster id into `matchEmbeddedPlayersByRosterId`, and each
+roster's match-snapshot players are sent with its `tpRosters.import` call,
+where `TpRosterPlayersImportService` merges them with `roster.players`, keyed
+by player id — the standalone file's data wins on conflict for a given id
 (presumed freshest), so the match-embedded snapshot only fills in ids the
-standalone file doesn't list. **Hired star players** — named via an
-`inducements_roll` match event's `extraData.starPlayers[]` (see
-[`match_<id>.json`](./file-format-match.md)), not via any field on the
-roster file itself — are imported server-side, inside `tpMatches.import` (see
+standalone file doesn't list.
+
+**Hired star players** — named via an `inducements_roll` match event's
+`extraData.starPlayers[]` (see [`match_<id>.json`](./file-format-match.md)),
+not via any field on the roster file itself — are imported server-side, inside
+`tpMatches.import` (see
 [import-tp-server's star player hires](../import-tp-server/match-import.md#star-player-hires)).
 Each hired star player gets one reused `isStarPlayer: true` Position (a
 bare-name TP external id) and a Player scoped to the hiring roster's team-era
@@ -261,41 +272,50 @@ described above.
 These entries also never carry `ma/st/ag/pa/av`, in either the standalone
 roster file or the match-embedded snapshot, so a mercenary's characteristics
 cannot come from TP at all — the importer takes them from a curated table
-instead (see [index.md](./index.md)'s `TpRosterPlayersImportService` (server-side) entry).
+instead (see
+[Mercenary characteristics](./player-import.md#mercenary-characteristics)).
 
 ### SPP fields
 
-`totalStarPlayerPoints` is the
-player's career SPP. `starPlayerPoints` is the part of it not yet spent on
-advancements: across the 1336 entries in the 108 downloaded roster files,
-`totalStarPlayerPoints - starPlayerPoints` is zero in 626 entries and
-otherwise a sum of advancement costs. The most common gaps (3, 6, 7, 10, 14,
-20 and 26) are sums of primary-skill prices, which are the same in BB2020,
-DB2021 and BB2025. Hand-checked examples: a chosen primary skill (6), two
-random primary skills (3 + 4 = 7), a chosen then a random primary skill
-(6 + 4 = 10), and three chosen primary skills (6 + 8 + 12 = 26). The
-secondary-skill and characteristic prices differ between the rules sets, and
-the gaps follow the roster's own rules set. Counted per line-up, from its
-snapshot with the highest total, BB2020 rosters (rule set 20) have a lone
-chosen skill with a gap of 12, the secondary-skill price, twice, and a
-line-up with no gained skill and a gap of 18, a lone characteristic
-increase, once; BB2025 rosters (rule set 25) have a lone chosen skill with a
-gap of 10, their secondary-skill price, twice. `pendingImprovements` is 0 on
-every downloaded entry. The exceptions seen: five entries with a visible skill and
-a zero gap are all Hatred flagged `isExtra` or a Journeyman's Loner, so those
-skills are present without any SPP having been spent; three line-ups
-have a single chosen skill and a gap equal to the characteristic price, not
-to any skill price: line-up 2094737 in Sasong 29 (a BB2020 roster, gap 18
-against a secondary-skill price of 12) and two BB2025 line-ups (gap 14
-against 10). Either a characteristic roll was taken as a skill at the
-characteristic price, or a characteristic increase is missing from the
-recorded history, and the data cannot tell which (the review tool,
-`tools/review-player`, models neither, so it lists such a line-up as a
-spend outside its modelled range); and line-up 2464153 in
-Chaos Cup 8 carries 2 unspent points against a total of 0 (a gap of -2),
-already present in its first match snapshot, whose only events there are a
-foul (31), a sent-off (32) and injuries suffered (8), none of which award
-SPP to the player.
+`totalStarPlayerPoints` is the player's career SPP. `starPlayerPoints` is the
+part of it not yet spent on advancements: across the 1336 entries in the 108
+downloaded roster files, `totalStarPlayerPoints - starPlayerPoints` is zero in
+626 entries and otherwise a sum of advancement costs. `pendingImprovements` is
+0 on every downloaded entry.
+
+The most common gaps (3, 6, 7, 10, 14, 20 and 26) are sums of primary-skill
+prices, which are the same in BB2020, DB2021 and BB2025. Hand-checked examples:
+a chosen primary skill (6), two random primary skills (3 + 4 = 7), a chosen
+then a random primary skill (6 + 4 = 10), and three chosen primary skills
+(6 + 8 + 12 = 26).
+
+The secondary-skill and characteristic prices differ between the rules sets,
+and the gaps follow the roster's own rules set. Counted per line-up, from its
+snapshot with the highest total:
+
+- BB2020 rosters (rule set 20) have a lone chosen skill with a gap of 12, the
+  secondary-skill price, twice, and a line-up with no gained skill and a gap of
+  18, a lone characteristic increase, once.
+- BB2025 rosters (rule set 25) have a lone chosen skill with a gap of 10, their
+  secondary-skill price, twice.
+
+The exceptions seen:
+
+- Five entries with a visible skill and a zero gap are all Hatred flagged
+  `isExtra` or a Journeyman's Loner, so those skills are present without any
+  SPP having been spent.
+- Three line-ups have a single chosen skill and a gap equal to the
+  characteristic price, not to any skill price: line-up 2094737 in Sasong 29 (a
+  BB2020 roster, gap 18 against a secondary-skill price of 12) and two BB2025
+  line-ups (gap 14 against 10). Either a characteristic roll was taken as a
+  skill at the characteristic price, or a characteristic increase is missing
+  from the recorded history, and the data cannot tell which (the review tool,
+  `tools/review-player`, models neither, so it lists such a line-up as a spend
+  outside its modelled range).
+- Line-up 2464153 in Chaos Cup 8 carries 2 unspent points against a total of 0
+  (a gap of -2), already present in its first match snapshot, whose only events
+  there are a foul (31), a sent-off (32) and injuries suffered (8), none of
+  which award SPP to the player.
 
 ### Extra skills
 

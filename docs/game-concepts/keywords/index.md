@@ -61,5 +61,5 @@ keyword is imported from tourplay.net; the names are not.
 tourplay.net spreads those codes over several separate fields on each
 position and star player, and the importer merges them into one keyword list
 per position; see
-[Position keywords](../../import-tp/index.md#position-keywords) for the
+[Position keywords](../../import-tp/catalog-import.md#position-keywords) for the
 fields and how each is decoded.

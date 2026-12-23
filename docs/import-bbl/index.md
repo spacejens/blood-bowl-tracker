@@ -296,7 +296,7 @@ team's `retiredteam.gif` marker says nothing about the player.
 
 A final step after the match-events step backfills lasting-injury history for
 the players this run inserted. See "Lasting-injury history backfill" in
-[the TP importer's documentation](../import-tp/index.md), which describes the
+[the TP importer's documentation](../import-tp/player-import.md#lasting-injury-history-backfill), which describes the
 identical step.
 
 ### PlayerReferencesModule
