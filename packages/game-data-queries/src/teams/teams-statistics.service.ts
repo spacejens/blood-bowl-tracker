@@ -37,6 +37,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { PlayersQueriesService } from '../players/players-queries.service';
+import { FoulsSufferedCountsService } from '../shared/fouls-suffered-counts.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
 import type { TeamTopPlayer } from '../shared/team-top-player';
@@ -46,6 +47,7 @@ import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service'
 export class TeamsStatisticsService {
   constructor(
     @Inject(DB) private readonly db: Db,
+    private readonly foulsSufferedCounts: FoulsSufferedCountsService,
     private readonly matchEventCounts: MatchEventCountsService,
     private readonly matchOutcomeCounts: MatchOutcomeCountsService,
     private readonly players: PlayersQueriesService,
@@ -360,6 +362,17 @@ export class TeamsStatisticsService {
       scope,
       limit,
     });
+  }
+
+  /**
+   * Fouls committed against the team. FoulsSufferedCountsService works out
+   * the suffering side, which most foul events do not record.
+   */
+  countFoulsSufferedByTeam(
+    scope: FactScope,
+    limit: number,
+  ): Promise<{ teamId: number; name: string; count: number }[]> {
+    return this.foulsSufferedCounts.countByTeam(scope, limit);
   }
 
   countTimesSentOffByTeam(

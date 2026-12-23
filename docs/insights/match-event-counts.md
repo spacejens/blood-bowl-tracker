@@ -3,12 +3,14 @@
 Counts of [match events](../glossary.md#match-event) grouped by player, by team, or by coach,
 backing the `/insights` top lists.
 
-Every such count is the same query shaped by three inputs: the **role** the counted entity played in
-the event (the acting side or the consequence side), the **set of event types** that count, and the
-**grouping entity** (player, team, or coach). The role decides who is credited: an acting-role
-count credits the side whose player performed the action, a consequence-role count the side whose
-player suffered the consequence. An acting-role count may also narrow on the consequence recorded
-together with the action (see [lasting injuries caused](#lasting-injuries-caused)).
+Every such count except [fouls suffered](#fouls-suffered) is the same query
+shaped by three inputs: the **role** the counted entity played in the event (the
+acting side or the consequence side), the **set of event types** that count, and
+the **grouping entity** (player, team, or coach). The role decides who is
+credited: an acting-role count credits the side whose player performed the
+action, a consequence-role count the side whose player suffered the consequence.
+An acting-role count may also narrow on the consequence recorded together with
+the action (see [lasting injuries caused](#lasting-injuries-caused)).
 
 For the exact query shape behind all of these — how each role is resolved, and
 how the grouping and filters are applied — see
@@ -22,13 +24,15 @@ Not every count exists for both grouping entities, and that is by design — not
   top list of deaths suffered would be a list of ones.
 - MVP awards are counted by player but not by team. The award is a per-player honour; totalling it
   per team measures matches played, not merit.
-- A handful of counts are additionally counted by **coach**, reached from the per-team count by way
-  of the team's coach and summed over every team the coach has coached: fouls committed, touchdowns
-  scored, completions, interceptions, deflections, casualties, serious injuries, lasting injuries
-  and deaths caused, casualties, serious injuries, lasting injuries and deaths suffered, and times
-  sent off. They exist because someone wanted to read those lists, not because every player/team
-  count needs a coach twin. The match-event-backed coach grouping takes league, era and
-  match-category scopes only; the trophies-by-coach toplist is the one coach toplist that takes a
+- A handful of counts are additionally counted by **coach**, reached from the
+  per-team count by way of the team's coach and summed over every team the coach
+  has coached: fouls committed, touchdowns scored, completions, interceptions,
+  deflections, casualties, serious injuries, lasting injuries and deaths caused,
+  casualties, serious injuries, lasting injuries and deaths suffered, fouls
+  suffered, and times sent off. They exist because someone wanted to read those
+  lists, not because every player/team count needs a coach twin. The
+  match-event-backed coach grouping takes league, era and match-category scopes
+  only; the trophies-by-coach toplist is the one coach toplist that takes a
   competition scope.
 
 The shared count helper makes filling in the grid mechanically trivial. Do not. A count exists
@@ -67,6 +71,27 @@ This gives three accepted differences from the other caused counts:
    lasting injuries suffered, mainly because of the foul-caused and
    unattributable rows (and any lasting consequence recorded against a
    non-casualty action). This is not an invariant.
+
+## Fouls suffered
+
+A foul that hurts nobody is usually recorded with the fouling team only, so
+filtering on a recorded victim would miss most fouls. This count works out the
+suffering side instead. The first rule that applies decides:
+
+1. The event records the suffering team: that team.
+2. It records only the suffering player: that player's team in the match.
+3. It records neither, and the match has exactly two teams: the team that did
+   not commit the foul.
+4. Otherwise the foul is not counted: with more than two teams (a merged
+   final) the victim could be any of the others, and with no fouling team
+   recorded there is no "other team".
+
+Each foul counts at most once. Summed over all teams, fouls suffered can be
+lower than fouls committed, because of the fouls left out by the last rule.
+
+It is counted by team and by coach, not by player, since most fouls do not
+record which player was fouled. The query lives in
+`packages/game-data-queries/src/shared/fouls-suffered-counts.service.ts`.
 
 ## Date-scoped counts
 
