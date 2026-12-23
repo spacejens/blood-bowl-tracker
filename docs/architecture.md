@@ -182,17 +182,19 @@ Every error or status message the Discord bot can send to a user lives in
 `apps/discord-bot/src/error-messages.ts` as a named `SCREAMING_SNAKE_CASE`
 string constant.
 
-- **One constant per call site.** Each constant is referenced from exactly one
-  place in production code — or, for a fact backed by a shared helper (e.g.
-  `resolveToplist` in `insights/leaderboard.service.ts`), from every call site
-  within that one originating fact, since the helper takes the message as a
-  parameter rather than hardcoding it. When a user reports a message,
-  searching the codebase for that exact text points to the single code path
-  (or single fact) that produced it.
-- **In-universe, never technical.** Message text is deliberately lighthearted
-  and Blood Bowl-flavored (apothecaries, referees, coaching staff, historians,
-  …). It never describes the underlying failure (a database timeout, a missing
-  row) in technical terms.
+- **One place per message.** Each constant is referenced from exactly one
+  place in production code (imports not counted), and no two constants have
+  the same text. When a user reports a message, searching for its text finds
+  the constant, and the constant leads to the one place that sends it. A
+  shared helper may take the message as a parameter (e.g. `resolveToplist` in
+  `insights/leaderboard.service.ts`): the reference is then the one place that
+  passes it in, even when that call serves several insights.
+  `error-messages.spec.ts` fails when a constant breaks either rule.
+- **In-universe for coaches, plain for tooling.** Text a coach sees is
+  deliberately lighthearted and Blood Bowl-flavored (apothecaries, referees,
+  coaching staff, historians, …) and never describes the underlying failure (a
+  database timeout, a missing row) in technical terms. Replies of the debug and
+  administrator commands are plain instead.
 - **Out of scope.** Internal-only log/console output, startup/config-validation
   errors thrown before the bot can reply, and embed _titles_ for successful
   results are not messages of this kind and stay where they are.

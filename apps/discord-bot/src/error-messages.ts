@@ -1,7 +1,9 @@
 /**
  * The user-facing error and status messages of the bot's commands and
- * insights, as named constants. A message a user reports seeing can be searched
- * for here, and its name then leads to the code that sends it. Text is
+ * insights, as named constants. Each is used in exactly one place in
+ * production code and no two share a text (`error-messages.spec.ts` checks
+ * both), so a message a user reports seeing can be searched for here, and its
+ * name then leads to the one place that sends it. Text is
  * deliberately lighthearted and in-universe (Blood Bowl flavor), never a
  * technical description of the underlying failure, except in the sections
  * marked as maintainer or administrator tooling.
