@@ -1,4 +1,4 @@
-import type { KnownUnspentSpp } from '@blood-bowl-tracker/game-data';
+import type { SettledUnspentSpp } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -6,7 +6,7 @@ import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { PlayerSppSectionService } from './player-spp-section.service';
 import { UnspentSppLineService } from './unspent-spp-line.service';
 
-const covers: KnownUnspentSpp = {
+const covers: SettledUnspentSpp = {
   status: 'known',
   totalSpp: 12,
   advancementsGained: 1,

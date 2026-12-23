@@ -12,7 +12,6 @@ import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 
 import { AdvancementPricingModelService } from './advancement-pricing-model.service';
-import { StoredUnspentSppSettlementService } from './stored-unspent-spp-settlement.service';
 import { UnspentSppService } from './unspent-spp.service';
 import type { ModelledUnspentSpp, UnspentSppResult } from './unspent-spp.types';
 import { UnspentSppCombinationService } from './unspent-spp-combination.service';
@@ -210,7 +209,7 @@ export function unspentSppDb(fixture: UnspentSppFixture): MockDbResult {
 }
 
 /**
- * The service under test on a mock db. Its five collaborators are pure and
+ * The service under test on a mock db. Its four collaborators are pure and
  * dependency-free, so they are passed real as a pure chain (CLAUDE.md).
  */
 export async function makeUnspentSppService(
@@ -222,7 +221,6 @@ export async function makeUnspentSppService(
       AdvancementKindCandidatesService,
       AdvancementSpendRangeService,
       AdvancementPricingModelService,
-      StoredUnspentSppSettlementService,
       UnspentSppCombinationService,
       { provide: DB, useValue: db.db },
     ],
@@ -230,12 +228,11 @@ export async function makeUnspentSppService(
   return moduleRef.get(UnspentSppService);
 }
 
-/** Player 1's result for this fixture. */
+/** Player 1's modelled range for this fixture. */
 export async function unspentSppFor(
   fixture: UnspentSppFixture,
 ): Promise<UnspentSppResult | undefined> {
-  const service = await makeUnspentSppService(unspentSppDb(fixture));
-  return service.forPlayer(1);
+  return (await modelledUnspentSppFor(fixture))?.result;
 }
 
 /** Player 1's modelled result for this fixture. */

@@ -20,7 +20,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AdvancementOrderDeductionService } from '../src/advancements/advancement-order-deduction.service';
 import { AdvancementOrderSpendCheckService } from '../src/advancements/advancement-order-spend-check.service';
 import { AdvancementPricingModelService } from '../src/advancements/advancement-pricing-model.service';
-import { StoredUnspentSppSettlementService } from '../src/advancements/stored-unspent-spp-settlement.service';
 import { UnspentSppService } from '../src/advancements/unspent-spp.service';
 import { UnspentSppCombinationService } from '../src/advancements/unspent-spp-combination.service';
 import { CuratedAdvancementOrderService } from '../src/curated-advancement-order/curated-advancement-order.service';
@@ -63,7 +62,6 @@ describe('Curated advancement orders are checked against the spend (real Postgre
         AdvancementKindCandidatesService,
         AdvancementSpendRangeService,
         AdvancementPricingModelService,
-        StoredUnspentSppSettlementService,
         UnspentSppCombinationService,
         AdvancementOrderDeductionService,
         AdvancementOrderSpendCheckService,

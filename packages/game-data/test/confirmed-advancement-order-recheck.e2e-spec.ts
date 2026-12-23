@@ -23,7 +23,6 @@ import { AdvancementOrderSpendCheckService } from '../src/advancements/advanceme
 import { AdvancementPricingModelService } from '../src/advancements/advancement-pricing-model.service';
 import { BblSkillSourceInferenceService } from '../src/advancements/bbl-skill-source-inference.service';
 import { ConfirmedAdvancementOrderRecheckService } from '../src/advancements/confirmed-advancement-order-recheck.service';
-import { StoredUnspentSppSettlementService } from '../src/advancements/stored-unspent-spp-settlement.service';
 import { UnspentSppService } from '../src/advancements/unspent-spp.service';
 import { UnspentSppCombinationService } from '../src/advancements/unspent-spp-combination.service';
 import { UnspentSppDecisionService } from '../src/advancements/unspent-spp-decision.service';
@@ -86,7 +85,6 @@ describe('Confirmed advancement orders are rechecked once the SPP figures are st
         AdvancementKindCandidatesService,
         AdvancementSpendRangeService,
         AdvancementPricingModelService,
-        StoredUnspentSppSettlementService,
         UnspentSppCombinationService,
         { provide: DB, useValue: db },
         { provide: SppTotalsService, useValue: totals },

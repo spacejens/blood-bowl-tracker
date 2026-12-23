@@ -6,9 +6,10 @@ export { UnspentSppService } from './advancements/unspent-spp.service';
 export type {
   CoversAnother,
   KnownUnspentSpp,
+  ModelledUnspentSpp,
   PricingModel,
   RulesSetAdvancementInput,
-  UnspentSppResult,
+  UnknownUnspentSpp,
   UnspentSppUnknownReason,
 } from './advancements/unspent-spp.types';
 export { BountiesModule } from './bounties/bounties.module';

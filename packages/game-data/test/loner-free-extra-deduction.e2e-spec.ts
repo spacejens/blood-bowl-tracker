@@ -11,7 +11,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { AdvancementOrderDeductionService } from '../src/advancements/advancement-order-deduction.service';
 import { AdvancementPricingModelService } from '../src/advancements/advancement-pricing-model.service';
-import { StoredUnspentSppSettlementService } from '../src/advancements/stored-unspent-spp-settlement.service';
 import { UnspentSppService } from '../src/advancements/unspent-spp.service';
 import { UnspentSppCombinationService } from '../src/advancements/unspent-spp-combination.service';
 import { CharacteristicAdvancementPlannerService } from '../src/player-skills/characteristic-advancement-planner.service';
@@ -50,7 +49,6 @@ describe('A gained Loner is a free extra in the order deduction (real Postgres)'
         AdvancementKindCandidatesService,
         AdvancementSpendRangeService,
         AdvancementPricingModelService,
-        StoredUnspentSppSettlementService,
         UnspentSppCombinationService,
         AdvancementOrderDeductionService,
         { provide: DB, useValue: db },
