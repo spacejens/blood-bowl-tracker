@@ -114,10 +114,10 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
       skillsByPositionId: positionOutcome.skillsByPositionId,
       rulesSetsByName: rulesSetsOutcome.rulesSetsByName,
     });
-  // Player skills run after the position starting-skills step for the same
-  // reason that one runs after characteristics: both write through skills
-  // upserted under their Name external id, and doing the position pass first
-  // means most names are already resolved by the time players are written.
+  // Player skills run after the position starting-skills step: both write
+  // through skills upserted under their Name external id, and doing the
+  // position pass first means most of those skills already exist by the time
+  // players are written.
   const playerSkillsOutcome = await app
     .get(BblPlayerSkillsImportService)
     .syncPlayerSkills(playerOutcome.advancementsByPlayerId);

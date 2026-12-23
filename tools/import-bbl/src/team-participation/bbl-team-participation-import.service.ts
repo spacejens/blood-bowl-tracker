@@ -79,7 +79,7 @@ export class BblTeamParticipationImportService {
    * lists. Team ids come from each match's own detail page (`p=m&m=<id>`)
    * rather than the match-list names, which BBL truncates.
    *
-   * All three syncs are append-only. A competition with neither matches nor
+   * All of its syncs are append-only. A competition with neither matches nor
    * registered teams is skipped entirely — its row was already created
    * upstream with an empty teamEraIds, so this is not a missing import.
    *
@@ -223,8 +223,7 @@ export class BblTeamParticipationImportService {
       }
     } finally {
       // Return value discarded on purpose: `imported` counts competitions
-      // only — match re-upserts never incremented it on the single-item
-      // path either.
+      // only, not match re-upserts.
       await this.matchesImport.flushBatch(matchBatch);
     }
 

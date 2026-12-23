@@ -4,7 +4,7 @@ import type { TpFeedHistoryReport } from '../read-tp-feed-history/tp-feed-histor
 import { FeedOwnerFitService } from './feed-owner-fit.service';
 import type { FeedFit, FeedOwner, SkillNameRow } from './fill-plan.types';
 
-/** A component with more reports than this is not searched: every split is tried. */
+/** A component with more reports than this is not searched, since the search tries every split. */
 export const MAX_SPLIT_REPORTS = 8;
 /** A component with more possible owners than this is not searched. */
 export const MAX_SPLIT_OWNERS = 4;
