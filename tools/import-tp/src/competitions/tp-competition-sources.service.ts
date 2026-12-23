@@ -50,6 +50,12 @@ export interface CollectedCompetitionSources {
   /** The parsed matches of each competition in `competitionsByTpId`, by TP id. */
   matchesByCompetitionTpId: Map<number, TpMatch[]>;
   /**
+   * The parsed matches of the competitions left out because several
+   * directories carry them. They are not imported, but their sides still tell
+   * which old numeric team ids belong to which UUIDs.
+   */
+  skippedMatches: TpMatch[];
+  /**
    * The TP ids of the competitions with a match file that did not parse, so
    * whose parsed matches are not all of them. A file that cannot be read ends
    * the scan before its directory's tournament file, which sorts after the
@@ -75,6 +81,8 @@ interface TournamentLocations {
   tournament: TpTournament;
   /** Each directory, relative to the data directory. */
   folders: string[];
+  /** The parsed matches of all those directories. */
+  matches: TpMatch[];
 }
 
 interface ValidateGroupOptions {
@@ -123,6 +131,7 @@ export class TpCompetitionSourcesService {
     const competitionsByTpId = new Map<number, TpCompetitionSource>();
     const matchesByCompetitionTpId = new Map<number, TpMatch[]>();
     const incompleteCompetitionTpIds = new Set<number>();
+    const skippedMatches: TpMatch[] = [];
     const collected = (
       tpSystemId: number | undefined,
     ): CollectedCompetitionSources => ({
@@ -130,6 +139,7 @@ export class TpCompetitionSourcesService {
       tpSystemId,
       competitionsByTpId,
       matchesByCompetitionTpId,
+      skippedMatches,
       incompleteCompetitionTpIds,
     });
 
@@ -185,12 +195,13 @@ export class TpCompetitionSourcesService {
     }
 
     // Which of the directories is right cannot be told, so none is imported.
-    for (const [tpId, { tournament, folders }] of locationsByTpId) {
+    for (const [tpId, { tournament, folders, matches }] of locationsByTpId) {
       if (folders.length < 2) {
         continue;
       }
       competitionsByTpId.delete(tpId);
       matchesByCompetitionTpId.delete(tpId);
+      skippedMatches.push(...matches);
       errors.push(this.duplicateError(tournament, folders));
     }
     return collected(tpSystemId);
@@ -338,9 +349,14 @@ export class TpCompetitionSourcesService {
     );
     const known = locationsByTpId.get(tournament.id);
     if (known === undefined) {
-      locationsByTpId.set(tournament.id, { tournament, folders: [folder] });
+      locationsByTpId.set(tournament.id, {
+        tournament,
+        folders: [folder],
+        matches: [...group.matches],
+      });
     } else {
       known.folders.push(folder);
+      known.matches.push(...group.matches);
     }
 
     if (group.matchMissing) {

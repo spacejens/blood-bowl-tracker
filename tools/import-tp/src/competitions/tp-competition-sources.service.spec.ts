@@ -356,6 +356,7 @@ describe('TpCompetitionSourcesService', () => {
       expect(collected.matchesByCompetitionTpId).toEqual(
         new Map([[99, [tpMatch('3')]]]),
       );
+      expect(collected.skippedMatches).toEqual([tpMatch('1'), tpMatch('2')]);
       expect(errorsOf(resultSpy)).toEqual([
         {
           item: TOURNAMENT,
