@@ -109,8 +109,8 @@ export class TrophyAwardCountsService {
    * first. The inner join on `trophy_awards.player_id` is what excludes
    * team-level awards: their `player_id` is null, so they match no player.
    * League and era are still read off the award's own team era, so the
-   * shared filter applies unchanged. Star players are left out, as in every
-   * other player toplist: each hire is its own player record.
+   * shared filter applies unchanged. Star players are left out, as in the
+   * match event and SPP player toplists: each hire is its own player record.
    */
   countTrophiesByPlayer(
     scope: FactScope,

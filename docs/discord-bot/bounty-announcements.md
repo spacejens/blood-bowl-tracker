@@ -114,8 +114,8 @@ mentioned), under an outcome-specific heading:
 
 The buttons open the deepdives of the player, the claiming player and team
 when known, and each known paying team. A claiming star player's button opens
-the star player deepdive. An unknown payer is named as in the
-wanted announcement. The message's id is stored on the bounties it announces.
+the star player deepdive. An unknown payer is named as in the wanted
+announcement. The message's id is stored on the bounties it announces.
 
 ### Corrections
 
