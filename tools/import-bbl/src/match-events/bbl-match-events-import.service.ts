@@ -101,7 +101,7 @@ export class BblMatchEventsImportService {
    * id, and upserts the
    * event. A match with no imported id, or whose team codes do not all
    * resolve to a team era, is recorded as an error and skipped without
-   * affecting the rest. A pid with no imported id yields a null player
+   * affecting the rest. A pid with no imported id yields no player
    * (recorded as a warning) but the event is still emitted, since the
    * external id does not depend on the player. Also returns every death it
    * emitted, keyed by database match id, for the bounties step. Idempotent.
@@ -415,7 +415,7 @@ export class BblMatchEventsImportService {
    * Resolve a player pid to its imported DB id. An absent pid (an anonymous
    * occurrence) yields `undefined` silently; a pid with no imported id
    * yields `undefined` and records a warning, since the event is still
-   * emitted with a null player.
+   * emitted without that player.
    */
   private resolvePlayerId({
     pid,

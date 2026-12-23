@@ -25,9 +25,7 @@ function makeParser(
   eventsById: Record<string, BblMatchEvents | undefined>,
 ): MockProxy<MatchEventsPageParser> {
   const parser = mock<MatchEventsPageParser>();
-  parser.extractMatchEvents.mockImplementation(
-    (p) => eventsById[p.params.m] ?? undefined,
-  );
+  parser.extractMatchEvents.mockImplementation((p) => eventsById[p.params.m]);
   return parser;
 }
 
