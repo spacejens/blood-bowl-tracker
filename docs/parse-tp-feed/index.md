@@ -52,8 +52,8 @@ Random Primary ` Wrestle ` ` ★3 `
 
 A missing player line, team name, roster link or value fails the
 advancement parse, and the failure names the field. A value whose wording is
-not understood still parses, with `gain` set to null. When none of the
-value's shape matched, `selection`, `category` and `sppCost` are null too.
+not understood still parses, with `gain` undefined. When none of the
+value's shape matched, `selection`, `category` and `sppCost` are undefined too.
 The bot keeps echoing such a notification, while `read-tp-feed-history`
 lists it as unparsed.
 

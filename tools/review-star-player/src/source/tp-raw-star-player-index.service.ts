@@ -196,7 +196,7 @@ export class TpRawStarPlayerIndexService {
     const dataDir = this.config.getDataDir('tp');
     for (const rulesSet of await this.tpFiles.listTeamsRulesSets(dataDir)) {
       for (const name of await this.tpFiles.listTeamsFiles(dataDir, rulesSet)) {
-        const file = await this.readOrNull(dataDir, [
+        const file = await this.readOrUndefined(dataDir, [
           TP_TEAMS_DIR,
           rulesSet,
           name,
@@ -370,15 +370,17 @@ export class TpRawStarPlayerIndexService {
     return Array.isArray(property) ? property : [];
   }
 
-  /** One file's JSON, or null when it is missing or unparseable. */
-  private async readOrNull(
+  /** One file's JSON, or undefined when it is missing or unparseable. */
+  private async readOrUndefined(
     dataDir: string,
     segments: readonly string[],
   ): Promise<unknown> {
     try {
-      return (await this.tpFiles.readJson(dataDir, segments))?.content ?? null;
+      return (
+        (await this.tpFiles.readJson(dataDir, segments))?.content ?? undefined
+      );
     } catch {
-      return null;
+      return undefined;
     }
   }
 }

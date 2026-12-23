@@ -157,7 +157,7 @@ describe('BblPlayersImportService characteristics', () => {
 
   it('records a parse error naming the characteristics line when the page will not parse', async () => {
     const { service, mocks } = await makeService(
-      mockBblSourceReaderByType({ pl: [plPage(null, '77')] }),
+      mockBblSourceReaderByType({ pl: [plPage(undefined, '77')] }),
       eras,
     );
 

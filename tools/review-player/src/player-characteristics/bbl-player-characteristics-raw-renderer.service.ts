@@ -36,7 +36,7 @@ export class BblPlayerCharacteristicsRawRendererService {
 
   async render(externalId: string): Promise<string> {
     const page = await this.loader.loadPlayerPage(externalId);
-    if (page === null) {
+    if (page === undefined) {
       return this.html.note(
         `No BBL player page for pid ${externalId} in the downloaded mirror.`,
       );

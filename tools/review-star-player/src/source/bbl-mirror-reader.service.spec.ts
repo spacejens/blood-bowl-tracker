@@ -37,12 +37,12 @@ describe('BblMirrorReaderService', () => {
     );
   });
 
-  it('returns null for a page that is not in the mirror', async () => {
+  it('returns undefined for a page that is not in the mirror', async () => {
     const mirror = mock<SharedBblMirrorReaderService>();
-    mirror.readFile.mockResolvedValue(null);
+    mirror.readFile.mockResolvedValue(undefined);
     const service = await makeService(mirror);
 
-    expect(await service.readPage('default.asp?p=pt&typID=1')).toBeNull();
+    expect(await service.readPage('default.asp?p=pt&typID=1')).toBeUndefined();
   });
 
   it('lists only position pages, sorted', async () => {

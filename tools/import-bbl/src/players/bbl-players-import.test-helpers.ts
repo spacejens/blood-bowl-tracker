@@ -55,10 +55,14 @@ export const CANNED_PAGE_PARSE_ERROR: ImportError = {
   message: 'canned page parse error',
 };
 
-export function plPage(player: BblPlayer | null, pid = '388'): BblPage {
+export function plPage(player: BblPlayer | undefined, pid = '388'): BblPage {
   return {
     type: 'pl',
-    params: { player: JSON.stringify(player), pid },
+    // No `player` param stands for a page the parser cannot read.
+    params: {
+      ...(player === undefined ? {} : { player: JSON.stringify(player) }),
+      pid,
+    },
     load: () => {
       throw new Error('load() should not be called in this test');
     },
@@ -150,8 +154,10 @@ export async function makeService(
   idsByName: Map<string, number> = eraIdsByName,
 ): Promise<{ service: BblPlayersImportService; mocks: Mocks }> {
   const parser = mock<PlayerPageParser>();
-  parser.extractPlayer.mockImplementation(
-    (p) => JSON.parse(p.params.player) as BblPlayer | null,
+  parser.extractPlayer.mockImplementation((p) =>
+    p.params.player === undefined
+      ? undefined
+      : (JSON.parse(p.params.player) as BblPlayer),
   );
 
   const playersImport = mock<PlayersImportService>();
@@ -236,8 +242,8 @@ export const goodPlayer: BblPlayer = {
   name: 'Griff Oberwald',
   typId: '33',
   teamCode: 'knu',
-  sppTotal: null,
-  reportedUnspentSpp: null,
+  sppTotal: undefined,
+  reportedUnspentSpp: undefined,
   characteristics: {
     move: 5,
     strength: 3,

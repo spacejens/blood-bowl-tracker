@@ -30,19 +30,22 @@ const WINDOWS_1252 = new TextDecoder('windows-1252');
  */
 @Injectable()
 export class BblMirrorReaderService {
-  /** One mirror file's text, or null when it is not in the mirror. */
-  async readFile(dataDir: string, filename: string): Promise<string | null> {
+  /** One mirror file's text, or undefined when it is not in the mirror. */
+  async readFile(
+    dataDir: string,
+    filename: string,
+  ): Promise<string | undefined> {
     if (UNSAFE_FILENAME.test(filename)) {
       // Rejects anything that could address a file outside the given data
       // directory before it reaches a path join.
-      return null;
+      return undefined;
     }
     let buffer: Buffer;
     try {
       buffer = await readFileBytes(join(dataDir, filename));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        return null;
+        return undefined;
       }
       throw error;
     }

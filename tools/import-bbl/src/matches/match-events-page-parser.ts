@@ -34,7 +34,7 @@ interface BblCellAnnotationError {
 interface BblActionOccurrence {
   actionType: ActionType;
   side: BblEventSide;
-  pid: string | null;
+  pid: string | undefined;
   /**
    * Set (and only set) when this occurrence's `<br>`-delimited cell segment
    * carried the literal "foul by " marker before the causer's player link —
@@ -52,7 +52,7 @@ interface BblActionOccurrence {
 interface BblConsequenceOccurrence {
   consequenceType: ConsequenceType;
   side: BblEventSide;
-  pid: string | null;
+  pid: string | undefined;
   /** Set when BBL named the recipient as plain text instead of a link. */
   unidentifiedKind?: UnidentifiedParticipantKind;
   /**
@@ -129,7 +129,7 @@ const INJURY_CONSEQUENCE_TYPES: ReadonlySet<ConsequenceType> = new Set([
 
 /** One player occurrence read out of a single side cell. */
 interface CellOccurrence {
-  pid: string | null;
+  pid: string | undefined;
   viaFoul?: boolean;
   unidentifiedKind?: UnidentifiedParticipantKind;
   avoidedBy?: ConsequenceAvoidedBy;
@@ -218,14 +218,14 @@ export class MatchEventsPageParser {
     this.teamsParser = new MatchTeamsPageParser(normalizeText);
   }
 
-  extractMatchEvents(page: BblPage): BblMatchEvents | null {
+  extractMatchEvents(page: BblPage): BblMatchEvents | undefined {
     const bblId = page.params.m?.trim();
     if (!bblId) {
-      return null;
+      return undefined;
     }
     const teams = this.teamsParser.extractMatchTeams(page);
     if (!teams) {
-      return null;
+      return undefined;
     }
     const $ = page.load();
 
@@ -455,7 +455,7 @@ export class MatchEventsPageParser {
         const href = $(a).attr('href') ?? '';
         const m = PID_LINK.exec(href);
         result.push({
-          pid: m ? m[1] : null,
+          pid: m?.[1],
           ...(viaFoul ? { viaFoul: true } : {}),
         });
       });
@@ -474,16 +474,16 @@ export class MatchEventsPageParser {
    * foul downstream). The wrong pairing is reported rather than silently
    * mis-filed.
    */
-  private classifySegment(options: SegmentOptions): CellOccurrence | null {
+  private classifySegment(options: SegmentOptions): CellOccurrence | undefined {
     const { text, side, rowKind, label, errors, actionType, consequenceType } =
       options;
     if (text.length === 0) {
-      return null;
+      return undefined;
     }
     const annotation: CellAnnotation = this.cellAnnotation.classify(text);
     switch (annotation.kind) {
       case 'unidentified':
-        return { pid: null, unidentifiedKind: annotation.participant };
+        return { pid: undefined, unidentifiedKind: annotation.participant };
       case 'avoided':
         if (
           rowKind !== 'consequence' ||
@@ -491,9 +491,9 @@ export class MatchEventsPageParser {
           !INJURY_CONSEQUENCE_TYPES.has(consequenceType)
         ) {
           errors.push({ label, side, text, reason: 'misplaced' });
-          return null;
+          return undefined;
         }
-        return { pid: null, avoidedBy: annotation.avoidedBy };
+        return { pid: undefined, avoidedBy: annotation.avoidedBy };
       case 'foul':
         if (
           rowKind !== 'action' ||
@@ -501,14 +501,14 @@ export class MatchEventsPageParser {
           !CASUALTY_ACTION_TYPES.has(actionType)
         ) {
           errors.push({ label, side, text, reason: 'misplaced' });
-          return null;
+          return undefined;
         }
-        return { pid: null, viaFoul: true };
+        return { pid: undefined, viaFoul: true };
       case 'ignored':
-        return null;
+        return undefined;
       default:
         errors.push({ label, side, text, reason: 'unrecognised' });
-        return null;
+        return undefined;
     }
   }
 

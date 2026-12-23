@@ -65,7 +65,7 @@ describe('BblMatchEventsImportService deaths', () => {
     });
 
     expect(outcome.deathsByMatchId.get(MATCH_DB_ID)).toEqual([
-      { victimPid: '22', causerPid: null, causerTeamCode: null },
+      { victimPid: '22', causerPid: undefined, causerTeamCode: undefined },
     ]);
   });
 

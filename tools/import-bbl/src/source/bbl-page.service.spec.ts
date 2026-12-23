@@ -27,27 +27,27 @@ describe('BblPageService', () => {
     });
   });
 
-  it('returns null when the file is not a BBL page', () => {
-    expect(service.parseFilename('index.html')).toBeNull();
+  it('returns undefined when the file is not a BBL page', () => {
+    expect(service.parseFilename('index.html')).toBeUndefined();
     expect(
       service.parseFilename('wget-output-20230802105338-1.log'),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
-  it('returns null when there is no p= param', () => {
-    expect(service.parseFilename('default.asp?foo=bar')).toBeNull();
+  it('returns undefined when there is no p= param', () => {
+    expect(service.parseFilename('default.asp?foo=bar')).toBeUndefined();
   });
 
-  it('returns null for filenames without a query string', () => {
-    expect(service.parseFilename('default.asp')).toBeNull();
+  it('returns undefined for filenames without a query string', () => {
+    expect(service.parseFilename('default.asp')).toBeUndefined();
   });
 
-  it('returns null for filenames with a similar but inexact prefix', () => {
-    expect(service.parseFilename('default.aspx?p=tm')).toBeNull();
+  it('returns undefined for filenames with a similar but inexact prefix', () => {
+    expect(service.parseFilename('default.aspx?p=tm')).toBeUndefined();
   });
 
-  it('returns null for a filename with a different prefix of the same length even when a p= param follows', () => {
-    expect(service.parseFilename('wrongprefix_p=tm&t=knu')).toBeNull();
+  it('returns undefined for a filename with a different prefix of the same length even when a p= param follows', () => {
+    expect(service.parseFilename('wrongprefix_p=tm&t=knu')).toBeUndefined();
   });
 
   it('skips query segments that have no = sign', () => {

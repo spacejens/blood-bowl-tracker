@@ -188,7 +188,7 @@ describe('BblMatchEventsImportService', () => {
     });
   });
 
-  it('scenario 5: a consequence-only event with a null pid still gets an external id and no player id', async () => {
+  it('scenario 5: a consequence-only event without a pid still gets an external id and no player id', async () => {
     const { captured } = await runImport(
       makeEvents({}),
       {},
@@ -198,7 +198,7 @@ describe('BblMatchEventsImportService', () => {
             consequenceType: 'death',
             consequenceTeamCode: 'awy',
             consequenceSourceBblId: MATCH_BBL_ID,
-            consequencePid: null,
+            consequencePid: undefined,
           },
         ],
       },
@@ -416,7 +416,7 @@ describe('BblMatchEventsImportService', () => {
     ).toBe(true);
   });
 
-  it('emits a journeymen_signings event with the count and team, and no player id for its null pid', async () => {
+  it('emits a journeymen_signings event with the count and team, and no player id without a pid', async () => {
     const { captured } = await runImport(
       makeEvents({}),
       {},
@@ -426,7 +426,7 @@ describe('BblMatchEventsImportService', () => {
             actionType: 'journeymen_signings',
             actingTeamCode: 'hme',
             actingSourceBblId: MATCH_BBL_ID,
-            actingPid: null,
+            actingPid: undefined,
             journeymenCount: 2,
           },
         ],
@@ -482,14 +482,14 @@ describe('BblMatchEventsImportService', () => {
             actionType: 'death',
             actingTeamCode: 'hme',
             actingSourceBblId: MATCH_BBL_ID,
-            actingPid: null,
+            actingPid: undefined,
             actingUnidentifiedKind: 'mercenary_or_star',
           },
           {
             consequenceType: 'casualty_avoided',
             consequenceTeamCode: 'awy',
             consequenceSourceBblId: MATCH_BBL_ID,
-            consequencePid: null,
+            consequencePid: undefined,
             consequenceUnidentifiedKind: 'journeyman',
             consequenceAvoidedBy: 'apothecary',
             consequenceAvoidedSeverity: 'death',
@@ -531,7 +531,7 @@ describe('BblMatchEventsImportService', () => {
             consequenceType: 'casualty_avoided',
             consequenceTeamCode: 'awy',
             consequenceSourceBblId: MATCH_BBL_ID,
-            consequencePid: null,
+            consequencePid: undefined,
             consequenceAvoidedBy: 'regeneration',
             consequenceAvoidedSeverity: 'death',
           },
@@ -564,23 +564,23 @@ describe('BblMatchEventsImportService', () => {
             actionType: 'casualty',
             actingTeamCode: 'hme',
             actingSourceBblId: MATCH_BBL_ID,
-            actingPid: null,
+            actingPid: undefined,
             consequenceType: 'casualty',
             consequenceTeamCode: 'awy',
             consequenceSourceBblId: MATCH_BBL_ID,
-            consequencePid: null,
+            consequencePid: undefined,
           },
           {
             actionType: 'casualty',
             actingTeamCode: 'hme',
             actingSourceBblId: MATCH_BBL_ID,
-            actingPid: null,
+            actingPid: undefined,
           },
           {
             consequenceType: 'casualty',
             consequenceTeamCode: 'awy',
             consequenceSourceBblId: MATCH_BBL_ID,
-            consequencePid: null,
+            consequencePid: undefined,
           },
         ],
       },
@@ -693,7 +693,7 @@ describe('BblMatchEventsImportService', () => {
       actionType: 'touchdown',
       actingTeamCode: 'hme',
       actingSourceBblId: sourceBblId,
-      actingPid: null,
+      actingPid: undefined,
     });
 
     async function runMatches(options: {
@@ -958,7 +958,7 @@ describe('BblMatchEventsImportService', () => {
               consequenceType: 'death',
               consequenceTeamCode: 'awy',
               consequenceSourceBblId: MATCH_BBL_ID,
-              consequencePid: null,
+              consequencePid: undefined,
             },
             touchdownFor(MATCH_BBL_ID),
           ],

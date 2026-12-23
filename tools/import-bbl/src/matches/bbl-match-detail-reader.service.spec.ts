@@ -26,12 +26,10 @@ function page(params: Record<string, string>): BblPage {
 }
 
 function makeParser(
-  teamsById: Record<string, BblMatchDetails | null>,
+  teamsById: Record<string, BblMatchDetails | undefined>,
 ): MockProxy<MatchTeamsPageParser> {
   const parser = mock<MatchTeamsPageParser>();
-  parser.extractMatchTeams.mockImplementation(
-    (p) => teamsById[p.params.m] ?? null,
-  );
+  parser.extractMatchTeams.mockImplementation((p) => teamsById[p.params.m]);
   return parser;
 }
 
@@ -127,10 +125,10 @@ describe('BblMatchDetailReaderService', () => {
     expect(pagesSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('records an error and skips a page the parser returns null for', async () => {
+  it('records an error and skips a page the parser returns undefined for', async () => {
     const { service } = await makeService({
       reader: mockBblSourceReader([page({ m: '100' }), page({ m: '101' })]),
-      parser: makeParser({ '100': teamsOne, '101': null }),
+      parser: makeParser({ '100': teamsOne, '101': undefined }),
     });
     const errors: ImportError[] = [];
 

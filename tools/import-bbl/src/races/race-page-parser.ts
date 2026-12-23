@@ -21,12 +21,12 @@ export class RacePageParser {
    * Extract the race from a team page (`p=tm`). The `<td>` following the `<td>`
    * whose text is `Race:` holds the name as a link to the race's team-list
    * entry, `default.asp?p=tl#<id>`; the `name` is the cell text and the `id` is
-   * that link's numeric fragment. Returns null when the page has no race field,
-   * the value is empty, or the value has no link to derive an id from.
+   * that link's numeric fragment. Returns undefined when the page has no race
+   * field, the value is empty, or the value has no link to derive an id from.
    */
-  extractRace(page: BblPage): BblRace | null {
+  extractRace(page: BblPage): BblRace | undefined {
     const $ = page.load();
-    let race: BblRace | null = null;
+    let race: BblRace | undefined;
 
     $('td').each((_index, element) => {
       if (this.normalizeText.normalize($(element).text()) === 'Race:') {

@@ -81,18 +81,18 @@ describe('MatchTeamsPageParser', () => {
     expect(parser.extractMatchTeams(page)?.awayTeamId).toBe('sti');
   });
 
-  it('returns null when params.m is missing', () => {
+  it('returns undefined when params.m is missing', () => {
     const page: BblPage = {
       type: 'm',
       params: {},
       load: () => load(COMPETITION_HEADER + TEAM_TABLE),
     };
-    expect(parser.extractMatchTeams(page)).toBeNull();
+    expect(parser.extractMatchTeams(page)).toBeUndefined();
   });
 
-  it('returns null when params.m is only whitespace', () => {
+  it('returns undefined when params.m is only whitespace', () => {
     const page = matchPage('   ', COMPETITION_HEADER + TEAM_TABLE);
-    expect(parser.extractMatchTeams(page)).toBeNull();
+    expect(parser.extractMatchTeams(page)).toBeUndefined();
   });
 
   it('trims the page m param into the bblId', () => {
@@ -127,12 +127,12 @@ describe('MatchTeamsPageParser', () => {
     expect(parser.extractMatchTeams(page)?.name).toBe('Final');
   });
 
-  it('returns null when the team table is missing', () => {
+  it('returns undefined when the team table is missing', () => {
     const page = matchPage('100', '<div>no team table</div>');
-    expect(parser.extractMatchTeams(page)).toBeNull();
+    expect(parser.extractMatchTeams(page)).toBeUndefined();
   });
 
-  it('returns null when there is only one team cell', () => {
+  it('returns undefined when there is only one team cell', () => {
     const page = matchPage(
       '100',
       COMPETITION_HEADER +
@@ -140,10 +140,10 @@ describe('MatchTeamsPageParser', () => {
         '<td width="180"><a href="default.asp?p=tm&t=vor"><b>A</b></a></td>' +
         '</tr></table>',
     );
-    expect(parser.extractMatchTeams(page)).toBeNull();
+    expect(parser.extractMatchTeams(page)).toBeUndefined();
   });
 
-  it('returns null when a team cell has no p=tm link', () => {
+  it('returns undefined when a team cell has no p=tm link', () => {
     const page = matchPage(
       '100',
       '<table class="tblist"><tr class="trborder">' +
@@ -151,7 +151,7 @@ describe('MatchTeamsPageParser', () => {
         '<td width="180"><b>no link</b></td>' +
         '</tr></table>',
     );
-    expect(parser.extractMatchTeams(page)).toBeNull();
+    expect(parser.extractMatchTeams(page)).toBeUndefined();
   });
 
   it('extracts a special cup-final name after the comma', () => {
@@ -166,7 +166,7 @@ describe('MatchTeamsPageParser', () => {
     expect(parser.extractMatchTeams(page)?.name).toBe('Bierhallentodball');
   });
 
-  it('returns null when the bold header has no text after the comma', () => {
+  it('returns undefined when the bold header has no text after the comma', () => {
     const page = matchPage(
       '201',
       '<div align="center"><b>' +
@@ -174,12 +174,12 @@ describe('MatchTeamsPageParser', () => {
         TEAM_TABLE,
     );
 
-    expect(parser.extractMatchTeams(page)).toBeNull();
+    expect(parser.extractMatchTeams(page)).toBeUndefined();
   });
 
-  it('returns null when the competition-name header is absent', () => {
+  it('returns undefined when the competition-name header is absent', () => {
     const page = matchPage('202', TEAM_TABLE);
 
-    expect(parser.extractMatchTeams(page)).toBeNull();
+    expect(parser.extractMatchTeams(page)).toBeUndefined();
   });
 });

@@ -118,10 +118,10 @@ export class TpFeedParserService {
     const away = this.parseTeamField(embed.fields?.at(1)?.name);
     if (!away) return this.parseFailure(kind, 'away team field', messageId);
     const homeScore = this.parseScore(embed.fields?.at(0)?.value);
-    if (homeScore === null)
+    if (homeScore === undefined)
       return this.parseFailure(kind, 'home score', messageId);
     const awayScore = this.parseScore(embed.fields?.at(1)?.value);
-    if (awayScore === null)
+    if (awayScore === undefined)
       return this.parseFailure(kind, 'away score', messageId);
     const link = embed.url;
     if (!link) return this.parseFailure(kind, 'url', messageId);
@@ -130,7 +130,7 @@ export class TpFeedParserService {
     if (DRAW_DESCRIPTION_PATTERN.test(description)) {
       return {
         status: 'event',
-        event: { ...shared, outcome: 'draw', winnerName: null },
+        event: { ...shared, outcome: 'draw', winnerName: undefined },
       };
     }
     const winnerName =
@@ -221,20 +221,20 @@ export class TpFeedParserService {
    * lines: the bolded team name, the backticked roster value followed by the
    * race, and a flag shortcode followed by the coach.
    */
-  private parseTeamField(name: string | undefined): TeamInfo | null {
+  private parseTeamField(name: string | undefined): TeamInfo | undefined {
     const lines = name?.split('\n');
-    if (!lines || lines.length < 3) return null;
+    if (!lines || lines.length < 3) return undefined;
     const teamName = lines[0].replaceAll('**', '').trim();
     const race = lines[1].replace(/`[^`]*`/u, '').trim();
     const coach = lines[2].replace(/^:[^:\s]+:/u, '').trim();
-    if (!teamName || !race || !coach) return null;
+    if (!teamName || !race || !coach) return undefined;
     return { name: teamName, race, coach };
   }
 
-  /** `` "`      0      `" `` → 0; anything non-numeric → null. */
-  private parseScore(value: string | undefined): number | null {
+  /** `` "`      0      `" `` → 0; anything non-numeric → undefined. */
+  private parseScore(value: string | undefined): number | undefined {
     const digits = value?.replaceAll('`', '').trim();
-    if (!digits || !/^\d+$/u.test(digits)) return null;
+    if (!digits || !/^\d+$/u.test(digits)) return undefined;
     return Number(digits);
   }
 

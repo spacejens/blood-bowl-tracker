@@ -53,23 +53,23 @@ describe('CoachPageParser', () => {
     expect(parser.extractCoach(page)).toEqual({ name: "Bob O'Hara" });
   });
 
-  it('returns null when there is no Coach field', () => {
+  it('returns undefined when there is no Coach field', () => {
     const page = teamPage('<table><tr><td>Race:</td><td>Orc</td></tr></table>');
-    expect(parser.extractCoach(page)).toBeNull();
+    expect(parser.extractCoach(page)).toBeUndefined();
   });
 
-  it('returns null when the coach value is empty', () => {
+  it('returns undefined when the coach value is empty', () => {
     const page = teamPage(
       '<table><tr><td>Coach:</td><td>&nbsp;</td></tr></table>',
     );
-    expect(parser.extractCoach(page)).toBeNull();
+    expect(parser.extractCoach(page)).toBeUndefined();
   });
 
   it('ignores a non-td element following the Coach label', () => {
     const page = teamPage(
       '<table><tr><td>Coach:</td><th>Not A Coach</th></tr></table>',
     );
-    expect(parser.extractCoach(page)).toBeNull();
+    expect(parser.extractCoach(page)).toBeUndefined();
   });
 
   it('keeps the first coach when several Coach fields are present', () => {

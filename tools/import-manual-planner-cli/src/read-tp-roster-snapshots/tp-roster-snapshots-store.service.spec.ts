@@ -186,7 +186,7 @@ describe('TpRosterSnapshotsStoreService', () => {
   });
 
   it('names a source file that is gone', async () => {
-    tpFiles.readJson.mockResolvedValue(null);
+    tpFiles.readJson.mockResolvedValue(undefined);
 
     await expect(
       service.readSource({

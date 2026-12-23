@@ -150,7 +150,7 @@ describe('TpFeedAdvancementParserService', () => {
         advancement: {
           selection: 'random',
           category: 'characteristics',
-          gain: null,
+          gain: undefined,
           sppCost: 16,
         },
       });
@@ -163,10 +163,10 @@ describe('TpFeedAdvancementParserService', () => {
         ok: true,
         advancement: {
           ...PLAYER,
-          selection: null,
-          category: null,
-          gain: null,
-          sppCost: null,
+          selection: undefined,
+          category: undefined,
+          gain: undefined,
+          sppCost: undefined,
           valueText: 'Something new',
           rawValue: 'Something ` new `',
         },
@@ -194,7 +194,7 @@ describe('TpFeedAdvancementParserService', () => {
 
       expect(result).toMatchObject({
         ok: true,
-        advancement: { category: 'characteristics', gain: null },
+        advancement: { category: 'characteristics', gain: undefined },
       });
     });
 
@@ -222,10 +222,10 @@ describe('TpFeedAdvancementParserService', () => {
       expect(service.parse(advancementEmbed(value))).toMatchObject({
         ok: true,
         advancement: {
-          selection: null,
-          category: null,
-          gain: null,
-          sppCost: null,
+          selection: undefined,
+          category: undefined,
+          gain: undefined,
+          sppCost: undefined,
         },
       });
     });
@@ -313,16 +313,16 @@ describe('TpFeedAdvancementParserService', () => {
     it.each([
       ['text before', 'x `#6` Grimgor *(Black Orc)*'],
       ['text after', '`#6` Grimgor *(Black Orc)* x'],
-    ])('returns null for a line with %s', (_label, line) => {
-      expect(service.parsePlayerLine(line)).toBeNull();
+    ])('returns undefined for a line with %s', (_label, line) => {
+      expect(service.parsePlayerLine(line)).toBeUndefined();
     });
 
-    it('returns null for a line of another shape', () => {
-      expect(service.parsePlayerLine('Grimgor Ironhide')).toBeNull();
+    it('returns undefined for a line of another shape', () => {
+      expect(service.parsePlayerLine('Grimgor Ironhide')).toBeUndefined();
     });
 
-    it('returns null for a missing line', () => {
-      expect(service.parsePlayerLine(undefined)).toBeNull();
+    it('returns undefined for a missing line', () => {
+      expect(service.parsePlayerLine(undefined)).toBeUndefined();
     });
   });
 });

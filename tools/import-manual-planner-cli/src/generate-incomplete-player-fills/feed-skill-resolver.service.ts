@@ -57,10 +57,10 @@ export class FeedSkillResolverService {
   ): ResolvedStep | undefined {
     const { selection, category, gain, sppCost } = row;
     if (
-      selection === null ||
-      category === null ||
-      gain === null ||
-      sppCost === null
+      selection === undefined ||
+      category === undefined ||
+      gain === undefined ||
+      sppCost === undefined
     ) {
       return undefined;
     }

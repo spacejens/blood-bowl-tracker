@@ -52,7 +52,7 @@ const CANNED_PAGE_PARSE_ERROR: ImportError = {
  * stub parser. The id defaults to one derived from the name so distinct races
  * get distinct ids; pass an explicit id to control it.
  */
-function page(raceName: string | null, id?: string): BblPage {
+function page(raceName: string | undefined, id?: string): BblPage {
   return {
     type: 'tm',
     params: {
@@ -119,7 +119,7 @@ async function makeService(
 ): Promise<{ service: BblRacesImportService; mocks: Mocks }> {
   const parser = mock<RacePageParser>();
   parser.extractRace.mockImplementation((p) =>
-    p.params.race ? { id: p.params.raceId, name: p.params.race } : null,
+    p.params.race ? { id: p.params.raceId, name: p.params.race } : undefined,
   );
 
   const listParser = mock<RaceListPageParser>();
@@ -250,7 +250,7 @@ describe('BblRacesImportService', () => {
 
   it('skips team pages that have no race', async () => {
     const { service, mocks } = await makeService(
-      mockBblSourceReader([page(null), page('Elf')]),
+      mockBblSourceReader([page(undefined), page('Elf')]),
     );
 
     await service.importRaces();

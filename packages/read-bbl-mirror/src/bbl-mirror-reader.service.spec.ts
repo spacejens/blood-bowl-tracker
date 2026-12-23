@@ -91,24 +91,24 @@ describe('BblMirrorReaderService', () => {
       );
     });
 
-    it('returns null for a file that is not there', async () => {
-      expect(await service.readFile(dir, 'missing')).toBeNull();
+    it('returns undefined for a file that is not there', async () => {
+      expect(await service.readFile(dir, 'missing')).toBeUndefined();
     });
 
-    it('returns null when the whole data directory is missing', async () => {
-      expect(await service.readFile(join(dir, 'nope'), 'page')).toBeNull();
+    it('returns undefined when the whole data directory is missing', async () => {
+      expect(await service.readFile(join(dir, 'nope'), 'page')).toBeUndefined();
     });
 
-    it('returns null for a filename containing a forward slash', async () => {
-      expect(await service.readFile(dir, 'sub/page')).toBeNull();
+    it('returns undefined for a filename containing a forward slash', async () => {
+      expect(await service.readFile(dir, 'sub/page')).toBeUndefined();
     });
 
-    it('returns null for a filename containing a backslash', async () => {
-      expect(await service.readFile(dir, 'sub\\page')).toBeNull();
+    it('returns undefined for a filename containing a backslash', async () => {
+      expect(await service.readFile(dir, 'sub\\page')).toBeUndefined();
     });
 
-    it('returns null for a parent-directory filename', async () => {
-      expect(await service.readFile(dir, '..')).toBeNull();
+    it('returns undefined for a parent-directory filename', async () => {
+      expect(await service.readFile(dir, '..')).toBeUndefined();
     });
 
     it('reads a filename that ends in two dots', async () => {
@@ -125,14 +125,14 @@ describe('BblMirrorReaderService', () => {
     });
 
     it('rejects an unsafe filename without reading the file it points at', async () => {
-      // The escape target exists and is readable, so a null here can only
+      // The escape target exists and is readable, so an undefined here can only
       // come from the safety check, never from a failed read.
       const outside = mkdtempSync(join(tmpdir(), 'read-bbl-mirror-outside-'));
       try {
         writeFileSync(join(outside, 'secret'), 'top secret', 'utf8');
         const escape = `../${outside.split('/').pop() ?? ''}/secret`;
 
-        expect(await service.readFile(dir, escape)).toBeNull();
+        expect(await service.readFile(dir, escape)).toBeUndefined();
       } finally {
         rmSync(outside, { recursive: true, force: true });
       }

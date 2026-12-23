@@ -96,7 +96,7 @@ export class OfficialTeamsCollectionService {
           rulesSet,
           filename,
         ]);
-        if (file === null) {
+        if (file === undefined) {
           continue;
         }
         for (const race of this.parser.parse(file.content)) {

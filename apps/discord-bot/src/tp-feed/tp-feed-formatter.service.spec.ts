@@ -81,7 +81,7 @@ describe('TpFeedFormatterService', () => {
         homeScore: 1,
         awayScore: 1,
         outcome: 'draw',
-        winnerName: null,
+        winnerName: undefined,
         link: 'https://tp/m/1',
       }),
     ).toBe(
@@ -132,7 +132,7 @@ describe('TpFeedFormatterService', () => {
         homeScore: 2,
         awayScore: 0,
         outcome: 'win',
-        winnerName: null,
+        winnerName: undefined,
         link: 'https://tp/m/1',
       }),
     ).toBe(
@@ -176,7 +176,7 @@ describe('TpFeedFormatterService', () => {
 
   it.each([
     ['the home team', 'Evervain Egrets', 'Evervain Egrets'],
-    ['no winner name', null, 'EVERVAIN EGRETS'],
+    ['no winner name', undefined, 'EVERVAIN EGRETS'],
     ['a winner name matching neither team', 'Someone Else', 'EVERVAIN EGRETS'],
   ])(
     'names the home team for a tied win whose winner name is %s',

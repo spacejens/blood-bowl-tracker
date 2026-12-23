@@ -66,20 +66,23 @@ export function makePositionRecord(overrides: { id?: number } = {}) {
   };
 }
 
-export function ptPage(position: BblPosition | null): BblPage {
+export function ptPage(position: BblPosition | undefined): BblPage {
   return {
     type: 'pt',
-    params: { position: JSON.stringify(position) },
+    // No `position` param stands for a page the parser cannot read.
+    params:
+      position === undefined ? {} : { position: JSON.stringify(position) },
     load: () => {
       throw new Error('load() should not be called in this test');
     },
   };
 }
 
-export function plPage(player: BblPlayer | null): BblPage {
+export function plPage(player: BblPlayer | undefined): BblPage {
   return {
     type: 'pl',
-    params: { player: JSON.stringify(player) },
+    // No `player` param stands for a page the parser cannot read.
+    params: player === undefined ? {} : { player: JSON.stringify(player) },
     load: () => {
       throw new Error('load() should not be called in this test');
     },
@@ -107,13 +110,17 @@ export async function makeService(
   reader: BblSourceReader,
 ): Promise<{ service: BblPositionsImportService; mocks: Mocks }> {
   const positionParser = mock<PositionPageParser>();
-  positionParser.extractPosition.mockImplementation(
-    (p) => JSON.parse(p.params.position) as BblPosition | null,
+  positionParser.extractPosition.mockImplementation((p) =>
+    p.params.position === undefined
+      ? undefined
+      : (JSON.parse(p.params.position) as BblPosition),
   );
 
   const playerParser = mock<PlayerPageParser>();
-  playerParser.extractPlayer.mockImplementation(
-    (p) => JSON.parse(p.params.player) as BblPlayer | null,
+  playerParser.extractPlayer.mockImplementation((p) =>
+    p.params.player === undefined
+      ? undefined
+      : (JSON.parse(p.params.player) as BblPlayer),
   );
 
   const positionsImport = mock<PositionsImportService>();

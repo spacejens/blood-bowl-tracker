@@ -7,15 +7,11 @@ import { BblRawPageLoaderService } from '../source/bbl-raw-page-loader.service';
 import { BblMatchEventsRawRendererService } from './bbl-match-events-raw-renderer.service';
 
 async function makeService(
-  pages: string | null | Record<string, string | null>,
+  pages: string | undefined | Record<string, string | undefined>,
 ): Promise<BblMatchEventsRawRendererService> {
   const loader = mock<BblRawPageLoaderService>();
   loader.loadMatchPage.mockImplementation((externalId: string) =>
-    Promise.resolve(
-      typeof pages === 'object' && pages !== null
-        ? (pages[externalId] ?? null)
-        : pages,
-    ),
+    Promise.resolve(typeof pages === 'object' ? pages[externalId] : pages),
   );
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -151,7 +147,7 @@ describe('BblMatchEventsRawRendererService', () => {
   });
 
   it('renders a note when the raw page is not in the mirror', async () => {
-    const service = await makeService(null);
+    const service = await makeService(undefined);
 
     const html = await service.render(['9999']);
 
@@ -198,7 +194,7 @@ describe('BblMatchEventsRawRendererService', () => {
       '1830': pageWith(
         '<tr><td>Betong Bengt</td><td>TD Scorers</td><td>Douglas Gran</td></tr>',
       ),
-      '1831': null,
+      '1831': undefined,
     });
 
     const html = await service.render(['1830', '1831']);

@@ -58,7 +58,7 @@ export class BblUnspentSppReaderService {
 
   private async load(externalId: string): Promise<BblUnspentSppFigures | null> {
     const page = await this.loader.loadPlayerPage(externalId);
-    return page === null ? null : this.parse(page);
+    return page === undefined ? null : this.parse(page);
   }
 
   private parse(page: string): BblUnspentSppFigures {

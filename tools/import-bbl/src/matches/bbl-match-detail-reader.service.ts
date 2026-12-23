@@ -24,9 +24,9 @@ export class BblMatchDetailReaderService {
    * Read every match's two team ids and display name in a single pass over the
    * `m` pages, keyed by the match's numeric BBL id. All pages are local file
    * reads (no network cost). Per-page parse failures — the parser returning
-   * null or throwing — are recorded as import errors and skipped. The result
-   * is memoized on the instance so repeated calls within a process reuse the
-   * first walk.
+   * undefined or throwing — are recorded as import errors and skipped. The
+   * result is memoized on the instance so repeated calls within a process reuse
+   * the first walk.
    */
   async getMatchTeamsByBblId(
     errors: ImportError[],

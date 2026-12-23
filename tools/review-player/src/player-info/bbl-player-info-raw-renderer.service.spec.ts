@@ -26,7 +26,7 @@ const PAGE = `
  </table></td></tr>
 </table>`;
 
-async function makeService(page: string | null): Promise<{
+async function makeService(page: string | undefined): Promise<{
   service: BblPlayerInfoRawRendererService;
   loader: MockProxy<BblRawPlayerPageLoaderService>;
 }> {
@@ -131,7 +131,7 @@ ${PAGE}`;
   });
 
   it('notes a page that is not in the mirror', async () => {
-    const { service } = await makeService(null);
+    const { service } = await makeService(undefined);
 
     expect(await service.render('4242')).toBe(
       '<p class="note">No BBL player page for pid 4242 in the downloaded mirror.</p>',

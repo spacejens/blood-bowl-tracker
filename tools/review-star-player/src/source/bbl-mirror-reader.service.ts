@@ -25,8 +25,8 @@ export class BblMirrorReaderService {
     private readonly mirror: SharedBblMirrorReaderService,
   ) {}
 
-  /** One mirror file's text, or null when it is not in the mirror. */
-  async readPage(filename: string): Promise<string | null> {
+  /** One mirror file's text, or undefined when it is not in the mirror. */
+  async readPage(filename: string): Promise<string | undefined> {
     return this.mirror.readFile(this.config.getDataDir('bbl'), filename);
   }
 

@@ -93,7 +93,7 @@ const SEVERITY_GROUPS: {
 interface TeamCodedAction {
   actionType: ActionType;
   teamCode: string;
-  pid: string | null;
+  pid: string | undefined;
   sourceBblId: string;
   /**
    * Carried verbatim from the parsed occurrence: this casualty was caused by
@@ -108,7 +108,7 @@ interface TeamCodedAction {
 interface TeamCodedConsequence {
   consequenceType: ConsequenceType;
   teamCode: string;
-  pid: string | null;
+  pid: string | undefined;
   sourceBblId: string;
   unidentifiedKind?: UnidentifiedParticipantKind;
   /**
@@ -151,8 +151,8 @@ export interface EmittedEvent {
   consequenceTeamCode?: string;
   actingSourceBblId?: string;
   consequenceSourceBblId?: string;
-  actingPid?: string | null;
-  consequencePid?: string | null;
+  actingPid?: string;
+  consequencePid?: string;
   journeymenCount?: number;
   actingUnidentifiedKind?: UnidentifiedParticipantKind;
   consequenceUnidentifiedKind?: UnidentifiedParticipantKind;
@@ -327,7 +327,6 @@ export class MatchEventCorrelationService {
         actionType: 'journeymen_signings',
         actingTeamCode: j.teamCode,
         actingSourceBblId: j.sourceBblId,
-        actingPid: null,
         journeymenCount: j.count,
       }),
     );
