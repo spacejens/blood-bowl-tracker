@@ -125,7 +125,7 @@ export class ReadTpFeedHistoryService {
    */
   private async initialState(channelId: string): Promise<TpFeedHistoryState> {
     const saved = await this.store.readState(channelId);
-    if (saved !== null && saved.newestId !== null) return saved;
+    if (saved !== undefined && saved.newestId !== null) return saved;
     const channel = discordChannelSchema.safeParse(
       await this.discordRest.getChannel(channelId),
     );
@@ -148,7 +148,7 @@ export class ReadTpFeedHistoryService {
     let after = context.state.newestId;
     while (after !== null && this.canFetch(context)) {
       const page = await this.fetchPage(context, { after });
-      if (page === null || page.length === 0) return;
+      if (page === undefined || page.length === 0) return;
       if (page.length === PAGE_SIZE) context.budgetUsed += 1;
       const newest = this.snowflakes.newest(page.map((message) => message.id));
       if (this.snowflakes.compare(newest, after) <= 0) {
@@ -167,7 +167,7 @@ export class ReadTpFeedHistoryService {
     while (!context.state.reachedStart && this.canFetch(context)) {
       const before = context.state.oldestId ?? undefined;
       const page = await this.fetchPage(context, { before });
-      if (page === null) return;
+      if (page === undefined) return;
       context.budgetUsed += 1;
       const ids = page.map((message) => message.id);
       const hasIds = ids.length > 0;
@@ -204,11 +204,11 @@ export class ReadTpFeedHistoryService {
     );
   }
 
-  /** One page, or null after recording why it could not be had. */
+  /** One page, or undefined after recording why it could not be had. */
   private async fetchPage(
     context: RunContext,
     cursor: PageCursor,
-  ): Promise<TpFeedMessage[] | null> {
+  ): Promise<TpFeedMessage[] | undefined> {
     let body: unknown;
     try {
       body =
@@ -226,14 +226,14 @@ export class ReadTpFeedHistoryService {
     } catch (error) {
       context.stoppedByError =
         error instanceof Error ? error.message : String(error);
-      return null;
+      return undefined;
     }
     const page = tpFeedPageSchema.safeParse(body);
     if (!page.success) {
       context.stoppedByError =
         'Discord returned a message page of an unexpected shape: ' +
         page.error.message;
-      return null;
+      return undefined;
     }
     context.pagesFetched += 1;
     return page.data;

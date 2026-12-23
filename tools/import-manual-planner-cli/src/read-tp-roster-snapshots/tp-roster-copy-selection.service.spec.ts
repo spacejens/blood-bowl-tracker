@@ -9,7 +9,7 @@ import { TpRosterCopySelectionService } from './tp-roster-copy-selection.service
 
 function copy(
   competition: string,
-  finishedAt: number | null,
+  finishedAt: number | undefined,
   playerIds: string[],
 ): TpRosterCopy {
   const rosterId = '164848';
@@ -62,7 +62,7 @@ describe('TpRosterCopySelectionService', () => {
 
   it('counts a copy with no finish instant as older than any with one', () => {
     const [group] = service.select({
-      copies: [copy('a', null, ['1']), copy('b', 5, ['2'])],
+      copies: [copy('a', undefined, ['1']), copy('b', 5, ['2'])],
       unreadable: [],
     });
 
@@ -86,7 +86,7 @@ describe('TpRosterCopySelectionService', () => {
 
   it('ties copies that both have no finish instant', () => {
     const [group] = service.select({
-      copies: [copy('a', null, ['1']), copy('b', null, ['1'])],
+      copies: [copy('a', undefined, ['1']), copy('b', undefined, ['1'])],
       unreadable: [],
     });
 

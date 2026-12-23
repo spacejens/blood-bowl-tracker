@@ -76,7 +76,8 @@ describe('TpRosterCopyReaderService', () => {
 
     const result = service.read({ source: SOURCE, content: CONTENT });
 
-    expect(result.kind === 'copy' && result.copy.finishedAt).toBeNull();
+    expect(result.kind).toBe('copy');
+    expect(result.kind === 'copy' && result.copy.finishedAt).toBeUndefined();
   });
 
   it('reports a file the parser rejects as unreadable, located by its path', () => {

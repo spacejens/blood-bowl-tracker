@@ -24,8 +24,8 @@ export interface TpRosterCopy extends TpRosterCopyLocation {
   readonly legacyId?: string;
   /** The file's path relative to the TP data directory. */
   readonly source: string;
-  /** When its newest listed match finished (epoch ms); null when none did. */
-  readonly finishedAt: number | null;
+  /** When its newest listed match finished (epoch ms); undefined when none did. */
+  readonly finishedAt: number | undefined;
   /** The TP player (line-up) ids it lists, in TP id order. */
   readonly playerIds: readonly string[];
 }
@@ -69,7 +69,7 @@ export class TpRosterCopyReaderService {
         rosterId: roster.id,
         ...(roster.legacyId === undefined ? {} : { legacyId: roster.legacyId }),
         source: input.source,
-        finishedAt: roster.lastMatchFinishedAt ?? null,
+        finishedAt: roster.lastMatchFinishedAt,
         playerIds: roster.players
           .map((player) => String(player.id))
           .sort((a, b) => this.idOrder.compare(a, b)),
