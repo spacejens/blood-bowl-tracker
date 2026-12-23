@@ -203,6 +203,11 @@ Rumble` events become `Reserves Rumble 1`–`3`). Batch 001
   file already creates these under their canonical names and source importers
   never rename an existing competition, so this pass only changes a row a
   source importer created before it was curated there.
+- `skills.json5` — restates the canonical name of every skill registered under
+  more than one spelling, with the same external ids as batch 001's
+  `skills.json5`. Batch 001 normally creates these skills first and source
+  importers never rename an existing one, so this only changes a skill a
+  source importer created before it was curated there.
 - `position-characteristics.json5` — hand-curated Move/Strength/Agility/Armour
   values for the three older rules sets no importer can supply correctly (CRP,
   CRP+, BB2016); `tools/import-bbl` deliberately writes no row for a rules set

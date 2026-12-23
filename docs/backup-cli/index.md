@@ -304,7 +304,7 @@ migrations on top of the backup.
 ## Development
 
 Its entrypoint runs on [cli-shared](../cli-shared/index.md)'s `runCli`
-subcommand dispatcher, and it uses that package's shared helpers.
+subcommand dispatcher.
 
 ```bash
 pnpm --filter @blood-bowl-tracker/backup-cli run test        # unit tests with coverage
