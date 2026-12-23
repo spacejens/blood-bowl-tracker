@@ -63,9 +63,9 @@ browser. This applies to all investigation and development work, including
 by subagents.
 
 1. Use already downloaded source data when it covers the question
-   (`tools/import-tp/data/`, `tools/download-tp/data/`). Worktrees share the
-   former but not the latter, so from a worktree also look in the main
-   checkout's `tools/download-tp/data/`.
+   (`tools/import-tp/data/`, `tools/download-tp/data/`). A worktree may not
+   see all of it, so from a worktree also look in both directories of the
+   main checkout.
 2. Otherwise run `tools/download-tp`, which saves the API responses as local
    JSON files to read. It downloads everything its config lists, so narrow
    `download.tournaments` and `download.rulesSets` to what the question needs
