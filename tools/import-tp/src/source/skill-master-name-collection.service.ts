@@ -13,16 +13,17 @@ const SKILL_MASTER_FILE_TYPES: readonly TpFileKind['kind'][] = [
 ];
 
 /**
- * Builds the `skillMasterId -> skill name` lookup the positions' skills import
- * needs, by scanning every downloaded `rosters` and `match` source file once.
+ * Builds the `skillMasterId -> skill name` lookup the official team list
+ * import needs, by scanning every downloaded `rosters` and `match` source
+ * file once.
  *
  * TP's per-rules-set template (`rosters_masters`) carries ids only, but real
  * team rosters and match snapshots embed the skill's full name wherever a
- * skill appears -- and, on BB2025 skills, TP's `isElite` marker, which appears
- * nowhere else in the mirror at all -- so the mirror already downloaded
- * answers almost every id, and coverage improves by itself as `download-tp`
- * pulls more history. An id no file explains stays unresolved and is reported
- * by the skills import, not here.
+ * skill appears -- and, on BB2025 skills, TP's `isElite` marker, which
+ * appears nowhere else in the mirror at all -- so the mirror already
+ * downloaded answers almost every id, and coverage improves by itself as
+ * `download-tp` pulls more history. An id no file explains stays unresolved
+ * and is reported by the official team list import, not here.
  *
  * Uses `TpSourceReader.filesOfType` (not the unfiltered `files()`) so only
  * `rosters` and `match` files are read and JSON-parsed -- the only two file

@@ -27,10 +27,9 @@ interface ResolvePlayerOptions {
 
 /**
  * The nine TP event kinds that are structurally identical action events:
- * one acting player, one acting team, no other payload. Touchdown and
- * mvp_award were already modeled this way; completion, interception,
- * deflection, foul, successful_landing, throw_team_mate, and catch share the
- * exact same shape.
+ * one acting player, one acting team, no other payload: touchdown, mvp_award,
+ * completion, interception, deflection, foul, successful_landing,
+ * throw_team_mate and catch.
  */
 type TpSimpleActionEvent = Extract<
   TpMatchEvent,
@@ -176,7 +175,7 @@ export class TpMatchEventKindBuildersService {
    * not action-side. Deliberately standalone: TP's `sent_off` (code 32) does
    * not always follow a `foul` (code 31) by the same player (only 58% do
    * within 30s in real data; the rest are e.g. Secret Weapon auto-ejections),
-   * so — per the confirmed design — the two are never correlated.
+   * so the two are never correlated.
    */
   buildSentOffEvent(
     options: BuildEventDataOptions & {

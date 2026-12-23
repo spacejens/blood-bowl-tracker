@@ -116,14 +116,11 @@ export class TpCharacteristicIncreasesService {
    * its own: the baseline read already recorded one, and piling a second on
    * top would be misleading.
    *
-   * `baseline`, when supplied, is used INSTEAD of the internal
-   * `positionRulesSets.listByPosition` DB read -- for a caller (TP) that
-   * already has a per-player baseline embedded in its own source data and
-   * needs its increase counts measured against exactly that baseline, the
-   * same one its reduction-count computation already uses, rather than a
-   * separate DB read that could disagree with it. A caller with no such
-   * embedded baseline (BBL) simply omits it and keeps using the DB-read path
-   * below.
+   * `baseline`, when supplied, is used INSTEAD of the
+   * `positionRulesSets.listByPosition` DB read. It is the position template
+   * embedded in the player's own roster entry, the same one the
+   * reduction-count computation uses, so the two cannot disagree. A player
+   * with no embedded template is measured against the DB row.
    */
   async forPlayer(options: {
     player: { label: string; positionId: number };

@@ -202,8 +202,8 @@ describe('TpRulesSetsImportService', () => {
   });
 
   it('returns every upserted rules set by name, with its characteristic formats', async () => {
-    // The players step needs the formats to know which direction of a
-    // current-vs-template stat gap is a reduction rather than an advancement.
+    // The formats say which direction of a current-vs-template stat gap is a
+    // reduction rather than an advancement.
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertRulesSet = vi.fn().mockResolvedValue({
       id: 900,

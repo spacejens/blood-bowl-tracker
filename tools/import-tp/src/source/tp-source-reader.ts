@@ -82,11 +82,12 @@ export class TpSourceReader {
 
   /**
    * Like {@link files}, but yields only files whose type (read-tp-files'
-   * classification of the filename) is `type`, or is one of `type` when given as a
-   * list. Non-matching files are skipped before they are read, so a caller
-   * that needs a subset of file types -- the awards import needs only
-   * `awards`, the skill-master-name scan needs `rosters` and `match` -- does
-   * not pay to read and JSON-parse every file in the mirror a second time.
+   * classification of the filename) is `type`, or is one of `type` when given
+   * as a list. Non-matching files are skipped before they are read, so a
+   * caller that needs a subset of file types -- the awards reader needs
+   * `awards` and `inscriptions`, the skill-master-name scan needs `rosters`
+   * and `match` -- does not pay to read and JSON-parse every file in the
+   * mirror a second time.
    *
    * Given `onUnreadable`, a file that cannot be read or JSON-parsed is handed
    * to it and the walk goes on with the next file; without it, that file

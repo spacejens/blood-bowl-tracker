@@ -51,7 +51,7 @@ describe('TpRosterFetchService', () => {
         // assert on the actual URLs requested.
         TpRosterPathsService,
         { provide: RosterParserService, useValue: parser },
-        // Constructor-free and pure, per Global Constraints, so tests pass
+        // Constructor-free and pure, so tests pass
         // it real and assert on the actual recorded error objects.
         ImportResultService,
       ],

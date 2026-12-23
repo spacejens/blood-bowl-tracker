@@ -36,13 +36,13 @@ export class TpEraResolutionService {
    * explicitly given era is validated (it must resolve to a real era, the
    * same way the roster import will look it up) and returned as-is;
    * otherwise the team's race is resolved by its TP race code and its one
-   * ongoing era (no end date) is used. An unresolvable explicit era, no
-   * ongoing era, or several — a race belongs to Dungeon Bowl or to normal
-   * play, never both, so several ongoing eras for one race is a genuine
-   * ambiguity, not something to guess at — cannot be decided here, so each
-   * records one ImportError and yields undefined, as does a race that
-   * cannot be resolved. The returned
-   * name is the era's TP external id, which is its name.
+   * ongoing era (started, and with a last day not yet past) is used. An
+   * unresolvable explicit era, no ongoing era, or several — a race belongs to
+   * Dungeon Bowl or to normal play, never both, so several ongoing eras for
+   * one race is a genuine ambiguity, not something to guess at — cannot be
+   * decided here, so each records one ImportError and yields undefined, as
+   * does a race that cannot be resolved. The returned name is the era's TP
+   * external id, which is its name.
    */
   async resolveEra({
     roster,

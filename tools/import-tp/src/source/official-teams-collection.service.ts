@@ -32,10 +32,9 @@ export class OfficialTeamsCollectionService {
   ) {}
 
   /**
-   * Read every downloaded official-list file, once, into a flat list of
-   * races tagged by rules set. Called once from main.ts and shared by the
-   * races, positions and characteristics imports, so a bad file is reported
-   * once rather than independently by each -- mirroring
+   * Read every downloaded official-list file, once, into a flat list of races
+   * tagged by rules set. Called once from main.ts, which passes the list to
+   * TpOfficialTeamsFilesImportService, mirroring
    * RosterCollectionService.collect. A per-file failure is recorded and
    * skipped; a scan failure -- of the top-level teams directory or of one
    * rules set's own directory -- is recorded and whatever was collected so
