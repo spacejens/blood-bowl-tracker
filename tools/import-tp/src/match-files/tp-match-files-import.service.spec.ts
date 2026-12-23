@@ -47,6 +47,7 @@ function matchFile(
   return {
     era: 'Fourth era',
     competition,
+    folder: `fourth-era/${competition}`,
     type: 'match',
     filename: `match_${id}.json`,
     content: { matchId: id, raw: true },

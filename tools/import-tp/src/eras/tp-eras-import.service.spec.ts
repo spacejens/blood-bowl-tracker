@@ -143,6 +143,7 @@ function tournamentFile(
   return {
     era,
     competition: 'comp',
+    folder: 'third-era/comp',
     type: 'tournament',
     filename,
     content: { id: 1, name: 'T', ruleSet },
@@ -305,6 +306,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'match',
           filename: 'tournament_b.json',
           content: { id: 2 },
@@ -399,6 +401,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'tournament',
           filename: 'tournament_broken.json',
           content: { file: 'tournament_broken.json' },
@@ -419,7 +422,7 @@ describe('TpErasImportService', () => {
       {
         item: eras[0],
         message:
-          'Era "Third era": 1 tournament file(s) could not be parsed for the rule-set consistency check (tournament_broken.json: Invalid TP tournament JSON: missing ruleSet).',
+          'Era "Third era": 1 tournament file(s) could not be parsed for the rule-set consistency check (third-era/comp/tournament_broken.json: Invalid TP tournament JSON: missing ruleSet).',
       },
     ]);
   });
@@ -467,6 +470,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'tournament',
           filename: 'tournament_broken1.json',
           content: { file: 'tournament_broken1.json' },
@@ -474,6 +478,7 @@ describe('TpErasImportService', () => {
         {
           era: 'Third era',
           competition: 'comp',
+          folder: 'third-era/comp',
           type: 'tournament',
           filename: 'tournament_broken2.json',
           content: { file: 'tournament_broken2.json' },
@@ -500,7 +505,7 @@ describe('TpErasImportService', () => {
       '2 tournament file(s) could not be parsed',
     );
     expect(errors[0].message).toContain(
-      '(tournament_broken1.json: Invalid TP tournament JSON: missing ruleSet; tournament_broken2.json: Invalid TP tournament JSON: missing ruleSet)',
+      '(third-era/comp/tournament_broken1.json: Invalid TP tournament JSON: missing ruleSet; third-era/comp/tournament_broken2.json: Invalid TP tournament JSON: missing ruleSet)',
     );
   });
 

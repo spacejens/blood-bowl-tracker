@@ -72,6 +72,7 @@ function tournamentFile(
   return {
     era: ERA,
     competition,
+    folder: `fourth-era/${competition}`,
     type: 'tournament',
     filename,
     content: tournament,
@@ -82,6 +83,7 @@ function matchFile(competition: string, match: TpMatch): TpSourceFile {
   return {
     era: ERA,
     competition,
+    folder: `fourth-era/${competition}`,
     type: 'match',
     filename: `match_${match.id}.json`,
     content: match,
@@ -305,6 +307,7 @@ describe('TpCompetitionSourcesService', () => {
         {
           era: ERA,
           competition: 'sasong-30',
+          folder: 'fourth-era/sasong-30',
           type: 'awards',
           filename: 'awards_sasong-30_awards.json',
           content: {},
@@ -361,7 +364,7 @@ describe('TpCompetitionSourcesService', () => {
         {
           item: TOURNAMENT,
           message:
-            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Fourth era/sasong-30", "Fourth era/sasong-30-copy". Correct the data so only one folder holds the competition.',
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "fourth-era/sasong-30", "fourth-era/sasong-30-copy". Correct the data so only one folder holds the competition.',
         },
       ]);
     });
@@ -369,8 +372,16 @@ describe('TpCompetitionSourcesService', () => {
     it('skips the competition when the directories are under different eras', async () => {
       const { service, resultSpy } = await makeService({
         files: [
-          { ...tournamentFile('sasong-30'), era: 'Third era' },
-          { ...matchFile('sasong-30', tpMatch('1')), era: 'Third era' },
+          {
+            ...tournamentFile('sasong-30'),
+            era: 'Third era',
+            folder: 'third-era/sasong-30',
+          },
+          {
+            ...matchFile('sasong-30', tpMatch('1')),
+            era: 'Third era',
+            folder: 'third-era/sasong-30',
+          },
           tournamentFile('sasong-30'),
           matchFile('sasong-30', tpMatch('2')),
         ],
@@ -388,27 +399,9 @@ describe('TpCompetitionSourcesService', () => {
         {
           item: TOURNAMENT,
           message:
-            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Third era/sasong-30", "Fourth era/sasong-30". Correct the data so only one folder holds the competition.',
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "third-era/sasong-30", "fourth-era/sasong-30". Correct the data so only one folder holds the competition.',
         },
       ]);
-    });
-
-    it('names the data subdirectories on disk, not the eras display names', async () => {
-      const { service, resultSpy } = await makeService({
-        files: [
-          tournamentFile('sasong-30'),
-          matchFile('sasong-30', tpMatch('1')),
-          tournamentFile('sasong-30-copy'),
-          matchFile('sasong-30-copy', tpMatch('2')),
-        ],
-        getEras: () => [{ name: ERA, dataSubdir: './tp/fourth-era' }],
-      });
-
-      await service.collect();
-
-      expect(errorsOf(resultSpy)[0].message).toContain(
-        'more than one folder holds it: "tp/fourth-era/sasong-30", "tp/fourth-era/sasong-30-copy".',
-      );
     });
 
     it('names all of three directories in one error', async () => {
@@ -431,7 +424,7 @@ describe('TpCompetitionSourcesService', () => {
         {
           item: TOURNAMENT,
           message:
-            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Fourth era/sasong-30", "Fourth era/sasong-30-copy", "Fourth era/sasong-30-old". Correct the data so only one folder holds the competition.',
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "fourth-era/sasong-30", "fourth-era/sasong-30-copy", "fourth-era/sasong-30-old". Correct the data so only one folder holds the competition.',
         },
       ]);
     });
@@ -453,12 +446,12 @@ describe('TpCompetitionSourcesService', () => {
         {
           item: TOURNAMENT,
           message:
-            'Skipping competition "Säsong 30" in "Fourth era/sasong-30-copy": no dated matches found.',
+            'Skipping competition "Säsong 30" in "fourth-era/sasong-30-copy": no dated matches found.',
         },
         {
           item: TOURNAMENT,
           message:
-            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "Fourth era/sasong-30", "Fourth era/sasong-30-copy". Correct the data so only one folder holds the competition.',
+            'Skipping competition "Säsong 30" (TP id 18442): more than one folder holds it: "fourth-era/sasong-30", "fourth-era/sasong-30-copy". Correct the data so only one folder holds the competition.',
         },
       ]);
     });
@@ -476,7 +469,7 @@ describe('TpCompetitionSourcesService', () => {
       {
         item: { era: ERA, competition: 'sasong-30' },
         message:
-          'Skipping competition in "Fourth era/sasong-30": no base tournament file (tournament_<slug>.json) was found.',
+          'Skipping competition in "fourth-era/sasong-30": no base tournament file (tournament_<slug>.json) was found.',
       },
     ]);
   });
@@ -499,7 +492,7 @@ describe('TpCompetitionSourcesService', () => {
       {
         item: { era: ERA, competition: 'sasong-30' },
         message:
-          'Skipping competition in "Fourth era/sasong-30": Invalid TP tournament JSON: id',
+          'Skipping competition in "fourth-era/sasong-30": Invalid TP tournament JSON: id',
       },
     ]);
   });
@@ -516,7 +509,7 @@ describe('TpCompetitionSourcesService', () => {
       {
         item: TOURNAMENT,
         message:
-          'Skipping competition "Säsong 30" in "Fourth era/sasong-30": no dated matches found.',
+          'Skipping competition "Säsong 30" in "fourth-era/sasong-30": no dated matches found.',
       },
     ]);
   });
@@ -537,7 +530,7 @@ describe('TpCompetitionSourcesService', () => {
       {
         item: TOURNAMENT,
         message:
-          'Skipping competition "Säsong 30" in "Fourth era/sasong-30": its era "Fourth era" has no known database id — the era may not be imported yet.',
+          'Skipping competition "Säsong 30" in "fourth-era/sasong-30": its era "Fourth era" has no known database id — the era may not be imported yet.',
       },
     ]);
   });
@@ -559,7 +552,7 @@ describe('TpCompetitionSourcesService', () => {
       {
         item: TOURNAMENT,
         message:
-          'Skipping competition "Säsong 30" in "Fourth era/sasong-30": its era "Fourth era" has no known database id — the era may not be imported yet.',
+          'Skipping competition "Säsong 30" in "fourth-era/sasong-30": its era "Fourth era" has no known database id — the era may not be imported yet.',
         kind: 'transport',
       },
     ]);
@@ -589,7 +582,7 @@ describe('TpCompetitionSourcesService', () => {
       {
         item: { era: ERA, competition: 'sasong-30', filename: 'match_1.json' },
         message:
-          'Could not parse match file "match_1.json" in "Fourth era/sasong-30": bad match',
+          'Could not parse match file "match_1.json" in "fourth-era/sasong-30": bad match',
       },
     ]);
   });

@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-
 import type {
   ImportError,
   ImportResult,
@@ -68,6 +66,8 @@ export interface CollectedCompetitionSources {
 interface CompetitionGroup {
   era: string;
   competition: string;
+  /** The directory on disk, relative to the data directory. */
+  folder: string;
   tournamentContent?: unknown;
   slug?: string;
   matches: TpMatch[];
@@ -94,8 +94,6 @@ interface ValidateGroupOptions {
   incompleteCompetitionTpIds: Set<number>;
   /** Gains the group's directory, under its TP id, once its tournament parses. */
   locationsByTpId: Map<number, TournamentLocations>;
-  /** Each era's data subdirectory, by era name. */
-  dataSubdirs: ReadonlyMap<string, string>;
 }
 
 interface AddMatchOptions {
@@ -152,11 +150,9 @@ export class TpCompetitionSourcesService {
     }
     const [tpSystemId] = bootstrap.ids;
 
-    let dataSubdirs: Map<string, string>;
+    let eraNames: string[];
     try {
-      dataSubdirs = new Map(
-        this.eraDataConfig.getEras().map((era) => [era.name, era.dataSubdir]),
-      );
+      eraNames = this.eraDataConfig.getEras().map((era) => era.name);
     } catch (error) {
       errors.push(
         this.importResults.error({
@@ -168,7 +164,7 @@ export class TpCompetitionSourcesService {
     }
     const eraIds = await this.lookup.lookupMap(
       'era',
-      [...dataSubdirs.keys()].map((name) => ({
+      eraNames.map((name) => ({
         externalSystemId: tpSystemId,
         externalId: name,
       })),
@@ -185,7 +181,6 @@ export class TpCompetitionSourcesService {
         errors,
         incompleteCompetitionTpIds,
         locationsByTpId,
-        dataSubdirs,
       });
       if (source === undefined) {
         continue;
@@ -240,6 +235,7 @@ export class TpCompetitionSourcesService {
         const group = groups.get(key) ?? {
           era: file.era,
           competition: file.competition,
+          folder: file.folder,
           matches: [],
           matchMissing: false,
         };
@@ -289,7 +285,7 @@ export class TpCompetitionSourcesService {
           item: { era: group.era, competition: group.competition, filename },
           message:
             `Could not parse match file "${filename}" in ` +
-            `"${group.era}/${group.competition}": ` +
+            `"${group.folder}": ` +
             `${error instanceof Error ? error.message : String(error)}`,
         }),
       );
@@ -310,16 +306,14 @@ export class TpCompetitionSourcesService {
     errors,
     incompleteCompetitionTpIds,
     locationsByTpId,
-    dataSubdirs,
   }: ValidateGroupOptions): TpCompetitionSource | undefined {
-    const location = `${group.era}/${group.competition}`;
     // The slug and the content are always assigned together.
     if (group.slug === undefined) {
       errors.push(
         this.importResults.error({
           item: { era: group.era, competition: group.competition },
           message:
-            `Skipping competition in "${location}": no base tournament file ` +
+            `Skipping competition in "${group.folder}": no base tournament file ` +
             '(tournament_<slug>.json) was found.',
         }),
       );
@@ -334,28 +328,22 @@ export class TpCompetitionSourcesService {
         this.importResults.error({
           item: { era: group.era, competition: group.competition },
           message:
-            `Skipping competition in "${location}": ` +
+            `Skipping competition in "${group.folder}": ` +
             `${error instanceof Error ? error.message : String(error)}`,
         }),
       );
       return undefined;
     }
 
-    // The folder on disk is under the era's data subdirectory, which need not
-    // be named after the era.
-    const folder = join(
-      dataSubdirs.get(group.era) ?? group.era,
-      group.competition,
-    );
     const known = locationsByTpId.get(tournament.id);
     if (known === undefined) {
       locationsByTpId.set(tournament.id, {
         tournament,
-        folders: [folder],
+        folders: [group.folder],
         matches: [...group.matches],
       });
     } else {
-      known.folders.push(folder);
+      known.folders.push(group.folder);
       known.matches.push(...group.matches);
     }
 
@@ -368,7 +356,7 @@ export class TpCompetitionSourcesService {
         this.importResults.error({
           item: tournament,
           message:
-            `Skipping competition "${tournament.name}" in "${location}": ` +
+            `Skipping competition "${tournament.name}" in "${group.folder}": ` +
             'no dated matches found.',
         }),
       );
@@ -388,7 +376,7 @@ export class TpCompetitionSourcesService {
           this.importResults.error({
             item: tournament,
             message:
-              `Skipping competition "${tournament.name}" in "${location}": its ` +
+              `Skipping competition "${tournament.name}" in "${group.folder}": its ` +
               `era "${group.era}" has no known database id — the era may not ` +
               'be imported yet.',
           }),

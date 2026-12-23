@@ -62,6 +62,7 @@ function file(type: TpSourceFile['type'], filename: string): TpSourceFile {
   return {
     era: 'Fourth era',
     competition: 'ogretoberfest-14',
+    folder: 'fourth-era/ogretoberfest-14',
     type,
     filename,
     content: {},
@@ -85,6 +86,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'tloegbbl-sasong-29',
+          folder: 'third-era/tloegbbl-sasong-29',
           type: 'awards',
           filename: 'awards_tloegbbl-sasong-29_awards.json',
           content: { '1': [] },
@@ -98,7 +100,12 @@ describe('TpAwardsReaderService', () => {
     const result = await service.getAwardsByDirectory(errors);
 
     expect(result).toEqual(
-      new Map([['Third era::tloegbbl-sasong-29', [award]]]),
+      new Map([
+        [
+          'Third era::tloegbbl-sasong-29',
+          { folder: 'third-era/tloegbbl-sasong-29', awards: [award] },
+        ],
+      ]),
     );
     expect(errors).toEqual([]);
   });
@@ -135,6 +142,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'tloegbbl-sasong-29',
+          folder: 'third-era/tloegbbl-sasong-29',
           type: 'awards',
           filename: 'awards_tloegbbl-sasong-29_awards.json',
           content: { '1': [] },
@@ -142,6 +150,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'tloegbbl-sasong-29',
+          folder: 'third-era/tloegbbl-sasong-29',
           type: 'awards',
           filename: 'awards_tloegbbl-sasong-29_awards_2.json',
           content: { '1': [] },
@@ -159,7 +168,15 @@ describe('TpAwardsReaderService', () => {
       inscriptionTeams: [],
     });
     expect(result).toEqual(
-      new Map([['Third era::tloegbbl-sasong-29', [award, otherAward]]]),
+      new Map([
+        [
+          'Third era::tloegbbl-sasong-29',
+          {
+            folder: 'third-era/tloegbbl-sasong-29',
+            awards: [award, otherAward],
+          },
+        ],
+      ]),
     );
     expect(errors).toEqual([]);
   });
@@ -178,6 +195,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'broken',
+          folder: 'third-era/broken',
           type: 'awards',
           filename: 'awards_broken_awards.json',
           content: {},
@@ -185,6 +203,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'good',
+          folder: 'third-era/good',
           type: 'awards',
           filename: 'awards_good_awards.json',
           content: {},
@@ -197,7 +216,11 @@ describe('TpAwardsReaderService', () => {
 
     const result = await service.getAwardsByDirectory(errors);
 
-    expect(result).toEqual(new Map([['Third era::good', [award]]]));
+    expect(result).toEqual(
+      new Map([
+        ['Third era::good', { folder: 'third-era/good', awards: [award] }],
+      ]),
+    );
     expect(errors).toEqual([
       {
         item: {
@@ -206,7 +229,7 @@ describe('TpAwardsReaderService', () => {
           filename: 'awards_broken_awards.json',
         },
         message:
-          'Could not parse awards file "awards_broken_awards.json" in "Third era/broken": bad shape',
+          'Could not parse awards file "awards_broken_awards.json" in "third-era/broken": bad shape',
       },
     ]);
   });
@@ -222,6 +245,7 @@ describe('TpAwardsReaderService', () => {
         {
           era: 'Third era',
           competition: 'broken',
+          folder: 'third-era/broken',
           type: 'awards',
           filename: 'awards_broken_awards.json',
           content: {},
@@ -234,7 +258,7 @@ describe('TpAwardsReaderService', () => {
     await service.getAwardsByDirectory(errors);
 
     expect(errors[0].message).toBe(
-      'Could not parse awards file "awards_broken_awards.json" in "Third era/broken": plain text failure',
+      'Could not parse awards file "awards_broken_awards.json" in "third-era/broken": plain text failure',
     );
   });
 
@@ -254,6 +278,7 @@ describe('TpAwardsReaderService', () => {
         onUnreadable?.({
           era: 'Third era',
           competition: 'broken',
+          folder: 'third-era/broken',
           type: 'inscriptions',
           filename: 'inscriptions_broken_inscriptions.json',
           error: new Error('Unexpected end of JSON input'),
@@ -261,6 +286,7 @@ describe('TpAwardsReaderService', () => {
         yield {
           era: 'Third era',
           competition: 'good',
+          folder: 'third-era/good',
           type: 'awards',
           filename: 'awards_good_awards.json',
           content: {},
@@ -271,7 +297,11 @@ describe('TpAwardsReaderService', () => {
 
     const result = await service.getAwardsByDirectory(errors);
 
-    expect(result).toEqual(new Map([['Third era::good', [award]]]));
+    expect(result).toEqual(
+      new Map([
+        ['Third era::good', { folder: 'third-era/good', awards: [award] }],
+      ]),
+    );
     expect(errors).toEqual([
       {
         item: {
@@ -280,7 +310,7 @@ describe('TpAwardsReaderService', () => {
           filename: 'inscriptions_broken_inscriptions.json',
         },
         message:
-          'Could not parse inscriptions file "inscriptions_broken_inscriptions.json" in "Third era/broken": Unexpected end of JSON input',
+          'Could not parse inscriptions file "inscriptions_broken_inscriptions.json" in "third-era/broken": Unexpected end of JSON input',
       },
     ]);
   });
@@ -364,7 +394,10 @@ describe('TpAwardsReaderService', () => {
       awards: parsed,
       inscriptionTeams: teams,
     });
-    expect(result.get('Fourth era::ogretoberfest-14')).toEqual(linked);
+    expect(result.get('Fourth era::ogretoberfest-14')).toEqual({
+      folder: 'fourth-era/ogretoberfest-14',
+      awards: linked,
+    });
   });
 
   it("merges a directory's paged inscriptions files before linking its awards", async () => {
@@ -422,7 +455,10 @@ describe('TpAwardsReaderService', () => {
       awards: [award],
       inscriptionTeams: [],
     });
-    expect(result.get('Fourth era::ogretoberfest-14')).toEqual([award]);
+    expect(result.get('Fourth era::ogretoberfest-14')).toEqual({
+      folder: 'fourth-era/ogretoberfest-14',
+      awards: [award],
+    });
   });
 
   it('records an error for a malformed inscriptions file and links its directory with no inscription teams', async () => {
@@ -456,13 +492,16 @@ describe('TpAwardsReaderService', () => {
         },
         message:
           `Could not parse inscriptions file "${INSCRIPTIONS_FILE}" in ` +
-          '"Fourth era/ogretoberfest-14": bad shape',
+          '"fourth-era/ogretoberfest-14": bad shape',
       },
     ]);
     expect(awardLink.link).toHaveBeenCalledWith({
       awards: [award],
       inscriptionTeams: [],
     });
-    expect(result.get('Fourth era::ogretoberfest-14')).toEqual([award]);
+    expect(result.get('Fourth era::ogretoberfest-14')).toEqual({
+      folder: 'fourth-era/ogretoberfest-14',
+      awards: [award],
+    });
   });
 });

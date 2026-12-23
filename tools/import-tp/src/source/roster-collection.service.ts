@@ -63,7 +63,7 @@ export class RosterCollectionService {
               },
               message:
                 `Could not parse rosters file "${file.filename}" in ` +
-                `"${file.era}/${file.competition}": ` +
+                `"${file.folder}": ` +
                 `${error instanceof Error ? error.message : String(error)}`,
             }),
           );

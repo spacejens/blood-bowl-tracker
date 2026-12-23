@@ -75,6 +75,7 @@ function rosterFile(
   return {
     era,
     competition,
+    folder: `era-subdir/${competition}`,
     type: 'rosters',
     filename: `rosters_${opts.id}.json`,
     content: { rosterFile: opts.id },
@@ -143,6 +144,7 @@ describe('RosterCollectionService', () => {
           {
             era: 'Fourth era',
             competition: 'comp',
+            folder: 'fourth-era/comp',
             type: 'tournament',
             filename: 'tournament_comp.json',
             content: { id: 1, name: 'X', ruleSet: 20 },
@@ -169,6 +171,7 @@ describe('RosterCollectionService', () => {
           {
             era: 'Fourth era',
             competition: 'comp',
+            folder: 'fourth-era/comp',
             type: 'rosters',
             filename: 'rosters_bad.json',
             content: { rosterFile: 'bad' },
@@ -197,7 +200,7 @@ describe('RosterCollectionService', () => {
           },
           message:
             'Could not parse rosters file "rosters_bad.json" in ' +
-            '"Fourth era/comp": rosterMaster is required',
+            '"fourth-era/comp": rosterMaster is required',
         },
       ]);
     });
