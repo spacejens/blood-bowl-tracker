@@ -335,7 +335,7 @@ describe('TpFeedHistoryStoreService', () => {
     const REPORT = {
       messageId: '1057968552151359499',
       link: 'https://discord.com/channels/1/222/1057968552151359499',
-      timestamp: '2022-12-29T10:29:18.938000+00:00',
+      timestamp: new Date('2022-12-29T10:29:18.938000+00:00'),
       teamName: 'Firestarters',
       playerNumber: '13',
       playerName: 'Flame',
@@ -368,6 +368,23 @@ describe('TpFeedHistoryStoreService', () => {
       await service.writeIndex(CHANNEL, { reports: REPORTS, unparsed: [] });
 
       await expect(service.readReports(CHANNEL)).resolves.toEqual(REPORTS);
+    });
+
+    it("reads a report time written in Discord's own format", async () => {
+      mkdirSync(channelDir, { recursive: true });
+      writeFileSync(
+        join(channelDir, 'reports.json'),
+        JSON.stringify({
+          Firestarters: {
+            key: [{ ...REPORT, timestamp: '2022-12-29T10:29:18.938000+00:00' }],
+          },
+        }),
+        'utf8',
+      );
+
+      await expect(service.readReports(CHANNEL)).resolves.toEqual({
+        Firestarters: { key: [REPORT] },
+      });
     });
 
     it('reads back a report with a zero SPP cost, which the parser produces for a star of zero', async () => {

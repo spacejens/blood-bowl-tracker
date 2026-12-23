@@ -138,7 +138,7 @@ describe('TpFeedHistoryIndexService', () => {
         playerNumber: '6',
         playerName: 'Grimgor',
         position: 'Black Orc',
-        timestamp: TIMESTAMP,
+        timestamp: new Date(TIMESTAMP),
         botReacted: false,
         rosterLink: 'https://tourplay.net/en/blood-bowl/roster/1',
         selection: 'random',

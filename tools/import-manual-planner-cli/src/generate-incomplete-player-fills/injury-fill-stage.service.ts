@@ -24,7 +24,7 @@ export interface InjuryStageInput {
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
   /** When he died; undefined when no death is recorded. */
-  diedAt: string | undefined;
+  diedAt: Date | undefined;
   stored: readonly StoredAdvancementRow[];
   profile: PositionProfile | undefined;
 }

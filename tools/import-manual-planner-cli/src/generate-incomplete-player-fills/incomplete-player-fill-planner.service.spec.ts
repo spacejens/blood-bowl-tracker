@@ -615,13 +615,13 @@ describe('IncompletePlayerFillPlannerService', () => {
       playerId: 1,
       characteristic: 'av' as const,
       competitionId: 50,
-      playedAt: '2024-03-01T19:00:00+00:00',
+      playedAt: new Date('2024-03-01T19:00:00+00:00'),
     };
     const played = {
       playerId: 1,
       competitionId: 50,
-      firstPlayedAt: '2024-02-01T19:00:00+00:00',
-      lastPlayedAt: '2024-04-01T19:00:00+00:00',
+      firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
+      lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
     advancementStage.decide.mockReturnValue({ entry: STAGED });
     const ownCost = {
@@ -648,7 +648,9 @@ describe('IncompletePlayerFillPlannerService', () => {
         statReductionEvents: [event, { ...event, playerId: 2 }],
         teamCompetitions: [played, { ...played, playerId: 2 }],
         freeSkillRiskPlayerIds: [1],
-        deathTimes: [{ playerId: 1, diedAt: '2024-03-15T19:00:00+00:00' }],
+        deathTimes: [
+          { playerId: 1, diedAt: new Date('2024-03-15T19:00:00+00:00') },
+        ],
         skillNames: [{ skillId: 200, skillName: 'Dodge', nameId: 'Dodge' }],
         advancementCosts: [ownCost, { ...ownCost, eraId: 9 }],
         skillCategories: [{ skillId: 200, rulesSetId: 7, category: 'agility' }],
@@ -665,7 +667,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       reductions: [event],
       competitions: [played],
       rulesSetsNeverHeal: [false],
-      diedAt: '2024-03-15T19:00:00+00:00',
+      diedAt: new Date('2024-03-15T19:00:00+00:00'),
       freeSkillRisk: true,
       stored: [],
       profile: profile(),
@@ -725,13 +727,13 @@ describe('IncompletePlayerFillPlannerService', () => {
       playerId: 1,
       characteristic: 'ma' as const,
       competitionId: 50,
-      playedAt: '2024-03-01T19:00:00+00:00',
+      playedAt: new Date('2024-03-01T19:00:00+00:00'),
     };
     const played = {
       playerId: 1,
       competitionId: 50,
-      firstPlayedAt: '2024-02-01T19:00:00+00:00',
-      lastPlayedAt: '2024-04-01T19:00:00+00:00',
+      firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
+      lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
     injuryStage.decide.mockReturnValue({ entry: STAGED });
 
@@ -742,8 +744,8 @@ describe('IncompletePlayerFillPlannerService', () => {
         teamCompetitions: [played, { ...played, playerId: 2 }],
         deathPlayerIds: [1],
         deathTimes: [
-          { playerId: 1, diedAt: '2024-03-15T19:00:00+00:00' },
-          { playerId: 2, diedAt: '2024-01-01T19:00:00+00:00' },
+          { playerId: 1, diedAt: new Date('2024-03-15T19:00:00+00:00') },
+          { playerId: 2, diedAt: new Date('2024-01-01T19:00:00+00:00') },
         ],
       }),
     );
@@ -755,7 +757,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       reductions: [event],
       competitions: [played],
       rulesSetsNeverHeal: [false],
-      diedAt: '2024-03-15T19:00:00+00:00',
+      diedAt: new Date('2024-03-15T19:00:00+00:00'),
       stored: [],
       profile: profile(),
     });
@@ -803,7 +805,7 @@ describe('IncompletePlayerFillPlannerService', () => {
   it.each([
     ['active', undefined],
     ['retired', undefined],
-    ['dead', '2024-03-15T19:00:00+00:00'],
+    ['dead', new Date('2024-03-15T19:00:00+00:00')],
   ] as const)(
     'with a stored status of %s hands the injury stage the death time %s',
     (status, diedAt) => {
@@ -813,7 +815,9 @@ describe('IncompletePlayerFillPlannerService', () => {
         eligibleInput({
           candidates: [candidate({ status })],
           statReductionPlayerIds: [1],
-          deathTimes: [{ playerId: 1, diedAt: '2024-03-15T19:00:00+00:00' }],
+          deathTimes: [
+            { playerId: 1, diedAt: new Date('2024-03-15T19:00:00+00:00') },
+          ],
         }),
       );
 

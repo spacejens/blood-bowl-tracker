@@ -67,13 +67,13 @@ const REDUCTION: StatReductionEventRow = {
   playerId: 1,
   characteristic: 'av',
   competitionId: 50,
-  playedAt: '2024-03-01T19:00:00+00:00',
+  playedAt: new Date('2024-03-01T19:00:00+00:00'),
 };
 const PLAYED: TeamCompetitionRow = {
   playerId: 1,
   competitionId: 50,
-  firstPlayedAt: '2024-02-01T19:00:00+00:00',
-  lastPlayedAt: '2024-04-01T19:00:00+00:00',
+  firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
+  lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
 };
 
 function stageInput(

@@ -23,15 +23,15 @@ function stageInput(
         playerId: 1,
         characteristic: 'ma',
         competitionId: 50,
-        playedAt: '2024-03-01T19:00:00+00:00',
+        playedAt: new Date('2024-03-01T19:00:00+00:00'),
       },
     ],
     competitions: [
       {
         playerId: 1,
         competitionId: 50,
-        firstPlayedAt: '2024-02-01T19:00:00+00:00',
-        lastPlayedAt: '2024-04-01T19:00:00+00:00',
+        firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
+        lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
       },
     ],
     rulesSetsNeverHeal: [false],
@@ -104,7 +104,7 @@ describe('InjuryFillStageService', () => {
   it('asks the proof about his reductions, team era competitions, rules set healing and death', () => {
     const input = stageInput({
       rulesSetsNeverHeal: [true, true],
-      diedAt: '2024-03-15T19:00:00+00:00',
+      diedAt: new Date('2024-03-15T19:00:00+00:00'),
     });
     service.decide(input);
 
@@ -112,7 +112,7 @@ describe('InjuryFillStageService', () => {
       reductions: input.reductions,
       competitions: input.competitions,
       rulesSetsNeverHeal: [true, true],
-      diedAt: '2024-03-15T19:00:00+00:00',
+      diedAt: new Date('2024-03-15T19:00:00+00:00'),
     });
   });
 

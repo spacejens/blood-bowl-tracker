@@ -116,7 +116,7 @@ export class CharacteristicReplayService {
 
   /**
    * The event kinds in time order, grouped by UTC day; one group when the
-   * events are all of one kind; undefined when a time does not parse.
+   * events are all of one kind; undefined when a time could not be read.
    */
   private groups(
     events: readonly CharacteristicEvent[],
@@ -124,17 +124,13 @@ export class CharacteristicReplayService {
     if (new Set(events.map((event) => event.kind)).size < 2) {
       return [events.map((event) => event.kind)];
     }
-    const timed = events.map((event) => ({
-      kind: event.kind,
-      time: Date.parse(event.at),
-    }));
-    if (timed.some((event) => Number.isNaN(event.time))) {
+    if (events.some((event) => Number.isNaN(event.at.getTime()))) {
       return undefined;
     }
-    timed.sort((a, b) => a.time - b.time);
+    const ordered = [...events].sort((a, b) => a.at.getTime() - b.at.getTime());
     const byDay = new Map<string, CharacteristicEventKind[]>();
-    for (const event of timed) {
-      const utcDay = new Date(event.time).toISOString().slice(0, 10);
+    for (const event of ordered) {
+      const utcDay = event.at.toISOString().slice(0, 10);
       byDay.set(utcDay, [...(byDay.get(utcDay) ?? []), event.kind]);
     }
     return [...byDay.values()];

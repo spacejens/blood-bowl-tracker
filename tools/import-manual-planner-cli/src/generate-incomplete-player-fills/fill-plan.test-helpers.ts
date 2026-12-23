@@ -13,7 +13,7 @@ export function report(
   return {
     messageId: '1057968552151359499',
     link: 'https://discord.com/channels/1/2/1057968552151359499',
-    timestamp: '2022-12-29T10:29:18.938000+00:00',
+    timestamp: new Date('2022-12-29T10:29:18.938000+00:00'),
     teamName: 'Firestarters',
     playerNumber: '13',
     playerName: 'Flame',

@@ -107,13 +107,14 @@ export class CandidateMatchQueriesService {
       )
       .groupBy(matchEvents.actingPlayerId, matchEvents.consequencePlayerId);
     return deaths.flatMap((death) => {
-      const diedAt = this.shapes.iso(death.diedAt);
+      const diedAt = this.shapes.matchTime(death.diedAt);
       // ISO timestamps from toISOString compare correctly as text.
       const namedLater = appearances.some(
         (appearance) =>
           (appearance.actingPlayerId === death.playerId ||
             appearance.consequencePlayerId === death.playerId) &&
-          this.shapes.iso(appearance.lastPlayedAt) > diedAt,
+          this.shapes.matchTime(appearance.lastPlayedAt).getTime() >
+            diedAt.getTime(),
       );
       return namedLater ? [] : [{ playerId: death.playerId, diedAt }];
     });
@@ -147,7 +148,7 @@ export class CandidateMatchQueriesService {
       playerId: row.playerId,
       characteristic: STAT_REDUCTION_CHARACTERISTIC[row.consequenceType],
       competitionId: row.competitionId,
-      playedAt: this.shapes.iso(row.playedAt),
+      playedAt: this.shapes.matchTime(row.playedAt),
     }));
   }
 
@@ -183,8 +184,8 @@ export class CandidateMatchQueriesService {
         .map((row) => ({
           playerId: player.playerId,
           competitionId: row.competitionId,
-          firstPlayedAt: this.shapes.iso(row.firstPlayedAt),
-          lastPlayedAt: this.shapes.iso(row.lastPlayedAt),
+          firstPlayedAt: this.shapes.matchTime(row.firstPlayedAt),
+          lastPlayedAt: this.shapes.matchTime(row.lastPlayedAt),
         })),
     );
   }

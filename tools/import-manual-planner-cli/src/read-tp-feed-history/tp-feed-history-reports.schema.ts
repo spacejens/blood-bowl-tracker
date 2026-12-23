@@ -20,7 +20,8 @@ const gainSchema = z.union([
 const tpFeedHistoryReportSchema = z.object({
   messageId: z.string().regex(/^\d+$/u),
   link: z.string(),
-  timestamp: z.string(),
+  // JSON holds the time as text.
+  timestamp: z.string().transform((text) => new Date(text)),
   teamName: z.string(),
   playerNumber: z.string(),
   playerName: z.string(),
