@@ -62,7 +62,7 @@ interface PlannerIndex {
   competitions: Map<number, TeamCompetitionRow[]>;
   bigGuyPositions: Set<string>;
   lonerSkillIds: Set<number>;
-  /** Null without snapshot evidence. */
+  /** Undefined without snapshot evidence. */
   snapshots: Map<string, TpRosterSnapshotVariant[]> | undefined;
   tpSkillIds: TpSkillIdRow[];
   tpPositionIds: Map<number, TpPositionIdRow[]>;
