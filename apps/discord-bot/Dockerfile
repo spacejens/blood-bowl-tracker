@@ -1,10 +1,12 @@
 FROM node:26.15.1-alpine3.25 AS builder
 WORKDIR /build
 
-RUN npm install -g corepack && corepack enable && corepack prepare pnpm@11.9.0 --activate
+RUN npm install -g corepack && corepack enable
 
 # Copy manifests first for layer caching
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+# Installs the pnpm version that package.json's packageManager names
+RUN corepack install
 COPY apps/discord-bot/package.json apps/discord-bot/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/api-contract/package.json packages/api-contract/
@@ -36,10 +38,12 @@ RUN pnpm build
 FROM node:26.15.1-alpine3.25
 WORKDIR /app
 
-RUN npm install -g corepack && corepack enable && corepack prepare pnpm@11.9.0 --activate
+RUN npm install -g corepack && corepack enable
 
 # Copy manifests and install only production deps
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+# Installs the pnpm version that package.json's packageManager names
+RUN corepack install
 COPY apps/discord-bot/package.json apps/discord-bot/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/api-contract/package.json packages/api-contract/
