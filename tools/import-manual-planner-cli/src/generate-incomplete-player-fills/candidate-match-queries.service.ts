@@ -108,7 +108,6 @@ export class CandidateMatchQueriesService {
       .groupBy(matchEvents.actingPlayerId, matchEvents.consequencePlayerId);
     return deaths.flatMap((death) => {
       const diedAt = this.shapes.matchTime(death.diedAt);
-      // ISO timestamps from toISOString compare correctly as text.
       const namedLater = appearances.some(
         (appearance) =>
           (appearance.actingPlayerId === death.playerId ||

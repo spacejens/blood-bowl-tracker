@@ -392,7 +392,7 @@ export interface StatReductionEventRow {
   playerId: number;
   characteristic: CharacteristicKey;
   competitionId: number;
-  /** When the match was played, as an ISO timestamp. */
+  /** When the match was played. */
   playedAt: Date;
 }
 
@@ -407,7 +407,7 @@ export interface TeamCompetitionRow {
 /** The earliest match recording a candidate's death. */
 export interface DeathTimeRow {
   playerId: number;
-  /** When that match was played, as an ISO timestamp. */
+  /** When that match was played. */
   diedAt: Date;
 }
 
