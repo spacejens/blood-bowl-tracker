@@ -54,6 +54,31 @@ node tools/production-ops-cli/dist/main.js fetch-recent-discord-messages <channe
 
 Both need the CLI built (`pnpm build`, if `dist/` is missing) and `apps/discord-bot/.env.production` in the checkout they run in; from a worktree, copy it from the main checkout if missing. See `docs/production-ops-cli/index.md`.
 
+## Accessing TourPlay
+
+Never make your own request to TourPlay (TP), neither to its API nor to its
+website. That rules out every improvised route: one-off scripts, `curl` and
+other command line requests, web fetching, and code or navigation in a
+browser. This applies to all investigation and development work, including
+by subagents.
+
+1. Use already downloaded source data when it covers the question
+   (`tools/import-tp/data/`, `tools/download-tp/data/`). A worktree may not
+   see all of it, so from a worktree also look in both directories of the
+   main checkout.
+2. Otherwise run `tools/download-tp`, which saves the API responses as local
+   JSON files to read. It downloads everything its config lists, so narrow
+   `download.tournaments` and `download.rulesSets` to what the question needs
+   (`[]` skips either), and restore the config afterwards. In a worktree the
+   downloaded files disappear with it, so tell the developer about any worth
+   keeping. See `docs/download-tp/index.md`.
+3. If the TP tools cannot get what is needed, say what could not be
+   verified. Do not look for another way in, and if TP refuses the download,
+   do not work around the refusal.
+
+This is about Claude's own work. It does not change how the deployed
+application or the TP tools fetch data.
+
 ## NestJS conventions
 
 Each feature area gets its own module (`@Module`) grouping controllers, services, and providers. Scaffold new features with:
