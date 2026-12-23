@@ -1013,8 +1013,8 @@ describe('PlayerDeepdiveService', () => {
     // no kills (the default `makePlayerDeath()` count is 0), so the two
     // conditional list queries are skipped. Let every earlier `run()` call
     // pass through: player, honors count, category counts, death lookup,
-    // kills count — then make the star lookup (the last query `resolve`
-    // issues) fall back.
+    // kills count — then make the star lookup, the next call, fall
+    // back.
     databaseTimeout.run
       .mockImplementationOnce(async (work) => work) // findById
       .mockImplementationOnce(async (work) => work) // countByPlayer (honors)

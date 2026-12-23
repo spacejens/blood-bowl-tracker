@@ -42,7 +42,7 @@ kill_timeout = 300
 # recognized inside a [[services]] or [http_service] block — flyctl silently
 # drops them anywhere else, including at the top level. With no services
 # declared, there is nothing for Fly's autostop/autostart machinery to act
-# on, so both machines simply keep running once started; it is stopped
+# on, so both machines simply keep running once started; they are stopped
 # or replaced only by an explicit `fly machine stop`/`fly deploy`. The bot
 # holds a persistent Discord gateway connection, so this always-on behavior
 # is required, not incidental.

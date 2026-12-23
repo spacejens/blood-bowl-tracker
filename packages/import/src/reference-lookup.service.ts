@@ -20,8 +20,7 @@ import { ResolvedReferences } from './resolved-references';
  *
  * `tools/import-manual` uses `ExternalIdResolverService` directly instead,
  * because its curated data files name external systems by *name*, and its
- * long-standing error messages quote that name rather than the numeric id
- * the API works in.
+ * error messages quote that name rather than the numeric id the API works in.
  */
 @Injectable()
 export class ReferenceLookupService {

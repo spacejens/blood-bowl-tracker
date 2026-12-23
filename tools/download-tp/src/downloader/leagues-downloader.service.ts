@@ -19,9 +19,9 @@ type TpTournament = {
 
 /**
  * Shape of the parts of a TP phases response this service traverses. The
- * live API returns one response per phase, each flat: its matches are
- * directly on `matches` (carrying their own `group`), not nested under
- * `rounds[].groups[]` as an older single-response API did.
+ * API returns one response per phase, each flat: its matches are directly on
+ * `matches` (carrying their own `group`), not nested under
+ * `rounds[].groups[]`.
  */
 type TpPhase = {
   currentRound?: number;
@@ -66,9 +66,9 @@ export class LeaguesDownloaderService {
 
   /**
    * One tournament's whole crawl, through one session so pacing and cookies
-   * carry across every page as one continuous visit. Pages are covered in
-   * the order a browser-based crawl visited them, each with the API requests
-   * TP's frontend makes for that page (see packages/tp-paths). Within one
+   * carry across every page as one continuous visit. Each page is covered
+   * with the API requests TP's frontend makes for it (see
+   * packages/tp-paths). Within one
    * run, no TP page is visited twice: a phase or category listed more than
    * once is crawled once, and a match or roster seen again is only copied
    * into this tournament's folder when needed (see

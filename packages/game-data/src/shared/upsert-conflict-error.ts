@@ -3,7 +3,7 @@ import { GameDataError } from './game-data-error';
 /**
  * Shared marker base class for every game-data upsert conflict error.
  *
- * The 11 per-entity subclasses (TeamUpsertConflictError, …) stay distinct
+ * The per-entity subclasses (TeamUpsertConflictError, …) stay distinct
  * because the RPC layer catches them by name via `instanceof`. This base
  * carries no message-building logic — that lives once in
  * `upsertByExternalIds`. It exists only so callers can catch "any upsert

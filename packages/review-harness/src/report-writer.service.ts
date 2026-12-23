@@ -8,7 +8,7 @@ export const REPORT_OUTPUT_PATH = Symbol('REPORT_OUTPUT_PATH');
 
 /**
  * The one thing the writer needs from a tool's config service. Injected by
- * token so the shared writer does not depend on either tool's concrete config
+ * token so the shared writer does not depend on any tool's concrete config
  * class; each tool binds it with `{ provide: REPORT_OUTPUT_PATH, useExisting:
  * <Tool>ConfigService }`.
  */

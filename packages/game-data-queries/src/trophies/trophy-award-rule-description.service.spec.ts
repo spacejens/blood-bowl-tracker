@@ -119,10 +119,10 @@ describe('TrophyAwardRuleDescriptionService', () => {
   });
 
   it('renders a compound count rule as the AND it actually is (Top Fouler)', () => {
-    // Real curated rule from trophies.json5: a `foul` action that ALSO
-    // caused one of the eleven casualty-suffered consequence types. A
-    // flattened-list rendering would read as an unrelated 12-item OR list;
-    // this must read as the AND the rule actually evaluates.
+    // A compound rule: a `foul` action that ALSO caused one of the listed
+    // consequence types. A flattened-list rendering would read as an
+    // unrelated OR list; this must read as the AND the rule actually
+    // evaluates.
     expect(
       service.describe({
         ...base,

@@ -273,8 +273,8 @@ export const OPTIONS = {
  * of CodeRabbit's rolling walkthrough comment, as jq extracts it — real text
  * observed in practice. Includes the "Reviewing files that changed... between
  * X and Y" sentence so the section covers the current head commit
- * (`HEAD_REF_OID`, the later of the two SHAs) — required for the freshness
- * cross-check added alongside `updated_at`.
+ * (`HEAD_REF_OID`, the later of the two SHAs) — required by the head-commit
+ * freshness cross-check.
  */
 const COMPLETION_SECTION =
   '\n\nNo actionable comments were generated in the recent review. 🎉\n\n' +

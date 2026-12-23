@@ -19,19 +19,16 @@
 // below: each registers both source systems' raw ids (BBL's
 // "<typId>-<raceBblId>" and TP's numeric position id) plus TP's own "Name" id
 // (its own spelling) so a later TP upsert's automatically-attached id lands on
-// this same row rather than looking new. Pairs were found two ways: (1)
-// programmatically, same race (per the pairing above) and the same position
-// name once case, plural (-s/-es/-ies, including irregular ones like
-// -men/-man) and punctuation differences are normalized away; (2) by a
-// manual race-by-race review recognizing same-role renames a string match
-// can't catch (e.g. "DB Big Un Blocker" / "Big Un Blocker", "Elven Blitzers"
-// / "Elf Blitzer", "Anointed Blitzer" / "Tomb Kings Blitzer"). Wording that
-// differs by more than a recognizable rename (e.g. Amazon's BBL "Piranha
-// Warrior Catcher" vs TP "Piranha Warrior Blitzer" -- looks like a genuine
-// roster reshuffle between rule editions, not a naming variant -- or the
-// many BB2020-only/CRP-only positions with no counterpart at all, was left
-// out rather than guessed at, since a wrong guess would silently conflate
-// two different roster slots.
+// this same row rather than looking new. A pair is one position when, within
+// the same race (per the pairing above), the two names differ only by case,
+// plural (-s/-es/-ies, including irregular ones like -men/-man) or
+// punctuation, or are a recognizable same-role rename (e.g. "DB Big Un
+// Blocker" / "Big Un Blocker", "Elven Blitzers" / "Elf Blitzer", "Anointed
+// Blitzer" / "Tomb Kings Blitzer"). Wording that differs by more than that
+// (e.g. Amazon's BBL "Piranha Warrior Catcher" vs TP "Piranha Warrior
+// Blitzer", which looks like a roster reshuffle between rule editions) is left
+// unpaired, as are positions with no counterpart at all: a wrong pairing would
+// silently conflate two different roster slots.
 {
   externalSystems: [
     { name: 'tloeg.bbleague.se', category: 'imported_data_source' },

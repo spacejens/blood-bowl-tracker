@@ -20,14 +20,13 @@ import { positionRulesSets } from './position-rules-sets';
  *
  * Coverage is not uniformly BB2025-only: species keywords (e.g. Human,
  * Zombie, Undead) are BB2025-only in practice, but positional keywords are
- * also recorded under DB2021 (96 positions), and the Big Guy keyword also
- * under BB2020 (39 positions) and DB2021 (13 positions: 12 via `isBigGuy`
- * and 12 via DB2021's own `positionTypes` bit 128, overlapping on 11 — the
- * two signals are not subsets of each other). A missing row
- * means the position has no keyword recorded under that rules set — for a
- * rules set/keyword-kind combination TP's data never carries (e.g. species
- * keywords under BB2020), that absence is the whole truth: the concept does
- * not exist there.
+ * also recorded under DB2021, and the Big Guy keyword also under BB2020 and
+ * DB2021. DB2021 signals Big Guy both by `isBigGuy` and by its own
+ * `positionTypes` bit 128, and neither signal is a subset of the other. A
+ * missing row means the position has no keyword recorded under that rules set
+ * — for a rules set/keyword-kind combination TP's data never carries (e.g.
+ * species keywords under BB2020), that absence is the whole truth: the
+ * concept does not exist there.
  */
 const positionRulesSetKeywordsTable = historyTrackedTable({
   schema: gameData,
@@ -46,7 +45,7 @@ const positionRulesSetKeywordsTable = historyTrackedTable({
     // `position_rules_set_skills_position_rules_set_id_skill_id_unique`:
     // appending it here would push the identifier past PostgreSQL's 63-byte
     // `NAMEDATALEN` limit, silently truncating it at apply time. Do not add
-    // the suffix back to "fix" the inconsistency.
+    // the suffix to "fix" the inconsistency.
     uniquePositionRulesSetKeyword: unique(
       'position_rules_set_keywords_position_rules_set_id_keyword_id',
     ).on(t.positionRulesSetId, t.keywordId),

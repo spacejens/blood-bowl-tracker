@@ -25,9 +25,9 @@
     tournaments: ['<NAME_FROM_FRONTEND_PATH>'],
 
     // Rules sets to download TP's official per-rules-set team list for. Each
-    // value names a tab on https://tourplay.net/en/blood-bowl/teams and the
-    // data/teams/<rulesSet>/ output folder. Set to [] to skip the
-    // official-teams download entirely. Spell each as the curated rules
+    // value names the data/teams/<rulesSet>/ output folder and selects the
+    // rules set asked of TP. Set to [] to skip the official-teams download
+    // entirely. Spell each as the curated rules
     // set's name, exactly (case-sensitively), in
     // tools/import-manual/data/batches/001-initial-seed/rules-sets.json5,
     // since the server resolves a rules set by its exact external id.

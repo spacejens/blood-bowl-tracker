@@ -56,8 +56,8 @@ const matchTeamsTable = historyTrackedTable({
      * This team's final touchdown count for the match — a deliberate
      * denormalization of the `touchdown` match events attributed to this row,
      * computed once at import time (see MatchOutcomesService in
-     * packages/game-data). Defaults to 0 so the column can be NOT NULL for
-     * rows that predate the outcome step or that scored nothing.
+     * packages/game-data). Defaults to 0 so the column can be NOT NULL both
+     * before the outcome step has run and for sides that scored nothing.
      */
     score: integer('score').notNull().default(0),
   },

@@ -83,7 +83,7 @@ describe('WaitForPrReviewService command-reply exclusion', () => {
   });
 
   it('a real notice comment carrying no command-reply marker is still matched normally', async () => {
-    // Sanity check that the new exclusion clause does not accidentally
+    // Sanity check that the exclusion clause does not accidentally
     // suppress a genuine, spontaneous rate-limit notice.
     processRunner.run.mockImplementation((_command, args) =>
       Promise.resolve(args[0] === 'api' ? rollingResult({}) : RATE_LIMITED),

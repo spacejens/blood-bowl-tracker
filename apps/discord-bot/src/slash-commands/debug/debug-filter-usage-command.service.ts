@@ -130,8 +130,8 @@ export class DebugFilterUsageCommandService implements OnModuleInit {
   /**
    * Defense in depth for Discord's embed description limit, mirroring
    * `DebugTopUsersCommandService.enforceDescriptionLimit` verbatim in shape -
-   * copied rather than shared, matching that service's own note about small
-   * verbatim duplication over a premature shared helper.
+   * copied rather than shared, preferring a small verbatim duplication to a
+   * premature shared helper.
    *
    * Neither list is capped, so unlike that sibling this is a limit a busy
    * install could genuinely reach. The description is hard-truncated; there

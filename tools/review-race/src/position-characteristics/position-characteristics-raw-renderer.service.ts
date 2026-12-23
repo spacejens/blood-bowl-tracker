@@ -22,9 +22,9 @@ const NONE = '—';
  * The position-characteristics raw panel: each source's own view of one
  * position's MA/ST/AG/PA/AV, on its own terms. TP publishes plain numbers per
  * position; BBL publishes whatever its page shows, including the `+`
- * roll-target notation; the curated `position-characteristics.json5` answers
- * for the rules sets neither source evidences numerically the same way the
- * database stores them.
+ * roll-target notation; the curated `position-characteristics.json5` and
+ * `position-characteristics-gap-fill.json5` answer for the rules sets neither
+ * source evidences numerically the same way the database stores them.
  *
  * Structured exactly like `PositionAvailabilityRawRendererService`: three
  * private `*Section(race)` methods returning `string | null`, joined by

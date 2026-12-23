@@ -17,10 +17,10 @@ import { Inject, Injectable } from '@nestjs/common';
  * `teamName`, `positionName`, `eraName`) joined across `players`,
  * `playerExternalIds`, `teamEras`, `teams`, `eras` and `positions` — shared
  * by every query that needs "what a source's external id resolves to in the
- * database": `PlayerLookupService`'s override lookup,
- * `RandomPlayerStratificationService`'s random sample, and
- * `StarPlayerStratificationService`'s star-player sample all build on this
- * same base, applying their own `.where()` / `.orderBy()` / `.limit()`.
+ * database". It is shared by `PlayerLookupService`'s override lookup and by the
+ * stratifiers' samples, which apply their own `.where()` / `.orderBy()` /
+ * `.limit()`. The SPP-discrepancy stratum is the exception: it needs a grouped
+ * join on `match_events`, so it selects the same columns in its own query.
  */
 @Injectable()
 export class PlayerProjectionQueryService {

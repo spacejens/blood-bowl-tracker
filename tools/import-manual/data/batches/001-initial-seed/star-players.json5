@@ -22,13 +22,11 @@
 // by registering BBL's "Name" id, TP's tourplay.net id, AND TP's own "Name"
 // id (its own spelling) up front, so a later TP upsert's automatically
 // attached "Name" id lands on this same row rather than looking new. Each
-// pairing was verified by pulling the real BBL page title and the real TP
-// `starPlayersMasters`/`inducements_roll` string from this repo's cached
-// fixture data (tools/import-bbl/data, tools/import-tp/data) and confirming
-// there's exactly one plausible match on both sides -- not guessed from name
-// similarity alone. Where a BBL star name had no plausible TP counterpart in
-// the cached data at all (Grut Gitgobbla, Lewdgrip Whiparm, Rasta Tailspike),
-// it's left out rather than paired with an unverified guess; ask the
+// pairing matches the real BBL page title with the real TP
+// `starPlayersMasters`/`inducements_roll` string for the same star, not
+// guessed from name similarity alone. BBL stars with no plausible TP
+// counterpart in the downloaded data (Grut Gitgobbla, Lewdgrip Whiparm,
+// Rasta Tailspike) are left out rather than paired with a guess; ask the
 // developer if a TP spelling for these becomes known.
 //
 // A second class of entry pins a star TP itself spells differently on each
@@ -37,10 +35,10 @@
 // BBL side at all -- BBL only ever registered the stars actually hired in
 // the league -- so the entry pins both TP spellings' tourplay.net AND Name
 // ids, which is what keeps the BB2020 and BB2025 official lists on one row.
-// Each was confirmed by reading both spellings out of the two downloaded
-// official-team-list files, with the surrounding roster confirming it is the
-// same named character; the per-generation cost and characteristic changes
-// that come with it are BB2025 rebalancing, recorded per rules set.
+// Both spellings come from the two official team lists, where the
+// surrounding roster shows they name the same character; the per-generation
+// cost and characteristic changes that come with it are BB2025 rebalancing,
+// recorded per rules set.
 {
   externalSystems: [
     { name: 'tourplay.net', category: 'imported_data_source' },

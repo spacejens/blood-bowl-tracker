@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { ImportTpConfigService } from '../config/import-tp-config.service';
 
 /**
- * Reads `dataDir`: the absolute path to the folder that directly contains one
+ * Reads `dataDir`: the path to the folder that directly contains one
  * subdirectory per era. A relative dataDir resolves against the current
  * working directory; an absolute value is used as-is.
  */

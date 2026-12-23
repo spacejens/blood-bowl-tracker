@@ -52,8 +52,8 @@ describe('SkillsQueriesService', () => {
       await service.countPlayersBySkillAny(FACT_SCOPE_ALL_TIME, 21);
 
       // The literals are removed = false (a retired starting Loner is left
-      // out) and positions.is_star_player = false: "any" deliberately spans all
-      // four sources, so it adds no source filter.
+      // out) and positions.is_star_player = false: "any" deliberately spans every
+      // source, so it adds no source filter.
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
         false,
         false,

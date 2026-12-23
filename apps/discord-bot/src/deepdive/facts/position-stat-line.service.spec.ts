@@ -110,9 +110,8 @@ describe('PositionStatLineService', () => {
     });
 
     it('omits the skills segment entirely when the rules set has no starting skills recorded', () => {
-      // Not a placeholder dash: the line reads as the plain characteristics
-      // line it was before starting skills were shown at all, with no
-      // trailing space.
+      // Not a placeholder dash: the line is the plain characteristics line,
+      // with no trailing space.
       expect(service.formatLine(bb2016, [])).toBe(BB2016_CHARACTERISTICS);
     });
 

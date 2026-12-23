@@ -24,11 +24,12 @@ export class BblErasImportService {
   ) {}
 
   /**
-   * Attach the BBL external id to every configured era (BBL_ERAS). The era
-   * itself is curated (batch 001), league, dates and rules sets included:
-   * this step finds it by its Name external id and adds the same name under
-   * the BBL system, sending nothing else. An era missing from the catalog
-   * fails with the server's missing-field error, recorded for that era.
+   * Attach the BBL external id to every configured era (`leagues[].eras`).
+   * The era itself is curated (batch 001), league, dates and rules sets
+   * included: this step finds it by its Name external id and adds the same
+   * name under the BBL system, sending nothing else. An era missing from the
+   * catalog fails with the server's missing-field error, recorded for that
+   * era.
    *
    * Returns every upserted era keyed by its configured name. The upsert
    * answers with the curated era, so later steps read its dates and rules-set

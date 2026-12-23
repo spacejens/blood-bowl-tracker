@@ -6,17 +6,13 @@
 // downloaded under their old numeric ids, and no downloaded file names their
 // UUID. Each competition's Participants page on TP lists every team with a
 // link to its roster by UUID and an emblem image named after its old numeric
-// roster id; this batch was read from those pages once, by hand, and checked
-// against the downloaded roster files and the production database.
+// roster id; this batch was read from those pages by hand.
 //
 // ENTRY SHAPE: one entry per team era. `externalIds` holds the era roster's
 // numeric tourplay.net id(s), which match the existing team; `eras` names the
 // one era, and that era's own `externalIds` hold the UUID(s) the team era
 // gets. `name` repeats the team's current name, because a team entry always
 // sets it.
-//
-// Team eras still without a UUID (no Participants page lists them):
-//   none
 //
 // It references teams the TP importer creates, so it applies after the source
 // importers and after batch 021, in a plain `apply`.

@@ -110,11 +110,12 @@ const trophyAwardRuleExcludedMatchEventTypesTable = historyTrackedTable({
  *
  *  - Ordering. Award computation runs as the last step of the BBL and TP
  *    importers, so a rule's restriction has to be in the database before
- *    they run — which means curating it in tools/import-manual's
- *    batch 001, read before any `positions` row exists, so there is no
- *    row to point a foreign key at. A curated string needs nothing to resolve
- *    against at curation time; it is matched at computation time, when the
- *    positions do exist.
+ *    they run — which means curating it in tools/import-manual, which runs
+ *    ahead of them. Not every position has a row by then (the curated data
+ *    registers only some; the importers create the rest), so there may be
+ *    no row to point a foreign key at. A curated string needs nothing to
+ *    resolve against at curation time; it is matched at computation time,
+ *    when the positions do exist.
  *  - Stability. `positions.name` is the curated name once the row exists,
  *    but a position first created by a source importer carries that
  *    importer's spelling (BBL calls the position "Ogre Blockers", TP "Ogre

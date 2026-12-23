@@ -23,8 +23,8 @@ const FILTER_DIMENSIONS = ['era', 'competition'] as const;
  * exactly one era or competition.
  *
  * Era and competition scoping are additionally weighted towards ongoing eras
- * (started, and with a last day not yet past), because recent data is what
- * channel members care about most.
+ * (started, and with no end date or a last day not yet past), because recent
+ * data is what channel members care about most.
  *
  * When a default league is configured, every outcome stays inside it: the
  * unfiltered outcome is that league, and eras and competitions are drawn from
@@ -45,7 +45,7 @@ export class RandomInsightsScopeService {
   /**
    * Forces the two percent-probability config getters this service depends
    * on to be read (and thus validated) eagerly. Called from
-   * `RandomInsightsSchedulerService.onApplicationBootstrap()` so a missing or
+   * `RandomInsightsSchedulerService.start()` so a missing or
    * invalid value fails startup immediately, rather than lazily on the first
    * `pickScope()` call -- where it would be swallowed by that caller's
    * per-tick error handling instead of crashing the process.

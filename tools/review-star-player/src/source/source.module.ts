@@ -26,8 +26,7 @@ import { TpSkillMasterNamesService } from './tp-skill-master-names.service';
  * from `SharedModule` — `SharedModule` imports this module (for
  * `StarSourceLookupService`), so importing `SharedModule` back would cycle.
  * `NameMatcherModule` has no such dependency, so both this module and
- * `SharedModule` import it directly and share the same instance — no more
- * duplicate provider registration.
+ * `SharedModule` import it directly and share the same instance.
  */
 const SOURCES = [
   BblMirrorReaderService,

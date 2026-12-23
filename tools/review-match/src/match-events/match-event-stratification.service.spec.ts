@@ -262,11 +262,10 @@ describe('MatchEventStratificationService', () => {
         limit: 3,
       });
 
-      // A merged BBL match has two matchExternalIds rows for the same
-      // match. Grouping by the raw external id column (as this query used
-      // to) would split it into two result rows, halving the effective
-      // sample size; grouping by the match's own columns and using an
-      // aggregate for externalId keeps it to one row.
+      // A merged BBL match has two matchExternalIds rows for the same match.
+      // Grouping by the raw external id column would split it into two result
+      // rows, halving the effective sample size; grouping by the match's own
+      // columns and using an aggregate for externalId keeps it to one row.
       expect(dbResult.chains[0].groupBy).toHaveBeenCalledWith(
         matches.id,
         matches.name,

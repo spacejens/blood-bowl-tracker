@@ -183,10 +183,9 @@ describe('PlayerDeepdiveService skill lines', () => {
   });
 
   it('reports a timed-out skills query with its own message', async () => {
-    // The skills query is the last `run` call in `resolve`; time out that
-    // one call only, identified by its own work promise (the idiom used by
-    // the characteristics timeout spec), and leave every earlier query
-    // answering normally.
+    // Time out the skills query only, identified by its own work promise
+    // (the idiom used by the characteristics timeout spec), and leave every
+    // other query answering normally.
     const playerSkills = mock<PlayerSkillsService>();
     const work = Promise.resolve<PlayerSkillRow[]>([
       skill({ skillName: 'Block' }),

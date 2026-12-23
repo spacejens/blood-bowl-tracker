@@ -15,7 +15,7 @@ export interface ManualExternalIdRef {
   id: string;
 }
 
-/** One `races[]` entry of races-and-positions.json5. */
+/** One `races[]` entry of a curated batch file. */
 export interface ManualRaceEntry {
   name: string;
   externalIds: ManualExternalIdRef[];

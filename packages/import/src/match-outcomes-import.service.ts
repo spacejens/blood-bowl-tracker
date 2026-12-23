@@ -12,7 +12,7 @@ import type { ImportError } from './types';
 /**
  * The source-agnostic half of the outcome step: call the competition-scoped
  * `matches.resolveOutcomes` procedure and record a per-competition error if
- * the call itself fails. Interpreting `unresolvedMatchIds` is left to each
+ * the call itself fails. Interpreting `unresolvedMatchIds` is left to the
  * importer, which alone can name the source's own match id in the message.
  */
 @Injectable()

@@ -1412,7 +1412,7 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
       supportsLeague: true,
       supportsEra: true,
       supportsCompetition: true,
-      // Deliberately excluded: only two of the dozen counts stats reports
+      // Deliberately excluded: only two of the many counts stats reports
       // (matches, match events) have a category dimension, so a
       // category-scoped stats embed would mix scoped and all-time numbers.
       supportsMatchCategory: false,

@@ -35,11 +35,12 @@ export class TpOfficialTeamsFetchService {
 
   /**
    * Fetch one rules set's official team list, the way TP's own teams page
-   * does for that rules set's tab, and parse it into its official and legacy
-   * races. A rules set TP has no id for, a request that fails, or a response
-   * that does not parse records one ImportError and yields undefined. A TP
-   * block (`TpBlockedError`) is rethrown instead, so the whole import stops
-   * rather than carrying on against a TP that refuses every request.
+   * does for that rules set's tab, and parse it into the races this project
+   * imports (see OfficialTeamsParserService). A rules set TP has no id for, a
+   * request that fails, or a response that does not parse records one
+   * ImportError and yields undefined. A TP block (`TpBlockedError`) is
+   * rethrown instead, so the whole import stops rather than carrying on
+   * against a TP that refuses every request.
    */
   async fetchOfficialTeams({
     rulesSet,

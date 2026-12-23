@@ -12,7 +12,7 @@ import { TpLastingInjuriesRawRendererService } from './tp-lasting-injuries-raw-r
  * The lasting-injuries renderers of the career history (each source's own view
  * of what is outstanding, and the seven stored columns) and two strata —
  * players who currently carry an injury, and players whose injury has since
- * healed (this codebase's first reader of a `*_history` table).
+ * healed (read from `players_history`).
  */
 @Module({
   imports: [SharedModule, SourceModule],

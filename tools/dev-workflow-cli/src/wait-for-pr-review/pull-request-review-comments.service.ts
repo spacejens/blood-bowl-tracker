@@ -26,7 +26,7 @@ const GENUINE_COMMENT_JQ =
  * not evidence that a review pass actually ran.
  *
  * Exists as its own service rather than as a method on
- * `WaitForPrReviewService` for two reasons: that file is at this repo's
+ * `WaitForPrReviewService` for two reasons: that file is near this repo's
  * 500-line ceiling, and this is an independently testable unit of I/O with
  * nothing to do with poll scheduling.
  */

@@ -28,10 +28,10 @@ const NO_UNIQUE = 'no-unique-skill';
  *
  * A star with a stat line but no starting skills under that rules set has
  * almost certainly lost its skills somewhere in the import; a star with no
- * `unique`-category skill anywhere has almost certainly lost its own
- * exclusive skill, which is the one thing every star has and no ordinary
- * position does. Neither is proof of a bug — some stars genuinely carry no
- * exclusive skill — which is why they are sampling strata, not assertions.
+ * `unique`-category skill anywhere has almost certainly lost its own exclusive
+ * skill, which stars usually have and ordinary positions never do. Neither is
+ * proof of a bug — some stars genuinely carry no exclusive skill — which is
+ * why they are sampling strata, not assertions.
  */
 @Injectable()
 export class StarPlayerSkillsStratificationService implements StarPlayerStratifier {

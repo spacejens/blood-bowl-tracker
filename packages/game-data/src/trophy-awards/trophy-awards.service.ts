@@ -91,8 +91,9 @@ export class TrophyAwardsService {
    * transaction at commit with a raw Postgres error on every re-import. A
    * plain insert that loses on the unique constraint raises the error itself,
    * so Postgres rolls the entire statement back, trigger writes included, and
-   * the unique violation can be caught and handled. `spp-award-values.service.ts` and `upsert-by-external-ids.ts`
-   * avoid the same trap the same way.
+   * the unique violation can be caught and handled.
+   * `spp-award-values.service.ts` and `upsert-by-external-ids.ts` steer clear
+   * of `ON CONFLICT` for the same reason.
    *
    * A tie is not a special case: two players winning the same trophy in one
    * competition differ in `playerId` and each gets a row. No cutoff on tie

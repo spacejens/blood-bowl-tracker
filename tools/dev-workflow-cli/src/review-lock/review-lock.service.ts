@@ -14,14 +14,12 @@ export const NOT_CURRENT_HOLDER = 'not the current holder';
 /** Matches `wait-for-pr-review`'s own poll gap; skills document both as 30s. */
 const REVIEW_LOCK_DEFAULT_INTERVAL_MS = 30_000;
 /**
- * 100 minutes. Comfortably longer than the longest normal gap between two
- * heartbeat checkpoints: `implement`'s Phase 6 loop step (b2)'s
- * short-wait rate-limit branch can hold the lock through a
- * `wait-for-pr-review` wait of up to ~60 minutes (the rate limit's own
- * reported wait, capped below the 1-hour auto-continue threshold) plus a
- * 20-minute post-trigger review window right after it — up to ~80 minutes
- * with zero heartbeats in between — yet still short enough that a crashed
- * session's lock is recovered well within an unattended overnight run.
+ * 100 minutes. Longer than the longest normal gap between two heartbeat
+ * checkpoints, the CI watch in `implement`'s Phase 6, which is stopped after
+ * 90 minutes. (A long rate-limit wait is split into heartbeated segments, so
+ * its triggered `wait-for-pr-review` runs at most about 50 minutes without
+ * one.) Still short enough that a crashed session's lock is recovered well
+ * within an unattended overnight run.
  */
 const REVIEW_LOCK_STALE_MS = 6_000_000;
 

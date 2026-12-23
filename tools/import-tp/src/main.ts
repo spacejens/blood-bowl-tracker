@@ -49,7 +49,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // Every competition directory is scanned once, up front: its tournament,
   // its era and its parsed matches feed the match-snapshot pass below, long
   // before the competitions themselves are imported (after the rosters,
-  // further down). Nothing is upserted here.
+  // further down). Only the TP external system is written here.
   const competitionSources = await app
     .get(TpCompetitionSourcesService)
     .collect();
@@ -57,8 +57,8 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   const coachOutcome = await app.get(TpCoachesImportService).importCoaches();
 
   // Roster files (rosters_<id>.json) are scanned and parsed once here, then
-  // shared by the roster import, the competition import and the roster
-  // player facts below, so a bad file is reported once.
+  // shared by the team-key pass, the roster import, the competition import
+  // and the roster player facts below, so a bad file is reported once.
   const rosterErrors: ImportError[] = [];
   const rosters = await app.get(RosterCollectionService).collect(rosterErrors);
   const rosterCollectionResult = app.get(ImportResultService).result({
@@ -96,16 +96,13 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // Each rules set's official team list goes to the server as several
   // tpOfficialTeams.import calls (chunks of whole races, shared stars
   // normalized first so chunk order cannot matter), which write its races,
-  // positions and stars (with their race/era availability),
-  // characteristics, keywords and starting skills. This runs in the same
-  // TP importer invocation that writes position availability, which is a
-  // separate (and later) invocation than the BBL importer's -- so for every
-  // position both sources describe, TP's characteristics overwrite BBL's
-  // (BBL only ever inserts these rows, so its re-runs leave TP's values
-  // alone). That ordering is deliberate: TP's values are per-rules-set and
-  // authoritative, where BBL's are a converted single snapshot. It runs
-  // before the rosters, because players resolve their position against what
-  // it upserts.
+  // positions and stars (with their race/era availability), characteristics,
+  // keywords, starting skills and skill categories. For every position both
+  // TP and BBL describe, TP's characteristics stand whenever the BBL importer
+  // runs: BBL only ever inserts these rows. That is deliberate: TP's values
+  // are per-rules-set and authoritative, where BBL's are a converted single
+  // snapshot. It runs before the rosters, because players resolve their
+  // position against what it upserts.
   const officialTeamsOutcome = await app
     .get(TpOfficialTeamsFilesImportService)
     .importOfficialTeams({ officialTeams, skillMastersByMasterId });

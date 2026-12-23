@@ -11,7 +11,7 @@ import type { ResolvableEntityKind } from './resolvable-entity-kind';
 /**
  * The two procedures every resolvable contract namespace has in common.
  * Declaring the shape explicitly (rather than letting the return type be a
- * union of ten whole namespaces) keeps the dispatch below readable and
+ * union of eleven whole namespaces) keeps the dispatch below readable and
  * makes the compiler check that each namespace really does expose them.
  */
 interface ResolvableRouter {

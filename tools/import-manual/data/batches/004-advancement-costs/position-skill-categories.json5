@@ -1,8 +1,7 @@
 // Batch 004 (continued): every position's primary and secondary skill
 // categories under the rules sets TP's official team list does not cover
 // (CRP, CRP+ and BB2016). Gap-fill entries for BB2020, DB2021 and BB2025
-// pairs that TP does not supply are allowed here too, but there are
-// currently none (see below).
+// pairs that TP does not supply are allowed here too (see below).
 //
 // Each entry is the pair's COMPLETE set: the sync flags any category an entry
 // leaves out as removed. Only learnable categories appear (general, agility,
@@ -20,10 +19,10 @@
 // Otherwise the next TP import replaces it with TP's set (see
 // docs/import-manual/curated-files.md, "Batch 004").
 //
-// No gap-fill entries are needed as of 2026-10-29: after a local BBL and TP
-// import, every regular BB2020, DB2021 and BB2025 position with
-// characteristics has its categories from TP, except DB2021's College of
-// Beasts Beer Boar, which TP itself lists with no skill categories at all.
+// No gap-fill entries are curated: TP's official team lists supply categories
+// for every regular BB2020, DB2021 and BB2025 position with characteristics,
+// except DB2021's College of Beasts Beer Boar, which TP itself lists with no
+// skill categories at all.
 //
 // Sources, per rules set:
 //   CRP    -- m750496a_BB_Competition_Rules_Pack.pdf, roster pages 23-25
@@ -37,16 +36,20 @@
 //             Blockers and Minotaur, the Nurgle Rotspawn, every Skaven
 //             player), mutation is secondary, not primary, as in CRP.
 //   CRP+   -- the developer's physical rulebooks (Normal = primary, Double =
-//             secondary) for the positions CRP has no entry for: the
-//             Halfling Catcher, Slann and Underworld Denizens.
+//             secondary) for the Halfling Catcher and Underworld Denizens,
+//             which CRP has no entry for.
+//   CRP+   -- NTBB2015.pdf, roster page 7, for Slann, which CRP has no entry
+//             for either: primary from its Talent column, secondary every
+//             other category except mutation.
 //   BB2016 -- BB-Teams-of-Legend-Revised-1.pdf, pages 1-9 (Normal column =
 //             primary, Double column = secondary), for the 58 positions of
 //             the teams it lists.
-//   BB2016 -- the developer's physical BB2016 rulebook for the other 47
-//             positions (Human, Orc, Dwarf, Skaven, Dark Elf, Elven Union,
-//             High Elf, Wood Elf, Nurgle and Slann). The developer confirmed
-//             that each equals the same position's CRP entry above (CRP+
-//             for Slann, which has no CRP entry).
+//   BB2016 -- the developer's physical BB2016 rulebook for 43 positions
+//             (Human, Orc, Dwarf, Skaven, Dark Elf, Elven Union, High Elf,
+//             Wood Elf and Nurgle). Each equals the same position's CRP
+//             entry above.
+//   BB2016 -- NTBB2015.pdf for Slann's 4 positions: primary from its Talent
+//             column, secondary every other category except mutation.
 {
   externalSystems: [{ name: 'Name', category: 'bookkeeping' }],
 
@@ -337,7 +340,8 @@
     { position: { system: 'Name', id: 'Skaven: Rat Ogre' }, rulesSet: { system: 'Name', id: 'CRP+' }, primary: ['strength'], secondary: ['general', 'agility', 'passing', 'mutation'] },
 
     // --- CRP+: Slann (NTBB2015 p.7) ---
-    // Not in CRP: from the developer's physical rulebooks.
+    // Not in CRP. NTBB2015 gives the primary categories; secondary is every
+    // other category except mutation.
     { position: { system: 'Name', id: 'Slann: Lineman' }, rulesSet: { system: 'Name', id: 'CRP+' }, primary: ['general'], secondary: ['agility', 'passing', 'strength'] },
     { position: { system: 'Name', id: 'Slann: Catcher' }, rulesSet: { system: 'Name', id: 'CRP+' }, primary: ['general', 'agility'], secondary: ['passing', 'strength'] },
     { position: { system: 'Name', id: 'Slann: Blitzer' }, rulesSet: { system: 'Name', id: 'CRP+' }, primary: ['general', 'agility', 'strength'], secondary: ['passing'] },
@@ -458,8 +462,9 @@
     { position: { system: 'Name', id: 'Vampire: Thrall Linemen' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['general'], secondary: ['agility', 'passing', 'strength'] },
     { position: { system: 'Name', id: 'Vampire: Vampire Blitzers' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['general', 'agility', 'strength'], secondary: ['passing'] },
 
-    // Teams of Legend does not cover the teams below: their values come
-    // from the developer's physical BB2016 rulebook.
+    // Teams of Legend does not cover the teams below: their values come from
+    // the developer's physical BB2016 rulebook, except Slann's, which come
+    // from NTBB2015.pdf.
 
     // --- BB2016: Human (physical rulebook) ---
     { position: { system: 'Name', id: 'Human: Human Lineman' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['general'], secondary: ['agility', 'passing', 'strength'] },
@@ -522,7 +527,9 @@
     { position: { system: 'Name', id: 'Nurgle: Bloaters' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['general', 'strength', 'mutation'], secondary: ['agility', 'passing'] },
     { position: { system: 'Name', id: 'Nurgle: Rotspawn' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['strength'], secondary: ['general', 'agility', 'passing', 'mutation'] },
 
-    // --- BB2016: Slann (physical rulebook) ---
+    // --- BB2016: Slann (NTBB2015 p.7) ---
+    // NTBB2015 gives the primary categories; secondary is every other
+    // category except mutation.
     { position: { system: 'Name', id: 'Slann: Lineman' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['general'], secondary: ['agility', 'passing', 'strength'] },
     { position: { system: 'Name', id: 'Slann: Catcher' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['general', 'agility'], secondary: ['passing', 'strength'] },
     { position: { system: 'Name', id: 'Slann: Blitzer' }, rulesSet: { system: 'Name', id: 'BB2016' }, primary: ['general', 'agility', 'strength'], secondary: ['passing'] },

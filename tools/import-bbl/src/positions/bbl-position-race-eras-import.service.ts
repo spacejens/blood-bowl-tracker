@@ -112,9 +112,9 @@ export class BblPositionRaceErasImportService {
 
     // Era db id -> the rules sets that era spans, as the curated era links
     // them. An era covering a rules-set change (e.g. CRP, CRP+, BB2016)
-    // yields one entry per rules set, each of which gets the same scraped
-    // characteristics — BBL has no other source for the older ones. An era
-    // the eras step did not return spans no rules set here.
+    // yields one entry per rules set; the characteristics and starting-skills
+    // steps each decide which of them they write. An era the eras step did
+    // not return spans no rules set here.
     const rulesSetIdsByEraId = new Map<number, Set<number>>();
     const unresolvedRulesSetsByEraId = new Map<number, Set<string>>();
     for (const era of eras) {

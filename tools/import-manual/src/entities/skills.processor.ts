@@ -6,9 +6,10 @@ import { ReferenceResolverService } from '../references/reference-resolver.servi
 
 /**
  * Upserts the curated `skills` entries, the same way RulesSetsProcessor
- * upserts rules sets. Only skills no source importer can ever produce need an
- * entry: a skill BBL or TP also knows lands on the same row via the same
- * "Name" external id.
+ * upserts rules sets. Besides skills no source importer produces, a skill
+ * that a curated category row references needs an entry, so the reference
+ * resolves before any source importer has run; BBL and TP land on the same row
+ * via the same "Name" external id.
  */
 @Injectable()
 export class SkillsProcessor {

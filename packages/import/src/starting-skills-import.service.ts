@@ -16,9 +16,9 @@ import type { ImportError } from './types';
  * One starting skill reference: the skill's bare name (its identity, used for
  * upsert/curation lookup) and, separately, any position-specific attribute
  * value BB2020-era rules attach to it (e.g. "4+" for "Loner (4+)", "+1" for
- * "Mighty Blow (+1)"). Keeping these apart is the whole point of this type --
- * see position-rules-set-skills.ts's attributeValue column and the schema
- * commit that introduced it.
+ * "Mighty Blow (+1)"). They are kept apart because the value belongs to the
+ * position's use of the skill, not to the skill: see the attributeValue column
+ * in position-rules-set-skills.ts.
  */
 export interface StartingSkillRef {
   name: string;
@@ -33,21 +33,20 @@ export interface StartingSkillRef {
   isElite: boolean;
   /**
    * Extra external ids to register on this skill at upsert time, alongside
-   * the synthetic Name id -- e.g. every TP skillMasterId ever seen for this
-   * name. Only TP supplies these; BBL has no numeric skill id of its own.
-   * Ignored once the skill has already been upserted this run, since a name
-   * is upserted at most once per run (see `skillIdsByName`), so a ref must
-   * carry the COMPLETE set rather than growing it ref by ref.
+   * the synthetic Name id. The BBL importer, the only production caller, has
+   * no skill ids of its own and supplies none. Ignored once the skill has
+   * already been upserted this run, since a name is upserted at most once per
+   * run (see `skillIdsByName`), so a ref must carry the COMPLETE set rather
+   * than growing it ref by ref.
    */
   externalIds?: ExternalId[];
   /**
-   * A skill id already resolved elsewhere -- TP resolving a skillMasterId no
-   * downloaded file ever names, via its curated tourplay.net external id.
-   * When present, the upsert-by-name step is skipped entirely and this id is
-   * used directly; every other check (curated category, elite mismatch,
+   * A skill id the caller has already resolved; no production caller supplies
+   * one. When present, the upsert-by-name step is skipped entirely and this id
+   * is used directly; every other check (curated category, elite mismatch,
    * dedup, error reporting) runs completely unchanged, because those are
-   * already keyed by skill id rather than by name. `name` is then only a
-   * cache key and an error-message token -- it never reaches the database.
+   * already keyed by skill id rather than by name. `name` is then only a cache
+   * key and an error-message token -- it never reaches the database.
    */
   skillId?: number;
 }
@@ -276,11 +275,10 @@ export class StartingSkillsImportService {
   /**
    * One skill's database id, upserted at most once per run.
    *
-   * A ref that already carries `skillId` (TP resolved it by its curated
-   * tourplay.net external id) needs no upsert at all: it is cached under the
-   * ref's name and returned as-is, so the rest of the pipeline is untouched.
-   * Otherwise the skill is upserted under its Name external id, plus any
-   * extra external ids the ref supplies.
+   * A ref that already carries `skillId` needs no upsert at all: it is cached
+   * under the ref's name and returned as-is, so the rest of the pipeline is
+   * untouched. Otherwise the skill is upserted under its Name external id, plus
+   * any extra external ids the ref supplies.
    */
   private async resolveSkillId(options: {
     ref: StartingSkillRef;

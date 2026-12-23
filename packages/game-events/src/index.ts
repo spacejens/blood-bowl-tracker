@@ -31,8 +31,8 @@ export {
   POISON_GAME_EVENT_REPORTER,
 } from './dispatch/game-event-subscriber';
 
-// Dispatch internals, exported only so the real-Postgres dispatcher e2e in
-// packages/game-data can assemble the dispatcher from its parts with
+// Dispatch internals, exported only so the real-Postgres game event e2e specs
+// in packages/game-data can assemble these services from their parts with
 // recording subscribers. Host apps use GameEventDispatchModule instead.
 export { GameEventCursorService } from './dispatch/game-event-cursor.service';
 export { GameEventReaderService } from './dispatch/game-event-reader.service';

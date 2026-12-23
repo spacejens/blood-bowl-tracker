@@ -11,7 +11,7 @@ import { z } from 'zod';
 /**
  * One JSON object out of a `gh --jq` result. Unknown keys are kept rather
  * than stripped (`looseObject`) because callers index into the parsed value
- * for filter-specific halves (`review`, `rateLimitComment`, `completion`,
+ * for filter-specific parts (`review`, `rateLimitComment`, `completion`,
  * `rateLimitEdit`, `reviewSkippedEdit`, `commits`, …) that this schema does not enumerate.
  */
 export const jsonObjectSchema = z.looseObject({});
@@ -30,13 +30,13 @@ export const codeRabbitCommentSchema = z.object({
 });
 
 /**
- * The fields both halves of the rolling-comment filter emit: the comment's
+ * The fields every part of the rolling-comment filter emits: the comment's
  * id, the `updated_at` that stands in for a review's `submittedAt`, and the
- * bounded section extracted from its body. A half that matched nothing is
+ * bounded section extracted from its body. A part that matched nothing is
  * `null` (what jq's `[] | first` yields), which fails this schema and so
  * reads as "no match" rather than as a half-built signal. `section` is kept
  * only long enough for the TypeScript phrase re-check (and, for a rate
- * limit, the composite id and wait-duration parse) — the completion half
+ * limit, the composite id and wait-duration parse) — the completion signal
  * never lets it reach the caller.
  */
 export const sectionCandidateSchema = z.object({
@@ -46,7 +46,7 @@ export const sectionCandidateSchema = z.object({
 });
 
 /**
- * The completion half: a section candidate plus the author the synthesized
+ * The completion signal: a section candidate plus the author the synthesized
  * review is attributed to, and the status block CodeRabbit puts its verdict
  * in (`""` when the body has none). Like `section`, `status` is only read by
  * the TypeScript phrase re-check and never reaches the caller.

@@ -65,9 +65,9 @@ const CATEGORY_STRATUM_SOURCES: readonly ReviewSource[] = ['bbl', 'tp'];
 
 /**
  * Picks database matches by their `matches.category`, one stratum per
- * non-normal category. Without this, no stratum ever deliberately pulled a
- * cup final or a season semi-final into a report — the existing strata only
- * select on match-event or merge properties.
+ * non-normal category. The other strata select only on match-event or merge
+ * properties, so without this one none would deliberately pull a cup final or
+ * a season semi-final into a report.
  *
  * A separate stratifier rather than folding into
  * `MergedMatchStratificationService`: this filters a plain `matches` column

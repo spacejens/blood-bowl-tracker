@@ -54,8 +54,9 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // trophies (TrophiesQueriesModule), trophy awards
   // (TrophyAwardsQueriesModule), bounties (BountiesQueriesModule, for the
   // player deepdive's bounty line) and SPP (the player deepdive's unspent SPP
-  // and its era's advancement pricing model) are used only here, so they are
-  // imported directly rather than widening the insights surface. Competition
+  // and its era's advancement pricing model) are needed here but not by
+  // insights, so they are imported directly rather than widening the insights
+  // surface. Competition
   // groups arrive transitively through InsightsModule (it needs
   // CompetitionGroupsQueriesService itself, for the competitionGroups.list
   // fact).
@@ -65,14 +66,14 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // DebugModule supplies the debug-prefixed commands (/debuginteractions,
   // /debugtopusers, /debugfilterusage, /debugincompleteimport) and their own
   // dependencies, including DiscordBotUsageModule.
-  // AdminModule supplies the admin-role commands (/importtp) and their own
+  // AdminModule supplies /importtp and /givenupevents and their own
   // dependencies, including packages/import-tp-server.
   // BountyModule supplies the admin-role bounty commands (/addbounty,
   // /editbounty, /removebounty) and their own dependencies.
   // SlashCommandRegistryModule supplies the shared SlashCommandRegistryService
-  // singleton that both this module's command services and DebugModule's
-  // register against - see that module's doc comment for why it is pulled out
-  // rather than provided directly here.
+  // singleton that the command services of this module, DebugModule,
+  // AdminModule and BountyModule register against - see that module's doc
+  // comment for why it is pulled out rather than provided directly here.
   // TpLinksModule supplies the deepdives' Show in TP links.
   // ClockService also arrives transitively through InsightsModule's exports.
   // ErrorLogService is dependency-free and provided here for the player

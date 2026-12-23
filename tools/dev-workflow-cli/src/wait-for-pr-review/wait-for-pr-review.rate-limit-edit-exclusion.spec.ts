@@ -129,7 +129,7 @@ describe('WaitForPrReviewService rate-limit-edit exclusion', () => {
   });
 
   it('a real standalone notice carrying no rate-limit-edit marker is still matched normally', async () => {
-    // Sanity check that the new exclusion clause does not accidentally
+    // Sanity check that the exclusion clause does not accidentally
     // suppress a genuine, spontaneous rate-limit notice — the same guard
     // `wait-for-pr-review.command-reply.spec.ts` keeps for its own marker.
     processRunner.run.mockImplementation((_command, args) =>
@@ -150,7 +150,7 @@ describe('WaitForPrReviewService rate-limit-edit exclusion', () => {
   });
 
   it('continues to timeout, not a false rate-limited result, when the REST call fails and the reviews call has no match', async () => {
-    // The new exclusion gives the REST-based rolling-edit detector exclusive
+    // The exclusion gives the REST-based rolling-edit detector exclusive
     // ownership of a rate-limit edited into the rolling comment. If that
     // REST call itself fails or times out on a poll, this fixture models the
     // reviews call finding nothing either — so the poll must report nothing

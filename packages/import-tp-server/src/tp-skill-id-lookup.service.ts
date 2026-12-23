@@ -13,8 +13,9 @@ export interface ResolveSkillIdsByTpIdOptions {
 
 /**
  * How this package turns TP skillMasterIds into skills, shared by the roster
- * players' skills (TpRosterSkillIdsService) and the official team list's
- * starting skills (TpOfficialSkillRefsService). TP assigns one skill a new
+ * players' skills (TpRosterSkillIdsService), the journeyman check
+ * (TpJourneymanService) and the official team list's starting skills
+ * (TpOfficialSkillRefsService). TP assigns one skill a new
  * id per rules set, so a skill upserted by name registers every TP id seen
  * for that name. An id with no name is looked up through a skill already
  * carrying it as a TP external id.

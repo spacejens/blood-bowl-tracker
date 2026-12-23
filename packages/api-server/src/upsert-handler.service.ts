@@ -94,12 +94,12 @@ export class UpsertHandlerService {
   /**
    * {@link run} for an entity whose contract declares no CONFLICT error,
    * because its natural key is enforced by a database constraint and so can
-   * never match more than one row. `trophyAwards.upsert` is the only caller:
-   * its unique constraint (see
-   * packages/db/src/schema/game-data/trophy-awards.ts)
-   * makes an ambiguous match impossible, but it can still reject a payload
-   * whose player id does not fit the trophy's recipient kind, so BAD_REQUEST
-   * remains. Deliberately a distinct method rather than an optional
+   * never match more than one row. `trophyAwards.upsert` is the only route
+   * that calls this directly ({@link run} delegates to it too): its unique
+   * constraint (see packages/db/src/schema/game-data/trophy-awards.ts) makes an
+   * ambiguous match impossible, but it can still reject a payload whose player
+   * id does not fit the trophy's recipient kind, so BAD_REQUEST remains.
+   * Deliberately a distinct method rather than an optional
    * `conflictErrorClass`, so the omission is visible at every call site.
    */
   async runWithoutConflict<TEntity extends object>(
@@ -130,9 +130,9 @@ export class UpsertHandlerService {
   /**
    * The classification half of {@link runWithoutConflict} for a procedure
    * whose service does not answer with an `{entity, created}` pair: every
-   * `*.sync` procedure that validates an authored batch returns its own sync
-   * result shape directly, so it cannot reuse that method's entity-flattening
-   * body.
+   * `*.sync` procedure that validates an authored batch, and the manual player
+   * fill procedures, return their own result shape directly, so they cannot
+   * reuse that method's entity-flattening body.
    *
    * It maps the two families of authored-data failure those procedures
    * raise: characteristics that disagree with what their rules set declares
@@ -187,13 +187,7 @@ export class UpsertHandlerService {
    * The batch counterpart of {@link run}: performs each item's upsert in turn
    * and answers with one result per item, in input order. It classifies
    * failures exactly as `run` does, but a known domain failure (this entity's
-   * conflict error, `MissingRequiredFieldError`, `MatchCategoryMismatchError`,
-   * a competition upsert breaking an enrollment rule
-   * (`CompetitionEnrollmentError`), a trophy award whose player id does not
-   * fit its trophy's recipient kind (`TrophyAwardRecipientMismatchError`), a
-   * trophy award whose competition is in a different competition group than
-   * its trophy (`TrophyAwardCompetitionGroupMismatchError`), a bounty whose
-   * settlement does not fit its outcome (`BountySettlementError`)) becomes that
+   * conflict error, or any error `run` turns into BAD_REQUEST) becomes that
    * item's `{success: false}` entry instead of a thrown contract error, so one
    * bad item never costs its siblings their upserts. Anything else still
    * propagates untouched and aborts the whole batch — an unexpected server

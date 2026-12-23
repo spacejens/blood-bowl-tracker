@@ -120,7 +120,7 @@ export class TpCompetitionSourcesService {
    * Scans every competition directory once, before anything else is
    * imported. TP's match files carry no tournament id, so the directory is
    * the only association between a match and its competition. The parsed
-   * matches feed the roster and hired-star steps long before the
+   * matches feed the team-key and match-snapshot passes long before the
    * competitions themselves are imported, by TpCompetitionsImportService,
    * after the rosters. Writes nothing but the TP external system.
    */

@@ -42,10 +42,10 @@ export interface RaceRulesSetRow {
 }
 
 /**
- * The three race-scoped projections every data-type module needs: the race's
+ * The three race-scoped projections the data-type modules need: the race's
  * eras, the positions available in each of them, and the rules sets those
- * eras map to. Shared here rather than repeated per module so all three
- * panels agree on what "this race's positions" means.
+ * eras map to. Shared here rather than repeated per module so all the panels
+ * agree on what "this race's positions" means.
  */
 @Injectable()
 export class RacePositionsQueryService {

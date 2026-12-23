@@ -456,8 +456,8 @@ describe('TrophiesQueriesService', () => {
     });
 
     it('keeps action types and consequence types separate for a compound rule', async () => {
-      // Top Fouler's real curated rule: a `foul` action that ALSO caused one
-      // of these consequences. Flattening both columns into one list would
+      // A compound rule: a `foul` action that ALSO caused one of these
+      // consequences. Flattening both columns into one list would
       // lose exactly the distinction that makes this an AND, not an OR list.
       await build(
         [

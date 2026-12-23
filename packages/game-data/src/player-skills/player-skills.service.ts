@@ -106,8 +106,8 @@ export interface PlayerSkillsSyncOptions {
  * `unique` skill recorded as gained is accepted. Imported data is trusted as
  * the external source's own record, because house rules and
  * competition-specific quirks can legitimately produce a combination that
- * looks impossible under the base rules. That is the one way this service
- * differs from PositionRulesSetSkillsService, which it otherwise mirrors.
+ * looks impossible under the base rules. PositionRulesSetSkillsService, by
+ * contrast, rejects a skill the rules set does not have.
  */
 @Injectable()
 export class PlayerSkillsService {
@@ -649,10 +649,10 @@ export class PlayerSkillsService {
       .orderBy(
         // Sorts by the Postgres enum's declaration order, which relies on
         // `PLAYER_SKILL_SOURCES` (packages/domain-enums/src/skills.ts) being
-        // declared as `starting`, `advancement`, `chosen`, `random` —
-        // reordering that array would silently change this API's result
-        // order, and so would a migration that appends a new enum value
-        // rather than inserting it at its declared position.
+        // declared with `starting`, `advancement`, `chosen`, `random` in that
+        // order — reordering that array would silently change this API's result
+        // order, and so would a migration that appends a new enum value rather
+        // than inserting it at its declared position.
         asc(playerAdvancements.source),
         asc(playerAdvancements.advancementOrder),
         asc(skills.name),

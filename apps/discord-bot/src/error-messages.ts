@@ -1,13 +1,13 @@
 /**
- * Every user-facing error/status message the Discord bot can send lives here as
- * a named constant, and each constant is referenced from exactly one call site
- * in production code. A message a user reports seeing can therefore be searched
- * for verbatim to find the exact code path that produced it. Text is
+ * The user-facing error and status messages of the bot's commands and
+ * insights, as named constants. A message a user reports seeing can be searched
+ * for here, and its name then leads to the code that sends it. Text is
  * deliberately lighthearted and in-universe (Blood Bowl flavor), never a
- * technical description of the underlying failure.
+ * technical description of the underlying failure, except in the sections
+ * marked as maintainer or administrator tooling.
  */
 
-// --- Eras list (insights/facts/eras-list.ts) ---
+// --- Eras list (insights/facts/eras-list.service.ts) ---
 export const ERAS_LIST_TIMEOUT_MESSAGE =
   'The historian is still leafing through the record books.';
 export const ERAS_LIST_NO_DATA_MESSAGE = 'The commentators are clearly drunk.';
@@ -57,7 +57,7 @@ export const COMPETITION_GROUPS_LIST_TIMEOUT_MESSAGE =
 export const COMPETITION_GROUPS_LIST_NO_DATA_MESSAGE =
   'Not a single recurring fixture has been pencilled in yet.';
 
-// --- Stats summary (insights/facts/stats-summary.ts) ---
+// --- Stats summary (insights/facts/stats-summary.service.ts) ---
 export const STATS_SUMMARY_ALL_TIME_TIMEOUT_MESSAGE =
   'The statistician fainted before finishing the tally.';
 export const STATS_SUMMARY_ERA_TIMEOUT_MESSAGE =
@@ -69,7 +69,7 @@ export const STATS_SUMMARY_COMPETITION_TIMEOUT_MESSAGE =
 export const STATS_SUMMARY_LEAGUE_TIMEOUT_MESSAGE =
   'The commissioner is still auditing the whole league.';
 
-// --- Toplists (insights/facts/{player,team,coach,race,position}-toplist.ts) ---
+// --- Toplists (insights/facts/*-toplist.service.ts) ---
 export const PLAYER_TOPLIST_TIMEOUT_MESSAGE =
   'The players are still trudging back from the locker room.';
 export const PLAYER_TOPLIST_NO_DATA_MESSAGE =
@@ -113,8 +113,8 @@ export const INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE =
 export const INSIGHTS_CATEGORY_UNSUPPORTED_FOR_MATCH_CATEGORY_MESSAGE =
   'The scoreboard scribe has misfiled that stack of match reports.';
 
-// --- /deepdive command (slash-commands/deepdive-command.service.ts,
-//     deepdive/facts/era-deepdive.ts) ---
+// --- /deepdive command (slash-commands/deepdive-command.service.ts) and
+//     its facts (deepdive/facts/*.service.ts) ---
 export const DEEPDIVE_USAGE_MESSAGE =
   'Tell the loremaster what to dig into (try one of the options).';
 export const DEEPDIVE_ERA_NOT_FOUND_MESSAGE =
@@ -276,7 +276,7 @@ export const DEEPDIVE_COMPETITION_GROUP_NO_TROPHIES_MESSAGE =
 export const DEEPDIVE_COMPETITION_GROUP_NO_COMPETITIONS_MESSAGE =
   'This fixture has never actually been played.';
 
-// --- League deepdive (deepdive/facts/league-deepdive.ts) ---
+// --- League deepdive (deepdive/facts/league-deepdive.service.ts) ---
 export const DEEPDIVE_LEAGUE_NOT_FOUND_MESSAGE =
   'No league by that name has ever been chartered.';
 export const DEEPDIVE_LEAGUE_TIMEOUT_MESSAGE =
@@ -290,7 +290,7 @@ export const DEEPDIVE_LEAGUE_NO_COMPETITION_GROUPS_MESSAGE =
 export const DEEPDIVE_LEAGUE_NO_TROPHIES_MESSAGE =
   'This league keeps no silverware of its own.';
 
-// --- Debug interactions command (slash-commands/debug/debug-interactions-command.service.ts) ---
+// --- Debug commands and their buttons (slash-commands/debug/*.service.ts) ---
 // Deliberately plain rather than in-universe: this is maintainer tooling
 // behind the `debug` naming prefix, not a reply a coach is meant to enjoy.
 export const DEBUG_INTERACTIONS_NO_RESULTS_MESSAGE =
@@ -302,9 +302,10 @@ export const DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE =
 export const DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE =
   'Nothing answers to that any more - it has been renamed or removed.';
 // Wording deliberately kept identical to discord-client's own
-// ACCESS_DENIED_MESSAGE (packages/discord-client/src/discord-client.service.ts),
-// so both denial points read the same, even though the two packages don't
-// share a message module.
+// ACCESS_DENIED_MESSAGE
+// (packages/discord-client/src/interaction-reply-shape.service.ts), so a
+// refused button reads the same as a refused command, even though the two
+// packages don't share a message module.
 export const DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE =
   "You don't have permission to use this command.";
 

@@ -15,8 +15,8 @@ export const RANDOM_INSIGHTS_JOB_NAME = 'random-insights';
  * Posts a random insight to Discord on a configured schedule.
  *
  * The cron expression comes from configuration rather than a compile-time
- * `@Cron()` decorator, so the job is built and registered dynamically at
- * bootstrap. An invalid expression throws there (inside the `cron` package),
+ * `@Cron()` decorator, so the job is built and registered dynamically by
+ * `start()`. An invalid expression throws there (inside the `cron` package),
  * failing startup the same way a missing required env var does.
  *
  * Registered as a provider of AppModule rather than InsightsModule: it depends

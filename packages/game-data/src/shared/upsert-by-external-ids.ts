@@ -24,8 +24,7 @@ import { UpsertConflictError } from './upsert-conflict-error';
 /**
  * Everything the shared upsert preamble needs. The two table type parameters
  * keep `values` checked against the entity table and the returned `row`
- * strongly typed per call site (structurally the db package's row type),
- * exactly as the hand-written per-service code did.
+ * strongly typed per call site (structurally the db package's row type).
  */
 export interface UpsertByExternalIdsOptions<
   TEntityTable extends PgTable,
@@ -159,16 +158,14 @@ const MAX_UPSERT_ATTEMPTS = 3;
 
 /**
  * Property names of every column the table requires on INSERT that `supplied`
- * does not carry: NOT NULL, with no database-level default, and not the
- * primary key. A repo-wide audit of `packages/db/src/schema/*.ts` confirms the
- * only defaulted columns are the `serial` primary key and the four columns
- * `historyTrackedTable` injects (createdAt/updatedAt/historyVersion/
- * historyPeriod). Both report `hasDefault`, so this predicate never flags a
- * column that would have populated itself. Notably
- * `competitions.competition_group_id` is NOT NULL with no default, so
- * creating a competition without a curated classification is caught here and
- * reported as a `MissingRequiredFieldError` rather than landing silently in
- * an arbitrary group.
+ * does not carry: NOT NULL, with no database-level default, and not the primary
+ * key. A column with a database default (the `serial` primary key, the columns
+ * `historyTrackedTable` injects, any declared with `.default()`) reports
+ * `hasDefault`, so this predicate never flags a column that would have
+ * populated itself. `competitions.competition_group_id` is NOT NULL with no
+ * default, so creating a competition without a curated classification is caught
+ * here and reported as a `MissingRequiredFieldError` rather than landing
+ * silently in an arbitrary group.
  */
 function missingRequiredColumns(
   entityTable: PgTable,

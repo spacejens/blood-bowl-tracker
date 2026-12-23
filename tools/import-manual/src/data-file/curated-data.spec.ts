@@ -516,11 +516,10 @@ describe('curated data files', () => {
    * Every other instance of the same cross-rules-set-rename pattern as the
    * Halfling Hopeful case above: a curated row that pre-registers every
    * source's id (so a BB2025-only id upserts onto the existing row instead of
-   * splitting off a second, disconnected one). Four of these also got renamed
-   * between rules-set generations and so carry an `overlay` -- the
+   * splitting off a second, disconnected one). Those also renamed between
+   * rules-set generations carry an `overlay` -- the
    * batch 002 position-availability.json5 entry that re-states
-   * the row's post-rename name against its BBL/TP-rebuilt Name id (which
-   * differs from the row's own original Name id below by pluralization).
+   * the row's post-rename name against its BBL/TP-rebuilt Name id.
    */
   const CROSS_RULES_SET_MERGES = [
     {
