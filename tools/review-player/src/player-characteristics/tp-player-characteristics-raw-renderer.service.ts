@@ -18,7 +18,7 @@ const HEADERS = ['Row', ...PLAYER_CHARACTERISTICS] as const;
  * and lasting injuries parts): deciding which direction of a gap is a
  * reduction is exactly the judgement the importer makes.
  *
- * Only a null value renders as the report's none marker; a zero (e.g. a
+ * Only an absent value renders as the report's none marker; a zero (e.g. a
  * Kroxigor/Ogre's Passing) is a real characteristic value and prints like any
  * other number, since this renderer shows raw TP data with no
  * `CharacteristicFormat` context to special-case it against.
@@ -42,7 +42,7 @@ export class TpPlayerCharacteristicsRawRendererService {
 
   async render(externalId: string): Promise<string> {
     const aggregate = await this.index.aggregateFor(externalId);
-    if (aggregate === null) {
+    if (aggregate === undefined) {
       return this.html.note(
         `Line-up id ${externalId} appears in no downloaded TP match file.`,
       );
@@ -61,7 +61,7 @@ export class TpPlayerCharacteristicsRawRendererService {
       aggregate.passing,
       aggregate.armour,
     ];
-    if ([...template, ...current].every((value) => value === null)) {
+    if ([...template, ...current].every((value) => value === undefined)) {
       return this.html.note(
         `No characteristics for line-up id ${externalId} in any downloaded ` +
           'TP roster file.',
@@ -77,10 +77,10 @@ export class TpPlayerCharacteristicsRawRendererService {
   }
 
   /**
-   * A null value becomes the none marker; every other value, including a
+   * An absent value becomes the none marker; every other value, including a
    * real zero, is shown as a string.
    */
-  private display(value: number | null): string {
-    return value === null ? NO_CHARACTERISTIC : String(value);
+  private display(value: number | undefined): string {
+    return value === undefined ? NO_CHARACTERISTIC : String(value);
   }
 }

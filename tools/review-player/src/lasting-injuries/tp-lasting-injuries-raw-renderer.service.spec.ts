@@ -24,19 +24,19 @@ function aggregate(
     agility: 3,
     passing: 4,
     armour: 8,
-    nigglingInjuries: null,
-    canPlayNextGame: null,
-    templateMove: null,
-    templateStrength: null,
-    templateAgility: null,
-    templatePassing: null,
-    templateArmour: null,
-    templateKeywordCodes: null,
-    templatePositionTypes: null,
-    templateIsBigGuy: null,
-    reportedReductions: null,
-    rosterStatus: null,
-    matchStatus: null,
+    nigglingInjuries: undefined,
+    canPlayNextGame: undefined,
+    templateMove: undefined,
+    templateStrength: undefined,
+    templateAgility: undefined,
+    templatePassing: undefined,
+    templateArmour: undefined,
+    templateKeywordCodes: undefined,
+    templatePositionTypes: undefined,
+    templateIsBigGuy: undefined,
+    reportedReductions: undefined,
+    rosterStatus: undefined,
+    matchStatus: undefined,
     ...overrides,
   };
 }
@@ -69,7 +69,7 @@ describe('TpLastingInjuriesRawRendererService', () => {
   });
 
   it('notes a player who appears in no downloaded TP match file', async () => {
-    index.aggregateFor.mockResolvedValue(null);
+    index.aggregateFor.mockResolvedValue(undefined);
 
     const html = await service.render('9999');
 
@@ -109,7 +109,7 @@ describe('TpLastingInjuriesRawRendererService', () => {
 
   it('renders the table when only canPlayNextGame is known', async () => {
     index.aggregateFor.mockResolvedValue(
-      aggregate({ nigglingInjuries: null, canPlayNextGame: true }),
+      aggregate({ nigglingInjuries: undefined, canPlayNextGame: true }),
     );
 
     const html = await service.render('1');
@@ -119,7 +119,7 @@ describe('TpLastingInjuriesRawRendererService', () => {
 
   it('renders the table when only nigglingInjuries is known', async () => {
     index.aggregateFor.mockResolvedValue(
-      aggregate({ nigglingInjuries: 2, canPlayNextGame: null }),
+      aggregate({ nigglingInjuries: 2, canPlayNextGame: undefined }),
     );
 
     const html = await service.render('1');

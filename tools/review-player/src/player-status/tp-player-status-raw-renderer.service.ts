@@ -31,7 +31,7 @@ export class TpPlayerStatusRawRendererService {
 
   async render(externalId: string): Promise<string> {
     const aggregate = await this.index.aggregateFor(externalId);
-    if (aggregate === null) {
+    if (aggregate === undefined) {
       return this.html.note(
         `Line-up id ${externalId} appears in no downloaded TP match file.`,
       );
@@ -39,7 +39,7 @@ export class TpPlayerStatusRawRendererService {
     const rows = [
       this.row('Roster file', aggregate.rosterStatus),
       this.row('Match snapshot (latest)', aggregate.matchStatus),
-    ].filter((row): row is string[] => row !== null);
+    ].filter((row): row is string[] => row !== undefined);
     if (rows.length === 0) {
       return this.html.note(
         `No state or isActive for line-up id ${externalId} in any ` +
@@ -49,15 +49,18 @@ export class TpPlayerStatusRawRendererService {
     return this.html.table(['Origin', 'File', 'state', 'isActive'], rows);
   }
 
-  private row(origin: string, entry: TpRawStatusEntry | null): string[] | null {
-    if (entry === null) {
-      return null;
+  private row(
+    origin: string,
+    entry: TpRawStatusEntry | undefined,
+  ): string[] | undefined {
+    if (entry === undefined) {
+      return undefined;
     }
     return [
       origin,
       entry.file,
-      entry.state === null ? ABSENT : String(entry.state),
-      entry.isActive === null ? ABSENT : String(entry.isActive),
+      entry.state === undefined ? ABSENT : String(entry.state),
+      entry.isActive === undefined ? ABSENT : String(entry.isActive),
     ];
   }
 }

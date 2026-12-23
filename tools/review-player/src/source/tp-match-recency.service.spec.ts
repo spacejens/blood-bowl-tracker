@@ -61,10 +61,10 @@ describe('TpMatchRecencyService', () => {
       ).toBe(Date.parse(CREATED));
     });
 
-    it('is null when the match names no time at all', () => {
-      expect(service.playedAt({})).toBeNull();
-      expect(service.playedAt(null)).toBeNull();
-      expect(service.playedAt({ createdInstant: 5 })).toBeNull();
+    it('is undefined when the match names no time at all', () => {
+      expect(service.playedAt({})).toBeUndefined();
+      expect(service.playedAt(null)).toBeUndefined();
+      expect(service.playedAt({ createdInstant: 5 })).toBeUndefined();
     });
   });
 
@@ -78,11 +78,11 @@ describe('TpMatchRecencyService', () => {
 
     /** The value of the latest stamp, offering them in this order. */
     function latestOf(stamps: TpMatchStamp[]): string {
-      let latest: TpLatestSnapshot<string> | null = null;
+      let latest: TpLatestSnapshot<string> | undefined = undefined;
       for (const stamp of stamps) {
         latest = service.offer(latest, { stamp, value: stamp.matchId });
       }
-      if (latest === null) {
+      if (latest === undefined) {
         throw new Error('no stamps offered');
       }
       return service.latestValue(latest);
@@ -102,7 +102,7 @@ describe('TpMatchRecencyService', () => {
     }
 
     it('takes the one match offered', () => {
-      expect(latestOf([{ matchId: '1', playedAt: null }])).toBe('1');
+      expect(latestOf([{ matchId: '1', playedAt: undefined }])).toBe('1');
     });
 
     it('orders numeric matches by id alone, even when their times disagree', () => {
@@ -114,7 +114,7 @@ describe('TpMatchRecencyService', () => {
     it('orders numeric matches by id alone when a time is missing', () => {
       const stamps = [
         { matchId: '1', playedAt: Date.parse(START) },
-        { matchId: '2', playedAt: null },
+        { matchId: '2', playedAt: undefined },
       ];
       for (const order of orders(stamps)) {
         expect(latestOf(order)).toBe('2');
@@ -156,8 +156,8 @@ describe('TpMatchRecencyService', () => {
     it('counts an undated match as older than every dated one in a set with a UUID match', () => {
       const stamps = [
         { matchId: '100', playedAt: Date.parse(CREATED) },
-        { matchId: '900', playedAt: null },
-        { matchId: UUID_B, playedAt: null },
+        { matchId: '900', playedAt: undefined },
+        { matchId: UUID_B, playedAt: undefined },
         { matchId: UUID_A, playedAt: Date.parse(START) },
       ];
       for (const order of orders(stamps)) {
@@ -167,9 +167,9 @@ describe('TpMatchRecencyService', () => {
 
     it('orders undated matches among themselves by id order', () => {
       const stamps = [
-        { matchId: UUID_A, playedAt: null },
-        { matchId: '900', playedAt: null },
-        { matchId: UUID_B, playedAt: null },
+        { matchId: UUID_A, playedAt: undefined },
+        { matchId: '900', playedAt: undefined },
+        { matchId: UUID_B, playedAt: undefined },
       ];
       for (const order of orders(stamps)) {
         expect(latestOf(order)).toBe(UUID_B);
@@ -178,7 +178,7 @@ describe('TpMatchRecencyService', () => {
 
     it('lets the copy offered later win between two copies of one match', () => {
       const at = Date.parse(START);
-      let latest = service.offer(null, {
+      let latest = service.offer(undefined, {
         stamp: { matchId: UUID_A, playedAt: at },
         value: 'first copy',
       });

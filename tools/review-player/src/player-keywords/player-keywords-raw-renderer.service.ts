@@ -20,8 +20,8 @@ const NO_POSITION_TYPES = 'none';
 /** The template row's raw `positionTypes` and `isBigGuy` values. */
 interface TemplateRowInput {
   codes: number[];
-  positionTypes: number | null;
-  isBigGuy: boolean | null;
+  positionTypes: number | undefined;
+  isBigGuy: boolean | undefined;
   catalogue: Map<string, string>;
 }
 
@@ -55,8 +55,8 @@ export class PlayerKeywordsRawRendererService {
       );
     }
     const aggregate = await this.index.aggregateFor(tpExternalId);
-    const codes = aggregate?.templateKeywordCodes ?? null;
-    if (codes === null) {
+    const codes = aggregate?.templateKeywordCodes;
+    if (codes === undefined) {
       return this.html.note(
         'No downloaded TP roster file carries this player.',
       );
@@ -68,8 +68,8 @@ export class PlayerKeywordsRawRendererService {
       [
         this.templateRow({
           codes,
-          positionTypes: aggregate?.templatePositionTypes ?? null,
-          isBigGuy: aggregate?.templateIsBigGuy ?? null,
+          positionTypes: aggregate?.templatePositionTypes,
+          isBigGuy: aggregate?.templateIsBigGuy,
           catalogue,
         }),
       ],
@@ -112,7 +112,7 @@ export class PlayerKeywordsRawRendererService {
    */
   private templateRow(input: TemplateRowInput): TableRow {
     const raw = [
-      input.positionTypes === null
+      input.positionTypes === undefined
         ? NO_POSITION_TYPES
         : String(input.positionTypes),
       input.isBigGuy === true ? 'yes' : 'no',

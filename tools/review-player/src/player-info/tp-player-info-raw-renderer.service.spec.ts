@@ -20,27 +20,27 @@ const aggregate: TpRawPlayerAggregate = {
     [7, 1],
   ]),
   matchCount: 2,
-  move: null,
-  strength: null,
-  agility: null,
-  passing: null,
-  armour: null,
-  nigglingInjuries: null,
-  canPlayNextGame: null,
-  templateMove: null,
-  templateStrength: null,
-  templateAgility: null,
-  templatePassing: null,
-  templateArmour: null,
-  templateKeywordCodes: null,
-  templatePositionTypes: null,
-  templateIsBigGuy: null,
-  reportedReductions: null,
-  rosterStatus: null,
-  matchStatus: null,
+  move: undefined,
+  strength: undefined,
+  agility: undefined,
+  passing: undefined,
+  armour: undefined,
+  nigglingInjuries: undefined,
+  canPlayNextGame: undefined,
+  templateMove: undefined,
+  templateStrength: undefined,
+  templateAgility: undefined,
+  templatePassing: undefined,
+  templateArmour: undefined,
+  templateKeywordCodes: undefined,
+  templatePositionTypes: undefined,
+  templateIsBigGuy: undefined,
+  reportedReductions: undefined,
+  rosterStatus: undefined,
+  matchStatus: undefined,
 };
 
-async function makeService(found: TpRawPlayerAggregate | null): Promise<{
+async function makeService(found: TpRawPlayerAggregate | undefined): Promise<{
   service: TpPlayerInfoRawRendererService;
   index: MockProxy<TpRawPlayerIndexService>;
 }> {
@@ -113,7 +113,7 @@ describe('TpPlayerInfoRawRendererService', () => {
   it('shows an em dash when TP reports no total for the player', async () => {
     const { service } = await makeService({
       ...aggregate,
-      totalStarPlayerPoints: null,
+      totalStarPlayerPoints: undefined,
     });
 
     expect(await service.render('2477481')).toContain(
@@ -122,7 +122,7 @@ describe('TpPlayerInfoRawRendererService', () => {
   });
 
   it('notes a player who appears in no downloaded TP match file', async () => {
-    const { service } = await makeService(null);
+    const { service } = await makeService(undefined);
 
     expect(await service.render('9999999')).toBe(
       '<p class="note">Line-up id 9999999 appears in no downloaded TP match file.</p>',
