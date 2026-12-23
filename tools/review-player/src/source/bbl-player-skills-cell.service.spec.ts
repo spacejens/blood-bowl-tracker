@@ -26,15 +26,15 @@ describe('BblPlayerSkillsCellService', () => {
     expect(service.parse(page('Block, Dodge'))?.skills).toEqual([
       {
         name: 'Block',
-        attributeValue: null,
+        attributeValue: undefined,
         source: 'starting',
-        advancementOrder: null,
+        advancementOrder: undefined,
       },
       {
         name: 'Dodge',
-        attributeValue: null,
+        attributeValue: undefined,
         source: 'starting',
-        advancementOrder: null,
+        advancementOrder: undefined,
       },
     ]);
   });
@@ -47,13 +47,13 @@ describe('BblPlayerSkillsCellService', () => {
     expect(service.parse(page(cell))?.skills).toEqual([
       {
         name: 'Block',
-        attributeValue: null,
+        attributeValue: undefined,
         source: 'starting',
-        advancementOrder: null,
+        advancementOrder: undefined,
       },
       {
         name: 'Guard',
-        attributeValue: null,
+        attributeValue: undefined,
         source: 'gained',
         advancementOrder: 1,
       },
@@ -77,7 +77,7 @@ describe('BblPlayerSkillsCellService', () => {
     expect(parsed?.skills).toEqual([
       {
         name: 'Guard',
-        attributeValue: null,
+        attributeValue: undefined,
         source: 'gained',
         advancementOrder: 4,
       },
@@ -112,9 +112,9 @@ describe('BblPlayerSkillsCellService', () => {
     expect(service.parse(page(cell))?.skills).toEqual([
       {
         name: 'Block',
-        attributeValue: null,
+        attributeValue: undefined,
         source: 'starting',
-        advancementOrder: null,
+        advancementOrder: undefined,
       },
     ]);
   });
@@ -138,9 +138,9 @@ describe('BblPlayerSkillsCellService', () => {
     expect(parsed?.skills).toEqual([
       {
         name: 'Block',
-        attributeValue: null,
+        attributeValue: undefined,
         source: 'starting',
-        advancementOrder: null,
+        advancementOrder: undefined,
       },
     ]);
   });
@@ -174,7 +174,7 @@ describe('BblPlayerSkillsCellService', () => {
 
     expect(
       parsed?.skills.map((skill) => [skill.name, skill.attributeValue]),
-    ).toEqual([['Foo (bar) baz', null]]);
+    ).toEqual([['Foo (bar) baz', undefined]]);
   });
 
   it('collapses non-breaking and repeated whitespace inside a skill name', () => {
@@ -194,17 +194,17 @@ describe('BblPlayerSkillsCellService', () => {
         .parse(page(cell))
         ?.skills.map((skill) => [skill.name, skill.attributeValue]),
     ).toEqual([
-      ['Guard', null],
-      ['Dodge', null],
+      ['Guard', undefined],
+      ['Dodge', undefined],
       ['Loner', '4+'],
     ]);
   });
 
-  it('returns null when the page has no characteristics table', () => {
-    expect(service.parse('<p>nothing here</p>')).toBeNull();
+  it('returns undefined when the page has no characteristics table', () => {
+    expect(service.parse('<p>nothing here</p>')).toBeUndefined();
   });
 
-  it('returns null when the characteristics row has no skills cell', () => {
+  it('returns undefined when the characteristics row has no skills cell', () => {
     expect(
       service.parse(
         '<table>' +
@@ -212,6 +212,6 @@ describe('BblPlayerSkillsCellService', () => {
           '<tr><td>6</td><td>3</td><td>3</td><td>4</td><td>9</td></tr>' +
           '</table>',
       ),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 });

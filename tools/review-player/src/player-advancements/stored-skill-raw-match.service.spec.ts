@@ -50,9 +50,9 @@ function bblRaw(
   return {
     skills: skills.map((skill, index) => ({
       name: skill.name,
-      attributeValue: null,
+      attributeValue: undefined,
       source: skill.source,
-      advancementOrder: skill.source === 'starting' ? null : index + 1,
+      advancementOrder: skill.source === 'starting' ? undefined : index + 1,
     })),
     increases: [],
   };
@@ -87,7 +87,7 @@ function tpRaw(starting: string[], gained: string[]): TpRawPlayerAdvancements {
 
 async function makeService(input: {
   db?: MockDbResult;
-  bbl?: BblRawPlayerAdvancements | null;
+  bbl?: BblRawPlayerAdvancements;
   tp?: TpRawPlayerAdvancements | null;
 }): Promise<{
   service: StoredSkillRawMatchService;
@@ -97,7 +97,7 @@ async function makeService(input: {
   const db = input.db ?? mockDb();
   const bbl = mock<BblPlayerAdvancementsReaderService>();
   const tp = mock<TpRawPlayerSkillsIndexService>();
-  bbl.read.mockResolvedValue(input.bbl ?? null);
+  bbl.read.mockResolvedValue(input.bbl);
   tp.advancementsFor.mockResolvedValue(input.tp ?? null);
   const moduleRef = await Test.createTestingModule({
     providers: [

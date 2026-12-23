@@ -55,7 +55,7 @@ export class BblPlayerAdvancementsRawRendererService {
         ],
       ) +
       this.html.subheading('Skills and advancements') +
-      (advancements === null
+      (advancements === undefined
         ? this.html.note('The page has no Skills cell.')
         : this.html.table(
             ['Order', 'Advancement', 'Source'],
@@ -84,7 +84,7 @@ export class BblPlayerAdvancementsRawRendererService {
     return entries
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       .map(({ order, advancement, source }) => [
-        order === null ? NONE : `#${order}`,
+        order === undefined ? NONE : `#${order}`,
         advancement,
         source,
       ]);

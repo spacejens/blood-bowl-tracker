@@ -11,9 +11,9 @@ const ADVANCEMENTS = {
   skills: [
     {
       name: 'Block',
-      attributeValue: null,
+      attributeValue: undefined,
       source: 'starting' as const,
-      advancementOrder: null,
+      advancementOrder: undefined,
     },
   ],
   increases: [],
@@ -45,18 +45,18 @@ describe('BblPlayerAdvancementsReaderService', () => {
     expect(cell.parse).toHaveBeenCalledWith('<html>the page</html>');
   });
 
-  it('returns null when loadPlayerPage resolves to undefined, without parsing anything', async () => {
+  it('returns undefined when loadPlayerPage resolves to undefined, without parsing anything', async () => {
     loader.loadPlayerPage.mockResolvedValue(undefined);
 
-    expect(await service.read('1000')).toBeNull();
+    expect(await service.read('1000')).toBeUndefined();
     expect(cell.parse).not.toHaveBeenCalled();
   });
 
-  it('returns null when the page parser finds no Skills cell', async () => {
+  it('returns undefined when the page parser finds no Skills cell', async () => {
     loader.loadPlayerPage.mockResolvedValue('<html>no skills cell</html>');
-    cell.parse.mockReturnValue(null);
+    cell.parse.mockReturnValue(undefined);
 
-    expect(await service.read('1000')).toBeNull();
+    expect(await service.read('1000')).toBeUndefined();
   });
 
   it('caches the result, so a second read for the same id does not reload', async () => {

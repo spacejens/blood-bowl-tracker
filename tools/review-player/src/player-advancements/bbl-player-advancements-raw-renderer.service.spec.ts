@@ -15,13 +15,13 @@ const ADVANCEMENTS = {
   skills: [
     {
       name: 'Block',
-      attributeValue: null,
+      attributeValue: undefined,
       source: 'starting' as const,
-      advancementOrder: null,
+      advancementOrder: undefined,
     },
     {
       name: 'Dodge',
-      attributeValue: null,
+      attributeValue: undefined,
       source: 'gained' as const,
       advancementOrder: 1,
     },
@@ -103,7 +103,7 @@ describe('BblPlayerAdvancementsRawRendererService', () => {
   });
 
   it('notes a page with no Skills cell', async () => {
-    reader.read.mockResolvedValue(null);
+    reader.read.mockResolvedValue(undefined);
 
     expect(await service.render('1000')).toContain(
       '<p class="note">The page has no Skills cell.</p>',
