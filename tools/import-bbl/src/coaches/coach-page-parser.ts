@@ -14,8 +14,8 @@ export class CoachPageParser {
 
   /**
    * Extract the coach from a team page (`p=tm`). The coach name is the text of
-   * the `<td>` following the `<td>` whose text is `Coach:`. Returns undefined when
-   * the page has no coach field or the value is empty.
+   * the `<td>` following the `<td>` whose text is `Coach:`. Returns undefined
+   * when the page has no coach field or the value is empty.
    */
   extractCoach(page: BblPage): BblCoach | undefined {
     const $ = page.load();

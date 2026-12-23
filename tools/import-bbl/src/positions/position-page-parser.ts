@@ -120,9 +120,9 @@ export class PositionPageParser {
    * The MA/ST/AG/PA/AV values from the characteristics table: the row whose
    * first five cells are exactly those headers, and the `td`s of the row
    * immediately after it. A `pt` page carries several `trlisthead` rows, so the
-   * table is found by its header *text*, not by its class. Returns undefined when
-   * no such table is found, a required (non-Passing) value is unreadable, or
-   * the Passing cell holds something other than a genuine `-` or a readable
+   * table is found by its header *text*, not by its class. Returns undefined
+   * when no such table is found, a required (non-Passing) value is unreadable,
+   * or the Passing cell holds something other than a genuine `-` or a readable
    * number — an anomaly on real BBL data, guarded defensively rather than
    * expected.
    */

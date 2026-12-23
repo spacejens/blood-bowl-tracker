@@ -18,9 +18,10 @@ export class TeamPageParser {
 
   /**
    * Extract the team from a team page (`p=tm`). The id is the page's own `t`
-   * param; the name is the page's `<h1>` heading text (trimmed). Returns undefined
-   * when the id is missing or the heading is absent/empty. (Retired teams show
-   * an additional "Retired!" marker on the same page; that is not tracked yet.)
+   * param; the name is the page's `<h1>` heading text (trimmed). Returns
+   * undefined when the id is missing or the heading is absent/empty. (Retired
+   * teams show an additional "Retired!" marker on the same page; that is not
+   * tracked yet.)
    */
   extractTeam(page: BblPage): BblTeam | undefined {
     const id = page.params.t?.trim();

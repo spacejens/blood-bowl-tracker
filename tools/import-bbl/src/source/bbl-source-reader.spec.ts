@@ -15,8 +15,8 @@ type ParsedFilename = { type: string; params: Record<string, string> };
 /**
  * Builds a reader over a canned mirror: `files` lists what the shared reader
  * reports and what each file's text is, and `parseResults` supplies canned
- * per-filename results for the mocked `BblPageService` (undefined for anything not
- * listed). Both collaborators' real algorithms stay out of this test — only
+ * per-filename results for the mocked `BblPageService` (undefined for anything
+ * not listed). Both collaborators' real algorithms stay out of this test — only
  * the reader's own filtering/mapping/iteration logic is exercised.
  */
 async function makeReader(

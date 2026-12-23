@@ -111,19 +111,19 @@ export interface BblPlayer {
   teamCode: string;
   /**
    * BBL's own displayed career SPP total — the parenthesized figure on the
-   * "Unspent SPP" row (the middle cell is `reportedUnspentSpp`). `undefined` when
-   * the row is absent or carries no parenthesized figure. Used only as an
-   * input to computing `players.spp_adjustment`; it is never stored as `players.spp_total`,
-   * because BBL's figure mixes award rates across eras — its site
-   * recalculated pre-BB2020 totals at BB2020 rates, so the raw scraped
+   * "Unspent SPP" row (the middle cell is `reportedUnspentSpp`). `undefined`
+   * when the row is absent or carries no parenthesized figure. Used only as an
+   * input to computing `players.spp_adjustment`; it is never stored as
+   * `players.spp_total`, because BBL's figure mixes award rates across eras —
+   * its site recalculated pre-BB2020 totals at BB2020 rates, so the raw scraped
    * number isn't the era-correct total this repo wants `spp_total` to mean.
    */
   sppTotal: number | undefined;
   /**
    * BBL's own unspent SPP: the middle cell of the "Unspent SPP" row, signed
-   * (BBL shows negative figures). `undefined` when the row is absent or the cell
-   * holds no whole number. Sent to the server beside `sppTotal`, which comes
-   * from the same row; the server decides whether to store it.
+   * (BBL shows negative figures). `undefined` when the row is absent or the
+   * cell holds no whole number. Sent to the server beside `sppTotal`, which
+   * comes from the same row; the server decides whether to store it.
    */
   reportedUnspentSpp: number | undefined;
   /**
@@ -340,9 +340,10 @@ export class PlayerPageParser {
    * The MA/ST/AG/PA/AV values from the player's characteristics table: the row
    * whose first five cells are exactly those headers, and the `td`s of the row
    * immediately after it. A `pl` page carries several `trlisthead` rows, so the
-   * table is found by its header *text*, not by its class. Returns undefined when no
-   * such table is found, a required (non-Passing) value is unreadable, or the
-   * Passing cell holds something other than a genuine `-` or a readable number.
+   * table is found by its header *text*, not by its class. Returns undefined
+   * when no such table is found, a required (non-Passing) value is unreadable,
+   * or the Passing cell holds something other than a genuine `-` or a readable
+   * number.
    */
   private extractCharacteristics(
     $: CheerioAPI,

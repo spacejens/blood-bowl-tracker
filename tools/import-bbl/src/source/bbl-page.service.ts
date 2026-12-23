@@ -3,7 +3,8 @@ import { Injectable } from '@nestjs/common';
 /**
  * Parse a wget mirror filename such as `default.asp?p=tm&t=knu`.
  * The `p` query param becomes `type`; the remaining params are returned in `params`.
- * Returns undefined for files that are not BBL pages (no `default.asp?` prefix, or no `p=`).
+ * Returns undefined for files that are not BBL pages (no `default.asp?` prefix,
+ * or no `p=`).
  *
  * Param values are normalized to NFC. Some filesystems (notably macOS APFS)
  * return directory-listing filenames with non-ASCII letters decomposed into

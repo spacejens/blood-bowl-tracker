@@ -541,7 +541,7 @@ describe('PlayerPageParser', () => {
     );
 
     const player = parser.extractPlayer(page);
-    expect(player).not.toBeUndefined();
+    expect(player).toBeDefined();
     expect(player?.lastingInjuries.nigglingInjuryCount).toBe(0);
   });
 
