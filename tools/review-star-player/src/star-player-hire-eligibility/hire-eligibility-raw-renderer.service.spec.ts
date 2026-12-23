@@ -31,7 +31,7 @@ function deps(): Deps {
   externalIds.allForPosition.mockResolvedValue([]);
   const lookup = mock<StarSourceLookupService>();
   lookup.bblStarFor.mockResolvedValue({
-    star: null,
+    star: undefined,
     notFoundNote:
       'no BBL page found for "Eldril Sidewinder" (no BBL typID recorded)',
   });
@@ -98,11 +98,11 @@ describe('HireEligibilityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
+        cost: undefined,
         canPlayFor: 'Any team with Elven Kingdoms League',
-        skills: null,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -116,17 +116,17 @@ describe('HireEligibilityRawRendererService', () => {
     expect(html).not.toContain('team special rule');
   });
 
-  it('renders — for a BBL page with canPlayFor: null', async () => {
+  it('renders — for a BBL page with canPlayFor: undefined', async () => {
     const d = deps();
     d.lookup.bblStarFor.mockResolvedValue({
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -177,11 +177,11 @@ describe('HireEligibilityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
+        cost: undefined,
         canPlayFor: 'Any team with Elven Kingdoms League',
-        skills: null,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -489,11 +489,11 @@ describe('HireEligibilityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
+        cost: undefined,
         canPlayFor: 'Any team with Elven Kingdoms League',
-        skills: null,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -559,11 +559,11 @@ describe('HireEligibilityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
+        cost: undefined,
         canPlayFor: 'Any team',
-        skills: null,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });

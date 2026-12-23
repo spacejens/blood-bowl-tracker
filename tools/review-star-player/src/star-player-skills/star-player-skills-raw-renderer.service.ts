@@ -48,7 +48,7 @@ export class StarPlayerSkillsRawRendererService {
   private async bblSection(star: SampledStarPlayer): Promise<string> {
     const found = await this.lookup.bblStarFor(star);
     const row =
-      found.star === null
+      found.star === undefined
         ? this.html.highlight([found.notFoundNote])
         : [
             this.join(

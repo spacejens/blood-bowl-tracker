@@ -43,15 +43,17 @@ export class StarPlayerIdentityRawRendererService {
       this.bblSection(bblLookup),
       this.tpSection(tpLookup),
       await this.manualSection(star),
-    ].filter((section) => section !== null);
+    ].filter((section) => section !== undefined);
 
     const agreement = this.agreementSection(bblLookup.star, tpLookup.stars);
-    return [...sections, agreement].filter((part) => part !== null).join('\n');
+    return [...sections, agreement]
+      .filter((part) => part !== undefined)
+      .join('\n');
   }
 
   private bblSection(lookup: BblStarLookup): string {
     const rows: TableRow[] =
-      lookup.star === null
+      lookup.star === undefined
         ? [this.html.highlight(['BBL', lookup.notFoundNote])]
         : [
             ['BBL typID', lookup.star.typId],
@@ -130,11 +132,11 @@ export class StarPlayerIdentityRawRendererService {
    * colour.
    */
   private agreementSection(
-    bblStar: BblRawStarPlayer | null,
+    bblStar: BblRawStarPlayer | undefined,
     tpStars: TpRawStarPlayer[],
-  ): string | null {
-    if (bblStar === null || tpStars.length === 0) {
-      return null;
+  ): string | undefined {
+    if (bblStar === undefined || tpStars.length === 0) {
+      return undefined;
     }
     const rows: TableRow[] = tpStars.map((tpStar) => {
       const agrees = this.names.matchesName(bblStar.name, tpStar.name);

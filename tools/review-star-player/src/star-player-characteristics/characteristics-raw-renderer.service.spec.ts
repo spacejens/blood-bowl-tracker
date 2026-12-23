@@ -28,7 +28,7 @@ function deps(): Deps {
   externalIds.allForPosition.mockResolvedValue([]);
   const lookup = mock<StarSourceLookupService>();
   lookup.bblStarFor.mockResolvedValue({
-    star: null,
+    star: undefined,
     notFoundNote:
       'no BBL page found for "Eldril Sidewinder" (no BBL typID recorded)',
   });
@@ -108,9 +108,9 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
         characteristics: {
           move: '8',
@@ -138,15 +138,15 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
         characteristics: {
           move: '8',
           strength: '3',
           agility: '2+',
-          passing: null,
+          passing: undefined,
           armour: '8+',
         },
       },
@@ -170,11 +170,11 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -359,15 +359,15 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
         characteristics: {
           move: '8',
           strength: '3',
           agility: '2+',
-          passing: null,
+          passing: undefined,
           armour: '8+',
         },
       },
@@ -442,11 +442,11 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });

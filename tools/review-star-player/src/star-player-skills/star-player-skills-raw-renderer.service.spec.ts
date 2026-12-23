@@ -27,7 +27,7 @@ describe('StarPlayerSkillsRawRendererService', () => {
     lookup = mock<StarSourceLookupService>();
     masters = mock<TpSkillMasterNamesService>();
     lookup.bblStarFor.mockResolvedValue({
-      star: null,
+      star: undefined,
       notFoundNote: 'no BBL page found for typID(s) 900',
     });
     lookup.tpStarsFor.mockResolvedValue({
@@ -56,10 +56,10 @@ describe('StarPlayerSkillsRawRendererService', () => {
         canPlayFor: 'Any team',
         skills: 'Block, Loner (4+)',
         skillRefs: [
-          { name: 'Block', attributeValue: null },
+          { name: 'Block', attributeValue: undefined },
           { name: 'Loner', attributeValue: '4+' },
         ],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -81,7 +81,7 @@ describe('StarPlayerSkillsRawRendererService', () => {
         canPlayFor: 'Any team',
         skills: '',
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });

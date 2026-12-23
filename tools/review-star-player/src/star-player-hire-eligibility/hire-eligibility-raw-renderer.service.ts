@@ -59,7 +59,7 @@ export class HireEligibilityRawRendererService {
   }
 
   private bblSection(lookup: BblStarLookup): string {
-    if (lookup.star === null) {
+    if (lookup.star === undefined) {
       return (
         this.html.subheading('BBL') +
         this.html.table(

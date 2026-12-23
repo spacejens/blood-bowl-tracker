@@ -3,8 +3,8 @@ import { Injectable } from '@nestjs/common';
 /** One skill as a BBL Skills cell writes it. */
 export interface BblRawSkillRef {
   name: string;
-  /** The trailing parenthetical's contents, or null when there was none. */
-  attributeValue: string | null;
+  /** The trailing parenthetical's contents, or undefined when there was none. */
+  attributeValue: string | undefined;
 }
 
 /** A trailing parenthetical value; the space before the paren is optional. */
@@ -34,7 +34,7 @@ export class BblSkillEntryService {
   private ref(entry: string): BblRawSkillRef {
     const match = PARENTHETICAL_VALUE.exec(entry);
     return match === null
-      ? { name: entry, attributeValue: null }
+      ? { name: entry, attributeValue: undefined }
       : { name: match[1], attributeValue: match[2] };
   }
 

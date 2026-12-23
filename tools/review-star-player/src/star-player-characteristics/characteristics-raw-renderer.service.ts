@@ -54,9 +54,9 @@ export class StarPlayerCharacteristicsRawRendererService {
   private async bblSection(star: SampledStarPlayer): Promise<string> {
     const found = await this.lookup.bblStarFor(star);
     const row: TableRow =
-      found.star === null
+      found.star === undefined
         ? this.html.highlight([found.notFoundNote, NONE, NONE, NONE, NONE])
-        : found.star.characteristics === null
+        : found.star.characteristics === undefined
           ? this.html.highlight([
               'unreadable — no characteristics table on the page',
               NONE,

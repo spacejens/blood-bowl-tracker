@@ -27,7 +27,7 @@ function deps(): Deps {
   externalIds.allForPosition.mockResolvedValue([]);
   const lookup = mock<StarSourceLookupService>();
   lookup.bblStarFor.mockResolvedValue({
-    star: null,
+    star: undefined,
     notFoundNote:
       'no BBL page found for "Eldril Sidewinder" (no BBL typID recorded)',
   });
@@ -120,7 +120,7 @@ describe('StarPlayerIdentityRawRendererService', () => {
         canPlayFor: 'Any team with Elven Kingdoms League',
         skills: 'Catch, Dodge',
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -207,11 +207,11 @@ describe('StarPlayerIdentityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Griff Oberwald',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -237,11 +237,11 @@ describe('StarPlayerIdentityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Griff Oberwald',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -265,11 +265,11 @@ describe('StarPlayerIdentityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -295,11 +295,11 @@ describe('StarPlayerIdentityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Dolfar Longstride (& Grak)',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -336,11 +336,11 @@ describe('StarPlayerIdentityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -434,7 +434,7 @@ describe('StarPlayerIdentityRawRendererService', () => {
         canPlayFor: 'Any team',
         skills: 'Catch, Dodge',
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -458,11 +458,11 @@ describe('StarPlayerIdentityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });
@@ -487,11 +487,11 @@ describe('StarPlayerIdentityRawRendererService', () => {
       star: {
         typId: '126',
         name: 'Eldril Sidewinder',
-        cost: null,
-        canPlayFor: null,
-        skills: null,
+        cost: undefined,
+        canPlayFor: undefined,
+        skills: undefined,
         skillRefs: [],
-        characteristics: null,
+        characteristics: undefined,
       },
       notFoundNote: '',
     });

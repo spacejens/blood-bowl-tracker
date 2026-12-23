@@ -9,8 +9,8 @@ import { StarPlayerExternalIdsService } from './star-player-external-ids.service
 
 /** BBL's page for a star, plus enough context to explain a miss. */
 export interface BblStarLookup {
-  star: BblRawStarPlayer | null;
-  /** Only meaningful when `star` is null: why no page was found. */
+  star: BblRawStarPlayer | undefined;
+  /** Only meaningful when `star` is undefined: why no page was found. */
   notFoundNote: string;
 }
 
@@ -48,7 +48,7 @@ export class StarSourceLookupService {
     const typIds = await this.externalIds.bblTypIdsFor(star.positionId);
     for (const typId of typIds) {
       const found = await this.bbl.starFor(typId);
-      if (found !== null) {
+      if (found !== undefined) {
         return { star: found, notFoundNote: '' };
       }
     }
