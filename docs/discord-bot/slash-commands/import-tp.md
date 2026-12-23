@@ -160,8 +160,10 @@ then arrives as a new message mentioning the admin, and the progress message
 is removed. Unlike the private reply, that message is visible to everyone in
 the channel, so it leaves out error detail, which can hold raw internal
 exception text.
-It is the only reply to an interaction the bot ever posts publicly: Discord
-does not let the bot reply privately once the interaction's 15 minutes are up.
+Apart from replies a user shares with the Share publicly button, these
+progress and result messages are the only public replies to an interaction:
+Discord does not let the bot reply privately once the interaction's 15 minutes
+are up.
 An import that broke outright is posted there only as **TP
 import failed** with the **Failed** status and a line saying the details are
 in the bot's server log. An import that collected errors keeps its status and

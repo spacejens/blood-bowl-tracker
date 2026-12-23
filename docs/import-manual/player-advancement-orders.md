@@ -84,6 +84,6 @@ the order, apart from flagging stored free extras as described above. The
 player's stored unspent SPP is kept too: when known, the check has just shown
 it fits the new order.
 
-This section runs last, after every section that creates the skills and
-players it references. Players come from the BBL and TP importers, so a
-batch using it applies after them.
+This section runs after every section that creates the skills it references,
+and before `incompletePlayerFills` and `lastingInjuryRepairs`. Players come
+from the BBL and TP importers, so a batch using it applies after them.
