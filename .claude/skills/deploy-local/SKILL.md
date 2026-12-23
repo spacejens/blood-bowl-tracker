@@ -172,7 +172,7 @@ Run this section only if "Restore a database backup" was selected in step 0 abov
 
 Run this section only if "Run the full import" was selected in step 0 above. Runs after the "Deploy the stack" and "Restore a database backup" sections if those were also selected, and before every individual import section, every review section and the diagram — it always executes before any individually selected importer. When it was selected together with individual importers, step 0's follow-up question decided whether those run right after it or not at all. Runs standalone (no docker steps at all) if only this was selected.
 
-This is the scratch-build sequence (see `docs/import-manual/batches.md`, "Operating procedure"): BBL and TP run twice because both read the advancement costs in batch 004, which can only be applied after their first run.
+This is the scratch-build sequence (see `docs/import-manual/batch-commands.md`, "Operating procedure"): BBL and TP run twice because both read the advancement costs in batch 004, which can only be applied after their first run.
 
 1. **Guard: confirm the database is a scratch build.** A scratch build has an empty manual-batch ledger *and* holds no rows in any other `game_data` table — an empty ledger alone is not enough, because a restored backup that predates batch tracking, or an ad hoc manual import (which records no ledger entry), leaves an empty ledger beside real data, and a plain `apply` there would re-import batches 001 and 002 over later curation. From the worktree root, check whether the manual-batch ledger table exists:
    ```bash
