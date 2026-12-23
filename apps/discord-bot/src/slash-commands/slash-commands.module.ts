@@ -65,7 +65,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // DebugModule supplies the debug-prefixed commands (/debuginteractions,
   // /debugtopusers, /debugfilterusage, /debugincompleteimport) and their own
   // dependencies, including DiscordBotUsageModule.
-  // AdminModule supplies the admin-role commands (/importtp) and their own
+  // AdminModule supplies /importtp and /givenupevents and their own
   // dependencies, including packages/import-tp-server.
   // BountyModule supplies the admin-role bounty commands (/addbounty,
   // /editbounty, /removebounty) and their own dependencies.

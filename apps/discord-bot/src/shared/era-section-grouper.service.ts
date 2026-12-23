@@ -18,9 +18,9 @@ export type EraGroupable = {
 export type EraSection<T extends EraGroupable> = {
   /**
    * The era named and dated — `BB2020 (2020-01-01 – present)`. Built here
-   * rather than at each call site so all four consumers head their sections
-   * identically; each appends only its own noun (`recipients:`, `trophies:`,
-   * `positions:`, `competitions:`).
+   * rather than at each call site so every consumer heads its sections
+   * identically, adding only its own wording, such as `recipients:` or
+   * `positions:`.
    */
   eraHeading: string;
   rows: T[];

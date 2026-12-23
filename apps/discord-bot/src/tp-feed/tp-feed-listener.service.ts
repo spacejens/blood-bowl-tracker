@@ -136,9 +136,8 @@ export class TpFeedListenerService implements OnModuleInit {
    * that post succeeds, fails, or is skipped for lack of a debug channel.
    *
    * A failed post is logged and dropped rather than retried or queued,
-   * matching how the bot's other one-off messages behave (see
-   * `startup-notifier.service.ts`): this output is diagnostic, and a missed
-   * line is not worth the machinery.
+   * like the standby's startup message (see `startup-notifier.service.ts`):
+   * this output is diagnostic, and a missed line is not worth the machinery.
    */
   private async handleMessage(
     message: Message,

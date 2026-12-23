@@ -19,11 +19,10 @@ export class DiscordBotConfigService {
 
   /**
    * Whether the standby machine announces itself on startup. Optional and
-   * default-on, so existing deployments keep announcing without any config
-   * change; setting it to "false" silences the standby's boot message in
+   * default-on; setting it to "false" silences the standby's boot message in
    * environments that restart often, where it is pure noise. Only an explicit
-   * "false" disables it — an unset or unrecognised value keeps today's
-   * behaviour rather than silently turning the announcement off. Unlike the
+   * "false" disables it, so an unset or unrecognised value never silently
+   * turns the announcement off. Unlike the
    * getters above it never throws: there is nothing to fail fast about when
    * the variable is genuinely optional.
    */
