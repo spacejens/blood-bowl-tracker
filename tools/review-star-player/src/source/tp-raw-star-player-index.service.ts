@@ -13,7 +13,8 @@ import { StarPlayerNameMatcherService } from '../shared/star-player-name-matcher
  * teams: `0` official and `1` legacy. Legacy is an older, superseded
  * generation of an official roster leagues really played, so both count when
  * deciding which races could hire a star. Unofficial (3) and experimental (4)
- * rosters are genuinely non-canonical and stay out.
+ * rosters are genuinely non-canonical and stay out, apart from the
+ * experimental roster listed below.
  */
 const CANONICAL_ROSTER_TYPES = new Set([0, 1]);
 

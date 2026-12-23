@@ -7,10 +7,10 @@
 export const DATA_TYPE_REVIEWERS = Symbol('DATA_TYPE_REVIEWERS');
 
 /**
- * One reviewable data type (match events, player info, SPP totals, ...). The
- * harness calls every registered reviewer for every sampled entity and puts
- * the two returned HTML fragments side by side. Fragments are opaque to the
- * harness.
+ * One reviewable data type, i.e. one panel pair (match events, a player's
+ * career history, a race's position details, ...). The harness calls every
+ * registered reviewer for every sampled entity and puts the two returned HTML
+ * fragments side by side. Fragments are opaque to the harness.
  */
 export interface DataTypeReviewer<TEntity> {
   /** Stable slug, e.g. `'match-events'`; shown as the panel-pair heading. */
