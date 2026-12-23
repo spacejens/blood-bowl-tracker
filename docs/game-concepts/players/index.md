@@ -58,8 +58,8 @@ total SPP less what their [advancements](../../glossary.md#advancement) cost.
 whether it covers at least the cheapest advancement the player could take
 next. `PlayerUnspentSppService` in `packages/game-data-queries` settles that
 range against the stored figure for the player deepdive. Holding SPP back is a
-normal state, so this is information, never a data
-error, and dead, retired and departed players are worked out like any other.
+normal state, so this is information, never a data error, and dead, retired and
+departed players are worked out like any other.
 
 - **It is a range.** [CRP](../../glossary.md#crp-and-crp), [CRP+](../../glossary.md#crp-and-crp) and [BB2016](../../glossary.md#bb2016) charge the same for every
   advancement of a given number, so the spend is exact. [BB2020](../../glossary.md#bb2020), [DB2021](../../glossary.md#db2021) and

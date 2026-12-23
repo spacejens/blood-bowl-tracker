@@ -56,8 +56,8 @@ Four folders under `src/` share this area:
 | `curated-advancement-order/` | Applying a hand-curated advancement order to the stored rows. |
 
 `spp/` imports `advancements/`, because the closing SPP sync
-(`SppAdjustmentsService`) also settles unspent SPP, skill sources and
-confirmed orders. `advancements/` imports `player-skills/` and never `spp/` or
+(`SppAdjustmentsService`) also settles unspent SPP and skill sources, and
+rechecks confirmed orders. `advancements/` imports `player-skills/` and never `spp/` or
 `curated-advancement-order/`. A module that needs both `SppModule` and
 `AdvancementsModule` imports both; neither re-exports the other.
 

@@ -11,7 +11,7 @@ import { SppTotalsService } from './spp-totals.service';
 /**
  * Earned SPP: award values, totals and adjustments. Imports
  * AdvancementsModule because the closing SPP sync (SppAdjustmentsService)
- * also settles unspent SPP, skill sources and confirmed orders.
+ * also settles unspent SPP and skill sources, and rechecks confirmed orders.
  */
 @Module({
   imports: [AdvancementsModule],
