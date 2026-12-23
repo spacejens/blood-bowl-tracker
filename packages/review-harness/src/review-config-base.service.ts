@@ -50,9 +50,9 @@ export type ReviewConfigServiceConstructor = new (
 
 /**
  * Builds the shared body of a review tool's config service: the generic JSON5
- * loading from `packages/config-loader`, plus the getters all three review
- * tools share, with the tool's own config file name and override label
- * substituted into the error messages.
+ * loading from `packages/config-loader`, plus the getters every review tool
+ * shares, with the tool's own config file name and override label substituted
+ * into the error messages.
  *
  * A class factory rather than a service (CLAUDE.md's "Service vs. loose
  * function", case 5): what it returns is the `@Injectable()` class each review

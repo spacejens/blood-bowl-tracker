@@ -11,8 +11,7 @@ const FILE = 'position-skill-categories.json5';
 
 /**
  * The rules sets no importer supplies categories for, so batch 004 curates
- * every regular position whose characteristics are curated. Grows by one
- * rules set per curation task.
+ * every regular position whose characteristics are curated.
  */
 const FULLY_CURATED_RULES_SETS = ['CRP', 'CRP+', 'BB2016'];
 

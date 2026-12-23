@@ -5,11 +5,10 @@ import { and, eq, or } from '@blood-bowl-tracker/db';
 /**
  * Find the entity, if any, that the given external ids already identify.
  *
- * Shared by every game-data `upsert()`: the lookup is identical across all
- * eleven entities apart from the join table and its column names. What the
- * caller does with the answer is NOT shared — the conflict error class and
- * message, the insert/update branch, and the entity-specific tail all diverge
- * genuinely and stay with each service.
+ * Shared by `upsertByExternalIds`, `resolveByExternalIds` and the services
+ * that need only the lookup: it is identical across all entities apart from
+ * the join table and its column names. What the answer means is left to the
+ * caller.
  *
  * `ownerIds` preserves first-seen order, because the upsert conflict messages
  * render it. More than one means the external ids disagree about which entity
@@ -20,10 +19,10 @@ import { and, eq, or } from '@blood-bowl-tracker/db';
  * (`number`/`string`) data types through `db.select()` instead of widening to
  * `unknown` — that widening is what would have forced a cast on the return.
  *
- * Each `existingRows` entry also carries the `ownerId` of the row it came
- * from. `syncExternalIds` (the historical consumer) reads only the pair
- * fields and is unaffected; `resolveByExternalIds` needs the per-pair owner
- * to answer each requested pair without issuing a second query.
+ * Each `existingRows` entry also carries the `ownerId` of the row it came from.
+ * `insertMissingExternalIds` reads only the pair fields;
+ * `resolveByExternalIds` and `TeamsService` use the per-pair owner without
+ * issuing a second query.
  */
 export interface ResolveExistingByExternalIdsOptions<
   TOwnerIdColumn extends PgColumn,

@@ -262,8 +262,8 @@ export class BblMatchEventsImportService {
     for (const event of this.matchEventCorrelation.correlateEvents(combined)) {
       // Each side present on the event contributes its own external id from
       // the same shared per-(team, category) counter, so a merged event
-      // records both occurrence identities and a one-sided event is
-      // unchanged. Every emitted event has at least one side.
+      // records both occurrence identities and a one-sided event
+      // records one. Every emitted event has at least one side.
       const sides: {
         teamCode: string;
         sourceBblId: string;

@@ -114,7 +114,7 @@ export function extractJoinColumns(condition: unknown): string[] {
     if (is(node, Column)) {
       // `node` narrows to the ESM `test-helpers` copy of `Column`, but
       // `getColumnTable`/`getTableName` are typed against the CJS copy
-      // re-exported from the main entry (see the class comment above) — a
+      // re-exported from the main entry (see the doc comment above) — a
       // structural-typing artifact of the dual-package split, not a real
       // type mismatch, since both copies describe the same runtime shape.
       const column = node as unknown as Parameters<typeof getColumnTable>[0];

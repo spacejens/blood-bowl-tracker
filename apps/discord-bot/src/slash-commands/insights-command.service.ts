@@ -299,9 +299,6 @@ export class InsightsCommandService implements OnModuleInit {
 
   /**
    * Resolve one specific fact-tree path under an already-resolved scope.
-   * Separate from `execute()` so callers outside a slash-command interaction
-   * (the startup notifier) can request a specific insight; the returned
-   * fallback messages are the same ones the slash command replies with.
    */
   async resolveCategory(
     category: string,

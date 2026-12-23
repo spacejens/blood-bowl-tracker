@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Schemas for the JSON5 settings both review tools' config services read.
+ * Schemas for the JSON5 settings the review tools' config services read.
  * Deliberately independent of packages/import: the review tools do not
  * depend on the importer packages, and that boundary is not worth crossing
  * for four one-line shapes.

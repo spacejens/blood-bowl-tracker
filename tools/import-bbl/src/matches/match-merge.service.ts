@@ -19,15 +19,16 @@ export interface MatchMergeResolution {
 }
 
 /**
- * Resolves the configured BBL_MATCH_MERGES pairs against the actual match list
+ * Resolves the configured `matches.merges` pairs against the actual match list
  * once per import run. A pair is merged only when both of its ids appear in the
  * same competition's match list; the numerically-lower id is the primary, and
  * the pair's canonical playedAt is the earliest of the two source dates.
  *
- * Injected into BblMatchesImportService, BblTeamParticipationImportService, and
- * BblMatchEventsImportService. The resolution is memoized on the instance, so
- * an unresolvable-pair error is recorded exactly once (into whichever caller
- * resolves first) even though all three consumers call resolve().
+ * Injected into BblMatchesImportService, BblTeamParticipationImportService,
+ * BblMatchEventsImportService and BblMatchOutcomesImportService. The resolution
+ * is memoized on the instance, so an unresolvable-pair error is recorded exactly
+ * once (into whichever caller resolves first) however many consumers call
+ * resolve().
  */
 @Injectable()
 export class MatchMergeService {

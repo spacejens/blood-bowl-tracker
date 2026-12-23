@@ -24,7 +24,7 @@ export interface ImportRosterOptions {
   roster: TpRoster;
   /** The era to import the team under, by name. */
   era: string;
-  /** This roster's players seen only in match snapshots (bulk import only). */
+  /** This roster's players seen only in match snapshots. */
   matchEmbeddedPlayers?: TpMatchEmbeddedPlayer[];
   /**
    * The roster's raw TP JSON. When given, each roster player's own skills

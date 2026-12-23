@@ -3,7 +3,7 @@
 // have no advancements: each is his position's characteristics and starting
 // skills, and his whole total unspent. Players with a recorded stat
 // reduction are left out. Generated from the production database by
-// production-ops-cli generate-incomplete-player-fills; see
+// import-manual-planner-cli generate-incomplete-player-fills; see
 // docs/import-manual/filling-missing-players.md#generated-fills.
 {
   externalSystems: [

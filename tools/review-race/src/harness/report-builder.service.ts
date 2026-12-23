@@ -14,7 +14,7 @@ import type { SampledRace } from '../shared/review.types';
  * The race report's own half of the document: the per-race section. The
  * shell, stylesheet, gaps table and panel-pair layout come from
  * `ReportBuilderBase`. No source is passed to `panelPair`: a race is not
- * sampled through one source, and all three reviewers name their own panels.
+ * sampled through one source, and both reviewers name their own panels.
  */
 @Injectable()
 export class ReportBuilderService extends ReportBuilderBase<SampledRace> {

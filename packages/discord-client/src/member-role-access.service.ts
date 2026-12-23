@@ -10,7 +10,8 @@ import type { ChatInputCommandInteraction } from 'discord.js';
  * manager with a `.cache` collection when the guild is already known to the
  * client, and the raw `APIInteractionGuildMember` whose `.roles` is a plain
  * array of role snowflakes otherwise. Both are handled, the same way
- * `DiscordClientService.memberNickname` handles the same two shapes.
+ * `HandledInteractionBuilderService.memberNickname` handles the same two
+ * shapes.
  *
  * A missing member means the interaction did not come from a guild — a direct
  * message with the bot — where there is no guild role to verify against, so

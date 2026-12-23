@@ -21,7 +21,8 @@ import type { TpOfficialTeamsContext } from './tp-official-teams-context.service
 
 /**
  * One upserted position under the rules set, with the characteristics,
- * starting skills and keyword codes the later steps write for it.
+ * starting skills, keyword codes and skill categories the later steps write
+ * for it.
  */
 export interface TpOfficialPositionSlot {
   positionId: number;

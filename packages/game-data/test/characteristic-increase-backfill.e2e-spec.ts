@@ -65,7 +65,7 @@ async function runBackfill(db: Db): Promise<void> {
   await db.execute(sql.raw(backfillStatement()));
 }
 
-/** Writes raw increase counts, which the schema no longer models. */
+/** Writes raw increase counts with SQL: the drizzle schema has no such columns. */
 async function setCounts(
   db: Db,
   playerId: number,

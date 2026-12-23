@@ -92,7 +92,7 @@ export class CuratedEntityRoutesService {
     };
   }
 
-  // externalSystems: the only upsert with no CONFLICT error in the contract —
+  // externalSystems: the only single-item upsert with no contract errors —
   // an external system is looked up and matched by its name alone (see
   // ExternalSystemsService.upsert), so there is no ambiguity between multiple
   // existing rows for it to catch. Hand-written rather than run through the

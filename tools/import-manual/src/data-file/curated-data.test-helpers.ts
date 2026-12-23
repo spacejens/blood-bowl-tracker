@@ -22,7 +22,7 @@ export const BATCH_004 = 'batches/004-advancement-costs';
 /** Batch 005: the advancement order of TP players, read from the TP notification feed. */
 export const BATCH_005 = 'batches/005-tp-advancement-orders';
 
-/** Batch 006: the BB2016 starting skills of Skaven: Gutter Runner, checked against the physical rulebook. */
+/** Batch 006: the BB2016 starting skills of Skaven: Gutter Runner, from the physical rulebook. */
 export const BATCH_006 = 'batches/006-bb2016-gutter-runner-skills';
 
 /** Batch 007: the data of incomplete TP players too low on SPP to have advanced, generated from production. */

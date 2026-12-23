@@ -75,12 +75,12 @@ const playersTable = historyTrackedTable({
     // whichever caller needs one for validation supplies it explicitly.
     //
     // The DEFAULT 0 on the four NOT NULL columns below (move, strength,
-    // agility, armour) is a temporary placeholder, still to be removed: it only
-    // lets a row exist before the BBL and TP importers populate real values.
-    // 0 is not a legal value for any of those four under any rules set. This
-    // does NOT extend to `passing`, which is
-    // nullable, has no default, and for which 0 is a real value — see its own
-    // comment below.
+    // agility, armour) lets a player be stored without a characteristic line,
+    // which a player upsert may omit: 0 then means "not known", and counts as
+    // a gap (see INCOMPLETE_PLAYER_GAPS in game-rules). 0 is not a legal value
+    // for any of those four under any rules set. This does NOT extend to
+    // `passing`, which is nullable, has no default, and for which 0 is a real
+    // value — see its own comment below.
     move: integer('move').notNull().default(0),
     strength: integer('strength').notNull().default(0),
     agility: integer('agility').notNull().default(0),

@@ -39,10 +39,8 @@ export class TpRulesSetsImportService {
     result: ImportResult;
     /**
      * Every rules set this step upserted, keyed by name, carrying the five
-     * `CharacteristicFormat`s the server returned. The players step needs
-     * them to tell a current-vs-template stat reduction from an advancement:
-     * which direction is "worse" is per characteristic per rules set. Mirrors
-     * what `BblRulesSetsImportService` already returns.
+     * `CharacteristicFormat`s the server returned. main.ts uses only
+     * `result`.
      */
     rulesSetsByName: Map<string, RulesSet>;
   }> {

@@ -20,9 +20,9 @@ import { OptionValueResolverService } from './option-value-resolver.service';
 /**
  * How many interactions one reply lists. A fixed cap rather than an option:
  * 20 rows stay comfortably inside Discord's 4096-character embed description
- * limit in the common case, and pagination is deliberately left for a later
- * iteration. `error_message` and parameter values are unbounded text, so
- * `enforceDescriptionLimit` below still truncates as an absolute safety net.
+ * limit in the common case. There is no pagination. `error_message` and
+ * parameter values are unbounded text, so `enforceDescriptionLimit` below
+ * still truncates as an absolute safety net.
  */
 export const MAX_DEBUG_INTERACTIONS = 20;
 
@@ -51,9 +51,9 @@ const INTERACTION_OUTCOME_LABELS: Record<InteractionOutcome, string> = {
  * holders of the deployment's configured debug role whenever one is
  * configured.
  *
- * The reply is ephemeral - the only ephemeral reply in the bot - because it
- * can surface another user's interaction history and internal error messages,
- * neither of which belongs in a public channel.
+ * The reply is ephemeral because it can surface another user's interaction
+ * history and internal error messages, neither of which belongs in a public
+ * channel.
  *
  * Global, with no guild-scoping option: `interaction_events.guild_id` is
  * nullable (a DM belongs to no guild), and someone diagnosing a report wants

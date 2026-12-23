@@ -145,10 +145,10 @@ export class StarPlayersService {
    * team). Searching `positions` directly gives exactly one choice per star
    * identity with no grouping needed.
    *
-   * Every star position is offered, hired or not: the imported catalog is
-   * TP's own official per-rules-set star list, so a star with no hires yet is
-   * a real, published star rather than a stray row, and hiding it would hide
-   * most of the catalog.
+   * Every star position is offered, hired or not: the imported catalog
+   * includes TP's official per-rules-set star list, so a star with no hires
+   * yet is a real, published star rather than a stray row, and hiding it
+   * would hide most of the catalog.
    */
   searchByNamePrefix(
     prefix: string,

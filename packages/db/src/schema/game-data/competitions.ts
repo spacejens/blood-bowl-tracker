@@ -28,12 +28,11 @@ const competitionsTable = historyTrackedTable({
     // Which recurring track this instance belongs to. NOT NULL with no
     // database default: an unclassified competition must fail loudly on
     // create rather than silently land in whichever group happens to be
-    // id 1. Classification is curated per instance in
-    // tools/import-manual/data/batches/001-initial-seed/competitions.json5,
+    // id 1. Classification is curated per instance in tools/import-manual,
     // which runs ahead of the BBL/TP importers so this column is already
-    // correct by the time they run; a competition those importers reach
-    // first, with no curated row, surfaces as a per-record import error
-    // naming the missing field.
+    // correct by the time they run. TP competition import classifies a
+    // competition with no curated row by the groups' `namePattern`s; a
+    // competition that gets no group surfaces as a per-record import error.
     competitionGroupId: integer('competition_group_id')
       .references(() => competitionGroups.id)
       .notNull(),

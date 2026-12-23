@@ -13,26 +13,24 @@ import {
 } from './tp-match-event-kind-builders.test-helpers';
 
 /**
- * Integration-style test of the real event-builder dispatch/aggregation
- * path, not a unit test of one builder in isolation: it runs a transcribed
- * real match's events for one player through `TpMatchEventsBuilderService`'s
- * actual builders and asserts the sum of the resulting `sppValue`s matches
- * the arithmetically expected total given each event's own `starPoints`.
+ * Cross-check across several event builders rather than a unit test of one:
+ * it feeds a transcribed real match's events for one player through
+ * `TpMatchEventKindBuildersService`'s builders and asserts the sum of the
+ * resulting `sppValue`s matches the arithmetically expected total given each
+ * event's own `starPoints`. The builders are called directly, so the dispatch
+ * from event type to builder is not covered here.
  *
- * There is no independent TP-reported figure to cross-check against here —
- * `lineUps[].starPlayerPoints` was investigated as a candidate ground truth
- * and found not to correspond to SPP earned in the match it's attached to
- * (see the parse-tp commit removing it). This test is still valuable as a
- * regression guard on WHICH SPP-earning events the importer captures and how
- * it aggregates them: if a kind stops being emitted, or a paired casualty's
- * points stop travelling onto the merged injury row, this sum drifts from
- * the expected total and the test fails.
+ * There is no independent TP-reported figure to cross-check against here:
+ * `lineUps[].starPlayerPoints` does not correspond to SPP earned in the match
+ * it is attached to. The test is a regression guard on what the builders put
+ * on the events they emit: if one stops carrying a non-zero award, or a paired
+ * casualty's points stop travelling onto the merged injury row, this sum
+ * drifts from the expected total. Losing a zero-point event, such as the foul,
+ * would not change it.
  *
  * The events below are transcribed from a real match in the TP mirror
  * (`tools/import-tp/data/fourth-era/.../match_576238.json`), narrowed to one
- * player. They are inline rather than a fixture file because that is this
- * repo's convention — the mirror is gitignored and no spec anywhere reads a
- * file from disk (see packages/parse-tp match-event-decoders.service.spec.ts).
+ * player. They are inline because the mirror is gitignored.
  *
  * The casualty is deliberately a PAIRED one, folded by buildInjuryEvent into
  * the injury row rather than emitted on its own, so the merged-row SPP path

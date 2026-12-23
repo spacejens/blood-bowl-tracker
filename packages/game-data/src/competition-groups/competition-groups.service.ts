@@ -25,10 +25,11 @@ export class CompetitionGroupsService {
    * Every curated competition group, in the shape the API contract's
    * `CompetitionGroupSchema` declares. Projected in the query rather than
    * mapped afterward, so the history-tracking columns the contract
-   * does not carry are never read. The only caller is `competitionGroups.list`
-   * (via `RpcRouterFactoryService`); an importer that holds a competition's
-   * `competitionGroupId` reaches it the same way to get the group's curated
-   * *name* for a trophy's TP external id (`${disambiguator}-${groupName}`).
+   * does not carry are never read. Served as `competitionGroups.list`
+   * (`MatchRoutesService`) and read directly by the TP trophy awards import
+   * (`TpCompetitionTrophyAwardsService`), which turns a competition's
+   * `competitionGroupId` into the group's curated *name* for a trophy's TP
+   * external id (`${disambiguator}-${groupName}`).
    */
   listAllForApi(): Promise<
     { id: number; name: string; leagueId: number; createdAt: Date }[]

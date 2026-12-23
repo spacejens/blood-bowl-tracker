@@ -32,7 +32,7 @@ export class ReviewPlayerConfigService extends createReviewConfigServiceBase({
   fileName: CONFIG_FILE_NAME,
   overrideLabel: 'external player ids',
 }) {
-  /** How many players the random-sample stratum picks, per source. */
+  /** How many players each bounded stratum picks, per source. */
   getPlayersPerStratum(): number {
     return this.positiveInteger(
       'playersPerStratum',

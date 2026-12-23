@@ -48,7 +48,7 @@ type TeamFactoryMethod =
   | 'countDeathsSufferedByTeam'
   | 'countTrophiesByTeam';
 
-/** The seven team toplists TeamToplistService still writes by hand. */
+/** The seven team count toplists TeamToplistService writes by hand. */
 type TeamHandWrittenMethod =
   | 'countMatchesPlayedByTeam'
   | 'countMatchesWonByTeam'

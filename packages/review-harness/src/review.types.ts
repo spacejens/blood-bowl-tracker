@@ -27,8 +27,7 @@ export interface ReviewStratum {
 
 /**
  * A reviewed entity plus the human-readable reasons it was picked. Each tool
- * binds this to its own entity type (`Sampled<ReviewMatch>`,
- * `Sampled<ReviewPlayer>`).
+ * binds this to its own entity type (e.g. `Sampled<ReviewMatch>`).
  */
 export type Sampled<TEntity> = TEntity & {
   /** Stratum labels and/or `'override'`; never empty. */

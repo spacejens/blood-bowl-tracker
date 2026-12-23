@@ -28,7 +28,7 @@ export interface SkillNamesByExternalIdOptions {
 
 /**
  * Owns the `skills` catalogue: the named player abilities a position can
- * start with and (later) a player can gain.
+ * start with and a player can gain.
  *
  * The standard upsert/resolve surface, plus the names behind external ids —
  * a skill row carries nothing but a name. What a skill *means* under a given

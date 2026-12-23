@@ -34,10 +34,11 @@ import { TeamDeepdiveService } from './team-deepdive.service';
  *
  * Shared fixtures and builders for `TeamDeepdiveService` specs, split across
  * `team-deepdive.service.spec.ts` (header, career span, top-players list, and
- * the core honors rendering) and `team-deepdive.service.buttons.spec.ts` (the
- * drill-down button entries and the honors-flow timeout paths) to keep each
- * file under the repo's 1000-line spec ceiling — see `CLAUDE.md`'s "Maximum
- * file size".
+ * the core honors rendering), `team-deepdive.service.buttons.spec.ts` (the
+ * drill-down button entries and the honors-flow timeout paths) and
+ * `team-deepdive.service.tp-links.spec.ts` (the `Show in TP:` line) to keep
+ * each file under the repo's 1000-line spec ceiling — see `CLAUDE.md`'s
+ * "Maximum file size".
  */
 
 export const grinders = {

@@ -190,9 +190,10 @@ export interface TpPlayerSkills {
  * The parsed top-level `rosters_<id>.json` body. `teamRaceCode` is the raw
  * `teamRace` code (may carry a rule-set suffix and is NOT one-per-logical-race);
  * `raceName` is `rosterMaster.name`, the display name stable across every code
- * variant of the same logical race. Only these fields are extracted -- stats,
- * skills, quantities and costs are ignored; `rosterMaster.starPlayersMasters`
- * (named star players permanently on the roster) is parsed into `starPositions`.
+ * variant of the same logical race. Only these fields are extracted (the
+ * `rosterMaster` positions' skills, quantities and costs are ignored);
+ * `rosterMaster.starPlayersMasters` (named star players permanently on the
+ * roster) is parsed into `starPositions`.
  */
 export interface TpRoster {
   /** TP's roster id: a numeric id's decimal string, or a UUID. */
@@ -278,8 +279,7 @@ export const LineUpSchema = z.object({
   totalStarPlayerPoints: z.number().int(),
   // The part of the career total not yet spent on advancements. Optional so
   // an entry without it still parses. Match-embedded roster snapshots reuse
-  // this schema and do carry it, but as of that match, and
-  // MatchParserService does not pass it on. Not checked for sign or against
+  // this schema and carry it too. Not checked for sign or against
   // the total here: the server decides whether a reported figure makes sense.
   starPlayerPoints: z.number().int().optional(),
   // Optional because match-embedded roster snapshots reuse this schema (see
@@ -393,7 +393,7 @@ export class RosterParserService {
 
   /**
    * Validate and flatten a parsed TP `rosters_<id>.json` body into a `TpRoster`.
-   * Extra fields (stats/skills/costs) are allowed and dropped by zod's default
+   * Extra fields (costs and the like) are allowed and dropped by zod's default
    * non-strict parsing. Throws an Error whose message names the failing field on
    * any shape mismatch.
    */

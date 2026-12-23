@@ -38,7 +38,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // these three steps only attach the BBL external id to the curated rows,
   // found by their Name ids. The eras step answers with each curated era's
   // dates and rules-set names, which the rules-sets step, the competitions'
-  // date scan, the players and the position race-eras then read.
+  // date scan, the players, the position race-eras and the bounties then read.
   const leagueOutcome = await app.get(BblLeaguesImportService).importLeagues();
   const erasOutcome = await app.get(BblErasImportService).importEras();
   const rulesSetsOutcome = await app
@@ -114,10 +114,10 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
       skillsByPositionId: positionOutcome.skillsByPositionId,
       rulesSetsByName: rulesSetsOutcome.rulesSetsByName,
     });
-  // Player skills run after the position starting-skills step for the same
-  // reason that one runs after characteristics: both write through skills
-  // upserted under their Name external id, and doing the position pass first
-  // means most names are already resolved by the time players are written.
+  // Player skills run after the position starting-skills step: both write
+  // through skills upserted under their Name external id, and doing the
+  // position pass first means most of those skills already exist by the time
+  // player skills are written.
   const playerSkillsOutcome = await app
     .get(BblPlayerSkillsImportService)
     .syncPlayerSkills(playerOutcome.advancementsByPlayerId);

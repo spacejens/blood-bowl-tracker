@@ -43,7 +43,7 @@ describe('CharacteristicsChangeStratificationService', () => {
     // injected `Db` (the era's max rules-set id), which is embedded as a
     // value inside the outer query's condition rather than awaited on its
     // own. It needs a genuine drizzle query builder behind it — the
-    // auto-chaining `mockDb()` stand-in returns plain jest-mock objects, not
+    // auto-chaining `mockDb()` stand-in returns plain mock objects, not
     // real drizzle SQL nodes, and can't be rendered by `PgDialect`.
     // `drizzle.mock()` never connects, so it is safe to use here even though
     // it is otherwise a production driver.

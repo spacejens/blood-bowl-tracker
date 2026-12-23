@@ -443,9 +443,8 @@ describe('schema', () => {
       'armour_format',
     ]) {
       expect(byName.get(name)!.notNull).toBe(true);
-      // Defaulted on purpose: the BBL and TP importers create rules sets from
-      // their own configs without saying anything about characteristics, and
-      // a not-null column with no default would make those inserts fail.
+      // Defaulted on purpose: an upsert may leave the formats out, and a
+      // not-null column with no default would make such a create fail.
       expect(byName.get(name)!.hasDefault).toBe(true);
     }
     expect(byName.get('move_format')!.default).toBe('bare');

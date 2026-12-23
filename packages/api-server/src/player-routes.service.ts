@@ -39,7 +39,7 @@ export class PlayerRoutesService {
   // syncLastingInjuryHistory is the post-matchEvents backfill: it manufactures
   // the players_history versions a freshly-inserted player needs for a lasting
   // injury healed before the run, reading match_events the importer has already
-  // written. It delegates straight through, like every other sync route here.
+  // written. It delegates straight through, like the two SPP adjustment syncs.
   playerSppAdjustment() {
     return {
       syncScrapedSppAdjustments: implement(

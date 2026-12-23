@@ -2,26 +2,28 @@
 // file's only job.
 //
 // BBL and TP named the same recurring competition tracks inconsistently over
-// the years: the top-tier season track ran uninterrupted as 1..29 but was
-// called "Season N" (1-18, before "Minor Season" existed so the top tier
-// needed no "Major" qualifier), then "Major Season N" (19-24), then
-// "tLoEGBBL Säsong N" (26-29, Swedish for "season" -- Minor Season was
-// discontinued after 25 and the source system simply switched language, not
-// competition concept). Ogretoberfest, Chaos Cup, Moot Mania and Dungeon Bowl
-// picked up stray prefixes/spacing along the way, and each of the first three
-// tracks' very first instalment was never numbered at all ("Chaos Cup" rather
-// than "Chaos Cup 1"). BBL's three Reserves Rumble events (bblIds 7, 16, 23)
-// were never numbered either -- they all carry the identical raw name.
-// All of them are renamed here to the canonical form.
+// the years: the curated instances of the top-tier season track ran
+// uninterrupted as 1..30 but were called "Season N" (1-18, before "Minor
+// Season" existed so the top tier needed no "Major" qualifier), then "Major
+// Season N" (19-25, the last behind a league prefix), then "tLoEGBBL Säsong
+// N" (26-30, Swedish for "season" -- Minor Season was discontinued after 25
+// and the source system simply switched language, not competition concept).
+// Ogretoberfest, Chaos Cup, Moot Mania and Dungeon Bowl picked up stray
+// prefixes/spacing along the way, and each of the first three tracks' very
+// first instalment was never numbered at all ("Chaos Cup" rather than "Chaos
+// Cup 1"). BBL's three Reserves Rumble events (bblIds 7, 16, 23) were never
+// numbered either -- they all carry the identical raw name. All of them are
+// renamed here to the canonical form.
 //
 // Group classification, and the real name/type/era/dates every competition
 // instance is created with, is curated in 001-initial-seed/competitions.json5:
 // a competition's competition_group_id has to be correct before the BBL and TP
-// importers run, because tools/import-tp's awards import resolves a trophy by
-// the competition's group name. The 001-initial-seed file already creates
-// these under their canonical names, and source importers never rename an
-// existing competition, so this file only changes a competition a source
-// importer created before it was curated there.
+// importers run, because the TP awards import (packages/import-tp-server's
+// TpCompetitionTrophyAwardsService) resolves a trophy by the competition's
+// group name. The 001-initial-seed file already creates these under their
+// canonical names, and source importers never rename an existing competition,
+// so this file only changes a competition a source importer created before it
+// was curated there.
 // Nothing here references a league or a group -- if an entry ever needs to,
 // the API's resolve procedure can answer it directly from this batch, same
 // as any other batch.

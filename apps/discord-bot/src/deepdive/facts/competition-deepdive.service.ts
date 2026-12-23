@@ -63,7 +63,7 @@ type AwardContext = {
   playerSuffixes: Map<number, string>;
 };
 
-/** The three counts never overlap and together cover every match. */
+/** The counts never overlap; only removed, unplayed matches are in none. */
 type MatchCounts = { played: number; scheduled: number; planned: number };
 
 /**

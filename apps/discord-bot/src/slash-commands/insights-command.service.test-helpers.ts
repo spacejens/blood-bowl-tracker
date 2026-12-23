@@ -61,9 +61,9 @@ export * from './fact-tree-lookup.test-helpers';
  *
  * `InsightsCommandService`'s FACT_TREE dependency is built with the real,
  * pure `buildFactTree` (a loose function, not a service — CLAUDE.md case 2
- * exemption) wired to thirteen MOCKED fact services. This keeps the real tree
- * topology (paths, supportsLeague/Era/Competition flags per leaf — already
- * verified against production by `fact-tree.spec.ts`) while every leaf's
+ * exemption) wired to MOCKED fact services. This keeps the real tree
+ * topology (paths, supportsLeague/Era/Competition flags per leaf —
+ * covered by `fact-tree.spec.ts`) while every leaf's
  * actual computation is a controlled mock, so these specs never construct
  * or DI-provide a real fact service, LeaderboardService, or
  * DatabaseTimeoutService.

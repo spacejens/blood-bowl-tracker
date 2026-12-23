@@ -56,7 +56,7 @@ describe('WaitForPrReviewService', () => {
   }
 
   /**
-   * Routes the two `gh` calls one poll can make: `gh pr view` (formal review +
+   * Routes the two `gh` calls every mocked poll here makes: `gh pr view` (formal review +
    * rate-limit comment) and `gh api repos/.../comments` (completion comment).
    * Every poll answers the same way, so this models a steady state rather than
    * a sequence.
@@ -895,9 +895,9 @@ describe('WaitForPrReviewService', () => {
   });
 
   it('still triggers a review when a stale rate-limit comment is found in the same poll', async () => {
-    // A retry (implement's Phase 6 step b2) sets `--trigger-after` to
-    // force an immediate retrigger, but only excludes the one rate-limit
-    // comment id it already knows about. If a second, still-unexcluded
+    // A retry (implement's Phase 6 step b2) passes `--trigger-after`, which
+    // may already be due, but only excludes the one rate-limit comment id it
+    // already knows about. If a second, still-unexcluded
     // rate-limit comment is found on the very first poll, the trigger must
     // still fire rather than being skipped.
     //
@@ -1133,7 +1133,7 @@ describe('WaitForPrReviewService', () => {
 
   it('does not treat a completion candidate as found when the current head commit is unknown', async () => {
     // The reviews call's own headRefOid field failed to parse (e.g. the
-    // widened --json output was somehow malformed) — fail closed rather than
+    // --json output was somehow malformed) — fail closed rather than
     // trust an unverifiable completion candidate.
     mockPoll(
       {

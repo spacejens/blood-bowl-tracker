@@ -340,7 +340,7 @@ describe('BblPositionRaceErasImportService', () => {
 
     // No override, not a star player, no recorded use: absence of teams for
     // the race carries no evidence the position was available, and asserting
-    // it anyway produced wrong rows (Halfling positions on Human teams).
+    // it anyway would give wrong rows (Halfling positions on Human teams).
     expect(mocks.positionsImport.syncRaceEras).toHaveBeenCalledWith(
       { positionId: 100, raceEras: [] },
       expect.any(Array),

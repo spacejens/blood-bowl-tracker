@@ -108,7 +108,7 @@ export class GenerateIncompletePlayerFillsService {
   async run(
     input: GenerateIncompletePlayerFillsInput,
   ): Promise<GenerateIncompletePlayerFillsResult> {
-    // Read first, so missing evidence stops the run before any production query.
+    // Read first, so missing evidence stops the run before any database query.
     const feed =
       input.feedChannel === undefined
         ? undefined

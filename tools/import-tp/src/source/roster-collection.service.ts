@@ -34,10 +34,10 @@ export class RosterCollectionService {
    * into a `TpRoster` tagged with its era. A per-file parse failure is
    * recorded and skipped; a throw from files() is recorded and the rosters
    * collected so far returned -- mirroring TpCoachesImportService.collectCoaches.
-   * Called once from main.ts and the resulting list shared by the roster
-   * import, the competition import and the roster player facts, so a bad
-   * file is scanned and reported once rather than independently by each of
-   * them.
+   * Called once from main.ts and the resulting list shared by the team-key
+   * pass (TpTeamKeysService), the roster import, the competition import and
+   * the roster player facts, so a bad file is scanned and reported once
+   * rather than independently by each of them.
    */
   async collect(errors: ImportError[]): Promise<RosterEntry[]> {
     const rosters: RosterEntry[] = [];

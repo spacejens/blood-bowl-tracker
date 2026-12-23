@@ -143,7 +143,7 @@ export type TpMatchEvent =
        * The game turn this casualty-causing action happened on, when
        * present (absent on some older events). The hard, order-independent
        * pairing key used to correlate this event with its `injury` event —
-       * see `tp-match-events-correlation.ts`.
+       * see `TpMatchEventsCorrelationService` in packages/import-tp-server.
        */
       turnNumber?: number;
     })

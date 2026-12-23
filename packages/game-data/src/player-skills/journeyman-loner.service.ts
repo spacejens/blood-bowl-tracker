@@ -66,17 +66,16 @@ export class JourneymanLonerService {
   /**
    * Make sure the journeyman has his starting Loner: keep an active one,
    * otherwise convert his lowest-id gained Loner, otherwise revive a removed
-   * starting one, otherwise insert one. The same rule the data migration
-   * follows. Runs only while the player's stored marker, read under a lock
-   * on his row, is set, so two ensures of one player serialize on that lock.
-   * Without `options.tx` it opens its own transaction, and a unique violation
-   * on player_advancements is still caught, as a guard for an insert of the
-   * same row that does not take the lock: it counts as success only when a
-   * re-read finds an active starting Loner for him, and is rethrown
-   * otherwise. With `options.tx` it runs on the caller's transaction and
-   * any failure propagates, since a failed statement has already aborted
-   * that transaction. The table is history tracked, so `ON CONFLICT` cannot
-   * be used instead (see docs/database.md).
+   * starting one, otherwise insert one. Runs only while the player's stored
+   * marker, read under a lock on his row, is set, so two ensures of one player
+   * serialize on that lock. Without `options.tx` it opens its own transaction,
+   * and a unique violation on player_advancements is still caught, as a guard
+   * for an insert of the same row that does not take the lock: it counts as
+   * success only when a re-read finds an active starting Loner for him, and is
+   * rethrown otherwise. With `options.tx` it runs on the caller's transaction
+   * and any failure propagates, since a failed statement has already aborted
+   * that transaction. The table is history tracked, so `ON CONFLICT` cannot be
+   * used instead (see docs/database.md).
    */
   async ensureStartingLoner(
     playerId: number,

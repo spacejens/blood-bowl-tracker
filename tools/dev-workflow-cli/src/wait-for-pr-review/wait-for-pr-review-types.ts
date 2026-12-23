@@ -6,7 +6,7 @@ import { RetriggerReport } from './wait-for-pr-review-retrigger';
 // the repo's 500-line ceiling, and so collaborators such as
 // `ThreadReplyService` can use these types without importing the service.
 
-/** One wait's inputs; the optional fields fall back to the defaults below. */
+/** One wait's inputs. `WaitForPrReviewService` supplies the default timeout and poll gap. */
 export interface WaitForPrReviewOptions {
   readonly prNumber: string;
   /** The PR author's own login — their own reviews never qualify. */

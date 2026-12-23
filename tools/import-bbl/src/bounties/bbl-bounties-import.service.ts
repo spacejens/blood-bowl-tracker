@@ -101,9 +101,10 @@ export class BblBountiesImportService {
    * in its match by the collecting team, naming the killer the match events
    * prove (a proven killer whose player cannot be found is left out, keeping
    * any killer stored earlier); an active card's escape at the end of
-   * the player's era, or stay active while the era has no end date. Whatever
-   * cannot be linked to already-imported rows is skipped and recorded as an
-   * error. Idempotent, and silent: the upsert announces nothing.
+   * the player's era, or stay active while that era has no end date or its
+   * last day has not passed. Whatever cannot be linked to already-imported
+   * rows is skipped and recorded as an error. Idempotent, and silent: the
+   * upsert announces nothing.
    */
   async importBounties(
     options: ImportBblBountiesOptions,

@@ -54,8 +54,7 @@
 //
 // Sources:
 //   BB2020 -- Death Zone Season 2, "Mercenaries" chapter, transcribed from
-//             the developer's physical copy of that supplement, not estimated
-//             from general series knowledge.
+//             the developer's physical copy of that supplement.
 {
   externalSystems: [
     { name: 'tourplay.net', category: 'imported_data_source' },

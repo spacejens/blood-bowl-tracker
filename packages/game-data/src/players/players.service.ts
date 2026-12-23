@@ -56,9 +56,9 @@ export class PlayersService {
   /**
    * The batched counterpart: one query answers the whole list, index-aligned
    * with the request, and an unmatched pair is `{ found: false }` rather than
-   * an error. `tools/import-manual`'s curated trophy awards are the caller
-   * this exists for — a manually curated award names its winning player by
-   * the external id the BBL/TP importers already created.
+   * an error. For example, `tools/import-manual`'s curated trophy awards name
+   * their winning players by the external ids the BBL/TP importers already
+   * created.
    */
   resolveBatch(externalIds: readonly ExternalId[]): Promise<ResolveResult[]> {
     return resolveByExternalIds({

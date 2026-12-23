@@ -43,7 +43,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
   }
 
   /**
-   * Routes the two `gh` calls one poll can make: `gh pr view` (formal review +
+   * Routes the two `gh` calls every mocked poll here makes: `gh pr view` (formal review +
    * top-level comments) and `gh api repos/.../comments` (the rolling comment).
    * Every poll answers the same way, so this models a steady state rather than
    * a sequence.
@@ -90,7 +90,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
       'repos/{owner}/{repo}/issues/392/comments?per_page=100&since=2025-10-09T08:53:19.000Z',
     );
     expect(args[2]).toBe('--jq');
-    // Both halves come out of the same call — a poll stays at two gh calls.
+    // Every signal comes out of the same call, adding one gh call to a poll.
     expect(args[3]).toContain('{completion: (');
     expect(args[3]).toContain('rateLimitEdit: (');
     expect(args[3]).toContain(

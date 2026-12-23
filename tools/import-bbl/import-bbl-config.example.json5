@@ -35,9 +35,9 @@
   // same mirror.
   leagues: [
     {
-      // Name of the league the BBL data covers. The mirror covers a single league
-      // whose name is not in the data. The curated league is found by this name
-      // (its Name external ID), and the name is added as its BBL external ID.
+      // Name of a league the BBL data covers; league names are not in the data.
+      // The curated league is found by this name (its Name external ID), and the
+      // name is added as its BBL external ID.
       name: 'tLoEG',
 
       // Eras the league played through. Each era is grouped into identity, dates,
@@ -85,8 +85,8 @@
           // name) was registered as two two-team rows. Each pair is imported
           // as one match (both external ids, all four teams, the union of
           // both rows' events). Both ids of a pair must be in the same
-          // competition's match list. All six of this league's confirmed
-          // pairs fall inside First era.
+          // competition's match list. All six Ogretoberfest pairs fall
+          // inside First era.
           matches: {
             merges: [
               ['1061', '1062'], // Ogretoberfest 4 final
@@ -251,8 +251,8 @@
               { matchId: '1074', category: 'cup_final' },
             ],
             // Stunty Leeg 2's four-team final ended 0-0-0-0 across both
-            // source rows -- a genuine draw, developer-confirmed, not a
-            // shoot-out or roll-off decided by other means.
+            // source rows -- a genuine draw, not a shoot-out or roll-off
+            // decided by other means.
             resultOverrides: [{ matchId: '1073', winnerTeamCode: 'draw' }],
           },
         },

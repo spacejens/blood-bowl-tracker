@@ -20,7 +20,7 @@ export interface ReviewAppModuleOptions {
 
 /**
  * The `ConfigModule → DbModule.forRootAsync(configService.getDatabaseUrl())
- * → HarnessModule` wiring both review tools' `AppModule.register()` repeat.
+ * → HarnessModule` wiring every review tool's `AppModule.register()` repeats.
  *
  * A loose function rather than an `@Injectable()` service on purpose: it runs
  * at module-definition time and produces the DynamicModule NestJS then builds

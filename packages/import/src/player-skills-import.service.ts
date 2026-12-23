@@ -39,14 +39,14 @@ function naturalKey(entry: PlayerSkillEntry): string {
  * responsibility, same "a failed batch is one ImportError, not a dead run".
  *
  * Entries are deduplicated on the table's natural key BEFORE sending, because
- * the server rejects a whole batch that names one key twice, and both sources
- * can legitimately produce a repeat: a BBL player whose plain and coloured
- * skill lists both name the same bare skill, or a TP player whose gained skill
- * is also on their position template. A gained entry wins over a `starting`
- * one (the more specific provenance), and between two gained entries the lower
- * `advancementOrder` wins (the earlier sighting). The kept entry is a free
- * extra when any of the merged ones was. Characteristic entries have no such
- * key (one player can have two identical increases) and are sent as they come.
+ * the server rejects a whole batch that names one key twice, and a source can
+ * legitimately produce a repeat, such as a BBL player whose plain and coloured
+ * skill lists both name the same bare skill. A gained entry wins over a
+ * `starting` one (the more specific provenance), and between two gained entries
+ * the lower `advancementOrder` wins (the earlier sighting). The kept entry is a
+ * free extra when any of the merged ones was. Characteristic entries have no
+ * such key (one player can have two identical increases) and are sent as they
+ * come.
  *
  * A batch may list `characteristicPlayerIds`, the players whose characteristic
  * increases it states in full. Chunks hold whole players and each chunk lists

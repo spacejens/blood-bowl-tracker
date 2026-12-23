@@ -151,7 +151,7 @@ beforeEach(async () => {
   // A canned response echoing back whatever killer the test's own victim
   // fixture already carries (or undefined when it carries none) — NOT a
   // reimplementation of the real killer-resolution algorithm, which is
-  // covered by on-this-date.service.spec.ts in packages/game-data.
+  // covered by on-this-date.service.spec.ts in packages/game-data-queries.
   onThisDate.getKillersForVictims.mockImplementation((victims) =>
     Promise.resolve(
       victims.map((candidate) => ({

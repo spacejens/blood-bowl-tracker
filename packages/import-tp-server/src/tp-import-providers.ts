@@ -1,7 +1,7 @@
 /**
  * The DI token for the input this package needs from whichever app runs it.
  * The app provides it from a `@Global()` module, so every module in this
- * package can inject them without importing an app-specific module.
+ * package can inject it without importing an app-specific module.
  */
 
 /** Where TP lives. Needed only by the live fetch (`ImportTpServerModule`). */

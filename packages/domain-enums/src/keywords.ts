@@ -1,5 +1,5 @@
 /**
- * The kinds of BB2025 keyword a `keywords` row can be.
+ * The kinds of keyword a `keywords` row can be.
  *
  * - `species` — a creature/race keyword (Elf, Skaven, Undead, Ogre …). These
  *   are the ones TP publishes in the numeric `race` array on each

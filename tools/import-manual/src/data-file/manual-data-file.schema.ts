@@ -110,10 +110,10 @@ const PositionRulesSetEntrySchema = z.object({
 });
 
 /**
- * A skill that exists only in a rules set no source importer covers, so
- * nothing else ever creates the row. A skill BBL or TP also knows needs no
- * entry here -- its upsert creates the row under the same "Name" external id
- * this file would.
+ * A curated skill. Besides a skill no source importer creates, every skill a
+ * curated category row references needs an entry: batch 001 runs before the
+ * source importers, and the row's skill reference has to resolve. BBL's and
+ * TP's own upserts land on the same row under the same "Name" external id.
  */
 const SkillEntrySchema = z.object({
   name: z.string().min(1),
@@ -406,8 +406,8 @@ const CompetitionGroupEntrySchema = z.object({
  *
  * `competition` and `player` are ordinary external-id cross-references,
  * resolved against the database like every other reference in this tool.
- * Both name entities the BBL/TP importers create, which is why this file
- * lives in `batches/002-initial-cleanup/`.
+ * Both name entities the BBL/TP importers create, which is why the entries
+ * live in batches applied after those importers.
  *
  * There is no `teamEra` reference and deliberately so: a player never changes
  * teams, so the award's team era is the winning player's own, and the API

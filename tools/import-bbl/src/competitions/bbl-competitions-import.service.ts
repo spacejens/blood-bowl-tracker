@@ -46,10 +46,9 @@ const STANDINGS_LIST_PAGE_TYPE = 'sr';
  * group id directly, mirroring packages/import-tp-server's
  * TpCompetitionTrophyAwardsService.
  *
- * Reported alongside `competitionsByBblId` rather than replacing it: the four
- * other importer steps consuming that map only ever need the
- * `UpsertCompetition`, and changing their shared type for one consumer's sake
- * would churn all of them.
+ * Reported alongside `competitionsByBblId` rather than replacing it: the other
+ * importer steps consuming that map only ever need the `UpsertCompetition`, and
+ * changing their shared type for one consumer's sake would churn all of them.
  */
 export interface BblCompetitionEntry {
   upsert: UpsertCompetition;

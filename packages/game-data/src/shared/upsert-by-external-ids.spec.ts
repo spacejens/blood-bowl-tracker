@@ -69,7 +69,7 @@ function makeDb(opts: {
 }
 
 /**
- * The shape actually thrown in production: drizzle-orm 1.0.0-rc.4's pg-core
+ * The shape actually thrown in production: drizzle-orm's pg-core
  * session wraps every query failure in a real `DrizzleQueryError` (imported
  * from `drizzle-orm` itself, not hand-rolled, so a future drizzle release
  * that changes where it stashes the driver error breaks this test rather
@@ -168,11 +168,11 @@ function baseOpts(db: Db) {
   } as const;
 }
 
-// eras is the smallest table in the schema that carries all three shapes the
-// overlay logic distinguishes: NOT NULL columns without a default (name,
-// leagueId, startDate), a nullable column (endDate), and NOT NULL columns that
-// DO have a default and so must be ignored by the required-field check
-// (id/createdAt/updatedAt/historyVersion/historyPeriod).
+// eras carries all three shapes the overlay logic distinguishes: NOT NULL
+// columns without a default (name, leagueId, startDate), a nullable column
+// (endDate), and NOT NULL columns that DO have a default and so must be ignored
+// by the required-field check
+// (id/createdAt/updatedAt/historyVersion/historyPeriod/endEventPublished).
 function eraOpts(db: Db, values: Record<string, unknown>) {
   return {
     db,
@@ -322,8 +322,9 @@ describe('upsertByExternalIds', () => {
   });
 
   it('inserts when every no-default NOT NULL column is supplied, ignoring defaulted ones', async () => {
-    // id/createdAt/updatedAt/historyVersion/historyPeriod are NOT NULL but
-    // carry database defaults, so their absence must not trip the check.
+    // id/createdAt/updatedAt/historyVersion/historyPeriod/endEventPublished
+    // are NOT NULL but carry database defaults, so their absence must not trip
+    // the check.
     const { db, insertValues } = makeDb({
       resolveRows: [],
       entityRow: { id: 7, name: 'New era' },

@@ -28,9 +28,9 @@ export class KeywordUpsertConflictError extends UpsertConflictError {}
  * match can never be two different sources claiming one row.
  *
  * `listByExternalSystem` exists because keyword names cannot be derived from
- * imported data: an import tool holds only numeric codes, and needs the whole
- * 48-row catalogue keyed by those codes in one read rather than a resolve
- * call per code.
+ * imported data: the TP official teams import holds only numeric codes, and
+ * needs the whole 48-row catalogue keyed by those codes in one read rather
+ * than a resolve call per code.
  */
 @Injectable()
 export class KeywordsService {

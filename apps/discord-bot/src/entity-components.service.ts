@@ -208,7 +208,7 @@ export interface EntityComponents {
  * `/insights` leaderboard and era-list embeds and every `/deepdive` fact, so
  * the dedupe/cap/chunk/select logic lives in exactly one place.
  *
- * Up to `MAX_BUTTON_ENTRIES` entries render as buttons (the long-standing UX).
+ * Up to `MAX_BUTTON_ENTRIES` entries render as buttons.
  * Past that a message cannot show a button each, so the whole list switches to
  * select menus — one menu per routing prefix group, chunked to
  * `MAX_OPTIONS_PER_SELECT` options, until the 5 action rows are used up.

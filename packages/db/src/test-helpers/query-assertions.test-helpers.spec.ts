@@ -45,7 +45,6 @@ describe('query-assertions test helpers', () => {
   it('extractJoinColumns recovers both columns of a join condition', () => {
     const cols = extractJoinColumns(eq(teamEras.id, players.teamEraId));
     expect(cols).toHaveLength(2);
-    // Adjust to the real physical names emitted by the schema.
     expect(cols).toContain('team_eras.id');
     expect(cols).toContain('players.team_era_id');
   });

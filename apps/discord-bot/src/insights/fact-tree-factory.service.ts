@@ -26,9 +26,9 @@ import { TrophiesListService } from './facts/trophies-list.service';
 
 /**
  * Wraps the pure `buildFactTree()` in a Nest provider so the assembled fact
- * tree can be supplied through DI (the `FACT_TREE` token) rather than composed
- * inside `InsightsCommandService`'s constructor. The many-arg constructor is
- * allowed: NestJS DI constructors are exempt from the max-params rule.
+ * tree can be supplied through DI (the `FACT_TREE` token). The many-arg
+ * constructor is allowed: NestJS DI constructors are exempt from the max-params
+ * rule.
  */
 @Injectable()
 export class FactTreeFactoryService {

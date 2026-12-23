@@ -64,7 +64,7 @@ export interface StarPlayerHireRow {
 }
 
 /**
- * The three star-scoped projections every data-type module needs: the rules
+ * The three star-scoped projections the data-type modules need: the rules
  * sets the star's stored eligibility implies, the characteristics rows it
  * actually has, and the (race, era) pairs it is hireable in.
  *

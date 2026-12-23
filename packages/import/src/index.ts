@@ -69,9 +69,9 @@ export {
   TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/domain-enums';
-// The import rules packages/import-tp-server shares, kept visible here under
-// their established names so the import tools reach them through this
-// package's entry point like everything else they import.
+// The import rules packages/import-tp-server shares, re-exported so the import
+// tools reach them through this package's entry point like everything else
+// they import.
 export {
   CompetitionTypeService,
   ImportResultService,

@@ -36,9 +36,9 @@ export class CompetitionsImportService {
   /**
    * Like {@link upsertCompetition}, but resolves to the upserted competition
    * -- the row's full current state, including its DB `id` and its
-   * `competitionGroupId` -- or `undefined` on failure. Callers need the id to
-   * link matches, and tools/import-tp's awards step needs the group id: the
-   * response is authoritative for it, since an upsert that omits
+   * `competitionGroupId` -- or `undefined` on failure. tools/import-bbl's
+   * trophy awards step needs the group id: the response is authoritative for
+   * it, since an upsert that omits
    * `competitionGroupId` leaves the stored classification alone rather than
    * clearing it.
    */

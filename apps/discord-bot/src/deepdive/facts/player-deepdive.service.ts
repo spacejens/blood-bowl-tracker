@@ -254,10 +254,10 @@ export class PlayerDeepdiveService {
       return DEEPDIVE_PLAYER_STAR_TIMEOUT_MESSAGE;
     }
 
-    // Last of the supplementary queries, deliberately: the timeout tests for
-    // every earlier query count `run` invocations, and appending here leaves
-    // their ordering untouched. `undefined` is this query's own real "no rules
-    // set applies to this era" answer, so the timeout sentinel is `null`.
+    // Comes after the queries above: their timeout tests count `run`
+    // invocations, so their order must not change. `undefined` is this query's
+    // own real "no rules set applies to this era" answer, so the timeout
+    // sentinel is `null`.
     const characteristicsContext:
       PositionCharacteristicsContext | undefined | null =
       await this.databaseTimeout.run(
@@ -271,9 +271,9 @@ export class PlayerDeepdiveService {
       return DEEPDIVE_PLAYER_CHARACTERISTICS_TIMEOUT_MESSAGE;
     }
 
-    // The last supplementary query, appended after the characteristics context
-    // both because it depends on that context's rules set and because the
-    // earlier queries' timeout specs count `run` invocations in order.
+    // After the characteristics context both because it depends on that
+    // context's rules set and because the earlier queries' timeout specs
+    // count `run` invocations in order.
     // Skipped entirely when no rules set applies to the era: there is then no
     // rules set to read the skills' categories and elite flags under, and the
     // skill lines are omitted for the same reason the characteristics line is.
@@ -292,10 +292,9 @@ export class PlayerDeepdiveService {
       skillRows = rows;
     }
 
-    // Last of the supplementary queries, for the same reason skipped when no
-    // rules set applies: there is then no rules set to scope the keywords to,
-    // and the keyword line is omitted for the same reason the skill lines
-    // are.
+    // Skipped, like the skill rows, when no rules set applies: there is then no
+    // rules set to scope the keywords to, and the keyword line is omitted for
+    // the same reason the skill lines are.
     let keywordRows: PositionKeyword[] = [];
     if (characteristicsContext !== undefined) {
       const rows: PositionKeyword[] | null = await this.databaseTimeout.run(
@@ -310,8 +309,8 @@ export class PlayerDeepdiveService {
 
     // Supplementary, so a timeout or a failure (null) shows the line as
     // unknown instead of discarding the rest of the deepdive. Skipped
-    // without a total: the whole total section is then absent. Appended last
-    // so the earlier queries' timeout specs keep their `run` ordering.
+    // without a total: the whole total section is then absent. Comes after
+    // the queries above so their timeout specs keep their `run` ordering.
     const unspent: UnspentSppResult | undefined | null =
       player.sppTotal === null
         ? undefined
@@ -326,7 +325,7 @@ export class PlayerDeepdiveService {
               return null;
             });
 
-    // After every other query so the earlier specs keep their `run` order. Read
+    // After the queries above so their specs keep their `run` order. Read
     // even without a rules set: an increase needs none to be written.
     const increases: PlayerCharacteristicAdvancementRow[] | null =
       await this.databaseTimeout.run(
@@ -337,17 +336,17 @@ export class PlayerDeepdiveService {
       return DEEPDIVE_PLAYER_SKILLS_TIMEOUT_MESSAGE;
     }
 
-    // After every other query so the earlier specs keep their `run` order.
+    // After the queries above so their specs keep their `run` order.
     // Never fails the deepdive: no answer means the skills show unflagged.
     const pricesByKind = await this.skillPricing.pricesByKind(
       playerId,
       skillRows,
     );
 
-    // After every other query, like the ones above. Never fails the
+    // After the queries above, for the same reason. Never fails the
     // deepdive: the section logs its own failures and then has no line.
     const bountyLine = await this.bountySection.build(playerId);
-    // Last, like the bounty line: never fails the deepdive. A retired or dead
+    // Like the bounty line, never fails the deepdive. A retired or dead
     // player is not on TP's team page, so is not looked up.
     const tpUrls = this.tpEligibility.isOnTpTeamPage({
       status: player.status,

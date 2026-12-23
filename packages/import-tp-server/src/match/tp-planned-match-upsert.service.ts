@@ -56,8 +56,9 @@ export interface PlannedMatchImportResult {
 
 /**
  * Stores an unplayed TP match as a match not yet played: no events, outcome
- * or star player hires. The live imports (from fixture lists) and the bulk
- * import (from match files) both write planned matches through it.
+ * or star player hires. The live imports (from fixture lists, or an unplayed
+ * match's own page) and the bulk import (from match files) both write planned
+ * matches through it.
  */
 @Injectable()
 export class TpPlannedMatchUpsertService {

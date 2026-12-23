@@ -19,7 +19,7 @@ export interface WaitForPrReviewFilterOptions {
    * discarded empty-artifact reviews across polls within one wait, without
    * ever touching the caller's own `excludeReviewId` (which `completionFilter`
    * also reads, and which must survive untouched for the whole wait — see
-   * `run`'s doc comment in wait-for-pr-review.service.ts).
+   * the comment on `discardedReviewIds` in wait-for-pr-review.service.ts).
    */
   readonly excludeReviewIds?: readonly string[];
   readonly excludeCommentId?: string;
@@ -208,9 +208,9 @@ const COMMENTS_PER_PAGE = 100;
 @Injectable()
 export class WaitForPrReviewFiltersService {
   /**
-   * One object per poll, holding both halves of the query. Each half is
-   * wrapped in `[...] | first` so it emits exactly one JSON value (the first
-   * match, or `null`). A bare `.reviews[] | select(...)` streams one document
+   * One object per poll, holding every part of the query. Each filtered part
+   * is wrapped in `[...] | first` so it emits exactly one JSON value (the
+   * first match, or `null`). A bare `.reviews[] | select(...)` streams one document
    * per match, which is not parseable as a whole when more than one matches.
    */
   reviewsCall(options: WaitForPrReviewFilterOptions): string {
@@ -225,8 +225,8 @@ export class WaitForPrReviewFiltersService {
   }
 
   /**
-   * All three rolling-comment signals in one jq program, so a poll still makes
-   * exactly two `gh` calls. Each half is independently wrapped in
+   * All three rolling-comment signals in one jq program, so they cost one `gh`
+   * call between them. Each is independently wrapped in
    * `[...] | first`, so each emits exactly one value — the first match, or
    * `null`.
    */
@@ -363,7 +363,7 @@ export class WaitForPrReviewFiltersService {
    * `rateLimitFilter` and `commentUpdateFailedFilter` — same `.comments[]`
    * source, same author-login narrowing, same watermark bound, same
    * `RECENT_REVIEW_START_MARKER` exclusion. Unlike those two, this signal
-   * never surfaces to a caller as its own result field: `run()` reacts to it
+   * never surfaces to a caller as its own result field: `pollUntilDone` reacts to it
    * internally by posting the trigger comment once, so there is no exclusion
    * id to plumb through here — once a review lands, a later wait's watermark
    * has already advanced past this comment's `createdAt`.
@@ -391,9 +391,9 @@ export class WaitForPrReviewFiltersService {
    * The phrase is tested against those two extracted spans, not the whole
    * body — the walkthrough is large and mentions plenty of unrelated text,
    * so a body-wide test would false-positive. A pass that did find
-   * actionable comments will not match, and falls through to today's
-   * behaviour unchanged. Both spans are emitted so the TypeScript re-check
-   * can repeat the phrase test with code formatting stripped, and confirm
+   * actionable comments will not match, and falls through to the
+   * reviews call's own finding. Both spans are emitted so the TypeScript
+   * re-check can repeat the phrase test with code formatting stripped, and confirm
    * the head SHA in the section.
    *
    * Wrapped in `[...] | first` for the same reason as the filters above: it

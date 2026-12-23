@@ -40,7 +40,7 @@
 // external-id mechanism instead of a hard-coded table. Every OTHER TP
 // skillMasterId is self-registered by the TP importer at upsert time and
 // needs no curation here.
-// A skill whose display name once carried a parenthetical value ("Loner
+// A skill printed with a parenthetical value ("Loner
 // (4+)", "Mighty Blow (+1)") is NOT a distinct skill: the value is specific
 // to the position that grants it, not to the skill's identity, so it is
 // curated as a per-position attributeValue in
@@ -50,10 +50,9 @@
 // 'unique' is a category like any other: it is the only marker a star
 // player's exclusive skill has -- there is no per-association flag. The CRP,
 // CRP+ and BB2016 groups below curate no 'unique' rows: CRP's own "SKILL
-// CATEGORIES" table (p.21) has no Extraordinary-vs-unique split, and
-// cross-checking the CRP Star Players list (pp.79-80) found no skill there
-// that is not already one of the 75 skills the categories table itself
-// lists (i.e. no star-player-only skill to mark unique). Every CRP-era
+// CATEGORIES" table (p.21) has no Extraordinary-vs-unique split, and the CRP
+// Star Players list (pp.79-80) names no star-player-only skill outside the 75
+// that table lists. Every CRP-era
 // Extraordinary skill is curated as 'trait', the category CRP's Extraordinary
 // (p.21) maps to. The BB2020, DB2021 and BB2025 groups DO curate 'unique'
 // rows: TP publishes each star's own exclusive skill as a `specialRuleName`
@@ -64,45 +63,36 @@
 //   CRP -- m750496a_BB_Competition_Rules_Pack.pdf:
 //          - p.21, "SKILL CATEGORIES" table -- the category for every skill.
 //          - pp.19-21, "SKILL DESCRIPTIONS" -- each skill's own heading
-//            confirms its category and exact spelling; used to cross-check
-//            the categories table, which lists this skill as "Claw / Claws"
-//            (see the Mutation group below for how the two spellings merge).
+//            gives its category and exact spelling. The categories table
+//            lists one of these skills as "Claw / Claws" (see the Mutation
+//            group below for how the two spellings merge).
 //          - pp.22-25, "TEAM ROSTERS" -- the 21 core CRP races' starting
-//            skills, cross-checked against the categories table; introduced
-//            no skill the table did not already list.
+//            skills.
 //   CRP -- Stunty_Leeg_Handbook_v1_0.pdf, "STUNTY TEAM ROSTERS" (pp.7-16) and
 //          "STAR PLAYERS" (pp.17+) -- the 15 Stunty Leeg races and their star
-//          players, checked for any skill not already in the CRP categories
-//          table. None found: every skill name on these rosters (allowing for
-//          this handbook's own inconsistent "Claw"/"Claws" and
-//          "Side Step"/"Sidestep" spellings, both merged as one skill each --
-//          see the Mutation and Agility groups below -- and a "Regenerate"
-//          typo for "Regeneration") already appears in the CRP core book's
-//          list, so this file adds no Stunty-Leeg-only `skills` entries.
+//          players. It spells some skills inconsistently ("Claw"/"Claws" and
+//          "Side Step"/"Sidestep", each merged as one skill -- see the
+//          Mutation and Agility groups below) and prints a "Regenerate" typo
+//          for "Regeneration". Every skill on its rosters is in the CRP core
+//          book's list, so this file has no Stunty-Leeg-only `skills` entries.
 //
 // The CRP sources above cover this file's CRP groups. The CRP+ and BB2016
 // groups further down state their own sources in their group headers.
 //
-// The three "CRP-only" entries below (of the 76 total `skills` entries this
-// file curates) were identified by diffing the 76 skill spellings this file
-// curates for CRP against every literal skillMaster/skills-cell string
-// actually present in the downloaded tools/import-bbl and tools/import-tp
-// data dumps (the modern-era source data BBL/TP's own upserts read). Two
-// CRP-table skills never appear in either dump under any spelling and are
-// curated below. A third near-miss, "Blood Lust", is curated too: TP's data
-// only ever spells it "Bloodlust" (one word) -- the same skill under a
-// BB2020+ rename, confirmed by the developer, so its `skills` entry lists
-// both spellings as externalIds (see the Mutation/Extraordinary groups
-// below). The remaining 73 entries are skills BBL/TP can also create; see the
-// section header comment above for why they are pre-registered here too.
+// The first three `skills` entries below are CRP skills that the downloaded
+// tools/import-bbl and tools/import-tp data do not name under CRP's spelling.
+// "Blood Lust" is the skill TP spells "Bloodlust" (one word), a BB2020+
+// rename, so its entry lists both spellings as externalIds (see the
+// Mutation/Extraordinary groups below). The remaining entries are skills
+// BBL/TP can also create; see the section header comment above for why they
+// are pre-registered here too.
 {
   externalSystems: [
     { name: 'tourplay.net', category: 'imported_data_source' },
     { name: 'Name', category: 'bookkeeping' },
   ],
   skills: [
-    // --- CRP-only skills: absent from every downloaded BBL/TP roster, match
-    // or skillMaster record under any spelling (checked pp.19-21) ---
+    // --- CRP skills the downloaded BBL/TP data does not name (pp.19-21) ---
     { name: "Nurgle's Rot", externalIds: [{ system: 'Name', id: "Nurgle's Rot" }] },
     { name: 'Stakes', externalIds: [{ system: 'Name', id: 'Stakes' }] },
     // CRP's own two-word spelling; BB2020+ renamed this skill "Bloodlust"
@@ -206,8 +196,8 @@
     // above from CRP, under matching spellings). "Timmm-ber!" appears only
     // in the Treeman's skill list (p.5, Halfling roster) with no skill
     // description or category heading anywhere in this document. Its
-    // 'trait' category is confirmed against the printed rulebook for every
-    // rules set that has it (BB2016, BB2020, DB2021, BB2025).
+    // 'trait' category is from the printed rulebook of each rules set that
+    // has it (BB2016, BB2020, DB2021, BB2025).
     { name: 'Timmm-ber!', externalIds: [{ system: 'Name', id: 'Timmm-ber!' }, { system: 'Name', id: 'Timmm-Ber!' }] },
 
     // --- BB2020/DB2021/BB2025-only skills: pre-registered even though
@@ -274,8 +264,8 @@
     // exclusive skill as a `specialRuleName` string beside the skills array
     // (see docs/import-tp/file-format-official-teams.md), and the TP
     // importer merges it into that star's starting skills. Every name below
-    // was harvested verbatim from the downloaded TP data dumps
-    // (tools/import-tp/data), never hand-typed, so a star's own
+    // is verbatim from the downloaded TP data dumps
+    // (tools/import-tp/data), so a star's own
     // punctuation -- straight and typographic apostrophes alike -- is
     // preserved exactly as TP writes it. Their categories are curated as
     // 'unique' per rules set in the skillRulesSets section below. ---
@@ -407,7 +397,7 @@
     { skill: { system: 'Name', id: 'Big Hand' }, rulesSet: { system: 'Name', id: 'CRP' }, category: 'mutation' },
     { skill: { system: 'Name', id: 'Foul Appearance' }, rulesSet: { system: 'Name', id: 'CRP' }, category: 'mutation' },
     { skill: { system: 'Name', id: 'Tentacles' }, rulesSet: { system: 'Name', id: 'CRP' }, category: 'mutation' },
-    // "Claw" and "Claws" are the same skill (confirmed by the developer):
+    // "Claw" and "Claws" are the same skill:
     // the Stunty Leeg Handbook's own rosters spell it "Claw", while CRP's
     // categories table and every other roster spell it "Claws" -- merged
     // under the "Claws" spelling (see the `skills` entry's externalIds).
@@ -451,9 +441,8 @@
     // itself as 10 house-rule changes layered on top of CRP (p.2, "THE CRP+
     // RULES"), none of which remove a skill from CRP's own catalog -- the
     // on-pitch changes only touch Claw, Sneaky Git and Right Stuff's rules
-    // text, all under their existing CRP names/categories (cross-checked
-    // against every team roster, pp.3-8). CRP+'s category table therefore
-    // mirrors CRP's p.21 table row for row (same skill, same category),
+    // text, all under their existing CRP names/categories. CRP+'s category table
+    // therefore mirrors CRP's p.21 table row for row (same skill, same category),
     // plus the one genuinely new skill CRP+ itself adds and labels with its
     // own category, "Pile On (Strength)" (p.2, rule 1). ---
     { skill: { system: 'Name', id: 'Block' }, rulesSet: { system: 'Name', id: 'CRP+' }, category: 'general' },
@@ -547,19 +536,16 @@
     // --- BB2016 (BB-Teams-of-Legend-Revised-1.pdf): unlike CRP+, this is not
     // a house-rule variant but an official Games Workshop product bringing
     // legacy CRP-era teams into the then-current (2016) Blood Bowl edition
-    // (p.1, introduction). Rather than assume it shares CRP's entire skill
-    // catalog, this section curates only the skills actually evidenced in
-    // this specific document: every skill named on its team rosters
-    // (pp.1-9), plus the six skills its own "NEW SKILL" sections define with
-    // an explicit category label -- Animosity (p.2, "(EXTRAORDINARY)"),
-    // Bombardier, Ball & Chain and Chainsaw (all p.4, "(EXTRAORDINARY)"),
-    // Titchy (p.8, "(EXTRAORDINARY)") and Blood Lust (p.9,
-    // "(EXTRAORDINARY)"). CRP's Extraordinary category maps to 'trait' (see
-    // the CRP skills group above); all six are spelled identically to their
-    // already-registered CRP entries. Categories for the remaining,
-    // unlabelled roster skills are taken from CRP's own p.21 table, since
-    // named skills carry the same category across every edition cross-
-    // checked in this file (no in-document category conflict was found). ---
+    // (p.1, introduction). This section curates the skills this document
+    // names: every skill on its team rosters (pp.1-9), plus the six skills
+    // its own "NEW SKILL" sections define with an explicit category label --
+    // Animosity (p.2, "(EXTRAORDINARY)"), Bombardier, Ball & Chain and
+    // Chainsaw (all p.4, "(EXTRAORDINARY)"), Titchy (p.8, "(EXTRAORDINARY)")
+    // and Blood Lust (p.9, "(EXTRAORDINARY)"). CRP's Extraordinary category
+    // maps to 'trait' (see the CRP skills group above); all six are spelled
+    // identically to their CRP entries. Categories for the remaining,
+    // unlabelled roster skills are taken from CRP's own p.21 table, since a
+    // named skill keeps its category across these editions. ---
     { skill: { system: 'Name', id: 'Block' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Tackle' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Frenzy' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
@@ -631,12 +617,13 @@
     { skill: { system: 'Name', id: 'Weeping Dagger' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'trait' },
     { skill: { system: 'Name', id: 'Timmm-ber!' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'trait' },
 
-    // --- BB2016: additional skills needed only by the ten "physical
-    // rulebook" legacy races (Human, Orc, Dwarf, Skaven, Dark Elf, Elven
-    // Union, High Elf, Wood Elf, Nurgle, Slann), which Teams of Legend does
-    // not cover. Categories below are confirmed against the developer's
-    // physical copy of the Inaugural Blood Bowl Almanac, BB2016's most
-    // up-to-date printed skill list, rather than the core rulebook. ---
+    // --- BB2016: additional skills needed only by the ten races Teams of
+    // Legend does not cover (the CRP-legacy races Human, Orc, Dwarf, Skaven,
+    // Dark Elf, Elven Union, High Elf, Wood Elf and Nurgle, plus Slann).
+    // Their positions are curated from the physical BB2016 rulebook, except
+    // Slann's, which are from NTBB2015.pdf. The categories below are from the
+    // developer's physical copy of the Inaugural Blood Bowl Almanac, BB2016's
+    // most up-to-date printed skill list, rather than the core rulebook. ---
     { skill: { system: 'Name', id: 'Dirty Player' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Shadowing' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'general' },
     { skill: { system: 'Name', id: 'Diving Catch' }, rulesSet: { system: 'Name', id: 'BB2016' }, category: 'agility' },
@@ -658,8 +645,8 @@
     // SkillMasterNamesParserService + OfficialTeamsParserService for TP).
     // BBL's garbled-concatenation strings are split into their real skills
     // by PositionPageParser, so no placeholder entries for them are curated
-    // here. CATEGORIES are not in that data; each one is checked against
-    // the printed rulebook for its rules set.
+    // here. CATEGORIES are not in that data; each one is from the printed
+    // rulebook for its rules set.
     // ================================================================
 
     // --- BB2020: harvested from BBL/TP data dumps ---
@@ -760,10 +747,9 @@
     { skill: { system: 'Name', id: 'Timmm-ber!' }, rulesSet: { system: 'Name', id: 'BB2020' }, category: 'trait' },
     { skill: { system: 'Name', id: 'Titchy' }, rulesSet: { system: 'Name', id: 'BB2020' }, category: 'trait' },
     { skill: { system: 'Name', id: 'Trickster' }, rulesSet: { system: 'Name', id: 'BB2020' }, category: 'trait' },
-    // Shared by at least seven positions across ordinary team positions
-    // (Minotaur, Yhetee) and star players (Bloodspawn) alike -- confirmed
-    // against tools/import-bbl/data -- so it is an ordinary Trait, not one
-    // star's own exclusive skill.
+    // Shared by ordinary team positions (Minotaur, Yhetee) and star players
+    // (Bloodspawn) alike, so it is an ordinary Trait, not one star's own
+    // exclusive skill.
     { skill: { system: 'Name', id: 'Unchannelled Fury' }, rulesSet: { system: 'Name', id: 'BB2020' }, category: 'trait' },
     { skill: { system: 'Name', id: 'Wild Animal' }, rulesSet: { system: 'Name', id: 'BB2020' }, category: 'trait' },
 
@@ -834,13 +820,12 @@
     { skill: { system: 'Name', id: 'Yoink!' }, rulesSet: { system: 'Name', id: 'BB2020' }, category: 'unique' },
 
     // --- DB2021: harvested from BBL/TP data dumps ---
-    // Categories are confirmed against the printed DB2021 rulebook. Several
-    // skills present under other rules sets are confirmed absent from
-    // DB2021 specifically and so have no row here: Kick, Cannoneer, Cloud
-    // Burster, Hail Mary Pass, Ball & Chain, Chainsaw, and Swarming.
-    // Secret Weapon is curated here despite not being confirmed in the
-    // printed rulebook pass: TP's own roster data shows the DB2021 star
-    // player Fungus Flinga with it as a starting skill.
+    // Categories are from the printed DB2021 rulebook. Several skills present
+    // under other rules sets are not DB2021 skills and so have no row here:
+    // Kick, Cannoneer, Cloud Burster, Hail Mary Pass, Ball & Chain, Chainsaw,
+    // and Swarming. Secret Weapon's row does not come from that rulebook: it is
+    // curated because TP's own roster data shows the DB2021 star player Fungus
+    // Flinga with it as a starting skill.
     { skill: { system: 'Name', id: 'Block' }, rulesSet: { system: 'Name', id: 'DB2021' }, category: 'general' },
     { skill: { system: 'Name', id: 'Dauntless' }, rulesSet: { system: 'Name', id: 'DB2021' }, category: 'general' },
     { skill: { system: 'Name', id: 'Dirty Player' }, rulesSet: { system: 'Name', id: 'DB2021' }, category: 'general' },
@@ -945,8 +930,8 @@
     { skill: { system: 'Name', id: 'Savage Mauling' }, rulesSet: { system: 'Name', id: 'DB2021' }, category: 'unique' },
 
     // --- BB2025: harvested from BBL/TP data dumps ---
-    // Categories and elite markings below are confirmed against the printed
-    // BB2025 rulebook.
+    // Categories and elite markings below are from the printed BB2025
+    // rulebook.
     // `isElite: true` marks BB2025's elite skills -- an orthogonal
     // restriction, not a category, that limits which skills a position or
     // advancing player may pick. Only BB2025 has the concept; every other row
