@@ -52,10 +52,12 @@ export class HireEligibilityRawRendererService {
       this.bblSection(bblLookup),
       this.tpSection(tpLookup),
       await this.manualSection(star),
-    ].filter((section) => section !== null);
+    ].filter((section) => section !== undefined);
 
     const verdict = await this.verdictSection(star, tpLookup.stars);
-    return [...sections, verdict].filter((part) => part !== null).join('\n');
+    return [...sections, verdict]
+      .filter((part) => part !== undefined)
+      .join('\n');
   }
 
   private bblSection(lookup: BblStarLookup): string {
@@ -110,7 +112,9 @@ export class HireEligibilityRawRendererService {
     );
   }
 
-  private async manualSection(star: SampledStarPlayer): Promise<string | null> {
+  private async manualSection(
+    star: SampledStarPlayer,
+  ): Promise<string | undefined> {
     const owned = await this.externalIds.allForPosition(star.positionId);
     const rows: TableCell[][] = [];
     for (const entry of await this.manual.availability()) {
@@ -128,7 +132,7 @@ export class HireEligibilityRawRendererService {
       }
     }
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('Manual curation') +
@@ -155,14 +159,14 @@ export class HireEligibilityRawRendererService {
   private async verdictSection(
     star: SampledStarPlayer,
     tpStars: TpRawStarPlayer[],
-  ): Promise<string | null> {
+  ): Promise<string | undefined> {
     const tpCodes = new Set(
       tpStars.flatMap((tpStar) =>
         tpStar.entries.flatMap((entry) => entry.eligibleTeamRaces),
       ),
     );
     if (tpCodes.size === 0) {
-      return null;
+      return undefined;
     }
     const dbRows = await this.query.hireEligibilityFor(star.positionId);
     const dbRaces = new Set(dbRows.map((row) => row.raceId));

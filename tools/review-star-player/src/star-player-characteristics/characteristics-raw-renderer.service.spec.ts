@@ -76,7 +76,7 @@ const MANUAL_STATS = {
   move: 6,
   strength: 3,
   agility: 3,
-  passing: null,
+  passing: undefined,
   armour: 9,
 };
 
@@ -344,7 +344,7 @@ describe('StarPlayerCharacteristicsRawRendererService', () => {
         move: 8,
         strength: 3,
         agility: 3,
-        passing: null,
+        passing: undefined,
         armour: 8,
       },
     ]);

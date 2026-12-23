@@ -107,7 +107,7 @@ export class StarPlayerKeywordsRawRendererService {
     const entries = await this.manual.keywords();
     const byCode = new Map<string, string>();
     for (const entry of entries) {
-      if (entry.code !== null) {
+      if (entry.code !== undefined) {
         byCode.set(entry.code, entry.name);
       }
     }
