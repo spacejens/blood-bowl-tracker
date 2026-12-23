@@ -378,7 +378,7 @@ Run this section only if at least one of the five "against production" import ac
 
 Everything here automates the flow documented in `docs/discord-bot/production-imports.md`; read that page when something here fails.
 
-The importers run from the local checkout but write to whatever is deployed on Fly, and an older server silently drops fields it does not know. Before an import meant to exercise a recent change, read the commit the running image was built from (`fly ssh console -C "printenv GIT_SHA"`) and check that the code at that commit holds the change itself, for example with `git show <sha>:<path>` after `git fetch origin main`: ancestry alone is not enough, since a later revert descends from the change. If the commit cannot be read, tell the developer the check could not be done; that never blocks the import.
+The importers run from the local checkout but write to whatever is deployed on Fly, and an older server silently drops fields it does not know. Before an import meant to exercise a recent change, read the commit the running image was built from (`fly ssh console -C "printenv GIT_SHA"`) and check that the code at that commit holds the change itself, for example with `git show <sha>:<path>` after `git fetch origin main`: ancestry alone is not enough, since a later revert descends from the change. If the command fails or prints nothing (a manual `fly deploy` bakes in no commit), tell the developer the check could not be done; that never blocks the import.
 
 1. Sync the gitignored production config files and data directories that a fresh worktree lacks. Copy configs only when missing, symlink the (potentially very large) data directories rather than copying them, and never overwrite anything already present:
    ```bash
