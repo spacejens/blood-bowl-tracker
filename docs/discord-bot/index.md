@@ -341,6 +341,8 @@ The same concept is shown the same way in every reply:
   are styled as posters (see [Bounty announcements](bounty-announcements.md)).
   Usernames are never bold, and deepdive and list embeds, bounty command
   replies, autocomplete labels and toplists stay plain.
+- **Lists of three or more teams** in running text take a comma before the
+  final "and" or "or": `A, B, and C`.
 - **Star player points** are written as `SPP` in labels and headings.
 - **Titles** are sentence case (`Star players`, `Top bot users`).
 
