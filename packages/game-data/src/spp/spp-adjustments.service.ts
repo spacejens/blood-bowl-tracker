@@ -245,7 +245,7 @@ export class SppAdjustmentsService {
       [...totals].map(([playerId, { sppTotal }]) => ({
         playerId,
         sppTotal,
-        snapshot: snapshots.get(playerId) ?? null,
+        snapshot: snapshots.get(playerId),
       })),
     );
     return new Map(

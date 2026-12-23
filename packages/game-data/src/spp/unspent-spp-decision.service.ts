@@ -12,7 +12,7 @@ export interface UnspentSppCandidate {
   /** The spp_total about to be written. */
   sppTotal: number;
   /** The source's unspent figure with its same-snapshot total, if any. */
-  snapshot: UnspentSppSnapshot | null;
+  snapshot: UnspentSppSnapshot | undefined;
 }
 
 /**
@@ -109,7 +109,7 @@ export class UnspentSppDecisionService {
   }
 
   private trusted({ sppTotal, snapshot }: UnspentSppCandidate): number | null {
-    if (snapshot === null) {
+    if (snapshot === undefined) {
       return null;
     }
     const { unspentSpp, snapshotSppTotal } = snapshot;
