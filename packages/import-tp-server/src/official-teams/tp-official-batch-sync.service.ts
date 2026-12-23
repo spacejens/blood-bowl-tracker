@@ -18,8 +18,8 @@ export interface SyncOfficialGroupsOptions<E> {
 }
 
 /**
- * Writes one official-teams stage (characteristics, keywords or starting
- * skills) for a whole rules set in a single packages/game-data sync call,
+ * Writes one official-teams stage (characteristics, keywords, starting
+ * skills or skill categories) for a whole rules set in a single packages/game-data sync call,
  * so the stage costs one round of queries instead of one per position.
  * Those syncs validate a batch all-or-nothing, so when the batch fails the
  * groups are retried one position at a time: the failing position is

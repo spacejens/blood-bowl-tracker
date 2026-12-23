@@ -70,11 +70,10 @@ const ZERO_REDUCTIONS: PlayerCharacteristicReductions = {
  *
  * Used for a roster that does not state its players' characteristic
  * modifiers; one that does needs no arithmetic. What such a roster does give
- * is the player's current characteristics, and what the position they hold
- * starts with under their own rules set is already stored in
- * `position_rules_sets` -- read back rather than held as a second,
- * hand-duplicated copy, the same thing `TpMercenaryCharacteristicsService`
- * does with the same call.
+ * is the player's current characteristics and, usually, the position template
+ * they were recruited from. Without a template, the baseline is read from
+ * `position_rules_sets`, the same call `TpMercenaryCharacteristicsService`
+ * makes.
  *
  * For each characteristic:
  *

@@ -57,8 +57,8 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   const coachOutcome = await app.get(TpCoachesImportService).importCoaches();
 
   // Roster files (rosters_<id>.json) are scanned and parsed once here, then
-  // shared by the roster import, the competition import and the roster
-  // player facts below, so a bad file is reported once.
+  // shared by the team-key pass, the roster import, the competition import
+  // and the roster player facts below, so a bad file is reported once.
   const rosterErrors: ImportError[] = [];
   const rosters = await app.get(RosterCollectionService).collect(rosterErrors);
   const rosterCollectionResult = app.get(ImportResultService).result({

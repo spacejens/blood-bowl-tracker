@@ -33,10 +33,9 @@ const SKILL_MASTER_FILE_TYPES: readonly TpFileKind['kind'][] = [
  * excluding them barely reduces the actual work. `rosters` and `match` --
  * the two types this still reads in full -- are ~97% of the mirror (`match`
  * alone ~82%), and RosterCollectionService already makes its own full pass
- * over the same files for a different purpose, so this remains a genuine
- * second full read-and-parse of nearly the whole mirror. Folding this scan
- * into RosterCollectionService's existing pass would remove that
- * double-scan cost.
+ * over the same files for a different purpose, so this is one more
+ * read-and-parse of nearly the whole mirror. Folding this scan into
+ * RosterCollectionService's existing pass would save that read.
  *
  * Mirrors RosterCollectionService.collect: one streaming pass, a per-file
  * failure recorded and skipped, a scan failure recorded with whatever was

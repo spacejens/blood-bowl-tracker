@@ -419,7 +419,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
       expect(data.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
       expect(data.actingPlayerId).toBeUndefined();
       // Team-only credit names no specific action event, so there is no
-      // second id to attach — unlike a paired casualty/foul, unchanged.
+      // second id to attach — unlike a paired casualty/foul.
       expect(data.externalIds).toEqual([
         { externalSystemId: TP_SYSTEM_ID, externalId: 'tp-32' },
       ]);
