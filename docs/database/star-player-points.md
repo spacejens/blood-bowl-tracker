@@ -229,7 +229,14 @@ starting Loner row for the player. An active one is left as it is, beside any
 gained Loner. Otherwise it turns his lowest-id Loner stored as gained (before
 he was marked) into the starting one, closing the number that row held in the
 confirmed paid numbering or, if unconfirmed, in the proxy numbering. Failing
-that, it revives a removed starting Loner, or inserts one. A write that flips
+that, it revives a removed starting Loner, or inserts one with no variant, as
+for a journeyman seen only in a line-up that lists Loner.
+
+A gained Loner still sent for a marked journeyman (from a manual batch, say) is
+turned back into the starting row by the next write of the player, unless a
+starting Loner remains beside it, in which case it stays a free extra.
+
+A write that flips
 the stored marker from true to false (a recruitment) flags his active
 starting Loner `removed`, unless his position starts with Loner under some
 rules set or is a star-player position (a journeyman is always a basic
@@ -244,6 +251,7 @@ A starting row holds no number, so the recruit's numbering is unchanged, and
 a gained Loner stays a free extra by the name rule. A skills sync whose entry
 matches a removed row revives it with the entry's values, so a recruit the
 source still lists with Loner gets that Loner back as a gained free extra.
+
 Both the ensure and the retire lock the player's row (`FOR NO KEY UPDATE`)
 and re-read his stored marker first, acting only if it still matches, so of
 two overlapping writes of one player the last committed marker always wins.
@@ -255,7 +263,10 @@ ensure is redone by the player's next journeyman write; an aborted retire
 leaves the starting Loner until the marker changes again, as above.
 
 The migration that introduced the marker converted only existing journeymen
-that already had a Loner row, the same way, and invented no starting Loner.
+that already had a Loner row, the same way: it marked the stored players named
+Journeyman, in a basic position, that had a non-removed Loner row, and turned
+at most one gained Loner of each into the starting one, closing its number. It
+invented no starting Loner.
 A line-up-only journeyman with no Loner stored stays unmarked until a later
 import sees a Loner id in his snapshot.
 

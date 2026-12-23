@@ -46,17 +46,9 @@ them.
 A [star player](../star-players/index.md) is a position in this tracker, so
 its keywords are recorded the same way.
 
-`PositionRulesSetKeywordsService.sync` is insert-only: it adds a keyword
-association missing from a later batch, but never removes one that batch no
-longer lists, so the join is not authoritative-by-replacement. Not every sync
-works this way: the position skill categories sync replaces a position's whole
-set, flagging a category it no longer lists `removed`. The database is
-long-lived, so an association that should no longer hold is not corrected by a
-later import, and retiring one is not currently supported: a tracked row cannot
-be deleted (see [History tracking](../../database.md#history-tracking)), and
-the join has no removal flag. Supporting it would first take a schema change
-adding one, with readers filtering on it, as the trophy award rule tables do
-(see [Curated sets that shrink](../../database.md#curated-sets-that-shrink)).
+A keyword recorded for a position cannot currently be retired: one that should
+no longer hold stays recorded (see
+[Position keywords sync](../../game-data/index.md#position-keywords-sync)).
 
 ## Where the catalogue comes from
 
