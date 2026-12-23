@@ -171,7 +171,7 @@ describe('TeamDeepdiveService buttons', () => {
     );
   });
 
-  it('falls back to the player-context timeout message when decorating player honors times out', async () => {
+  it('falls back to the honor-context timeout message when decorating player honors times out', async () => {
     await expectTimeoutFallback(
       async () => {
         const databaseTimeout = mockDatabaseTimeout();

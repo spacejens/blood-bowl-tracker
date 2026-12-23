@@ -163,9 +163,9 @@ once per hire, and hires are never split by era.
 
 A star that resolves but has never been hired by anyone still gets an embed:
 its stat lines and a no-hires message, in place of the hire list and its team
-buttons. The not-found reply is for an id that matches no star, which includes
-a name typed without picking one of the autocomplete suggestions, because the
-command takes the star's id and rejects anything that is not a whole number.
+buttons. The not-found reply is for an id that matches no star. A name typed
+without picking one of the autocomplete suggestions is not an id, and asks for
+one of the suggestions instead.
 
 ### Buttons
 
