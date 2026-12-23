@@ -348,7 +348,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 2,
-        passing: null,
+        passing: undefined,
         armour: 9,
       },
     ]);
@@ -408,7 +408,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
     expect(html).not.toContain('<td>5</td><td>5</td><td>5</td>');
   });
 
-  it('shows — for every characteristic a curated entry leaves null', async () => {
+  it('shows — for every characteristic a curated entry leaves undefined', async () => {
     query.positionsFor.mockResolvedValue([
       {
         positionId: 1,
@@ -424,11 +424,11 @@ describe('PositionCharacteristicsRawRendererService', () => {
       {
         position: { system: 'Name', id: 'Dwarf: Blitzer' },
         rulesSet: { system: 'Name', id: 'BB2020' },
-        move: null,
-        strength: null,
-        agility: null,
-        passing: null,
-        armour: null,
+        move: undefined,
+        strength: undefined,
+        agility: undefined,
+        passing: undefined,
+        armour: undefined,
       },
     ]);
 
@@ -458,7 +458,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 3,
-        passing: null,
+        passing: undefined,
         armour: 8,
       },
     ]);
@@ -487,7 +487,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 3,
-        passing: null,
+        passing: undefined,
         armour: 8,
       },
     ]);
@@ -516,7 +516,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: 6,
         strength: 3,
         agility: 2,
-        passing: null,
+        passing: undefined,
         armour: 9,
       },
     ]);

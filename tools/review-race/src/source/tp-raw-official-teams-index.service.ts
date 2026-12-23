@@ -115,10 +115,10 @@ export interface TpRawOfficialPosition {
   /**
    * TP's raw `positionTypes` value, shown beside the decoded codes so a
    * reviewer can check the decode without reading the JSON by hand.
-   * Undefined when TP carries no numeric value — TP simply omits the field rather than
-   * writing a literal `null`, both for a Big Guy entry (though some BB2025
-   * entries carry both a `positionTypes` bit and `isBigGuy` at once, e.g.
-   * "Deathroller") and for every pre-BB2025 entry.
+   * Undefined when TP carries no numeric value — TP simply omits the field
+   * rather than writing a literal `null`, both for a Big Guy entry (though
+   * some BB2025 entries carry both a `positionTypes` bit and `isBigGuy` at
+   * once, e.g. "Deathroller") and for every pre-BB2025 entry.
    */
   positionTypes: number | undefined;
   /** TP's raw `isBigGuy` flag; false when TP carries no boolean value. */

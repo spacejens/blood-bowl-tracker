@@ -310,7 +310,7 @@ describe('ManualRawDataService', () => {
           move: 4,
           strength: 3,
           agility: 2,
-          passing: null,
+          passing: undefined,
           armour: 9,
         },
       ];
@@ -319,7 +319,7 @@ describe('ManualRawDataService', () => {
       await expect(service.characteristics()).resolves.toBe(kept);
     });
 
-    it('shapes an entry, reading an omitted passing as null', async () => {
+    it('shapes an entry, reading an omitted passing as undefined', async () => {
       reader.section.mockResolvedValue([
         {
           position: { system: 'Name', id: 'Dwarf Team: Dwarf Blocker Linemen' },
@@ -340,7 +340,7 @@ describe('ManualRawDataService', () => {
           move: 4,
           strength: 3,
           agility: 2,
-          passing: null,
+          passing: undefined,
           armour: 9,
         },
       ]);
@@ -411,7 +411,10 @@ describe('ManualRawDataService', () => {
           position: { system: 'Name', id: 'Dwarf Team: Dwarf Blocker Linemen' },
           rulesSet: { system: 'Name', id: 'CRP' },
           skills: [
-            { skill: { system: 'Name', id: 'Block' }, attributeValue: null },
+            {
+              skill: { system: 'Name', id: 'Block' },
+              attributeValue: undefined,
+            },
           ],
         },
       ];
@@ -448,7 +451,10 @@ describe('ManualRawDataService', () => {
           },
           rulesSet: { system: 'Name', id: 'CRP' },
           skills: [
-            { skill: { system: 'Name', id: 'Dodge' }, attributeValue: null },
+            {
+              skill: { system: 'Name', id: 'Dodge' },
+              attributeValue: undefined,
+            },
             {
               skill: { system: 'Name', id: 'Secret Weapon' },
               attributeValue: '7+',
@@ -548,7 +554,7 @@ describe('ManualRawDataService', () => {
       ]);
     });
 
-    it('reads an entry with no tourplay.net id as code: null', async () => {
+    it('reads an entry with no tourplay.net id as code: undefined', async () => {
       reader.section.mockResolvedValue([
         {
           name: 'Big Guy',
@@ -562,7 +568,7 @@ describe('ManualRawDataService', () => {
       expect(latestByKeyCall()[0]).toEqual([
         {
           key: 'Name|Big Guy',
-          keyword: { name: 'Big Guy', kind: 'positional', code: null },
+          keyword: { name: 'Big Guy', kind: 'positional', code: undefined },
         },
       ]);
     });

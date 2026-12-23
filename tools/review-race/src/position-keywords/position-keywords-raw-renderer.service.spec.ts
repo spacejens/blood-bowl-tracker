@@ -154,7 +154,7 @@ describe('PositionKeywordsRawRendererService', () => {
     expect(html).toContain('<td>Blocker</td><td>CRP</td><td>none</td>');
   });
 
-  it('excludes a null-code catalogue entry from TP code lookup', async () => {
+  it('excludes an undefined-code catalogue entry from TP code lookup', async () => {
     raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf-25'], name: [] });
     tp.raceFor.mockResolvedValue({
       teamRaceCode: 'dwarf-25',
@@ -183,12 +183,12 @@ describe('PositionKeywordsRawRendererService', () => {
       ],
     });
     manual.keywords.mockResolvedValue([
-      { name: 'Big Guy', kind: 'positional', code: null },
+      { name: 'Big Guy', kind: 'positional', code: undefined },
     ]);
 
     const html = await service.render(race);
 
-    // The null-code entry must not be reachable by TP code lookup, so an
+    // The undefined-code entry must not be reachable by TP code lookup, so an
     // unrelated code still shows as not curated rather than matching it.
     expect(html).toContain('999 — not curated');
   });

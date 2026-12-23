@@ -27,7 +27,7 @@ const NONE = '—';
  * source evidences numerically the same way the database stores them.
  *
  * Structured exactly like `PositionAvailabilityRawRendererService`: three
- * private `*Section(race)` methods returning `string | null`, joined by
+ * private `*Section(race)` methods returning `string | undefined`, joined by
  * `render`.
  */
 @Injectable()
@@ -48,7 +48,7 @@ export class PositionCharacteristicsRawRendererService {
       await this.bblSection(race),
       await this.tpSection(race),
       await this.manualSection(race),
-    ].filter((section) => section !== null);
+    ].filter((section) => section !== undefined);
     if (sections.length === 0) {
       return this.html.note(
         `No raw position-characteristics data for race "${race.raceName}".`,
@@ -57,10 +57,10 @@ export class PositionCharacteristicsRawRendererService {
     return sections.join('\n');
   }
 
-  private async bblSection(race: SampledRace): Promise<string | null> {
+  private async bblSection(race: SampledRace): Promise<string | undefined> {
     const typIds = await this.typIds.forRace(race.raceId);
     if (typIds.size === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableRow[] = [];
     // Cells 0-1 are the position name and BBL typID, so the five
@@ -136,7 +136,7 @@ export class PositionCharacteristicsRawRendererService {
    * that isn't there. The rule is applied independently here, on this tool's
    * own reading of the files, not by importing the importer's.
    */
-  private async tpSection(race: SampledRace): Promise<string | null> {
+  private async tpSection(race: SampledRace): Promise<string | undefined> {
     const ids = await this.raceIds.forRace(race.raceId);
     const byKey = new Map<string, TpRawOfficialPosition>();
     for (const code of ids.tp) {
@@ -169,7 +169,7 @@ export class PositionCharacteristicsRawRendererService {
       ];
     });
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('TP') +
@@ -180,7 +180,7 @@ export class PositionCharacteristicsRawRendererService {
     );
   }
 
-  private async manualSection(race: SampledRace): Promise<string | null> {
+  private async manualSection(race: SampledRace): Promise<string | undefined> {
     const positions = await this.query.positionsFor(race.raceId);
     const byPosition = await this.positionIds.forPositions(
       positions.map((position) => position.positionId),
@@ -205,15 +205,15 @@ export class PositionCharacteristicsRawRendererService {
       rows.push([
         positionName,
         entry.rulesSet.id,
-        entry.move === null ? NONE : String(entry.move),
-        entry.strength === null ? NONE : String(entry.strength),
-        entry.agility === null ? NONE : String(entry.agility),
-        entry.passing === null ? NONE : String(entry.passing),
-        entry.armour === null ? NONE : String(entry.armour),
+        entry.move === undefined ? NONE : String(entry.move),
+        entry.strength === undefined ? NONE : String(entry.strength),
+        entry.agility === undefined ? NONE : String(entry.agility),
+        entry.passing === undefined ? NONE : String(entry.passing),
+        entry.armour === undefined ? NONE : String(entry.armour),
       ]);
     }
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('Manual curation') +

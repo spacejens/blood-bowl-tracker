@@ -42,7 +42,7 @@ export class PositionAvailabilityRawRendererService {
       await this.bblSection(race),
       await this.tpSection(race),
       await this.manualSection(race),
-    ].filter((section) => section !== null);
+    ].filter((section) => section !== undefined);
     if (sections.length === 0) {
       return this.html.note(
         `No raw position-availability data for race "${race.raceName}".`,
@@ -51,12 +51,12 @@ export class PositionAvailabilityRawRendererService {
     return sections.join('\n');
   }
 
-  private async bblSection(race: SampledRace): Promise<string | null> {
+  private async bblSection(race: SampledRace): Promise<string | undefined> {
     const ids = await this.raceIds.forRace(race.raceId);
     const bblRaceIds = new Set(ids.bbl);
     const typIds = await this.typIds.forRace(race.raceId);
     if (typIds.size === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableRow[] = [];
     for (const [positionName, typId] of typIds) {
@@ -89,7 +89,7 @@ export class PositionAvailabilityRawRendererService {
   }
 
   /** Star players are excluded — this tool reviews ordinary positions only. */
-  private async tpSection(race: SampledRace): Promise<string | null> {
+  private async tpSection(race: SampledRace): Promise<string | undefined> {
     const ids = await this.raceIds.forRace(race.raceId);
     const rows: TableCell[][] = [];
     const seen = new Set<string>();
@@ -105,7 +105,7 @@ export class PositionAvailabilityRawRendererService {
       }
     }
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('TP') +
@@ -113,7 +113,7 @@ export class PositionAvailabilityRawRendererService {
     );
   }
 
-  private async manualSection(race: SampledRace): Promise<string | null> {
+  private async manualSection(race: SampledRace): Promise<string | undefined> {
     const owned = await this.raceIds.allForRace(race.raceId);
     const rows: TableCell[][] = [];
     for (const entry of await this.manual.availability()) {
@@ -124,7 +124,7 @@ export class PositionAvailabilityRawRendererService {
       }
     }
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('Manual curation') +

@@ -32,23 +32,23 @@ export interface ManualAvailabilityEntry {
 export interface ManualCharacteristicsEntry {
   position: ManualExternalIdRef;
   rulesSet: ManualExternalIdRef;
-  move: number | null;
-  strength: number | null;
-  agility: number | null;
-  /** null when the entry omits `passing` (a passing-absent rules set). */
-  passing: number | null;
-  armour: number | null;
+  move: number | undefined;
+  strength: number | undefined;
+  agility: number | undefined;
+  /** undefined when the entry omits `passing` (a passing-absent rules set). */
+  passing: number | undefined;
+  armour: number | undefined;
 }
 
 /**
  * One skill of a `positionRulesSetSkills[]` entry. The curated file writes
- * most skills as a plain `{ system, id }` ref (attributeValue: null), and a
- * skill with a roll target (e.g. Secret Weapon) as `{ skill: { system, id },
- * attributeValue }` instead.
+ * most skills as a plain `{ system, id }` ref (attributeValue: undefined),
+ * and a skill with a roll target (e.g. Secret Weapon) as
+ * `{ skill: { system, id }, attributeValue }` instead.
  */
 export interface ManualPositionSkillRef {
   skill: ManualExternalIdRef;
-  attributeValue: string | null;
+  attributeValue: string | undefined;
 }
 
 /** One `positionRulesSetSkills[]` entry of position-skills.json5. */
@@ -62,8 +62,8 @@ export interface ManualPositionSkillsEntry {
 export interface ManualKeywordEntry {
   name: string;
   kind: string;
-  /** The entry's `tourplay.net` external id, null when it carries none. */
-  code: string | null;
+  /** The entry's `tourplay.net` external id, undefined when it carries none. */
+  code: string | undefined;
 }
 
 /**
@@ -93,7 +93,7 @@ export class ManualRawDataService {
   async races(): Promise<ManualRaceEntry[]> {
     const entries = (await this.batchSection('races')).flatMap((entry) => {
       const name = this.string(entry, 'name');
-      return name === null
+      return name === undefined
         ? []
         : [{ name, externalIds: this.refs(entry, 'externalIds') }];
     });
@@ -110,7 +110,7 @@ export class ManualRawDataService {
       )
       .flatMap((entry) => {
         const name = this.string(entry, 'name');
-        return name === null
+        return name === undefined
           ? []
           : [
               {
@@ -133,7 +133,7 @@ export class ManualRawDataService {
       (entry) => {
         const position = this.ref(this.properties.property(entry, 'position'));
         const rulesSet = this.ref(this.properties.property(entry, 'rulesSet'));
-        if (position === null || rulesSet === null) {
+        if (position === undefined || rulesSet === undefined) {
           return [];
         }
         return [
@@ -165,7 +165,7 @@ export class ManualRawDataService {
       (entry) => {
         const position = this.ref(this.properties.property(entry, 'position'));
         const rulesSet = this.ref(this.properties.property(entry, 'rulesSet'));
-        if (position === null || rulesSet === null) {
+        if (position === undefined || rulesSet === undefined) {
           return [];
         }
         return [{ position, rulesSet, skills: this.positionSkillRefs(entry) }];
@@ -187,7 +187,7 @@ export class ManualRawDataService {
     const entries = (await this.batchSection('keywords')).flatMap((entry) => {
       const name = this.string(entry, 'name');
       const kind = this.string(entry, 'kind');
-      if (name === null || kind === null) {
+      if (name === undefined || kind === undefined) {
         return [];
       }
       return [
@@ -210,28 +210,28 @@ export class ManualRawDataService {
     );
   }
 
-  /** An entry's `tourplay.net` external id, or null when it carries none. */
-  private tourplayCode(entry: unknown): string | null {
+  /** An entry's `tourplay.net` external id; undefined when it carries none. */
+  private tourplayCode(entry: unknown): string | undefined {
     const tp = this.refs(entry, 'externalIds').find(
       (ref) => ref.system === TP_EXTERNAL_SYSTEM_NAME,
     );
-    return tp?.id ?? null;
+    return tp?.id;
   }
 
   /**
    * Curated `skills[]` entries carry either a plain `{ system, id }` ref
-   * (attributeValue: null) or a wrapped `{ skill: { system, id },
+   * (attributeValue: undefined) or a wrapped `{ skill: { system, id },
    * attributeValue }` for a skill with a roll target (e.g. Secret Weapon).
    */
   private positionSkillRefs(entry: unknown): ManualPositionSkillRef[] {
     const raw = this.properties.property(entry, 'skills');
     return (Array.isArray(raw) ? raw : []).flatMap((value) => {
       const plain = this.ref(value);
-      if (plain !== null) {
-        return [{ skill: plain, attributeValue: null }];
+      if (plain !== undefined) {
+        return [{ skill: plain, attributeValue: undefined }];
       }
       const wrapped = this.ref(this.properties.property(value, 'skill'));
-      if (wrapped === null) {
+      if (wrapped === undefined) {
         return [];
       }
       const attributeValue = this.string(value, 'attributeValue');
@@ -246,7 +246,7 @@ export class ManualRawDataService {
     return (Array.isArray(raw) ? raw : []).flatMap((pair) => {
       const race = this.ref(this.properties.property(pair, 'race'));
       const era = this.ref(this.properties.property(pair, 'era'));
-      return race === null || era === null ? [] : [{ race, era }];
+      return race === undefined || era === undefined ? [] : [{ race, era }];
     });
   }
 
@@ -254,27 +254,32 @@ export class ManualRawDataService {
     const raw = this.properties.property(entry, key);
     return (Array.isArray(raw) ? raw : []).flatMap((value) => {
       const ref = this.ref(value);
-      return ref === null ? [] : [ref];
+      return ref === undefined ? [] : [ref];
     });
   }
 
-  private ref(value: unknown): ManualExternalIdRef | null {
+  private ref(value: unknown): ManualExternalIdRef | undefined {
     const system = this.string(value, 'system');
     const id = this.properties.property(value, 'id');
-    if (system === null || (typeof id !== 'string' && typeof id !== 'number')) {
-      return null;
+    if (
+      system === undefined ||
+      (typeof id !== 'string' && typeof id !== 'number')
+    ) {
+      return undefined;
     }
     return { system, id: String(id) };
   }
 
-  private string(value: unknown, key: string): string | null {
+  private string(value: unknown, key: string): string | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'string' && property !== '' ? property : null;
+    return typeof property === 'string' && property !== ''
+      ? property
+      : undefined;
   }
 
-  private number(value: unknown, key: string): number | null {
+  private number(value: unknown, key: string): number | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'number' ? property : null;
+    return typeof property === 'number' ? property : undefined;
   }
 
   /** An entry's identity by its external ids: '' when it has none. */

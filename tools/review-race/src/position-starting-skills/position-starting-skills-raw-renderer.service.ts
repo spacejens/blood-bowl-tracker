@@ -37,7 +37,7 @@ const NO_SKILLS = 'none';
  * up in `tools/review-star-player`.
  *
  * Structured exactly like `PositionCharacteristicsRawRendererService`: three
- * private `*Section(race)` methods returning `string | null`, joined by
+ * private `*Section(race)` methods returning `string | undefined`, joined by
  * `render`.
  */
 @Injectable()
@@ -60,7 +60,7 @@ export class PositionStartingSkillsRawRendererService {
       await this.bblSection(race),
       await this.tpSection(race),
       await this.manualSection(race),
-    ].filter((section) => section !== null);
+    ].filter((section) => section !== undefined);
     if (sections.length === 0) {
       return this.html.note(
         `No raw starting-skill data for race "${race.raceName}".`,
@@ -69,10 +69,10 @@ export class PositionStartingSkillsRawRendererService {
     return sections.join('\n');
   }
 
-  private async bblSection(race: SampledRace): Promise<string | null> {
+  private async bblSection(race: SampledRace): Promise<string | undefined> {
     const typIds = await this.typIds.forRace(race.raceId);
     if (typIds.size === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableRow[] = [];
     // Cells 0-1 are the position name and BBL typID, so the skills cell is
@@ -108,7 +108,7 @@ export class PositionStartingSkillsRawRendererService {
    * set, position), the official one wins, exactly as the characteristics
    * panel resolves the same conflict.
    */
-  private async tpSection(race: SampledRace): Promise<string | null> {
+  private async tpSection(race: SampledRace): Promise<string | undefined> {
     const ids = await this.raceIds.forRace(race.raceId);
     const byKey = new Map<string, TpRawOfficialPosition>();
     for (const code of ids.tp) {
@@ -136,7 +136,7 @@ export class PositionStartingSkillsRawRendererService {
       ]);
     }
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('TP') +
@@ -159,7 +159,7 @@ export class PositionStartingSkillsRawRendererService {
     return skills;
   }
 
-  private async manualSection(race: SampledRace): Promise<string | null> {
+  private async manualSection(race: SampledRace): Promise<string | undefined> {
     const positions = await this.query.positionsFor(race.raceId);
     const byPosition = await this.positionIds.forPositions(
       positions.map((position) => position.positionId),
@@ -195,7 +195,7 @@ export class PositionStartingSkillsRawRendererService {
       ]);
     }
     if (rows.length === 0) {
-      return null;
+      return undefined;
     }
     return (
       this.html.subheading('Manual curation') +

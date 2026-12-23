@@ -319,7 +319,7 @@ describe('PositionStartingSkillsRawRendererService', () => {
         position: { system: 'Name', id: 'Dwarf: Blitzer' },
         rulesSet: { system: 'Name', id: 'CRP' },
         skills: [
-          { skill: { system: 'Name', id: 'Block' }, attributeValue: null },
+          { skill: { system: 'Name', id: 'Block' }, attributeValue: undefined },
         ],
       },
     ]);
