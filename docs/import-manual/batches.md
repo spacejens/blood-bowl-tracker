@@ -102,7 +102,7 @@ award. It applies after the source importers; the detail follows.
   there are currently none.
 - **Sources:** CRP+ primary comes from NTBB2015's Talent column and secondary
   from the CRP entry. BB2016 comes from the Teams of Legend PDF and the
-  developer's physical BB2016 rulebook (see
+  developer's physical BB2016 rulebook; Slann (CRP+, BB2016) from NTBB2015 (see
   [curated files: Batch 004](curated-files.md#batch-004)).
 - **Trophy awards:** the free mutation of every Gudarnas Förkämpe award
   (`trophy-awards.json5`).

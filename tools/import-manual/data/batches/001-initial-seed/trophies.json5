@@ -53,26 +53,26 @@
 // TP's award files cover 4 competition groups (Major Season, Chaos Cup,
 // Dungeon Bowl, Ogretoberfest). Dungeon Bowl has three catalog trophies of
 // its own; BBL never awarded one, so none of these three carry a
-// `tloeg.bbleague.se` id. Award files contain placement entries only
-// (awardType 1/2/3) with no Best Stunty or Wooden Spoon, so no stunty/spoon
-// entries are seeded for Dungeon Bowl. They contain only team-level entries,
-// so none of the player trophies and none of the BBL-only cups have any TP
-// source data to ground an id on. Those stay unseeded rather than carrying a
-// guessed code -- a new TP competition tracking a different group, or a new
-// award kind, would widen this set.
+// `tloeg.bbleague.se` id. Dungeon Bowl's award files contain placement
+// entries only (awardType 1/2/3) with no Best Stunty or Wooden Spoon, so no
+// stunty/spoon entries are seeded for Dungeon Bowl. TP's award files contain
+// only team-level entries, so none of the player trophies and none of the
+// BBL-only cups have any TP source data to ground an id on. Those stay
+// unseeded rather than carrying a guessed code -- a new TP competition
+// tracking a different group, or a new award kind, would widen this set.
 //
 // Every competition-scoped trophy also records the competition group it is
-// applicable for, so the TP awards importer (tools/import-tp/src/trophy-awards/)
-// can consider only applicable trophies when awarding for a competition --
-// Legendary Player and Trogen Tjänst are league-scoped instead and carry no
-// competition group, as explained below. The eight unqualified "during the
-// season" player trophies (Season MVP through
-// Most SPP) are curated under Major Season: Major is BBL's flagship season
-// and the legend defines no Minor-season equivalent. Their group-scoped
-// siblings (see the composite-id note above) carry the other groups BBL
-// actually awarded them in. Legendary Player and Trogen Tjänst are
-// league-scoped instead, since they are awarded across every group rather
-// than tied to one. Bierhallenführer and Gudarnas Förkämpe follow their own
+// applicable for: the server rejects an award of it in another group's
+// competition, and computes missing awards only from the trophies applicable
+// to a competition. TP's own awards are recorded by
+// packages/import-tp-server's TpCompetitionTrophyAwardsService.
+// The eight unqualified "during the season" player trophies (Season MVP
+// through Most SPP) are curated under Major Season: Major is BBL's flagship
+// season and the legend defines no Minor-season equivalent. Their
+// group-scoped siblings (see the composite-id note above) carry the other
+// groups BBL actually awarded them in. Legendary Player and Trogen Tjänst are
+// league-scoped instead and carry no competition group, since they are
+// awarded across every group rather than tied to one. Bierhallenführer and Gudarnas Förkämpe follow their own
 // description text, which is already explicit about the event they are
 // awarded at.
 //

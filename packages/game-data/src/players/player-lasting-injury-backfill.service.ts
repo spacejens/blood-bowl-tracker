@@ -73,11 +73,10 @@ type TransactionClient = Parameters<Parameters<Db['transaction']>[0]>[0];
  * for a lasting injury that was already healed before this import run.
  *
  * A current-state-only write records only what is outstanding now, so an
- * injury healed before the first import that captured real live state leaves
- * no trace anywhere — and `tools/review-player`'s "healed" stratum would have
- * nothing to sample for anything healed before the first import that stored
- * the player's state. This recovers it from the one record that does survive:
- * the player's own match events.
+ * injury healed before the first import that stored the player's live state
+ * leaves no trace there, and `tools/review-player`'s "healed" stratum would
+ * have nothing to sample for it. This recovers it from the one record that
+ * does survive: the player's own match events.
  *
  * Scope is deliberately narrower than the columns: niggling injuries and stat
  * reductions only (`LASTING_INJURY_SUFFERED_TYPES`), never miss-next-game,

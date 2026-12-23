@@ -98,7 +98,8 @@ export class UpsertHandlerService {
    * that calls this directly ({@link run} delegates to it too): its unique
    * constraint (see packages/db/src/schema/game-data/trophy-awards.ts) makes an
    * ambiguous match impossible, but it can still reject a payload whose player
-   * id does not fit the trophy's recipient kind, so BAD_REQUEST remains. Deliberately a distinct method rather than an optional
+   * id does not fit the trophy's recipient kind, so BAD_REQUEST remains.
+   * Deliberately a distinct method rather than an optional
    * `conflictErrorClass`, so the omission is visible at every call site.
    */
   async runWithoutConflict<TEntity extends object>(
