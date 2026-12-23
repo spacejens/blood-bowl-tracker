@@ -473,8 +473,10 @@ export const DEFAULT_LEAGUE_NOT_FOUND_MESSAGE =
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
 export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';
-export const GIVE_UP_ALREADY_RESOLVED_MESSAGE =
+export const GIVE_UP_DISMISS_ALREADY_RESOLVED_MESSAGE =
   'That give-up is already resolved or no longer exists. Run /givenupevents for the current list.';
+export const GIVE_UP_REPLAY_ALREADY_RESOLVED_MESSAGE =
+  'Nothing to replay: that give-up is already resolved or no longer exists. Run /givenupevents for the current list.';
 export const GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE =
   'The subscriber that gave up is no longer part of the bot, so the event cannot be replayed. Dismiss the give-up instead.';
 export const GIVE_UP_UNPARSEABLE_EVENT_MESSAGE =

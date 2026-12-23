@@ -185,7 +185,11 @@ string constant.
 - **One place per message.** Each constant is referenced from exactly one
   place in production code (imports not counted), and no two constants have
   the same text. When a user reports a message, searching for its text finds
-  the constant, and the constant leads to the one place that sends it. A
+  the constant, and the constant leads to the one place that sends it. The
+  one exception is `DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE`: it deliberately
+  has the same text as `ACCESS_DENIED_MESSAGE` in
+  `packages/discord-client/src/interaction-reply-shape.service.ts`, so that
+  text has two senders. A
   shared helper may take the message as a parameter (e.g. `resolveToplist` in
   `insights/leaderboard.service.ts`): the reference is then the one place that
   passes it in, even when that call serves several insights.
@@ -197,7 +201,12 @@ string constant.
   administrator commands are plain instead.
 - **Out of scope.** Internal-only log/console output, startup/config-validation
   errors thrown before the bot can reply, and embed _titles_ for successful
-  results are not messages of this kind and stay where they are.
+  results are not messages of this kind and stay where they are. So do replies
+  built around runtime values, such as the give-up replay succeeded and failed
+  replies in
+  `slash-commands/admin/given-up-events-button-handler.service.ts` and the TP
+  blocking reply in `slash-commands/admin/import-tp-reply.service.ts`: they
+  are written where they are built.
 
 ## Docker
 
