@@ -31,7 +31,7 @@ export interface SkillPlayerCount {
 }
 
 /**
- * The advancement sources, i.e. every source except `starting`. The ambiguous
+ * The advancement sources, i.e. every skill source except `starting`. The ambiguous
  * `advancement` value is included on purpose: a source that records a skill as
  * gained without saying how (BBL) still gained it via advancement.
  */

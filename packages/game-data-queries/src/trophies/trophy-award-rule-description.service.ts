@@ -14,7 +14,7 @@ import { Injectable } from '@nestjs/common';
  * that ALSO caused one of these consequences" — the AND that `describe`
  * renders explicitly for `max_count`, rather than a flat OR list. A rule
  * with only one side populated (the common case, e.g. Top Scorer's
- * `touchdown` action type) reads exactly as it always has.
+ * `touchdown` action type) reads as one plain list.
  *
  * Eligible positions arrive the same way, already flattened to position
  * display names. An empty list means the rule considers every player, the
@@ -115,7 +115,7 @@ export class TrophyAwardRuleDescriptionService {
    * one of the listed types that ALSO produced one of the listed
    * consequences — so it reads as the AND it actually evaluates rather than
    * one flat list of unrelated event types. A rule with only one side
-   * populated (the common case) reads exactly as it always has.
+   * populated (the common case) reads as one plain list.
    */
   private eventsPhrase(
     actionTypes: readonly string[],
@@ -144,8 +144,8 @@ export class TrophyAwardRuleDescriptionService {
    * handful — exactly the drift this service exists to prevent.
    *
    * The position names are printed as curated rather than pluralised: several
-   * real position names do not take a plain "s" (Lineman, Runt Punter's
-   * siblings), so "players in the ... positions" carries the plural instead.
+   * real position names do not take a plain "s" (Lineman, say), so "players in
+   * the ... positions" carries the plural instead.
    */
   private positionClause(eligiblePositions: readonly string[]): string {
     return eligiblePositions.length === 0

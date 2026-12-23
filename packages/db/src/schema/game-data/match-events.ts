@@ -133,11 +133,9 @@ const matchEventsTable = historyTrackedTable({
     prayersToNuffle: integer('prayers_to_nuffle'),
     dedicatedFans: integer('dedicated_fans'),
     /**
-     * TP's own opaque identifier code for which specific secret-objective
-     * card was drawn — not a count of objectives completed. The same
-     * roster can have multiple `secret_objective` events in one match with
-     * different, non-sequential values, and the same value can recur across
-     * different matches for different rosters.
+     * Which secret-objective card was drawn, decoded from TP's opaque code
+     * (see `SECRET_OBJECTIVES`) — not a count of objectives completed. One
+     * roster can have several `secret_objective` events in one match.
      */
     secretObjective: secretObjectiveEnum('secret_objective'),
     /** Gold pieces lost to the roll, not the Expensive Mistakes table tier rolled. */

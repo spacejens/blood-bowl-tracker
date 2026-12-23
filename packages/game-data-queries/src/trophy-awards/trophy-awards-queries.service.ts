@@ -179,12 +179,11 @@ export class TrophyAwardsQueriesService {
    * to, which is what lets the deepdive head one section per era. Ordering by
    * `eras.startDate` before `competitions.startDate` (both descending, a
    * competition with no start date yet first via `NULLS FIRST` and counted as
-   * the newest) is what guarantees every recipient of one era stays adjacent in the result — the
-   * deepdive's era-section grouping relies on that adjacency, and while real
-   * eras never overlap in time (so ordering by competition date alone would
-   * already produce the same result), sorting on the era's own date first
-   * makes that guarantee explicit rather than incidental. `eras.id` sits
-   * between them as a tiebreaker: `startDate` carries no uniqueness
+   * the newest) is what guarantees every recipient of one era stays adjacent in
+   * the result — the deepdive's era-section grouping relies on that
+   * adjacency. Eras can overlap in time (a short era can lie inside a longer
+   * one), so ordering by competition date alone would interleave their
+   * recipients. `eras.id` sits between them as a tiebreaker: `startDate` carries no uniqueness
    * constraint, so two distinct eras sharing a start date would otherwise
    * sort arbitrarily relative to each other and could interleave. Mirrors
    * the same tiebreak used when listing a competition group's competitions

@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 /**
  * `packages/db` is documented (docs/db/index.md) as the only workspace
  * that imports directly from the database driver, so a breaking change in the
- * pre-release Drizzle dependency lands in exactly one place. That claim had
- * silently stopped being true; this test is what keeps it true.
+ * pre-release Drizzle dependency lands in exactly one place. Nothing else
+ * enforces that claim; this test does.
  *
  * Deliberately reaches outside this workspace: a monorepo-wide invariant has
  * no other home that runs on every `pnpm test` without new CI wiring.

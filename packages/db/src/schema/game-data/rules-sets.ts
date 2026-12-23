@@ -15,11 +15,10 @@ export const characteristicFormatEnum = gameData.enum(
 
 /**
  * The five characteristic-format columns are NOT NULL with defaults rather
- * than NOT NULL alone because the BBL and TP importers create rules sets from
- * their own configs without saying anything about characteristics. The
- * defaults describe the older rules sets (bare Move/Strength/Agility/Armour,
- * no Passing); curated data in tools/import-manual overrides them per rules
- * set.
+ * than NOT NULL alone because an upsert may leave the formats out, and a
+ * rules set created that way still needs values. The defaults describe the
+ * older rules sets (bare Move/Strength/Agility/Armour, no Passing); curated
+ * data in tools/import-manual declares each rules set's own.
  */
 const rulesSetsTable = historyTrackedTable({
   schema: gameData,
@@ -46,8 +45,8 @@ const rulesSetsTable = historyTrackedTable({
     // under this rules set: true for CRP, CRP+ and BB2016, false for the
     // rules sets under which they can heal between competitions. Named for
     // the true case so that the default means "may heal": a rules set nobody
-    // has curated, such as one a source importer creates, is never assumed
-    // to keep its injuries. Curated in tools/import-manual.
+    // has curated is never assumed to keep its injuries. Curated in
+    // tools/import-manual.
     lastingInjuriesNeverHeal: boolean('lasting_injuries_never_heal')
       .notNull()
       .default(false),
