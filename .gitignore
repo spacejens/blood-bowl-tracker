@@ -38,8 +38,8 @@ tmp/
 tools/import-bbl/data
 tools/import-tp/data
 tools/import-manual-planner-cli/data
-# Local evidence data a checkout may hold here; import-manual-planner-cli saves
-# evidence in its own data directory
+# Collected evidence a checkout may still hold here, to be moved by hand to
+# import-manual-planner-cli's data directory
 tools/production-ops-cli/data
 
 # tools/import-bbl real configs, local and production (the committed template

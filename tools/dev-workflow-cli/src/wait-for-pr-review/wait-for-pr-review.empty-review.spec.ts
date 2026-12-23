@@ -45,7 +45,7 @@ describe('WaitForPrReviewService empty-body artifact reviews', () => {
   }
 
   /**
-   * Routes the two `gh` calls one poll can make: `gh pr view` (formal review
+   * Routes the two `gh` calls every mocked poll here makes: `gh pr view` (formal review
    * + rate-limit comment) and `gh api repos/.../comments` (rolling comment).
    * Every poll answers the same way, so this models a steady state.
    */

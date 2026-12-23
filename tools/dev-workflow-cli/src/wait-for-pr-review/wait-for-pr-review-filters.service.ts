@@ -363,7 +363,7 @@ export class WaitForPrReviewFiltersService {
    * `rateLimitFilter` and `commentUpdateFailedFilter` — same `.comments[]`
    * source, same author-login narrowing, same watermark bound, same
    * `RECENT_REVIEW_START_MARKER` exclusion. Unlike those two, this signal
-   * never surfaces to a caller as its own result field: `run()` reacts to it
+   * never surfaces to a caller as its own result field: `pollUntilDone` reacts to it
    * internally by posting the trigger comment once, so there is no exclusion
    * id to plumb through here — once a review lands, a later wait's watermark
    * has already advanced past this comment's `createdAt`.

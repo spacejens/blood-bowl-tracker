@@ -74,7 +74,7 @@ interface PollOutcome {
 
 /**
  * `WaitForPrReviewOptions` plus the locally-accumulated discard exclusion
- * `run()` layers on top of it. Declared so every internal hop this object
+ * `pollUntilDone` layers on top of it. Declared so every internal hop this object
  * takes (`poll`, `pollReviews`, `RollingCommentPollContext.options`) is
  * type-checked to actually carry `excludeReviewIds` through, rather than
  * relying on it surviving as an unchecked excess property — a future

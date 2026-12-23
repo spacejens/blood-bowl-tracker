@@ -193,7 +193,7 @@ export class RollingCommentSignalsService {
   }
 
   /**
-   * The completion half's candidate, kept only if its status block or its
+   * The completion signal's candidate, kept only if its status block or its
    * `recent_review` section really says "nothing to report" in prose, and the
    * section covers the PR's current head commit (see `coversHeadCommit`).
    * Shaped like a formal review so it needs no new result field; its
@@ -224,7 +224,7 @@ export class RollingCommentSignalsService {
   /**
    * Validates every field a part of the rolling-comment filter is
    * supposed to have produced. A filter that ever emits something unexpected
-   * — or a `null` half, which is what `[] | first` yields for no match — must
+   * — or a `null` part, which is what `[] | first` yields for no match — must
    * read as "no match" rather than as a half-built signal.
    */
   private parseSectionCandidate(value: unknown): SectionCandidate | undefined {
