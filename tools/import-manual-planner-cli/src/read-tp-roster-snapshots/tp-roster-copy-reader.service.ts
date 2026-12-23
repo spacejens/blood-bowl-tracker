@@ -24,8 +24,8 @@ export interface TpRosterCopy extends TpRosterCopyLocation {
   readonly legacyId?: string;
   /** The file's path relative to the TP data directory. */
   readonly source: string;
-  /** When its newest listed match finished (epoch ms); undefined when none did. */
-  readonly finishedAt: number | undefined;
+  /** When its newest listed match finished; undefined when none did. */
+  readonly finishedAt: Date | undefined;
   /** The TP player (line-up) ids it lists, in TP id order. */
   readonly playerIds: readonly string[];
 }

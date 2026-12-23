@@ -5,9 +5,12 @@ import { RosterCopyPrecedenceService } from './roster-copy-precedence.service';
 
 interface Copy {
   id: string;
+  /** Epoch milliseconds, to keep the cases short. */
   at: number | undefined;
 }
-const finishedAt = (copy: Copy) => copy.at;
+/** A new Date on every call, so tied copies never share an instance. */
+const finishedAt = (copy: Copy): Date | undefined =>
+  copy.at === undefined ? undefined : new Date(copy.at);
 
 describe('RosterCopyPrecedenceService', () => {
   let service: RosterCopyPrecedenceService;
@@ -47,6 +50,18 @@ describe('RosterCopyPrecedenceService', () => {
     ];
     expect(service.newest({ copies, finishedAt, ties: 'first' })).toEqual([
       { id: 'a', at: 2 },
+    ]);
+  });
+
+  it('keeps every copy finished at the same instant under "all"', () => {
+    const copies = [
+      { id: 'a', at: 2 },
+      { id: 'b', at: 1 },
+      { id: 'c', at: 2 },
+    ];
+    expect(service.newest({ copies, finishedAt, ties: 'all' })).toEqual([
+      { id: 'a', at: 2 },
+      { id: 'c', at: 2 },
     ]);
   });
 

@@ -58,7 +58,7 @@ const COPY: TpRosterCopy = {
   era: 'e',
   rosterId: '2',
   source: 'e/rosters_2.json',
-  finishedAt: 5,
+  finishedAt: new Date(5),
   playerIds: ['5'],
 };
 const GROUPS: TpRosterCopyGroup[] = [

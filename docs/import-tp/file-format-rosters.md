@@ -17,7 +17,7 @@ copy was downloaded at its own time, so copies of one roster differ in how
 current they are (players hired later, a changed status). The importer sends
 one copy per (era, team): the one whose newest finished match is latest,
 from the largest `lastMatches[].scores[].finishInstant`, which the parser
-exposes as `lastMatchFinishedAt` (epoch milliseconds). A copy with no finish
+exposes as `lastMatchFinishedAt` (a `Date`). A copy with no finish
 instant counts as older than any copy with one. On a tie, a copy in which any
 player carries `attributeModifiers` (the current TP data format) goes before
 one without; otherwise the copy first seen in the order the source reader

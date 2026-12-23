@@ -1033,7 +1033,7 @@ describe('RosterParserService', () => {
       })),
     });
 
-    it('is the latest finishInstant across lastMatches, as epoch milliseconds', () => {
+    it('is the latest finishInstant across lastMatches', () => {
       const roster = service.parse(
         rosterBody(
           finished(
@@ -1043,8 +1043,8 @@ describe('RosterParserService', () => {
           ),
         ),
       );
-      expect(roster.lastMatchFinishedAt).toBe(
-        Date.parse('2026-05-25T10:00:00Z'),
+      expect(roster.lastMatchFinishedAt).toEqual(
+        new Date('2026-05-25T10:00:00Z'),
       );
     });
 
@@ -1070,7 +1070,7 @@ describe('RosterParserService', () => {
         service.parse(
           rosterBody(finished('not a date', '2026-05-25T10:00:00Z')),
         ).lastMatchFinishedAt,
-      ).toBe(Date.parse('2026-05-25T10:00:00Z'));
+      ).toEqual(new Date('2026-05-25T10:00:00Z'));
       expect(
         service.parse(rosterBody({ lastMatches: 'oops' })).lastMatchFinishedAt,
       ).toBeUndefined();
