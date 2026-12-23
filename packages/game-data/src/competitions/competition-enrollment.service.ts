@@ -68,7 +68,7 @@ const ENROLLMENT_COLUMNS = {
  * Only what the upsert changes is checked: team eras it newly enrolls, and
  * an era change. Already-enrolled team eras are never re-validated on their
  * own, so re-importing an unchanged competition succeeds even when its
- * stored enrollment predates these rules and breaks them.
+ * stored enrollment breaks these rules.
  *
  * The checks are not transactional with the write: they run outside the
  * upsert's transaction. In practice importers write a competition's

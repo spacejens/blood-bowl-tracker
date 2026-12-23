@@ -403,8 +403,7 @@ describe('PositionRulesSetsService', () => {
       // inside min(...), so it surfaces the aggregate call itself ("min(...
       // asc") rather than the column name; extractJoinColumns is what recovers
       // which column the aggregate is over. Together these two assertions
-      // verify the same behavior the brief's original single sqlText
-      // assertion intended: ordering by the earliest (min) era start date.
+      // verify ordering by the earliest (min) era start date.
       expect(sqlText(firstCallArg(db.chains[0].orderBy, 0, 0))).toContain(
         'min(',
       );

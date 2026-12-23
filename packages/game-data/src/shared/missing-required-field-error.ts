@@ -11,9 +11,8 @@ import { GameDataError } from './game-data-error';
  * manual data entry that was meant to overlay an existing row, whose external
  * IDs failed to match, and which does not carry enough data to create one.
  *
- * Re-exported from index.ts (unlike upsert-conflict-error.ts's per-entity
- * subclasses, which stay package-internal): `packages/api-server`'s
- * `UpsertHandlerService` needs to catch it by `instanceof` to map it onto the
- * contract's BAD_REQUEST error.
+ * Re-exported from index.ts: `packages/api-server`'s `UpsertHandlerService`
+ * needs to catch it by `instanceof` to map it onto the contract's BAD_REQUEST
+ * error.
  */
 export class MissingRequiredFieldError extends GameDataError {}
