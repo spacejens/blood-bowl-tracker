@@ -37,14 +37,14 @@ function increase(
   characteristic: CharacteristicKey,
   at: string,
 ): CharacteristicEvent {
-  return { kind: 'increase', characteristic, at };
+  return { kind: 'increase', characteristic, at: new Date(at) };
 }
 
 function reduction(
   characteristic: CharacteristicKey,
   at: string,
 ): CharacteristicEvent {
-  return { kind: 'reduction', characteristic, at };
+  return { kind: 'reduction', characteristic, at: new Date(at) };
 }
 
 /** Noon UTC on the given day of March 2024. */

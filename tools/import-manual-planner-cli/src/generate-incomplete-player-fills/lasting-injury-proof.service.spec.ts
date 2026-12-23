@@ -17,7 +17,7 @@ function reduction(
     playerId: 1,
     characteristic: 'ma',
     competitionId: 50,
-    playedAt: '2024-03-01T19:00:00+00:00',
+    playedAt: new Date('2024-03-01T19:00:00+00:00'),
     ...overrides,
   };
 }
@@ -28,8 +28,8 @@ function competition(
   return {
     playerId: 1,
     competitionId: 50,
-    firstPlayedAt: '2024-02-01T19:00:00+00:00',
-    lastPlayedAt: '2024-04-01T19:00:00+00:00',
+    firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
+    lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
     ...overrides,
   };
 }
@@ -88,7 +88,7 @@ describe('LastingInjuryProofService', () => {
           competitions: [
             competition({
               competitionId: 49,
-              lastPlayedAt: '2023-12-01T19:00:00+00:00',
+              lastPlayedAt: new Date('2023-12-01T19:00:00+00:00'),
             }),
           ],
         }),
@@ -124,7 +124,7 @@ describe('LastingInjuryProofService', () => {
             competition(),
             competition({
               competitionId: 51,
-              lastPlayedAt: '2024-09-01T19:00:00+00:00',
+              lastPlayedAt: new Date('2024-09-01T19:00:00+00:00'),
             }),
           ],
         }),
@@ -140,7 +140,7 @@ describe('LastingInjuryProofService', () => {
           competitions: [
             competition({
               competitionId: 49,
-              lastPlayedAt: '2023-12-01T19:00:00+00:00',
+              lastPlayedAt: new Date('2023-12-01T19:00:00+00:00'),
             }),
             competition(),
           ],
@@ -158,7 +158,7 @@ describe('LastingInjuryProofService', () => {
             competition(),
             competition({
               competitionId: 51,
-              lastPlayedAt: '2024-03-01T19:00:00+00:00',
+              lastPlayedAt: new Date('2024-03-01T19:00:00+00:00'),
             }),
           ],
         }),
@@ -171,14 +171,14 @@ describe('LastingInjuryProofService', () => {
       service.prove(
         proofInput({
           reductions: [
-            reduction({ playedAt: '2024-05-01T19:00:00+00:00' }),
-            reduction({ playedAt: '2024-03-01T19:00:00+00:00' }),
+            reduction({ playedAt: new Date('2024-05-01T19:00:00+00:00') }),
+            reduction({ playedAt: new Date('2024-03-01T19:00:00+00:00') }),
           ],
           competitions: [
             competition(),
             competition({
               competitionId: 51,
-              lastPlayedAt: '2024-04-01T19:00:00+00:00',
+              lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
             }),
           ],
         }),
@@ -190,7 +190,7 @@ describe('LastingInjuryProofService', () => {
     expect(
       service.prove(
         proofInput({
-          reductions: [reduction({ playedAt: 'not a date' })],
+          reductions: [reduction({ playedAt: new Date('not a date') })],
           competitions: [competition()],
         }),
       ),
@@ -201,7 +201,10 @@ describe('LastingInjuryProofService', () => {
           reductions: [reduction()],
           competitions: [
             competition(),
-            competition({ competitionId: 51, lastPlayedAt: 'not a date' }),
+            competition({
+              competitionId: 51,
+              lastPlayedAt: new Date('not a date'),
+            }),
           ],
         }),
       ),
@@ -212,12 +215,12 @@ describe('LastingInjuryProofService', () => {
     expect(
       service.prove(
         proofInput({
-          diedAt: '2024-03-15T19:00:00+00:00',
+          diedAt: new Date('2024-03-15T19:00:00+00:00'),
           reductions: [
             reduction(),
             reduction({
               competitionId: 51,
-              playedAt: '2024-03-05T19:00:00+00:00',
+              playedAt: new Date('2024-03-05T19:00:00+00:00'),
             }),
           ],
           competitions: [competition()],
@@ -230,7 +233,10 @@ describe('LastingInjuryProofService', () => {
     expect(
       service.prove(
         proofInput({
-          reductions: [reduction(), reduction({ playedAt: 'not a date' })],
+          reductions: [
+            reduction(),
+            reduction({ playedAt: new Date('not a date') }),
+          ],
           competitions: [competition()],
         }),
       ),
@@ -250,15 +256,15 @@ describe('LastingInjuryProofService', () => {
                 reduction({
                   characteristic: 'av',
                   competitionId: 51,
-                  playedAt: '2024-09-01T19:00:00+00:00',
+                  playedAt: new Date('2024-09-01T19:00:00+00:00'),
                 }),
               ],
               competitions: [
                 competition(),
                 competition({
                   competitionId: 51,
-                  firstPlayedAt: '2024-08-01T19:00:00+00:00',
-                  lastPlayedAt: '2024-10-01T19:00:00+00:00',
+                  firstPlayedAt: new Date('2024-08-01T19:00:00+00:00'),
+                  lastPlayedAt: new Date('2024-10-01T19:00:00+00:00'),
                 }),
               ],
             }),
@@ -272,7 +278,7 @@ describe('LastingInjuryProofService', () => {
         service.prove(
           proofInput({
             rulesSetsNeverHeal: [true],
-            reductions: [reduction({ playedAt: 'not a date' })],
+            reductions: [reduction({ playedAt: new Date('not a date') })],
             competitions: [],
           }),
         ),
@@ -292,14 +298,17 @@ describe('LastingInjuryProofService', () => {
     const spanning = {
       reductions: [
         reduction(),
-        reduction({ competitionId: 51, playedAt: '2024-09-01T19:00:00+00:00' }),
+        reduction({
+          competitionId: 51,
+          playedAt: new Date('2024-09-01T19:00:00+00:00'),
+        }),
       ],
       competitions: [
         competition(),
         competition({
           competitionId: 51,
-          firstPlayedAt: '2024-08-01T19:00:00+00:00',
-          lastPlayedAt: '2024-10-01T19:00:00+00:00',
+          firstPlayedAt: new Date('2024-08-01T19:00:00+00:00'),
+          lastPlayedAt: new Date('2024-10-01T19:00:00+00:00'),
         }),
       ],
     };
@@ -321,15 +330,15 @@ describe('LastingInjuryProofService', () => {
 
   describe('with a recorded death', () => {
     /** Reductions in competition 50 (Feb-Apr 2024); death on 15 March. */
-    const DIED = '2024-03-15T19:00:00+00:00';
+    const DIED = new Date('2024-03-15T19:00:00+00:00');
     /**
      * A competition his team played after his death. It defeats the
      * one-competition proof, so a test using it reaches the death proof.
      */
     const PLAYED_ON = competition({
       competitionId: 51,
-      firstPlayedAt: '2024-05-01T19:00:00+00:00',
-      lastPlayedAt: '2024-09-01T19:00:00+00:00',
+      firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
+      lastPlayedAt: new Date('2024-09-01T19:00:00+00:00'),
     });
 
     it("counts reductions when he died in the reductions' competition and the team played on", () => {
@@ -341,7 +350,7 @@ describe('LastingInjuryProofService', () => {
               reduction(),
               reduction({
                 characteristic: 'st',
-                playedAt: '2024-03-15T19:00:00+00:00',
+                playedAt: new Date('2024-03-15T19:00:00+00:00'),
               }),
             ],
             competitions: [competition(), PLAYED_ON],
@@ -354,13 +363,13 @@ describe('LastingInjuryProofService', () => {
       expect(
         service.prove(
           proofInput({
-            diedAt: '2024-06-01T19:00:00+00:00',
+            diedAt: new Date('2024-06-01T19:00:00+00:00'),
             competitions: [
               competition(),
               competition({
                 competitionId: 51,
-                firstPlayedAt: '2024-05-01T19:00:00+00:00',
-                lastPlayedAt: '2024-06-01T19:00:00+00:00',
+                firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
               }),
             ],
           }),
@@ -372,20 +381,20 @@ describe('LastingInjuryProofService', () => {
       expect(
         service.prove(
           proofInput({
-            diedAt: '2024-06-01T19:00:00+00:00',
+            diedAt: new Date('2024-06-01T19:00:00+00:00'),
             reductions: [
               reduction(),
               reduction({
                 competitionId: 51,
-                playedAt: '2024-06-01T19:00:00+00:00',
+                playedAt: new Date('2024-06-01T19:00:00+00:00'),
               }),
             ],
             competitions: [
               competition(),
               competition({
                 competitionId: 51,
-                firstPlayedAt: '2024-05-01T19:00:00+00:00',
-                lastPlayedAt: '2024-06-01T19:00:00+00:00',
+                firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
               }),
             ],
           }),
@@ -402,8 +411,8 @@ describe('LastingInjuryProofService', () => {
               competition(),
               competition({
                 competitionId: 51,
-                firstPlayedAt: '2024-03-10T19:00:00+00:00',
-                lastPlayedAt: '2024-04-20T19:00:00+00:00',
+                firstPlayedAt: new Date('2024-03-10T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-04-20T19:00:00+00:00'),
               }),
             ],
           }),
@@ -419,8 +428,8 @@ describe('LastingInjuryProofService', () => {
             competitions: [
               competition({
                 competitionId: 49,
-                firstPlayedAt: '2023-10-01T19:00:00+00:00',
-                lastPlayedAt: '2023-12-01T19:00:00+00:00',
+                firstPlayedAt: new Date('2023-10-01T19:00:00+00:00'),
+                lastPlayedAt: new Date('2023-12-01T19:00:00+00:00'),
               }),
               competition(),
               PLAYED_ON,
@@ -441,13 +450,13 @@ describe('LastingInjuryProofService', () => {
             ],
             competitions: [
               competition({
-                firstPlayedAt: '2024-01-01T19:00:00+00:00',
-                lastPlayedAt: '2024-03-01T19:00:00+00:00',
+                firstPlayedAt: new Date('2024-01-01T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-03-01T19:00:00+00:00'),
               }),
               competition({
                 competitionId: 51,
-                firstPlayedAt: '2024-02-01T19:00:00+00:00',
-                lastPlayedAt: '2024-04-01T19:00:00+00:00',
+                firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
               }),
             ],
           }),
@@ -463,8 +472,8 @@ describe('LastingInjuryProofService', () => {
             competitions: [
               competition({
                 competitionId: 49,
-                firstPlayedAt: '2024-01-01T19:00:00+00:00',
-                lastPlayedAt: '2024-03-01T19:00:00+00:00',
+                firstPlayedAt: new Date('2024-01-01T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-03-01T19:00:00+00:00'),
               }),
               competition(),
               PLAYED_ON,
@@ -484,7 +493,7 @@ describe('LastingInjuryProofService', () => {
               competition({
                 competitionId: 51,
                 firstPlayedAt: DIED,
-                lastPlayedAt: '2024-09-01T19:00:00+00:00',
+                lastPlayedAt: new Date('2024-09-01T19:00:00+00:00'),
               }),
             ],
           }),
@@ -499,7 +508,7 @@ describe('LastingInjuryProofService', () => {
             diedAt: DIED,
             reductions: [
               reduction(),
-              reduction({ playedAt: '2024-03-20T19:00:00+00:00' }),
+              reduction({ playedAt: new Date('2024-03-20T19:00:00+00:00') }),
             ],
             competitions: [competition(), PLAYED_ON],
           }),
@@ -521,7 +530,10 @@ describe('LastingInjuryProofService', () => {
     it.each([
       [
         'the death date',
-        { diedAt: 'not a date', competitions: [competition(), PLAYED_ON] },
+        {
+          diedAt: new Date('not a date'),
+          competitions: [competition(), PLAYED_ON],
+        },
       ],
       [
         "another competition's first match",
@@ -532,8 +544,8 @@ describe('LastingInjuryProofService', () => {
             PLAYED_ON,
             competition({
               competitionId: 52,
-              firstPlayedAt: 'not a date',
-              lastPlayedAt: '2024-01-15T19:00:00+00:00',
+              firstPlayedAt: new Date('not a date'),
+              lastPlayedAt: new Date('2024-01-15T19:00:00+00:00'),
             }),
           ],
         },
@@ -546,8 +558,8 @@ describe('LastingInjuryProofService', () => {
             competition(),
             competition({
               competitionId: 51,
-              firstPlayedAt: '2024-05-01T19:00:00+00:00',
-              lastPlayedAt: 'not a date',
+              firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
+              lastPlayedAt: new Date('not a date'),
             }),
           ],
         },

@@ -33,15 +33,14 @@ export class FillRowShapesService {
   }
 
   /**
-   * A match time as an ISO timestamp, the form every row the planner reads
-   * carries (it parses them with `Date.parse`). The times read are never
-   * null: `played_at` is NOT NULL, and a `min`/`max` over it covers a group
-   * that has at least one match.
+   * An aggregated match time a fill query read, without the null its type
+   * allows: drizzle types `min` and `max` as possibly null, but every query
+   * using this keeps only played matches, which always have a time.
    */
-  iso(value: Date | null): string {
+  matchTime(value: Date | null): Date {
     if (value === null) {
       throw new Error('A match time the query guarantees is missing');
     }
-    return value.toISOString();
+    return value;
   }
 }

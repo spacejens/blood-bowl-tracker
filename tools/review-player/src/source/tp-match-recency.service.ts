@@ -8,10 +8,8 @@ const NUMERIC = /^\d+$/u;
 /** One match file, as far as telling which of two is more recent needs. */
 export interface TpMatchStamp {
   matchId: string;
-  /**
-   * When the match was played (epoch ms); undefined when its file says nowhere.
-   */
-  playedAt: number | undefined;
+  /** When the match was played; undefined when its file says nowhere. */
+  playedAt: Date | undefined;
 }
 
 /** One match's snapshot of a player: the match, and what it says. */
@@ -69,7 +67,7 @@ export class TpMatchRecencyService {
    * match's own start), else `scheduledDate`, else `createdInstant`, the
    * first one that is a parseable date string; undefined when none is.
    */
-  playedAt(match: unknown): number | undefined {
+  playedAt(match: unknown): Date | undefined {
     const candidates = [
       this.properties.property(
         this.properties.property(match, 'scoreResume'),
@@ -80,8 +78,8 @@ export class TpMatchRecencyService {
     ];
     for (const candidate of candidates) {
       if (typeof candidate === 'string') {
-        const time = Date.parse(candidate);
-        if (!Number.isNaN(time)) {
+        const time = new Date(candidate);
+        if (!Number.isNaN(time.getTime())) {
           return time;
         }
       }
@@ -125,14 +123,17 @@ export class TpMatchRecencyService {
 
   /** Play-time order, undated first, then TP id order. */
   private comparePlayTime(a: TpMatchStamp, b: TpMatchStamp): number {
-    if (a.playedAt !== b.playedAt) {
-      if (a.playedAt === undefined) {
+    // Compared as numbers: two Date objects of one instant are never `===`.
+    const aTime = a.playedAt?.getTime();
+    const bTime = b.playedAt?.getTime();
+    if (aTime !== bTime) {
+      if (aTime === undefined) {
         return -1;
       }
-      if (b.playedAt === undefined) {
+      if (bTime === undefined) {
         return 1;
       }
-      return a.playedAt - b.playedAt;
+      return aTime - bTime;
     }
     return this.idOrder.compare(a.matchId, b.matchId);
   }

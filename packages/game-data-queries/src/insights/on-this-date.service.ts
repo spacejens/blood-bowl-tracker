@@ -298,16 +298,10 @@ export class OnThisDateService {
     options: OnThisDateTopKilledOptions,
   ): Promise<OnThisDateVictim[]> {
     const sppTotal = sql<number>`coalesce(${players.sppTotal}, 0)::int`;
-    // UTC-formatted to match `dateFilter`'s own UTC predicate (see its doc
-    // comment above) - the displayed date must agree with the date that
-    // decided this row qualified in the first place. Formatted to text via
-    // `to_char` rather than cast to a `date` column: the `postgres` driver
-    // this package uses parses a `date`-typed result into a JS `Date`
-    // (default OID 1082 parser), which `toString()`s using the bot
-    // process's *local* timezone - exactly the local/UTC disagreement this
-    // feature exists to avoid. `to_char` returns plain text, which the
-    // driver passes through unchanged.
-    const matchDate = sql<string>`to_char(${matches.playedAt} at time zone 'UTC', 'YYYY-MM-DD')`;
+    // The UTC day, to match `dateFilter`'s own UTC predicate (see its doc
+    // comment above): the displayed date must agree with the date that
+    // decided this row qualified in the first place.
+    const matchDate = sql<string>`(${matches.playedAt} at time zone 'UTC')::date`;
     return this.db
       .select({
         playerId: players.id,

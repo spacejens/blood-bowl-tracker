@@ -52,7 +52,10 @@ function copy(options: {
     ...base,
     roster: {
       ...base.roster,
-      lastMatchFinishedAt: options.lastMatchFinishedAt,
+      lastMatchFinishedAt:
+        options.lastMatchFinishedAt === undefined
+          ? undefined
+          : new Date(options.lastMatchFinishedAt),
     },
     content: options.content,
   };
@@ -203,7 +206,7 @@ describe('TpRosterFilesImportService', () => {
     const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
     const numeric = entry('220540', 'Fourth era', 'old-format');
     const plain = entry(uuid, 'Fourth era', 'new-format');
-    plain.roster = { ...plain.roster, lastMatchFinishedAt: 300 };
+    plain.roster = { ...plain.roster, lastMatchFinishedAt: new Date(300) };
     importRunner.recordUpsertResult.mockResolvedValue(outcome());
     client.tpRosters.import.mockResolvedValue(outcome());
 
@@ -229,7 +232,7 @@ describe('TpRosterFilesImportService', () => {
     const uuid = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
     const otherUuid = 'f0000000-0000-4000-8000-000000000000';
     const numeric = entry('220540', 'Fourth era', 'old-format');
-    numeric.roster = { ...numeric.roster, lastMatchFinishedAt: 300 };
+    numeric.roster = { ...numeric.roster, lastMatchFinishedAt: new Date(300) };
     const plain = entry(uuid, 'Fourth era', 'new-format');
     const other = entry(otherUuid, 'Fourth era', 'other-format');
     importRunner.recordUpsertResult.mockResolvedValue(outcome());

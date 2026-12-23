@@ -39,7 +39,7 @@ describe('TpMatchRecencyService', () => {
           scheduledDate: SCHEDULED,
           createdInstant: CREATED,
         }),
-      ).toBe(Date.parse(START));
+      ).toEqual(new Date(START));
     });
 
     it('falls back to the scheduled date, then the creation instant', () => {
@@ -49,16 +49,16 @@ describe('TpMatchRecencyService', () => {
           scheduledDate: SCHEDULED,
           createdInstant: CREATED,
         }),
-      ).toBe(Date.parse(SCHEDULED));
+      ).toEqual(new Date(SCHEDULED));
       expect(
         service.playedAt({ scheduledDate: null, createdInstant: CREATED }),
-      ).toBe(Date.parse(CREATED));
+      ).toEqual(new Date(CREATED));
     });
 
     it('skips a value that is no date', () => {
       expect(
         service.playedAt({ scheduledDate: 'soon', createdInstant: CREATED }),
-      ).toBe(Date.parse(CREATED));
+      ).toEqual(new Date(CREATED));
     });
 
     it('is undefined when the match names no time at all', () => {
@@ -69,12 +69,12 @@ describe('TpMatchRecencyService', () => {
   });
 
   describe('latest', () => {
-    const NUMERIC_100_LATEST = { matchId: '100', playedAt: Date.parse(START) };
+    const NUMERIC_100_LATEST = { matchId: '100', playedAt: new Date(START) };
     const NUMERIC_200_EARLIEST = {
       matchId: '200',
-      playedAt: Date.parse(CREATED),
+      playedAt: new Date(CREATED),
     };
-    const UUID_BETWEEN = { matchId: UUID_A, playedAt: Date.parse(SCHEDULED) };
+    const UUID_BETWEEN = { matchId: UUID_A, playedAt: new Date(SCHEDULED) };
 
     /** The value of the latest stamp, offering them in this order. */
     function latestOf(stamps: TpMatchStamp[]): string {
@@ -113,7 +113,7 @@ describe('TpMatchRecencyService', () => {
 
     it('orders numeric matches by id alone when a time is missing', () => {
       const stamps = [
-        { matchId: '1', playedAt: Date.parse(START) },
+        { matchId: '1', playedAt: new Date(START) },
         { matchId: '2', playedAt: undefined },
       ];
       for (const order of orders(stamps)) {
@@ -124,8 +124,8 @@ describe('TpMatchRecencyService', () => {
     it('orders UUID matches by when they were played, whichever id sorts first', () => {
       // UUID_B sorts after UUID_A in id order, so only the times decide here.
       const stamps = [
-        { matchId: UUID_B, playedAt: Date.parse(CREATED) },
-        { matchId: UUID_A, playedAt: Date.parse(START) },
+        { matchId: UUID_B, playedAt: new Date(CREATED) },
+        { matchId: UUID_A, playedAt: new Date(START) },
       ];
       for (const order of orders(stamps)) {
         expect(latestOf(order)).toBe(UUID_A);
@@ -133,9 +133,9 @@ describe('TpMatchRecencyService', () => {
     });
 
     it('breaks a tie in play time between UUID matches by id order, in either offer order', () => {
-      const at = Date.parse(START);
-      const a = { matchId: UUID_A, playedAt: at };
-      const b = { matchId: UUID_B, playedAt: at };
+      // Equal but distinct instances, as two files give them.
+      const a = { matchId: UUID_A, playedAt: new Date(START) };
+      const b = { matchId: UUID_B, playedAt: new Date(START) };
 
       expect(latestOf([a, b])).toBe(UUID_B);
       expect(latestOf([b, a])).toBe(UUID_B);
@@ -155,10 +155,10 @@ describe('TpMatchRecencyService', () => {
 
     it('counts an undated match as older than every dated one in a set with a UUID match', () => {
       const stamps = [
-        { matchId: '100', playedAt: Date.parse(CREATED) },
+        { matchId: '100', playedAt: new Date(CREATED) },
         { matchId: '900', playedAt: undefined },
         { matchId: UUID_B, playedAt: undefined },
-        { matchId: UUID_A, playedAt: Date.parse(START) },
+        { matchId: UUID_A, playedAt: new Date(START) },
       ];
       for (const order of orders(stamps)) {
         expect(latestOf(order)).toBe(UUID_A);
@@ -177,13 +177,12 @@ describe('TpMatchRecencyService', () => {
     });
 
     it('lets the copy offered later win between two copies of one match', () => {
-      const at = Date.parse(START);
       let latest = service.offer(undefined, {
-        stamp: { matchId: UUID_A, playedAt: at },
+        stamp: { matchId: UUID_A, playedAt: new Date(START) },
         value: 'first copy',
       });
       latest = service.offer(latest, {
-        stamp: { matchId: UUID_A, playedAt: at },
+        stamp: { matchId: UUID_A, playedAt: new Date(START) },
         value: 'second copy',
       });
 

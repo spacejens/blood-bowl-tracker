@@ -59,13 +59,13 @@ const REDUCTION: StatReductionEventRow = {
   playerId: 1,
   characteristic: 'av',
   competitionId: 50,
-  playedAt: '2024-03-01T19:00:00+00:00',
+  playedAt: new Date('2024-03-01T19:00:00+00:00'),
 };
 const PLAYED: TeamCompetitionRow = {
   playerId: 1,
   competitionId: 50,
-  firstPlayedAt: '2024-02-01T19:00:00+00:00',
-  lastPlayedAt: '2024-04-01T19:00:00+00:00',
+  firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
+  lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
 };
 
 /** `stageInput()` for a player whose one reduction certainly lasts. */
@@ -423,8 +423,8 @@ describe('AdvancementFillStageService', () => {
               {
                 playerId: 1,
                 competitionId: 51,
-                firstPlayedAt: '2024-04-15T19:00:00+00:00',
-                lastPlayedAt: '2024-05-01T19:00:00+00:00',
+                firstPlayedAt: new Date('2024-04-15T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
               },
             ],
           }),
@@ -441,7 +441,7 @@ describe('AdvancementFillStageService', () => {
             {
               ...REDUCTION,
               competitionId: 51,
-              playedAt: '2024-05-01T19:00:00+00:00',
+              playedAt: new Date('2024-05-01T19:00:00+00:00'),
             },
           ],
           competitions: [
@@ -449,8 +449,8 @@ describe('AdvancementFillStageService', () => {
             {
               ...PLAYED,
               competitionId: 51,
-              firstPlayedAt: '2024-04-15T19:00:00+00:00',
-              lastPlayedAt: '2024-06-01T19:00:00+00:00',
+              firstPlayedAt: new Date('2024-04-15T19:00:00+00:00'),
+              lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
             },
           ],
         }),
@@ -468,14 +468,14 @@ describe('AdvancementFillStageService', () => {
     it('fills a player who died in the competition of his reductions', () => {
       const decision = service.decide(
         injuredInput({
-          diedAt: '2024-03-01T19:00:00+00:00',
+          diedAt: new Date('2024-03-01T19:00:00+00:00'),
           competitions: [
             PLAYED,
             {
               ...PLAYED,
               competitionId: 51,
-              firstPlayedAt: '2024-05-01T19:00:00+00:00',
-              lastPlayedAt: '2024-06-01T19:00:00+00:00',
+              firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
+              lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
             },
           ],
         }),
@@ -532,7 +532,7 @@ describe('AdvancementFillStageService', () => {
         return injuredInput({
           candidate: candidate({ sppTotal: 20, unspentSpp: 2 }),
           sppTotal: 20,
-          reports: [report({ timestamp })],
+          reports: [report({ timestamp: new Date(timestamp) })],
           ...overrides,
         });
       }
@@ -588,8 +588,8 @@ describe('AdvancementFillStageService', () => {
             candidate: candidate({ sppTotal: 26, unspentSpp: 2 }),
             sppTotal: 26,
             reports: [
-              report({ timestamp: '2024-02-01T10:00:00+00:00' }),
-              report({ timestamp: '2024-03-01T10:00:00+00:00' }),
+              report({ timestamp: new Date('2024-02-01T10:00:00+00:00') }),
+              report({ timestamp: new Date('2024-03-01T10:00:00+00:00') }),
             ],
             reductions: [{ ...REDUCTION, characteristic: 'ma' }],
             profile: profile({ line: { ma: 1, st: 3, ag: 3, pa: 4, av: 9 } }),
@@ -611,7 +611,7 @@ describe('AdvancementFillStageService', () => {
       stageInput({
         candidate: candidate({ sppTotal: 20, unspentSpp: 2 }),
         sppTotal: 20,
-        reports: [report({ timestamp: 'not a date' })],
+        reports: [report({ timestamp: new Date('not a date') })],
       }),
     );
 

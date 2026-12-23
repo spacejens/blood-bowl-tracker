@@ -43,7 +43,7 @@ describe('TpRosterCopyReaderService', () => {
   });
 
   it('reads the era directory, roster id, players in numeric order and newest finish', () => {
-    const finishedAt = Date.parse('2026-05-25T10:00:00Z');
+    const finishedAt = new Date('2026-05-25T10:00:00Z');
     parser.parse.mockReturnValue(roster({ lastMatchFinishedAt: finishedAt }));
 
     expect(service.read({ source: SOURCE, content: CONTENT })).toEqual({
