@@ -107,7 +107,7 @@ describe('TpSkillMasterNamesService', () => {
       },
     });
 
-    expect(await service.masterFor(220)).toBeNull();
+    expect(await service.masterFor(220)).toBeUndefined();
     expect(await service.masterFor(261)).toEqual({
       name: 'Guard',
       isElite: false,
@@ -121,7 +121,7 @@ describe('TpSkillMasterNamesService', () => {
       },
     });
 
-    expect(await service.masterFor(261)).toBeNull();
+    expect(await service.masterFor(261)).toBeUndefined();
   });
 
   it('skips a malformed roster file instead of failing the run', async () => {
@@ -129,22 +129,22 @@ describe('TpSkillMasterNamesService', () => {
       'rosters_1.json': new Error('Failed to parse TP file rosters_1.json'),
     });
 
-    expect(await service.masterFor(261)).toBeNull();
+    expect(await service.masterFor(261)).toBeUndefined();
   });
 
-  it('returns null for an id no roster file explains', async () => {
+  it('returns undefined for an id no roster file explains', async () => {
     const service = await makeService({
       'rosters_1.json': {
         lineUps: [{ skills: [{ skillMaster: { id: 261, name: 'Guard' } }] }],
       },
     });
 
-    expect(await service.masterFor(999)).toBeNull();
+    expect(await service.masterFor(999)).toBeUndefined();
   });
 
-  it('returns null when the TP data directory does not exist', async () => {
+  it('returns undefined when the TP data directory does not exist', async () => {
     const service = await makeService({});
 
-    expect(await service.masterFor(261)).toBeNull();
+    expect(await service.masterFor(261)).toBeUndefined();
   });
 });

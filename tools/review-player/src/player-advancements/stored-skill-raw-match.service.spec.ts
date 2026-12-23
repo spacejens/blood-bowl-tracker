@@ -63,13 +63,13 @@ function tpRaw(starting: string[], gained: string[]): TpRawPlayerAdvancements {
     startingSkills: starting.map((name, index) => ({
       skillMasterId: index,
       name,
-      attributeValue: null,
+      attributeValue: undefined,
       isElite: false,
     })),
     gainedSkills: gained.map((name, index) => ({
       skillMasterId: 100 + index,
       name,
-      attributeValue: null,
+      attributeValue: undefined,
       isElite: false,
       isRandom: true,
     })),
@@ -80,7 +80,7 @@ function tpRaw(starting: string[], gained: string[]): TpRawPlayerAdvancements {
       passing: 0,
       armour: 0,
     },
-    reportedImprovements: null,
+    reportedImprovements: undefined,
     hasTemplate: true,
   };
 }
@@ -88,7 +88,7 @@ function tpRaw(starting: string[], gained: string[]): TpRawPlayerAdvancements {
 async function makeService(input: {
   db?: MockDbResult;
   bbl?: BblRawPlayerAdvancements;
-  tp?: TpRawPlayerAdvancements | null;
+  tp?: TpRawPlayerAdvancements;
 }): Promise<{
   service: StoredSkillRawMatchService;
   bbl: MockProxy<BblPlayerAdvancementsReaderService>;
@@ -98,7 +98,7 @@ async function makeService(input: {
   const bbl = mock<BblPlayerAdvancementsReaderService>();
   const tp = mock<TpRawPlayerSkillsIndexService>();
   bbl.read.mockResolvedValue(input.bbl);
-  tp.advancementsFor.mockResolvedValue(input.tp ?? null);
+  tp.advancementsFor.mockResolvedValue(input.tp);
   const moduleRef = await Test.createTestingModule({
     providers: [
       StoredSkillRawMatchService,
@@ -223,8 +223,8 @@ describe('StoredSkillRawMatchService', () => {
     const raw = tpRaw([], []);
     raw.gainedSkills.push({
       skillMasterId: 9,
-      name: null,
-      attributeValue: null,
+      name: undefined,
+      attributeValue: undefined,
       isElite: false,
       isRandom: true,
     });

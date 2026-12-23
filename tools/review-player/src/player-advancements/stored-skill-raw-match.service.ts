@@ -129,17 +129,17 @@ export class StoredSkillRawMatchService {
         : new Map(raw.skills.map((skill) => [skill.name, skill.source]));
     }
     const raw = await this.tp.advancementsFor(player.externalId);
-    if (raw === null) {
+    if (raw === undefined) {
       return undefined;
     }
     const origins = new Map<string, SkillOrigin>();
     for (const skill of raw.startingSkills) {
-      if (skill.name !== null) {
+      if (skill.name !== undefined) {
         origins.set(skill.name, 'starting');
       }
     }
     for (const skill of raw.gainedSkills) {
-      if (skill.name !== null) {
+      if (skill.name !== undefined) {
         origins.set(skill.name, 'gained');
       }
     }
