@@ -102,8 +102,10 @@ export class DiscordBotConfigService {
   }
 
   /**
-   * Discord channel id the parsed TP notifications are echoed to as one line
-   * of plain text each. Optional, and independent of the source channel: unset
+   * Discord channel id for TP diagnostics: each parsed notification as one line
+   * of plain text, failed imports, TP block and resume notices, imports
+   * interrupted by a shutdown, and player status conflicts. Optional, and
+   * independent of the source channel: unset
    * leaves the listener running — messages are still parsed and drift warnings
    * are still logged — but nothing is posted anywhere.
    */
