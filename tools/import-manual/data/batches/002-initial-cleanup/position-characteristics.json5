@@ -16,7 +16,7 @@
 // see that file's header for the invariant it has to satisfy.
 //
 // CRP, CRP+ and BB2016 declare passingFormat: 'absent' (see
-// 001-initial-seed/spp-award-values.json5), so their entries omit
+// 001-initial-seed/rules-sets.json5), so their entries omit
 // `passing` entirely -- the processor sends the omission on as an explicit
 // null and the API rejects a value here.
 //
@@ -30,8 +30,9 @@
 //   CRP    -- Stunty_Leeg_Handbook_v1_0.pdf, pages 8-11, for the Stunty Leeg
 //             teams the main CRP book does not list.
 //   CRP+   -- NTBB2015.pdf ("Narrow-Tier Blood Bowl 2015"), pages 3-8.
-//   BB2016 -- BB-Teams-of-Legend-Revised-1.pdf, plus values transcribed from
-//             the physical rulebooks where no PDF covers them.
+//   BB2016 -- BB-Teams-of-Legend-Revised-1.pdf; NTBB2015.pdf for Slann; and
+//             values transcribed from the physical rulebooks for the other
+//             teams Teams of Legend does not cover.
 {
   externalSystems: [
     { name: 'Name', category: 'bookkeeping' },
@@ -209,8 +210,7 @@
 
     // UNMATCHED:
     // - Nurgling (Stunty Leeg handbook p.10): Nurglings, Putrifiers,
-    //   Plaguebearers, Beasts of Nurgle -- no matching race in the inventory
-    //   (no "SL - Nurgling"/"Nurgling"-prefixed row in the races table).
+    //   Plaguebearers, Beasts of Nurgle -- no matching race.
     // - Skryre Slaves (Stunty Leeg handbook p.10): Slaves, Poisoned Wind
     //   Globadier, Jezzails, Mechavermin, Doomwheel -- no matching race.
     // - Snotling (Stunty Leeg handbook p.11): Snotling Mobs, Snotling Goons,
@@ -226,9 +226,6 @@
     //   Squig Hoppers -- no matching race.
     // - Strigoyan (Stunty Leeg handbook p.11): Thralls, Crypt Ghouls,
     //   Strigoyan Lord -- no matching race.
-    // - Handbook page 14 (printed page 12) begins prose team write-ups
-    //   ("STUNTY TEAMS" / Albion Fae flavour text), not roster stat lines --
-    //   nothing to transcribe there.
 
     // --- CRP+: Amazon (NTBB2015 p.3) ---
     { position: { system: 'Name', id: 'Amazon: Tribal Linewoman' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 6, strength: 3, agility: 3, armour: 7 },
@@ -352,7 +349,7 @@
     { position: { system: 'Name', id: 'Skaven: Rat Ogre' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 6, strength: 5, agility: 2, armour: 8 },
 
     // --- CRP+: Slann (NTBB2015 p.7) ---
-    // No CRP baseline exists for this race to diff against.
+    // No CRP baseline exists for this race.
     { position: { system: 'Name', id: 'Slann: Lineman' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 6, strength: 3, agility: 3, armour: 8 },
     { position: { system: 'Name', id: 'Slann: Catcher' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 7, strength: 2, agility: 4, armour: 7 },
     { position: { system: 'Name', id: 'Slann: Blitzer' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 7, strength: 3, agility: 3, armour: 8 },
@@ -366,7 +363,7 @@
     { position: { system: 'Name', id: 'Shambling Undead: Mummy' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 3, strength: 5, agility: 1, armour: 9 },
 
     // --- CRP+: Underworld (NTBB2015 p.8) ---
-    // No CRP baseline exists for this race to diff against.
+    // No CRP baseline exists for this race.
     { position: { system: 'Name', id: 'Underworld Denizens: Underworld Goblin Lineman' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 6, strength: 2, agility: 3, armour: 7 },
     { position: { system: 'Name', id: 'Underworld Denizens: Underworld Skaven Lineman' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 7, strength: 3, agility: 3, armour: 7 },
     { position: { system: 'Name', id: 'Underworld Denizens: Underworld Skaven Thrower' }, rulesSet: { system: 'Name', id: 'CRP+' }, move: 7, strength: 3, agility: 3, armour: 7 },
@@ -408,7 +405,7 @@
     { position: { system: 'Name', id: 'Chaos Dwarf: Enslaved Minotaur' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 5, strength: 5, agility: 2, armour: 8 },
 
     // --- BB2016: Chaos Renegades (Teams of Legend p.2) ---
-    // No CRP/CRP+ baseline exists for this race to diff against -- Chaos
+    // No CRP/CRP+ baseline exists for this race -- Chaos
     // Renegades was added by Teams of Legend itself. Resolves to the
     // inventory's "Chaos Renegade Team" race: its seven positions
     // (Renegade Human Lineman/Goblin/Skaven/Dark Elf/Troll/Ogre/Minotaur)
@@ -478,8 +475,8 @@
     { position: { system: 'Name', id: 'Ogre: Ogre Blockers' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 5, strength: 5, agility: 2, armour: 9 },
 
     // --- BB2016: Underworld Denizens (Teams of Legend p.8) ---
-    // No CRP baseline exists for this race to diff against -- matches the
-    // CRP+ values (NTBB2015 p.8) exactly.
+    // No CRP baseline exists for this race; these values match the CRP+
+    // ones (NTBB2015 p.8) exactly.
     { position: { system: 'Name', id: 'Underworld Denizens: Underworld Goblin Lineman' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 6, strength: 2, agility: 3, armour: 7 },
     { position: { system: 'Name', id: 'Underworld Denizens: Underworld Skaven Lineman' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 7, strength: 3, agility: 3, armour: 7 },
     { position: { system: 'Name', id: 'Underworld Denizens: Underworld Skaven Thrower' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 7, strength: 3, agility: 3, armour: 7 },
@@ -491,8 +488,9 @@
     { position: { system: 'Name', id: 'Vampire: Vampire Blitzers' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 6, strength: 4, agility: 4, armour: 8 },
 
     // Teams of Legend is 9 pages total and does not cover the BB2016
-    // boxed-set teams or BB2016 CRP-legacy races -- those are transcribed
-    // from the developer's physical rulebooks.
+    // boxed-set teams or BB2016 CRP-legacy races -- Slann is from
+    // NTBB2015.pdf, and the others are transcribed from the developer's
+    // physical rulebooks.
 
     // --- BB2016: Human (physical rulebook) ---
     { position: { system: 'Name', id: 'Human: Human Lineman' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 6, strength: 3, agility: 3, armour: 8 },
@@ -555,7 +553,7 @@
     { position: { system: 'Name', id: 'Nurgle: Bloaters' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 4, strength: 4, agility: 2, armour: 9 },
     { position: { system: 'Name', id: 'Nurgle: Rotspawn' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 4, strength: 5, agility: 1, armour: 9 },
 
-    // --- BB2016: Slann (physical rulebook) ---
+    // --- BB2016: Slann (NTBB2015 p.7) ---
     { position: { system: 'Name', id: 'Slann: Lineman' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 6, strength: 3, agility: 3, armour: 8 },
     { position: { system: 'Name', id: 'Slann: Catcher' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 7, strength: 2, agility: 4, armour: 7 },
     { position: { system: 'Name', id: 'Slann: Blitzer' }, rulesSet: { system: 'Name', id: 'BB2016' }, move: 7, strength: 3, agility: 3, armour: 8 },

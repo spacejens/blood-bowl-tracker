@@ -3,7 +3,7 @@
 // whole total unspent, stat reductions applied when all fall in their last
 // competition), and players whose advancements the TP feed reports prove in
 // order and to the SPP spent. Generated from the production database by
-// production-ops-cli generate-incomplete-player-fills; see
+// import-manual-planner-cli generate-incomplete-player-fills; see
 // docs/import-manual/filling-missing-players.md#generated-fills.
 {
   externalSystems: [

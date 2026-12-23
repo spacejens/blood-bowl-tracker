@@ -1,9 +1,7 @@
 // The curated catalog of known trophies.
 //
-// Source: BBL's own authoritative trophy legend pages, `default.asp?p=tt`
-// (team trophies) and `default.asp?p=ppr` (player trophies) -- confirmed
-// exhaustive at 16 + 12 = 28 entries, matching every distinct `gfx/prizeN.gif`
-// icon found anywhere in the mirrored BBL dataset. Descriptions are
+// Source: BBL's own trophy legend pages, `default.asp?p=tt` (16 team
+// trophies) and `default.asp?p=ppr` (12 player trophies). Descriptions are
 // translated from the original Swedish. Four further trophies (Ogretoberfest
 // and the three Dungeon Bowl placements) are TP-only and have no BBL
 // equivalent.
@@ -38,9 +36,8 @@
 // league rather than to any group, and each keeps a bare-label BBL external
 // id like the self-disambiguating trophies do -- the importer's composite
 // attempt misses and its bare-label fallback resolves them. "Season MVP" has
-// no group-scoped sibling of its own -- no cross-group award of it is
-// confirmed in the cached data, and the server-side group-match check would
-// surface one loudly if it ever appeared.
+// no group-scoped sibling; the server-side group-match check reports a
+// cross-group award of it if one appears.
 //
 // TP external ids are seeded for the 10 trophies TP actually awards, keyed as
 // `${disambiguator}-${groupName}` -- the same hyphen-joined composite BBL
@@ -53,17 +50,16 @@
 // so the name is the only thing that separates them) and the numeric
 // `awardType` otherwise (1/2/3).
 //
-// 10 entries are seeded, confirmed by reading all 13 local TP award files: TP
-// has so far only tracked 4 competition groups (Major Season, Chaos Cup,
+// TP's award files cover 4 competition groups (Major Season, Chaos Cup,
 // Dungeon Bowl, Ogretoberfest). Dungeon Bowl has three catalog trophies of
 // its own; BBL never awarded one, so none of these three carry a
 // `tloeg.bbleague.se` id. Award files contain placement entries only
 // (awardType 1/2/3) with no Best Stunty or Wooden Spoon, so no stunty/spoon
-// entries are seeded for Dungeon Bowl. TP's award files have so far only
-// contained team-level entries, so none of the 24 player trophies and none of
-// the BBL-only cups have any TP source data to ground an id on. Those stay
-// unseeded rather than carrying a guessed code -- a new TP competition
-// tracking a different group, or a new award kind, would widen this set.
+// entries are seeded for Dungeon Bowl. They contain only team-level entries,
+// so none of the player trophies and none of the BBL-only cups have any TP
+// source data to ground an id on. Those stay unseeded rather than carrying a
+// guessed code -- a new TP competition tracking a different group, or a new
+// award kind, would widen this set.
 //
 // Every competition-scoped trophy also records the competition group it is
 // applicable for, so the TP awards importer (tools/import-tp/src/trophy-awards/)
@@ -177,8 +173,8 @@
       ],
     },
     {
-      // BBL has no Minor 2nd/3rd/Wooden Spoon/Best Stunty -- confirmed absent
-      // from the complete 16-entry team legend on `p=tt`.
+      // BBL has no Minor 2nd/3rd/Wooden Spoon/Best Stunty: its team legend on
+      // `p=tt` lists none.
       //
       // "Korpen" is the old name of this same award, from when the Minor
       // Season was called Korpen; its external id resolves here.
@@ -630,12 +626,8 @@
       awardRuleMeasure: 'event_count',
       // Only injuries that leave a lasting mark count: `casualty`/
       // `badly_hurt`/`miss_next_game` have no lasting effect once the player
-      // recovers, so they do not count toward this threshold. All five real
-      // BBL recipients are explained by three or more of the remaining
-      // types, and dozens of players with three or more missed games but
-      // fewer than three of these were never awarded it. One recipient
-      // reached three only by counting a `death` -- proof `death` itself
-      // counts toward the threshold too, not an exception to exclude.
+      // recovers, so they do not count toward this threshold. `death` does
+      // count: BBL has awarded the trophy to a player whose third was a death.
       awardRuleMatchEventTypes: [
         { consequenceType: 'serious_injury' },
         { consequenceType: 'niggling_injury' },

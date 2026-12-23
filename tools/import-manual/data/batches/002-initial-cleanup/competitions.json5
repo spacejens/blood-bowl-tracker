@@ -2,10 +2,11 @@
 // file's only job.
 //
 // BBL and TP named the same recurring competition tracks inconsistently over
-// the years: the top-tier season track ran uninterrupted as 1..29 but was
+// the years: the top-tier season track ran uninterrupted as 1..30 but was
 // called "Season N" (1-18, before "Minor Season" existed so the top tier
-// needed no "Major" qualifier), then "Major Season N" (19-24), then
-// "tLoEGBBL Säsong N" (26-29, Swedish for "season" -- Minor Season was
+// needed no "Major" qualifier), then "Major Season N" (19-25, the last behind
+// a league prefix), then "tLoEGBBL Säsong N" (26-30,
+// Swedish for "season" -- Minor Season was
 // discontinued after 25 and the source system simply switched language, not
 // competition concept). Ogretoberfest, Chaos Cup, Moot Mania and Dungeon Bowl
 // picked up stray prefixes/spacing along the way, and each of the first three

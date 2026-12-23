@@ -373,10 +373,10 @@ describe('curated data files - characteristics', () => {
       bb2016.map((entry) => entry.position.id.split(': ')[0]),
     );
 
-    // Teams of Legend covers 14 CRP-legacy races; the 4 boxed-set races
-    // (Human, Orc, Dwarf, Skaven) and the 6 further CRP-legacy races Teams of
-    // Legend itself skipped (Dark Elf, Elven Union, High Elf, Wood Elf,
-    // Nurgle, Slann) are transcribed from the physical rulebooks.
+    // Teams of Legend covers 14 races; the 4 boxed-set races (Human, Orc,
+    // Dwarf, Skaven) and the 6 further CRP-legacy races Teams of Legend
+    // skipped are transcribed from the physical rulebooks (Dark Elf, Elven
+    // Union, High Elf, Wood Elf, Nurgle) or from NTBB2015 (Slann).
     expect(races.size).toBeGreaterThanOrEqual(24);
     for (const entry of bb2016) {
       expect(entry.passing).toBeUndefined();

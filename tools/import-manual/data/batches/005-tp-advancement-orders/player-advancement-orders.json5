@@ -5,9 +5,9 @@
 // for the player, read oldest first (two on the same day by message id). The
 // first four players here are those whose notifications cover every paid
 // advancement the database records and whose BB2020 prices, as the feed
-// shows them, add up to the SPP the player reported as spent. The only open
-// question for them was where the characteristic increases fall among the
-// skills, which the notifications settle. The fifth, Nadiddnur, has two paid
+// shows them, add up to the SPP the player reported as spent; the
+// notifications also place their characteristic increases among the skills.
+// The fifth, Nadiddnur, has two paid
 // skills and a gained Loner that is a free extra and is not listed. The feed
 // shows only his second skill, at the price of a second advancement, which
 // places the other first, as the ascending order of TP's skill row ids does

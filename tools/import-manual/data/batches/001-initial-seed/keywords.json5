@@ -28,10 +28,9 @@
 //   special     -- the sentinel "no restriction", which Animosity's target
 //                  code 999 carries. Not a creature and not a role.
 //
-// Sources: every code below was read out of the downloaded tourplay.net data
-// (tools/import-tp/data/teams/BB2025/) by cross-referencing which positions
-// and star players carry it against their names and team races; the names
-// were confirmed against the BB2025 rulebook.
+// Sources: the codes are from the downloaded tourplay.net data
+// (tools/import-tp/data/teams/BB2025/), identified by which positions and star
+// players carry each one; the names are from the BB2025 rulebook.
 {
   externalSystems: [
     { name: 'tourplay.net', category: 'imported_data_source' },

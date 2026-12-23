@@ -5,7 +5,7 @@
 // so that every rules set says it explicitly.
 //
 // Each entry restates a rules set batch 001 declares in
-// spp-award-values.json5, with the same name and "Name" external id so the
+// rules-sets.json5, with the same name and "Name" external id so the
 // upsert lands on the same row. The characteristic formats are left out: an
 // omitted field leaves the stored value alone.
 {

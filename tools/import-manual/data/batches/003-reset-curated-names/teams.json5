@@ -3,7 +3,7 @@
 //
 // A source importer names a team only when it creates the row, so a
 // long-lived database can still carry a source's spelling for a row whose
-// curated name came later -- TP's "Gyttjevrålarna FC" for the team curated as
+// curated name came later -- BBL's "Gyttjevrålarna FC" for the team curated as
 // "Gyttjevrålarna", BBL's "Bretonnians" for the race curated as "Bretonnian".
 // Batches are applied once and never re-applied, so this batch restates every
 // curated name a single time and leaves each row on the name a fresh import
