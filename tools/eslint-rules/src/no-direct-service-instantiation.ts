@@ -1,9 +1,8 @@
 import type { Rule } from 'eslint';
 
 /**
- * Every `@Injectable()` class in this repo ends in one of these suffixes
- * (verified repo-wide). A suffix outside this list is not caught — see
- * the "Known limitation" note below.
+ * The suffixes this repo's `@Injectable()` classes are named with. A suffix
+ * outside this list is not caught — see the "Known limitation" note below.
  */
 const INJECTABLE_SUFFIXES = [
   'Service',
@@ -16,7 +15,7 @@ const INJECTABLE_SUFFIXES = [
 /**
  * Bans `new XService(...)` (and the other injectable-class suffixes below)
  * so service tests cannot regress to direct instantiation with hand-built
- * fakes. The repo standard (see `.superpowers/sdd/migration-conventions.md`)
+ * fakes. The repo standard (see CLAUDE.md, "Testing services")
  * is a `Test.createTestingModule` whose only real provider is the class
  * under test, with every injected dependency mocked via
  * `vitest-mock-extended`.

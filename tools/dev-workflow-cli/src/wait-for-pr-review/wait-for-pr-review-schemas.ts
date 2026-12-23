@@ -30,9 +30,9 @@ export const codeRabbitCommentSchema = z.object({
 });
 
 /**
- * The fields both halves of the rolling-comment filter emit: the comment's
+ * The fields every part of the rolling-comment filter emits: the comment's
  * id, the `updated_at` that stands in for a review's `submittedAt`, and the
- * bounded section extracted from its body. A half that matched nothing is
+ * bounded section extracted from its body. A part that matched nothing is
  * `null` (what jq's `[] | first` yields), which fails this schema and so
  * reads as "no match" rather than as a half-built signal. `section` is kept
  * only long enough for the TypeScript phrase re-check (and, for a rate

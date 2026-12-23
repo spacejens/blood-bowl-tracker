@@ -82,7 +82,7 @@ export class DownloadTpConfigService extends createConfigLoaderServiceBase({
    * empty list means "skip the official-teams download entirely". Each value
    * names the `data/teams/<rulesSet>/` output folder and is looked up
    * (case-insensitively) in `TP_RULES_SET_IDS` in
-   * `OfficialTeamsDownloaderService` for TP's own numeric `ruleSet` id — it
+   * `TpOfficialTeamsPathsService` for TP's own numeric `ruleSet` id — it
    * names neither a tab label nor anything else TP itself exposes.
    */
   getRulesSets(): string[] {

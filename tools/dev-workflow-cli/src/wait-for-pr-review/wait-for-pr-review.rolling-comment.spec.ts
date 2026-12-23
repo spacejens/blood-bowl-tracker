@@ -90,7 +90,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
       'repos/{owner}/{repo}/issues/392/comments?per_page=100&since=2025-10-09T08:53:19.000Z',
     );
     expect(args[2]).toBe('--jq');
-    // Both halves come out of the same call — a poll stays at two gh calls.
+    // Every signal comes out of the same call, adding one gh call to a poll.
     expect(args[3]).toContain('{completion: (');
     expect(args[3]).toContain('rateLimitEdit: (');
     expect(args[3]).toContain(

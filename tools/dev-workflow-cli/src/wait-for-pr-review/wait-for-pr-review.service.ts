@@ -45,9 +45,9 @@ interface PollOutcome {
   readonly rateLimitComment?: CodeRabbitComment;
   readonly commentUpdateFailedComment?: CodeRabbitComment;
   /**
-   * The PR's current head commit, read from the same `gh pr view` call
-   * (widened to also request `headRefOid`) — carried through so the
-   * rolling-comment check below can cross-check completion freshness against it.
+   * The PR's current head commit, read from the same `gh pr view` call as
+   * the reviews — carried through so the rolling-comment check below can
+   * cross-check completion freshness against it.
    */
   readonly headRefOid?: string;
   /**
@@ -60,13 +60,13 @@ interface PollOutcome {
   /**
    * A review that matched the jq filter but was discarded as a content-free
    * artifact — empty body, no genuine (non-reply) inline comments (see
-   * `checkedReview`). Carried out so `run` can exclude it from later polls in
-   * this same wait.
+   * `checkedReview`). Carried out so `pollUntilDone` can exclude it from
+   * later polls in this same wait.
    */
   readonly discardedEmptyReviewId?: string;
   /**
    * A CodeRabbit "does not receive automatic reviews" (star-gate) comment,
-   * when found. Never surfaces past `run()`'s own trigger logic — see
+   * when found. Never surfaces past `pollUntilDone`'s trigger logic — see
    * `starGateFilter`'s doc comment.
    */
   readonly starGateComment?: CodeRabbitComment;
@@ -344,7 +344,7 @@ export class WaitForPrReviewService {
   }
 
   /**
-   * One poll: at most three `gh` calls, each bounded to the time left before
+   * One poll: at most four `gh` calls, each bounded to the time left before
    * `deadline`. Bounding every call this way guarantees a result can never
    * arrive long after `deadline` and be mistaken for a fresh `found`.
    *
@@ -364,8 +364,10 @@ export class WaitForPrReviewService {
    * stands exactly as it was. The extra call is therefore paid only on those
    * already-rare paths, not on a poll that found a real review.
    *
-   * A third call is made only when the first found an empty-bodied review
-   * candidate that needs verifying (see `checkedReview`).
+   * Two further calls are each made only when needed: one verifies an
+   * empty-bodied review candidate (see `checkedReview`), one looks up the head
+   * commit's date when the commit list was cut short (see
+   * `lookedUpHeadCommittedDate`).
    */
   private async poll(
     options: PollOptions,
@@ -387,12 +389,13 @@ export class WaitForPrReviewService {
     // `deadline` by the time control reaches here. Starting the
     // rolling-comment call anyway would let `budgetMs` hand it a full
     // `intervalMs` window rather than the (already negative) time actually
-    // left, letting a result surface after the caller's own deadline. `run`
-    // re-checks the deadline after every poll, but only once it has decided
-    // what to do with this poll's `review`/`discardedEmptyReviewId` — too
-    // late to stop a review already returned from this call. Ending the poll
-    // here instead reports it as nothing found, and `run`'s own deadline
-    // check reports the timeout on the next pass.
+    // left, letting a result surface after the caller's own deadline.
+    // `pollUntilDone` re-checks the deadline after every poll, but only once it
+    // has decided what to do with this poll's
+    // `review`/`discardedEmptyReviewId` — too late to stop a review already
+    // returned from this call. Ending the poll here instead reports it as
+    // nothing found, and `pollUntilDone`'s deadline check reports the timeout
+    // on the next pass.
     if (Date.now() >= deadline) {
       return undefined;
     }
@@ -411,14 +414,14 @@ export class WaitForPrReviewService {
     // Carry the reviews half's discarded-artifact id through even though the
     // rolling-comment check produced its own answer. This only has an
     // observable effect when this same iteration's `rolling` result is
-    // suppressed by `run`'s trigger logic (`justTriggered`) and the loop
-    // continues to a later poll — every other case (a found review, a
-    // rate-limited/commentUpdateFailed result) makes `run` return on this
-    // same iteration, so the carried id is pushed into `run`'s exclusion list
+    // suppressed by `pollUntilDone`'s trigger logic (`justTriggered`) and the
+    // loop continues to a later poll — every other case (a found review, a
+    // rate-limited/commentUpdateFailed result) makes it return on this
+    // same iteration, so the carried id is pushed into its exclusion list
     // but never consulted again. On that surviving trigger-suppressed path,
     // though, omitting it would let the same artifact review be re-matched
     // and re-discarded on the next poll instead of staying excluded (see
-    // `run`).
+    // `pollUntilDone`).
     return {
       ...rolling,
       ...(outcome.discardedEmptyReviewId === undefined
@@ -428,7 +431,8 @@ export class WaitForPrReviewService {
   }
 
   /**
-   * The formal-review and rate-limit halves, in one `gh` call.
+   * The formal review, the top-level comment signals and the head commit, in
+   * one `gh` call.
    *
    * Returns `undefined` when the call failed or did not finish before its
    * own bound — a transient or stalled `gh` call is a reason to retry on the
@@ -619,10 +623,10 @@ export class WaitForPrReviewService {
    * only, and the comment is created on the *first* pass), so this reads the
    * issue-comments REST endpoint instead — one call, one jq program, all three
    * signals, so this part of the poll costs exactly one `gh` call (a poll's
-   * overall total can still reach three — see `poll`'s doc comment).
+   * overall total can still reach four — see `poll`'s doc comment).
    *
    * Returns `undefined` for a failed call, unparseable output, or no
-   * qualifying candidate of either kind.
+   * qualifying candidate of any kind.
    */
   private async pollRollingComment(
     context: RollingCommentPollContext,

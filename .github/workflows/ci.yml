@@ -98,8 +98,9 @@ jobs:
       # clean checkout, so the `docker compose` commands below would fail
       # before starting anything. The discord-bot container really does run
       # here, and its config validation needs *some* value for every required
-      # variable — but the placeholder Discord token is never exercised for a
-      # real connection: connect() only happens after bootstrap succeeded.
+      # variable — but the placeholder Discord token never gets a connection:
+      # the bot keeps retrying in the background without failing the checks
+      # below.
       - name: Create placeholder discord-bot .env
         run: cp apps/discord-bot/.env.example apps/discord-bot/.env
       - name: Start postgres
@@ -113,11 +114,11 @@ jobs:
           done
           echo "postgres did not become healthy in time" >&2
           exit 1
-      # Replaces a standalone `docker build`: this still fails the job on any
-      # build error, and additionally starts a container from the image, so a
-      # failure that only surfaces at startup — e.g. a workspace package
-      # missing from the Dockerfile runtime stage's COPY list — fails CI too
-      # instead of waiting for a manual local deploy to find it.
+      # Builds the image, failing the job on any build error, and starts a
+      # container from it, so a failure that only surfaces at startup — e.g. a
+      # workspace package missing from the Dockerfile runtime stage's COPY
+      # list — fails CI too instead of waiting for a manual local deploy to
+      # find it.
       - name: Build and start discord-bot
         run: docker compose up -d --build discord-bot
       # Waits for Nest's own default bootstrap log line, printed once
