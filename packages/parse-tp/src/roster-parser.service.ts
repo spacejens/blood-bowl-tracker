@@ -369,7 +369,9 @@ const RosterSchema = z.object({
     .array(
       z.object({
         scores: z
-          .array(z.object({ finishInstant: z.string().nullish().catch(null) }))
+          .array(
+            z.object({ finishInstant: z.string().nullish().catch(undefined) }),
+          )
           .catch([]),
       }),
     )

@@ -15,24 +15,24 @@ type ParsedFilename = { type: string; params: Record<string, string> };
 /**
  * Builds a reader over a canned mirror: `files` lists what the shared reader
  * reports and what each file's text is, and `parseResults` supplies canned
- * per-filename results for the mocked `BblPageService` (null for anything not
- * listed). Both collaborators' real algorithms stay out of this test — only
+ * per-filename results for the mocked `BblPageService` (undefined for anything
+ * not listed). Both collaborators' real algorithms stay out of this test — only
  * the reader's own filtering/mapping/iteration logic is exercised.
  */
 async function makeReader(
-  files: Record<string, string | null>,
-  parseResults: Record<string, ParsedFilename | null> = {},
+  files: Record<string, string | undefined>,
+  parseResults: Record<string, ParsedFilename | undefined> = {},
 ): Promise<BblSourceReader> {
   const config = mock<SourceConfigService>();
   config.getDataDir.mockReturnValue(DATA_DIR);
   const bblPage = mock<BblPageService>();
   bblPage.parseFilename.mockImplementation(
-    (filename) => parseResults[filename] ?? null,
+    (filename) => parseResults[filename],
   );
   const mirror = mock<BblMirrorReaderService>();
   mirror.listFiles.mockResolvedValue(Object.keys(files));
   mirror.readFile.mockImplementation((_dir, filename) =>
-    Promise.resolve(files[filename] ?? null),
+    Promise.resolve(files[filename]),
   );
 
   const moduleRef = await Test.createTestingModule({
@@ -67,7 +67,7 @@ describe('BblSourceReader', () => {
         'file-tm-knu': { type: 'tm', params: { t: 'knu' } },
         'file-tm-vor': { type: 'tm', params: { t: 'vor' } },
         'file-pl-1': { type: 'pl', params: { pid: '1' } },
-        'file-unparseable': null,
+        'file-unparseable': undefined,
       },
     );
 
@@ -138,7 +138,7 @@ describe('BblSourceReader', () => {
 
   it('skips a listed file that is no longer readable', async () => {
     const reader = await makeReader(
-      { 'gone-file': null, 'live-file': '<html></html>' },
+      { 'gone-file': undefined, 'live-file': '<html></html>' },
       {
         'gone-file': { type: 'tm', params: { t: 'gone' } },
         'live-file': { type: 'tm', params: { t: 'knu' } },

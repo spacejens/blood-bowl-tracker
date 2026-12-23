@@ -18,19 +18,20 @@ export class TeamPageParser {
 
   /**
    * Extract the team from a team page (`p=tm`). The id is the page's own `t`
-   * param; the name is the page's `<h1>` heading text (trimmed). Returns null
-   * when the id is missing or the heading is absent/empty. (Retired teams show
-   * an additional "Retired!" marker on the same page; that is not tracked yet.)
+   * param; the name is the page's `<h1>` heading text (trimmed). Returns
+   * undefined when the id is missing or the heading is absent/empty. (Retired
+   * teams show an additional "Retired!" marker on the same page; that is not
+   * tracked yet.)
    */
-  extractTeam(page: BblPage): BblTeam | null {
+  extractTeam(page: BblPage): BblTeam | undefined {
     const id = page.params.t?.trim();
     if (!id) {
-      return null;
+      return undefined;
     }
     const $ = page.load();
     const name = this.normalizeText.normalize($('h1').first().text());
     if (!name) {
-      return null;
+      return undefined;
     }
     return { id, name };
   }

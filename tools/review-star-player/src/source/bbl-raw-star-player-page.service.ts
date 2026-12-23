@@ -93,7 +93,7 @@ export class BblRawStarPlayerPageService {
       return cached;
     }
     const page = await this.reader.readPage(`default.asp?p=pt&typID=${typId}`);
-    const parsed = page === null ? null : this.parse(typId, page);
+    const parsed = page === undefined ? null : this.parse(typId, page);
     this.byTypId.set(typId, parsed);
     return parsed;
   }

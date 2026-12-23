@@ -39,10 +39,10 @@ describe('BblMirrorReaderService', () => {
       );
     });
 
-    it('returns null for a page that is not in the mirror', async () => {
-      shared.readFile.mockResolvedValue(null);
+    it('returns undefined for a page that is not in the mirror', async () => {
+      shared.readFile.mockResolvedValue(undefined);
 
-      expect(await service.readPage('default.asp?p=tl')).toBeNull();
+      expect(await service.readPage('default.asp?p=tl')).toBeUndefined();
     });
 
     it('propagates a read failure instead of swallowing it', async () => {

@@ -20,7 +20,7 @@ export class RaceListPageParser {
   extractRaces(page: BblPage): BblRace[] {
     const $ = page.load();
     const races: BblRace[] = [];
-    let pendingId: string | null = null;
+    let pendingId: string | undefined;
 
     $('a[name], b').each((_index, element) => {
       if ($(element).is('a')) {
@@ -31,12 +31,12 @@ export class RaceListPageParser {
         return;
       }
       // element is a <b>: the first one after a numeric anchor is the race name.
-      if (pendingId !== null) {
+      if (pendingId !== undefined) {
         const raceName = this.normalizeText.normalize($(element).text());
         if (raceName) {
           races.push({ id: pendingId, name: raceName });
         }
-        pendingId = null;
+        pendingId = undefined;
       }
     });
 

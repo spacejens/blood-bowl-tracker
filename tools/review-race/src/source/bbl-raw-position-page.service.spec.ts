@@ -174,7 +174,7 @@ describe('BblRawPositionPageService', () => {
   });
 
   it('returns null when the page is absent', async () => {
-    reader.readPage.mockResolvedValue(null);
+    reader.readPage.mockResolvedValue(undefined);
 
     const position = await service.positionFor('310');
 

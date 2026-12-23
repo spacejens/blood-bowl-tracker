@@ -12,7 +12,7 @@ together.
   (`MANUAL_BATCHES_DIR_NAME`) of `NNN-<slug>` directories, each holding
   `.json5` files.
 - **`ManualBatchNameService`** — the naming rule: three digits, then a
-  lowercase hyphenated slug. `parse` returns the number and slug or `null`;
+  lowercase hyphenated slug. `parse` returns the number and slug or `undefined`;
   `format` builds a name and rejects a number over 999 or a malformed slug.
 - **`ManualBatchLayoutService`** — the listings and the JSON5 reader. Each
   listing comes in two flavours because its callers have opposite needs:

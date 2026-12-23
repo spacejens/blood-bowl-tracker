@@ -14,12 +14,12 @@ export class CoachPageParser {
 
   /**
    * Extract the coach from a team page (`p=tm`). The coach name is the text of
-   * the `<td>` following the `<td>` whose text is `Coach:`. Returns null when
-   * the page has no coach field or the value is empty.
+   * the `<td>` following the `<td>` whose text is `Coach:`. Returns undefined
+   * when the page has no coach field or the value is empty.
    */
-  extractCoach(page: BblPage): BblCoach | null {
+  extractCoach(page: BblPage): BblCoach | undefined {
     const $ = page.load();
-    let name: string | null = null;
+    let name: string | undefined;
 
     $('td').each((_index, element) => {
       if (this.normalizeText.normalize($(element).text()) === 'Coach:') {
@@ -37,6 +37,6 @@ export class CoachPageParser {
       return undefined;
     });
 
-    return name === null ? null : { name };
+    return name === undefined ? undefined : { name };
   }
 }

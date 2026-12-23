@@ -31,26 +31,26 @@ const CATEGORIES: Readonly<Record<string, TpFeedAdvancementCategory>> = {
   Characteristics: 'characteristics',
 };
 
-/** What the value text says, each part null when it was not understood. */
+/** What the value text says, each part undefined when it was not understood. */
 interface ValueParts {
-  readonly selection: TpFeedAdvancementSelection | null;
-  readonly category: TpFeedAdvancementCategory | null;
-  readonly gain: TpFeedAdvancementGain | null;
-  readonly sppCost: number | null;
+  readonly selection: TpFeedAdvancementSelection | undefined;
+  readonly category: TpFeedAdvancementCategory | undefined;
+  readonly gain: TpFeedAdvancementGain | undefined;
+  readonly sppCost: number | undefined;
 }
 
 const UNKNOWN_VALUE: ValueParts = {
-  selection: null,
-  category: null,
-  gain: null,
-  sppCost: null,
+  selection: undefined,
+  category: undefined,
+  gain: undefined,
+  sppCost: undefined,
 };
 
 /**
  * Reads one TP `New skill/characteristic` embed. Pure and non-throwing:
  * a missing part fails the parse naming the part, and a value whose wording
- * is not understood still parses with the parts it could not read set to
- * null, so each caller decides how tolerant to be.
+ * is not understood still parses with the parts it could not read left
+ * undefined, so each caller decides how tolerant to be.
  */
 @Injectable()
 export class TpFeedAdvancementParserService {
@@ -78,9 +78,9 @@ export class TpFeedAdvancementParserService {
     };
   }
 
-  parsePlayerLine(name: string | undefined): TpFeedPlayerLine | null {
+  parsePlayerLine(name: string | undefined): TpFeedPlayerLine | undefined {
     const groups = name ? PLAYER_LINE_PATTERN.exec(name)?.groups : undefined;
-    if (!groups) return null;
+    if (!groups) return undefined;
     return {
       playerNumber: groups.number,
       playerName: groups.name,
@@ -112,10 +112,10 @@ export class TpFeedAdvancementParserService {
   private parseGain(
     category: TpFeedAdvancementCategory,
     gainText: string,
-  ): TpFeedAdvancementGain | null {
+  ): TpFeedAdvancementGain | undefined {
     if (category !== 'characteristics') return { skill: gainText };
     const groups = CHARACTERISTIC_PATTERN.exec(gainText)?.groups;
-    if (!groups) return null;
+    if (!groups) return undefined;
     return {
       characteristic: groups.characteristic as TpFeedCharacteristic,
       delta: Number(groups.delta),

@@ -69,7 +69,7 @@ export class ManualBatchLayoutService {
 
   private batch(root: string, name: string): ManualBatch {
     const parsed = this.names.parse(name);
-    if (parsed === null) {
+    if (parsed === undefined) {
       throw new Error(
         `Batch directory "${name}" in ${root} is not named NNN-<slug> (three digits, then a lowercase hyphenated slug).`,
       );

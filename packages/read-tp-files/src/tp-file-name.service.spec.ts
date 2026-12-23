@@ -23,7 +23,7 @@ describe('TpFileNameService', () => {
     ],
     [
       'tournament_-ogretoberfest-12--.json',
-      { kind: 'tournament', slug: '-ogretoberfest-12--', subpage: null },
+      { kind: 'tournament', slug: '-ogretoberfest-12--', subpage: undefined },
     ],
     [
       'tournament_-ogretoberfest-12--_coach-stats.json',

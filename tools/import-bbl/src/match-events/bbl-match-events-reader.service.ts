@@ -22,9 +22,9 @@ export class BblMatchEventsReaderService {
    * Read every match's raw event occurrences in a single pass over the `m`
    * pages, keyed by the match's numeric BBL id. All pages are local file reads
    * (no network cost). Pages the parser cannot turn into events (returning
-   * null) are skipped; a page that throws is recorded as an import error and
-   * skipped. The result is memoized on the instance so repeated calls within a
-   * process reuse the first walk. This is the events counterpart to
+   * undefined) are skipped; a page that throws is recorded as an import error
+   * and skipped. The result is memoized on the instance so repeated calls
+   * within a process reuse the first walk. This is the events counterpart to
    * {@link BblMatchDetailReaderService}, kept separate so each reader owns a
    * single memoized page walk.
    */

@@ -49,7 +49,7 @@ describe('BblBountyKillerService', () => {
 
   it('proves nothing when the death names no causer', () => {
     expect(
-      prove([death({ causerPid: null, causerTeamCode: null })]),
+      prove([death({ causerPid: undefined, causerTeamCode: undefined })]),
     ).toBeUndefined();
   });
 

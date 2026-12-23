@@ -124,10 +124,10 @@ const HTML =
   '</table>';
 
 describe('MatchEventsPageParser', () => {
-  it('returns null when the m param is missing', async () => {
+  it('returns undefined when the m param is missing', async () => {
     const parser = await makeParser(APOTH);
     const page = matchPage('', HTML);
-    expect(parser.extractMatchEvents(page)).toBeNull();
+    expect(parser.extractMatchEvents(page)).toBeUndefined();
   });
 
   it('extracts home/away team ids', async () => {
@@ -185,15 +185,15 @@ describe('MatchEventsPageParser', () => {
     expect(niggling).toEqual({
       consequenceType: 'niggling_injury',
       side: 'home',
-      pid: null,
+      pid: undefined,
       avoidedBy: 'apothecary',
     });
   });
 
-  it('returns null when the team table is missing', async () => {
+  it('returns undefined when the team table is missing', async () => {
     const parser = await makeParser();
     const page = matchPage('1000', '<div>no team table</div>');
-    expect(parser.extractMatchEvents(page)).toBeNull();
+    expect(parser.extractMatchEvents(page)).toBeUndefined();
   });
 
   it('maps a -1 PA Sustained-Injuries row to a stat_reduction_pa consequence', async () => {
@@ -376,7 +376,7 @@ describe('MatchEventsPageParser', () => {
       {
         consequenceType: 'miss_next_game',
         side: 'home',
-        pid: null,
+        pid: undefined,
         avoidedBy: 'apothecary',
       },
     ]);
@@ -408,14 +408,14 @@ describe('MatchEventsPageParser', () => {
       {
         actionType: 'death',
         side: 'home',
-        pid: null,
+        pid: undefined,
         unidentifiedKind: 'mercenary_or_star',
       },
       { actionType: 'death', side: 'home', pid: '4001' },
       {
         actionType: 'death',
         side: 'home',
-        pid: null,
+        pid: undefined,
         unidentifiedKind: 'fans_or_random_event',
       },
     ]);
@@ -430,13 +430,13 @@ describe('MatchEventsPageParser', () => {
       {
         consequenceType: 'death',
         side: 'away',
-        pid: null,
+        pid: undefined,
         unidentifiedKind: 'journeyman',
       },
       {
         consequenceType: 'death',
         side: 'away',
-        pid: null,
+        pid: undefined,
         unidentifiedKind: 'journeyman',
       },
     ]);
@@ -448,7 +448,7 @@ describe('MatchEventsPageParser', () => {
       journeymenPage(row("Badly Hurt'ers", 'foul', '')),
     )!;
     expect(result.actions).toEqual([
-      { actionType: 'badly_hurt', side: 'home', pid: null, viaFoul: true },
+      { actionType: 'badly_hurt', side: 'home', pid: undefined, viaFoul: true },
     ]);
     expect(result.annotationErrors).toEqual([]);
   });
@@ -569,7 +569,7 @@ describe('MatchEventsPageParser', () => {
       {
         consequenceType: 'sent_off',
         side: 'home',
-        pid: null,
+        pid: undefined,
         unidentifiedKind: 'journeyman',
       },
     ]);
@@ -766,19 +766,19 @@ describe('MatchEventsPageParser input handling', () => {
     expect(result.bblId).toBe('1000');
   });
 
-  it('returns null when the m param is only whitespace', async () => {
+  it('returns undefined when the m param is only whitespace', async () => {
     const parser = await makeParser();
-    expect(parser.extractMatchEvents(journeymenPage('', '  '))).toBeNull();
+    expect(parser.extractMatchEvents(journeymenPage('', '  '))).toBeUndefined();
   });
 
-  it('returns null when the page has no m param at all', async () => {
+  it('returns undefined when the page has no m param at all', async () => {
     const parser = await makeParser();
     const page: BblPage = {
       type: 'm',
       params: {},
       load: () => load('<table class="tblist"></table>'),
     };
-    expect(parser.extractMatchEvents(page)).toBeNull();
+    expect(parser.extractMatchEvents(page)).toBeUndefined();
   });
 
   it('skips rows that do not have exactly three cells', async () => {

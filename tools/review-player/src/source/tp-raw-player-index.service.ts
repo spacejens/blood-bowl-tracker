@@ -309,12 +309,12 @@ export class TpRawPlayerIndexService {
     if (kind.kind !== 'match' && kind.kind !== 'rosters') {
       return;
     }
-    const body = await this.readOrNull(dataDir, [
+    const body = await this.readOrUndefined(dataDir, [
       file.era,
       file.competition,
       file.name,
     ]);
-    if (body === null) {
+    if (body === undefined) {
       return;
     }
     if (kind.kind === 'match') {
@@ -670,15 +670,17 @@ export class TpRawPlayerIndexService {
     return Array.isArray(property) ? property : [];
   }
 
-  /** One file's JSON, or null when it is missing or unparseable. */
-  private async readOrNull(
+  /** One file's JSON, or undefined when it is missing or unparseable. */
+  private async readOrUndefined(
     dataDir: string,
     segments: readonly string[],
   ): Promise<unknown> {
     try {
-      return (await this.tpFiles.readJson(dataDir, segments))?.content ?? null;
+      return (
+        (await this.tpFiles.readJson(dataDir, segments))?.content ?? undefined
+      );
     } catch {
-      return null;
+      return undefined;
     }
   }
 }

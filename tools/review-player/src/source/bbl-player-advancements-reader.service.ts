@@ -44,6 +44,6 @@ export class BblPlayerAdvancementsReaderService {
     externalId: string,
   ): Promise<BblRawPlayerAdvancements | null> {
     const page = await this.loader.loadPlayerPage(externalId);
-    return page === null ? null : this.cell.parse(page);
+    return page === undefined ? null : this.cell.parse(page);
   }
 }

@@ -111,21 +111,21 @@ export interface BblPlayer {
   teamCode: string;
   /**
    * BBL's own displayed career SPP total — the parenthesized figure on the
-   * "Unspent SPP" row (the middle cell is `reportedUnspentSpp`). `null` when
-   * the row is absent or carries no parenthesized figure. Used only as an
-   * input to computing `players.spp_adjustment`; it is never stored as `players.spp_total`,
-   * because BBL's figure mixes award rates across eras — its site
-   * recalculated pre-BB2020 totals at BB2020 rates, so the raw scraped
+   * "Unspent SPP" row (the middle cell is `reportedUnspentSpp`). `undefined`
+   * when the row is absent or carries no parenthesized figure. Used only as an
+   * input to computing `players.spp_adjustment`; it is never stored as
+   * `players.spp_total`, because BBL's figure mixes award rates across eras —
+   * its site recalculated pre-BB2020 totals at BB2020 rates, so the raw scraped
    * number isn't the era-correct total this repo wants `spp_total` to mean.
    */
-  sppTotal: number | null;
+  sppTotal: number | undefined;
   /**
    * BBL's own unspent SPP: the middle cell of the "Unspent SPP" row, signed
-   * (BBL shows negative figures). `null` when the row is absent or the cell
-   * holds no whole number. Sent to the server beside `sppTotal`, which comes
-   * from the same row; the server decides whether to store it.
+   * (BBL shows negative figures). `undefined` when the row is absent or the
+   * cell holds no whole number. Sent to the server beside `sppTotal`, which
+   * comes from the same row; the server decides whether to store it.
    */
-  reportedUnspentSpp: number | null;
+  reportedUnspentSpp: number | undefined;
   /**
    * The MA/ST/AG/PA/AV line from the player's own characteristics table,
    * exactly as the page shows it. Non-nullable: a page whose line cannot be
@@ -183,13 +183,13 @@ export class PlayerPageParser {
    * `name` from the `<h1>` element, and `typId`/`teamCode` from position/team
    * links. A player page links its position (`default.asp?p=pt&typID=<digits>`)
    * and its team (`default.asp?p=tm&t=<code>`). The first of each is used.
-   * Returns null when the pid, position link, team link, readable
+   * Returns undefined when the pid, position link, team link, readable
    * characteristics line, or player header block is absent, or when the page
    * has no `<h1>` element at all. An `<h1>` that is present but empty is
    * accepted as a valid, empty name (`''`) — some BBL players legitimately
    * have no name.
    */
-  extractPlayer(page: BblPage): BblPlayer | null {
+  extractPlayer(page: BblPage): BblPlayer | undefined {
     const $ = page.load();
     const pid = page.params.pid;
     const name = this.normalizeText.normalize($('h1').first().text());
@@ -216,15 +216,15 @@ export class PlayerPageParser {
     });
 
     if (!pid || $('h1').length === 0 || !typId || !teamCode) {
-      return null;
+      return undefined;
     }
     const characteristics = this.extractCharacteristics($);
     if (!characteristics) {
-      return null;
+      return undefined;
     }
     const status = this.extractStatus($);
-    if (status === null) {
-      return null;
+    if (status === undefined) {
+      return undefined;
     }
     const { skills, characteristicIncreases } = this.extractSkills($);
     return {
@@ -246,12 +246,12 @@ export class PlayerPageParser {
    * Matched on the exact `src`, so the retired-team icon
    * (`gfx/retiredteam.gif`) and the bounty icon never count. Precedence when
    * several are present: dead, retired, temporarily retired, active. Returns
-   * null when the page has no header block at all.
+   * undefined when the page has no header block at all.
    */
-  private extractStatus($: CheerioAPI): PlayerStatus | null {
+  private extractStatus($: CheerioAPI): PlayerStatus | undefined {
     const header = $(PLAYER_HEADER_SELECTOR).first();
     if (header.length === 0) {
-      return null;
+      return undefined;
     }
     const sources = header
       .find('img')
@@ -273,11 +273,11 @@ export class PlayerPageParser {
    * Both figures of the "Unspent SPP" row: find the label cell, then read
    * the cell next to it as the unspent figure and the first parenthesized
    * integer in the row as the career total. A missing row, or a cell with no
-   * usable number, is not an error: that figure is null.
+   * usable number, is not an error: that figure is undefined.
    */
   private extractSppFigures($: ReturnType<BblPage['load']>): {
-    sppTotal: number | null;
-    reportedUnspentSpp: number | null;
+    sppTotal: number | undefined;
+    reportedUnspentSpp: number | undefined;
   } {
     for (const element of $('td').toArray()) {
       if (this.normalizeText.normalize($(element).text()) !== 'Unspent SPP:') {
@@ -289,11 +289,13 @@ export class PlayerPageParser {
         $(element).next('td').text(),
       );
       return {
-        sppTotal: total ? Number(total[1]) : null,
-        reportedUnspentSpp: /^-?\d+$/.test(unspent) ? Number(unspent) : null,
+        sppTotal: total ? Number(total[1]) : undefined,
+        reportedUnspentSpp: /^-?\d+$/.test(unspent)
+          ? Number(unspent)
+          : undefined,
       };
     }
-    return { sppTotal: null, reportedUnspentSpp: null };
+    return { sppTotal: undefined, reportedUnspentSpp: undefined };
   }
 
   /**
@@ -307,7 +309,7 @@ export class PlayerPageParser {
    * anyway, but keeping the words apart makes the extracted text readable in
    * a debugger and in any future raw rendering of it.
    *
-   * A page with no such row yields the all-clean value, not null — see
+   * A page with no such row yields the all-clean value, not undefined — see
    * `BblPlayer.lastingInjuries`.
    */
   private extractLastingInjuries($: CheerioAPI): PlayerLastingInjuries {
@@ -338,11 +340,14 @@ export class PlayerPageParser {
    * The MA/ST/AG/PA/AV values from the player's characteristics table: the row
    * whose first five cells are exactly those headers, and the `td`s of the row
    * immediately after it. A `pl` page carries several `trlisthead` rows, so the
-   * table is found by its header *text*, not by its class. Returns null when no
-   * such table is found, a required (non-Passing) value is unreadable, or the
-   * Passing cell holds something other than a genuine `-` or a readable number.
+   * table is found by its header *text*, not by its class. Returns undefined
+   * when no such table is found, a required (non-Passing) value is unreadable,
+   * or the Passing cell holds something other than a genuine `-` or a readable
+   * number.
    */
-  private extractCharacteristics($: CheerioAPI): CharacteristicLine | null {
+  private extractCharacteristics(
+    $: CheerioAPI,
+  ): CharacteristicLine | undefined {
     for (const row of $('tr').toArray()) {
       const headers = $(row)
         .children('th, td')
@@ -353,7 +358,7 @@ export class PlayerPageParser {
       }
       const cells = $(row).next('tr').children('td').toArray();
       if (cells.length < PLAYER_CHARACTERISTICS.length) {
-        return null;
+        return undefined;
       }
       const texts = cells
         .slice(0, PLAYER_CHARACTERISTICS.length)
@@ -370,29 +375,29 @@ export class PlayerPageParser {
       const passing =
         passingText === '-' ? null : this.parseCharacteristic(passingText);
       if (
-        move === null ||
-        strength === null ||
-        agility === null ||
-        armour === null ||
-        (passingText !== '-' && passing === null)
+        move === undefined ||
+        strength === undefined ||
+        agility === undefined ||
+        armour === undefined ||
+        passing === undefined
       ) {
-        return null;
+        return undefined;
       }
       return { move, strength, agility, passing, armour };
     }
-    return null;
+    return undefined;
   }
 
   /**
    * One characteristics cell: parses a plain or `+`-suffixed number (the
    * trailing `+` is display formatting the database does not store),
-   * returning null for anything unparseable. Matches the whole cell text
+   * returning undefined for anything unparseable. Matches the whole cell text
    * against the expected shape first — `Number.parseInt` alone would accept
    * a numeric prefix followed by garbage (e.g. `parseInt('6x', 10) === 6`).
    */
-  private parseCharacteristic(text: string): number | null {
+  private parseCharacteristic(text: string): number | undefined {
     if (!/^\d+\+?$/.test(text)) {
-      return null;
+      return undefined;
     }
     return Number.parseInt(text, 10);
   }

@@ -21,13 +21,13 @@ export class BblRawPageLoaderService {
     private readonly mirror: BblMirrorReaderService,
   ) {}
 
-  async loadMatchPage(externalId: string): Promise<string | null> {
+  async loadMatchPage(externalId: string): Promise<string | undefined> {
     if (!NUMERIC_EXTERNAL_ID.test(externalId)) {
       // The shared reader's filename-safety check only rejects path
       // separators and "..", so a non-numeric id containing extra
       // characters (e.g. a query-string suffix) would otherwise compose a
       // filename that could address an unintended, unrelated mirror file.
-      return null;
+      return undefined;
     }
     return this.mirror.readFile(
       this.config.getDataDir('bbl'),

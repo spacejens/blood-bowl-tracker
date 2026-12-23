@@ -71,7 +71,7 @@ describe('BblPlayerCharacteristicsRawRendererService', () => {
   });
 
   it('notes a player whose page is not in the mirror', async () => {
-    loader.loadPlayerPage.mockResolvedValue(null);
+    loader.loadPlayerPage.mockResolvedValue(undefined);
 
     const html = await service.render('1000');
 

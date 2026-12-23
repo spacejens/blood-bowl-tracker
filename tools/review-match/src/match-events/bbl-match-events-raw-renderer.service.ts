@@ -54,7 +54,7 @@ export class BblMatchEventsRawRendererService {
   /** One source page's event table, or a note when it isn't in the mirror. */
   private async renderPage(externalId: string): Promise<string> {
     const page = await this.loader.loadMatchPage(externalId);
-    if (page === null) {
+    if (page === undefined) {
       return this.html.note(
         `Raw BBL page not found for match ${externalId} (expected a file ` +
           `named default.asp?p=m&m=${externalId} in the configured BBL data ` +

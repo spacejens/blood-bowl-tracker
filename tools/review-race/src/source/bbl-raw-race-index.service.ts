@@ -61,7 +61,7 @@ export class BblRawRaceIndexService {
    */
   private async absorbRaceList(races: Map<string, BblRawRace>): Promise<void> {
     const page = await this.reader.readPage(RACE_LIST_PAGE);
-    if (page === null) {
+    if (page === undefined) {
       return;
     }
     const $ = cheerio.load(page);
@@ -87,7 +87,7 @@ export class BblRawRaceIndexService {
   private async absorbTeamPages(races: Map<string, BblRawRace>): Promise<void> {
     for (const filename of await this.reader.listTeamPageFilenames()) {
       const page = await this.reader.readPage(filename);
-      if (page === null) {
+      if (page === undefined) {
         continue;
       }
       const parsed = this.parseTeamPageRace(page);

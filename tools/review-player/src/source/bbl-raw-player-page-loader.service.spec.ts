@@ -36,19 +36,19 @@ describe('BblRawPlayerPageLoaderService', () => {
     );
   });
 
-  it('returns null for a page that is not in the mirror', async () => {
-    mirror.readFile.mockResolvedValue(null);
+  it('returns undefined for a page that is not in the mirror', async () => {
+    mirror.readFile.mockResolvedValue(undefined);
 
-    expect(await service.loadPlayerPage('4242')).toBeNull();
+    expect(await service.loadPlayerPage('4242')).toBeUndefined();
   });
 
   it('rejects a non-numeric id without reading the mirror', async () => {
-    expect(await service.loadPlayerPage('../secret')).toBeNull();
+    expect(await service.loadPlayerPage('../secret')).toBeUndefined();
     expect(mirror.readFile).not.toHaveBeenCalled();
   });
 
   it('rejects an id with a query-string suffix without reading the mirror', async () => {
-    expect(await service.loadPlayerPage('1000&foo=bar')).toBeNull();
+    expect(await service.loadPlayerPage('1000&foo=bar')).toBeUndefined();
     expect(mirror.readFile).not.toHaveBeenCalled();
   });
 

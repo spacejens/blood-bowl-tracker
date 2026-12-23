@@ -21,9 +21,9 @@ describe('ManualBatchNameService', () => {
   });
 
   it.each(['2-x', '002-Bad', '002-', '002-a--b', 'x002-a', '1002-a'])(
-    'returns null for %s',
+    'returns undefined for %s',
     (name) => {
-      expect(service.parse(name)).toBeNull();
+      expect(service.parse(name)).toBeUndefined();
     },
   );
 

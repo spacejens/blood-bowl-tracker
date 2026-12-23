@@ -66,8 +66,8 @@ async function makeService(seed: Seed = {}) {
 
 const events = (
   bblId: string,
-  actionPids: (string | null)[],
-  consequencePids: (string | null)[],
+  actionPids: (string | undefined)[],
+  consequencePids: (string | undefined)[],
 ): BblMatchEvents => ({
   bblId,
   homeTeamId: 'hme',
@@ -91,9 +91,12 @@ const card = (pid: string): BblBountyCard => ({
 });
 
 describe('BblReferencedPidsService', () => {
-  it('collects every non-null match-event action and consequence pid', async () => {
+  it('collects every named match-event action and consequence pid', async () => {
     const { service } = await makeService({
-      events: [events('1', ['10', null], ['11']), events('2', ['12'], [null])],
+      events: [
+        events('1', ['10', undefined], ['11']),
+        events('2', ['12'], [undefined]),
+      ],
     });
 
     await expect(service.collect([])).resolves.toEqual(

@@ -130,7 +130,7 @@ export class TpFeedFormatterService {
    * case-insensitively, since `winnerName` is title-cased prose ("Calavera
    * Selvática FC") while the team fields are upper-cased ("CALAVERA
    * SELVÁTICA FC"). Falls back to the score comparison when `winnerName` is
-   * null or matches neither team's name.
+   * absent or matches neither team's name.
    */
   private homeWon(event: MatchEndEvent): boolean {
     if (event.homeScore !== event.awayScore) {

@@ -12,7 +12,7 @@ reaches all of them at once.
 ## What it does
 
 - Resolves a filename safely against a caller-supplied data directory.
-- Reports a missing file as `null` and a missing directory as an empty
+- Reports a missing file as `undefined` and a missing directory as an empty
   listing, rather than throwing.
 - Decodes bytes as Windows-1252. BBL's pages declare ISO-8859-1, but their
   bytes 0x80–0x9F are Windows-1252's curly quotes, dashes and ellipsis.

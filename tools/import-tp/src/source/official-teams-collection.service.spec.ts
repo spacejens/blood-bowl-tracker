@@ -138,7 +138,7 @@ describe('OfficialTeamsCollectionService', () => {
 
   it('skips a file that vanished between listing and reading', async () => {
     seed({ BB2020: ['teams_Amazon.json'] });
-    files.readJson.mockResolvedValue(null);
+    files.readJson.mockResolvedValue(undefined);
 
     expect(await service.collect(errors)).toEqual([]);
     expect(errors).toEqual([]);

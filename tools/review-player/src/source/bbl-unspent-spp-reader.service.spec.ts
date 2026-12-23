@@ -20,7 +20,7 @@ function page(valueCell: string, bracketCell: string): string {
 
 const LINKED_TOTAL = `<span class="opaque50">(<a href='default.asp?p=mp&act=spp&pid=1020'>34</a>)</span>`;
 
-async function makeService(pageBody: string | null): Promise<{
+async function makeService(pageBody: string | undefined): Promise<{
   service: BblUnspentSppReaderService;
   loader: MockProxy<BblRawPlayerPageLoaderService>;
 }> {
@@ -94,7 +94,7 @@ describe('BblUnspentSppReaderService', () => {
   });
 
   it('returns null when the mirror has no page for the pid', async () => {
-    const { service } = await makeService(null);
+    const { service } = await makeService(undefined);
 
     expect(await service.read('1020')).toBeNull();
   });

@@ -42,7 +42,7 @@ const CANNED_PAGE_PARSE_ERROR: ImportError = {
   message: 'canned page parse error',
 };
 
-function page(coachName: string | null): BblPage {
+function page(coachName: string | undefined): BblPage {
   return {
     type: 'tm',
     params: { coach: coachName ?? '' },
@@ -72,7 +72,7 @@ async function makeService(
 ): Promise<{ service: BblCoachesImportService; mocks: Mocks }> {
   const parser = mock<CoachPageParser>();
   parser.extractCoach.mockImplementation((p) =>
-    p.params.coach ? { name: p.params.coach } : null,
+    p.params.coach ? { name: p.params.coach } : undefined,
   );
 
   const coachesImport = mock<CoachesImportService>();
@@ -166,7 +166,7 @@ describe('BblCoachesImportService', () => {
 
   it('skips team pages that have no coach', async () => {
     const { service, mocks } = await makeService(
-      mockBblSourceReader([page(null), page('Tommy')]),
+      mockBblSourceReader([page(undefined), page('Tommy')]),
     );
 
     await service.importCoaches();

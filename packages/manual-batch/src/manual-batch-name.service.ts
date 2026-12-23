@@ -6,9 +6,11 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 /** The `NNN-<slug>` batch directory name: three digits, then a lowercase hyphenated slug. */
 @Injectable()
 export class ManualBatchNameService {
-  parse(name: string): { number: number; slug: string } | null {
+  parse(name: string): { number: number; slug: string } | undefined {
     const match = BATCH_NAME.exec(name);
-    return match === null ? null : { number: Number(match[1]), slug: match[2] };
+    return match === null
+      ? undefined
+      : { number: Number(match[1]), slug: match[2] };
   }
 
   format(number: number, slug: string): string {

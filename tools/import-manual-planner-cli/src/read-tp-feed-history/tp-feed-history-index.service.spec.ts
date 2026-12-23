@@ -245,7 +245,10 @@ describe('TpFeedHistoryIndexService', () => {
     it('lists a report whose gain was not understood as unparsed', () => {
       parser.parse.mockReturnValue({
         ok: true,
-        advancement: advancement({ gain: null, valueText: 'Something new' }),
+        advancement: advancement({
+          gain: undefined,
+          valueText: 'Something new',
+        }),
       });
 
       const index = service.build({

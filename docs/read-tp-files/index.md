@@ -27,7 +27,7 @@ names and getting JSON out of them, with no opinion on what it says.
   `Array.prototype.sort` comparator.
 - Reads one file as parsed JSON, resolving its path safely against the data
   directory: a segment that is empty, `.`, `..` or contains a path separator is
-  rejected. A missing file is `null`; malformed JSON is an error naming the
+  rejected. A missing file is `undefined`; malformed JSON is an error naming the
   full path.
 
 ## What it deliberately does not do

@@ -57,28 +57,28 @@ describe('TpRawMatchFileLoaderService', () => {
   it('ignores files that are not match files', async () => {
     stubLayout(['rosters_46578.json']);
 
-    await expect(service.loadMatchFile('46578')).resolves.toBeNull();
+    await expect(service.loadMatchFile('46578')).resolves.toBeUndefined();
     expect(tpFiles.readJson).not.toHaveBeenCalled();
   });
 
-  it('returns null when no file exists for the id', async () => {
+  it('returns undefined when no file exists for the id', async () => {
     stubLayout(['match_1.json']);
 
-    await expect(service.loadMatchFile('2')).resolves.toBeNull();
+    await expect(service.loadMatchFile('2')).resolves.toBeUndefined();
     expect(tpFiles.readJson).not.toHaveBeenCalled();
   });
 
-  it('returns null when the data directory does not exist', async () => {
+  it('returns undefined when the data directory does not exist', async () => {
     tpFiles.listEras.mockResolvedValue([]);
 
-    await expect(service.loadMatchFile('1')).resolves.toBeNull();
+    await expect(service.loadMatchFile('1')).resolves.toBeUndefined();
   });
 
-  it('returns null when the located file has vanished before it is read', async () => {
+  it('returns undefined when the located file has vanished before it is read', async () => {
     stubLayout(['match_1.json']);
-    tpFiles.readJson.mockResolvedValue(null);
+    tpFiles.readJson.mockResolvedValue(undefined);
 
-    await expect(service.loadMatchFile('1')).resolves.toBeNull();
+    await expect(service.loadMatchFile('1')).resolves.toBeUndefined();
   });
 
   it('throws a descriptive error when the match file is not valid JSON', async () => {
@@ -113,7 +113,7 @@ describe('TpRawMatchFileLoaderService', () => {
     // only true if the filename index was built once and reused.
     stubLayout(['match_5.json', 'match_6.json']);
 
-    await expect(service.loadMatchFile('6')).resolves.toBeNull();
+    await expect(service.loadMatchFile('6')).resolves.toBeUndefined();
     expect(tpFiles.listEras).toHaveBeenCalledTimes(1);
   });
 });

@@ -61,7 +61,7 @@ export class BblRawPositionPageService {
 
   private async load(typId: string): Promise<BblRawPosition | null> {
     const page = await this.reader.readPage(`default.asp?p=pt&typID=${typId}`);
-    if (page === null) {
+    if (page === undefined) {
       return null;
     }
     const $ = cheerio.load(page);

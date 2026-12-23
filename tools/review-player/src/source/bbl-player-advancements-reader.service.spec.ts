@@ -45,8 +45,8 @@ describe('BblPlayerAdvancementsReaderService', () => {
     expect(cell.parse).toHaveBeenCalledWith('<html>the page</html>');
   });
 
-  it('returns null when loadPlayerPage resolves to null, without parsing anything', async () => {
-    loader.loadPlayerPage.mockResolvedValue(null);
+  it('returns null when loadPlayerPage resolves to undefined, without parsing anything', async () => {
+    loader.loadPlayerPage.mockResolvedValue(undefined);
 
     expect(await service.read('1000')).toBeNull();
     expect(cell.parse).not.toHaveBeenCalled();
