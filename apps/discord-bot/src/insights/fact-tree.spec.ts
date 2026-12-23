@@ -20,7 +20,7 @@ describe('buildFactTree', () => {
   it('exposes exactly one hundred and forty leaf facts', () => {
     expect(
       factTreeNavigation.collectLeaves(buildFactTree(stubFactTreeDeps())),
-    ).toHaveLength(140);
+    ).toHaveLength(142);
   });
 
   it('wires coach.toplist.matches.played to CoachToplistService.resolveMatchesPlayed', async () => {
@@ -318,6 +318,7 @@ describe('buildFactTree', () => {
   });
 
   it.each([
+    ['coach.toplist.fouls.suffered', 'resolveFoulsSuffered'],
     ['coach.toplist.sent_off', 'resolveTimesSentOff'],
     ['coach.toplist.touchdowns.scored', 'resolveTouchdownsScored'],
     ['coach.toplist.completions', 'resolveCompletions'],
@@ -654,6 +655,16 @@ describe('buildFactTree', () => {
     );
     await (leaf as FactLeaf).resolve(FACT_SCOPE_ALL_TIME);
     expect(d.teamToplist.resolveFoulsCommitted).toHaveBeenCalled();
+  });
+
+  it('wires team.toplist.fouls.suffered to TeamToplistService.resolveFoulsSuffered', async () => {
+    const d = stubFactTreeDeps();
+    const leaf = factTreeNavigation.resolvePath(
+      buildFactTree(d),
+      'team.toplist.fouls.suffered',
+    );
+    await (leaf as FactLeaf).resolve(FACT_SCOPE_ALL_TIME);
+    expect(d.teamToplist.resolveFoulsSuffered).toHaveBeenCalled();
   });
 
   it('wires team.toplist.sent_off to TeamToplistService.resolveTimesSentOff', async () => {

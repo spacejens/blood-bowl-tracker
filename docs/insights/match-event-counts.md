@@ -12,8 +12,8 @@ action, a consequence-role count the side whose player suffered the consequence.
 An acting-role count may also narrow on the consequence recorded together with
 the action (see [lasting injuries caused](#lasting-injuries-caused)).
 
-For the exact query shape behind all of these — how each role is resolved, and
-how the grouping and filters are applied — see
+For the exact query shape behind the role-based counts — how each role is
+resolved, and how the grouping and filters are applied — see
 `packages/game-data-queries/src/shared/match-event-counts.service.ts`.
 
 ## The player/team grid is deliberately incomplete
@@ -84,7 +84,8 @@ suffering side instead. The first rule that applies decides:
    not commit the foul.
 4. Otherwise the foul is not counted: with more than two teams (a merged
    final) the victim could be any of the others, and with no fouling team
-   recorded there is no "other team".
+   recorded there is no "other team". A foul whose recorded victim player
+   belongs to neither team in the match is not counted either.
 
 Each foul counts at most once. Summed over all teams, fouls suffered can be
 lower than fouls committed, because of the fouls left out by the last rule.
