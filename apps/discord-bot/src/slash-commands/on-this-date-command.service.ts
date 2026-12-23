@@ -10,7 +10,10 @@ import type {
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import { ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
-import { ON_THIS_DATE_INVALID_DATE_MESSAGE } from '../error-messages';
+import {
+  ON_THIS_DATE_BUTTON_INVALID_MESSAGE,
+  ON_THIS_DATE_INVALID_DATE_MESSAGE,
+} from '../error-messages';
 import { OnThisDateFactsService } from '../insights/facts/on-this-date.service';
 import { DateButtonIdService } from '../shared/date-button-id.service';
 import { MonthDayService } from '../shared/month-day.service';
@@ -107,7 +110,7 @@ export class OnThisDateCommandService implements OnModuleInit {
     // Defensive: Discord only ever returns an id DateButtonIdService itself
     // produced, so this path should be unreachable in practice.
     if (decoded === undefined) {
-      return ON_THIS_DATE_INVALID_DATE_MESSAGE;
+      return ON_THIS_DATE_BUTTON_INVALID_MESSAGE;
     }
     const scopeResult = await this.insightsCommand.resolveScopeById(
       decoded.scopeToken,

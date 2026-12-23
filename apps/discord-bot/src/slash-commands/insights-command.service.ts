@@ -17,6 +17,9 @@ import type {
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import {
+  INSIGHTS_BUTTON_COMPETITION_NOT_FOUND_MESSAGE,
+  INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE,
+  INSIGHTS_BUTTON_LEAGUE_NOT_FOUND_MESSAGE,
   INSIGHTS_CATEGORY_UNSUPPORTED_FOR_COMPETITION_MESSAGE,
   INSIGHTS_CATEGORY_UNSUPPORTED_FOR_ERA_MESSAGE,
   INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE,
@@ -266,18 +269,21 @@ export class InsightsCommandService implements OnModuleInit {
     if (token.kind === 'league') {
       const league = await this.leaguesQueries.findById(token.id);
       return league === undefined
-        ? { kind: 'error', message: INSIGHTS_LEAGUE_NOT_FOUND_MESSAGE }
+        ? { kind: 'error', message: INSIGHTS_BUTTON_LEAGUE_NOT_FOUND_MESSAGE }
         : { kind: 'ok', resolved: { league } };
     }
     if (token.kind === 'era') {
       const era = await this.erasQueries.findById(token.id);
       return era === undefined
-        ? { kind: 'error', message: INSIGHTS_ERA_NOT_FOUND_MESSAGE }
+        ? { kind: 'error', message: INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE }
         : { kind: 'ok', resolved: { era } };
     }
     const competition = await this.competitions.findById(token.id);
     return competition === undefined
-      ? { kind: 'error', message: INSIGHTS_COMPETITION_NOT_FOUND_MESSAGE }
+      ? {
+          kind: 'error',
+          message: INSIGHTS_BUTTON_COMPETITION_NOT_FOUND_MESSAGE,
+        }
       : { kind: 'ok', resolved: { competition } };
   }
 

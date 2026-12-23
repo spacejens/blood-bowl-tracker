@@ -34,6 +34,8 @@ export const ON_THIS_DATE_NO_EVENTS_MESSAGE =
 // --- On this date command (slash-commands/on-this-date-command.service.ts) ---
 export const ON_THIS_DATE_INVALID_DATE_MESSAGE =
   "The scoreboard scribe can't find that day on any calendar - give it as MM-DD, like 02-29.";
+export const ON_THIS_DATE_BUTTON_INVALID_MESSAGE =
+  'The ink on that button has run, and nobody can read which day it was for.';
 
 // --- Date toplist (insights/facts/date-toplist.service.ts) ---
 export const DATE_TOPLIST_TIMEOUT_MESSAGE =
@@ -112,6 +114,13 @@ export const INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE =
   'The stadium turnstiles are jammed shut.';
 export const INSIGHTS_CATEGORY_UNSUPPORTED_FOR_MATCH_CATEGORY_MESSAGE =
   'The scoreboard scribe has misfiled that stack of match reports.';
+// The scope a date toplist's button carries, when it has since been deleted.
+export const INSIGHTS_BUTTON_LEAGUE_NOT_FOUND_MESSAGE =
+  'That league has packed up its dugouts and left town since this list was posted.';
+export const INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE =
+  'Somebody has torn that era out of the history books since this list was posted.';
+export const INSIGHTS_BUTTON_COMPETITION_NOT_FOUND_MESSAGE =
+  'That competition has been struck off the fixture list since this list was posted.';
 
 // --- /deepdive command (slash-commands/deepdive-command.service.ts) and
 //     its facts (deepdive/facts/*.service.ts) ---
