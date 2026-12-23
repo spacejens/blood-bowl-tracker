@@ -27,7 +27,7 @@ export class BblSourceReader {
         continue;
       }
       const html = await this.mirror.readFile(dir, filename);
-      if (html === null) {
+      if (html === undefined) {
         // Listed a moment ago but unreadable now — nothing to yield.
         continue;
       }

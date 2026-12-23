@@ -38,24 +38,28 @@ describe('BblRawPageLoaderService', () => {
     );
   });
 
-  it('returns null when the page is not in the mirror', async () => {
-    mirror.readFile.mockResolvedValue(null);
+  it('returns undefined when the page is not in the mirror', async () => {
+    mirror.readFile.mockResolvedValue(undefined);
 
-    await expect(service.loadMatchPage('404')).resolves.toBeNull();
+    await expect(service.loadMatchPage('404')).resolves.toBeUndefined();
   });
 
   it('rejects a non-numeric id without reading the mirror', async () => {
-    await expect(service.loadMatchPage('../../etc/passwd')).resolves.toBeNull();
+    await expect(
+      service.loadMatchPage('../../etc/passwd'),
+    ).resolves.toBeUndefined();
     expect(mirror.readFile).not.toHaveBeenCalled();
   });
 
   it('rejects an id with a query-string suffix without reading the mirror', async () => {
-    await expect(service.loadMatchPage('1830&foo=bar')).resolves.toBeNull();
+    await expect(
+      service.loadMatchPage('1830&foo=bar'),
+    ).resolves.toBeUndefined();
     expect(mirror.readFile).not.toHaveBeenCalled();
   });
 
   it('rejects an id with a non-digit prefix before the digits without reading the mirror', async () => {
-    await expect(service.loadMatchPage('x1830')).resolves.toBeNull();
+    await expect(service.loadMatchPage('x1830')).resolves.toBeUndefined();
     expect(mirror.readFile).not.toHaveBeenCalled();
   });
 

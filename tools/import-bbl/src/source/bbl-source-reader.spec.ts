@@ -20,7 +20,7 @@ type ParsedFilename = { type: string; params: Record<string, string> };
  * the reader's own filtering/mapping/iteration logic is exercised.
  */
 async function makeReader(
-  files: Record<string, string | null>,
+  files: Record<string, string | undefined>,
   parseResults: Record<string, ParsedFilename | undefined> = {},
 ): Promise<BblSourceReader> {
   const config = mock<SourceConfigService>();
@@ -32,7 +32,7 @@ async function makeReader(
   const mirror = mock<BblMirrorReaderService>();
   mirror.listFiles.mockResolvedValue(Object.keys(files));
   mirror.readFile.mockImplementation((_dir, filename) =>
-    Promise.resolve(files[filename] ?? null),
+    Promise.resolve(files[filename]),
   );
 
   const moduleRef = await Test.createTestingModule({
@@ -138,7 +138,7 @@ describe('BblSourceReader', () => {
 
   it('skips a listed file that is no longer readable', async () => {
     const reader = await makeReader(
-      { 'gone-file': null, 'live-file': '<html></html>' },
+      { 'gone-file': undefined, 'live-file': '<html></html>' },
       {
         'gone-file': { type: 'tm', params: { t: 'gone' } },
         'live-file': { type: 'tm', params: { t: 'knu' } },

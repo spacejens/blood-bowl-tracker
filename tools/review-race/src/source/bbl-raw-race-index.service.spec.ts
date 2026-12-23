@@ -56,7 +56,7 @@ describe('BblRawRaceIndexService', () => {
       ) {
         return Promise.resolve(teamPageHtml);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue([
       'default.asp?p=tm&t=ABC',
@@ -75,12 +75,12 @@ describe('BblRawRaceIndexService', () => {
       '<table><tr><td>Race:</td><td>&nbsp;<a href="default.asp?p=tl#5">Dwarf&nbsp;Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) => {
       if (filename === 'default.asp?p=tl') {
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }
       if (filename === 'default.asp?p=tm&t=TEST') {
         return Promise.resolve(teamPageHtml);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=TEST']);
 
@@ -103,12 +103,12 @@ describe('BblRawRaceIndexService', () => {
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) => {
       if (filename === 'default.asp?p=tl') {
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }
       if (filename === 'default.asp?p=tm&t=ABC') {
         return Promise.resolve(teamPageHtml);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
 
@@ -126,7 +126,7 @@ describe('BblRawRaceIndexService', () => {
           '<a name="5"></a><b>Dwarf Team</b><a name="6"></a><b>Elven Union Team</b>',
         );
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue([]);
 
@@ -168,7 +168,7 @@ describe('BblRawRaceIndexService', () => {
       '<table><tr><td>Race:</td><td>Dwarf Team</td></tr></table>';
     reader.readPage.mockImplementation((filename: string) => {
       if (filename === 'default.asp?p=tl') {
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }
       if (filename === 'default.asp?p=tm&t=NONAME') {
         return Promise.resolve(noNameHtml);
@@ -176,7 +176,7 @@ describe('BblRawRaceIndexService', () => {
       if (filename === 'default.asp?p=tm&t=NOID') {
         return Promise.resolve(noIdHtml);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue([
       'default.asp?p=tm&t=NONAME',
@@ -193,12 +193,12 @@ describe('BblRawRaceIndexService', () => {
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) => {
       if (filename === 'default.asp?p=tl') {
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }
       if (filename === 'weird-filename.html') {
         return Promise.resolve(teamPageHtml);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue(['weird-filename.html']);
 
@@ -212,15 +212,15 @@ describe('BblRawRaceIndexService', () => {
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) => {
       if (filename === 'default.asp?p=tl') {
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }
       if (filename === 'default.asp?p=tm&t=ABC') {
         return Promise.resolve(teamPageHtml);
       }
       if (filename === 'default.asp?p=tm&t=MISSING') {
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue([
       'default.asp?p=tm&t=MISSING',
@@ -238,12 +238,12 @@ describe('BblRawRaceIndexService', () => {
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) => {
       if (filename === 'default.asp?p=tl') {
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }
       if (filename === 'default.asp?p=tm&t=ABC') {
         return Promise.resolve(teamPageHtml);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
     reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
 
@@ -291,7 +291,9 @@ describe('BblRawRaceIndexService', () => {
       (_value, i) => `T${String(i).padStart(2, '0')}`,
     );
     reader.readPage.mockImplementation((filename: string) =>
-      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+      Promise.resolve(
+        filename === 'default.asp?p=tl' ? undefined : teamPageHtml,
+      ),
     );
     reader.listTeamPageFilenames.mockResolvedValue(
       codes.map((code) => `default.asp?p=tm&t=${code}`),
@@ -307,7 +309,9 @@ describe('BblRawRaceIndexService', () => {
     const teamPageHtml =
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) =>
-      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+      Promise.resolve(
+        filename === 'default.asp?p=tl' ? undefined : teamPageHtml,
+      ),
     );
     reader.listTeamPageFilenames.mockResolvedValue([
       'old-default.asp?p=tm&t=ABC',
@@ -326,7 +330,9 @@ describe('BblRawRaceIndexService', () => {
       '<tr><td>Race:</td><td><a href="default.asp?p=tl#6">Elven Union Team</a></td></tr>' +
       '</table>';
     reader.readPage.mockImplementation((filename: string) =>
-      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+      Promise.resolve(
+        filename === 'default.asp?p=tl' ? undefined : teamPageHtml,
+      ),
     );
     reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
 
@@ -339,7 +345,9 @@ describe('BblRawRaceIndexService', () => {
     const teamPageHtml =
       '<table><tr><td>Race:</td><td><a href="default.asp?p=tl#5">Dwarf&nbsp;&nbsp;Team</a></td></tr></table>';
     reader.readPage.mockImplementation((filename: string) =>
-      Promise.resolve(filename === 'default.asp?p=tl' ? null : teamPageHtml),
+      Promise.resolve(
+        filename === 'default.asp?p=tl' ? undefined : teamPageHtml,
+      ),
     );
     reader.listTeamPageFilenames.mockResolvedValue(['default.asp?p=tm&t=ABC']);
 

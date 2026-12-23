@@ -93,7 +93,7 @@ describe('BblRawStarPlayerPageService', () => {
 
   it('returns null for a typID that is not in the mirror', async () => {
     const reader = mock<BblMirrorReaderService>();
-    reader.readPage.mockResolvedValue(null);
+    reader.readPage.mockResolvedValue(undefined);
     const service = await makeService(reader);
 
     expect(await service.starFor('999')).toBeNull();

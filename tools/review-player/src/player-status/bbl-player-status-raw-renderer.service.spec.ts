@@ -119,7 +119,7 @@ describe('BblPlayerStatusRawRendererService', () => {
   });
 
   it('notes a page that is not in the mirror', async () => {
-    loader.loadPlayerPage.mockResolvedValue(null);
+    loader.loadPlayerPage.mockResolvedValue(undefined);
 
     expect(await service.render('4242')).toContain(
       'No BBL player page for pid 4242',
