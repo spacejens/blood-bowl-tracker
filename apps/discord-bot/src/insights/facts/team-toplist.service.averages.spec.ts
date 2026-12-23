@@ -11,8 +11,8 @@ import { mock } from 'vitest-mock-extended';
 
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
-  TEAM_TOPLIST_NO_DATA_MESSAGE,
-  TEAM_TOPLIST_TIMEOUT_MESSAGE,
+  TEAM_AVERAGE_TOPLIST_NO_DATA_MESSAGE,
+  TEAM_AVERAGE_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import type { ResolveToplistOptions } from '../leaderboard.service';
@@ -289,8 +289,8 @@ describe.each(cases)(
       await expect(resolve(service, { leagueId: 9 })).resolves.toBe(canned);
       const options = capturedOptions();
       expect(options.title).toBe(expectedTitle);
-      expect(options.timeoutMessage).toBe(TEAM_TOPLIST_TIMEOUT_MESSAGE);
-      expect(options.noDataMessage).toBe(TEAM_TOPLIST_NO_DATA_MESSAGE);
+      expect(options.timeoutMessage).toBe(TEAM_AVERAGE_TOPLIST_TIMEOUT_MESSAGE);
+      expect(options.noDataMessage).toBe(TEAM_AVERAGE_TOPLIST_NO_DATA_MESSAGE);
       expect(options.entityLink?.customIdPrefix).toBe(
         TEAM_BUTTON_CUSTOM_ID_PREFIX,
       );

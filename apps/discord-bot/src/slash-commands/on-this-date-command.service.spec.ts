@@ -10,7 +10,8 @@ import { mockDeep } from 'vitest-mock-extended';
 
 import { ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import {
-  INSIGHTS_ERA_NOT_FOUND_MESSAGE,
+  INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE,
+  ON_THIS_DATE_BUTTON_INVALID_MESSAGE,
   ON_THIS_DATE_INVALID_DATE_MESSAGE,
 } from '../error-messages';
 import { OnThisDateFactsService } from '../insights/facts/on-this-date.service';
@@ -273,25 +274,25 @@ describe('OnThisDateCommandService', () => {
     });
     insightsCommand.resolveScopeById.mockResolvedValue({
       kind: 'error',
-      message: INSIGHTS_ERA_NOT_FOUND_MESSAGE,
+      message: INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE,
     });
 
     const reply = await service.handleDateButton(
       buttonInteraction('onthisdate:02-29:era:12'),
     );
 
-    expect(reply).toBe(INSIGHTS_ERA_NOT_FOUND_MESSAGE);
+    expect(reply).toBe(INSIGHTS_BUTTON_ERA_NOT_FOUND_MESSAGE);
     expect(facts.resolve).not.toHaveBeenCalled();
   });
 
-  it('falls back to the invalid-date message on an undecodable customId', async () => {
+  it('answers with the unreadable-button message on an undecodable customId', async () => {
     buttonId.decode.mockReturnValue(undefined);
 
     const reply = await service.handleDateButton(
       buttonInteraction('onthisdate:nonsense'),
     );
 
-    expect(reply).toBe(ON_THIS_DATE_INVALID_DATE_MESSAGE);
+    expect(reply).toBe(ON_THIS_DATE_BUTTON_INVALID_MESSAGE);
     expect(insightsCommand.resolveScopeById).not.toHaveBeenCalled();
     expect(facts.resolve).not.toHaveBeenCalled();
   });

@@ -7,6 +7,10 @@ import { mock } from 'vitest-mock-extended';
 
 import { COACH_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
+  COACH_ERAS_ACTIVE_TOPLIST_NO_DATA_MESSAGE,
+  COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE,
+  COACH_MATCH_GAP_TOPLIST_NO_DATA_MESSAGE,
+  COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   COACH_TOPLIST_NO_DATA_MESSAGE,
   COACH_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
@@ -99,6 +103,7 @@ interface HandWrittenCase {
   resolve: (service: CoachToplistService) => Promise<unknown>;
   rows: CoachRow[];
   expectedTitle: string;
+  timeoutMessage: string;
 }
 
 const factoryCases: FactoryCase[] = [
@@ -299,6 +304,7 @@ const handWrittenCases: HandWrittenCase[] = [
     resolve: (service) => service.resolveErasActive(),
     rows: [{ coachId: 1, name: 'Roze Madder', count: 3 }],
     expectedTitle: 'Coaches by eras active',
+    timeoutMessage: COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE,
   },
   {
     describeName: 'resolveTimeBetweenMatchesDescending',
@@ -310,6 +316,7 @@ const handWrittenCases: HandWrittenCase[] = [
       { coachId: 2, name: 'Grashnak', count: 34 },
     ],
     expectedTitle: 'Coaches by longest time between matches (highest first)',
+    timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   },
   {
     describeName: 'resolveTimeBetweenMatchesAscending',
@@ -318,6 +325,7 @@ const handWrittenCases: HandWrittenCase[] = [
       service.resolveTimeBetweenMatchesAscending(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 3, name: 'Skabsquik', count: 6 }],
     expectedTitle: 'Coaches by longest time between matches (lowest first)',
+    timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   },
   {
     describeName: 'resolveAverageTimeBetweenMatches',
@@ -329,6 +337,7 @@ const handWrittenCases: HandWrittenCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 30 },
     ],
     expectedTitle: 'Coaches by average time between matches (lowest first)',
+    timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   },
 ];
 
@@ -387,7 +396,7 @@ describe.each(factoryCases)(
 
 describe.each(handWrittenCases)(
   'CoachToplistService.$describeName',
-  ({ method, resolve, rows, expectedTitle }) => {
+  ({ method, resolve, rows, expectedTitle, timeoutMessage }) => {
     // These resolvers are hand-written on CoachToplistService (they do not fit
     // the factory's (scope, limit) shape), so they still call the mocked
     // LeaderboardService directly.
@@ -427,15 +436,11 @@ describe.each(handWrittenCases)(
       const coaches = mock<CoachesQueriesService>();
       coaches[method].mockResolvedValue(rows);
       const { service, leaderboard } = await makeService(coaches);
-      leaderboard.resolveToplist.mockResolvedValueOnce(
-        COACH_TOPLIST_TIMEOUT_MESSAGE,
-      );
+      leaderboard.resolveToplist.mockResolvedValueOnce(timeoutMessage);
       const result = await resolve(service);
-      expect(result).toBe(COACH_TOPLIST_TIMEOUT_MESSAGE);
+      expect(result).toBe(timeoutMessage);
       expect(leaderboard.resolveToplist).toHaveBeenCalledWith(
-        expect.objectContaining({
-          timeoutMessage: COACH_TOPLIST_TIMEOUT_MESSAGE,
-        }),
+        expect.objectContaining({ timeoutMessage }),
       );
     });
   },
@@ -568,7 +573,7 @@ describe('CoachToplistService time-between-matches rendering', () => {
     );
   });
 
-  it('uses the shared coach no-data message for an empty toplist', async () => {
+  it('uses the match-gap no-data message for an empty toplist', async () => {
     const coaches = mock<CoachesQueriesService>();
     coaches.getAverageGapBetweenMatchesByCoach.mockResolvedValue([]);
     const { service, leaderboard } = await makeService(coaches);
@@ -576,7 +581,19 @@ describe('CoachToplistService time-between-matches rendering', () => {
     await service.resolveAverageTimeBetweenMatches(FACT_SCOPE_ALL_TIME);
     expect(leaderboard.resolveToplist).toHaveBeenCalledWith(
       expect.objectContaining({
-        noDataMessage: COACH_TOPLIST_NO_DATA_MESSAGE,
+        noDataMessage: COACH_MATCH_GAP_TOPLIST_NO_DATA_MESSAGE,
+      }),
+    );
+  });
+
+  it('uses the eras-active no-data message for an empty toplist', async () => {
+    const { service, leaderboard } =
+      await makeService(mock<CoachesQueriesService>());
+    leaderboard.resolveToplist.mockResolvedValueOnce('canned');
+    await service.resolveErasActive();
+    expect(leaderboard.resolveToplist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        noDataMessage: COACH_ERAS_ACTIVE_TOPLIST_NO_DATA_MESSAGE,
       }),
     );
   });

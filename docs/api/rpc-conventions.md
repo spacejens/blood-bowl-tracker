@@ -150,10 +150,10 @@ id across files, phases or tools.
 Bounties expose `resolve` and `resolveBatch` on the standard routes, because
 the bounty import references them by external id.
 
-Players resolve for one caller in particular:
-`tools/import-manual`'s curated `batches/002-initial-cleanup/trophy-awards.json5`
-names the winner of a `manual`-kind trophy by the player's external id,
-which the [BBL](../glossary.md#bbl)/[TP](../glossary.md#tp) importers created in an earlier phase.
+Players resolve for `tools/import-manual`, whose curated trophy awards, player
+advancement orders, incomplete-player fills and lasting-injury repairs each name
+a player by an external id the [BBL](../glossary.md#bbl) or
+[TP](../glossary.md#tp) importer created in an earlier phase.
 
 Players also expose `lookupBatch`, a variant of `resolveBatch` whose found
 answer also carries the player's current team era and its era (see
@@ -169,9 +169,9 @@ Trophies carry a variant of this: `trophies.resolveByName` answers the same
 `{ found, id }` shape, but keyed by the trophy's curated `name` rather than
 an `(external system, identifier)` pair — trophies carry no shared external
 id (see [import-manual](../import-manual/index.md#trophies)), so a name is
-the only identity a curated reference has to quote. The same
-`trophy-awards.json5` file above is what uses it, to name the trophy an
-entry awards.
+the only identity a curated reference has to quote.
+`tools/import-manual`'s curated trophy awards use it, to name the trophy each
+one awards.
 
 ## Other procedures
 
@@ -235,10 +235,9 @@ checks and refusals are in the services under
 A procedure may also be plainly read-only, existing because a caller needs data
 that no `upsert` call's input or output can give it. Such a procedure writes
 nothing, and declares no contract errors. Current examples:
-`competitionGroups.list`: `tools/import-tp` already holds a competition's
-`competitionGroupId` from its own competition upsert's response, but needs that
-group's curated _name_ to build a trophy's TP external id — and `upsert` cannot
-answer that, because the name is the input it was given.
+`competitionGroups.list`: `tools/import-bbl` holds the `competitionGroupId` of
+each competition it imports, but needs that group's curated _name_ to build a
+trophy's BBL external id, and no `upsert` response carries it.
 `skillRulesSets.list`: a caller that already holds a skill's id from its own
 `skills.upsert` response needs the rules sets and categories that skill
 belongs to, which `upsert` cannot answer either. `positionRulesSetSkills.list`
@@ -260,15 +259,15 @@ different hash — an applied batch was edited.
 
 ### Source-specific imports
 
-One procedure is a coarse, source-specific import rather than an entity
-upsert: `tpRosters.import` takes one TP roster exactly as TP's API returns
-it and upserts its team and players server-side, in-process through
-`packages/import-tp-server`. It exists so a client-only tool can import a
-roster in one call without orchestrating the individual upserts itself, and
+Four procedures are coarse, source-specific imports rather than entity upserts:
+`tpRosters.import`, `tpMatches.import`, `tpCompetitions.import` and
+`tpOfficialTeams.import`. `tpRosters.import` takes one TP roster exactly as
+TP's API returns it and upserts its team and players server-side, in-process
+through `packages/import-tp-server`. It exists so a client-only tool can import
+a roster in one call without orchestrating the individual upserts itself, and
 so the same logic runs in-process for the discord-bot's live import. Every
-failure comes back in the result's `ImportResult`s, so it declares no
-contract errors, and since everything it writes is an upsert it is safe to
-retry.
+failure comes back in the result's `ImportResult`s, so it declares no contract
+errors, and since everything it writes is an upsert it is safe to retry.
 
 `tpMatches.import` is the same shape of procedure for a match: it takes one
 TP match exactly as TP's API returns it, plus its bracket (every match in its

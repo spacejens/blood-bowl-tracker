@@ -244,7 +244,7 @@ Input:
 
 ```ts
 {
-  tournament: TpCompetitionTournament, // { id, name }
+  tournament: TpCompetitionTournament, // { id, name, slug }; slug is the name in TP's frontend URLs
   playedDates: Date[],            // ISO strings on the wire
   era: string,
   participantRosterIds: string[], // every registered team's TP roster id

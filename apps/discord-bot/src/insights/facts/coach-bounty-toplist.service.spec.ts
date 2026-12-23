@@ -8,8 +8,8 @@ import { mock } from 'vitest-mock-extended';
 
 import { COACH_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
-  COACH_TOPLIST_NO_DATA_MESSAGE,
-  COACH_TOPLIST_TIMEOUT_MESSAGE,
+  COACH_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
+  COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { CoachBountyToplistService } from './coach-bounty-toplist.service';
@@ -106,12 +106,12 @@ describe('CoachBountyToplistService', () => {
       );
     });
 
-    it('uses the coach toplist timeout and no-data messages', () => {
+    it('uses its own timeout and no-data messages', () => {
       expect(toplist.options().timeoutMessage).toBe(
-        COACH_TOPLIST_TIMEOUT_MESSAGE,
+        COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       );
       expect(toplist.options().noDataMessage).toBe(
-        COACH_TOPLIST_NO_DATA_MESSAGE,
+        COACH_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       );
     });
 

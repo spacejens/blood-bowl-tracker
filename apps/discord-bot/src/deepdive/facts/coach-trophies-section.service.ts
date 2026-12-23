@@ -5,8 +5,9 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 import type { EntityComponentEntry } from '../../entity-components.service';
 import {
-  DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE,
   DEEPDIVE_COACH_TROPHIES_TIMEOUT_MESSAGE,
+  DEEPDIVE_COACH_TROPHY_CONTEXT_TIMEOUT_MESSAGE,
+  DEEPDIVE_COACH_TROPHY_LIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { PlayerContextService } from '../../insights/player-context.service';
 import { TeamContextService } from '../../insights/team-context.service';
@@ -63,8 +64,6 @@ export class CoachTrophiesSectionService {
   ) {}
 
   async build(coachId: number): Promise<CoachDeepdiveSection | string> {
-    // Count and list share one timeout message: they are two halves of the
-    // same "what has this coach won?" answer.
     const total: number | null = await this.databaseTimeout.run(
       this.trophyAwardsQueries.countByCoach(coachId),
       null,
@@ -82,7 +81,7 @@ export class CoachTrophiesSectionService {
       null,
     );
     if (honors === null) {
-      return DEEPDIVE_COACH_TROPHIES_TIMEOUT_MESSAGE;
+      return DEEPDIVE_COACH_TROPHY_LIST_TIMEOUT_MESSAGE;
     }
     // A list that raced a deletion can come back empty against a stale
     // nonzero total; there is no section to head either way.
@@ -92,7 +91,7 @@ export class CoachTrophiesSectionService {
 
     const suffixes = await this.lookUpSuffixes(honors);
     if (suffixes === null) {
-      return DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE;
+      return DEEPDIVE_COACH_TROPHY_CONTEXT_TIMEOUT_MESSAGE;
     }
 
     const lines = this.eraSectionGrouper

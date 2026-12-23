@@ -44,8 +44,11 @@ import {
   DEEPDIVE_PLAYER_CHARACTERISTICS_TIMEOUT_MESSAGE,
   DEEPDIVE_PLAYER_COUNTS_TIMEOUT_MESSAGE,
   DEEPDIVE_PLAYER_DEATH_TIMEOUT_MESSAGE,
+  DEEPDIVE_PLAYER_HONOR_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_PLAYER_HONORS_TIMEOUT_MESSAGE,
+  DEEPDIVE_PLAYER_INCREASES_TIMEOUT_MESSAGE,
   DEEPDIVE_PLAYER_KEYWORDS_TIMEOUT_MESSAGE,
+  DEEPDIVE_PLAYER_KILL_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE,
   DEEPDIVE_PLAYER_NO_EVENTS_MESSAGE,
   DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE,
@@ -175,9 +178,6 @@ export class PlayerDeepdiveService {
       return DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE;
     }
 
-    // Both honors queries share one timeout message: they are two halves of
-    // the same "what has this player won?" answer, and telling the reader
-    // which of them was slow would not help them.
     const honorsTotal: number | null = await this.databaseTimeout.run(
       this.trophyAwardsQueries.countByPlayer(playerId),
       null,
@@ -196,7 +196,7 @@ export class PlayerDeepdiveService {
         null,
       );
       if (rows === null) {
-        return DEEPDIVE_PLAYER_HONORS_TIMEOUT_MESSAGE;
+        return DEEPDIVE_PLAYER_HONOR_LIST_TIMEOUT_MESSAGE;
       }
       honors = rows;
     }
@@ -221,8 +221,6 @@ export class PlayerDeepdiveService {
       return DEEPDIVE_PLAYER_DEATH_TIMEOUT_MESSAGE;
     }
 
-    // Both kills queries share one timeout message, the same way the two
-    // honors queries do.
     const killsTotal: number | null = await this.databaseTimeout.run(
       this.playerDeath.countKillsInflicted(playerId),
       null,
@@ -241,7 +239,7 @@ export class PlayerDeepdiveService {
         null,
       );
       if (rows === null) {
-        return DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE;
+        return DEEPDIVE_PLAYER_KILL_LIST_TIMEOUT_MESSAGE;
       }
       kills = rows;
     }
@@ -333,7 +331,7 @@ export class PlayerDeepdiveService {
         null,
       );
     if (increases === null) {
-      return DEEPDIVE_PLAYER_SKILLS_TIMEOUT_MESSAGE;
+      return DEEPDIVE_PLAYER_INCREASES_TIMEOUT_MESSAGE;
     }
 
     // After the queries above so their specs keep their `run` order.

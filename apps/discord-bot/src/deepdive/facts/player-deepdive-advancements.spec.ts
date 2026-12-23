@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 import { mockDatabaseTimeout } from '../../database-timeout-mock.test-helpers';
-import { DEEPDIVE_PLAYER_SKILLS_TIMEOUT_MESSAGE } from '../../error-messages';
+import { DEEPDIVE_PLAYER_INCREASES_TIMEOUT_MESSAGE } from '../../error-messages';
 import {
   griff,
   makeAdvancementReads,
@@ -112,7 +112,7 @@ describe('PlayerDeepdiveService advancements line', () => {
     expect(description).toContain('Advancements: +MA');
   });
 
-  it('reports a timed-out increases query with the skills timeout message', async () => {
+  it('reports a timed-out increases query with its own timeout message', async () => {
     // Time out that one call only, identified by its own work promise, and
     // leave every earlier query answering normally.
     const advancementReads = mock<PlayerAdvancementReadsService>();
@@ -131,7 +131,7 @@ describe('PlayerDeepdiveService advancements line', () => {
     });
 
     await expect(service.resolve(1)).resolves.toBe(
-      DEEPDIVE_PLAYER_SKILLS_TIMEOUT_MESSAGE,
+      DEEPDIVE_PLAYER_INCREASES_TIMEOUT_MESSAGE,
     );
   });
 });

@@ -5,6 +5,10 @@ import type { InteractionReplyOptions } from 'discord.js';
 
 import { COACH_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
+  COACH_ERAS_ACTIVE_TOPLIST_NO_DATA_MESSAGE,
+  COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE,
+  COACH_MATCH_GAP_TOPLIST_NO_DATA_MESSAGE,
+  COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   COACH_TOPLIST_NO_DATA_MESSAGE,
   COACH_TOPLIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
@@ -270,8 +274,8 @@ export class CoachToplistService {
     }>({
       title: 'Coaches by eras active',
       fetchRows: (limit) => this.coachesQueries.countErasByCoach(limit),
-      timeoutMessage: COACH_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: COACH_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: COACH_ERAS_ACTIVE_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.coachLink,
     });
   }
@@ -291,8 +295,8 @@ export class CoachToplistService {
     return this.leaderboard.resolveToplist<CoachCountRow>({
       title: options.title,
       fetchRows: options.fetchRows,
-      timeoutMessage: COACH_TOPLIST_TIMEOUT_MESSAGE,
-      noDataMessage: COACH_TOPLIST_NO_DATA_MESSAGE,
+      timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
+      noDataMessage: COACH_MATCH_GAP_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.coachLink,
       formatRow: (row) =>
         `${row.rank}. ${row.name} — ${this.numbers.counted(row.count, 'day')}`,

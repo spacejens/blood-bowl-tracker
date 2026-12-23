@@ -11,8 +11,9 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
-  DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE,
   DEEPDIVE_COACH_TROPHIES_TIMEOUT_MESSAGE,
+  DEEPDIVE_COACH_TROPHY_CONTEXT_TIMEOUT_MESSAGE,
+  DEEPDIVE_COACH_TROPHY_LIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
@@ -345,7 +346,7 @@ describe('CoachTrophiesSectionService', () => {
     });
 
     await expect(service.build(7)).resolves.toBe(
-      DEEPDIVE_COACH_TROPHIES_TIMEOUT_MESSAGE,
+      DEEPDIVE_COACH_TROPHY_LIST_TIMEOUT_MESSAGE,
     );
   });
 
@@ -364,7 +365,7 @@ describe('CoachTrophiesSectionService', () => {
     });
 
     await expect(service.build(7)).resolves.toBe(
-      DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE,
+      DEEPDIVE_COACH_TROPHY_CONTEXT_TIMEOUT_MESSAGE,
     );
     expect(playerContext.attachSuffixes).not.toHaveBeenCalled();
   });
@@ -386,7 +387,7 @@ describe('CoachTrophiesSectionService', () => {
     });
 
     await expect(service.build(7)).resolves.toBe(
-      DEEPDIVE_COACH_TEAM_CONTEXT_TIMEOUT_MESSAGE,
+      DEEPDIVE_COACH_TROPHY_CONTEXT_TIMEOUT_MESSAGE,
     );
   });
 });

@@ -17,9 +17,11 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import {
-  DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
-  GIVE_UP_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_ACCESS_DENIED_MESSAGE,
+  GIVE_UP_DISMISS_ALREADY_RESOLVED_MESSAGE,
+  GIVE_UP_DISMISS_BUSY_MESSAGE,
   GIVE_UP_DISMISS_DEFERRED_MESSAGE,
+  GIVE_UP_REPLAY_ALREADY_RESOLVED_MESSAGE,
   GIVE_UP_REPLAY_BUSY_MESSAGE,
   GIVE_UP_REPLAY_DEFERRED_MESSAGE,
   GIVE_UP_UNKNOWN_SUBSCRIBER_MESSAGE,
@@ -162,7 +164,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       memberRoleAccess.hasRole.mockReturnValue(false);
 
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
-        ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE),
+        ephemeral(GIVE_UP_ACCESS_DENIED_MESSAGE),
       );
       expect(giveUps.resolveBounded).not.toHaveBeenCalled();
     });
@@ -172,7 +174,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       giveUps.resolveBounded.mockResolvedValue({ kind: 'not-open' });
 
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
-        ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE),
+        ephemeral(GIVE_UP_DISMISS_ALREADY_RESOLVED_MESSAGE),
       );
     });
 
@@ -181,7 +183,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       giveUps.resolveBounded.mockResolvedValue({ kind: 'busy' });
 
       await expect(service.dismiss(dismissClick)).resolves.toEqual(
-        ephemeral(GIVE_UP_REPLAY_BUSY_MESSAGE),
+        ephemeral(GIVE_UP_DISMISS_BUSY_MESSAGE),
       );
     });
 
@@ -241,7 +243,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
           service.dismiss(
             click(`${GIVE_UP_DISMISS_CUSTOM_ID_PREFIX}${remainder}`),
           ),
-        ).resolves.toEqual(ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE));
+        ).resolves.toEqual(ephemeral(GIVE_UP_DISMISS_ALREADY_RESOLVED_MESSAGE));
         expect(giveUps.resolveBounded).not.toHaveBeenCalled();
         expect(commandDeferral.defer).not.toHaveBeenCalled();
       },
@@ -292,7 +294,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       memberRoleAccess.hasRole.mockReturnValue(false);
 
       await expect(service.replay(click(replayId))).resolves.toEqual(
-        ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE),
+        ephemeral(GIVE_UP_ACCESS_DENIED_MESSAGE),
       );
       expect(replays.replay).not.toHaveBeenCalled();
       expect(commandDeferral.defer).not.toHaveBeenCalled();
@@ -314,7 +316,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
 
       await expect(
         service.replay(click(`${GIVE_UP_REPLAY_CUSTOM_ID_PREFIX}abc`)),
-      ).resolves.toEqual(ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE));
+      ).resolves.toEqual(ephemeral(GIVE_UP_REPLAY_ALREADY_RESOLVED_MESSAGE));
       expect(replays.replay).not.toHaveBeenCalled();
     });
 
@@ -369,7 +371,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
     it('reports an already resolved give-up', async () => {
       const { reply } = await replayWith({ kind: 'already-resolved' });
 
-      expect(reply).toEqual(ephemeral(GIVE_UP_ALREADY_RESOLVED_MESSAGE));
+      expect(reply).toEqual(ephemeral(GIVE_UP_REPLAY_ALREADY_RESOLVED_MESSAGE));
     });
 
     it('reports a replay that is already running', async () => {

@@ -4,7 +4,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 import type { ChatInputCommandInteraction } from 'discord.js';
 
-import { IMPORT_TP_UNDERWAY_MESSAGE } from '../../error-messages';
+import { IMPORT_TP_PROGRESS_MESSAGE } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 
 /** At most one progress update is sent per this many milliseconds. */
@@ -30,7 +30,7 @@ interface ProgressRun {
 }
 
 /**
- * Shows how far an `/importtp` import has got in its reply: the underway text
+ * Shows how far an `/importtp` import has got in its reply: the progress text
  * and a line per stage started (`Teams: 12/12 ✓`, `Matches: 3/22`), a finished
  * stage ticked. Updates are throttled to one per
  * `IMPORT_TP_PROGRESS_INTERVAL_MS`, always ending on the latest state, and
@@ -152,6 +152,6 @@ export class ImportTpProgressService {
       ({ stage, done, total }) =>
         `${STAGE_LABELS[stage]}: ${this.numbers.count(done)}/${this.numbers.count(total)}${done === total ? ' ✓' : ''}`,
     );
-    return `${IMPORT_TP_UNDERWAY_MESSAGE}\n\n${lines.join('\n')}`;
+    return `${IMPORT_TP_PROGRESS_MESSAGE}\n\n${lines.join('\n')}`;
   }
 }

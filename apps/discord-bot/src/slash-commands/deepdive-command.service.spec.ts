@@ -13,17 +13,12 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import {
   DEEPDIVE_COACH_NOT_FOUND_MESSAGE,
-  DEEPDIVE_COMPETITION_GROUP_NOT_FOUND_MESSAGE,
   DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE,
   DEEPDIVE_ERA_NOT_FOUND_MESSAGE,
-  DEEPDIVE_LEAGUE_NOT_FOUND_MESSAGE,
   DEEPDIVE_MULTIPLE_TARGETS_MESSAGE,
   DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE,
-  DEEPDIVE_POSITION_NOT_FOUND_MESSAGE,
   DEEPDIVE_RACE_NOT_FOUND_MESSAGE,
-  DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE,
   DEEPDIVE_TEAM_NOT_FOUND_MESSAGE,
-  DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE,
   DEEPDIVE_USAGE_MESSAGE,
 } from '../error-messages';
 import { DeepdiveAutocompleteService } from './deepdive-autocomplete.service';
@@ -479,9 +474,11 @@ describe('DeepdiveCommandService', () => {
     expect(targetResolver.resolveStarPlayer).toHaveBeenCalledWith('20');
   });
 
-  it('returns the star player not-found message for an empty select', async () => {
+  it('leaves an empty star player selection to the resolver to reject', async () => {
+    targetResolver.resolveStarPlayer.mockResolvedValue('rejected');
     const result = await service.handleStarPlayerSelect(selectInteraction([]));
-    expect(result).toBe(DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE);
+    expect(targetResolver.resolveStarPlayer).toHaveBeenCalledWith(undefined);
+    expect(result).toBe('rejected');
   });
 
   it('returns the not-found message for a race id that resolves to nothing', async () => {
@@ -566,12 +563,6 @@ describe('DeepdiveCommandService', () => {
     await service.handlePositionSelect(selectInteraction(['4']));
 
     expect(targetResolver.resolvePosition).toHaveBeenCalledWith('4');
-  });
-
-  it('returns the position not-found message for an empty select menu choice', async () => {
-    await expect(
-      service.handlePositionSelect(selectInteraction([])),
-    ).resolves.toBe(DEEPDIVE_POSITION_NOT_FOUND_MESSAGE);
   });
 
   it('forwards the rendered embed from the competition deepdive service for a resolved competition', async () => {
@@ -706,8 +697,9 @@ describe('DeepdiveCommandService', () => {
     ) => Promise<string | InteractionReplyOptions>;
     resolver: (
       targetResolver: MockProxy<DeepdiveTargetResolverService>,
-    ) => Mock<(value: string) => Promise<string | InteractionReplyOptions>>;
-    notFoundMessage: string;
+    ) => Mock<
+      (value: string | undefined) => Promise<string | InteractionReplyOptions>
+    >;
   }
 
   const selectCases: SelectCase[] = [
@@ -715,70 +707,60 @@ describe('DeepdiveCommandService', () => {
       name: 'era',
       invoke: (service, interaction) => service.handleEraSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveEra,
-      notFoundMessage: DEEPDIVE_ERA_NOT_FOUND_MESSAGE,
     },
     {
       name: 'coach',
       invoke: (service, interaction) => service.handleCoachSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveCoach,
-      notFoundMessage: DEEPDIVE_COACH_NOT_FOUND_MESSAGE,
     },
     {
       name: 'team',
       invoke: (service, interaction) => service.handleTeamSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveTeam,
-      notFoundMessage: DEEPDIVE_TEAM_NOT_FOUND_MESSAGE,
     },
     {
       name: 'player',
       invoke: (service, interaction) => service.handlePlayerSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolvePlayer,
-      notFoundMessage: DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE,
     },
     {
       name: 'race',
       invoke: (service, interaction) => service.handleRaceSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveRace,
-      notFoundMessage: DEEPDIVE_RACE_NOT_FOUND_MESSAGE,
     },
     {
       name: 'position',
       invoke: (service, interaction) =>
         service.handlePositionSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolvePosition,
-      notFoundMessage: DEEPDIVE_POSITION_NOT_FOUND_MESSAGE,
     },
     {
       name: 'competition',
       invoke: (service, interaction) =>
         service.handleCompetitionSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveCompetition,
-      notFoundMessage: DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE,
     },
     {
       name: 'trophy',
       invoke: (service, interaction) => service.handleTrophySelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveTrophy,
-      notFoundMessage: DEEPDIVE_TROPHY_NOT_FOUND_MESSAGE,
     },
     {
       name: 'competitionGroup',
       invoke: (service, interaction) =>
         service.handleCompetitionGroupSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveCompetitionGroup,
-      notFoundMessage: DEEPDIVE_COMPETITION_GROUP_NOT_FOUND_MESSAGE,
     },
     {
       name: 'league',
       invoke: (service, interaction) => service.handleLeagueSelect(interaction),
       resolver: (targetResolver) => targetResolver.resolveLeague,
-      notFoundMessage: DEEPDIVE_LEAGUE_NOT_FOUND_MESSAGE,
     },
   ];
 
   describe.each(selectCases)(
     'DeepdiveCommandService.handle$name Select',
-    ({ invoke, resolver, notFoundMessage }) => {
+    ({ invoke, resolver }) => {
       it('resolves the deepdive for the selected value', async () => {
         const resolverMethod = resolver(targetResolver);
         resolverMethod.mockResolvedValue('the deepdive');
@@ -787,17 +769,12 @@ describe('DeepdiveCommandService', () => {
         expect(result).toBe('the deepdive');
       });
 
-      it('returns the not-found message when nothing was selected', async () => {
-        const result = await invoke(service, selectInteraction([]));
-        expect(result).toBe(notFoundMessage);
-      });
-
-      it('returns the not-found message for a non-integer value', async () => {
+      it('leaves an empty selection to the resolver to reject', async () => {
         const resolverMethod = resolver(targetResolver);
-        resolverMethod.mockResolvedValue(notFoundMessage);
-        const result = await invoke(service, selectInteraction(['nope']));
-        expect(resolverMethod).toHaveBeenCalledWith('nope');
-        expect(result).toBe(notFoundMessage);
+        resolverMethod.mockResolvedValue('rejected');
+        const result = await invoke(service, selectInteraction([]));
+        expect(resolverMethod).toHaveBeenCalledWith(undefined);
+        expect(result).toBe('rejected');
       });
     },
   );

@@ -17,6 +17,8 @@ import { EntityComponentsService } from '../../entity-components.service';
 import {
   DEEPDIVE_TEAM_CAREER_TIMEOUT_MESSAGE,
   DEEPDIVE_TEAM_ERAS_TIMEOUT_MESSAGE,
+  DEEPDIVE_TEAM_HONOR_CONTEXT_TIMEOUT_MESSAGE,
+  DEEPDIVE_TEAM_HONOR_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_TEAM_HONORS_TIMEOUT_MESSAGE,
   DEEPDIVE_TEAM_NO_MATCHES_MESSAGE,
   DEEPDIVE_TEAM_NOT_FOUND_MESSAGE,
@@ -202,9 +204,6 @@ export class TeamDeepdiveService {
       return DEEPDIVE_TEAM_PLAYER_CONTEXT_TIMEOUT_MESSAGE;
     }
 
-    // Both honors queries share one timeout message: they are two halves of
-    // the same "what has this team won?" answer, and telling the reader which
-    // of them was slow would not help them.
     const honorsTotal: number | null = await this.databaseTimeout.run(
       this.trophyAwardsQueries.countByTeam(teamId),
       null,
@@ -223,7 +222,7 @@ export class TeamDeepdiveService {
         null,
       );
       if (rows === null) {
-        return DEEPDIVE_TEAM_HONORS_TIMEOUT_MESSAGE;
+        return DEEPDIVE_TEAM_HONOR_LIST_TIMEOUT_MESSAGE;
       }
       honors = rows;
     }
@@ -250,7 +249,7 @@ export class TeamDeepdiveService {
         null,
       );
       if (decoratedHonors === null) {
-        return DEEPDIVE_TEAM_PLAYER_CONTEXT_TIMEOUT_MESSAGE;
+        return DEEPDIVE_TEAM_HONOR_CONTEXT_TIMEOUT_MESSAGE;
       }
       honorSuffixes = new Map(
         decoratedHonors.map((honor) => [honor.playerId, honor.contextSuffix]),
