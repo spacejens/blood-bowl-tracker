@@ -14,16 +14,16 @@
 // looked up from the same source data the real importers derive them from
 // (BBL: the p=se name list and the p=ma&so=s match pages; TP: each
 // competition directory's tournament_<slug>.json and match_*.json files),
-// with the era resolved by the same rules bbl-competitions-import.service.ts
-// and tp-competitions-import.service.ts use: an entry in an era's
+// with the era each importer would give it. tools/import-tp takes the era from
+// the era directory the competition's data is in. tools/import-bbl resolves it
+// (see bbl-competitions-import.service.ts): an entry in an era's
 // competitions.overrides in import-bbl-config.json5 pins that era and type,
 // otherwise the first era the BBL config marks autoAssignByDate whose range
 // in eras.json5, from start date to end date (both inclusive), contains the
 // earliest match day wins (batch 023 moves three end dates back one day so
-// consecutive eras do not share a day). type follows the same rule both
-// importers use -- a match-date span of at most 3 days is a cup, anything
-// longer a season. The eras come from eras.json5, the era catalog in this
-// directory.
+// consecutive eras do not share a day). type follows the same rule for both
+// sources -- a match-date span of at most 3 days is a cup, anything longer a
+// season. The eras come from eras.json5, the era catalog in this directory.
 //
 // These values are deliberately real, not placeholders: BBL's and TP's own
 // competition upserts set type, eraId, startDate and endDate on every run (and
