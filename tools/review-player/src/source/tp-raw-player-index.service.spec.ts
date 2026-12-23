@@ -789,17 +789,17 @@ describe('TpRawPlayerIndexService', () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     writeRoster(500, [{ id: 2477481, ma: 6, st: 4, ag: 3, pa: 5, av: 7 }]);
 
-    expect(
-      (await service.aggregateFor('2477481'))?.rosterStatus,
-    ).toBeUndefined();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.rosterStatus).toBeUndefined();
   });
 
   it('leaves rosterStatus undefined for a player no roster file carries', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
 
-    expect(
-      (await service.aggregateFor('2477481'))?.rosterStatus,
-    ).toBeUndefined();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.rosterStatus).toBeUndefined();
   });
 
   it('carries the match snapshot state and isActive from the highest match id carrying either', async () => {
@@ -829,17 +829,17 @@ describe('TpRawPlayerIndexService', () => {
   it('leaves matchStatus undefined when no match snapshot carries either field', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
 
-    expect(
-      (await service.aggregateFor('2477481'))?.matchStatus,
-    ).toBeUndefined();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.matchStatus).toBeUndefined();
   });
 
   it('ignores non-numeric state and non-boolean isActive', async () => {
     writeMatch(1, matchWithStatus({ state: 'dead', isActive: 'no' }));
 
-    expect(
-      (await service.aggregateFor('2477481'))?.matchStatus,
-    ).toBeUndefined();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.matchStatus).toBeUndefined();
   });
 
   it('carries the match snapshot status when it has a state but no isActive', async () => {
@@ -1023,12 +1023,12 @@ describe('TpRawPlayerIndexService', () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     writeRoster(500, [{ id: 2477481, ma: 6 }]);
 
-    expect(
-      (await service.aggregateFor('2477481'))?.reportedReductions,
-    ).toBeUndefined();
-    expect(
-      (await service.aggregateFor('2616372'))?.reportedReductions,
-    ).toBeUndefined();
+    const player2477481 = await service.aggregateFor('2477481');
+    expect(player2477481).toBeDefined();
+    expect(player2477481?.reportedReductions).toBeUndefined();
+    const player2616372 = await service.aggregateFor('2616372');
+    expect(player2616372).toBeDefined();
+    expect(player2616372?.reportedReductions).toBeUndefined();
   });
 
   it('decides per roster file, following the snapshot it selects', async () => {
@@ -1047,9 +1047,9 @@ describe('TpRawPlayerIndexService', () => {
       { id: 2616372, ma: 6, totalStarPlayerPoints: 10 },
     ]);
 
-    expect(
-      (await service.aggregateFor('2477481'))?.reportedReductions,
-    ).toBeUndefined();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.reportedReductions).toBeUndefined();
     expect((await service.aggregateFor('2616372'))?.reportedReductions).toEqual(
       { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 },
     );
