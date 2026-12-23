@@ -11,9 +11,9 @@ import { TpRawPlayerSkillsIndexService } from '../source/tp-raw-player-skills-in
 export interface SourceUnspentSppFigure {
   source: 'bbl' | 'tp';
   unspentLabel: string;
-  unspent: number | null;
+  unspent: number | undefined;
   totalLabel: string;
-  reportedTotal: number | null;
+  reportedTotal: number | undefined;
   /** Label for the spend derived from the two figures above. */
   spendLabel: string;
 }
@@ -35,11 +35,11 @@ export class SourceUnspentSppFigureService {
 
   async figureFor(
     player: Pick<ReviewPlayer, 'source' | 'externalId'>,
-  ): Promise<SourceUnspentSppFigure | null> {
+  ): Promise<SourceUnspentSppFigure | undefined> {
     if (player.source === 'bbl') {
       const figures = await this.bbl.read(player.externalId);
-      return figures === null
-        ? null
+      return figures === undefined
+        ? undefined
         : {
             source: 'bbl',
             unspentLabel: 'BBL Unspent SPP',
@@ -51,8 +51,8 @@ export class SourceUnspentSppFigureService {
     }
     if (player.source === 'tp') {
       const figures = await this.tp.sppFiguresFor(player.externalId);
-      return figures === null
-        ? null
+      return figures === undefined
+        ? undefined
         : {
             source: 'tp',
             unspentLabel: 'TP starPlayerPoints',
@@ -62,6 +62,6 @@ export class SourceUnspentSppFigureService {
             spendLabel: 'TP spent SPP (total minus starPlayerPoints)',
           };
     }
-    return null;
+    return undefined;
   }
 }

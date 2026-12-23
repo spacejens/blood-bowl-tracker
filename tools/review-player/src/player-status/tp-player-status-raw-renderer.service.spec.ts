@@ -19,24 +19,24 @@ function aggregate(
     starPointsFromEvents: 0,
     eventCounts: new Map(),
     matchCount: 1,
-    move: null,
-    strength: null,
-    agility: null,
-    passing: null,
-    armour: null,
-    nigglingInjuries: null,
-    canPlayNextGame: null,
-    templateMove: null,
-    templateStrength: null,
-    templateAgility: null,
-    templatePassing: null,
-    templateArmour: null,
-    templateKeywordCodes: null,
-    templatePositionTypes: null,
-    templateIsBigGuy: null,
-    reportedReductions: null,
-    rosterStatus: null,
-    matchStatus: null,
+    move: undefined,
+    strength: undefined,
+    agility: undefined,
+    passing: undefined,
+    armour: undefined,
+    nigglingInjuries: undefined,
+    canPlayNextGame: undefined,
+    templateMove: undefined,
+    templateStrength: undefined,
+    templateAgility: undefined,
+    templatePassing: undefined,
+    templateArmour: undefined,
+    templateKeywordCodes: undefined,
+    templatePositionTypes: undefined,
+    templateIsBigGuy: undefined,
+    reportedReductions: undefined,
+    rosterStatus: undefined,
+    matchStatus: undefined,
     ...overrides,
   };
 }
@@ -87,7 +87,7 @@ describe('TpPlayerStatusRawRendererService', () => {
   it('renders an absent field as the none marker and a 0 as itself', async () => {
     index.aggregateFor.mockResolvedValue(
       aggregate({
-        matchStatus: { file: 'match_7.json', state: 0, isActive: null },
+        matchStatus: { file: 'match_7.json', state: 0, isActive: undefined },
       }),
     );
 
@@ -102,7 +102,7 @@ describe('TpPlayerStatusRawRendererService', () => {
   it('renders an absent state as the none marker beside a present isActive', async () => {
     index.aggregateFor.mockResolvedValue(
       aggregate({
-        matchStatus: { file: 'match_7.json', state: null, isActive: true },
+        matchStatus: { file: 'match_7.json', state: undefined, isActive: true },
       }),
     );
 
@@ -114,7 +114,7 @@ describe('TpPlayerStatusRawRendererService', () => {
   });
 
   it('notes a line-up id in no downloaded file', async () => {
-    index.aggregateFor.mockResolvedValue(null);
+    index.aggregateFor.mockResolvedValue(undefined);
 
     expect(await service.render('9999')).toBe(
       '<p class="note">Line-up id 9999 appears in no downloaded TP match file.</p>',

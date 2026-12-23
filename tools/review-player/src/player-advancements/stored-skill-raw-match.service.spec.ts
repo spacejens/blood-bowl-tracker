@@ -39,7 +39,7 @@ function stored(
     advancementOrder: source === 'starting' ? null : 1,
     orderConfirmed: false,
     isFreeExtra: false,
-    category: null,
+    category: undefined,
     isElite: false,
   };
 }
@@ -50,9 +50,9 @@ function bblRaw(
   return {
     skills: skills.map((skill, index) => ({
       name: skill.name,
-      attributeValue: null,
+      attributeValue: undefined,
       source: skill.source,
-      advancementOrder: skill.source === 'starting' ? null : index + 1,
+      advancementOrder: skill.source === 'starting' ? undefined : index + 1,
     })),
     increases: [],
   };
@@ -63,13 +63,13 @@ function tpRaw(starting: string[], gained: string[]): TpRawPlayerAdvancements {
     startingSkills: starting.map((name, index) => ({
       skillMasterId: index,
       name,
-      attributeValue: null,
+      attributeValue: undefined,
       isElite: false,
     })),
     gainedSkills: gained.map((name, index) => ({
       skillMasterId: 100 + index,
       name,
-      attributeValue: null,
+      attributeValue: undefined,
       isElite: false,
       isRandom: true,
     })),
@@ -80,15 +80,15 @@ function tpRaw(starting: string[], gained: string[]): TpRawPlayerAdvancements {
       passing: 0,
       armour: 0,
     },
-    reportedImprovements: null,
+    reportedImprovements: undefined,
     hasTemplate: true,
   };
 }
 
 async function makeService(input: {
   db?: MockDbResult;
-  bbl?: BblRawPlayerAdvancements | null;
-  tp?: TpRawPlayerAdvancements | null;
+  bbl?: BblRawPlayerAdvancements;
+  tp?: TpRawPlayerAdvancements;
 }): Promise<{
   service: StoredSkillRawMatchService;
   bbl: MockProxy<BblPlayerAdvancementsReaderService>;
@@ -97,8 +97,8 @@ async function makeService(input: {
   const db = input.db ?? mockDb();
   const bbl = mock<BblPlayerAdvancementsReaderService>();
   const tp = mock<TpRawPlayerSkillsIndexService>();
-  bbl.read.mockResolvedValue(input.bbl ?? null);
-  tp.advancementsFor.mockResolvedValue(input.tp ?? null);
+  bbl.read.mockResolvedValue(input.bbl);
+  tp.advancementsFor.mockResolvedValue(input.tp);
   const moduleRef = await Test.createTestingModule({
     providers: [
       StoredSkillRawMatchService,
@@ -223,8 +223,8 @@ describe('StoredSkillRawMatchService', () => {
     const raw = tpRaw([], []);
     raw.gainedSkills.push({
       skillMasterId: 9,
-      name: null,
-      attributeValue: null,
+      name: undefined,
+      attributeValue: undefined,
       isElite: false,
       isRandom: true,
     });

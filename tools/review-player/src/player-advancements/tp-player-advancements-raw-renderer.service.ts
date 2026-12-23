@@ -48,7 +48,7 @@ export class TpPlayerAdvancementsRawRendererService {
   async render(externalId: string): Promise<string> {
     const figures = await this.index.sppFiguresFor(externalId);
     const advancements = await this.index.advancementsFor(externalId);
-    if (figures === null || advancements === null) {
+    if (figures === undefined || advancements === undefined) {
       return this.html.note(
         `No downloaded TP roster file carries line-up ${externalId}.`,
       );
@@ -80,7 +80,7 @@ export class TpPlayerAdvancementsRawRendererService {
       ...advancements.gainedSkills.map((skill) => [
         this.name(skill),
         'gained',
-        skill.isRandom === null ? NOT_RECORDED : String(skill.isRandom),
+        skill.isRandom === undefined ? NOT_RECORDED : String(skill.isRandom),
         String(skill.isElite),
         skill.isExtra === undefined ? NONE : String(skill.isExtra),
       ]),
@@ -90,7 +90,7 @@ export class TpPlayerAdvancementsRawRendererService {
       (advancements.hasTemplate
         ? ''
         : this.html.note(
-            advancements.reportedImprovements === null
+            advancements.reportedImprovements === undefined
               ? 'TP published no position template for this player, so starting skills and derived increases are unavailable.'
               : 'TP published no position template for this player, so starting skills are unavailable.',
           )) +
@@ -106,16 +106,16 @@ export class TpPlayerAdvancementsRawRendererService {
   private caveats(advancements: TpRawPlayerAdvancements): string {
     const gained = advancements.gainedSkills;
     return [
-      gained.some((skill) => skill.isExtra === true) ? EXTRA_CAVEAT : null,
+      gained.some((skill) => skill.isExtra === true) ? EXTRA_CAVEAT : undefined,
     ]
-      .filter((text): text is string => text !== null)
+      .filter((text): text is string => text !== undefined)
       .map((text) => `<p>${this.html.escape(text)}</p>`)
       .join('');
   }
 
   private improvementsSection(advancements: TpRawPlayerAdvancements): string {
     const reported = advancements.reportedImprovements;
-    if (reported !== null) {
+    if (reported !== undefined) {
       return (
         this.html.subheading('Characteristic improvements (reported by TP)') +
         this.html.table(PLAYER_CHARACTERISTICS, [
@@ -149,7 +149,7 @@ export class TpPlayerAdvancementsRawRendererService {
     });
   }
 
-  private value(figure: number | null): string {
-    return figure === null ? NONE : String(figure);
+  private value(figure: number | undefined): string {
+    return figure === undefined ? NONE : String(figure);
   }
 }

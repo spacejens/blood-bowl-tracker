@@ -185,10 +185,10 @@ describe('TpRawPlayerIndexService', () => {
     });
   });
 
-  it('returns null for a line-up id that appears in no match file', async () => {
+  it('returns undefined for a line-up id that appears in no match file', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 8, events: [] }));
 
-    expect(await service.aggregateFor('9999999')).toBeNull();
+    expect(await service.aggregateFor('9999999')).toBeUndefined();
   });
 
   it('scans the mirror once however many players are asked for', async () => {
@@ -210,23 +210,23 @@ describe('TpRawPlayerIndexService', () => {
     });
     writeMatch(1, matchFile({ lineUpTotal: 8, events: [] }));
 
-    expect(await service.aggregateFor('2477481')).not.toBeNull();
+    expect(await service.aggregateFor('2477481')).not.toBeUndefined();
   });
 
-  it('returns null for every player when the data directory is absent', async () => {
-    expect(await service.aggregateFor('2477481')).toBeNull();
+  it('returns undefined for every player when the data directory is absent', async () => {
+    expect(await service.aggregateFor('2477481')).toBeUndefined();
     expect(tpFiles.listEras).toHaveBeenCalledTimes(1);
   });
 
-  it('returns null for a non-numeric external id', async () => {
-    expect(await service.aggregateFor('not-a-number')).toBeNull();
+  it('returns undefined for a non-numeric external id', async () => {
+    expect(await service.aggregateFor('not-a-number')).toBeUndefined();
   });
 
   it('ignores a non-match file inside a competition folder', async () => {
     files.push({ ...COMPETITION, name: 'notes.txt', body: 'not a match file' });
     writeMatch(1, matchFile({ lineUpTotal: 8, events: [] }));
 
-    expect(await service.aggregateFor('2477481')).not.toBeNull();
+    expect(await service.aggregateFor('2477481')).not.toBeUndefined();
     expect(tpFiles.readJson).not.toHaveBeenCalledWith(
       expect.anything(),
       expect.arrayContaining(['notes.txt']),
@@ -242,10 +242,10 @@ describe('TpRawPlayerIndexService', () => {
       matchEvents: [],
     });
 
-    expect(await service.aggregateFor('2477481')).toBeNull();
+    expect(await service.aggregateFor('2477481')).toBeUndefined();
   });
 
-  it('falls back to unknown position and a null total when the current match omits them', async () => {
+  it('falls back to unknown position and an undefined total when the current match omits them', async () => {
     writeMatch(1, {
       inscriptionLocal: {
         roster: { lineUps: [{ id: 2477481, name: 'Hubert Hårdråde' }] },
@@ -258,7 +258,7 @@ describe('TpRawPlayerIndexService', () => {
 
     expect(aggregate).toMatchObject({
       position: 'unknown',
-      totalStarPlayerPoints: null,
+      totalStarPlayerPoints: undefined,
     });
   });
 
@@ -302,7 +302,7 @@ describe('TpRawPlayerIndexService', () => {
       matchEvents: 'nope',
     });
 
-    expect(await service.aggregateFor('2477481')).toBeNull();
+    expect(await service.aggregateFor('2477481')).toBeUndefined();
   });
 
   it('rethrows a directory-scan failure that is not a missing directory', async () => {
@@ -330,7 +330,7 @@ describe('TpRawPlayerIndexService', () => {
     });
   });
 
-  it('passes a raw TP pa 0 through as a real Passing value, not null', async () => {
+  it('passes a raw TP pa 0 through as a real Passing value, not undefined', async () => {
     // Every rules set TP covers (BB2020, DB2021, BB2025) has a Passing
     // characteristic, so a raw pa of 0 always means "structurally cannot
     // pass" (a Kroxigor/Ogre) -- real data, never an absence marker -- and
@@ -344,17 +344,17 @@ describe('TpRawPlayerIndexService', () => {
     expect(player?.passing).toBe(0);
   });
 
-  it('leaves characteristics null for a player no roster file carries', async () => {
+  it('leaves characteristics undefined for a player no roster file carries', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
 
     const player = await service.aggregateFor('2477481');
 
     expect(player).toMatchObject({
-      move: null,
-      strength: null,
-      agility: null,
-      passing: null,
-      armour: null,
+      move: undefined,
+      strength: undefined,
+      agility: undefined,
+      passing: undefined,
+      armour: undefined,
     });
   });
 
@@ -364,14 +364,15 @@ describe('TpRawPlayerIndexService', () => {
 
     const player = await service.aggregateFor('2477481');
 
-    expect(player?.move).toBeNull();
+    expect(player).toBeDefined();
+    expect(player?.move).toBeUndefined();
   });
 
   it('ignores roster characteristics for a line-up id no match file mentions', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     writeRoster(500, [{ id: 999999, ma: 6, st: 3, ag: 3, pa: 4, av: 9 }]);
 
-    expect(await service.aggregateFor('999999')).toBeNull();
+    expect(await service.aggregateFor('999999')).toBeUndefined();
   });
 
   it('takes the roster entry with the higher totalStarPlayerPoints when scanned after the lower one', async () => {
@@ -509,7 +510,8 @@ describe('TpRawPlayerIndexService', () => {
 
     const player = await service.aggregateFor('2477481');
 
-    expect(player?.move).toBeNull();
+    expect(player).toBeDefined();
+    expect(player?.move).toBeUndefined();
   });
 
   it("carries a player's live lasting-injury fields and position template", async () => {
@@ -554,7 +556,7 @@ describe('TpRawPlayerIndexService', () => {
     expect(aggregate?.templateKeywordCodes).toEqual([111, 110]);
   });
 
-  it('leaves templateKeywordCodes null when lineUpMaster carries no race key', async () => {
+  it('leaves templateKeywordCodes undefined when lineUpMaster carries no race key', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     writeRoster(500, [
       {
@@ -570,7 +572,8 @@ describe('TpRawPlayerIndexService', () => {
 
     const aggregate = await service.aggregateFor('2477481');
 
-    expect(aggregate?.templateKeywordCodes).toBeNull();
+    expect(aggregate).toBeDefined();
+    expect(aggregate?.templateKeywordCodes).toBeUndefined();
   });
 
   it('treats a malformed lineUpMaster.race value as an empty code list', async () => {
@@ -642,7 +645,8 @@ describe('TpRawPlayerIndexService', () => {
     const aggregate = await service.aggregateFor('2477481');
 
     expect(aggregate?.templateKeywordCodes).toEqual([118, 134]);
-    expect(aggregate?.templatePositionTypes).toBeNull();
+    expect(aggregate).toBeDefined();
+    expect(aggregate?.templatePositionTypes).toBeUndefined();
     expect(aggregate?.templateIsBigGuy).toBe(true);
   });
 
@@ -685,23 +689,25 @@ describe('TpRawPlayerIndexService', () => {
     expect(aggregate?.templateKeywordCodes).toEqual([134]);
   });
 
-  it('reports null template keyword data when the template carries none of the three fields', async () => {
+  it('reports undefined template keyword data when the template carries none of the three fields', async () => {
     writeRosterWithTemplate({});
 
     const aggregate = await service.aggregateFor('2477481');
 
-    expect(aggregate?.templateKeywordCodes).toBeNull();
-    expect(aggregate?.templatePositionTypes).toBeNull();
-    expect(aggregate?.templateIsBigGuy).toBeNull();
+    expect(aggregate).toBeDefined();
+    expect(aggregate?.templateKeywordCodes).toBeUndefined();
+    expect(aggregate?.templatePositionTypes).toBeUndefined();
+    expect(aggregate?.templateIsBigGuy).toBeUndefined();
   });
 
-  it('reports an explicit isBigGuy: false rather than null when it is the only field present', async () => {
+  it('reports an explicit isBigGuy: false rather than undefined when it is the only field present', async () => {
     writeRosterWithTemplate({ isBigGuy: false });
 
     const aggregate = await service.aggregateFor('2477481');
 
     expect(aggregate?.templateKeywordCodes).toEqual([]);
-    expect(aggregate?.templatePositionTypes).toBeNull();
+    expect(aggregate).toBeDefined();
+    expect(aggregate?.templatePositionTypes).toBeUndefined();
     expect(aggregate?.templateIsBigGuy).toBe(false);
   });
 
@@ -711,10 +717,11 @@ describe('TpRawPlayerIndexService', () => {
     const aggregate = await service.aggregateFor('2477481');
 
     expect(aggregate?.templateKeywordCodes).toEqual([104]);
-    expect(aggregate?.templatePositionTypes).toBeNull();
+    expect(aggregate).toBeDefined();
+    expect(aggregate?.templatePositionTypes).toBeUndefined();
   });
 
-  it('leaves the lasting-injury fields null for a player with no roster file', async () => {
+  it('leaves the lasting-injury fields undefined for a player with no roster file', async () => {
     writeMatch(1, {
       inscriptionLocal: {
         roster: {
@@ -727,9 +734,10 @@ describe('TpRawPlayerIndexService', () => {
 
     const aggregate = await service.aggregateFor('2477482');
 
-    expect(aggregate?.nigglingInjuries).toBeNull();
-    expect(aggregate?.canPlayNextGame).toBeNull();
-    expect(aggregate?.templateArmour).toBeNull();
+    expect(aggregate).toBeDefined();
+    expect(aggregate?.nigglingInjuries).toBeUndefined();
+    expect(aggregate?.canPlayNextGame).toBeUndefined();
+    expect(aggregate?.templateArmour).toBeUndefined();
   });
 
   function matchWithStatus(fields: Record<string, unknown>) {
@@ -772,22 +780,26 @@ describe('TpRawPlayerIndexService', () => {
 
     expect(aggregate?.rosterStatus).toEqual({
       file: 'rosters_500.json',
-      state: null,
+      state: undefined,
       isActive: false,
     });
   });
 
-  it('leaves rosterStatus null for a roster entry with neither field', async () => {
+  it('leaves rosterStatus undefined for a roster entry with neither field', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     writeRoster(500, [{ id: 2477481, ma: 6, st: 4, ag: 3, pa: 5, av: 7 }]);
 
-    expect((await service.aggregateFor('2477481'))?.rosterStatus).toBeNull();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.rosterStatus).toBeUndefined();
   });
 
-  it('leaves rosterStatus null for a player no roster file carries', async () => {
+  it('leaves rosterStatus undefined for a player no roster file carries', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
 
-    expect((await service.aggregateFor('2477481'))?.rosterStatus).toBeNull();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.rosterStatus).toBeUndefined();
   });
 
   it('carries the match snapshot state and isActive from the highest match id carrying either', async () => {
@@ -814,16 +826,20 @@ describe('TpRawPlayerIndexService', () => {
     expect(aggregate?.matchStatus?.file).toBe('match_10.json');
   });
 
-  it('leaves matchStatus null when no match snapshot carries either field', async () => {
+  it('leaves matchStatus undefined when no match snapshot carries either field', async () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
 
-    expect((await service.aggregateFor('2477481'))?.matchStatus).toBeNull();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.matchStatus).toBeUndefined();
   });
 
   it('ignores non-numeric state and non-boolean isActive', async () => {
     writeMatch(1, matchWithStatus({ state: 'dead', isActive: 'no' }));
 
-    expect((await service.aggregateFor('2477481'))?.matchStatus).toBeNull();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.matchStatus).toBeUndefined();
   });
 
   it('carries the match snapshot status when it has a state but no isActive', async () => {
@@ -834,7 +850,7 @@ describe('TpRawPlayerIndexService', () => {
     expect(aggregate?.matchStatus).toEqual({
       file: 'match_4.json',
       state: 16,
-      isActive: null,
+      isActive: undefined,
     });
   });
 
@@ -852,7 +868,7 @@ describe('TpRawPlayerIndexService', () => {
     });
   });
 
-  it('reports no Big Guy flag as false, not null, when the template carries only race', async () => {
+  it('reports no Big Guy flag as false, not undefined, when the template carries only race', async () => {
     writeRosterWithTemplate({ race: [104] });
 
     expect((await service.aggregateFor('2477481'))?.templateIsBigGuy).toBe(
@@ -860,7 +876,7 @@ describe('TpRawPlayerIndexService', () => {
     );
   });
 
-  it('reports no Big Guy flag as false, not null, when the template carries only positionTypes', async () => {
+  it('reports no Big Guy flag as false, not undefined, when the template carries only positionTypes', async () => {
     writeRosterWithTemplate({ positionTypes: 3 });
 
     expect((await service.aggregateFor('2477481'))?.templateIsBigGuy).toBe(
@@ -975,7 +991,8 @@ describe('TpRawPlayerIndexService', () => {
 
     const player = await service.aggregateFor('2477481');
 
-    expect(player?.move).toBeNull();
+    expect(player).toBeDefined();
+    expect(player?.move).toBeUndefined();
     expect(tpFiles.listTeamsRulesSets).not.toHaveBeenCalled();
     expect(tpFiles.listTeamsFiles).not.toHaveBeenCalled();
   });
@@ -1006,12 +1023,12 @@ describe('TpRawPlayerIndexService', () => {
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     writeRoster(500, [{ id: 2477481, ma: 6 }]);
 
-    expect(
-      (await service.aggregateFor('2477481'))?.reportedReductions,
-    ).toBeNull();
-    expect(
-      (await service.aggregateFor('2616372'))?.reportedReductions,
-    ).toBeNull();
+    const player2477481 = await service.aggregateFor('2477481');
+    expect(player2477481).toBeDefined();
+    expect(player2477481?.reportedReductions).toBeUndefined();
+    const player2616372 = await service.aggregateFor('2616372');
+    expect(player2616372).toBeDefined();
+    expect(player2616372?.reportedReductions).toBeUndefined();
   });
 
   it('decides per roster file, following the snapshot it selects', async () => {
@@ -1030,9 +1047,9 @@ describe('TpRawPlayerIndexService', () => {
       { id: 2616372, ma: 6, totalStarPlayerPoints: 10 },
     ]);
 
-    expect(
-      (await service.aggregateFor('2477481'))?.reportedReductions,
-    ).toBeNull();
+    const player = await service.aggregateFor('2477481');
+    expect(player).toBeDefined();
+    expect(player?.reportedReductions).toBeUndefined();
     expect((await service.aggregateFor('2616372'))?.reportedReductions).toEqual(
       { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 },
     );

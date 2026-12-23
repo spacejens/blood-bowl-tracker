@@ -38,7 +38,7 @@ const KIND_PRICED: UnspentSppModel = {
   rows: [],
   totalSpp: 60,
   range: { spentMin: 10, spentMax: 20, unspentMin: 40, unspentMax: 50 },
-  unknownReason: null,
+  unknownReason: undefined,
 };
 const FIXED: UnspentSppModel = {
   ...KIND_PRICED,
@@ -47,19 +47,19 @@ const FIXED: UnspentSppModel = {
 };
 const UNKNOWN: UnspentSppModel = {
   ...KIND_PRICED,
-  range: null,
+  range: undefined,
   unknownReason: 'no_costs',
 };
 
 /** A source figure whose own spend is `total - unspent`. */
 function figure(
   source: 'bbl' | 'tp',
-  spend: number | null,
+  spend: number | undefined,
 ): SourceUnspentSppFigure {
   return {
     source,
     unspentLabel: 'unspent',
-    unspent: spend === null ? null : 30 - spend,
+    unspent: spend === undefined ? undefined : 30 - spend,
     totalLabel: 'total',
     reportedTotal: 30,
     spendLabel: 'spend',
@@ -120,7 +120,7 @@ describe('UnspentSppOutsideRangeStratificationService', () => {
   async function listed(
     source: 'bbl' | 'tp',
     model: UnspentSppModel,
-    reported: SourceUnspentSppFigure | null,
+    reported: SourceUnspentSppFigure | undefined,
   ): Promise<number[]> {
     range.model.mockReturnValue(model);
     figures.figureFor.mockResolvedValue(reported);
@@ -189,9 +189,9 @@ describe('UnspentSppOutsideRangeStratificationService', () => {
   );
 
   it.each([
-    ['a null total', { ...figure('tp', 99), reportedTotal: null }],
-    ['a null unspent figure', figure('tp', null)],
-    ['no source figure', null],
+    ['an absent total', { ...figure('tp', 99), reportedTotal: undefined }],
+    ['an absent unspent figure', figure('tp', undefined)],
+    ['no source figure', undefined],
   ])('never lists a player with %s', async (_what, reported) => {
     expect(await listed('tp', KIND_PRICED, reported)).toEqual([]);
   });
@@ -216,12 +216,12 @@ describe('UnspentSppOutsideRangeStratificationService', () => {
 
   it('lists a player with no source figure whose stored unspent SPP is outside the range', async () => {
     await build([row(1)], 39);
-    expect(await listed('tp', KIND_PRICED, null)).toEqual([1]);
+    expect(await listed('tp', KIND_PRICED, undefined)).toEqual([1]);
   });
 
   it('does not list a player with no source figure whose stored unspent SPP is inside the range', async () => {
     await build([row(1)], 45);
-    expect(await listed('tp', KIND_PRICED, null)).toEqual([]);
+    expect(await listed('tp', KIND_PRICED, undefined)).toEqual([]);
   });
 
   it('lists a player whose stored unspent SPP differs from the source', async () => {

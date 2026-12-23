@@ -48,7 +48,7 @@ export class StoredSkillRawMatchService {
     skills: readonly StoredPlayerSkill[],
   ): Promise<RawSkillMatch> {
     const raw = await this.rawSkillOrigins(player);
-    if (raw === null) {
+    if (raw === undefined) {
       return {
         verdicts: new Map(skills.map((skill) => [skill, 'not read'])),
         rawOnly: [],
@@ -116,30 +116,30 @@ export class StoredSkillRawMatchService {
 
   /**
    * The raw source's skill names, each with the starting-vs-gained origin
-   * the source itself recorded it under — or null when the source has no
+   * the source itself recorded it under — or undefined when the source has no
    * data at all.
    */
   private async rawSkillOrigins(
     player: SampledPlayer,
-  ): Promise<Map<string, SkillOrigin> | null> {
+  ): Promise<Map<string, SkillOrigin> | undefined> {
     if (player.source === 'bbl') {
       const raw = await this.bbl.read(player.externalId);
-      return raw === null
-        ? null
+      return raw === undefined
+        ? undefined
         : new Map(raw.skills.map((skill) => [skill.name, skill.source]));
     }
     const raw = await this.tp.advancementsFor(player.externalId);
-    if (raw === null) {
-      return null;
+    if (raw === undefined) {
+      return undefined;
     }
     const origins = new Map<string, SkillOrigin>();
     for (const skill of raw.startingSkills) {
-      if (skill.name !== null) {
+      if (skill.name !== undefined) {
         origins.set(skill.name, 'starting');
       }
     }
     for (const skill of raw.gainedSkills) {
-      if (skill.name !== null) {
+      if (skill.name !== undefined) {
         origins.set(skill.name, 'gained');
       }
     }

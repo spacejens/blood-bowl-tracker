@@ -42,7 +42,7 @@ export class BblPlayerCharacteristicsRawRendererService {
       );
     }
     const cells = this.characteristicCells(cheerio.load(page));
-    if (cells === null) {
+    if (cells === undefined) {
       return this.html.note(
         `No characteristics line on the BBL player page for pid ${externalId}.`,
       );
@@ -65,10 +65,10 @@ export class BblPlayerCharacteristicsRawRendererService {
    * The five value cells: the row whose first five header cells are exactly
    * MA/ST/AG/PA/AV, then the first five `td`s of the row after it. A player
    * page carries several header rows, so the table is found by header text
-   * rather than by class. Null when no such row exists, or when the row after
-   * it has fewer than five cells.
+   * rather than by class. Undefined when no such row exists, or when the row
+   * after it has fewer than five cells.
    */
-  private characteristicCells(page: cheerio.CheerioAPI): string[] | null {
+  private characteristicCells(page: cheerio.CheerioAPI): string[] | undefined {
     for (const row of page('tr').toArray()) {
       const headers = page(row)
         .children('th, td')
@@ -87,9 +87,9 @@ export class BblPlayerCharacteristicsRawRendererService {
         .toArray()
         .map((cell) => page(cell).text().trim());
       return cells.length < PLAYER_CHARACTERISTICS.length
-        ? null
+        ? undefined
         : cells.slice(0, PLAYER_CHARACTERISTICS.length);
     }
-    return null;
+    return undefined;
   }
 }

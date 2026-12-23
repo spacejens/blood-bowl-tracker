@@ -39,7 +39,7 @@ export class BblPlayerAdvancementsRawRendererService {
 
   async render(externalId: string): Promise<string> {
     const figures = await this.unspent.read(externalId);
-    if (figures === null) {
+    if (figures === undefined) {
       return this.html.note(
         `No BBL player page for pid ${externalId} in the downloaded mirror.`,
       );
@@ -55,7 +55,7 @@ export class BblPlayerAdvancementsRawRendererService {
         ],
       ) +
       this.html.subheading('Skills and advancements') +
-      (advancements === null
+      (advancements === undefined
         ? this.html.note('The page has no Skills cell.')
         : this.html.table(
             ['Order', 'Advancement', 'Source'],
@@ -84,13 +84,13 @@ export class BblPlayerAdvancementsRawRendererService {
     return entries
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       .map(({ order, advancement, source }) => [
-        order === null ? NONE : `#${order}`,
+        order === undefined ? NONE : `#${order}`,
         advancement,
         source,
       ]);
   }
 
-  private value(figure: number | null): string {
-    return figure === null ? NONE : String(figure);
+  private value(figure: number | undefined): string {
+    return figure === undefined ? NONE : String(figure);
   }
 }

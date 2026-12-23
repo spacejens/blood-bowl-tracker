@@ -14,9 +14,12 @@ import { TpSkillMasterNamesService } from './tp-skill-master-names.service';
 /** One skill on a TP roster entry or its position template. */
 export interface TpRawPlayerSkill {
   skillMasterId: number;
-  /** From the entry's own embedded `skillMaster`; null when it carried none. */
-  name: string | null;
-  attributeValue: string | null;
+  /**
+   * From the entry's own embedded `skillMaster`; undefined when it carried
+   * none.
+   */
+  name: string | undefined;
+  attributeValue: string | undefined;
   /**
    * OR of the entry's own embedded `skillMaster.isElite` and
    * `TpSkillMasterNamesService`'s scanned master index. The local embedding
@@ -34,10 +37,10 @@ export interface TpRawPlayerSkill {
 export interface TpRawGainedSkill extends TpRawPlayerSkill {
   /**
    * TP's own record of whether the advancement was randomly rolled rather
-   * than freely chosen. Null when the entry carried no such field, which is
-   * not the same as "chosen" and is never guessed at.
+   * than freely chosen. Undefined when the entry carried no such field, which
+   * is not the same as "chosen" and is never guessed at.
    */
-  isRandom: boolean | null;
+  isRandom: boolean | undefined;
   /**
    * TP's `isExtra` flag: true on a skill granted on top of the player's
    * advancements (such as Hatred). Absent when the entry carried no boolean.
@@ -57,29 +60,29 @@ export interface TpRawPlayerAdvancements {
    * DERIVED, not reported. A reduction (injury) and an advancement on the
    * same characteristic cancel out here. It is shown for orientation, only
    * when the roster does not state its players' modifiers
-   * (`reportedImprovements` is null), and never compared against the stored
-   * characteristic increase rows.
+   * (`reportedImprovements` is undefined), and never compared against the
+   * stored characteristic increase rows.
    */
   characteristicDiffs: RawCharacteristicIncreases;
   /**
-   * TP's own count of improvements per characteristic, or null when the
-   * roster file states no modifiers for any player.
+   * TP's own count of improvements per characteristic, or undefined when
+   * the roster file states no modifiers for any player.
    */
-  reportedImprovements: PlayerCharacteristicCounts | null;
+  reportedImprovements: PlayerCharacteristicCounts | undefined;
   /** False when the roster entry carried no position template at all. */
   hasTemplate: boolean;
 }
 
 /**
  * The SPP fields of the roster entry the advancements came from, verbatim.
- * Each is null when the entry carried no numeric value — never coerced to 0.
- * What `starPlayerPoints` means is documented in
+ * Each is undefined when the entry carried no numeric value — never coerced
+ * to 0. What `starPlayerPoints` means is documented in
  * `docs/import-tp/file-format-rosters.md`.
  */
 export interface TpRawSppFigures {
-  totalStarPlayerPoints: number | null;
-  starPlayerPoints: number | null;
-  pendingImprovements: number | null;
+  totalStarPlayerPoints: number | undefined;
+  starPlayerPoints: number | undefined;
+  pendingImprovements: number | undefined;
 }
 
 /** One indexed line-up: its tie-break key and what the index serves. */
@@ -141,22 +144,24 @@ export class TpRawPlayerSkillsIndexService {
 
   async advancementsFor(
     externalId: string,
-  ): Promise<TpRawPlayerAdvancements | null> {
+  ): Promise<TpRawPlayerAdvancements | undefined> {
     const lineUpId = Number(externalId);
     if (!Number.isInteger(lineUpId)) {
-      return null;
+      return undefined;
     }
     this.index ??= this.buildIndex();
-    return (await this.index).get(lineUpId)?.advancements ?? null;
+    return (await this.index).get(lineUpId)?.advancements;
   }
 
-  async sppFiguresFor(externalId: string): Promise<TpRawSppFigures | null> {
+  async sppFiguresFor(
+    externalId: string,
+  ): Promise<TpRawSppFigures | undefined> {
     const lineUpId = Number(externalId);
     if (!Number.isInteger(lineUpId)) {
-      return null;
+      return undefined;
     }
     this.index ??= this.buildIndex();
-    return (await this.index).get(lineUpId)?.sppFigures ?? null;
+    return (await this.index).get(lineUpId)?.sppFigures;
   }
 
   private async buildIndex(): Promise<Map<number, IndexedLineUp>> {
@@ -205,7 +210,7 @@ export class TpRawPlayerSkillsIndexService {
         existing !== undefined &&
         (existing.totalStarPlayerPoints > totalStarPlayerPoints ||
           (existing.totalStarPlayerPoints === totalStarPlayerPoints &&
-            (existing.advancements.reportedImprovements !== null ||
+            (existing.advancements.reportedImprovements !== undefined ||
               !statesModifiers)))
       ) {
         continue;
@@ -253,7 +258,7 @@ export class TpRawPlayerSkillsIndexService {
           return [
             {
               ...base,
-              isRandom: typeof isRandom === 'boolean' ? isRandom : null,
+              isRandom: typeof isRandom === 'boolean' ? isRandom : undefined,
               ...(typeof isExtra === 'boolean' ? { isExtra } : {}),
             },
           ];
@@ -266,7 +271,7 @@ export class TpRawPlayerSkillsIndexService {
       characteristicDiffs: this.diffs(entry, template, hasTemplate),
       reportedImprovements: statesModifiers
         ? this.modifiers.countsOf(entry).improvements
-        : null,
+        : undefined,
       hasTemplate,
     };
   }
@@ -289,8 +294,8 @@ export class TpRawPlayerSkillsIndexService {
     return [
       {
         skillMasterId,
-        name: typeof name === 'string' && name !== '' ? name : null,
-        attributeValue: typeof value === 'string' ? value : null,
+        name: typeof name === 'string' && name !== '' ? name : undefined,
+        attributeValue: typeof value === 'string' ? value : undefined,
         isElite: localIsElite || (master?.isElite ?? false),
       },
     ];
@@ -325,7 +330,7 @@ export class TpRawPlayerSkillsIndexService {
     const difference = (key: string, improvesDownward: boolean): number => {
       const current = this.numberProperty(entry, key);
       const initial = this.numberProperty(template, key);
-      if (current === null || initial === null) {
+      if (current === undefined || initial === undefined) {
         return 0;
       }
       return Math.max(
@@ -342,9 +347,9 @@ export class TpRawPlayerSkillsIndexService {
     };
   }
 
-  private numberProperty(value: unknown, key: string): number | null {
+  private numberProperty(value: unknown, key: string): number | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'number' ? property : null;
+    return typeof property === 'number' ? property : undefined;
   }
 
   private arrayProperty(value: unknown, key: string): unknown[] {

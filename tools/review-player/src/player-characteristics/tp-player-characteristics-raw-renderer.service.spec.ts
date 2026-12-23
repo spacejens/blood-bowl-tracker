@@ -22,24 +22,24 @@ function aggregate(
     starPointsFromEvents: 0,
     eventCounts: new Map(),
     matchCount: 1,
-    move: null,
-    strength: null,
-    agility: null,
-    passing: null,
-    armour: null,
-    nigglingInjuries: null,
-    canPlayNextGame: null,
-    templateMove: null,
-    templateStrength: null,
-    templateAgility: null,
-    templatePassing: null,
-    templateArmour: null,
-    templateKeywordCodes: null,
-    templatePositionTypes: null,
-    templateIsBigGuy: null,
-    reportedReductions: null,
-    rosterStatus: null,
-    matchStatus: null,
+    move: undefined,
+    strength: undefined,
+    agility: undefined,
+    passing: undefined,
+    armour: undefined,
+    nigglingInjuries: undefined,
+    canPlayNextGame: undefined,
+    templateMove: undefined,
+    templateStrength: undefined,
+    templateAgility: undefined,
+    templatePassing: undefined,
+    templateArmour: undefined,
+    templateKeywordCodes: undefined,
+    templatePositionTypes: undefined,
+    templateIsBigGuy: undefined,
+    reportedReductions: undefined,
+    rosterStatus: undefined,
+    matchStatus: undefined,
     ...overrides,
   };
 }
@@ -75,9 +75,15 @@ describe('TpPlayerCharacteristicsRawRendererService', () => {
     );
   });
 
-  it('renders a null characteristic as the none marker', async () => {
+  it('renders an undefined characteristic as the none marker', async () => {
     index.aggregateFor.mockResolvedValue(
-      aggregate({ move: 6, strength: 3, agility: 2, passing: null, armour: 9 }),
+      aggregate({
+        move: 6,
+        strength: 3,
+        agility: 2,
+        passing: undefined,
+        armour: 9,
+      }),
     );
 
     const html = await service.render('2');
@@ -90,7 +96,7 @@ describe('TpPlayerCharacteristicsRawRendererService', () => {
   it('renders a real zero characteristic as 0, not the none marker', async () => {
     // This renderer shows raw TP data with no CharacteristicFormat context,
     // so a stored 0 (e.g. a Kroxigor/Ogre's Passing) is a real value and
-    // must print like any other number. Only null means "no data".
+    // must print like any other number. Only undefined means "no data".
     index.aggregateFor.mockResolvedValue(
       aggregate({ move: 0, strength: 0, agility: 3, passing: 0, armour: 8 }),
     );
@@ -103,7 +109,7 @@ describe('TpPlayerCharacteristicsRawRendererService', () => {
   });
 
   it('notes a player who appears in no downloaded TP match file', async () => {
-    index.aggregateFor.mockResolvedValue(null);
+    index.aggregateFor.mockResolvedValue(undefined);
 
     const html = await service.render('9999');
 

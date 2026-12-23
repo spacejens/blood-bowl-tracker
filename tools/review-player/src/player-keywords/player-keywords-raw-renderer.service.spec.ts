@@ -43,24 +43,24 @@ function aggregate(
     starPointsFromEvents: 0,
     eventCounts: new Map(),
     matchCount: 1,
-    move: null,
-    strength: null,
-    agility: null,
-    passing: null,
-    armour: null,
-    nigglingInjuries: null,
-    canPlayNextGame: null,
-    templateMove: null,
-    templateStrength: null,
-    templateAgility: null,
-    templatePassing: null,
-    templateArmour: null,
-    templateKeywordCodes: null,
-    templatePositionTypes: null,
-    templateIsBigGuy: null,
-    reportedReductions: null,
-    rosterStatus: null,
-    matchStatus: null,
+    move: undefined,
+    strength: undefined,
+    agility: undefined,
+    passing: undefined,
+    armour: undefined,
+    nigglingInjuries: undefined,
+    canPlayNextGame: undefined,
+    templateMove: undefined,
+    templateStrength: undefined,
+    templateAgility: undefined,
+    templatePassing: undefined,
+    templateArmour: undefined,
+    templateKeywordCodes: undefined,
+    templatePositionTypes: undefined,
+    templateIsBigGuy: undefined,
+    reportedReductions: undefined,
+    rosterStatus: undefined,
+    matchStatus: undefined,
     ...overrides,
   };
 }
@@ -102,7 +102,7 @@ describe('PlayerKeywordsRawRendererService', () => {
     manual.all.mockResolvedValue([
       { name: 'Goblin', kind: 'species', code: '111' },
       { name: 'Undead', kind: 'species', code: '110' },
-      { name: 'Big Guy', kind: 'positional', code: null },
+      { name: 'Big Guy', kind: 'positional', code: undefined },
     ]);
 
     const html = await service.render(player);
@@ -138,7 +138,7 @@ describe('PlayerKeywordsRawRendererService', () => {
 
   it('notes that no downloaded roster file carries this player', async () => {
     index.aggregateFor.mockResolvedValue(
-      aggregate({ templateKeywordCodes: null }),
+      aggregate({ templateKeywordCodes: undefined }),
     );
 
     const html = await service.render(player);
@@ -149,7 +149,7 @@ describe('PlayerKeywordsRawRendererService', () => {
   });
 
   it('notes no roster file when the line-up appears in no match file at all', async () => {
-    index.aggregateFor.mockResolvedValue(null);
+    index.aggregateFor.mockResolvedValue(undefined);
 
     const html = await service.render(player);
 
@@ -198,7 +198,7 @@ describe('PlayerKeywordsRawRendererService', () => {
     index.aggregateFor.mockResolvedValue(
       aggregate({
         templateKeywordCodes: [113, 134],
-        templatePositionTypes: null,
+        templatePositionTypes: undefined,
         templateIsBigGuy: true,
       }),
     );
@@ -219,8 +219,8 @@ describe('PlayerKeywordsRawRendererService', () => {
     index.aggregateFor.mockResolvedValue(
       aggregate({
         templateKeywordCodes: [],
-        templatePositionTypes: null,
-        templateIsBigGuy: null,
+        templatePositionTypes: undefined,
+        templateIsBigGuy: undefined,
       }),
     );
 

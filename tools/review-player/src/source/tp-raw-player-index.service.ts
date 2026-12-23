@@ -50,10 +50,13 @@ const DB2021_BIG_GUY_BIT = 128;
 export interface TpRawStatusEntry {
   /** The file name the entry was read from, e.g. `rosters_500.json` or `match_12.json`. */
   file: string;
-  /** `lineUps[].state`, an undocumented bitmask, verbatim; null when absent. */
-  state: number | null;
-  /** `lineUps[].isActive`, verbatim; null when absent. */
-  isActive: boolean | null;
+  /**
+   * `lineUps[].state`, an undocumented bitmask, verbatim; undefined when
+   * absent.
+   */
+  state: number | undefined;
+  /** `lineUps[].isActive`, verbatim; undefined when absent. */
+  isActive: boolean | undefined;
 }
 
 /** Everything the raw side knows about one TP player, from the files alone. */
@@ -65,7 +68,7 @@ export interface TpRawPlayerAggregate {
    * `lineUps[].totalStarPlayerPoints` from the latest match seen (see
    * TpMatchRecencyService).
    */
-  totalStarPlayerPoints: number | null;
+  totalStarPlayerPoints: number | undefined;
   /** Sum of `matchEvents[].starPoints` attributed to this line-up id. */
   starPointsFromEvents: number;
   /** `matchEventType` code -> number of events attributed to this player. */
@@ -74,22 +77,22 @@ export interface TpRawPlayerAggregate {
   matchCount: number;
   /**
    * The player's own MA/ST/AG/PA/AV, from the roster file that carries their
-   * line-up id. Null when no downloaded roster file does — TP publishes a
-   * player's characteristics only in `rosters_<id>.json`; the `lineUps[]`
+   * line-up id. Undefined when no downloaded roster file does — TP publishes
+   * a player's characteristics only in `rosters_<id>.json`; the `lineUps[]`
    * snapshots embedded in a match file carry none. A `passing` of 0 is a real
-   * "structurally cannot pass" value (every rules set TP covers has a
-   * Passing characteristic), not an absence marker.
+   * "structurally cannot pass" value (every rules set TP covers has a Passing
+   * characteristic), not an absence marker.
    */
-  move: number | null;
-  strength: number | null;
-  agility: number | null;
-  passing: number | null;
-  armour: number | null;
+  move: number | undefined;
+  strength: number | undefined;
+  agility: number | undefined;
+  passing: number | undefined;
+  armour: number | undefined;
   /**
    * The player's live lasting-injury state and the characteristics of the
    * position template they were recruited from, both from the roster file
-   * that carries their line-up id. Null when no downloaded roster file does —
-   * TP publishes all of this only in `rosters_<id>.json`.
+   * that carries their line-up id. Undefined when no downloaded roster file
+   * does — TP publishes all of this only in `rosters_<id>.json`.
    *
    * (See `templateKeywordCodes` below for how `isBigGuy` there is decoded.)
    *
@@ -98,19 +101,19 @@ export interface TpRawPlayerAggregate {
    * to its template so a reviewer can see the gap the importer claims to have
    * read — without this tool re-deriving the importer's own conclusion.
    */
-  nigglingInjuries: number | null;
-  canPlayNextGame: boolean | null;
-  templateMove: number | null;
-  templateStrength: number | null;
-  templateAgility: number | null;
-  templatePassing: number | null;
-  templateArmour: number | null;
+  nigglingInjuries: number | undefined;
+  canPlayNextGame: boolean | undefined;
+  templateMove: number | undefined;
+  templateStrength: number | undefined;
+  templateAgility: number | undefined;
+  templatePassing: number | undefined;
+  templateArmour: number | undefined;
   /**
    * TP's own count of reductions per characteristic, from the same roster
-   * entry. Null when that roster file states no modifiers for any player, or
-   * when no downloaded roster file carries the player.
+   * entry. Undefined when that roster file states no modifiers for any player,
+   * or when no downloaded roster file carries the player.
    */
-  reportedReductions: PlayerCharacteristicCounts | null;
+  reportedReductions: PlayerCharacteristicCounts | undefined;
   /**
    * The keyword codes of the position template this player was recruited
    * from, merged from all three fields TP spreads them over on
@@ -118,49 +121,49 @@ export interface TpRawPlayerAggregate {
    * practice), the set bits of `positionTypes` (positional codes -- also
    * published by DB2021) and `isBigGuy` (also published by BB2020 and
    * DB2021), decoded unconditionally (see `templateKeywordCodes` below).
-   * Null when no downloaded roster file carries the player's line-up id, or
-   * when the template that does carries none of the three -- the same
+   * Undefined when no downloaded roster file carries the player's line-up id,
+   * or when the template that does carries none of the three -- the same
    * absence the template characteristics beside it already report.
    */
-  templateKeywordCodes: number[] | null;
+  templateKeywordCodes: number[] | undefined;
   /**
    * The template's raw `positionTypes` and `isBigGuy` values, shown beside the
    * decoded codes so a reviewer can check the decode without reading the
-   * downloaded JSON by hand. `positionTypes` is null whenever TP carries no
-   * numeric value -- TP simply omits the field rather than writing a literal
-   * null, both for a Big Guy template (though some BB2025 templates carry
-   * both a `positionTypes` bit and `isBigGuy` at once) and for a template
-   * from a rules set that does not publish the field at all (e.g. BB2020);
-   * `templateIsBigGuy` is null when the template carries none of the three
-   * keyword fields -- the same overall absence `templateKeywordCodes`
-   * reports -- and otherwise the RAW unfiltered flag, false when the template
-   * carries no flag of its own.
+   * downloaded JSON by hand. `positionTypes` is undefined whenever TP carries
+   * no numeric value -- TP simply omits the field rather than writing a literal
+   * null, both for a Big Guy template (though some BB2025 templates carry both
+   * a `positionTypes` bit and `isBigGuy` at once) and for a template from a
+   * rules set that does not publish the field at all (e.g. BB2020);
+   * `templateIsBigGuy` is undefined when the template carries none of the three
+   * keyword fields -- the same overall absence `templateKeywordCodes` reports
+   * -- and otherwise the RAW unfiltered flag, false when the template carries
+   * no flag of its own.
    */
-  templatePositionTypes: number | null;
-  templateIsBigGuy: boolean | null;
+  templatePositionTypes: number | undefined;
+  templateIsBigGuy: boolean | undefined;
   /**
    * `state` / `isActive` from the roster file entry that supplied this
    * player's characteristics: the status of the roster snapshot already chosen
    * for the characteristics, by that snapshot's own selection rule. Other
-   * roster files that disagree are not shown. Null when no roster file carries
-   * the player, or the entry carries neither field.
+   * roster files that disagree are not shown. Undefined when no roster file
+   * carries the player, or the entry carries neither field.
    */
-  rosterStatus: TpRawStatusEntry | null;
+  rosterStatus: TpRawStatusEntry | undefined;
   /**
    * `state` / `isActive` from the latest match file (see
    * TpMatchRecencyService) whose embedded line-up entry for this player
    * carries either field. Match snapshots
-   * describe the player as of the download, not as of the match. Null when
+   * describe the player as of the download, not as of the match. Undefined when
    * no match file's entry carries either field.
    */
-  matchStatus: TpRawStatusEntry | null;
+  matchStatus: TpRawStatusEntry | undefined;
 }
 
 /** What a match's line-up entry says about the player's name and total. */
 interface LineUpSnapshot {
   name: string;
   position: string;
-  totalStarPlayerPoints: number | null;
+  totalStarPlayerPoints: number | undefined;
 }
 
 /**
@@ -169,9 +172,11 @@ interface LineUpSnapshot {
  */
 interface Accumulator extends TpRawPlayerAggregate {
   /** The latest name, position and reported total. */
-  latestLineUp: TpLatestSnapshot<LineUpSnapshot> | null;
-  /** The latest match status; null while no match entry has carried one. */
-  latestStatus: TpLatestSnapshot<TpRawStatusEntry> | null;
+  latestLineUp: TpLatestSnapshot<LineUpSnapshot> | undefined;
+  /**
+   * The latest match status; undefined while no match entry has carried one.
+   */
+  latestStatus: TpLatestSnapshot<TpRawStatusEntry> | undefined;
 }
 
 /**
@@ -181,23 +186,23 @@ interface Accumulator extends TpRawPlayerAggregate {
  */
 interface RawCharacteristics {
   totalStarPlayerPoints: number;
-  move: number | null;
-  strength: number | null;
-  agility: number | null;
-  passing: number | null;
-  armour: number | null;
-  nigglingInjuries: number | null;
-  canPlayNextGame: boolean | null;
-  templateMove: number | null;
-  templateStrength: number | null;
-  templateAgility: number | null;
-  templatePassing: number | null;
-  templateArmour: number | null;
-  reportedReductions: PlayerCharacteristicCounts | null;
-  templateKeywordCodes: number[] | null;
-  templatePositionTypes: number | null;
-  templateIsBigGuy: boolean | null;
-  status: TpRawStatusEntry | null;
+  move: number | undefined;
+  strength: number | undefined;
+  agility: number | undefined;
+  passing: number | undefined;
+  armour: number | undefined;
+  nigglingInjuries: number | undefined;
+  canPlayNextGame: boolean | undefined;
+  templateMove: number | undefined;
+  templateStrength: number | undefined;
+  templateAgility: number | undefined;
+  templatePassing: number | undefined;
+  templateArmour: number | undefined;
+  reportedReductions: PlayerCharacteristicCounts | undefined;
+  templateKeywordCodes: number[] | undefined;
+  templatePositionTypes: number | undefined;
+  templateIsBigGuy: boolean | undefined;
+  status: TpRawStatusEntry | undefined;
 }
 
 /** Which match file a line-up entry was read from, and when it was played. */
@@ -242,13 +247,15 @@ export class TpRawPlayerIndexService {
     private readonly modifiers: TpAttributeModifiersReaderService,
   ) {}
 
-  async aggregateFor(externalId: string): Promise<TpRawPlayerAggregate | null> {
+  async aggregateFor(
+    externalId: string,
+  ): Promise<TpRawPlayerAggregate | undefined> {
     const lineUpId = Number(externalId);
     if (!Number.isInteger(lineUpId)) {
-      return null;
+      return undefined;
     }
     this.index ??= this.buildIndex();
-    return (await this.index).get(lineUpId) ?? null;
+    return (await this.index).get(lineUpId);
   }
 
   private async buildIndex(): Promise<Map<number, Accumulator>> {
@@ -288,10 +295,10 @@ export class TpRawPlayerIndexService {
    */
   private applyLatestMatches(players: Map<number, Accumulator>): void {
     for (const player of players.values()) {
-      if (player.latestLineUp !== null) {
+      if (player.latestLineUp !== undefined) {
         Object.assign(player, this.recency.latestValue(player.latestLineUp));
       }
-      if (player.latestStatus !== null) {
+      if (player.latestStatus !== undefined) {
         player.matchStatus = this.recency.latestValue(player.latestStatus);
       }
     }
@@ -401,30 +408,30 @@ export class TpRawPlayerIndexService {
       lineUpId: id,
       name,
       position: typeof position === 'string' ? position : 'unknown',
-      totalStarPlayerPoints: null,
+      totalStarPlayerPoints: undefined,
       starPointsFromEvents: 0,
       eventCounts: new Map(),
       matchCount: 0,
-      latestLineUp: null,
-      move: null,
-      strength: null,
-      agility: null,
-      passing: null,
-      armour: null,
-      nigglingInjuries: null,
-      canPlayNextGame: null,
-      templateMove: null,
-      templateStrength: null,
-      templateAgility: null,
-      templatePassing: null,
-      templateArmour: null,
-      reportedReductions: null,
-      templateKeywordCodes: null,
-      templatePositionTypes: null,
-      templateIsBigGuy: null,
-      rosterStatus: null,
-      matchStatus: null,
-      latestStatus: null,
+      latestLineUp: undefined,
+      move: undefined,
+      strength: undefined,
+      agility: undefined,
+      passing: undefined,
+      armour: undefined,
+      nigglingInjuries: undefined,
+      canPlayNextGame: undefined,
+      templateMove: undefined,
+      templateStrength: undefined,
+      templateAgility: undefined,
+      templatePassing: undefined,
+      templateArmour: undefined,
+      reportedReductions: undefined,
+      templateKeywordCodes: undefined,
+      templatePositionTypes: undefined,
+      templateIsBigGuy: undefined,
+      rosterStatus: undefined,
+      matchStatus: undefined,
+      latestStatus: undefined,
     };
     player.matchCount += 1;
     // Which match is the latest is decided once the scan is done, over all
@@ -434,11 +441,11 @@ export class TpRawPlayerIndexService {
       value: {
         name,
         position: typeof position === 'string' ? position : 'unknown',
-        totalStarPlayerPoints: typeof total === 'number' ? total : null,
+        totalStarPlayerPoints: typeof total === 'number' ? total : undefined,
       },
     });
     const status = this.statusOf(entry, fileName);
-    if (status !== null) {
+    if (status !== undefined) {
       player.latestStatus = this.recency.offer(player.latestStatus, {
         stamp,
         value: status,
@@ -492,7 +499,7 @@ export class TpRawPlayerIndexService {
     for (const entry of lineUps) {
       const id = this.properties.property(entry, 'id');
       const move = this.numberProperty(entry, 'ma');
-      if (typeof id !== 'number' || move === null) {
+      if (typeof id !== 'number' || move === undefined) {
         continue;
       }
       const totalStarPlayerPoints =
@@ -502,7 +509,7 @@ export class TpRawPlayerIndexService {
         existing !== undefined &&
         (existing.totalStarPlayerPoints > totalStarPlayerPoints ||
           (existing.totalStarPlayerPoints === totalStarPlayerPoints &&
-            (existing.reportedReductions !== null || !statesModifiers)))
+            (existing.reportedReductions !== undefined || !statesModifiers)))
       ) {
         continue;
       }
@@ -540,7 +547,7 @@ export class TpRawPlayerIndexService {
         ),
         reportedReductions: statesModifiers
           ? this.modifiers.countsOf(entry).reductions
-          : null,
+          : undefined,
         templateKeywordCodes: this.templateKeywordCodes(
           this.properties.property(entry, 'lineUpMaster'),
         ),
@@ -567,22 +574,26 @@ export class TpRawPlayerIndexService {
    * a genuine positional keyword under those rules sets too, so it is
    * decoded unconditionally. Deduplicated, first occurrence winning, so a
    * template with both `isBigGuy` and bit 128 still only gets the code once.
-   * Null when the template carries none of the three fields at all, which is
-   * how "TP publishes nothing here" is reported to the panel (distinct from
+   * Undefined when the template carries none of the three fields at all, which
+   * is how "TP publishes nothing here" is reported to the panel (distinct from
    * carrying `isBigGuy` alone, which reports as `[134]`).
    *
    * Decoded here rather than reused from packages/parse-tp: that parser's
    * reading of these files is the code under review, and a bug in it must not
    * agree with itself against the raw display.
    */
-  private templateKeywordCodes(master: unknown): number[] | null {
+  private templateKeywordCodes(master: unknown): number[] | undefined {
     const species = this.numberArrayProperty(master, 'race');
     const mask = this.numberProperty(master, 'positionTypes');
     const rawIsBigGuy = this.booleanProperty(master, 'isBigGuy');
     const isBigGuy =
       rawIsBigGuy === true || ((mask ?? 0) & DB2021_BIG_GUY_BIT) !== 0;
-    if (species === null && mask === null && rawIsBigGuy === null) {
-      return null;
+    if (
+      species === undefined &&
+      mask === undefined &&
+      rawIsBigGuy === undefined
+    ) {
+      return undefined;
     }
     const positionalCodes = POSITION_TYPE_CODES.filter(
       (code) => ((mask ?? 0) & code) !== 0,
@@ -599,18 +610,18 @@ export class TpRawPlayerIndexService {
   /**
    * The template's raw `isBigGuy` flag: whatever value TP carries -- true or
    * an explicit false -- for a template that carries at least one of the
-   * three keyword fields, and null only when the template carries none of
+   * three keyword fields, and undefined only when the template carries none of
    * them at all -- the same overall absence `templateKeywordCodes` reports.
-   * The presence check uses the raw flag's own null-ness, not its truthiness,
+   * The presence check uses the raw flag's own absence, not its truthiness,
    * so an explicit `isBigGuy: false` with no other field is reported as
-   * `false` rather than folded into the "nothing here" null case.
+   * `false` rather than folded into the "nothing here" undefined case.
    */
-  private templateIsBigGuy(master: unknown): boolean | null {
+  private templateIsBigGuy(master: unknown): boolean | undefined {
     const species = this.numberArrayProperty(master, 'race');
     const mask = this.numberProperty(master, 'positionTypes');
     const isBigGuy = this.booleanProperty(master, 'isBigGuy');
-    if (species === null && mask === null && isBigGuy === null) {
-      return null;
+    if (species === undefined && mask === undefined && isBigGuy === undefined) {
+      return undefined;
     }
     return isBigGuy === true;
   }
@@ -618,31 +629,34 @@ export class TpRawPlayerIndexService {
   /**
    * A line-up entry's `state` and `isActive`, verbatim — no bit is decoded
    * here, since what the bits mean is the importer's judgement under review.
-   * Null when the entry carries neither.
+   * Undefined when the entry carries neither.
    */
-  private statusOf(entry: unknown, file: string): TpRawStatusEntry | null {
+  private statusOf(entry: unknown, file: string): TpRawStatusEntry | undefined {
     const state = this.numberProperty(entry, 'state');
     const isActive = this.booleanProperty(entry, 'isActive');
-    return state === null && isActive === null
-      ? null
+    return state === undefined && isActive === undefined
+      ? undefined
       : { file, state, isActive };
   }
 
-  private numberProperty(value: unknown, key: string): number | null {
+  private numberProperty(value: unknown, key: string): number | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'number' ? property : null;
+    return typeof property === 'number' ? property : undefined;
   }
 
   /**
-   * A key's array-of-numbers value: `null` when the key is absent, `[]` when
-   * present but not an array of numbers (a malformed value degrades to
-   * "no codes" rather than failing the run), and otherwise the numbers
-   * themselves, non-numeric entries dropped.
+   * A key's array-of-numbers value: `undefined` when the key is absent, `[]`
+   * when present but not an array of numbers (a malformed value degrades to "no
+   * codes" rather than failing the run), and otherwise the numbers themselves,
+   * non-numeric entries dropped.
    */
-  private numberArrayProperty(value: unknown, key: string): number[] | null {
+  private numberArrayProperty(
+    value: unknown,
+    key: string,
+  ): number[] | undefined {
     const property = this.properties.property(value, key);
     if (property === undefined) {
-      return null;
+      return undefined;
     }
     if (!Array.isArray(property)) {
       return [];
@@ -652,9 +666,9 @@ export class TpRawPlayerIndexService {
     );
   }
 
-  private booleanProperty(value: unknown, key: string): boolean | null {
+  private booleanProperty(value: unknown, key: string): boolean | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'boolean' ? property : null;
+    return typeof property === 'boolean' ? property : undefined;
   }
 
   private lineUpsOf(file: unknown, key: string): unknown[] {

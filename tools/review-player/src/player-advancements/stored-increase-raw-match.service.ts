@@ -30,7 +30,7 @@ export class StoredIncreaseRawMatchService {
       return this.all(increases, 'not compared');
     }
     const raw = await this.bbl.read(player.externalId);
-    if (raw === null) {
+    if (raw === undefined) {
       return this.all(increases, 'not read');
     }
     const markerOf = this.pair(increases, raw.increases);

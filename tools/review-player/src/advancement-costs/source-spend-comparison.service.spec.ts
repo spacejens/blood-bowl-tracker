@@ -11,7 +11,7 @@ const KIND_PRICED: UnspentSppModel = {
   rows: [],
   totalSpp: 50,
   range: { spentMin: 10, spentMax: 20, unspentMin: 30, unspentMax: 40 },
-  unknownReason: null,
+  unknownReason: undefined,
 };
 
 const FIXED: UnspentSppModel = {
@@ -22,8 +22,8 @@ const FIXED: UnspentSppModel = {
 
 function figure(
   source: 'bbl' | 'tp',
-  reportedTotal: number | null,
-  unspent: number | null,
+  reportedTotal: number | undefined,
+  unspent: number | undefined,
 ): SourceUnspentSppFigure {
   return {
     source,
@@ -61,9 +61,9 @@ describe('SourceSpendComparisonService', () => {
   );
 
   it.each([
-    [null, 4],
-    [40, null],
-    [null, null],
+    [undefined, 4],
+    [40, undefined],
+    [undefined, undefined],
   ])(
     'makes no comparison when the total is %o or the unspent figure is %o',
     (total, unspent) => {
@@ -74,13 +74,13 @@ describe('SourceSpendComparisonService', () => {
   );
 
   it('makes no comparison without a source figure', () => {
-    expect(service.compare(KIND_PRICED, null)).toEqual({ kind: 'none' });
+    expect(service.compare(KIND_PRICED, undefined)).toEqual({ kind: 'none' });
   });
 
   it('makes no comparison when the range is unknown', () => {
     expect(
       service.compare(
-        { ...KIND_PRICED, range: null, unknownReason: 'no_costs' },
+        { ...KIND_PRICED, range: undefined, unknownReason: 'no_costs' },
         figure('tp', 30, 15),
       ),
     ).toEqual({ kind: 'none' });

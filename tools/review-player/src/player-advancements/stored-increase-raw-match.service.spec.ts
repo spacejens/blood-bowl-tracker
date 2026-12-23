@@ -27,13 +27,13 @@ function stored(
   return { characteristic, advancementOrder, orderConfirmed: false };
 }
 
-async function makeService(markers: BblRawIncrease[] | null): Promise<{
+async function makeService(markers: BblRawIncrease[] | undefined): Promise<{
   service: StoredIncreaseRawMatchService;
   bbl: MockProxy<BblPlayerAdvancementsReaderService>;
 }> {
   const bbl = mock<BblPlayerAdvancementsReaderService>();
   bbl.read.mockResolvedValue(
-    markers === null ? null : { skills: [], increases: markers },
+    markers === undefined ? undefined : { skills: [], increases: markers },
   );
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -58,7 +58,7 @@ describe('StoredIncreaseRawMatchService', () => {
 
   it('says not read when the BBL page is missing', async () => {
     const ma = stored('MA', 2);
-    const { service } = await makeService(null);
+    const { service } = await makeService(undefined);
 
     const match = await service.match(player, [ma]);
 

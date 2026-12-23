@@ -15,13 +15,13 @@ import { TpRawPlayerSkillsIndexService } from '../source/tp-raw-player-skills-in
 import { TpPlayerAdvancementsRawRendererService } from './tp-player-advancements-raw-renderer.service';
 
 function gained(
-  name: string | null,
+  name: string | undefined,
   extra: Partial<TpRawGainedSkill> = {},
 ): TpRawGainedSkill {
   return {
     skillMasterId: 261,
     name,
-    attributeValue: null,
+    attributeValue: undefined,
     isElite: false,
     isRandom: true,
     ...extra,
@@ -33,11 +33,20 @@ function advancements(
 ): TpRawPlayerAdvancements {
   return {
     startingSkills: [
-      { skillMasterId: 1, name: 'Block', attributeValue: null, isElite: false },
+      {
+        skillMasterId: 1,
+        name: 'Block',
+        attributeValue: undefined,
+        isElite: false,
+      },
     ],
     gainedSkills: [
       gained('Guard'),
-      gained(null, { skillMasterId: 262, isElite: true, isRandom: null }),
+      gained(undefined, {
+        skillMasterId: 262,
+        isElite: true,
+        isRandom: undefined,
+      }),
     ],
     characteristicDiffs: {
       move: 1,
@@ -46,7 +55,7 @@ function advancements(
       passing: 0,
       armour: 0,
     },
-    reportedImprovements: null,
+    reportedImprovements: undefined,
     hasTemplate: true,
     ...overrides,
   };
@@ -61,7 +70,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
     index.sppFiguresFor.mockResolvedValue({
       totalStarPlayerPoints: 51,
       starPlayerPoints: 9,
-      pendingImprovements: null,
+      pendingImprovements: undefined,
     });
     index.advancementsFor.mockResolvedValue(advancements());
     const moduleRef = await Test.createTestingModule({
@@ -208,7 +217,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
   });
 
   it('notes a line-up no roster file carries', async () => {
-    index.advancementsFor.mockResolvedValue(null);
+    index.advancementsFor.mockResolvedValue(undefined);
 
     expect(await service.render('2477481')).toBe(
       '<p class="note">No downloaded TP roster file carries line-up 2477481.</p>',
@@ -216,7 +225,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
   });
 
   it('notes a line-up with advancements but no SPP figures', async () => {
-    index.sppFiguresFor.mockResolvedValue(null);
+    index.sppFiguresFor.mockResolvedValue(undefined);
 
     expect(await service.render('2477481')).toContain(
       'No downloaded TP roster file carries line-up 2477481.',

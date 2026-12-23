@@ -47,13 +47,13 @@ const INCREASE_MARKERS: Record<string, PlayerCharacteristic> = {
  */
 interface BblRawPlayerSkill {
   name: string;
-  attributeValue: string | null;
+  attributeValue: string | undefined;
   source: 'starting' | 'gained';
   /**
    * 1-based among the player's advancements: gained skills and characteristic
-   * increases share one numbering. Null for a starting skill.
+   * increases share one numbering. Undefined for a starting skill.
    */
-  advancementOrder: number | null;
+  advancementOrder: number | undefined;
 }
 
 /** One characteristic-increase marker from a player's Skills cell. */
@@ -90,12 +90,12 @@ export interface BblRawPlayerAdvancements {
  * counter advances for each gained skill and each marker, in page order. A
  * pending "?" takes no number.
  *
- * Null means "no Skills cell on this page", which is different from an empty
- * cell (a player with no skills at all).
+ * Undefined means "no Skills cell on this page", which is different from an
+ * empty cell (a player with no skills at all).
  */
 @Injectable()
 export class BblPlayerSkillsCellService {
-  parse(page: string): BblRawPlayerAdvancements | null {
+  parse(page: string): BblRawPlayerAdvancements | undefined {
     const $ = cheerio.load(page);
     for (const row of $('tr').toArray()) {
       const headers = $(row)
@@ -107,9 +107,11 @@ export class BblPlayerSkillsCellService {
       }
       const cells = $(row).next('tr').children('td').toArray();
       const skillsCell = cells[SKILLS_CELL_INDEX];
-      return skillsCell === undefined ? null : this.readCell($, skillsCell);
+      return skillsCell === undefined
+        ? undefined
+        : this.readCell($, skillsCell);
     }
-    return null;
+    return undefined;
   }
 
   private readCell(
@@ -144,7 +146,7 @@ export class BblPlayerSkillsCellService {
           name,
           attributeValue,
           source: 'starting',
-          advancementOrder: null,
+          advancementOrder: undefined,
         });
         return;
       }
@@ -205,11 +207,11 @@ export class BblPlayerSkillsCellService {
 
   private split(entry: string): {
     name: string;
-    attributeValue: string | null;
+    attributeValue: string | undefined;
   } {
     const match = PARENTHETICAL_VALUE.exec(entry);
     return match === null
-      ? { name: entry, attributeValue: null }
+      ? { name: entry, attributeValue: undefined }
       : { name: match[1], attributeValue: match[2] };
   }
 

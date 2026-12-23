@@ -16,7 +16,7 @@ const MODEL: UnspentSppModel = {
   rows: [],
   totalSpp: 40,
   range: { spentMin: 7, spentMax: 38, unspentMin: 2, unspentMax: 33 },
-  unknownReason: null,
+  unknownReason: undefined,
 };
 
 const BBL_FIGURE: SourceUnspentSppFigure = {
@@ -122,7 +122,7 @@ describe('UnspentSppTableService', () => {
   it('shows a dash spend when either source figure is missing', () => {
     const html = service.render(
       input({
-        figure: { ...BBL_FIGURE, unspent: null },
+        figure: { ...BBL_FIGURE, unspent: undefined },
         compared: { kind: 'none' },
       }),
     );
@@ -139,7 +139,7 @@ describe('UnspentSppTableService', () => {
 
   it('says so when no source figure was read', () => {
     const html = service.render(
-      input({ figure: null, compared: { kind: 'none' } }),
+      input({ figure: undefined, compared: { kind: 'none' } }),
     );
 
     expect(html).toContain('<td>Source figures</td><td>none read</td>');
@@ -174,7 +174,7 @@ describe('UnspentSppTableService', () => {
         stored: {
           kind: 'stored',
           stored: 5,
-          placement: null,
+          placement: undefined,
           source: 'not_compared',
           sourceUnspent: 20,
         },
@@ -185,9 +185,9 @@ describe('UnspentSppTableService', () => {
         stored: {
           kind: 'stored',
           stored: 5,
-          placement: null,
+          placement: undefined,
           source: 'no_figure',
-          sourceUnspent: null,
+          sourceUnspent: undefined,
         },
       }),
     );
@@ -238,7 +238,7 @@ describe('UnspentSppTableService', () => {
   ])('says in words why a %s player has no range', (reason, text) => {
     const html = service.render(
       input({
-        model: { ...MODEL, range: null, unknownReason: reason },
+        model: { ...MODEL, range: undefined, unknownReason: reason },
         compared: { kind: 'none' },
       }),
     );
@@ -249,7 +249,7 @@ describe('UnspentSppTableService', () => {
   it('says in words that confirmed advancement numbers clash', () => {
     const html = service.render(
       input({
-        model: { ...MODEL, range: null, unknownReason: 'order_clash' },
+        model: { ...MODEL, range: undefined, unknownReason: 'order_clash' },
         compared: { kind: 'none' },
       }),
     );
@@ -261,7 +261,7 @@ describe('UnspentSppTableService', () => {
   it('explains in plain text why no range could be modelled', () => {
     const html = service.render(
       input({
-        model: { ...MODEL, range: null, unknownReason: 'star_player' },
+        model: { ...MODEL, range: undefined, unknownReason: 'star_player' },
         compared: { kind: 'none' },
       }),
     );

@@ -24,7 +24,7 @@ export class StoredUnspentSppCheckService {
   check(
     model: UnspentSppModel,
     stored: number | null,
-    figure: SourceUnspentSppFigure | null,
+    figure: SourceUnspentSppFigure | undefined,
   ): StoredUnspentCheck {
     if (stored === null) {
       return { kind: 'none_stored' };
@@ -34,7 +34,7 @@ export class StoredUnspentSppCheckService {
       stored,
       placement: this.placement(model, stored),
       source: this.sourceComparison(model, stored, figure),
-      sourceUnspent: figure?.unspent ?? null,
+      sourceUnspent: figure?.unspent,
     };
   }
 
@@ -51,9 +51,9 @@ export class StoredUnspentSppCheckService {
   private placement(
     model: UnspentSppModel,
     stored: number,
-  ): FigurePlacement | null {
-    if (model.range === null) {
-      return null;
+  ): FigurePlacement | undefined {
+    if (model.range === undefined) {
+      return undefined;
     }
     if (stored < model.range.unspentMin) {
       return 'below';
@@ -64,9 +64,9 @@ export class StoredUnspentSppCheckService {
   private sourceComparison(
     model: UnspentSppModel,
     stored: number,
-    figure: SourceUnspentSppFigure | null,
+    figure: SourceUnspentSppFigure | undefined,
   ): StoredSourceComparison {
-    if (figure === null || figure.unspent === null) {
+    if (figure === undefined || figure.unspent === undefined) {
       return 'no_figure';
     }
     if (this.spendComparison.isBblFigureUnderFixedThresholds(model, figure)) {

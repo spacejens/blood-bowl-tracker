@@ -12,13 +12,13 @@ const KIND_PRICED: UnspentSppModel = {
   rows: [],
   totalSpp: 60,
   range: { spentMin: 10, spentMax: 20, unspentMin: 40, unspentMax: 50 },
-  unknownReason: null,
+  unknownReason: undefined,
 };
 const FIXED: UnspentSppModel = { ...KIND_PRICED, fixedThresholds: true };
 
 function figure(
   source: 'bbl' | 'tp',
-  unspent: number | null,
+  unspent: number | undefined,
 ): SourceUnspentSppFigure {
   return {
     source,
@@ -93,20 +93,24 @@ describe('StoredUnspentSppCheckService', () => {
   });
 
   it('flags a stored figure outside the range by placement alone when the source has no figure', () => {
-    const check = service.check(KIND_PRICED, 55, figure('tp', null));
+    const check = service.check(KIND_PRICED, 55, figure('tp', undefined));
     expect(check).toMatchObject({ placement: 'above', source: 'no_figure' });
     expect(service.disagrees(check)).toBe(true);
   });
 
   it('has no source comparison without a figure, and no placement without a range', () => {
-    expect(service.check({ ...KIND_PRICED, range: null }, 45, null)).toEqual({
+    expect(
+      service.check({ ...KIND_PRICED, range: undefined }, 45, undefined),
+    ).toEqual({
       kind: 'stored',
       stored: 45,
-      placement: null,
+      placement: undefined,
       source: 'no_figure',
-      sourceUnspent: null,
+      sourceUnspent: undefined,
     });
-    expect(service.check(KIND_PRICED, 45, figure('tp', null))).toMatchObject({
+    expect(
+      service.check(KIND_PRICED, 45, figure('tp', undefined)),
+    ).toMatchObject({
       source: 'no_figure',
     });
   });

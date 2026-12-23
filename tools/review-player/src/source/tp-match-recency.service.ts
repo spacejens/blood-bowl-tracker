@@ -8,8 +8,10 @@ const NUMERIC = /^\d+$/u;
 /** One match file, as far as telling which of two is more recent needs. */
 export interface TpMatchStamp {
   matchId: string;
-  /** When the match was played (epoch ms); null when its file says nowhere. */
-  playedAt: number | null;
+  /**
+   * When the match was played (epoch ms); undefined when its file says nowhere.
+   */
+  playedAt: number | undefined;
 }
 
 /** One match's snapshot of a player: the match, and what it says. */
@@ -65,9 +67,9 @@ export class TpMatchRecencyService {
   /**
    * When a raw match was played: `scoreResume.startInstant` (a completed
    * match's own start), else `scheduledDate`, else `createdInstant`, the
-   * first one that is a parseable date string; null when none is.
+   * first one that is a parseable date string; undefined when none is.
    */
-  playedAt(match: unknown): number | null {
+  playedAt(match: unknown): number | undefined {
     const candidates = [
       this.properties.property(
         this.properties.property(match, 'scoreResume'),
@@ -84,20 +86,20 @@ export class TpMatchRecencyService {
         }
       }
     }
-    return null;
+    return undefined;
   }
 
   /**
-   * The latest snapshots once `snapshot` is offered too; `latest` is null
+   * The latest snapshots once `snapshot` is offered too; `latest` is undefined
    * before the first. Of two snapshots equally recent under an order (two
    * copies of one match), the one offered later wins.
    */
   offer<T>(
-    latest: TpLatestSnapshot<T> | null,
+    latest: TpLatestSnapshot<T> | undefined,
     snapshot: TpMatchSnapshot<T>,
   ): TpLatestSnapshot<T> {
     const hasUuidMatch = !NUMERIC.test(snapshot.stamp.matchId);
-    if (latest === null) {
+    if (latest === undefined) {
       return { byId: snapshot, byPlayTime: snapshot, hasUuidMatch };
     }
     return {
@@ -124,10 +126,10 @@ export class TpMatchRecencyService {
   /** Play-time order, undated first, then TP id order. */
   private comparePlayTime(a: TpMatchStamp, b: TpMatchStamp): number {
     if (a.playedAt !== b.playedAt) {
-      if (a.playedAt === null) {
+      if (a.playedAt === undefined) {
         return -1;
       }
-      if (b.playedAt === null) {
+      if (b.playedAt === undefined) {
         return 1;
       }
       return a.playedAt - b.playedAt;

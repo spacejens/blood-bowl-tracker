@@ -34,15 +34,15 @@ export class TpLastingInjuriesRawRendererService {
 
   async render(externalId: string): Promise<string> {
     const aggregate = await this.index.aggregateFor(externalId);
-    if (aggregate === null) {
+    if (aggregate === undefined) {
       return this.html.note(
         `Line-up id ${externalId} appears in no downloaded TP match file.`,
       );
     }
     const hasLastingInjuryData =
-      aggregate.nigglingInjuries !== null ||
-      aggregate.canPlayNextGame !== null ||
-      aggregate.reportedReductions !== null;
+      aggregate.nigglingInjuries !== undefined ||
+      aggregate.canPlayNextGame !== undefined ||
+      aggregate.reportedReductions !== undefined;
     if (!hasLastingInjuryData) {
       return this.html.note(
         `No lasting-injury data for line-up id ${externalId} in any ` +
@@ -64,9 +64,9 @@ export class TpLastingInjuriesRawRendererService {
 
   /** TP's own reduction counts, or nothing when the roster states none. */
   private reductionsSection(
-    reductions: PlayerCharacteristicCounts | null,
+    reductions: PlayerCharacteristicCounts | undefined,
   ): string {
-    if (reductions === null) {
+    if (reductions === undefined) {
       return '';
     }
     return (
@@ -80,11 +80,12 @@ export class TpLastingInjuriesRawRendererService {
   }
 
   /**
-   * Only a null renders as the none marker; a real 0 or a real `false` prints
-   * as itself, matching the characteristics renderer's convention that this
-   * panel shows raw TP data with no rules-set context to special-case against.
+   * Only an absent value renders as the none marker; a real 0 or a real `false`
+   * prints as itself, matching the characteristics renderer's convention that
+   * this panel shows raw TP data with no rules-set context to special-case
+   * against.
    */
-  private display(value: number | boolean | null): string {
-    return value === null ? NO_CHARACTERISTIC : String(value);
+  private display(value: number | boolean | undefined): string {
+    return value === undefined ? NO_CHARACTERISTIC : String(value);
   }
 }

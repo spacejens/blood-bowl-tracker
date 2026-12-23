@@ -155,9 +155,9 @@ export class PlayerAdvancementHistoryService {
       ]),
     };
     for (const row of playerRows) {
-      const rulesSet = context.rulesSetsByEra.get(row.eraId) ?? null;
+      const rulesSet = context.rulesSetsByEra.get(row.eraId);
       const positionCategories =
-        rulesSet === null
+        rulesSet === undefined
           ? undefined
           : lookups.positions.get(this.pairKey(row.positionId, rulesSet.id));
       context.result.set(row.playerId, {
@@ -168,12 +168,12 @@ export class PlayerAdvancementHistoryService {
         rulesSet,
         skills: (skillsByPlayer.get(row.playerId) ?? []).map((skill) => {
           const flags =
-            rulesSet === null
+            rulesSet === undefined
               ? undefined
               : lookups.skills.get(this.pairKey(skill.skillId, rulesSet.id));
           return {
             ...skill,
-            category: flags?.category ?? null,
+            category: flags?.category,
             isElite: flags?.isElite ?? false,
           };
         }),
@@ -181,7 +181,7 @@ export class PlayerAdvancementHistoryService {
         secondaryCategories: positionCategories?.secondary ?? new Set(),
         increases: increasesByPlayer.get(row.playerId) ?? [],
         costs:
-          rulesSet === null
+          rulesSet === undefined
             ? []
             : context.costs
                 .filter(

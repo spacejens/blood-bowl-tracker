@@ -82,14 +82,16 @@ export class AdvancementCostRangeService {
   model(history: AdvancementHistory): UnspentSppModel {
     const fixedThresholds = this.isFixedThresholds(history.costs);
     const priced =
-      history.rulesSet === null ? [] : this.priced(history, fixedThresholds);
+      history.rulesSet === undefined
+        ? []
+        : this.priced(history, fixedThresholds);
     const rows = priced.map((entry) => entry.row);
     const base: Omit<UnspentSppModel, 'unknownReason'> = {
-      rulesSetName: history.rulesSet?.name ?? null,
+      rulesSetName: history.rulesSet?.name,
       fixedThresholds,
       rows,
       totalSpp: history.sppTotal,
-      range: null,
+      range: undefined,
     };
     if (history.isStarPlayer) {
       return { ...base, unknownReason: 'star_player' };
@@ -97,7 +99,7 @@ export class AdvancementCostRangeService {
     if (history.sppTotal === null) {
       return { ...base, unknownReason: 'no_total_spp' };
     }
-    if (history.rulesSet === null) {
+    if (history.rulesSet === undefined) {
       return { ...base, unknownReason: 'no_rules_set' };
     }
     if (history.costs.length === 0) {
@@ -107,7 +109,7 @@ export class AdvancementCostRangeService {
       return { ...base, unknownReason: 'order_clash' };
     }
     const spend = this.spend(history.costs, priced);
-    if (spend === null) {
+    if (spend === undefined) {
       return { ...base, unknownReason: 'unpriced_advancement' };
     }
     return {
@@ -117,7 +119,7 @@ export class AdvancementCostRangeService {
         unspentMin: history.sppTotal - spend.spentMax,
         unspentMax: history.sppTotal - spend.spentMin,
       },
-      unknownReason: null,
+      unknownReason: undefined,
     };
   }
 
@@ -158,7 +160,7 @@ export class AdvancementCostRangeService {
         if (pinned !== undefined) {
           return [pinned];
         }
-        return row.kind === 'granted' && row.advancementNumber !== null
+        return row.kind === 'granted' && row.advancementNumber !== undefined
           ? [row.advancementNumber]
           : [];
       }),
@@ -212,7 +214,7 @@ export class AdvancementCostRangeService {
     }
     const grantedNumbers = new Set(
       entries.flatMap(({ row }) =>
-        row.kind === 'granted' && row.advancementNumber !== null
+        row.kind === 'granted' && row.advancementNumber !== undefined
           ? [row.advancementNumber]
           : [],
       ),
@@ -230,7 +232,7 @@ export class AdvancementCostRangeService {
       }
       return (
         row.kind === 'granted' &&
-        row.advancementNumber !== null &&
+        row.advancementNumber !== undefined &&
         pinnedCounts.has(row.advancementNumber)
       );
     };
@@ -249,7 +251,7 @@ export class AdvancementCostRangeService {
     const row: Omit<ModelledAdvancement, 'kind'> = {
       label: skill.skillName,
       storedSource: skill.source,
-      advancementNumber: null,
+      advancementNumber: undefined,
       candidates: [],
       skill,
     };
@@ -297,18 +299,18 @@ export class AdvancementCostRangeService {
   ): readonly AdvancementKind[] {
     const allowed = SKILL_KINDS[skill.source];
     const access = this.access(skill, history);
-    return access === null
+    return access === undefined
       ? allowed
       : allowed.filter((kind) => ACCESS_KINDS[access].includes(kind));
   }
 
-  /** Primary wins over secondary; null when neither applies or is recorded. */
+  /** Primary beats secondary; undefined if neither applies or is recorded. */
   private access(
     skill: StoredPlayerSkill,
     history: AdvancementHistory,
-  ): SkillAccess | null {
-    if (skill.category === null) {
-      return null;
+  ): SkillAccess | undefined {
+    if (skill.category === undefined) {
+      return undefined;
     }
     if (history.primaryCategories.has(skill.category)) {
       return 'primary';
@@ -316,7 +318,7 @@ export class AdvancementCostRangeService {
     if (history.secondaryCategories.has(skill.category)) {
       return 'secondary';
     }
-    return null;
+    return undefined;
   }
 
   private increaseEntry(
@@ -327,8 +329,8 @@ export class AdvancementCostRangeService {
       row: {
         label: `+${increase.characteristic}`,
         kind: 'characteristic',
-        storedSource: null,
-        advancementNumber: null,
+        storedSource: undefined,
+        advancementNumber: undefined,
         candidates: [],
         increaseOrder: {
           known: increase.advancementOrder !== null,
@@ -370,11 +372,11 @@ export class AdvancementCostRangeService {
       .map(({ advancementKind, sppCost }) => ({ advancementKind, sppCost }));
   }
 
-  /** Least and most spent, or null when a paid number has no cost at all. */
+  /** Least and most spent; undefined when a paid number has no cost at all. */
   private spend(
     costs: readonly ApplicableCost[],
     priced: readonly PricedRow[],
-  ): { spentMin: number; spentMax: number } | null {
+  ): { spentMin: number; spentMax: number } | undefined {
     const kinds = [...new Set(priced.flatMap((entry) => entry.kinds))];
     let spentMin = 0;
     let spentMax = 0;
@@ -383,12 +385,12 @@ export class AdvancementCostRangeService {
         const fixed = row.candidates.reduce((sum, c) => sum + c.sppCost, 0);
         spentMin += fixed;
         spentMax += fixed;
-      } else if (row.advancementNumber !== null) {
+      } else if (row.advancementNumber !== undefined) {
         const fitting = this.costsAt(costs, row.advancementNumber, kinds).map(
           (c) => c.sppCost,
         );
         if (fitting.length === 0) {
-          return null;
+          return undefined;
         }
         spentMin += Math.min(...fitting);
         spentMax += Math.max(...fitting);

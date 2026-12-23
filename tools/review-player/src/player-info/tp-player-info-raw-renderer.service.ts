@@ -24,7 +24,7 @@ export class TpPlayerInfoRawRendererService {
 
   async render(externalId: string): Promise<string> {
     const player = await this.index.aggregateFor(externalId);
-    if (player === null) {
+    if (player === undefined) {
       return this.html.note(
         `Line-up id ${externalId} appears in no downloaded TP match file.`,
       );
@@ -34,7 +34,7 @@ export class TpPlayerInfoRawRendererService {
       ['Position', player.position],
       [
         'Reported total SPP (TP)',
-        player.totalStarPlayerPoints === null
+        player.totalStarPlayerPoints === undefined
           ? NONE
           : String(player.totalStarPlayerPoints),
       ],

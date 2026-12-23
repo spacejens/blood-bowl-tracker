@@ -22,7 +22,7 @@ import { BblRawPlayerPageLoaderService } from './bbl-raw-player-page-loader.serv
 export class BblPlayerAdvancementsReaderService {
   private readonly cache = new Map<
     string,
-    Promise<BblRawPlayerAdvancements | null>
+    Promise<BblRawPlayerAdvancements | undefined>
   >();
 
   constructor(
@@ -30,7 +30,9 @@ export class BblPlayerAdvancementsReaderService {
     private readonly cell: BblPlayerSkillsCellService,
   ) {}
 
-  async read(externalId: string): Promise<BblRawPlayerAdvancements | null> {
+  async read(
+    externalId: string,
+  ): Promise<BblRawPlayerAdvancements | undefined> {
     const cached = this.cache.get(externalId);
     if (cached !== undefined) {
       return cached;
@@ -42,8 +44,8 @@ export class BblPlayerAdvancementsReaderService {
 
   private async load(
     externalId: string,
-  ): Promise<BblRawPlayerAdvancements | null> {
+  ): Promise<BblRawPlayerAdvancements | undefined> {
     const page = await this.loader.loadPlayerPage(externalId);
-    return page === undefined ? null : this.cell.parse(page);
+    return page === undefined ? undefined : this.cell.parse(page);
   }
 }

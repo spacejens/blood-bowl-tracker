@@ -28,8 +28,8 @@ export interface StoredPlayerSkill {
   orderConfirmed: boolean;
   /** The stored free-extra flag: costs no SPP and takes no advancement number. */
   isFreeExtra: boolean;
-  /** The skill's category under the player's rules set; null when unlisted. */
-  category: SkillCategory | null;
+  /** The skill's category in the player's rules set; undefined if unlisted. */
+  category: SkillCategory | undefined;
   /** True when the skill is elite under the player's rules set. */
   isElite: boolean;
 }
@@ -51,10 +51,10 @@ export type StoredUnspentCheck =
   | {
       kind: 'stored';
       stored: number;
-      /** Against the modelled unspent range; null when no range is modelled. */
-      placement: FigurePlacement | null;
+      /** Against the modelled unspent range; undefined when not modelled. */
+      placement: FigurePlacement | undefined;
       source: StoredSourceComparison;
-      sourceUnspent: number | null;
+      sourceUnspent: number | undefined;
     };
 
 /** What the database holds about one player's advancements and their prices. */
@@ -64,8 +64,8 @@ export interface AdvancementHistory {
   /** The stored `players.unspent_spp`; null when not known exactly. */
   storedUnspentSpp: number | null;
   isStarPlayer: boolean;
-  /** The era's last-listed rules set; null when the era lists none. */
-  rulesSet: { id: number; name: string } | null;
+  /** The era's last-listed rules set; undefined when the era lists none. */
+  rulesSet: { id: number; name: string } | undefined;
   /** Starting skills first, then gained skills in stored order. */
   skills: StoredPlayerSkill[];
   /**
@@ -95,10 +95,10 @@ export interface ModelledAdvancement {
   /** The skill's name, or `+MA`/`+ST`/`+AG`/`+PA`/`+AV`. */
   label: string;
   kind: AdvancementRowKind;
-  /** The stored `player_advancements.source`; null for a characteristic increase. */
-  storedSource: PlayerSkillSource | null;
-  /** The number this row is priced at; null for a free row. */
-  advancementNumber: number | null;
+  /** The stored `player_advancements.source`; undefined for an increase. */
+  storedSource: PlayerSkillSource | undefined;
+  /** The number this row is priced at; undefined for a free row. */
+  advancementNumber: number | undefined;
   /** Costs it could have had at that number; empty for a free row. */
   candidates: CandidateCost[];
   /**
@@ -146,14 +146,14 @@ export interface ModelledRange {
 }
 
 export interface UnspentSppModel {
-  rulesSetName: string | null;
+  rulesSetName: string | undefined;
   /** True when every one of the rules set's own costs is a `table_roll`. */
   fixedThresholds: boolean;
   rows: ModelledAdvancement[];
   totalSpp: number | null;
-  /** Null exactly when `unknownReason` is set. */
-  range: ModelledRange | null;
-  unknownReason: UnknownRangeReason | null;
+  /** Undefined exactly when `unknownReason` is set. */
+  range: ModelledRange | undefined;
+  unknownReason: UnknownRangeReason | undefined;
 }
 
 /** Where a source's reported spend lies against the modelled spend range. */

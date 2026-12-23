@@ -111,7 +111,7 @@ describe('TpRawPlayerIndexService match recency', () => {
       expect(aggregate?.matchStatus).toEqual({
         file: `match_${UUID_LATE}.json`,
         state: 16,
-        isActive: null,
+        isActive: undefined,
       });
     },
   );

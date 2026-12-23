@@ -96,7 +96,7 @@ export class UnspentSppOutsideRangeStratificationService implements PlayerStrati
         continue;
       }
       const model = this.range.model(history);
-      if (model.range === null) {
+      if (model.range === undefined) {
         continue;
       }
       const figure = await this.figures.figureFor({
