@@ -42,15 +42,15 @@ describe('SourceUnspentSppFigureService', () => {
   });
 
   it('passes through a BBL page that reports no figure', async () => {
-    bbl.read.mockResolvedValue({ unspent: null, careerTotal: null });
+    bbl.read.mockResolvedValue({ unspent: undefined, careerTotal: undefined });
 
     expect(await service.figureFor({ source: 'bbl', externalId: '5' })).toEqual(
       {
         source: 'bbl',
         unspentLabel: 'BBL Unspent SPP',
-        unspent: null,
+        unspent: undefined,
         totalLabel: 'BBL career SPP (bracketed)',
-        reportedTotal: null,
+        reportedTotal: undefined,
         spendLabel: 'BBL spent SPP (career minus unspent)',
       },
     );
@@ -78,43 +78,43 @@ describe('SourceUnspentSppFigureService', () => {
 
   it('passes through a TP entry that reports no figure', async () => {
     tp.sppFiguresFor.mockResolvedValue({
-      totalStarPlayerPoints: null,
-      starPlayerPoints: null,
-      pendingImprovements: null,
+      totalStarPlayerPoints: undefined,
+      starPlayerPoints: undefined,
+      pendingImprovements: undefined,
     });
 
     expect(await service.figureFor({ source: 'tp', externalId: '77' })).toEqual(
       {
         source: 'tp',
         unspentLabel: 'TP starPlayerPoints',
-        unspent: null,
+        unspent: undefined,
         totalLabel: 'TP totalStarPlayerPoints',
-        reportedTotal: null,
+        reportedTotal: undefined,
         spendLabel: 'TP spent SPP (total minus starPlayerPoints)',
       },
     );
   });
 
-  it('returns null when the BBL mirror has no page', async () => {
-    bbl.read.mockResolvedValue(null);
+  it('returns undefined when the BBL mirror has no page', async () => {
+    bbl.read.mockResolvedValue(undefined);
 
     expect(
       await service.figureFor({ source: 'bbl', externalId: '1' }),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
-  it('returns null when no TP roster file carries the player', async () => {
-    tp.sppFiguresFor.mockResolvedValue(null);
+  it('returns undefined when no TP roster file carries the player', async () => {
+    tp.sppFiguresFor.mockResolvedValue(undefined);
 
     expect(
       await service.figureFor({ source: 'tp', externalId: '1' }),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
-  it('returns null for the manual source', async () => {
+  it('returns undefined for the manual source', async () => {
     expect(
       await service.figureFor({ source: 'manual', externalId: '1' }),
-    ).toBeNull();
+    ).toBeUndefined();
     expect(bbl.read).not.toHaveBeenCalled();
     expect(tp.sppFiguresFor).not.toHaveBeenCalled();
   });

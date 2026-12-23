@@ -39,7 +39,7 @@ export class BblPlayerAdvancementsRawRendererService {
 
   async render(externalId: string): Promise<string> {
     const figures = await this.unspent.read(externalId);
-    if (figures === null) {
+    if (figures === undefined) {
       return this.html.note(
         `No BBL player page for pid ${externalId} in the downloaded mirror.`,
       );
@@ -90,7 +90,7 @@ export class BblPlayerAdvancementsRawRendererService {
       ]);
   }
 
-  private value(figure: number | null): string {
-    return figure === null ? NONE : String(figure);
+  private value(figure: number | undefined): string {
+    return figure === undefined ? NONE : String(figure);
   }
 }

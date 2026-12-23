@@ -54,7 +54,7 @@ export type StoredUnspentCheck =
       /** Against the modelled unspent range; null when no range is modelled. */
       placement: FigurePlacement | null;
       source: StoredSourceComparison;
-      sourceUnspent: number | null;
+      sourceUnspent: number | undefined;
     };
 
 /** What the database holds about one player's advancements and their prices. */

@@ -31,7 +31,7 @@ const ABOVE_RANGE_GAP =
 /** What the unspent-SPP table is built from. */
 export interface UnspentSppTableInput {
   model: UnspentSppModel;
-  figure: SourceUnspentSppFigure | null;
+  figure: SourceUnspentSppFigure | undefined;
   compared: SpendComparison;
   stored: StoredUnspentCheck;
   /** Whether the stored figure disagrees with the range or the source. */
@@ -90,7 +90,7 @@ export class UnspentSppTableService {
 
   private sourceRows(input: UnspentSppTableInput): TableRow[] {
     const { figure } = input;
-    if (figure === null) {
+    if (figure === undefined) {
       return [['Source figures', 'none read']];
     }
     return [
@@ -106,8 +106,8 @@ export class UnspentSppTableService {
   ): TableRow {
     if (compared.kind === 'none') {
       const spend =
-        figure.reportedTotal === null || figure.unspent === null
-          ? null
+        figure.reportedTotal === undefined || figure.unspent === undefined
+          ? undefined
           : figure.reportedTotal - figure.unspent;
       return [figure.spendLabel, this.value(spend)];
     }
@@ -183,8 +183,8 @@ export class UnspentSppTableService {
     }
   }
 
-  private value(figure: number | null): string {
-    return figure === null ? NONE : String(figure);
+  private value(figure: number | undefined): string {
+    return figure === undefined ? NONE : String(figure);
   }
 
   private span(min: number, max: number): string {

@@ -122,7 +122,7 @@ describe('UnspentSppTableService', () => {
   it('shows a dash spend when either source figure is missing', () => {
     const html = service.render(
       input({
-        figure: { ...BBL_FIGURE, unspent: null },
+        figure: { ...BBL_FIGURE, unspent: undefined },
         compared: { kind: 'none' },
       }),
     );
@@ -139,7 +139,7 @@ describe('UnspentSppTableService', () => {
 
   it('says so when no source figure was read', () => {
     const html = service.render(
-      input({ figure: null, compared: { kind: 'none' } }),
+      input({ figure: undefined, compared: { kind: 'none' } }),
     );
 
     expect(html).toContain('<td>Source figures</td><td>none read</td>');
@@ -187,7 +187,7 @@ describe('UnspentSppTableService', () => {
           stored: 5,
           placement: null,
           source: 'no_figure',
-          sourceUnspent: null,
+          sourceUnspent: undefined,
         },
       }),
     );

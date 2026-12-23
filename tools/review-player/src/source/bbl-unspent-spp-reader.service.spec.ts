@@ -60,12 +60,12 @@ describe('BblUnspentSppReaderService', () => {
     expect(await service.read('1020')).toEqual({ unspent: 0, careerTotal: 0 });
   });
 
-  it('gives null figures when the value is not a whole number', async () => {
+  it('gives undefined figures when the value is not a whole number', async () => {
     const { service } = await makeService(page('&nbsp;', ''));
 
     expect(await service.read('1020')).toEqual({
-      unspent: null,
-      careerTotal: null,
+      unspent: undefined,
+      careerTotal: undefined,
     });
   });
 
@@ -76,27 +76,30 @@ describe('BblUnspentSppReaderService', () => {
   });
 
   it.each(['4 spent', 'about 4'])(
-    'gives a null figure for the non-numeric value "%s"',
+    'gives an undefined figure for the non-numeric value "%s"',
     async (value) => {
       const { service } = await makeService(page(value, LINKED_TOTAL));
 
-      expect((await service.read('1020'))?.unspent).toBeNull();
+      const figures = await service.read('1020');
+
+      expect(figures).toBeDefined();
+      expect(figures?.unspent).toBeUndefined();
     },
   );
 
-  it('gives null figures when the page has no Unspent SPP row', async () => {
+  it('gives undefined figures when the page has no Unspent SPP row', async () => {
     const { service } = await makeService('<table><tr><td>x</td></tr></table>');
 
     expect(await service.read('1020')).toEqual({
-      unspent: null,
-      careerTotal: null,
+      unspent: undefined,
+      careerTotal: undefined,
     });
   });
 
-  it('returns null when the mirror has no page for the pid', async () => {
+  it('returns undefined when the mirror has no page for the pid', async () => {
     const { service } = await makeService(undefined);
 
-    expect(await service.read('1020')).toBeNull();
+    expect(await service.read('1020')).toBeUndefined();
   });
 
   it('reads each page once per process', async () => {
@@ -108,12 +111,12 @@ describe('BblUnspentSppReaderService', () => {
     expect(loader.loadPlayerPage).toHaveBeenCalledTimes(1);
   });
 
-  it('gives a null career total when the bracket is missing', async () => {
+  it('gives an undefined career total when the bracket is missing', async () => {
     const { service } = await makeService(page('4', ''));
 
     expect(await service.read('1020')).toEqual({
       unspent: 4,
-      careerTotal: null,
+      careerTotal: undefined,
     });
   });
 

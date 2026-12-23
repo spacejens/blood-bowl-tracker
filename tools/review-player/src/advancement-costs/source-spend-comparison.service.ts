@@ -19,13 +19,13 @@ import type { SourceUnspentSppFigure } from './source-unspent-spp-figure.service
 export class SourceSpendComparisonService {
   compare(
     model: UnspentSppModel,
-    figure: SourceUnspentSppFigure | null,
+    figure: SourceUnspentSppFigure | undefined,
   ): SpendComparison {
     if (
       model.range === null ||
-      figure === null ||
-      figure.reportedTotal === null ||
-      figure.unspent === null
+      figure === undefined ||
+      figure.reportedTotal === undefined ||
+      figure.unspent === undefined
     ) {
       return { kind: 'none' };
     }

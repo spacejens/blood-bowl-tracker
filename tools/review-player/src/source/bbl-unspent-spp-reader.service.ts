@@ -14,10 +14,12 @@ const BRACKETED_NUMBER = /\((-?\d+)\)/;
 
 /** What one BBL player page's "Unspent SPP" row says. */
 export interface BblUnspentSppFigures {
-  /** The row's own figure, as printed; can be negative. Null when absent. */
-  unspent: number | null;
-  /** The career total printed in brackets beside it. Null when absent. */
-  careerTotal: number | null;
+  /**
+   * The row's own figure, as printed; can be negative. Undefined when absent.
+   */
+  unspent: number | undefined;
+  /** The career total printed in brackets beside it. Undefined when absent. */
+  careerTotal: number | undefined;
 }
 
 /**
@@ -35,12 +37,12 @@ export interface BblUnspentSppFigures {
 export class BblUnspentSppReaderService {
   private readonly cache = new Map<
     string,
-    Promise<BblUnspentSppFigures | null>
+    Promise<BblUnspentSppFigures | undefined>
   >();
 
   constructor(private readonly loader: BblRawPlayerPageLoaderService) {}
 
-  read(externalId: string): Promise<BblUnspentSppFigures | null> {
+  read(externalId: string): Promise<BblUnspentSppFigures | undefined> {
     let cached = this.cache.get(externalId);
     if (cached === undefined) {
       const loading = this.load(externalId);
@@ -56,9 +58,11 @@ export class BblUnspentSppReaderService {
     return cached;
   }
 
-  private async load(externalId: string): Promise<BblUnspentSppFigures | null> {
+  private async load(
+    externalId: string,
+  ): Promise<BblUnspentSppFigures | undefined> {
     const page = await this.loader.loadPlayerPage(externalId);
-    return page === undefined ? null : this.parse(page);
+    return page === undefined ? undefined : this.parse(page);
   }
 
   private parse(page: string): BblUnspentSppFigures {
@@ -70,7 +74,7 @@ export class BblUnspentSppReaderService {
       )
       .first();
     if (label.length === 0) {
-      return { unspent: null, careerTotal: null };
+      return { unspent: undefined, careerTotal: undefined };
     }
     const valueCell = label.next('td');
     const value = this.normalize(valueCell.text());
@@ -78,8 +82,8 @@ export class BblUnspentSppReaderService {
       this.normalize(valueCell.next('td').text()),
     );
     return {
-      unspent: WHOLE_NUMBER.test(value) ? Number(value) : null,
-      careerTotal: total === null ? null : Number(total[1]),
+      unspent: WHOLE_NUMBER.test(value) ? Number(value) : undefined,
+      careerTotal: total === null ? undefined : Number(total[1]),
     };
   }
 

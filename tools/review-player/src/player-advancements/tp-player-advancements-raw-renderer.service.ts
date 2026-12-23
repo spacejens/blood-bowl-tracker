@@ -48,7 +48,7 @@ export class TpPlayerAdvancementsRawRendererService {
   async render(externalId: string): Promise<string> {
     const figures = await this.index.sppFiguresFor(externalId);
     const advancements = await this.index.advancementsFor(externalId);
-    if (figures === null || advancements === null) {
+    if (figures === undefined || advancements === null) {
       return this.html.note(
         `No downloaded TP roster file carries line-up ${externalId}.`,
       );
@@ -149,7 +149,7 @@ export class TpPlayerAdvancementsRawRendererService {
     });
   }
 
-  private value(figure: number | null): string {
-    return figure === null ? NONE : String(figure);
+  private value(figure: number | undefined): string {
+    return figure === undefined ? NONE : String(figure);
   }
 }

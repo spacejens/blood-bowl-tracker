@@ -386,7 +386,7 @@ describe('TpRawPlayerSkillsIndexService', () => {
               st: 3,
               ag: 3,
               // `pa` and `av` are absent on the template itself. Without the
-              // null-guard, a missing template av (falling back to 0) would
+              // absence check, a missing template av (falling back to 0) would
               // make a current av of 10 look like a 10-point increase.
               skills: [],
             },
@@ -542,15 +542,15 @@ describe('TpRawPlayerSkillsIndexService', () => {
     });
   });
 
-  it('reports a missing SPP field as null, never as zero', async () => {
+  it('reports a missing SPP field as undefined, never as zero', async () => {
     const service = await makeService({
       'rosters_1.json': { lineUps: [{ id: 77, starPlayerPoints: 'x' }] },
     });
 
     expect(await service.sppFiguresFor('77')).toEqual({
-      totalStarPlayerPoints: null,
-      starPlayerPoints: null,
-      pendingImprovements: null,
+      totalStarPlayerPoints: undefined,
+      starPlayerPoints: undefined,
+      pendingImprovements: undefined,
     });
   });
 
@@ -567,7 +567,7 @@ describe('TpRawPlayerSkillsIndexService', () => {
     expect(await service.sppFiguresFor('77')).toEqual({
       totalStarPlayerPoints: 30,
       starPlayerPoints: 2,
-      pendingImprovements: null,
+      pendingImprovements: undefined,
     });
   });
 
@@ -593,7 +593,7 @@ describe('TpRawPlayerSkillsIndexService', () => {
     expect(await service.sppFiguresFor('77')).toEqual({
       totalStarPlayerPoints: 30,
       starPlayerPoints: 2,
-      pendingImprovements: null,
+      pendingImprovements: undefined,
     });
     expect(
       (await service.advancementsFor('77'))?.gainedSkills.map((s) => s.name),
@@ -634,16 +634,16 @@ describe('TpRawPlayerSkillsIndexService', () => {
     expect(gained?.[2]).not.toHaveProperty('isExtra');
   });
 
-  it('returns null for a line-up id no roster file carries', async () => {
+  it('returns undefined for a line-up id no roster file carries', async () => {
     const service = await makeService({ 'rosters_1.json': { lineUps: [] } });
 
-    expect(await service.sppFiguresFor('77')).toBeNull();
+    expect(await service.sppFiguresFor('77')).toBeUndefined();
   });
 
-  it('returns null for an external id that is not a line-up id', async () => {
+  it('returns undefined for an external id that is not a line-up id', async () => {
     const service = await makeService({});
 
-    expect(await service.sppFiguresFor('abc')).toBeNull();
+    expect(await service.sppFiguresFor('abc')).toBeUndefined();
   });
 
   it('reads the local skillMaster isElite flag when the master index says non-elite', async () => {
@@ -766,7 +766,7 @@ describe('TpRawPlayerSkillsIndexService', () => {
       'match_1.json': { lineUps: [{ id: 77, starPlayerPoints: 4 }] },
     });
 
-    expect(await service.sppFiguresFor('77')).toBeNull();
+    expect(await service.sppFiguresFor('77')).toBeUndefined();
   });
 
   it('skips a roster file that fails to read', async () => {

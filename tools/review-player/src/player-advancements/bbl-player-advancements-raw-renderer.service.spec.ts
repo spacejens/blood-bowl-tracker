@@ -71,7 +71,7 @@ describe('BblPlayerAdvancementsRawRendererService', () => {
   });
 
   it('shows a missing figure as a dash', async () => {
-    unspent.read.mockResolvedValue({ unspent: null, careerTotal: 51 });
+    unspent.read.mockResolvedValue({ unspent: undefined, careerTotal: 51 });
 
     expect(await service.render('1000')).toContain(
       '<td>Unspent SPP (reported)</td><td>—</td>',
@@ -111,7 +111,7 @@ describe('BblPlayerAdvancementsRawRendererService', () => {
   });
 
   it('notes a pid the mirror has no page for', async () => {
-    unspent.read.mockResolvedValue(null);
+    unspent.read.mockResolvedValue(undefined);
 
     expect(await service.render('1000')).toBe(
       '<p class="note">No BBL player page for pid 1000 in the downloaded mirror.</p>',

@@ -61,7 +61,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
     index.sppFiguresFor.mockResolvedValue({
       totalStarPlayerPoints: 51,
       starPlayerPoints: 9,
-      pendingImprovements: null,
+      pendingImprovements: undefined,
     });
     index.advancementsFor.mockResolvedValue(advancements());
     const moduleRef = await Test.createTestingModule({
@@ -216,7 +216,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
   });
 
   it('notes a line-up with advancements but no SPP figures', async () => {
-    index.sppFiguresFor.mockResolvedValue(null);
+    index.sppFiguresFor.mockResolvedValue(undefined);
 
     expect(await service.render('2477481')).toContain(
       'No downloaded TP roster file carries line-up 2477481.',

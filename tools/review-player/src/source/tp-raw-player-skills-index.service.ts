@@ -72,14 +72,14 @@ export interface TpRawPlayerAdvancements {
 
 /**
  * The SPP fields of the roster entry the advancements came from, verbatim.
- * Each is null when the entry carried no numeric value — never coerced to 0.
- * What `starPlayerPoints` means is documented in
+ * Each is undefined when the entry carried no numeric value — never coerced
+ * to 0. What `starPlayerPoints` means is documented in
  * `docs/import-tp/file-format-rosters.md`.
  */
 export interface TpRawSppFigures {
-  totalStarPlayerPoints: number | null;
-  starPlayerPoints: number | null;
-  pendingImprovements: number | null;
+  totalStarPlayerPoints: number | undefined;
+  starPlayerPoints: number | undefined;
+  pendingImprovements: number | undefined;
 }
 
 /** One indexed line-up: its tie-break key and what the index serves. */
@@ -150,13 +150,15 @@ export class TpRawPlayerSkillsIndexService {
     return (await this.index).get(lineUpId)?.advancements ?? null;
   }
 
-  async sppFiguresFor(externalId: string): Promise<TpRawSppFigures | null> {
+  async sppFiguresFor(
+    externalId: string,
+  ): Promise<TpRawSppFigures | undefined> {
     const lineUpId = Number(externalId);
     if (!Number.isInteger(lineUpId)) {
-      return null;
+      return undefined;
     }
     this.index ??= this.buildIndex();
-    return (await this.index).get(lineUpId)?.sppFigures ?? null;
+    return (await this.index).get(lineUpId)?.sppFigures;
   }
 
   private async buildIndex(): Promise<Map<number, IndexedLineUp>> {
@@ -325,7 +327,7 @@ export class TpRawPlayerSkillsIndexService {
     const difference = (key: string, improvesDownward: boolean): number => {
       const current = this.numberProperty(entry, key);
       const initial = this.numberProperty(template, key);
-      if (current === null || initial === null) {
+      if (current === undefined || initial === undefined) {
         return 0;
       }
       return Math.max(
@@ -342,9 +344,9 @@ export class TpRawPlayerSkillsIndexService {
     };
   }
 
-  private numberProperty(value: unknown, key: string): number | null {
+  private numberProperty(value: unknown, key: string): number | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'number' ? property : null;
+    return typeof property === 'number' ? property : undefined;
   }
 
   private arrayProperty(value: unknown, key: string): unknown[] {
