@@ -27,7 +27,7 @@ interface Mocks {
   players: MockProxy<TpRawPlayerNameResolverService>;
 }
 
-function makeMocks(file: object | null, loadError?: Error): Mocks {
+function makeMocks(file: object | undefined, loadError?: Error): Mocks {
   const loader = mock<TpRawMatchFileLoaderService>();
   if (loadError) {
     loader.loadMatchFile.mockRejectedValue(loadError);
@@ -63,7 +63,7 @@ async function makeServiceWith(
 }
 
 async function makeService(
-  file: object | null,
+  file: object | undefined,
   loadError?: Error,
 ): Promise<TpMatchEventsRawRendererService> {
   return makeServiceWith(makeMocks(file, loadError));
@@ -508,7 +508,7 @@ describe('TpMatchEventsRawRendererService', () => {
   });
 
   it('renders a note when the raw match file is not in the mirror', async () => {
-    const service = await makeService(null);
+    const service = await makeService(undefined);
 
     const html = await service.render('42');
 
@@ -529,7 +529,7 @@ describe('TpMatchEventsRawRendererService', () => {
   });
 
   it('renders a note when the file cannot be read or parsed', async () => {
-    const service = await makeService(null, new Error('bad json'));
+    const service = await makeService(undefined, new Error('bad json'));
 
     const html = await service.render('42');
 

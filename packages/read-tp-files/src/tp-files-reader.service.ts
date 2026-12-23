@@ -61,18 +61,18 @@ export class TpFilesReaderService {
     return this.jsonFiles(this.resolve(dataDir, [TP_TEAMS_DIR, rulesSet]));
   }
 
-  /** One file's parsed JSON, or null when it does not exist. */
+  /** One file's parsed JSON, or undefined when it does not exist. */
   async readJson(
     dataDir: string,
     segments: readonly string[],
-  ): Promise<TpJsonFile | null> {
+  ): Promise<TpJsonFile | undefined> {
     const path = this.resolve(dataDir, segments);
     let raw: string;
     try {
       raw = await readFile(path, 'utf8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        return null;
+        return undefined;
       }
       throw error;
     }

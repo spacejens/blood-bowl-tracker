@@ -183,8 +183,8 @@ describe('TpFilesReaderService', () => {
       });
     });
 
-    it('returns null for a missing file', async () => {
-      expect(await service.readJson(dir, ['nope.json'])).toBeNull();
+    it('returns undefined for a missing file', async () => {
+      expect(await service.readJson(dir, ['nope.json'])).toBeUndefined();
     });
 
     it('propagates read errors other than a missing file', async () => {
@@ -216,7 +216,7 @@ describe('TpFilesReaderService', () => {
     it.each([['.hidden.json'], ['..data'], ['v1.'], ['a..']])(
       'accepts the safe segment %j that merely contains dots',
       async (segment) => {
-        expect(await service.readJson(dir, [segment])).toBeNull();
+        expect(await service.readJson(dir, [segment])).toBeUndefined();
       },
     );
 

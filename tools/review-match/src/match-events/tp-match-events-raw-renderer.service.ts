@@ -74,7 +74,7 @@ export class TpMatchEventsRawRendererService {
           `${error instanceof Error ? error.message : String(error)}`,
       );
     }
-    if (file === null) {
+    if (file === undefined) {
       return this.html.note(
         `Raw TP match file not found for match ${externalId} (expected ` +
           `match_${externalId}.json under the configured TP data directory).`,

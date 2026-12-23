@@ -32,22 +32,21 @@ export class TpRawMatchFileLoaderService {
   ) {}
 
   /**
-   * The raw parsed body of the match file, or null when there is none. TP's
-   * match files are always JSON objects, never a bare primitive, so `object`
-   * expresses the contract without the `unknown | null` redundancy a bare
-   * `unknown` would need suppressing.
+   * The raw parsed body of the match file, or undefined when there is none.
+   * TP's match files are always JSON objects, never a bare primitive, so
+   * `object` states the contract more precisely than a bare `unknown`.
    */
-  async loadMatchFile(externalId: string): Promise<object | null> {
+  async loadMatchFile(externalId: string): Promise<object | undefined> {
     const location = (await this.matchFileLocations()).get(externalId);
     if (location === undefined) {
-      return null;
+      return undefined;
     }
     const file = await this.tpFiles.readJson(this.config.getDataDir('tp'), [
       location.era,
       location.competition,
       location.name,
     ]);
-    return file?.content ?? null;
+    return file?.content ?? undefined;
   }
 
   /** TP match id -> file location, built once per process. */

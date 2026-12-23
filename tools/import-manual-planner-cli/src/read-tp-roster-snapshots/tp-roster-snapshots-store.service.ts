@@ -93,7 +93,7 @@ export class TpRosterSnapshotsStoreService {
       await this.dataDir(),
       file.source.split('/'),
     );
-    if (json === null) {
+    if (json === undefined) {
       throw new Error(`${file.path} does not exist.`);
     }
     return json.content;

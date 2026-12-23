@@ -57,7 +57,7 @@ export class TpSourceReader {
    */
   baseTournamentSlug(filename: string): string | undefined {
     const kind = this.names.classify(filename);
-    return kind.kind === 'tournament' && kind.subpage === null
+    return kind.kind === 'tournament' && kind.subpage === undefined
       ? kind.slug
       : undefined;
   }
@@ -149,7 +149,7 @@ export class TpSourceReader {
             });
             continue;
           }
-          if (file !== null) {
+          if (file !== undefined) {
             yield {
               era: era.name,
               competition,

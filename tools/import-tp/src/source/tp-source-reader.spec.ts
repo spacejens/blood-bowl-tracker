@@ -194,7 +194,7 @@ describe('TpSourceReader', () => {
     tpFiles.hasEraDirectory.mockResolvedValue(true);
     tpFiles.listCompetitions.mockResolvedValue(['chaos-cup-8']);
     tpFiles.listFiles.mockResolvedValue(['match_1.json']);
-    tpFiles.readJson.mockResolvedValue(null);
+    tpFiles.readJson.mockResolvedValue(undefined);
 
     expect(await collect(reader.files())).toEqual([]);
   });

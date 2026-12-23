@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 export type TpFileKind =
   | { kind: 'match'; matchId: string }
   | { kind: 'rosters'; rosterId: string }
-  | { kind: 'tournament'; slug: string; subpage: string | null }
+  | { kind: 'tournament'; slug: string; subpage: string | undefined }
   | { kind: 'awards'; slug: string }
   | { kind: 'inscriptions'; slug: string }
   | { kind: 'rosters-masters'; ruleSetId: string }
@@ -52,7 +52,7 @@ export class TpFileNameService {
       return {
         kind: 'tournament',
         slug: tournament[1],
-        subpage: tournament[2] ?? null,
+        subpage: tournament[2],
       };
     }
     const awards = AWARDS.exec(filename);

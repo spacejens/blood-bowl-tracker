@@ -69,7 +69,7 @@ export function stubTpFiles(
               f.era === first && f.competition === second && f.name === third,
           );
     if (fixture === undefined) {
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     }
     if (fixture.body instanceof Error) {
       return Promise.reject(fixture.body);
