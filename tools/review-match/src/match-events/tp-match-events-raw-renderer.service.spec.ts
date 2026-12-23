@@ -520,11 +520,10 @@ describe('TpMatchEventsRawRendererService', () => {
 
   it('renders only the first id that has a raw file', async () => {
     const mocks = makeMocks(undefined);
-    mocks.loader.loadMatchFile.mockImplementation((id) =>
-      Promise.resolve(
-        id === '42' ? undefined : { matchEvents: [{ id: Number(id) }] },
-      ),
-    );
+    mocks.loader.loadMatchFile
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ matchEvents: [{ id: 43 }] })
+      .mockResolvedValueOnce({ matchEvents: [{ id: 44 }] });
     const service = await makeServiceWith(mocks);
 
     const html = await service.render(['42', '43', '44']);
