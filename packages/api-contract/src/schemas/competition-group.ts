@@ -8,14 +8,12 @@ import { ExternalIdSchema } from './external-id';
  *
  * No source system names a group -- it exists purely as a curation decision
  * made in tools/import-manual -- but it still carries external ids, under the
- * synthetic "Name" system, so two independent importer processes can resolve
- * the same group onto the same row. `name`, `leagueId`, `namePattern` and
+ * synthetic "Name" system, so separate runs of tools/import-manual resolve the
+ * same group onto the same row. `name`, `leagueId`, `namePattern` and
  * `externalIds` are all required on upsert: there is no overlay use case for
  * them, because the only writer restates every field on every run.
- * `externalIds` (min 1) is the
- * load-bearing one -- upsert matches an existing row by external id, never by
- * name, which is what makes re-running tools/import-manual resolve the same
- * curated group onto the same row instead of duplicating it.
+ * `externalIds` (min 1) is the load-bearing one -- upsert matches an existing
+ * row by external id, never by name.
  */
 export const CompetitionGroupSchema = z.object({
   id: z.number(),

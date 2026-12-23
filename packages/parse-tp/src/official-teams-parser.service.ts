@@ -188,11 +188,12 @@ export class OfficialTeamsParserService {
   ) {}
 
   /**
-   * Validate and flatten one recorded official-team-list response into its
-   * official and legacy races (see `IMPORTED_ROSTER_TYPES`). Extra fields (costs, skills, quantity limits, icons) are
-   * allowed and dropped by zod's default non-strict parsing. Throws an Error
-   * whose message names the failing field on any shape mismatch, matching the
-   * other parsers in this package.
+   * Validate and flatten one recorded official-team-list response into the
+   * races this project imports (see `IMPORTED_ROSTER_TYPES` and
+   * `IMPORTED_EXPERIMENTAL_TEAM_RACES`). Extra fields (costs, quantity limits,
+   * icons) are allowed and dropped by zod's default non-strict parsing. Throws
+   * an Error whose message names the failing field on any shape mismatch,
+   * matching the other parsers in this package.
    */
   parse(content: unknown): TpOfficialRace[] {
     const result = OfficialTeamsSchema.safeParse(content);
@@ -265,8 +266,8 @@ export class OfficialTeamsParserService {
       skills: [
         ...entry.skills.map((skill) => this.mapper.skillRef(skill)),
         // Unconditional rather than gated on isStarPlayer: no roster this
-        // importer reads carries the field on a non-star entry, so a gate would guard a case the data proves
-        // unreachable.
+        // importer reads carries the field on a non-star entry, so a gate
+        // would guard a case the data proves unreachable.
         ...(entry.specialRuleName === undefined
           ? []
           : [{ name: entry.specialRuleName }]),

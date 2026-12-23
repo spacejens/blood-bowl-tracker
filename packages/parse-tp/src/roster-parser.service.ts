@@ -191,7 +191,7 @@ export interface TpPlayerSkills {
  * `teamRace` code (may carry a rule-set suffix and is NOT one-per-logical-race);
  * `raceName` is `rosterMaster.name`, the display name stable across every code
  * variant of the same logical race. Only these fields are extracted (the
- * `rosterMaster` positions' stats and skills, quantities and costs are ignored);
+ * `rosterMaster` positions' skills, quantities and costs are ignored);
  * `rosterMaster.starPlayersMasters` (named star players permanently on the
  * roster) is parsed into `starPositions`.
  */

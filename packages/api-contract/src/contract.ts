@@ -543,9 +543,9 @@ export const contract = {
       .output(ComputeMissingTrophyAwardsResultSchema),
   },
   externalSystems: {
-    // The only upsert that declares no errors: an external system is matched
-    // by name alone (see ExternalSystemsService.upsert), so there's no
-    // possibility of multiple existing rows to conflict between.
+    // The only single-item upsert that declares no errors: an external system
+    // is matched by name alone (see ExternalSystemsService.upsert), so there's
+    // no possibility of multiple existing rows to conflict between.
     upsert: upsertProcedureWithoutConflict(
       UpsertExternalSystemSchema,
       ExternalSystemSchema,

@@ -120,7 +120,7 @@ export const TpOfficialRaceSchema = z.object({
   teamRaceCode: z.string().min(1),
   /**
    * Whether this race came from an official (`teamRosterType === 0`) roster
-   * rather than a legacy (`1`) one. Carried so a downstream consumer that
+   * rather than any other imported one. Carried so a downstream consumer that
    * needs to prefer official data over legacy (e.g. packages/import-tp-server's
    * `TpOfficialPositionsUpsertService` characteristics conflict resolution)
    * does not have to re-derive it from `teamRosterType` itself.
@@ -140,7 +140,7 @@ export const TpSkillMasterNameSchema = z.object({
 export const ImportTpOfficialTeamsSchema = z.object({
   /** The rules set the list is for, by name (its TP external id). */
   rulesSet: z.string().min(1),
-  /** Every official and legacy race TP lists for that rules set, parsed. */
+  /** Every race packages/parse-tp imports from TP's list for that rules set. */
   races: z.array(TpOfficialRaceSchema),
   /**
    * Names for the `skillMasterId`s the races reference, when the caller has

@@ -96,9 +96,9 @@ export class UpsertHandlerService {
    * because its natural key is enforced by a database constraint and so can
    * never match more than one row. `trophyAwards.upsert` is the only route
    * that calls this directly ({@link run} delegates to it too): its unique
-   * constraint (see packages/db/src/schema/game-data/trophy-awards.ts) makes an ambiguous match impossible, but it can still reject a payload
-   * whose player id does not fit the trophy's recipient kind, so BAD_REQUEST
-   * remains. Deliberately a distinct method rather than an optional
+   * constraint (see packages/db/src/schema/game-data/trophy-awards.ts) makes an
+   * ambiguous match impossible, but it can still reject a payload whose player
+   * id does not fit the trophy's recipient kind, so BAD_REQUEST remains. Deliberately a distinct method rather than an optional
    * `conflictErrorClass`, so the omission is visible at every call site.
    */
   async runWithoutConflict<TEntity extends object>(
@@ -129,9 +129,9 @@ export class UpsertHandlerService {
   /**
    * The classification half of {@link runWithoutConflict} for a procedure
    * whose service does not answer with an `{entity, created}` pair: every
-   * `*.sync` procedure that validates an authored batch returns its own sync
-   * result shape directly, so it cannot reuse that method's entity-flattening
-   * body.
+   * `*.sync` procedure that validates an authored batch, and the manual player
+   * fill procedures, return their own result shape directly, so they cannot
+   * reuse that method's entity-flattening body.
    *
    * It maps the two families of authored-data failure those procedures
    * raise: characteristics that disagree with what their rules set declares
