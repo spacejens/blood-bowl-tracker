@@ -87,8 +87,9 @@ suffering side instead. The first rule that applies decides:
    recorded there is no "other team". A foul whose recorded victim player
    belongs to neither team in the match is not counted either.
 
-Each foul counts at most once. Summed over all teams, fouls suffered can be
-lower than fouls committed, because of the fouls left out by the last rule.
+Each foul counts at most once. Summed over all teams, fouls suffered can
+differ from fouls committed, mainly because of the fouls left out by the last
+rule.
 
 It is counted by team and by coach, not by player, since most fouls do not
 record which player was fouled. The query lives in

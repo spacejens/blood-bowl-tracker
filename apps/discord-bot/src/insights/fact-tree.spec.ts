@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 describe('buildFactTree', () => {
-  it('exposes exactly one hundred and forty leaf facts', () => {
+  it('exposes exactly one hundred and forty-two leaf facts', () => {
     expect(
       factTreeNavigation.collectLeaves(buildFactTree(stubFactTreeDeps())),
     ).toHaveLength(142);

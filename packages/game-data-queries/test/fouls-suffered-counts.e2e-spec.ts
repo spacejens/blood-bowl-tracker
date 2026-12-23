@@ -161,6 +161,21 @@ describe('FoulsSufferedCountsService (real Postgres)', () => {
     expect(await countsByTeam()).toEqual([['Wanderers', 1]]);
   });
 
+  it("counts the recorded suffering team over the victim player's team", async () => {
+    await reaversPlay(
+      [
+        {
+          actionType: 'foul',
+          consequenceType: 'badly_hurt',
+          victimSide: 1,
+          victimPlayerId: await seedPlayer(grinders),
+        },
+      ],
+      [orcs, grinders],
+    );
+    expect(await countsByTeam()).toEqual([['Orcs', 1]]);
+  });
+
   it('does not fall back to the other side when the recorded victim player is in neither team', async () => {
     await reaversPlay(
       [{ actionType: 'foul', victimPlayerId: await seedPlayer(wanderers) }],
