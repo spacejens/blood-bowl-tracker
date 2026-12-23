@@ -262,8 +262,8 @@ export class SnapshotFillStageService {
     const named: GainedSkill[] = [];
     for (const skill of gained) {
       if (
-        skill.nameId === null ||
-        skill.skillName === null ||
+        skill.nameId === undefined ||
+        skill.skillName === undefined ||
         skill.attributed
       ) {
         return 'skill-unresolved';

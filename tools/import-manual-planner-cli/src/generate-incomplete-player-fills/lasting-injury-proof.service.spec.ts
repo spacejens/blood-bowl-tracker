@@ -42,7 +42,7 @@ function proofInput(
     reductions: [reduction()],
     competitions: [competition()],
     rulesSetsNeverHeal: [false],
-    diedAt: null,
+    diedAt: undefined,
     ...overrides,
   };
 }

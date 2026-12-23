@@ -39,7 +39,7 @@ function stageInput(
     reductions: [],
     competitions: [],
     rulesSetsNeverHeal: [false],
-    diedAt: null,
+    diedAt: undefined,
     freeSkillRisk: false,
     stored: [],
     profile: profile(),

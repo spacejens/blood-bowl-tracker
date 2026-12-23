@@ -76,8 +76,18 @@ describe('SnapshotSkillResolverService', () => {
 
   it('gives no Name id to a skill with none, or with none equal to its name', () => {
     expect(resolve([7, 136])).toEqual([
-      { skillId: 500, skillName: null, nameId: null, attributed: false },
-      { skillId: 400, skillName: null, nameId: null, attributed: false },
+      {
+        skillId: 500,
+        skillName: undefined,
+        nameId: undefined,
+        attributed: false,
+      },
+      {
+        skillId: 400,
+        skillName: undefined,
+        nameId: undefined,
+        attributed: false,
+      },
     ]);
   });
 

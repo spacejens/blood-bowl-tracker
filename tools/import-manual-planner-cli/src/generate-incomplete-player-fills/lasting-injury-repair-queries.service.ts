@@ -216,12 +216,12 @@ export class LastingInjuryRepairQueriesService {
 
   /**
    * The last-listed era rules set with a row for his position, else the
-   * last-listed one with no start line; null when the era lists none.
+   * last-listed one with no start line; undefined when the era lists none.
    */
   private context(
     player: RepairPlayer,
     known: KnownRules,
-  ): RepairRulesSetContext | null {
+  ): RepairRulesSetContext | undefined {
     const lineFor = (rules: EraRulesSet): PositionLine | undefined =>
       known.lines.find(
         (line) =>
@@ -234,12 +234,12 @@ export class LastingInjuryRepairQueriesService {
     const chosen =
       ofEra.find((rules) => lineFor(rules) !== undefined) ?? ofEra.at(0);
     if (chosen === undefined) {
-      return null;
+      return undefined;
     }
     const baseline = lineFor(chosen);
     return {
       formats: this.shapes.formats(chosen),
-      baseline: baseline === undefined ? null : this.shapes.line(baseline),
+      baseline: baseline === undefined ? undefined : this.shapes.line(baseline),
     };
   }
 }

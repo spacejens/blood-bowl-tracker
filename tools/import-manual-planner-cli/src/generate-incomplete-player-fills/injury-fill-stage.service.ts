@@ -23,8 +23,8 @@ export interface InjuryStageInput {
   competitions: readonly TeamCompetitionRow[];
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
-  /** When he died; null when no death is recorded. */
-  diedAt: string | null;
+  /** When he died; undefined when no death is recorded. */
+  diedAt: string | undefined;
   stored: readonly StoredAdvancementRow[];
   profile: PositionProfile | undefined;
 }

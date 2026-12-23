@@ -252,7 +252,7 @@ export type LastingInjuryRepairEntry = SharedLastingInjuryRepairEntry;
  */
 export interface RepairRulesSetContext {
   formats: CharacteristicFormatsByKey;
-  baseline: CharacteristicLineByKey | null;
+  baseline: CharacteristicLineByKey | undefined;
 }
 
 /**
@@ -263,8 +263,8 @@ export interface LastingInjuryRepairCandidate extends LastingInjuryRepairEntry {
   line: CharacteristicLineByKey;
   /** One element per active characteristic increase he has. */
   increases: CharacteristicKey[];
-  /** Null when his era lists no rules set. */
-  context: RepairRulesSetContext | null;
+  /** Undefined when his era lists no rules set. */
+  context: RepairRulesSetContext | undefined;
 }
 
 export interface SkipTally {
