@@ -14,8 +14,18 @@ function match(
     scheduledAt: new Date('2027-01-05T19:00:00Z'),
     competitionName: 'Season 12',
     teams: [
-      { teamId: 20, teamName: 'Reikland Reavers' },
-      { teamId: 21, teamName: 'Gouged Eye' },
+      {
+        teamId: 20,
+        teamName: 'Reikland Reavers',
+        raceName: 'Human',
+        coachName: 'Jens',
+      },
+      {
+        teamId: 21,
+        teamName: 'Gouged Eye',
+        raceName: 'Orc',
+        coachName: 'Bob',
+      },
     ],
     ...overrides,
   };
@@ -52,8 +62,8 @@ describe('ScheduledMatchesSectionService', () => {
     });
     expect(lines).toEqual([
       'Scheduled matches:',
-      '<t:1799175600:f> — Reikland Reavers vs Gouged Eye (Season 12)',
-      '<t:1799175601:f> — Reikland Reavers vs Gouged Eye (Cup 3)',
+      '<t:1799175600:f> — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) (Season 12)',
+      '<t:1799175601:f> — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) (Cup 3)',
     ]);
   });
 
@@ -62,7 +72,9 @@ describe('ScheduledMatchesSectionService', () => {
       matches: [match()],
       showCompetition: false,
     });
-    expect(lines[1]).toBe('<t:1799175600:f> — Reikland Reavers vs Gouged Eye');
+    expect(lines[1]).toBe(
+      '<t:1799175600:f> — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob)',
+    );
   });
 
   it('names every team of a match with more than two', () => {
@@ -70,15 +82,17 @@ describe('ScheduledMatchesSectionService', () => {
       matches: [
         match({
           teams: [
-            { teamId: 1, teamName: 'A' },
-            { teamId: 2, teamName: 'B' },
-            { teamId: 3, teamName: 'C' },
+            { teamId: 1, teamName: 'A', raceName: 'Orc', coachName: 'Bob' },
+            { teamId: 2, teamName: 'B', raceName: 'Elf', coachName: 'Sue' },
+            { teamId: 3, teamName: 'C', raceName: 'Dwarf', coachName: 'Al' },
           ],
         }),
       ],
       showCompetition: false,
     });
-    expect(lines[1]).toBe('<t:1799175600:f> — A vs B vs C');
+    expect(lines[1]).toBe(
+      '<t:1799175600:f> — A (Orc, Bob) vs B (Elf, Sue) vs C (Dwarf, Al)',
+    );
   });
 
   it('offers a team button entry for each team of each row', () => {
@@ -104,17 +118,20 @@ describe('ScheduledMatchesSectionService', () => {
     // 2000, minus the 80 reserved for the "not shown" note and the heading.
     const ROWS_BUDGET = 2000 - 80 - 'Scheduled matches:'.length;
     // A row without its team names, plus the newline before it.
-    const ROW_OVERHEAD = '<t:1799175600:f> —  vs '.length + 1;
+    const ROW_OVERHEAD =
+      '<t:1799175600:f> —  (Orc, Bob) vs  (Orc, Bob)'.length + 1;
 
     /** A match whose row costs exactly `cost` characters, newline included. */
     function matchCosting(cost: number, matchId: number) {
+      const context = { raceName: 'Orc', coachName: 'Bob' };
       return match({
         matchId,
         teams: [
-          { teamId: matchId * 10, teamName: 'x' },
+          { teamId: matchId * 10, teamName: 'x', ...context },
           {
             teamId: matchId * 10 + 1,
             teamName: 'y'.repeat(cost - ROW_OVERHEAD - 1),
+            ...context,
           },
         ],
       });
