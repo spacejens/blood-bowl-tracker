@@ -207,7 +207,7 @@ describe('RaceIdentityRawRendererService', () => {
     expect(html.match(/<td>—<\/td>/g)?.length).toBe(2);
   });
 
-  it('skips a undefined BBL/TP entry when finding the first name for the agreement row', async () => {
+  it('skips an undefined BBL/TP entry when finding the first name for the agreement row', async () => {
     externalIds.forRace.mockResolvedValue({
       bbl: ['1', '2'],
       tp: ['a', 'b'],
