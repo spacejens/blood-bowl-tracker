@@ -38,23 +38,23 @@ describe('TeamPageParser', () => {
     });
   });
 
-  it('returns null when params.t is missing', () => {
+  it('returns undefined when params.t is missing', () => {
     const page: BblPage = {
       type: 'tm',
       params: {},
       load: () => load('<h1>40 grinders</h1>'),
     };
-    expect(parser.extractTeam(page)).toBeNull();
+    expect(parser.extractTeam(page)).toBeUndefined();
   });
 
-  it('returns null when the page has no <h1>', () => {
+  it('returns undefined when the page has no <h1>', () => {
     const page = teamPage('40g', '<div>no heading here</div>');
-    expect(parser.extractTeam(page)).toBeNull();
+    expect(parser.extractTeam(page)).toBeUndefined();
   });
 
-  it('returns null when the <h1> is empty', () => {
+  it('returns undefined when the <h1> is empty', () => {
     const page = teamPage('40g', '<h1>  </h1>');
-    expect(parser.extractTeam(page)).toBeNull();
+    expect(parser.extractTeam(page)).toBeUndefined();
   });
 
   it('trims whitespace around the id from params.t', () => {

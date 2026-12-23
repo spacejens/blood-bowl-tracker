@@ -27,19 +27,19 @@ export class MatchTeamsPageParser {
    * `<td width="180">` cells of `table.tblist`'s first `tr.trborder` row (home
    * first, away second). The name is the text after the comma inside the bold
    * header wrapping the competition link (`<b><a href="...p=ma...">Comp</a>,
-   * <name></b>`). Returns null when the id is missing, fewer than two team
+   * <name></b>`). Returns undefined when the id is missing, fewer than two team
    * cells are present, either team link's id cannot be extracted, or the name
    * is missing — a defensive skip, not a thrown error.
    */
-  extractMatchTeams(page: BblPage): BblMatchDetails | null {
+  extractMatchTeams(page: BblPage): BblMatchDetails | undefined {
     const bblId = page.params.m?.trim();
     if (!bblId) {
-      return null;
+      return undefined;
     }
     const $ = page.load();
     const cells = $('table.tblist tr.trborder').first().find('td[width="180"]');
     if (cells.length < 2) {
-      return null;
+      return undefined;
     }
     const home = TEAM_LINK.exec(
       $(cells[0]).find('a').first().attr('href') ?? '',
@@ -48,7 +48,7 @@ export class MatchTeamsPageParser {
       $(cells[1]).find('a').first().attr('href') ?? '',
     );
     if (!home || !away) {
-      return null;
+      return undefined;
     }
 
     // The name lives in the bold header that wraps the competition link:
@@ -59,7 +59,7 @@ export class MatchTeamsPageParser {
       .filter((_, el) => $(el).find('a[href*="p=ma"]').length > 0)
       .first();
     if (header.length === 0) {
-      return null;
+      return undefined;
     }
     const compText = header.find('a[href*="p=ma"]').first().text();
     const name = this.normalizeText.normalize(
@@ -69,7 +69,7 @@ export class MatchTeamsPageParser {
         .replace(/^\s*,\s*/, ''),
     );
     if (name.length === 0) {
-      return null;
+      return undefined;
     }
 
     return { bblId, homeTeamId: home[1], awayTeamId: away[1], name };

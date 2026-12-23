@@ -56,25 +56,25 @@ describe('RacePageParser', () => {
     });
   });
 
-  it('returns null when there is no Race field', () => {
+  it('returns undefined when there is no Race field', () => {
     const page = teamPage(
       '<table><tr><td>Coach:</td><td>Hugo E</td></tr></table>',
     );
-    expect(parser.extractRace(page)).toBeNull();
+    expect(parser.extractRace(page)).toBeUndefined();
   });
 
-  it('returns null when the race value is empty', () => {
+  it('returns undefined when the race value is empty', () => {
     const page = teamPage(
       '<table><tr><td>Race:</td><td>&nbsp;</td></tr></table>',
     );
-    expect(parser.extractRace(page)).toBeNull();
+    expect(parser.extractRace(page)).toBeUndefined();
   });
 
-  it('returns null when the race has a name but no link to derive an id from', () => {
+  it('returns undefined when the race has a name but no link to derive an id from', () => {
     const page = teamPage(
       '<table><tr><td>Race:</td><td><b>Orc Team</b></td></tr></table>',
     );
-    expect(parser.extractRace(page)).toBeNull();
+    expect(parser.extractRace(page)).toBeUndefined();
   });
 
   it('ignores a cell that is not the Race label even when the next cell has a link', () => {
@@ -82,7 +82,7 @@ describe('RacePageParser', () => {
       '<table><tr><td>Coach:</td>' +
         '<td><a href="default.asp?p=tl#9">Someone</a></td></tr></table>',
     );
-    expect(parser.extractRace(page)).toBeNull();
+    expect(parser.extractRace(page)).toBeUndefined();
   });
 
   it('only reads the cell after the label when it is a td', () => {
@@ -90,7 +90,7 @@ describe('RacePageParser', () => {
       '<table><tr><td>Race:</td>' +
         '<th><a href="default.asp?p=tl#9">Orc Team</a></th></tr></table>',
     );
-    expect(parser.extractRace(page)).toBeNull();
+    expect(parser.extractRace(page)).toBeUndefined();
   });
 
   it('returns the first race when several Race fields exist', () => {

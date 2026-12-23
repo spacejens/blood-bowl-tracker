@@ -117,17 +117,19 @@ async function makeService(
 ): Promise<{ service: BblTeamsImportService; mocks: Mocks }> {
   const teamParser = mock<TeamPageParser>();
   teamParser.extractTeam.mockImplementation((p) =>
-    p.params.t ? { id: p.params.t, name: p.params.teamName } : null,
+    p.params.t ? { id: p.params.t, name: p.params.teamName } : undefined,
   );
 
   const raceParser = mock<RacePageParser>();
   raceParser.extractRace.mockImplementation((p) =>
-    p.params.raceBblId ? { id: p.params.raceBblId, name: 'RaceName' } : null,
+    p.params.raceBblId
+      ? { id: p.params.raceBblId, name: 'RaceName' }
+      : undefined,
   );
 
   const coachParser = mock<CoachPageParser>();
   coachParser.extractCoach.mockImplementation((p) =>
-    p.params.coachName ? { name: p.params.coachName } : null,
+    p.params.coachName ? { name: p.params.coachName } : undefined,
   );
 
   const teamsImport = mock<TeamsImportService>();
