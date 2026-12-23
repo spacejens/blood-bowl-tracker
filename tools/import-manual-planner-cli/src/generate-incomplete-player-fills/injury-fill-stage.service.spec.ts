@@ -35,7 +35,7 @@ function stageInput(
       },
     ],
     rulesSetsNeverHeal: [false],
-    diedAt: null,
+    diedAt: undefined,
     stored: [],
     profile: profile(),
     ...overrides,

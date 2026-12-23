@@ -245,7 +245,7 @@ export class CompetitionDeepdiveService {
     const description = this.tpLinkLine.appendParagraphIfFits(
       [
         ...descriptionLines,
-        ...(overflowNote === null ? [] : [overflowNote]),
+        ...(overflowNote === undefined ? [] : [overflowNote]),
       ].join('\n'),
       this.tpLinkLine.single(tpUrl === undefined ? undefined : [tpUrl]),
       MAX_DESCRIPTION_LENGTH,

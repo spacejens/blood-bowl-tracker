@@ -107,7 +107,7 @@ export class CoachDeepdiveService {
             description: [
               `Eras: ${eraNames}`,
               DEEPDIVE_COACH_NO_MATCHES_MESSAGE,
-              ...(overflowNote === null ? [] : [overflowNote]),
+              ...(overflowNote === undefined ? [] : [overflowNote]),
             ].join('\n'),
           },
         ],
@@ -194,7 +194,7 @@ export class CoachDeepdiveService {
       `Eras: ${eraNames}`,
       `Career: ${this.dateRangeFormatter.format(span.start, span.end)}`,
       ...blocks.flatMap((block) => ['', ...block]),
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

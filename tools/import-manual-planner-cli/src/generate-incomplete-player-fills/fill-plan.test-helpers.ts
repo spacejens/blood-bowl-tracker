@@ -128,8 +128,8 @@ export function eligibleInput(
     tpSkillIds: [],
     tpPositionIds: [],
     attributedSkillIds: [],
-    feed: null,
-    snapshots: null,
+    feed: undefined,
+    snapshots: undefined,
     ...overrides,
   };
 }

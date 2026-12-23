@@ -5,7 +5,7 @@ import { RosterCopyPrecedenceService } from './roster-copy-precedence.service';
 
 interface Copy {
   id: string;
-  at: number | null;
+  at: number | undefined;
 }
 const finishedAt = (copy: Copy) => copy.at;
 
@@ -32,7 +32,7 @@ describe('RosterCopyPrecedenceService', () => {
 
   it('counts a copy with no finish instant as older than any with one', () => {
     const copies = [
-      { id: 'a', at: null },
+      { id: 'a', at: undefined },
       { id: 'b', at: 0 },
     ];
     expect(service.newest({ copies, finishedAt, ties: 'all' })).toEqual([
@@ -50,10 +50,10 @@ describe('RosterCopyPrecedenceService', () => {
     ]);
   });
 
-  it('keeps every tied copy under "all", nulls included', () => {
+  it('keeps every tied copy under "all", copies with no finish instant included', () => {
     const copies = [
-      { id: 'a', at: null },
-      { id: 'b', at: null },
+      { id: 'a', at: undefined },
+      { id: 'b', at: undefined },
     ];
     expect(service.newest({ copies, finishedAt, ties: 'all' })).toEqual(copies);
   });

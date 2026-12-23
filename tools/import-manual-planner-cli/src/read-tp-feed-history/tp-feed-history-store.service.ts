@@ -67,13 +67,13 @@ export class TpFeedHistoryStoreService {
     return join(await this.root, `tp-feed-${channelId}`);
   }
 
-  async readState(channelId: string): Promise<TpFeedHistoryState | null> {
+  async readState(channelId: string): Promise<TpFeedHistoryState | undefined> {
     const path = join(await this.directory(channelId), 'state.json');
     let text: string;
     try {
       text = await readFile(path, 'utf8');
     } catch (error) {
-      if (this.errorCode(error) === 'ENOENT') return null;
+      if (this.errorCode(error) === 'ENOENT') return undefined;
       throw error;
     }
     const parsed = stateSchema.safeParse(this.parseJson(text, path));

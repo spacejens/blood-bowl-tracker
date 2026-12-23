@@ -84,7 +84,7 @@ describe('CompetitionDeepdiveService', () => {
     ];
     entityComponents.buildEntityComponents.mockReturnValue({
       components: cannedComponents,
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const dateRangeFormatter = mock<DateRangeFormatterService>();
     dateRangeFormatter.format.mockReturnValue('2024-01-15 – 2024-06-30');
@@ -319,7 +319,7 @@ describe('CompetitionDeepdiveService', () => {
     const entityComponents = entityComponentsMock();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const { service } = await makeService({
       competitions: makeCompetitions({
@@ -368,7 +368,7 @@ describe('CompetitionDeepdiveService', () => {
     const entityComponents = entityComponentsMock();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const { service } = await makeService({
       competitions: makeCompetitions({
@@ -625,7 +625,7 @@ describe('CompetitionDeepdiveService', () => {
     const entityComponents = entityComponentsMock();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const malformedAward = playerAward({ playerId: null, playerName: null });
     const { service } = await makeService({
@@ -710,7 +710,7 @@ describe('CompetitionDeepdiveService', () => {
     const entityComponents = entityComponentsMock();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     // Two awards of the same trophy (a tie) plus one player award: the tied
     // trophy must contribute exactly one trophy entry.

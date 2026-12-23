@@ -128,18 +128,18 @@ export class LeaderboardService {
   ): RankedRows<T> {
     const ranked: (T & { rank: number })[] = [];
     let rank = 0;
-    let previousCount: number | null = null;
+    let previousCount: number | undefined;
     let truncatedCount = 0;
     let position = 0;
-    let boundaryValue: number | null = null;
+    let boundaryValue: number | undefined;
     let boundaryTieBroken = false;
     for (const row of rows) {
-      if (previousCount === null || row.count !== previousCount) {
+      if (previousCount === undefined || row.count !== previousCount) {
         rank += 1;
         previousCount = row.count;
       }
       position += 1;
-      if (boundaryValue !== null && row.count !== boundaryValue) {
+      if (boundaryValue !== undefined && row.count !== boundaryValue) {
         boundaryTieBroken = true;
         break;
       }
@@ -152,7 +152,7 @@ export class LeaderboardService {
         boundaryValue = row.count;
       }
     }
-    const tieGroupOpenEnded = boundaryValue !== null && !boundaryTieBroken;
+    const tieGroupOpenEnded = boundaryValue !== undefined && !boundaryTieBroken;
     return { rows: ranked, truncatedCount, tieGroupOpenEnded };
   }
 
@@ -200,7 +200,7 @@ export class LeaderboardService {
           }));
         }),
       );
-    if (overflowNote !== null) {
+    if (overflowNote !== undefined) {
       lines.push(overflowNote);
     }
     return {

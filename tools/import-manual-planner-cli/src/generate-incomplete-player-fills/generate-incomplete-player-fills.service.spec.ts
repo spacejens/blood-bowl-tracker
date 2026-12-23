@@ -477,8 +477,8 @@ describe('GenerateIncompletePlayerFillsService', () => {
   });
 
   it.each([
-    ['no rules set', null],
-    ['no start line', { formats: FORMATS, baseline: null }],
+    ['no rules set', undefined],
+    ['no start line', { formats: FORMATS, baseline: undefined }],
   ])('skips a candidate with %s', async (_name, context) => {
     queries.loadLastingInjuryRepairCandidates.mockResolvedValue([
       { ...repairCandidate('929761'), context },

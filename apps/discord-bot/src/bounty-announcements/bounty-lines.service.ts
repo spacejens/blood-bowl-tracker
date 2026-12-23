@@ -45,10 +45,13 @@ export class BountyLinesService {
     private readonly payer: BountyPayerService,
   ) {}
 
-  total(bounties: readonly BountyLine[], overflowNote: string | null): string {
+  total(
+    bounties: readonly BountyLine[],
+    overflowNote: string | undefined,
+  ): string {
     const sum = bounties.reduce((acc, bounty) => acc + bounty.amount, 0);
     const line = `**Total: ${this.numbers.gp(sum)}** from ${this.numbers.counted(bounties.length, 'bounty', 'bounties')}`;
-    return overflowNote === null ? line : `${line}\n${overflowNote}`;
+    return overflowNote === undefined ? line : `${line}\n${overflowNote}`;
   }
 
   /** The bounty lines, fitted into `budget` characters. */

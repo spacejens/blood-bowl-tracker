@@ -146,7 +146,7 @@ export class StarPlayerDeepdiveService {
     // they arrive — the two can never disagree about the order.
     const { components, overflowNote } =
       hires.length === 0
-        ? { components: [], overflowNote: null }
+        ? { components: [], overflowNote: undefined }
         : this.entityComponents.buildEntityComponents(
             hires.map((hire) => ({
               customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -164,7 +164,7 @@ export class StarPlayerDeepdiveService {
         : [
             'Hiring teams:',
             ...hires.map((hire) => this.formatHire(hire)),
-            ...(overflowNote === null ? [] : [overflowNote]),
+            ...(overflowNote === undefined ? [] : [overflowNote]),
           ]),
     ].join('\n');
 

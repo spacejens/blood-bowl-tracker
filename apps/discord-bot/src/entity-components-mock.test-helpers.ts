@@ -81,7 +81,7 @@ export function passthroughEntityComponents(): MockProxy<EntityComponentsService
               })),
             },
           ],
-    overflowNote: null,
+    overflowNote: undefined,
   }));
   return entityComponents;
 }
@@ -99,7 +99,7 @@ export function nullEntityComponents(): MockProxy<EntityComponentsService> {
   const entityComponents = entityComponentsMock();
   entityComponents.buildEntityComponents.mockReturnValue({
     components: [],
-    overflowNote: null,
+    overflowNote: undefined,
   });
   return entityComponents;
 }

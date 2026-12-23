@@ -67,7 +67,7 @@ export interface GenerateIncompletePlayerFillsReport extends FillReport {
 
 interface ScratchSafeRepairsInput {
   repairs: LastingInjuryRepairEntry[];
-  snapshots: TpRosterSnapshots | null;
+  snapshots: TpRosterSnapshots | undefined;
   entries: readonly FillEntry[];
   out: string | undefined;
 }
@@ -111,12 +111,12 @@ export class GenerateIncompletePlayerFillsService {
     // Read first, so missing evidence stops the run before any database query.
     const feed =
       input.feedChannel === undefined
-        ? null
+        ? undefined
         : await this.feedHistory.readReports(input.feedChannel);
     const snapshots =
       input.snapshots === true
         ? await this.snapshotStore.readSnapshots()
-        : null;
+        : undefined;
     const rows = await this.queries.load();
     const plan = this.planner.plan({ ...rows, feed, snapshots });
     const candidates = await this.queries.loadLastingInjuryRepairCandidates();
@@ -163,7 +163,7 @@ export class GenerateIncompletePlayerFillsService {
     if (input.repairs.length === 0) {
       return { safe: [], unsafe: [] };
     }
-    if (input.snapshots === null) {
+    if (input.snapshots === undefined) {
       throw new Error(
         `${input.repairs.length} lasting-injury repair(s) selected, and ` +
           'listing them needs --snapshots: the roster copies ' +
@@ -192,7 +192,7 @@ export class GenerateIncompletePlayerFillsService {
   ): LastingInjuryRepairEntry[] {
     return candidates
       .filter(({ context, line, increases }) => {
-        if (context === null || context.baseline === null) {
+        if (context === undefined || context.baseline === undefined) {
           return false;
         }
         const { baseline, formats } = context;

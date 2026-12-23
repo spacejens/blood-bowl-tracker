@@ -48,7 +48,7 @@ describe('ReadTpFeedHistoryService', () => {
     discordRest = mock<DiscordRestService>();
     store = mock<TpFeedHistoryStoreService>();
     index = mock<TpFeedHistoryIndexService>();
-    store.readState.mockResolvedValue(null);
+    store.readState.mockResolvedValue(undefined);
     store.readMessages.mockResolvedValue([]);
     store.directory.mockResolvedValue(DATA_DIR);
     store.saveMessage.mockResolvedValue(true);

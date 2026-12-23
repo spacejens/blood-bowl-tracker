@@ -148,7 +148,7 @@ describe('BountySettlementSubscriberService', () => {
           playerId: 4,
           from: ['active'],
           outcome: 'escaped_retired',
-          claim: null,
+          claim: undefined,
           settledAt: occurredAt,
         },
       ],
@@ -193,7 +193,7 @@ describe('BountySettlementSubscriberService', () => {
       playerId: 7,
       from: ['active'],
       outcome: 'escaped_era_ended',
-      claim: null,
+      claim: undefined,
       settledAt: eraEndInstant,
     });
     expect(announcer.announce).toHaveBeenCalledWith({

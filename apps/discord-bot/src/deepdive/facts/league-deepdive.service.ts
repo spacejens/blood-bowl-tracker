@@ -112,7 +112,7 @@ export class LeagueDeepdiveService {
       '',
       'Competition groups:',
       ...groupLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

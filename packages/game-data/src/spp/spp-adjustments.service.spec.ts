@@ -708,8 +708,8 @@ describe('SppAdjustmentsService unspent SPP', () => {
     });
 
     expect(h.unspent.decide).toHaveBeenCalledWith([
-      { playerId: 1, sppTotal: 0, snapshot: null },
-      { playerId: 2, sppTotal: 5, snapshot: null },
+      { playerId: 1, sppTotal: 0, snapshot: undefined },
+      { playerId: 2, sppTotal: 5, snapshot: undefined },
     ]);
   });
 
@@ -750,7 +750,7 @@ describe('SppAdjustmentsService unspent SPP', () => {
     });
 
     expect(h.unspent.decide).toHaveBeenCalledWith([
-      { playerId: 1, sppTotal: 12, snapshot: null },
+      { playerId: 1, sppTotal: 12, snapshot: undefined },
     ]);
   });
 

@@ -74,7 +74,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
     const entityComponents = entityComponentsMock();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const playerRowButton = makePlayerRowButton();
     const { service } = await makeService({
@@ -111,7 +111,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
       const entityComponents = entityComponentsMock();
       entityComponents.buildEntityComponents.mockReturnValue({
         components: [],
-        overflowNote: null,
+        overflowNote: undefined,
       });
       const playerRowButton = makePlayerRowButton();
       const { service } = await makeService({
@@ -143,7 +143,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
     const entityComponents = entityComponentsMock();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const { service } = await makeService({
       competitions: makeCompetitions({

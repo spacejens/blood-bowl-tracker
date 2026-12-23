@@ -188,7 +188,7 @@ describe('ReviewLockStateService', () => {
     );
 
     await expect(service.read()).resolves.toEqual({
-      holder: null,
+      holder: undefined,
       queue: [{ id: 'branch-b', enqueuedAt: '2026-09-06T03:01:00.000Z' }],
     });
   });
@@ -205,7 +205,7 @@ describe('ReviewLockStateService', () => {
     );
 
     await expect(service.read()).resolves.toEqual({
-      holder: null,
+      holder: undefined,
       queue: [{ id: 'branch-b', enqueuedAt: '2026-09-06T03:01:00.000Z' }],
     });
   });
@@ -235,7 +235,7 @@ describe('ReviewLockStateService', () => {
     writeState(JSON.stringify({ queue: HOLDER_STATE.queue }));
 
     await expect(service.read()).resolves.toEqual({
-      holder: null,
+      holder: undefined,
       queue: HOLDER_STATE.queue,
     });
   });
@@ -266,7 +266,7 @@ describe('ReviewLockStateService', () => {
     writeState(JSON.stringify(HOLDER_STATE));
 
     const seen = await service.mutate((state) => ({
-      state: { holder: null, queue: state.queue },
+      state: { holder: undefined, queue: state.queue },
       result: state.holder?.id,
     }));
 

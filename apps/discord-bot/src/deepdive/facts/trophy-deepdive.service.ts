@@ -225,7 +225,7 @@ export class TrophyDeepdiveService {
       ...(awardRule === '' ? [] : [`How it is awarded: ${awardRule}`]),
       '',
       ...recipientLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

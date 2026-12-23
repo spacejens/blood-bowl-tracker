@@ -184,7 +184,7 @@ export class RaceDeepdiveService {
       '',
       'Top teams by matches played:',
       ...teamLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

@@ -74,7 +74,7 @@ export class BountySettlementMessageService {
     }
     for (const bounty of bounties) {
       const button = this.payer.teamButton(bounty);
-      if (button !== null) {
+      if (button !== undefined) {
         entries.push(button);
       }
     }

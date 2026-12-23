@@ -73,8 +73,8 @@ describe('UnspentSppDecisionService.decide', () => {
   it('models the batch against the totals about to be written', async () => {
     const { service, unspent } = await makeService([]);
     await service.decide([
-      { playerId: 1, sppTotal: 30, snapshot: null },
-      { playerId: 2, sppTotal: 12, snapshot: null },
+      { playerId: 1, sppTotal: 30, snapshot: undefined },
+      { playerId: 2, sppTotal: 12, snapshot: undefined },
     ]);
     expect(unspent.modelledForPlayers).toHaveBeenCalledWith(
       [1, 2],
@@ -131,7 +131,7 @@ describe('UnspentSppDecisionService.decide', () => {
       null,
     ],
     ['nothing for a figure from another total', SNAPSHOT, 28, null],
-    ['nothing without a figure', null, 30, null],
+    ['nothing without a figure', undefined, 30, null],
   ] as const)(
     'stores %s under kind pricing',
     async (...[, snapshot, sppTotal, expected]) => {

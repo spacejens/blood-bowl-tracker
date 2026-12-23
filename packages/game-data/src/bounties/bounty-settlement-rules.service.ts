@@ -17,7 +17,7 @@ export interface BountySettlementPlan {
   target: { kind: 'player'; playerId: number } | { kind: 'era'; eraId: number };
   from: readonly BountyOutcome[];
   outcome: SettledBountyOutcome;
-  claim: BountyClaim | null;
+  claim: BountyClaim | undefined;
 }
 
 /**
@@ -40,7 +40,7 @@ export class BountySettlementRulesService {
             target,
             from: ['active', 'escaped_retired', 'escaped_era_ended'],
             outcome: 'killed',
-            claim: null,
+            claim: undefined,
           };
         }
         return {
@@ -64,7 +64,7 @@ export class BountySettlementRulesService {
             target,
             from: ['active', 'escaped_retired', 'escaped_era_ended'],
             outcome: 'killed',
-            claim: null,
+            claim: undefined,
           };
         }
         if (event.payload.to === 'retired') {
@@ -72,7 +72,7 @@ export class BountySettlementRulesService {
             target,
             from: ['active'],
             outcome: 'escaped_retired',
-            claim: null,
+            claim: undefined,
           };
         }
         return undefined;
@@ -82,7 +82,7 @@ export class BountySettlementRulesService {
           target: { kind: 'era', eraId: event.payload.eraId },
           from: ['active'],
           outcome: 'escaped_era_ended',
-          claim: null,
+          claim: undefined,
         };
     }
   }

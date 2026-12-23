@@ -2,11 +2,11 @@ import { Injectable } from '@nestjs/common';
 
 export interface WorktreeListEntry {
   readonly path: string;
-  /** Short branch name; null for a detached HEAD. */
-  readonly branch: string | null;
+  /** Short branch name; undefined for a detached HEAD. */
+  readonly branch: string | undefined;
   readonly prunable: boolean;
-  /** Lock reason; an empty string for a lock without one; null if unlocked. */
-  readonly locked: string | null;
+  /** Lock reason; an empty string for a lock without one; undefined if unlocked. */
+  readonly locked: string | undefined;
 }
 
 const WORKTREE = 'worktree ';
@@ -35,14 +35,14 @@ export class WorktreePorcelainParserService {
         path: pathLine.slice(WORKTREE.length),
         branch:
           branchLine === undefined
-            ? null
+            ? undefined
             : branchLine.slice(BRANCH.length).replace(/^refs\/heads\//, ''),
         prunable: lines.some(
           (line) => line === 'prunable' || line.startsWith('prunable '),
         ),
         locked:
           lockedLine === undefined
-            ? null
+            ? undefined
             : lockedLine.slice(LOCKED.length).trim(),
       });
     }

@@ -795,14 +795,14 @@ describe('IncompletePlayerFillPlannerService', () => {
     expect(injuryStage.decide).toHaveBeenCalledWith(
       expect.objectContaining({
         rulesSetsNeverHeal: [true, false],
-        diedAt: null,
+        diedAt: undefined,
       }),
     );
   });
 
   it.each([
-    ['active', null],
-    ['retired', null],
+    ['active', undefined],
+    ['retired', undefined],
     ['dead', '2024-03-15T19:00:00+00:00'],
   ] as const)(
     'with a stored status of %s hands the injury stage the death time %s',
@@ -900,7 +900,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     });
 
     it('keeps such a player as spp-too-high without snapshot evidence', () => {
-      expect(reasonFor(rich({ snapshots: null }))).toBe('spp-too-high');
+      expect(reasonFor(rich({ snapshots: undefined }))).toBe('spp-too-high');
       expect(snapshotStage.decide).not.toHaveBeenCalled();
     });
 

@@ -225,7 +225,7 @@ describe('IncompletePlayerFillQueriesService', () => {
       player: { system: 'tourplay.net' as const, id: '929761' },
       line: { ma: 6, st: 3, ag: 3, pa: null, av: 8 },
       increases: [],
-      context: null,
+      context: undefined,
     };
     repairs.candidates.mockResolvedValue([repair]);
 

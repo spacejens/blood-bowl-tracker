@@ -14,10 +14,10 @@ import { WorktreePorcelainParserService } from './worktree-porcelain-parser.serv
 const MAIN_BRANCH = 'main';
 
 interface Candidate {
-  readonly branch: string | null;
-  readonly worktreePath: string | null;
+  readonly branch: string | undefined;
+  readonly worktreePath: string | undefined;
   readonly missingDirectory: boolean;
-  readonly locked: string | null;
+  readonly locked: string | undefined;
 }
 
 /**
@@ -49,9 +49,21 @@ export class ListStaleWorktreesService {
     for (const candidate of await this.candidates(skipped)) {
       const facts = await this.gather(candidate);
       const { bucket, reason } = this.classifier.classify(facts);
-      buckets[bucket].push({ ...facts, reason });
+      buckets[bucket].push(this.entry(facts, reason));
     }
     return buckets;
+  }
+
+  /** The printed form of the facts, with every absent field as `null`. */
+  private entry(facts: BranchFacts, reason: string): StaleWorktreeEntry {
+    return {
+      ...facts,
+      branch: facts.branch ?? null,
+      worktreePath: facts.worktreePath ?? null,
+      locked: facts.locked ?? null,
+      pullRequest: facts.pullRequest ?? null,
+      reason,
+    };
   }
 
   private async candidates(
@@ -59,7 +71,7 @@ export class ListStaleWorktreesService {
   ): Promise<readonly Candidate[]> {
     const worktrees = this.parser.parse(await this.facts.worktreePorcelain());
     const checkedOut = new Set(
-      worktrees.flatMap(({ branch }) => (branch === null ? [] : [branch])),
+      worktrees.flatMap(({ branch }) => (branch === undefined ? [] : [branch])),
     );
     const fromWorktrees = worktrees
       .filter(({ path }) => !skipped.has(path))
@@ -73,9 +85,9 @@ export class ListStaleWorktreesService {
       .filter((branch) => branch !== MAIN_BRANCH && !checkedOut.has(branch))
       .map((branch) => ({
         branch,
-        worktreePath: null,
+        worktreePath: undefined,
         missingDirectory: false,
-        locked: null,
+        locked: undefined,
       }));
     return [...fromWorktrees, ...branchOnly];
   }
@@ -83,7 +95,7 @@ export class ListStaleWorktreesService {
   private async gather(candidate: Candidate): Promise<BranchFacts> {
     const unknown: BranchFacts = {
       ...candidate,
-      pullRequest: null,
+      pullRequest: undefined,
       dirty: false,
       commitsNotOnMain: 0,
       unpushedCommits: 0,
@@ -92,11 +104,11 @@ export class ListStaleWorktreesService {
       return unknown;
     }
     const dirty =
-      candidate.worktreePath === null
+      candidate.worktreePath === undefined
         ? false
         : await this.facts.isDirty(candidate.worktreePath);
     const branch = candidate.branch;
-    if (branch === null) {
+    if (branch === undefined) {
       return { ...unknown, dirty };
     }
 

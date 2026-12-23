@@ -56,7 +56,7 @@ describe('EntityComponentsService', () => {
   it('returns no components and no note for an empty entry list', () => {
     expect(service.buildEntityComponents([])).toEqual({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
   });
 
@@ -64,7 +64,7 @@ describe('EntityComponentsService', () => {
     const { components, overflowNote } = service.buildEntityComponents(
       entries(7),
     );
-    expect(overflowNote).toBeNull();
+    expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(2);
     const [first, second] = components as EntityButtonRow[];
     expect(first.type).toBe(ComponentType.ActionRow);
@@ -193,7 +193,7 @@ describe('EntityComponentsService', () => {
     const { components, overflowNote } = service.buildEntityComponents(
       entries(25),
     );
-    expect(overflowNote).toBeNull();
+    expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(5);
     for (const row of components as EntityButtonRow[]) {
       expect(row.components[0].type).toBe(ComponentType.Button);
@@ -205,7 +205,7 @@ describe('EntityComponentsService', () => {
     const { components, overflowNote } = service.buildEntityComponents(
       entries(26),
     );
-    expect(overflowNote).toBeNull();
+    expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(2);
     const [first, second] = components as EntitySelectRow[];
     expect(first).toEqual({
@@ -236,7 +236,7 @@ describe('EntityComponentsService', () => {
     const { components, overflowNote } = service.buildEntityComponents(
       entries(125),
     );
-    expect(overflowNote).toBeNull();
+    expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(5);
     const rows = components as EntitySelectRow[];
     expect(rows.map((row) => row.components[0].custom_id)).toEqual([
@@ -275,7 +275,7 @@ describe('EntityComponentsService', () => {
       },
       ...entries(30),
     ]);
-    expect(overflowNote).toBeNull();
+    expect(overflowNote).toBeUndefined();
     const rows = components as EntitySelectRow[];
     expect(rows).toHaveLength(3);
     expect(rows[0].components[0].custom_id).toBe('deepdive:era:menu:0');
@@ -402,7 +402,7 @@ describe('EntityComponentsService', () => {
         label: '',
       },
     ]);
-    expect(overflowNote).toBeNull();
+    expect(overflowNote).toBeUndefined();
     const rows = components as EntitySelectRow[];
     expect(rows[1].components[0].options).toEqual([
       { label: BLANK_LABEL, value: '26', emoji: { name: '🛡️' } },
@@ -438,7 +438,7 @@ describe('EntityComponentsService', () => {
         // Pad past the 25-entry button cap without adding another menu group.
         ...entries(24, lastPrefix, 100),
       ]);
-      expect(overflowNote).toBeNull();
+      expect(overflowNote).toBeUndefined();
       const rows = components as EntitySelectRow[];
       expect(
         rows.map((row) => [
