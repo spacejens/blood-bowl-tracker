@@ -63,7 +63,9 @@ export class ManualRawKeywordsService {
       .map((e) => e.keyword);
   }
 
-  /** An entry's `tourplay.net` external id, or undefined when it carries none. */
+  /**
+   * An entry's `tourplay.net` external id, or undefined when it carries none.
+   */
   private tourplayCode(entry: unknown): string | undefined {
     for (const ref of this.externalIds(entry)) {
       const system = this.string(ref, 'system');

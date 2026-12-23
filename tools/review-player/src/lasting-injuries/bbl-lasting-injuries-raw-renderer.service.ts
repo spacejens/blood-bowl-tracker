@@ -49,8 +49,8 @@ export class BblLastingInjuriesRawRendererService {
 
   /**
    * The value cell next to the label cell whose text is exactly the label.
-   * Undefined when the page has no such row — which is not an error: most players
-   * have never been hurt, and BBL simply omits the row for some pages.
+   * Undefined when the page has no such row — which is not an error: most
+   * players have never been hurt, and BBL simply omits the row for some pages.
    */
   private sustainedInjuriesText(page: cheerio.CheerioAPI): string | undefined {
     for (const element of page('td').toArray()) {

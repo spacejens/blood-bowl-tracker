@@ -77,11 +77,11 @@ export interface TpRawPlayerAggregate {
   matchCount: number;
   /**
    * The player's own MA/ST/AG/PA/AV, from the roster file that carries their
-   * line-up id. Undefined when no downloaded roster file does — TP publishes a
-   * player's characteristics only in `rosters_<id>.json`; the `lineUps[]`
+   * line-up id. Undefined when no downloaded roster file does — TP publishes
+   * a player's characteristics only in `rosters_<id>.json`; the `lineUps[]`
    * snapshots embedded in a match file carry none. A `passing` of 0 is a real
-   * "structurally cannot pass" value (every rules set TP covers has a
-   * Passing characteristic), not an absence marker.
+   * "structurally cannot pass" value (every rules set TP covers has a Passing
+   * characteristic), not an absence marker.
    */
   move: number | undefined;
   strength: number | undefined;
