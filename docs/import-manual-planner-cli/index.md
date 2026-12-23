@@ -11,11 +11,11 @@ batch (see
 
 ## Subcommands
 
-| Subcommand | Purpose |
-| --- | --- |
+| Subcommand                         | Purpose                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `generate-incomplete-player-fills` | Plan the manual-import fills of incomplete TP players whose data can be proven, read-only from a local restore of a production backup, optionally with the TP feed evidence `read-tp-feed-history` saved (`--feed-channel=<channel-id>`) and the roster snapshot evidence `read-tp-roster-snapshots` saved (`--snapshots`); prints the batch file and a report, or writes the file with `--out=<repo-relative-path>` |
-| `read-tp-feed-history` | Read a TP feed channel's whole history and save its advancement reports as local evidence; `--max-pages=N` stops after N pages of 100 |
-| `read-tp-roster-snapshots` | Read every downloaded TP match and roster file and save what each shows of every player, as evidence for `generate-incomplete-player-fills --snapshots` |
+| `read-tp-feed-history`             | Read a TP feed channel's whole history and save its advancement reports as local evidence; `--max-pages=N` stops after N pages of 100                                                                                                                                                                                                                                                                                |
+| `read-tp-roster-snapshots`         | Read every downloaded TP match and roster file and save what each shows of every player, as evidence for `generate-incomplete-player-fills --snapshots`                                                                                                                                                                                                                                                              |
 
 ## Running it
 
@@ -49,19 +49,22 @@ The reads run in two read-only `REPEATABLE READ` transactions: one for
 the incomplete players the fills are planned from, then one for the
 complete players the `lastingInjuryRepairs` section is selected from.
 The queries within each see one consistent snapshot; the two read
-disjoint sets of players. They are drizzle query-builder code
-over `packages/db`'s schema, and the selection uses game-data's
-`INCOMPLETE_PLAYER_CRITERIA` itself (built from game-rules'
-`INCOMPLETE_PLAYER_GAPS`), so it selects from exactly the players
+disjoint sets of players.
+
+The queries are drizzle query-builder code over `packages/db`'s schema, and
+the selection uses game-data's `INCOMPLETE_PLAYER_CRITERIA` itself (built from
+game-rules' `INCOMPLETE_PLAYER_GAPS`), so it selects from exactly the players
 `/debugincompleteimport` counts for missing data. Those the command counts
-only for an unexplained SPP adjustment are complete here. A competition counts
-as ongoing when it has
-a `tourplay.net` id and no end date: the TP importers store an end date only
-once TP shows the competition finished, so one that has ended but is not
-fully imported still counts. No list of competition names is kept, and a run
-with no ongoing competition skips no team for that reason.
-What it selects and why is described in
-[Generated fills](../import-manual/generated-fills.md).
+only for an unexplained SPP adjustment are complete here. What the generator
+selects and why is described in [Generated
+fills](../import-manual/generated-fills.md).
+
+A competition counts as ongoing when it has a `tourplay.net` id and no end
+date: the TP importers store an end date only once TP shows the competition
+finished, so one that has ended but is not fully imported still counts. No
+list of competition names is kept, and a run with no ongoing competition skips
+no team for that reason.
+
 A trophy award makes its player a free-skill risk only when the trophy is
 curated as granting a skill (`game_data.trophies.grants_skill`) or the award
 records a granted skill. The queries also read
@@ -73,18 +76,20 @@ lists the skipped players' TP ids under each reason.
 `report.ongoingCompetitions` lists the competitions treated as ongoing,
 each with its id, name and `teamCount` (distinct teams enrolled in it or
 playing one of its matches), so the set of skipped teams can be checked;
-it is empty when none is ongoing. The batch file also
-gets a `lastingInjuryRepairs` section listing every complete non-star TP
-player with a stat reduction recorded in a match and none stored whose
-stored line shows a reduction the server would record (see
-[Recording lasting reductions](../import-manual/recording-lasting-reductions.md)).
-The generator works out each candidate's counts from his stored line,
-active characteristic increases and the rules set context the query
-resolves, with game-rules' `LastingReductionService`, the same rule
-game-data's `PlayerFillReductionsService` applies, and leaves out every
-candidate with nothing to record.
-`report.lastingInjuryRepairs` counts the listed players and
+it is empty when none is ongoing.
+
+The batch file also gets a `lastingInjuryRepairs` section listing every
+complete non-star TP player with a stat reduction recorded in a match and none
+stored whose stored line shows a reduction the server would record (see
+[Recording lasting
+reductions](../import-manual/recording-lasting-reductions.md)). The generator
+works out each candidate's counts from his stored line, active characteristic
+increases and the rules set context the query resolves, with game-rules'
+`LastingReductionService`, the same rule game-data's
+`PlayerFillReductionsService` applies, and leaves out every candidate with
+nothing to record. `report.lastingInjuryRepairs` counts the listed players and
 `report.lastingInjuryRepairsNothingToRecord` the ones left out.
+
 `ScratchCompletenessService` then leaves out every repair a database built
 from scratch would refuse because it has the player incomplete. It judges
 that from the snapshots' `rosterCopies` and the players they show at all,
@@ -96,9 +101,11 @@ listed he is left out.
 `report.lastingInjuryRepairsScratchIncomplete` gives their count and TP ids
 (see
 [Recording lasting reductions](../import-manual/recording-lasting-reductions.md)).
+
 The generated file is checked against manual-batch's fill and repair
 schemas before it is written, and earlier batches are walked through
 manual-batch's layout.
+
 `section` holds the batch file when no `--out` is given. With `--out`, the
 file is written through dev-workflow-shared's `WriteFileService` and `written`
 reports it. A run with `--out`, no eligible player and no repair writes
@@ -184,12 +191,12 @@ collects evidence; it does not change any player.
 The input is validated before the bot token is read. The output lives in the
 gitignored `tools/import-manual-planner-cli/data/tp-feed-<channel-id>/`:
 
-| File | Content |
-| --- | --- |
-| `messages/<id>.json` | The raw message, for advancement reports only. An existing file is never rewritten, so reruns are idempotent |
-| `state.json` | The guild id, the newest and oldest fetched ids, and whether the start was reached |
-| `reports.json` | Regenerated from the raw files on every run: team → `#number name (position)` → reports in message order. Each report is self-contained: the team name, player number, name and position, the parsed fields, message id, link, timestamp, raw text and `botReacted` |
-| `unparsed.json` | Advancement messages whose gain or player line was not understood: the reason, message id and link |
+| File                 | Content                                                                                                                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `messages/<id>.json` | The raw message, for advancement reports only. An existing file is never rewritten, so reruns are idempotent                                                                                                                                                        |
+| `state.json`         | The guild id, the newest and oldest fetched ids, and whether the start was reached                                                                                                                                                                                  |
+| `reports.json`       | Regenerated from the raw files on every run: team → `#number name (position)` → reports in message order. Each report is self-contained: the team name, player number, name and position, the parsed fields, message id, link, timestamp, raw text and `botReacted` |
+| `unparsed.json`      | Advancement messages whose gain or player line was not understood: the reason, message id and link                                                                                                                                                                  |
 
 `tools/fs-utils-cli`'s `sync-gitignored` links this directory back to the
 main checkout from a worktree, so output written there survives the

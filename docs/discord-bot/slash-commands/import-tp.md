@@ -107,28 +107,33 @@ competition's TP trophy awards are followed by an **Extra trophy awards** line
 counting those awarded beyond what TP records; for a competition, match or
 team, also the era used), and an **Errors** section lists
 every problem reported, labelled by stage. Any backfill the import ran gets
-its own lines after the import's own stages. A **Planned matches** line,
-before **Matches backfill**, counts the planned matches stored and, when there
-were any, those removed because TP no longer lists them
-("3 imported, 1 removed"). **Matches backfill** also appears when a competition
-import completed matches that were stored as planned. For a match import that created
-its competition, these are the backfilled teams, participation and trophy
-awards, a **Backfilled extra trophy awards** line counting the extra trophies
-awarded once the competition turned out to be finished, the **Planned
-matches** and the **Matches backfill**. When TP returned awards, so the extra trophies were due, but the
-match backfill reported errors other than failed star player hires, the
-**Backfilled extra trophy awards** line
-instead carries one error saying the extra trophies were skipped. Without TP
-awards there is nothing to skip: that line shows zero and no error. The same
-holds when a competition import could not look up which planned matches have
-since been played, and for a competition import that ran a match backfill, as a scores-page
-`/importtp` always does: when TP returned awards and that backfill reports
-such errors, the competition import's own
-**Extra trophy awards** line carries the skipped error. When the errors do not
-all fit within Discord's embed limit, the reply lists the first ones that do and
-ends with a line saying how many more were left out, such as "…and 12 more
-errors not shown."; when the first error is itself too long to fit, it is cut
-short and the note still says how many more were left out.
+its own lines after the import's own stages.
+
+A **Planned matches** line, before **Matches backfill**, counts the planned
+matches stored and, when there were any, those removed because TP no longer
+lists them ("3 imported, 1 removed"). **Matches backfill** also appears when a
+competition import completed matches that were stored as planned. For a match
+import that created its competition, these are the backfilled teams,
+participation and trophy awards, a **Backfilled extra trophy awards** line
+counting the extra trophies awarded once the competition turned out to be
+finished, the **Planned matches** and the **Matches backfill**.
+
+When TP returned awards, so the extra trophies were due, but the match
+backfill reported errors other than failed star player hires, the **Backfilled
+extra trophy awards** line instead carries one error saying the extra trophies
+were skipped. Without TP awards there is nothing to skip: that line shows zero
+and no error. The same holds when a competition import could not look up which
+planned matches have since been played, and for a competition import that ran
+a match backfill, as a scores-page `/importtp` always does: when TP returned
+awards and that backfill reports such errors, the competition import's own
+**Extra trophy awards** line carries the skipped error.
+
+When the errors do not all fit within Discord's embed limit, the reply lists
+the first ones that do and ends with a line saying how many more were left
+out, such as "…and 12 more errors not shown."; when the first error is itself
+too long to fit, it is cut short and the note still says how many more were
+left out.
+
 A match or competition import ends with an **SPP adjustments** line counting
 the players whose SPP total and adjustment were settled against their
 imported match events (for a match that created its competition or forced a
@@ -153,23 +158,25 @@ Every fetch from TP is paced, and a backfill fetches every completed match
 one at a time, so an import can take longer than the 15 minutes Discord
 lets the bot update its reply. The import still finishes and its data still
 lands; its result is then posted as a new message in the channel the
-command was run in, mentioning the admin so they are notified. If the
-import is still showing progress when that happens, the progress moves to
-one such channel message, kept updated, mentioning the admin. The result
+command was run in, mentioning the admin so they are notified.
+
+If the import is still showing progress when that happens, the progress moves
+to one such channel message, kept updated, mentioning the admin. The result
 then arrives as a new message mentioning the admin, and the progress message
-is removed. Unlike the private reply, that message is visible to everyone in
+is removed. Apart from replies a user shares with the Share publicly button,
+these progress and result messages are the only public replies to an
+interaction: Discord does not let the bot reply privately once the
+interaction's 15 minutes are up.
+
+Unlike the private reply, such a channel message is visible to everyone in
 the channel, so it leaves out error detail, which can hold raw internal
-exception text.
-Apart from replies a user shares with the Share publicly button, these
-progress and result messages are the only public replies to an interaction:
-Discord does not let the bot reply privately once the interaction's 15 minutes
-are up.
-An import that broke outright is posted there only as **TP
+exception text. An import that broke outright is posted there only as **TP
 import failed** with the **Failed** status and a line saying the details are
 in the bot's server log. An import that collected errors keeps its status and
 stage rows, but its **Errors** section shows only how many errors were
 reported and that the details are in the server log, which holds each
 error's label and message. The error detail stays private and in the log.
+
 Should even that post fail, the result is lost (only the failure to post it
 is logged); the imported data in the database still shows what happened.
 

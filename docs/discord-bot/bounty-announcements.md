@@ -153,30 +153,39 @@ copied.
 
 Every player an event concerns is settled first, and only then is each one
 announced, so a Discord failure never keeps a settlement from being stored.
+
 The event's `occurredAt` is the settlement instant, except for an ended era,
 which settles at 00:00 UTC on the day after the era's end date (the instant a
 BBL import stores too); it is worked out from the era, so a retry uses the
-same instant. The announcer finds the player's bounties by that instant, so
+same instant.
+
+The announcer finds the player's bounties by the settlement instant, so
 a retry after a failure posts what was not posted yet and replaces what was
 posted, which can replace a message a second time. A wanted announcement
 that cannot be taken down fails the run after its messages were posted; the
-retry replaces them, finding the wanted photo still in place. An era's players are found as those with an active
-bounty in the era plus those already settled as escaped at that instant, so
-players settled before a failure are announced on the retry. A failure is
-logged, naming the channel, player and message ids, and rethrown: the
-dispatcher retries the event a few times and then gives it up with a log line
-and a give-up record (see [dispatch](../game-events/index.md#dispatch)). Once
-the cause is fixed, an admin can replay it with
-[`/givenupevents`](slash-commands/given-up-events.md). An event given up this
-way leaves its settled players in one of two states, until a later change to
-the player settles or announces again. A failure before the settlement
-message was posted leaves the player without one and with the wanted
-announcement still up. A failure while taking the wanted announcement down,
-which happens after the settlement message was posted, leaves both the
-settlement message and the wanted announcement visible. A crash between
-posting a message and storing its id can post it twice, and a crash between
-storing the new id and deleting the old message leaves the old message posted
-until someone deletes it by hand. Both are accepted.
+retry replaces them, finding the wanted photo still in place. An era's
+players are found as those with an active bounty in the era plus those already
+settled as escaped at that instant, so players settled before a failure are
+announced on the retry.
+
+A failure is logged, naming the channel, player and message ids, and rethrown:
+the dispatcher retries the event a few times and then gives it up with a log
+line and a give-up record (see [dispatch](../game-events/index.md#dispatch)).
+Once the cause is fixed, an admin can replay it with
+[`/givenupevents`](slash-commands/given-up-events.md).
+
+An event given up this way leaves its settled players in one of two states,
+until a later change to the player settles or announces again:
+
+- A failure before the settlement message was posted leaves the player without
+  one and with the wanted announcement still up.
+- A failure while taking the wanted announcement down, which happens after the
+  settlement message was posted, leaves both the settlement message and the
+  wanted announcement visible.
+
+A crash between posting a message and storing its id can post it twice, and a
+crash between storing the new id and deleting the old message leaves the old
+message posted until someone deletes it by hand. Both are accepted.
 
 The subscriber's cursor starts at the end of the event table, so events that
 finished before the subscriber's first poll are not replayed: bounties that
