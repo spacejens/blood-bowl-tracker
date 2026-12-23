@@ -134,8 +134,8 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // Every key comes through one alias map, built from every roster copy and
   // match side that names a UUID's old numeric id, so a team gets one key
   // even when only some of its copies name that id. The matches of a skipped
-  // competition count here too, since its rosters are still imported. An alias that may join
-  // two different teams is reported under its own result.
+  // competition count here too, since its rosters are still imported. An
+  // alias that may join two different teams is reported under its own result.
   const teamKeyErrors: ImportError[] = [];
   const legacyIdsByUuid = app.get(TpTeamKeysService).legacyIdsByUuid({
     rosters,
