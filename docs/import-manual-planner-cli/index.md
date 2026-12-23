@@ -28,7 +28,7 @@ Run from the repo root. On success, every subcommand prints JSON on stdout; fail
 
 Only `read-tp-feed-history` (for the bot token) requires `apps/discord-bot/.env.production` to be present in the checkout it runs in, synced from the main checkout (see [deploy-production/SKILL.md](../../.claude/skills/deploy-production/SKILL.md)); it reads it through `packages/production-access`'s `ProductionEnvFileService`, which never prints a value. It calls Discord through production-access's `DiscordRestService`, the same client [production-ops-cli](../production-ops-cli/index.md#running-it)'s Discord subcommands use. `generate-incomplete-player-fills` needs a running local database holding a restored backup, not production access (see below). The two collectors need no database.
 
-The evidence the two collectors save lives in the gitignored `tools/import-manual-planner-cli/data/`. Evidence saved in the main checkout's `tools/production-ops-cli/data/` is not moved by any command: move its `tp-feed-<channel-id>/` and `tp-roster-snapshots/` directories into `tools/import-manual-planner-cli/data/` by hand, or run `read-tp-feed-history` and `read-tp-roster-snapshots` again.
+The evidence the two collectors save lives in the gitignored `tools/import-manual-planner-cli/data/`.
 
 ## Generating incomplete-player fills
 

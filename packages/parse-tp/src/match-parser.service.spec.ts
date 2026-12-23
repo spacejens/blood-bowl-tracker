@@ -12,17 +12,16 @@ const HOME_UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
 
 /**
  * A minimal valid match body. `round`, `group.phase.roundName`,
- * `group.phase.type`, `group.phase.order`, `inscriptionLocal.roster.id` and
+ * `group.phase.order`, `inscriptionLocal.roster.id` and
  * `inscriptionVisitor.roster.id` are all required, so every valid body
- * includes them; override to model each case. `type`/`order` default to
- * `160`/`1` -- the real "main phase" tuple seen across most fixture
- * competitions -- since most cases don't care about the phase tuple itself.
+ * includes them; override to model each case. `order` defaults to `1`, the
+ * main phase, since most cases don't care about the phase itself.
  */
 function matchBody(overrides: Record<string, unknown> = {}) {
   return {
     matchId: 42,
     round: 3,
-    group: { phase: { roundName: 'ROUND', type: 160, order: 1 } },
+    group: { phase: { roundName: 'ROUND', order: 1 } },
     createdInstant: '2021-04-01T09:00:00Z',
     inscriptionLocal: {
       roster: { id: 10, imageFile: '10-u22cgcly.2j3.png', lineUps: [] },
@@ -68,6 +67,7 @@ describe('MatchParserService', () => {
         scoreResume: { startInstant: '2021-05-15T18:00:03Z', winner: 'Local' },
         // Unrelated fields that must be ignored, not rejected:
         state: 3,
+        group: { phase: { roundName: 'ROUND', type: 160, order: 1 } },
         matchEvents: [],
       }),
     );
@@ -80,20 +80,16 @@ describe('MatchParserService', () => {
       matchEvents: [],
       homeRosterPlayers: [],
       awayRosterPlayers: [],
-      phaseType: 160,
       phaseOrder: 1,
       round: 3,
       winner: 'home',
     });
   });
 
-  it('exposes the phase type and order', () => {
+  it('exposes the phase order', () => {
     const parsed = service.parse(
-      matchBody({
-        group: { phase: { roundName: 'DAY', type: 110, order: 3 } },
-      }),
+      matchBody({ group: { phase: { roundName: 'DAY', order: 3 } } }),
     );
-    expect(parsed.phaseType).toBe(110);
     expect(parsed.phaseOrder).toBe(3);
   });
 
@@ -592,7 +588,7 @@ describe('MatchParserService', () => {
     const result = service.parse(
       matchBody({
         round: 2,
-        group: { phase: { roundName: 'DAY', type: 160, order: 1 } },
+        group: { phase: { roundName: 'DAY', order: 1 } },
       }),
     );
     expect(result.name).toBe('Day 2');

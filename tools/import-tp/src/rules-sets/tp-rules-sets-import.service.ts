@@ -1,8 +1,4 @@
-import type {
-  Era,
-  RulesSet,
-  UpsertRulesSet,
-} from '@blood-bowl-tracker/api-contract';
+import type { Era, UpsertRulesSet } from '@blood-bowl-tracker/api-contract';
 import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
   ExternalSystemBootstrapService,
@@ -35,18 +31,11 @@ export class TpRulesSetsImportService {
    * rules set. A rules set whose every era failed to import is not in
    * `erasByName`, so it gets no TP id from this step. Idempotent.
    */
-  async importRulesSets(erasByName: ReadonlyMap<string, Era>): Promise<{
-    result: ImportResult;
-    /**
-     * Every rules set this step upserted, keyed by name, carrying the five
-     * `CharacteristicFormat`s the server returned. main.ts uses only
-     * `result`.
-     */
-    rulesSetsByName: Map<string, RulesSet>;
-  }> {
+  async importRulesSets(
+    erasByName: ReadonlyMap<string, Era>,
+  ): Promise<ImportResult> {
     let imported = 0;
     const errors: ImportError[] = [];
-    const rulesSetsByName = new Map<string, RulesSet>();
 
     const names = [
       ...new Set([...erasByName.values()].flatMap((e) => e.rulesSetNames)),
@@ -58,10 +47,7 @@ export class TpRulesSetsImportService {
     ]);
     if (!bootstrap.ok) {
       errors.push(bootstrap.error);
-      return {
-        result: this.importResults.result({ imported, errors }),
-        rulesSetsByName,
-      };
+      return this.importResults.result({ imported, errors });
     }
     const [tpSystemId, nameSystemId] = bootstrap.ids;
 
@@ -78,13 +64,9 @@ export class TpRulesSetsImportService {
       const rulesSet = await this.rulesSetsImport.upsert(rulesSetData, errors);
       if (rulesSet) {
         imported += 1;
-        rulesSetsByName.set(name, rulesSet);
       }
     }
 
-    return {
-      result: this.importResults.result({ imported, errors }),
-      rulesSetsByName,
-    };
+    return this.importResults.result({ imported, errors });
   }
 }

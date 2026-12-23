@@ -26,7 +26,6 @@ export function tpMatch(overrides: Partial<TpPlayedMatch> = {}): TpPlayedMatch {
     matchEvents: [],
     homeRosterPlayers: [],
     awayRosterPlayers: [],
-    phaseType: 160,
     phaseOrder: 1,
     round: 2,
     winner: 'away',

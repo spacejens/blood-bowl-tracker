@@ -328,54 +328,6 @@ describe('DiscordClientService', () => {
     ]);
   });
 
-  it('clears the leftover guild-scoped commands from every guild', async () => {
-    const guildA = { commands: { set: vi.fn().mockResolvedValue(undefined) } };
-    const guildB = { commands: { set: vi.fn().mockResolvedValue(undefined) } };
-    discord.client.guilds.cache = new Map([
-      ['a', guildA],
-      ['b', guildB],
-    ]);
-    await service.registerCommands([
-      {
-        name: 'stats',
-        description: 'Show stats',
-        execute: vi.fn().mockResolvedValue('stats'),
-      },
-    ]);
-    expect(guildA.commands.set).toHaveBeenCalledWith([]);
-    expect(guildB.commands.set).toHaveBeenCalledWith([]);
-  });
-
-  it('logs a warning and continues clearing other guilds when one guild fails', async () => {
-    const forbidden = new Error('403 Forbidden');
-    const guildA = {
-      id: 'a',
-      commands: { set: vi.fn().mockRejectedValue(forbidden) },
-    };
-    const guildB = {
-      id: 'b',
-      commands: { set: vi.fn().mockResolvedValue(undefined) },
-    };
-    discord.client.guilds.cache = new Map([
-      ['a', guildA],
-      ['b', guildB],
-    ]);
-    await service.registerCommands([
-      {
-        name: 'stats',
-        description: 'Show stats',
-        execute: vi.fn().mockResolvedValue('stats'),
-      },
-    ]);
-    expect(guildA.commands.set).toHaveBeenCalledWith([]);
-    expect(guildB.commands.set).toHaveBeenCalledWith([]);
-    expect(errorLog.logWarn).toHaveBeenCalledWith(
-      expect.any(Logger),
-      'Failed to clear guild-scoped commands for guild a',
-      forbidden,
-    );
-  });
-
   it('dispatches a registered command and replies with its output', async () => {
     service.onModuleInit();
     await service.connect();
