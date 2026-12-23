@@ -71,7 +71,7 @@ describe('BountySettlementRulesService', () => {
       target: { kind: 'player', playerId: 4 },
       from: ['active', 'escaped_retired', 'escaped_era_ended'],
       outcome: 'killed',
-      claim: null,
+      claim: undefined,
     });
   });
 
@@ -80,7 +80,7 @@ describe('BountySettlementRulesService', () => {
       target: { kind: 'player', playerId: 4 },
       from: ['active', 'escaped_retired', 'escaped_era_ended'],
       outcome: 'killed',
-      claim: null,
+      claim: undefined,
     });
   });
 
@@ -89,7 +89,7 @@ describe('BountySettlementRulesService', () => {
       target: { kind: 'player', playerId: 4 },
       from: ['active'],
       outcome: 'escaped_retired',
-      claim: null,
+      claim: undefined,
     });
   });
 
@@ -139,7 +139,7 @@ describe('BountySettlementRulesService', () => {
       target: { kind: 'era', eraId: 5 },
       from: ['active'],
       outcome: 'escaped_era_ended',
-      claim: null,
+      claim: undefined,
     });
   });
 });
