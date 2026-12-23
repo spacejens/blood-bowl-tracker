@@ -316,7 +316,9 @@ describe('PlayerPageParser', () => {
           `<td class="esmall" align="center">${cell}</td></tr></table>` +
           characteristicsTable('5', '3', '3+', '4+', '8+'),
       );
-      expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBeUndefined();
+      const player = parser.extractPlayer(page);
+      expect(player).toBeDefined();
+      expect(player?.reportedUnspentSpp).toBeUndefined();
     },
   );
 
@@ -326,7 +328,9 @@ describe('PlayerPageParser', () => {
         PLAYER_LINKS +
         characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)?.reportedUnspentSpp).toBeUndefined();
+    const player = parser.extractPlayer(page);
+    expect(player).toBeDefined();
+    expect(player?.reportedUnspentSpp).toBeUndefined();
   });
 
   it('returns an undefined career total when the page has no Unspent SPP row', () => {
@@ -335,7 +339,9 @@ describe('PlayerPageParser', () => {
         PLAYER_LINKS +
         characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)?.sppTotal).toBeUndefined();
+    const player = parser.extractPlayer(page);
+    expect(player).toBeDefined();
+    expect(player?.sppTotal).toBeUndefined();
   });
 
   it('skips over unrelated td cells while looking for the Unspent SPP row', () => {
@@ -358,7 +364,9 @@ describe('PlayerPageParser', () => {
         '<td class="esmall" align="center">5</td></tr></table>' +
         characteristicsTable('5', '3', '3+', '4+', '8+'),
     );
-    expect(parser.extractPlayer(page)?.sppTotal).toBeUndefined();
+    const player = parser.extractPlayer(page);
+    expect(player).toBeDefined();
+    expect(player?.sppTotal).toBeUndefined();
   });
 
   it('extracts the characteristics line, stripping the plus suffixes', () => {
