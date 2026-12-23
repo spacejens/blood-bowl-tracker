@@ -106,7 +106,7 @@ describe('CoachBountyToplistService', () => {
       );
     });
 
-    it('uses the coach toplist timeout and no-data messages', () => {
+    it('uses its own timeout and no-data messages', () => {
       expect(toplist.options().timeoutMessage).toBe(
         COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       );

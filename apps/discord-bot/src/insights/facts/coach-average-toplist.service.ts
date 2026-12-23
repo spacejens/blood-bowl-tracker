@@ -35,8 +35,7 @@ interface CoachAverageToplistRow {
 /**
  * The coach per-match average toplists, highest and lowest first. Kept
  * apart from `CoachToplistService`, which holds the coach count and
- * time-between-matches toplists; both link each row to the coach deepdive
- * and share the coach toplist timeout and no-data messages.
+ * time-between-matches toplists; both link each row to the coach deepdive.
  */
 @Injectable()
 export class CoachAverageToplistService {

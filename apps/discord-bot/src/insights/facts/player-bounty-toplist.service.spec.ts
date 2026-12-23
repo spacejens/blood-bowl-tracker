@@ -103,7 +103,7 @@ describe('PlayerBountyToplistService', () => {
       );
     });
 
-    it('uses the player toplist timeout and no-data messages', () => {
+    it('uses its own timeout and no-data messages', () => {
       expect(toplist.options().timeoutMessage).toBe(
         PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       );

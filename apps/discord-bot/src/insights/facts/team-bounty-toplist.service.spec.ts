@@ -116,7 +116,7 @@ describe('TeamBountyToplistService', () => {
       );
     });
 
-    it('uses the team toplist timeout and no-data messages', () => {
+    it('uses its own timeout and no-data messages', () => {
       expect(toplist.options().timeoutMessage).toBe(
         TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       );
