@@ -100,7 +100,12 @@ describe('TpAwardsReaderService', () => {
     const result = await service.getAwardsByDirectory(errors);
 
     expect(result).toEqual(
-      new Map([['Third era::tloegbbl-sasong-29', [award]]]),
+      new Map([
+        [
+          'Third era::tloegbbl-sasong-29',
+          { folder: 'third-era/tloegbbl-sasong-29', awards: [award] },
+        ],
+      ]),
     );
     expect(errors).toEqual([]);
   });
@@ -163,7 +168,15 @@ describe('TpAwardsReaderService', () => {
       inscriptionTeams: [],
     });
     expect(result).toEqual(
-      new Map([['Third era::tloegbbl-sasong-29', [award, otherAward]]]),
+      new Map([
+        [
+          'Third era::tloegbbl-sasong-29',
+          {
+            folder: 'third-era/tloegbbl-sasong-29',
+            awards: [award, otherAward],
+          },
+        ],
+      ]),
     );
     expect(errors).toEqual([]);
   });
@@ -203,7 +216,11 @@ describe('TpAwardsReaderService', () => {
 
     const result = await service.getAwardsByDirectory(errors);
 
-    expect(result).toEqual(new Map([['Third era::good', [award]]]));
+    expect(result).toEqual(
+      new Map([
+        ['Third era::good', { folder: 'third-era/good', awards: [award] }],
+      ]),
+    );
     expect(errors).toEqual([
       {
         item: {
@@ -280,7 +297,11 @@ describe('TpAwardsReaderService', () => {
 
     const result = await service.getAwardsByDirectory(errors);
 
-    expect(result).toEqual(new Map([['Third era::good', [award]]]));
+    expect(result).toEqual(
+      new Map([
+        ['Third era::good', { folder: 'third-era/good', awards: [award] }],
+      ]),
+    );
     expect(errors).toEqual([
       {
         item: {
@@ -373,7 +394,10 @@ describe('TpAwardsReaderService', () => {
       awards: parsed,
       inscriptionTeams: teams,
     });
-    expect(result.get('Fourth era::ogretoberfest-14')).toEqual(linked);
+    expect(result.get('Fourth era::ogretoberfest-14')).toEqual({
+      folder: 'fourth-era/ogretoberfest-14',
+      awards: linked,
+    });
   });
 
   it("merges a directory's paged inscriptions files before linking its awards", async () => {
@@ -431,7 +455,10 @@ describe('TpAwardsReaderService', () => {
       awards: [award],
       inscriptionTeams: [],
     });
-    expect(result.get('Fourth era::ogretoberfest-14')).toEqual([award]);
+    expect(result.get('Fourth era::ogretoberfest-14')).toEqual({
+      folder: 'fourth-era/ogretoberfest-14',
+      awards: [award],
+    });
   });
 
   it('records an error for a malformed inscriptions file and links its directory with no inscription teams', async () => {
@@ -472,6 +499,9 @@ describe('TpAwardsReaderService', () => {
       awards: [award],
       inscriptionTeams: [],
     });
-    expect(result.get('Fourth era::ogretoberfest-14')).toEqual([award]);
+    expect(result.get('Fourth era::ogretoberfest-14')).toEqual({
+      folder: 'fourth-era/ogretoberfest-14',
+      awards: [award],
+    });
   });
 });

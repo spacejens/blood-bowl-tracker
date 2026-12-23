@@ -19,6 +19,13 @@ import { TpSourceReader } from '../source/tp-source-reader';
 const AWARDS_FILE_TYPE: TpFileKind['kind'] = 'awards';
 const INSCRIPTIONS_FILE_TYPE: TpFileKind['kind'] = 'inscriptions';
 
+/** One competition directory's awards. */
+export interface TpDirectoryAwards {
+  /** The directory on disk, relative to the data directory. */
+  folder: string;
+  awards: TpCompetitionAward[];
+}
+
 @Injectable()
 export class TpAwardsReaderService {
   constructor(
@@ -34,8 +41,10 @@ export class TpAwardsReaderService {
    * `${era}::${competition}` -- the same directory key
    * TpCompetitionSourcesService groups its competitions by, which is how an
    * award is later matched to the competition it belongs to (award files
-   * carry no tournament id). Each award names its team by the team's current
-   * TP id, linked through the same directory's inscriptions files.
+   * carry no tournament id). Each entry also names its directory on disk, for
+   * messages about awards that match no competition. Each award names its team
+   * by the team's current TP id, linked through the same directory's
+   * inscriptions files.
    *
    * A competition with no awards file is simply absent from the map: TP only
    * writes one for a finished competition, so that is normal, not an error. A
@@ -50,8 +59,11 @@ export class TpAwardsReaderService {
    */
   async getAwardsByDirectory(
     errors: ImportError[],
-  ): Promise<Map<string, TpCompetitionAward[]>> {
-    const awardsByDirectory = new Map<string, TpParsedAward[]>();
+  ): Promise<Map<string, TpDirectoryAwards>> {
+    const awardsByDirectory = new Map<
+      string,
+      { folder: string; awards: TpParsedAward[] }
+    >();
     const teamsByDirectory = new Map<string, TpInscriptionTeam[]>();
     try {
       for await (const file of this.sourceReader.filesOfType(
@@ -64,10 +76,13 @@ export class TpAwardsReaderService {
           // Accumulate rather than overwrite: a directory holding two files
           // of one kind would otherwise silently lose the first's entries.
           if (file.type === AWARDS_FILE_TYPE) {
-            awardsByDirectory.set(key, [
-              ...(awardsByDirectory.get(key) ?? []),
-              ...this.awardsParser.parse(file.content),
-            ]);
+            awardsByDirectory.set(key, {
+              folder: file.folder,
+              awards: [
+                ...(awardsByDirectory.get(key)?.awards ?? []),
+                ...this.awardsParser.parse(file.content),
+              ],
+            });
           } else {
             teamsByDirectory.set(key, [
               ...(teamsByDirectory.get(key) ?? []),
@@ -89,12 +104,15 @@ export class TpAwardsReaderService {
       );
     }
     return new Map(
-      [...awardsByDirectory].map(([key, awards]) => [
+      [...awardsByDirectory].map(([key, { folder, awards }]) => [
         key,
-        this.awardLink.link({
-          awards,
-          inscriptionTeams: teamsByDirectory.get(key) ?? [],
-        }),
+        {
+          folder,
+          awards: this.awardLink.link({
+            awards,
+            inscriptionTeams: teamsByDirectory.get(key) ?? [],
+          }),
+        },
       ]),
     );
   }

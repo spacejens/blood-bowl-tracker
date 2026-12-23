@@ -93,7 +93,7 @@ export class TpCompetitionsImportService {
             ),
             era: source.era,
             participantRosterIds: rosterIdsByDirectory.get(directory) ?? [],
-            awards: awardsByDirectory.get(directory) ?? [],
+            awards: awardsByDirectory.get(directory)?.awards ?? [],
           }),
         item: { competition: tpId },
         errors: tallies.competition.errors,
@@ -112,12 +112,12 @@ export class TpCompetitionsImportService {
       }
     }
 
-    for (const [directory, awards] of awardsByDirectory) {
+    for (const [directory, { folder, awards }] of awardsByDirectory) {
       if (!consumedDirectories.has(directory) && awards.length > 0) {
         tallies.trophyAwards.errors.push(
           this.importResults.error({
             item: { directory },
-            message: `Skipped ${awards.length} award row(s) in "${directory}": no imported competition matches that directory.`,
+            message: `Skipped ${awards.length} award row(s) in "${folder}": no imported competition matches that directory.`,
           }),
         );
       }

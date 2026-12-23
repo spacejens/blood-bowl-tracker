@@ -16,6 +16,7 @@ import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 import type { RosterEntry } from '../source/roster-collection.service';
+import type { TpDirectoryAwards } from './tp-awards-reader.service';
 import { TpAwardsReaderService } from './tp-awards-reader.service';
 import type { TpCompetitionSource } from './tp-competition-sources.service';
 import { TpCompetitionsImportService } from './tp-competitions-import.service';
@@ -114,7 +115,12 @@ describe('TpCompetitionsImportService', () => {
 
   it("sends each competition with its dates, era, directory's registered rosters and awards", async () => {
     awardsReader.getAwardsByDirectory.mockResolvedValue(
-      new Map([['Fourth era::sasong-30', [AWARD]]]),
+      new Map([
+        [
+          'Fourth era::sasong-30',
+          { folder: 'fourth-era/sasong-30', awards: [AWARD] },
+        ],
+      ]),
     );
 
     await service.importCompetitions({
@@ -272,7 +278,12 @@ describe('TpCompetitionsImportService', () => {
 
   it('reports the awards of a directory no collected competition matches', async () => {
     awardsReader.getAwardsByDirectory.mockResolvedValue(
-      new Map([['Fourth era::gone', [AWARD, AWARD]]]),
+      new Map([
+        [
+          'Fourth era::gone',
+          { folder: 'fourth-era/gone', awards: [AWARD, AWARD] },
+        ],
+      ]),
     );
 
     await service.importCompetitions({
@@ -288,7 +299,7 @@ describe('TpCompetitionsImportService', () => {
           {
             item: { directory: 'Fourth era::gone' },
             message:
-              'Skipped 2 award row(s) in "Fourth era::gone": no imported competition matches that directory.',
+              'Skipped 2 award row(s) in "fourth-era/gone": no imported competition matches that directory.',
           },
         ],
       },
@@ -297,7 +308,12 @@ describe('TpCompetitionsImportService', () => {
 
   it('does not report the awards of a directory a collected competition consumed', async () => {
     awardsReader.getAwardsByDirectory.mockResolvedValue(
-      new Map([['Fourth era::sasong-30', [AWARD]]]),
+      new Map([
+        [
+          'Fourth era::sasong-30',
+          { folder: 'fourth-era/sasong-30', awards: [AWARD] },
+        ],
+      ]),
     );
 
     await service.importCompetitions({
@@ -311,7 +327,9 @@ describe('TpCompetitionsImportService', () => {
 
   it('does not report a directory whose awards list is empty', async () => {
     awardsReader.getAwardsByDirectory.mockResolvedValue(
-      new Map([['Fourth era::gone', []]]),
+      new Map([
+        ['Fourth era::gone', { folder: 'fourth-era/gone', awards: [] }],
+      ]),
     );
 
     await service.importCompetitions({
@@ -327,7 +345,7 @@ describe('TpCompetitionsImportService', () => {
     const unreadable = { item: { filename: 'awards_x.json' }, message: 'bad' };
     awardsReader.getAwardsByDirectory.mockImplementation((errors) => {
       errors.push(unreadable);
-      return Promise.resolve(new Map<string, TpCompetitionAward[]>());
+      return Promise.resolve(new Map<string, TpDirectoryAwards>());
     });
 
     await service.importCompetitions({
