@@ -1,4 +1,5 @@
 import { AdvancementsModule } from '@blood-bowl-tracker/game-data';
+import { AdvancementsQueriesModule } from '@blood-bowl-tracker/game-data-queries';
 import {
   BountiesQueriesModule,
   TrophiesQueriesModule,
@@ -84,6 +85,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     TrophyAwardsQueriesModule,
     BountiesQueriesModule,
     AdvancementsModule,
+    AdvancementsQueriesModule,
     DebugModule,
     AdminModule,
     BountyModule,

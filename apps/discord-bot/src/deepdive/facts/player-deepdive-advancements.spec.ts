@@ -1,8 +1,6 @@
-import type {
-  PlayerCharacteristicAdvancementRow,
-  PlayerSkillRow,
-} from '@blood-bowl-tracker/game-data';
-import { PlayerAdvancementReadsService } from '@blood-bowl-tracker/game-data';
+import type { PlayerSkillRow } from '@blood-bowl-tracker/game-data';
+import type { PlayerCharacteristicAdvancementRow } from '@blood-bowl-tracker/game-data-queries';
+import { CharacteristicAdvancementsQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import type { InteractionReplyOptions } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -115,7 +113,7 @@ describe('PlayerDeepdiveService advancements line', () => {
   it('reports a timed-out increases query with the skills timeout message', async () => {
     // Time out that one call only, identified by its own work promise, and
     // leave every earlier query answering normally.
-    const advancementReads = mock<PlayerAdvancementReadsService>();
+    const advancementReads = mock<CharacteristicAdvancementsQueriesService>();
     const work = Promise.resolve<PlayerCharacteristicAdvancementRow[]>([]);
     advancementReads.listCharacteristicAdvancements.mockReturnValue(work);
     const databaseTimeout = mockDatabaseTimeout();

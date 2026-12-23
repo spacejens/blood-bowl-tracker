@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 
 import { AdvancementsModule } from '../advancements/advancements.module';
-import { MatchScopeFilterModule } from '../shared/match-scope-filter.module';
 import { SppAdjustmentsService } from './spp-adjustments.service';
 import { SppAwardValuesService } from './spp-award-values.service';
 import { SppEventCountsService } from './spp-event-counts.service';
@@ -15,7 +14,7 @@ import { SppTotalsService } from './spp-totals.service';
  * also settles unspent SPP, skill sources and confirmed orders.
  */
 @Module({
-  imports: [AdvancementsModule, MatchScopeFilterModule],
+  imports: [AdvancementsModule],
   providers: [
     SppAdjustmentsService,
     SppAwardValuesService,

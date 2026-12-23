@@ -1,5 +1,5 @@
 import type { PlayerSkillRow } from '@blood-bowl-tracker/game-data';
-import { PlayerPricingModelService } from '@blood-bowl-tracker/game-data';
+import { PlayerPricingModelService } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';

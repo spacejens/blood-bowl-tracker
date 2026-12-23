@@ -1,18 +1,17 @@
 import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
 import type {
-  PlayerCharacteristicAdvancementRow,
   PlayerSkillRow,
   PositionCharacteristicsContext,
   PositionKeyword,
   UnspentSppResult,
 } from '@blood-bowl-tracker/game-data';
 import {
-  PlayerAdvancementReadsService,
   PlayerSkillsService,
   PositionRulesSetKeywordsService,
   PositionRulesSetsService,
   UnspentSppService,
 } from '@blood-bowl-tracker/game-data';
+import type { PlayerCharacteristicAdvancementRow } from '@blood-bowl-tracker/game-data-queries';
 import type {
   PlayerDeepdiveCategoryCounts,
   PlayerDetail,
@@ -20,6 +19,7 @@ import type {
   PlayerKillEntry,
   PlayerKillerInfo,
 } from '@blood-bowl-tracker/game-data-queries';
+import { CharacteristicAdvancementsQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import {
   CharacteristicDisplayFormattingService,
   PlayerDeathService,
@@ -253,7 +253,7 @@ export interface MakeServiceOptions {
   errorLog?: MockProxy<ErrorLogService>;
   unspentSpp?: MockProxy<UnspentSppService>;
   skillPricing?: MockProxy<PlayerSkillPricingService>;
-  advancementReads?: MockProxy<PlayerAdvancementReadsService>;
+  advancementReads?: MockProxy<CharacteristicAdvancementsQueriesService>;
   bountySection?: MockProxy<PlayerBountySectionService>;
   tpLinks?: MockProxy<TpLinksService>;
 }
@@ -295,14 +295,14 @@ export function makePlayerSkills(
 }
 
 /**
- * A `PlayerAdvancementReadsService` mock. Defaults to a player with no
+ * A `CharacteristicAdvancementsQueriesService` mock. Defaults to a player with no
  * characteristic increases, so specs about other parts of the embed never see
  * an increase on the Advancements line.
  */
 export function makeAdvancementReads(
   rows: PlayerCharacteristicAdvancementRow[] = [],
-): MockProxy<PlayerAdvancementReadsService> {
-  const advancementReads = mock<PlayerAdvancementReadsService>();
+): MockProxy<CharacteristicAdvancementsQueriesService> {
+  const advancementReads = mock<CharacteristicAdvancementsQueriesService>();
   advancementReads.listCharacteristicAdvancements.mockResolvedValue(rows);
   return advancementReads;
 }
@@ -358,7 +358,7 @@ export async function makeService({
   errorLog: MockProxy<ErrorLogService>;
   unspentSpp: MockProxy<UnspentSppService>;
   skillPricing: MockProxy<PlayerSkillPricingService>;
-  advancementReads: MockProxy<PlayerAdvancementReadsService>;
+  advancementReads: MockProxy<CharacteristicAdvancementsQueriesService>;
   bountySection: MockProxy<PlayerBountySectionService>;
   tpLinks: MockProxy<TpLinksService>;
 }> {
@@ -409,7 +409,10 @@ export async function makeService({
       { provide: ErrorLogService, useValue: errorLog },
       { provide: UnspentSppService, useValue: unspentSpp },
       { provide: PlayerSkillPricingService, useValue: skillPricing },
-      { provide: PlayerAdvancementReadsService, useValue: advancementReads },
+      {
+        provide: CharacteristicAdvancementsQueriesService,
+        useValue: advancementReads,
+      },
       { provide: PlayerBountySectionService, useValue: bountySection },
       { provide: TpLinksService, useValue: tpLinks },
       PlayerTpLinkEligibilityService,

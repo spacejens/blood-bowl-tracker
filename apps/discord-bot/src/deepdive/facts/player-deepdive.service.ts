@@ -1,18 +1,17 @@
 import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
 import type {
-  PlayerCharacteristicAdvancementRow,
   PlayerSkillRow,
   PositionCharacteristicsContext,
   PositionKeyword,
   UnspentSppResult,
 } from '@blood-bowl-tracker/game-data';
 import {
-  PlayerAdvancementReadsService,
   PlayerSkillsService,
   PositionRulesSetKeywordsService,
   PositionRulesSetsService,
   UnspentSppService,
 } from '@blood-bowl-tracker/game-data';
+import type { PlayerCharacteristicAdvancementRow } from '@blood-bowl-tracker/game-data-queries';
 import type {
   PlayerDeepdiveCategoryCounts,
   PlayerDetail,
@@ -21,6 +20,7 @@ import type {
   PlayerKillerInfo,
   StarPlayerIdentity,
 } from '@blood-bowl-tracker/game-data-queries';
+import { CharacteristicAdvancementsQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import {
   CharacteristicDisplayFormattingService,
   PlayerDeathService,
@@ -154,7 +154,7 @@ export class PlayerDeepdiveService {
     private readonly sppSection: PlayerSppSectionService,
     private readonly unspentSpp: UnspentSppService,
     private readonly skillPricing: PlayerSkillPricingService,
-    private readonly advancementReads: PlayerAdvancementReadsService,
+    private readonly advancementReads: CharacteristicAdvancementsQueriesService,
     private readonly lastingInjuries: PlayerLastingInjuriesLineService,
     private readonly bountySection: PlayerBountySectionService,
     private readonly tpLinks: TpLinksService,

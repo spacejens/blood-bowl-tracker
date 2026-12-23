@@ -8,7 +8,6 @@ import { AdvancementOrderSpendCheckService } from './advancement-order-spend-che
 import { AdvancementPricingModelService } from './advancement-pricing-model.service';
 import { BblSkillSourceInferenceService } from './bbl-skill-source-inference.service';
 import { ConfirmedAdvancementOrderRecheckService } from './confirmed-advancement-order-recheck.service';
-import { PlayerPricingModelService } from './player-pricing-model.service';
 import { StoredUnspentSppSettlementService } from './stored-unspent-spp-settlement.service';
 import { UnspentSppService } from './unspent-spp.service';
 import { UnspentSppCombinationService } from './unspent-spp-combination.service';
@@ -28,7 +27,6 @@ import { UnspentSppDecisionService } from './unspent-spp-decision.service';
     AdvancementPricingModelService,
     BblSkillSourceInferenceService,
     ConfirmedAdvancementOrderRecheckService,
-    PlayerPricingModelService,
     StoredUnspentSppSettlementService,
     UnspentSppCombinationService,
     UnspentSppDecisionService,
@@ -41,7 +39,6 @@ import { UnspentSppDecisionService } from './unspent-spp-decision.service';
     AdvancementPricingModelService,
     BblSkillSourceInferenceService,
     ConfirmedAdvancementOrderRecheckService,
-    PlayerPricingModelService,
     UnspentSppDecisionService,
     UnspentSppService,
   ],

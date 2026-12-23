@@ -2,11 +2,11 @@ export { AdvancementCostsService } from './advancements/advancement-costs.servic
 export { AdvancementOrderDeductionService } from './advancements/advancement-order-deduction.service';
 export { AdvancementPricingModelService } from './advancements/advancement-pricing-model.service';
 export { AdvancementsModule } from './advancements/advancements.module';
-export { PlayerPricingModelService } from './advancements/player-pricing-model.service';
 export { UnspentSppService } from './advancements/unspent-spp.service';
 export type {
   CoversAnother,
   KnownUnspentSpp,
+  PricingModel,
   RulesSetAdvancementInput,
   UnspentSppResult,
   UnspentSppUnknownReason,
@@ -85,10 +85,7 @@ export {
 export { PlayerFillModule } from './player-fill/player-fill.module';
 export { PlayerFillService } from './player-fill/player-fill.service';
 export { PlayerFillReductionsRecordService } from './player-fill/player-fill-reductions-record.service';
-export type {
-  PlayerCharacteristicAdvancementRow,
-  StoredPlayerAdvancement,
-} from './player-skills/player-advancement-reads.service';
+export type { StoredPlayerAdvancement } from './player-skills/player-advancement-reads.service';
 export { PlayerAdvancementReadsService } from './player-skills/player-advancement-reads.service';
 export { PlayerSkillsModule } from './player-skills/player-skills.module';
 export type { PlayerSkillRow } from './player-skills/player-skills.service';
@@ -174,7 +171,6 @@ export {
 export { SppModule } from './spp/spp.module';
 export { SppAdjustmentsService } from './spp/spp-adjustments.service';
 export { SppAwardValuesService } from './spp/spp-award-values.service';
-export { SppTotalsService } from './spp/spp-totals.service';
 export { TeamsModule } from './teams/teams.module';
 export { TeamsService, TeamUpsertConflictError } from './teams/teams.service';
 export { TrophiesModule } from './trophies/trophies.module';
