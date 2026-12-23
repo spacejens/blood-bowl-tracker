@@ -117,7 +117,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // Player skills run after the position starting-skills step: both write
   // through skills upserted under their Name external id, and doing the
   // position pass first means most of those skills already exist by the time
-  // players are written.
+  // player skills are written.
   const playerSkillsOutcome = await app
     .get(BblPlayerSkillsImportService)
     .syncPlayerSkills(playerOutcome.advancementsByPlayerId);
