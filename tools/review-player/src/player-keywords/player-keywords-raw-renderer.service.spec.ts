@@ -102,7 +102,7 @@ describe('PlayerKeywordsRawRendererService', () => {
     manual.all.mockResolvedValue([
       { name: 'Goblin', kind: 'species', code: '111' },
       { name: 'Undead', kind: 'species', code: '110' },
-      { name: 'Big Guy', kind: 'positional', code: null },
+      { name: 'Big Guy', kind: 'positional', code: undefined },
     ]);
 
     const html = await service.render(player);

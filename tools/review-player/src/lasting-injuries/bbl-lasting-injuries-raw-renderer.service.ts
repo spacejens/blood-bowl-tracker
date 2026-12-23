@@ -39,7 +39,7 @@ export class BblLastingInjuriesRawRendererService {
       );
     }
     const text = this.sustainedInjuriesText(cheerio.load(page));
-    if (text === null) {
+    if (text === undefined) {
       return this.html.note(
         `No sustained-injuries row on the BBL player page for pid ${externalId}.`,
       );
@@ -49,21 +49,21 @@ export class BblLastingInjuriesRawRendererService {
 
   /**
    * The value cell next to the label cell whose text is exactly the label.
-   * Null when the page has no such row — which is not an error: most players
+   * Undefined when the page has no such row — which is not an error: most players
    * have never been hurt, and BBL simply omits the row for some pages.
    */
-  private sustainedInjuriesText(page: cheerio.CheerioAPI): string | null {
+  private sustainedInjuriesText(page: cheerio.CheerioAPI): string | undefined {
     for (const element of page('td').toArray()) {
       if (page(element).text().replace(/\s+/g, ' ').trim() !== LABEL) {
         continue;
       }
       const valueCell = page(element).next('td');
       if (valueCell.length === 0) {
-        return null;
+        return undefined;
       }
       const html = (valueCell.html() ?? '').replace(/<br\s*\/?>/gi, ' ');
       return cheerio.load(html).root().text().replace(/\s+/g, ' ').trim();
     }
-    return null;
+    return undefined;
   }
 }

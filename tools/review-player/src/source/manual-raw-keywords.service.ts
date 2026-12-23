@@ -13,8 +13,8 @@ import { ReviewPlayerConfigService } from '../config/review-player-config.servic
 export interface ManualRawKeywordEntry {
   name: string;
   kind: string;
-  /** The entry's `tourplay.net` external id, null when it carries none. */
-  code: string | null;
+  /** The entry's `tourplay.net` external id, undefined when it carries none. */
+  code: string | undefined;
 }
 
 /**
@@ -48,7 +48,7 @@ export class ManualRawKeywordsService {
     const entries = keywords.flatMap((entry) => {
       const name = this.string(entry, 'name');
       const kind = this.string(entry, 'kind');
-      if (name === null || kind === null) {
+      if (name === undefined || kind === undefined) {
         return [];
       }
       return [
@@ -63,8 +63,8 @@ export class ManualRawKeywordsService {
       .map((e) => e.keyword);
   }
 
-  /** An entry's `tourplay.net` external id, or null when it carries none. */
-  private tourplayCode(entry: unknown): string | null {
+  /** An entry's `tourplay.net` external id, or undefined when it carries none. */
+  private tourplayCode(entry: unknown): string | undefined {
     for (const ref of this.externalIds(entry)) {
       const system = this.string(ref, 'system');
       const id = this.properties.property(ref, 'id');
@@ -75,7 +75,7 @@ export class ManualRawKeywordsService {
         return String(id);
       }
     }
-    return null;
+    return undefined;
   }
 
   /** An entry's identity by its external ids: '' when it has none. */
@@ -84,7 +84,7 @@ export class ManualRawKeywordsService {
       .flatMap((ref) => {
         const system = this.string(ref, 'system');
         const id = this.properties.property(ref, 'id');
-        return system !== null &&
+        return system !== undefined &&
           (typeof id === 'string' || typeof id === 'number')
           ? [`${system}|${String(id)}`]
           : [];
@@ -98,8 +98,10 @@ export class ManualRawKeywordsService {
     return Array.isArray(raw) ? raw : [];
   }
 
-  private string(value: unknown, key: string): string | null {
+  private string(value: unknown, key: string): string | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'string' && property !== '' ? property : null;
+    return typeof property === 'string' && property !== ''
+      ? property
+      : undefined;
   }
 }

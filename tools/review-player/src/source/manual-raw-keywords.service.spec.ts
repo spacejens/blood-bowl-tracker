@@ -102,7 +102,7 @@ describe('ManualRawKeywordsService', () => {
     ]);
   });
 
-  it('reads an entry with no usable tourplay.net id as code: null, keying only valid ids', async () => {
+  it('reads an entry with no usable tourplay.net id as code: undefined, keying only valid ids', async () => {
     reader.section.mockResolvedValue([
       {
         name: 'Goblin',
@@ -120,7 +120,7 @@ describe('ManualRawKeywordsService', () => {
     expect(latestByKeyCall()[0]).toEqual([
       {
         key: 'Name|Goblin',
-        keyword: { name: 'Goblin', kind: 'species', code: null },
+        keyword: { name: 'Goblin', kind: 'species', code: undefined },
       },
     ]);
   });
@@ -136,9 +136,9 @@ describe('ManualRawKeywordsService', () => {
     expect(latestByKeyCall()[0]).toEqual([
       {
         key: '',
-        keyword: { name: 'Big Guy', kind: 'positional', code: null },
+        keyword: { name: 'Big Guy', kind: 'positional', code: undefined },
       },
-      { key: '', keyword: { name: 'Orc', kind: 'species', code: null } },
+      { key: '', keyword: { name: 'Orc', kind: 'species', code: undefined } },
     ]);
   });
 
@@ -161,7 +161,7 @@ describe('ManualRawKeywordsService', () => {
     expect(latestByKeyCall()[0]).toEqual([
       {
         key: 'Name|Goblin',
-        keyword: { name: 'Goblin', kind: 'species', code: null },
+        keyword: { name: 'Goblin', kind: 'species', code: undefined },
       },
     ]);
   });
@@ -177,7 +177,10 @@ describe('ManualRawKeywordsService', () => {
     await service.all();
 
     expect(latestByKeyCall()[0]).toEqual([
-      { key: '', keyword: { name: 'Goblin', kind: 'species', code: null } },
+      {
+        key: '',
+        keyword: { name: 'Goblin', kind: 'species', code: undefined },
+      },
     ]);
   });
 

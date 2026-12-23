@@ -49,7 +49,7 @@ export class PlayerKeywordsRawRendererService {
 
   async render(player: SampledPlayer): Promise<string> {
     const tpExternalId = await this.tpExternalIdFor(player);
-    if (tpExternalId === null) {
+    if (tpExternalId === undefined) {
       return this.html.note(
         'No downloaded TP roster file carries this player.',
       );
@@ -75,7 +75,7 @@ export class PlayerKeywordsRawRendererService {
       ],
     );
     const manualTable = this.manualSection(entries);
-    return manualTable === null
+    return manualTable === undefined
       ? templateTable
       : `${templateTable}\n${manualTable}`;
   }
@@ -87,7 +87,9 @@ export class PlayerKeywordsRawRendererService {
    * A player already sampled from `tp` already carries the right id, so only
    * a non-TP sample needs the extra lookup.
    */
-  private async tpExternalIdFor(player: SampledPlayer): Promise<string | null> {
+  private async tpExternalIdFor(
+    player: SampledPlayer,
+  ): Promise<string | undefined> {
     if (player.source === 'tp') {
       return player.externalId;
     }
@@ -102,7 +104,7 @@ export class PlayerKeywordsRawRendererService {
         ),
       )
       .limit(1);
-    return row?.externalId ?? null;
+    return row?.externalId;
   }
 
   /**
@@ -135,10 +137,10 @@ export class PlayerKeywordsRawRendererService {
 
   /** The whole curated catalogue, rendered once as its own sub-table. */
   private manualSection(
-    entries: { name: string; kind: string; code: string | null }[],
-  ): string | null {
+    entries: { name: string; kind: string; code: string | undefined }[],
+  ): string | undefined {
     if (entries.length === 0) {
-      return null;
+      return undefined;
     }
     const rows: TableRow[] = entries.map((entry) => [
       entry.name,
@@ -153,11 +155,11 @@ export class PlayerKeywordsRawRendererService {
 
   /** The curated catalogue, keyed by its `tourplay.net` code. */
   private catalogueByCode(
-    entries: { name: string; kind: string; code: string | null }[],
+    entries: { name: string; kind: string; code: string | undefined }[],
   ): Map<string, string> {
     const byCode = new Map<string, string>();
     for (const entry of entries) {
-      if (entry.code !== null) {
+      if (entry.code !== undefined) {
         byCode.set(entry.code, entry.name);
       }
     }
