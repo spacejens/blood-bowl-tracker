@@ -43,6 +43,8 @@ When a Claude Code skill needs the developer to make a choice, use `AskUserQuest
 
 Run a single test file: `pnpm exec vitest run src/path/to/file.spec.ts`
 
+The coverage table's "Uncovered Line #s" column can miss partly covered branches. If a branch shortfall does not match it, read `coverage/coverage-final.json`.
+
 ## Inspecting real Discord messages
 
 When an issue or the developer links a Discord message (for example a TP feed notification the bot mishandles), fetch its raw payload, embeds included, instead of guessing its shape or asking the developer to paste it:
