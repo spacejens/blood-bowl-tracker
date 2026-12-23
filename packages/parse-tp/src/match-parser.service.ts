@@ -158,8 +158,9 @@ export class MatchParserService {
    * `lineUps[]` to `players`, except a missing `rosterId` (real match-embedded
    * entries omit it) defaults to the parent roster's own `id`, and each entry's
    * bare `skills[]` list becomes its `skillMasterIds`. `phaseOrder` maps
-   * `group.phase.order`; `round` maps the top-level `round` field. `winner` maps `scoreResume.winner` (`Local`/`Visitor`/`Draw`
-   * to `home`/`away`/`draw`), or left out when absent. Extra fields are allowed
+   * `group.phase.order`; `round` maps the top-level `round` field. `winner`
+   * maps `scoreResume.winner` (`Local`/`Visitor`/`Draw` to
+   * `home`/`away`/`draw`), or left out when absent. Extra fields are allowed
    * and dropped. Throws an Error whose message names the failing field on any
    * shape mismatch, or when the resolved date string cannot be parsed.
    */

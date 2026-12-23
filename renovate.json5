@@ -95,13 +95,14 @@
       // The dockerfile manager is left out because its only images are
       // node, which Renovate does not update at all (see the node rule
       // above). The github-actions manager (actions/checkout,
-      // actions/setup-node, flyctl, and workflow service images) is left
-      // out deliberately: every action is pinned to a full commit SHA, and a
-      // new SHA is only trusted once a human has reviewed it — automerging
-      // it would defeat the point of pinning. CI would not catch a bad one
-      // either: it never runs the workflows that hold production
-      // credentials (deploy.yml and the backup workflows), nor the flyctl
-      // action only deploy.yml uses.
+      // actions/setup-node, flyctl) is left out deliberately: every action
+      // is pinned to a full commit SHA, and a new SHA is only trusted once
+      // a human has reviewed it — automerging it would defeat the point of
+      // pinning. CI would not catch a bad one either: it never runs the
+      // workflows that hold production credentials (deploy.yml and the
+      // backup workflows), nor the flyctl action only deploy.yml uses. The
+      // same manager covers the workflows' postgres:18 service images,
+      // whose tag only gets major updates anyway.
       matchManagers: ['npm', 'docker-compose'],
       matchUpdateTypes: ['patch', 'minor'],
       automerge: true,

@@ -66,12 +66,13 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   pool play) — `normal`, for both `season` and `cup` competitions. Every
   single-phase competition in the local data (`chaos-cup-8`,
   `ogretoberfest-11/12/13`, `dungeon-bowl-season-2/3/4`) only ever has this
-  tuple, confirming there's no cup-final signal in the current fixtures.
+  phase order, confirming there's no cup-final signal in the current fixtures.
 - For a `season` competition, `group.phase.type`'s _literal value_ (`30` vs
   `110` in the fixtures) is **not** a stable stage signal — which numeric phase
   hosts which stage flips between seasons (`tloegbbl-sasong-28` is the local
-  example: its playoff matches split `4`+`2` across `(30, 2, 70)`/`(110, 3,
-70)`, the reverse of every other season's `2`+`4`). The stable signal is
+  example: its playoff matches split `4`+`2` across the `(type, order, round)`
+  triples `(30, 2, 70)`/`(110, 3, 70)`, the reverse of every other season's
+  `2`+`4`). The stable signal is
   each match's `(phaseOrder, round)` pair's ascending _position_ among all of
   its competition's non-main-phase matches — that always matches
   chronological (`playedDate`) order, confirmed against real `startInstant`
