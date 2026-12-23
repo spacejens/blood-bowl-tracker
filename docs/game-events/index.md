@@ -90,6 +90,8 @@ overlap guard of its own: a subscriber whose previous poll is still running is
 skipped, and the others are still polled. Delivery is at least once, so a
 subscriber may see an event again after a crash.
 
+### Delivery order
+
 Delivery order is `(tx_id, id)`, not `id` alone, because serial ids are drawn
 at insert, not at commit: a transaction holding a lower id can commit after a
 higher id was delivered. The reader only returns events below the horizon,
@@ -101,6 +103,8 @@ cursor, comparing `(tx_id, id) > (last_tx_id, last_event_id)` as a pair. A
 long write transaction anywhere on the database server therefore delays
 delivery of every later event until it ends, but loses none.
 
+### Independent subscribers
+
 Every subscriber is independent: it has its own cursor in `game_event_cursors`,
 its own transaction-scoped advisory lock, and its own retry state. Subscribers
 are polled concurrently, so a failing or slow one never delays another: a slow
@@ -109,6 +113,8 @@ retry backoff. While it runs, a subscriber keeps one pooled connection for its
 open transaction, and its handler needs a connection of its own, so the number
 of concurrent subscribers must stay well below the pool size. A poll delivers at
 most `MAX_EVENTS_PER_POLL` (50) events to a subscriber.
+
+### Delivering an event
 
 Each event is delivered in its own transaction. It takes the subscriber's lock
 first; when another machine or app holds it, the subscriber is skipped for that
@@ -124,6 +130,8 @@ matching event arrives, and each poll scans past the newer events of other
 types again. With the `(tx_id, id)` index that is an index range scan from the
 cursor's position, cheap at the current volume.
 
+### Failing handlers
+
 A handler that throws is retried on later polls with a backoff counted in polls
 (`RETRY_BACKOFF_POLLS`), and the subscriber's cursor stays put meanwhile. After
 `MAX_HANDLER_ATTEMPTS` failures the dispatcher logs an error naming the
@@ -134,11 +142,15 @@ machine, so a restart starts the count again. If recording the give-up or the
 cursor advance fails, the transaction rolls back and the event gets a fresh set
 of attempts.
 
+### Startup checks
+
 A subscriber that lists no event types, a subscriber name that is empty or
 longer than the cursor's `subscriber` column (64 characters), or two
 subscribers with the same name, fail the app at startup.
 
-Retention: an event may be deleted once every subscriber's cursor is at or
+### Retention
+
+An event may be deleted once every subscriber's cursor is at or
 past its `(tx_id, id)` position; it is then also below the horizon, since a
 cursor only ever moves onto delivered events. Anything after the lowest cursor
 must be kept, or a lagging subscriber would lose events.
@@ -165,6 +177,8 @@ deletes the resolved give-ups of its events, then the events. A give-up
 recorded concurrently makes the delete fail on the restricting foreign key;
 the batch rolls back, the error propagates, and the next run retries.
 
+### Restoring into another cluster
+
 Positions are cluster-bound: `tx_id` and `last_tx_id` are `xid8` values from
 one Postgres cluster's transaction counter. A dump copies them verbatim, and the
 counters of different clusters are unrelated (and usually lower), so restored
@@ -179,6 +193,8 @@ delivered for every subscriber, and only later local events are delivered (see
 nothing. The dispatcher logs an error naming a
 subscriber, once per process, when its cursor is at or past the cluster's
 snapshot horizon (`pg_snapshot_xmax`), and still changes nothing.
+
+### Registering the dispatcher
 
 `GameEventDispatchModule.register({ imports, subscribers, poisonReporter })`
 hosts the dispatcher in an app and exports `GameEventDispatcherService`,
@@ -210,32 +226,41 @@ event id. `listUnresolved()` returns the open give-ups, oldest first, each with
 its event's type, origin and time.
 
 `GameEventReplayService.replay(id)` delivers a given-up event again to the
-subscriber that gave up on it, once, with no retries. It row-locks the open
-give-up in a transaction, which serializes replay attempts of that give-up. A
-concurrent replay waits for the lock for at most `GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS`
-(5 seconds, set with `SET LOCAL` so it ends with the transaction, so waits
-cannot go on indefinitely) and reports `busy` if the wait times out. At most `MAX_CONCURRENT_REPLAYS` (2) replays run at once per service
-instance, because each holds a pooled connection while its handler needs
-another; a further replay reports `busy` at once without opening a
-transaction. `resolveBounded(id, resolution)`, which the bot's Dismiss button
-uses, is `resolve` in a transaction with the same lock wait: it returns
-`resolved`, `not-open` (unknown or already resolved) or `busy` when a running
-replay holds the row for longer than the wait, so a click's wait cannot go on
-indefinitely. Each call opens a transaction, so concurrent clicks can still
-hold pooled connections until their waits expire. The replay resolves the give-up as `retried` in its transaction when the
-handler returns; a waiting replay then finds it resolved and delivers nothing.
-When the handler throws, the give-up stays open and the error is logged, and a
-waiting replay then delivers it again. A give-up that is already resolved, whose subscriber is not
-registered in the app, or whose event no longer parses is reported as such
-and left unchanged. A replay never reads or moves the subscriber's cursor and
-does not take its advisory lock: handlers are idempotent, so it is no
-different from two machines delivering at once. The Discord bot's
+subscriber that gave up on it, once, with no retries.
+
+A replay row-locks the open give-up in a transaction, which serializes replay
+attempts of that give-up. A concurrent replay waits for the lock for at most
+`GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS` (5 seconds, set with `SET LOCAL` so it ends
+with the transaction, so waits cannot go on indefinitely) and reports `busy` if
+the wait times out. At most `MAX_CONCURRENT_REPLAYS` (2) replays run at once per
+service instance, because each holds a pooled connection while its handler needs
+another; a further replay reports `busy` at once without opening a transaction.
+
+`resolveBounded(id, resolution)`, which the bot's Dismiss button uses, is
+`resolve` in a transaction with the same lock wait: it returns `resolved`,
+`not-open` (unknown or already resolved) or `busy` when a running replay holds
+the row for longer than the wait, so a click's wait cannot go on indefinitely.
+Each call opens a transaction, so concurrent clicks can still hold pooled
+connections until their waits expire.
+
+A replay resolves the give-up as `retried` in its transaction when the handler
+returns; a waiting replay then finds it resolved and delivers nothing. When the
+handler throws, the give-up stays open and the error is logged, and a waiting
+replay then delivers it again. A give-up that is already resolved, whose
+subscriber is not registered in the app, or whose event no longer parses is
+reported as such and left unchanged.
+
+A replay never reads or moves the subscriber's cursor and does not take its
+advisory lock: handlers are idempotent, so it is no different from two machines
+delivering at once.
+
+The Discord bot's
 [`/givenupevents`](../discord-bot/slash-commands/given-up-events.md) command
 lists open give-ups and replays or dismisses them.
 
 The row's `event_id` references the event with `ON DELETE RESTRICT`, so the
 database refuses to delete an event that still has a give-up row (see
-Retention under [Dispatch](#dispatch)).
+[Retention](#retention)).
 
 ## Poison events
 
@@ -257,7 +282,7 @@ Only the machine that holds the leader lock does anything with it. Once it is
 active it polls every 5 seconds (`GameEventPollingService`), runs the
 era-end clock (`EraEndClockService`), which publishes `era_ended` under the
 `clock` origin at startup and then daily at 06:00 UTC, and prunes the outbox
-(`GameEventPruningClockService`, see Retention under [Dispatch](#dispatch)) at
+(`GameEventPruningClockService`, see [Retention](#retention)) at
 startup and then daily at 07:00 UTC, logging how many events it deleted. A
 failed prune is logged and retried on the next run. The bot registers every
 subscriber of the database, as pruning requires. The bot's live TP import

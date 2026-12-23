@@ -107,6 +107,8 @@ triggers (the temporal-tables `versioning()` trigger and a
 is ever added without going through `historyTrackedTable()` and without an
 entry in its exemption list.
 
+### Exempt tables
+
 Three tables are deliberately exempt, and are declared with a plain
 `<schema>.table(...)` and listed with their reasons in the completeness spec:
 the game event outbox `game_events`, whose rows never change beyond a
@@ -119,6 +121,8 @@ three live in their own `game_events` schema
 (`packages/db/src/schema/game-events/`), kept apart from `game_data` as
 `packages/game-events` is from `packages/game-data`. See
 [game-events](game-events/index.md).
+
+### Writing to a tracked table
 
 Writing to a history-tracked table must go through a plain `insert` or
 `update`, never `INSERT ... ON CONFLICT` — neither `DO UPDATE` nor
@@ -146,6 +150,8 @@ and branch to a plain `insert` or `update` for exactly this reason. These
 outcomes are pinned against real Postgres by
 `packages/game-data/test/history-tracked-conflicting-insert.e2e-spec.ts`.
 
+### Generated migrations
+
 `db:generate` post-processes the generated `migration.sql` for history
 tables: a brand-new `<table>_history` is created with
 `CREATE TABLE (LIKE "<schema>"."<table>")` (copying columns/types/NOT NULL
@@ -156,6 +162,8 @@ removed, the corresponding history-table `DROP COLUMN` is rewritten to
 `ALTER COLUMN ... DROP NOT NULL`, so the column survives as nullable and
 old history rows are preserved. Only future migrations are affected;
 existing migrations are never rewritten.
+
+### Trigger order
 
 Postgres fires same-timing triggers on a table in alphabetical trigger-name
 order, so `<table>_set_updated_at` always fires before `<table>_versioning`
@@ -191,6 +199,8 @@ safe to re-run everywhere), via the
 `20260717130000_make_set_updated_at_conditional` migration; their trigger
 names and firing order were already correct.
 
+### The vendored trigger function
+
 The `versioning()` trigger function is vendored unmodified from
 [nearform/temporal_tables](https://github.com/nearform/temporal_tables) at
 `packages/db/vendor/nearform/temporal_tables/versioning_function.sql`, checksum-
@@ -200,6 +210,8 @@ generating a new migration that copies the updated file's content verbatim
 (the function uses `CREATE OR REPLACE`, so this is safe to re-run in any
 environment, including production). Vendored components (currently just
 this one) are tracked in `packages/db/vendor/vendored_software.md`.
+
+### Deleting tracked rows
 
 Because history rows are written on insert (not only from the first
 update onward), every tracked row has a referencing history row from the
