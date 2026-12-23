@@ -221,7 +221,7 @@ the planned path instead (see [Planned matches](#planned-matches)):
 - **Classification**: by the match's ascending `(phaseOrder, round)` position
   among its competition's bracket and the competition's number of playoff
   places — see
-  [import-tp's match category classification](../import-tp/file-format-match.md#match-category-classification-phasetypephaseorderroundwinner)
+  [import-tp's match category classification](../import-tp/file-format-match.md#match-category-classification-phaseorderroundwinner)
   for the full algorithm, including how a final is told from a bronze match
   by which teams won the preceding semifinals. A match whose playoff stage
   cannot be told is not written, and one error in `match` says why.

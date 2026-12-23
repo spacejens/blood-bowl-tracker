@@ -45,17 +45,18 @@ teams. It has `scheduledDate` only when a time is set: a planned match
 without one has no such key. A phase's fixture list carries the same facts.
 None of the local match files is unplayed.
 
-## Match category classification (`phaseType`/`phaseOrder`/`round`/`winner`)
+## Match category classification (`phaseOrder`/`round`/`winner`)
 
 TP never names a match's stage in text — `group.phase.roundName` only ever
 holds `DAY`/`MATCHDAY`/`ROUND` across all local data. The only stage signal is
-numeric: `group.phase.type`, `group.phase.order`, and the match's own
-top-level `round`. `MatchParserService.parse()` additionally exposes these as
-`phaseType`/`phaseOrder`/`round` on `TpMatch`, plus `winner` (`'home'`/
-`'away'`/`'draw'`, mapped from `scoreResume.winner`, absent when no result is
-recorded). `TpMatch` extends the contract's `TpBracketMatch`, which carries
-`id`, `phaseOrder`, `round`, `homeTeamTpId`, `awayTeamTpId` and `winner`;
-`phaseType` is a parser-only field and not part of the contract. Decoding
+numeric: `group.phase.order` and the match's own top-level `round`.
+`MatchParserService.parse()` exposes these as `phaseOrder`/`round` on
+`TpMatch`, plus `winner` (`'home'`/`'away'`/`'draw'`, mapped from
+`scoreResume.winner`, absent when no result is recorded). `TpMatch` extends
+the contract's `TpBracketMatch`, which carries `id`, `phaseOrder`, `round`,
+`homeTeamTpId`, `awayTeamTpId` and `winner`. TP also gives each phase a
+numeric kind code, `group.phase.type`, which the parser ignores because it is
+not a stable stage signal (see the `season` bullet below). Decoding
 this into a `MatchCategory` is `packages/import-tp-server`'s
 `TpMatchCategoryService.classify()`'s job (see
 [import-tp-server's match import](../import-tp-server/match-import.md)) — see its
@@ -66,9 +67,9 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   single-phase competition in the local data (`chaos-cup-8`,
   `ogretoberfest-11/12/13`, `dungeon-bowl-season-2/3/4`) only ever has this
   tuple, confirming there's no cup-final signal in the current fixtures.
-- For a `season` competition, `phaseType`'s _literal value_ (`30` vs `110` in
-  the fixtures) is **not** a stable stage signal — which numeric phase hosts
-  which stage flips between seasons (`tloegbbl-sasong-28` is the local
+- For a `season` competition, `group.phase.type`'s _literal value_ (`30` vs
+  `110` in the fixtures) is **not** a stable stage signal — which numeric phase
+  hosts which stage flips between seasons (`tloegbbl-sasong-28` is the local
   example: its playoff matches split `4`+`2` across `(30, 2, 70)`/`(110, 3,
 70)`, the reverse of every other season's `2`+`4`). The stable signal is
   each match's `(phaseOrder, round)` pair's ascending _position_ among all of

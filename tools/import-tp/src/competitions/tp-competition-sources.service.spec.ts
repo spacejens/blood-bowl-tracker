@@ -52,7 +52,6 @@ function tpMatch(id: string): TpMatch {
     matchEvents: [],
     homeRosterPlayers: [],
     awayRosterPlayers: [],
-    phaseType: 160,
     phaseOrder: 1,
     round: 1,
     winner: 'home',
