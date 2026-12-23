@@ -15,7 +15,7 @@ import {
 @Injectable()
 export class StaleWorktreeClassifierService {
   classify(facts: BranchFacts): StaleWorktreeClassification {
-    if (facts.locked !== null) {
+    if (facts.locked !== undefined) {
       return {
         bucket: 'kept',
         reason: facts.locked === '' ? 'locked' : `locked: ${facts.locked}`,
@@ -26,7 +26,7 @@ export class StaleWorktreeClassifierService {
         'the worktree directory no longer exists; git worktree prune clears it',
       );
     }
-    if (facts.branch === null) {
+    if (facts.branch === undefined) {
       return this.needsDecision(
         'detached HEAD: no branch to tie to a pull request',
       );
@@ -46,10 +46,10 @@ export class StaleWorktreeClassifierService {
 
   private withUniqueCommits(
     facts: BranchFacts,
-    pr: PullRequestRef | null,
+    pr: PullRequestRef | undefined,
   ): StaleWorktreeClassification {
     const count = facts.commitsNotOnMain;
-    if (pr === null) {
+    if (pr === undefined) {
       return facts.unpushedCommits > 0
         ? this.needsDecision(
             `no PR; ${count} commit(s) not in origin/main, ` +
@@ -70,8 +70,8 @@ export class StaleWorktreeClassifierService {
     );
   }
 
-  private describeClean(pr: PullRequestRef | null): string {
-    if (pr === null) {
+  private describeClean(pr: PullRequestRef | undefined): string {
+    if (pr === undefined) {
       return 'no PR and no commits outside origin/main';
     }
     if (pr.state === 'MERGED') {

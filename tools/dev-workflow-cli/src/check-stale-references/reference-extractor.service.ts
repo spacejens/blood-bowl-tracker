@@ -106,22 +106,22 @@ const TOKEN_SEPARATORS = /[\s=(),'"]+/;
 export class ReferenceExtractorService {
   extract(text: string): readonly ExtractedReference[] {
     const references: ExtractedReference[] = [];
-    let openFence: string | null = null;
+    let openFence: string | undefined;
     text.split('\n').forEach((content, index) => {
       const fence = FENCE.exec(content);
       if (fence) {
-        if (openFence === null) {
+        if (openFence === undefined) {
           if (this.opensFence(fence[1], fence[2])) {
             openFence = fence[1];
             return;
           }
         } else if (this.closesFence(openFence, fence[1], fence[2])) {
-          openFence = null;
+          openFence = undefined;
           return;
         }
       }
       const code =
-        openFence !== null
+        openFence !== undefined
           ? [content]
           : [...content.matchAll(BACKTICK_SPAN)].map((match) => match[1]);
       const seen = new Set<string>();

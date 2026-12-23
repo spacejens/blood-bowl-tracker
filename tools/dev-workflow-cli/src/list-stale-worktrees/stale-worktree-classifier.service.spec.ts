@@ -11,8 +11,8 @@ const base: BranchFacts = {
   branch: 'b',
   worktreePath: '/wt/b',
   missingDirectory: false,
-  locked: null,
-  pullRequest: null,
+  locked: undefined,
+  pullRequest: undefined,
   dirty: false,
   commitsNotOnMain: 0,
   unpushedCommits: 0,
@@ -58,7 +58,7 @@ describe('StaleWorktreeClassifierService', () => {
     ],
     [
       'a detached HEAD',
-      { branch: null },
+      { branch: undefined },
       {
         bucket: 'needsDecision',
         reason: 'detached HEAD: no branch to tie to a pull request',

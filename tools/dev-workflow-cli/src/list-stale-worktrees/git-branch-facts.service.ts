@@ -51,7 +51,7 @@ export class GitBranchFactsService {
       .filter((line) => line !== '');
   }
 
-  async pullRequestFor(branch: string): Promise<PullRequestRef | null> {
+  async pullRequestFor(branch: string): Promise<PullRequestRef | undefined> {
     const stdout = await this.required(
       'gh',
       [
@@ -81,7 +81,7 @@ export class GitBranchFactsService {
         `gh pr list --head ${branch} printed unexpected output: '${printed}'`,
       );
     }
-    return parsed.data[0] ?? null;
+    return parsed.data[0];
   }
 
   async isDirty(worktreePath: string): Promise<boolean> {
