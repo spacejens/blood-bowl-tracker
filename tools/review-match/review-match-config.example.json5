@@ -37,7 +37,7 @@
 
   // Matches always included in the report regardless of the strata sample,
   // given as each source's own external match id (BBL: the `m=` page
-  // parameter; TP: the `match_<id>.json` number).
+  // parameter; TP: the `<id>` in `match_<id>.json`).
   overrides: {
     bbl: [],
     tp: [],

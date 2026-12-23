@@ -5,6 +5,7 @@ import {
 import { Module } from '@nestjs/common';
 
 import { MatchCategoryLabelService } from './match-category-label.service';
+import { MatchExternalIdsAggregateService } from './match-external-ids-aggregate.service';
 
 /**
  * Cross-cutting services both the harness and every data-type module use.
@@ -19,11 +20,13 @@ import { MatchCategoryLabelService } from './match-category-label.service';
     ExternalSystemLookupService,
     HtmlService,
     MatchCategoryLabelService,
+    MatchExternalIdsAggregateService,
   ],
   exports: [
     ExternalSystemLookupService,
     HtmlService,
     MatchCategoryLabelService,
+    MatchExternalIdsAggregateService,
   ],
 })
 export class SharedModule {}

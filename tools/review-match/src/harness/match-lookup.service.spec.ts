@@ -4,12 +4,14 @@ import {
   containsCondition,
   firstCallArg,
   mockDb,
+  sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
+import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import { MatchLookupService } from './match-lookup.service';
 
 const dbRow = {
@@ -29,6 +31,7 @@ async function makeService(
   const moduleRef = await Test.createTestingModule({
     providers: [
       MatchLookupService,
+      MatchExternalIdsAggregateService,
       { provide: DB, useValue: dbResult.db },
       { provide: ExternalSystemLookupService, useValue: externalSystems },
     ],
@@ -37,6 +40,18 @@ async function makeService(
 }
 
 describe('MatchLookupService', () => {
+  it('orders the external ids without casting them to numbers', async () => {
+    const dbResult = mockDb([{ matchId: 11 }], [dbRow]);
+    const service = await makeService(dbResult);
+
+    await service.findByExternalIds('tp', ['1830']);
+
+    const fields = firstCallArg(dbResult.db.select) as { externalIds: unknown };
+    expect(sqlText(fields.externalIds)).toBe(
+      "array_agg( order by  ~ '^[0-9]+$', length(), )",
+    );
+  });
+
   it('returns the matches found for the given external ids', async () => {
     const service = await makeService(mockDb([{ matchId: 11 }], [dbRow]));
 

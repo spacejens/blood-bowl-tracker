@@ -13,6 +13,7 @@ import {
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import type {
   MatchStratifier,
   StratumSampleRequest,
@@ -45,6 +46,7 @@ export class MergedMatchStratificationService implements MatchStratifier {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly externalSystems: ExternalSystemLookupService,
+    private readonly externalIdsAggregate: MatchExternalIdsAggregateService,
   ) {}
 
   listStrata(): ReviewStratum[] {
@@ -73,9 +75,7 @@ export class MergedMatchStratificationService implements MatchStratifier {
         competitionName: competitions.name,
         playedAt: playedAtOf(matches),
         category: matches.category,
-        externalIds: sql<
-          string[]
-        >`array_agg(${matchExternalIds.externalId} order by ${matchExternalIds.externalId}::integer)`,
+        externalIds: this.externalIdsAggregate.orderedIds(),
       })
       .from(matches)
       .innerJoin(competitions, eq(competitions.id, matches.competitionId))
@@ -101,8 +101,7 @@ export class MergedMatchStratificationService implements MatchStratifier {
       .orderBy(sql`random()`)
       .limit(limit);
 
-    // Numerically ascending above, so the lower id is first — matching the
-    // importer's own "primary = numerically lower id" convention.
+    // The aggregate puts a merged match's primary id first.
     return rows.map(({ externalIds, ...row }) => ({
       source,
       ...row,
