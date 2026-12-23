@@ -14,7 +14,7 @@ import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
-/** The session currently allowed to trigger reviews; `null` when free. */
+/** The session currently allowed to trigger reviews. */
 export interface ReviewLockHolder {
   /** The holding session's identity — its worktree branch name. */
   readonly id: string;
@@ -30,7 +30,8 @@ export interface ReviewLockQueueEntry {
 }
 
 export interface ReviewLockState {
-  readonly holder: ReviewLockHolder | null;
+  /** Undefined when the lock is free; the state file holds `null` then. */
+  readonly holder: ReviewLockHolder | undefined;
   readonly queue: readonly ReviewLockQueueEntry[];
 }
 
@@ -41,7 +42,7 @@ export interface ReviewLockMutation<T> {
 }
 
 export const EMPTY_REVIEW_LOCK_STATE: ReviewLockState = {
-  holder: null,
+  holder: undefined,
   queue: [],
 };
 
@@ -157,9 +158,9 @@ export class ReviewLockStateService {
     };
   }
 
-  private parseHolder(value: unknown): ReviewLockHolder | null {
+  private parseHolder(value: unknown): ReviewLockHolder | undefined {
     const holder = HolderSchema.safeParse(value);
-    return holder.success ? holder.data : null;
+    return holder.success ? holder.data : undefined;
   }
 
   /** Malformed entries are dropped individually; the rest keep their order. */
@@ -180,9 +181,11 @@ export class ReviewLockStateService {
    */
   private writeAtomically(path: string, state: ReviewLockState): void {
     const temporary = `${path}.tmp-${process.pid}`;
+    // An undefined holder would drop the key from the file.
+    const persisted = { holder: state.holder ?? null, queue: state.queue };
     const fd = openSync(temporary, 'w');
     try {
-      writeSync(fd, `${JSON.stringify(state, null, 2)}\n`, null, 'utf8');
+      writeSync(fd, `${JSON.stringify(persisted, null, 2)}\n`, null, 'utf8');
     } finally {
       closeSync(fd);
     }

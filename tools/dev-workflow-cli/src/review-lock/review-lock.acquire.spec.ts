@@ -64,7 +64,7 @@ describe('ReviewLockService acquire', () => {
   }
 
   it('acquires immediately when the lock is free and nobody is queued', async () => {
-    const service = await makeService({ holder: null, queue: [] });
+    const service = await makeService({ holder: undefined, queue: [] });
 
     const result = await service.acquire({ holderId: 'branch-a' });
 
@@ -114,7 +114,7 @@ describe('ReviewLockService acquire', () => {
     // branch-b had just released it, then let the next poll fire.
     await vi.advanceTimersByTimeAsync(1);
     await store.state.mutate((state) => ({
-      state: { holder: null, queue: state.queue },
+      state: { holder: undefined, queue: state.queue },
       result: null,
     }));
     await vi.advanceTimersByTimeAsync(30_000);
@@ -142,7 +142,7 @@ describe('ReviewLockService acquire', () => {
 
   it('waits behind an earlier queue entry rather than jumping the queue', async () => {
     const service = await makeService({
-      holder: null,
+      holder: undefined,
       queue: [queuedOf('branch-b')],
     });
 
@@ -153,7 +153,7 @@ describe('ReviewLockService acquire', () => {
     );
 
     expect(result).toEqual({ acquired: false, timedOut: true });
-    expect(store.current().holder).toBeNull();
+    expect(store.current().holder).toBeUndefined();
     expect(store.current().queue.map((entry) => entry.id)).toEqual([
       'branch-b',
       'branch-a',
@@ -217,7 +217,7 @@ describe('ReviewLockService acquire', () => {
 
   it('drops a stale queue entry ahead of the caller, letting it acquire', async () => {
     const service = await makeService({
-      holder: null,
+      holder: undefined,
       queue: [queuedOf('branch-stale', STALE_HEARTBEAT)],
     });
 
@@ -327,7 +327,7 @@ describe('ReviewLockService acquire', () => {
 
   it('drops a queue entry whose timestamp is not parseable', async () => {
     const service = await makeService({
-      holder: null,
+      holder: undefined,
       queue: [queuedOf('branch-broken', 'not-a-timestamp')],
     });
 
