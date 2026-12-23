@@ -66,15 +66,20 @@ by subagents.
    (`tools/import-tp/data/`, `tools/download-tp/data/`). A worktree may not
    see all of it, so from a worktree also look in both directories of the
    main checkout.
-2. Otherwise run `tools/download-tp`, which saves the API responses as local
-   JSON files to read. It downloads everything its config lists, so narrow
-   `download.tournaments` and `download.rulesSets` to what the question needs
-   (`[]` skips either), and restore the config afterwards. In a worktree the
-   downloaded files disappear with it, so tell the developer about any worth
-   keeping. See `docs/download-tp/index.md`.
-3. If the TP tools cannot get what is needed, say what could not be
-   verified. Do not look for another way in, and if TP refuses the download,
-   do not work around the refusal.
+2. Otherwise either run `tools/download-tp` or trigger a live import on a
+   locally run bot, never the production one.
+   - `tools/download-tp` saves the API responses as local JSON files to read.
+     It downloads everything its config lists, so narrow
+     `download.tournaments` and `download.rulesSets` to what the question
+     needs (`[]` skips either), and restore the config afterwards. In a
+     worktree the downloaded files disappear with it, so tell the developer
+     about any worth keeping. See `docs/download-tp/index.md`.
+   - A live import, started with `/importtp` or through the TP feed, writes
+     what it fetches into the local database. See
+     `docs/discord-bot/slash-commands/import-tp.md`.
+3. If neither can get what is needed, say what could not be verified. Do not
+   look for another way in, and if TP refuses a request, do not work around
+   the refusal.
 
 This is about Claude's own work. It does not change how the deployed
 application or the TP tools fetch data.
