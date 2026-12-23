@@ -90,8 +90,8 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * interaction exposing only `options`, bypassing the dispatcher entirely. A
  * command that reads `.user`, `.member`, `.guild` or `.channel` would throw
  * when retriggered. The one exception is handing the interaction to
- * `ReplyProgressService.update` to show progress: on the retrigger's stand-in
- * it fails quietly.
+ * `ReplyProgressService` (`update` or `replace`): on the retrigger's stand-in
+ * that does nothing harmful.
  */
 export interface SlashCommandDefinition extends CommandDeferralOptions {
   description: string;
@@ -334,13 +334,12 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * usable in a DM; `integrationTypes` keeps the guild-install model, so a
    * user still has to share a server with the bot to DM it.
    *
-   * Also clears each joined guild's own command list, which removes the
-   * guild-scoped copies registered before commands went global — otherwise a
-   * guild would show two of every command. This runs on every startup, so it
-   * is self-healing for any guild the bot is or becomes a member of. Cleanup
-   * is best-effort: a failure for one guild is logged and does not prevent
-   * cleanup of the rest, since global registration (the essential step) has
-   * already succeeded by this point.
+   * Also clears the own command list of every guild the client has cached, so
+   * no guild-scoped command stays beside the global ones (a guild shows both
+   * copies of a command registered both ways). Nothing in this application
+   * registers guild-scoped commands. Cleanup is best-effort: a failure for one
+   * guild is logged and does not prevent cleanup of the rest, since global
+   * registration (the essential step) has already succeeded by this point.
    *
    * `application.commands.set` REPLACES the application's entire command list,
    * so all slash commands across the application must be registered via a
@@ -348,8 +347,8 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * separately, it will wipe out the commands registered by a previous call.
    *
    * Going global costs propagation speed: Discord can take up to ~1 hour to
-   * show a changed command definition (name, description, options), where
-   * guild-scoped updates were near-instant. Handler behaviour is unaffected
+   * show a changed command definition (name, description, options), whereas
+   * guild-scoped updates are near-instant. Handler behaviour is unaffected
    * and changes as soon as the bot redeploys.
    */
   async registerCommands(commands: SlashCommandDefinition[]): Promise<void> {

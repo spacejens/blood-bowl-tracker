@@ -99,10 +99,9 @@ describe('PlayerDeepdiveService keywords line', () => {
   });
 
   it('reports the keywords timeout', async () => {
-    // The keywords query is the last `run` call in `resolve`; time out that
-    // one call only, identified by its own work promise (the idiom used by
-    // the characteristics and skills timeout specs), and leave every earlier
-    // query answering normally.
+    // Time out the keywords query only, identified by its own work promise
+    // (the idiom used by the characteristics and skills timeout specs), and
+    // leave every other query answering normally.
     const positionRulesSetKeywords = mock<PositionRulesSetKeywordsService>();
     const work = Promise.resolve<PositionKeyword[]>([goblin]);
     positionRulesSetKeywords.listByPosition.mockReturnValue(work);

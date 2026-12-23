@@ -51,7 +51,7 @@ describe('RandomInsightsSchedulerService', () => {
     vi.restoreAllMocks();
   });
 
-  /** The job handed to the mocked registry by onApplicationBootstrap. */
+  /** The job handed to the mocked registry by start(). */
   function registeredJob(): CronJob {
     return registry.addCronJob.mock.calls[0][1];
   }

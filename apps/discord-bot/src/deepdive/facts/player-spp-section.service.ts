@@ -23,7 +23,8 @@ export interface PlayerSppSectionInput {
  * absence. `sppTotal` already includes `sppAdjustment`, so the adjustment
  * line calls that out explicitly rather than leaving a reader to assume the
  * two lines should be summed. `sppAdjustment` is clamped non-negative
- * wherever it's written today (`SppAdjustmentsService`), so the
+ * wherever it's written today (`SppAdjustmentsService`,
+ * `PlayerFillService`), so the
  * negative-sign branch below is defensive against a future or
  * manually-edited negative value.
  */

@@ -84,7 +84,8 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * `EraEndDateService`) and
  * `PlayerLastingInjuriesLineService` (over `NumberFormatterService`), plus the
  * chain `PlayerSppSectionService` → `UnspentSppLineService` (over
- * `NumberFormatterService`). This follows
+ * `NumberFormatterService`), and `TpLinkLineService` and
+ * `PlayerTpLinkEligibilityService`. This follows
  * `CLAUDE.md`'s "Testing services" carve-out for a pure chain inside an
  * otherwise-mocked subject: every collaborator with I/O or external state
  * (the game-data services, `DatabaseTimeoutService`,

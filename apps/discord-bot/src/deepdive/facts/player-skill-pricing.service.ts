@@ -10,8 +10,8 @@ import { DatabaseTimeoutService } from '../../database-timeout.service';
  * true only when the player's era prices advancements by kind.
  *
  * The era is looked up only when a gained skill could be flagged at all (an
- * `advancement` that is not a free extra), so a player without one, which is
- * every TP player, pays no extra query. Supplementary: a timeout, a failure
+ * `advancement` that is not a free extra), so a player without one pays no
+ * extra query. Supplementary: a timeout, a failure
  * (logged) or an era with no single pricing model all mean `false`, so the
  * skills show unflagged and the rest of the deepdive is unaffected.
  */
