@@ -44,6 +44,23 @@ The generic helpers in `src/shared/` that take a table as a type parameter
 are loose functions rather than services; see `CLAUDE.md`'s "Service vs. loose
 function", case 1.
 
+## SPP and advancements
+
+Four folders under `src/` share this area:
+
+| Folder | Job |
+| --- | --- |
+| `spp/` | Earned SPP: award values, event counts, totals and adjustments. |
+| `advancements/` | What advancements cost, in what order they were gained and what SPP is left unspent. Includes inferring whether a BBL skill was chosen or random, which is worked out from the prices. |
+| `player-skills/` | Writing and reading a player's advancement rows. |
+| `curated-advancement-order/` | Applying a hand-curated advancement order to the stored rows. |
+
+`spp/` imports `advancements/`, because the closing SPP sync
+(`SppAdjustmentsService`) also settles unspent SPP, skill sources and
+confirmed orders. `advancements/` imports `player-skills/` and never `spp/` or
+`curated-advancement-order/`. A module that needs both `SppModule` and
+`AdvancementsModule` imports both; neither re-exports the other.
+
 ## Matches
 
 A match can be stored before it is played: an upsert may send a
