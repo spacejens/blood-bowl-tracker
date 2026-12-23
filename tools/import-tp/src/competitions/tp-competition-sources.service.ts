@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import type {
   ImportError,
   ImportResult,
@@ -71,8 +73,8 @@ interface CompetitionGroup {
 interface TournamentLocations {
   /** As parsed from the first of the directories. */
   tournament: TpTournament;
-  /** Each directory, as `<era>/<competition>`. */
-  locations: string[];
+  /** Each directory, relative to the data directory. */
+  folders: string[];
 }
 
 interface ValidateGroupOptions {
@@ -84,6 +86,8 @@ interface ValidateGroupOptions {
   incompleteCompetitionTpIds: Set<number>;
   /** Gains the group's directory, under its TP id, once its tournament parses. */
   locationsByTpId: Map<number, TournamentLocations>;
+  /** Each era's data subdirectory, by era name. */
+  dataSubdirs: ReadonlyMap<string, string>;
 }
 
 interface AddMatchOptions {
@@ -138,11 +142,11 @@ export class TpCompetitionSourcesService {
     }
     const [tpSystemId] = bootstrap.ids;
 
-    let eraNames: string[];
+    let dataSubdirs: Map<string, string>;
     try {
-      eraNames = [
-        ...new Set(this.eraDataConfig.getEras().map((era) => era.name)),
-      ];
+      dataSubdirs = new Map(
+        this.eraDataConfig.getEras().map((era) => [era.name, era.dataSubdir]),
+      );
     } catch (error) {
       errors.push(
         this.importResults.error({
@@ -154,7 +158,7 @@ export class TpCompetitionSourcesService {
     }
     const eraIds = await this.lookup.lookupMap(
       'era',
-      eraNames.map((name) => ({
+      [...dataSubdirs.keys()].map((name) => ({
         externalSystemId: tpSystemId,
         externalId: name,
       })),
@@ -171,6 +175,7 @@ export class TpCompetitionSourcesService {
         errors,
         incompleteCompetitionTpIds,
         locationsByTpId,
+        dataSubdirs,
       });
       if (source === undefined) {
         continue;
@@ -180,13 +185,13 @@ export class TpCompetitionSourcesService {
     }
 
     // Which of the directories is right cannot be told, so none is imported.
-    for (const [tpId, { tournament, locations }] of locationsByTpId) {
-      if (locations.length < 2) {
+    for (const [tpId, { tournament, folders }] of locationsByTpId) {
+      if (folders.length < 2) {
         continue;
       }
       competitionsByTpId.delete(tpId);
       matchesByCompetitionTpId.delete(tpId);
-      errors.push(this.duplicateError(tournament, locations));
+      errors.push(this.duplicateError(tournament, folders));
     }
     return collected(tpSystemId);
   }
@@ -194,14 +199,14 @@ export class TpCompetitionSourcesService {
   /** The error for a tournament that more than one directory carries. */
   private duplicateError(
     tournament: TpTournament,
-    locations: string[],
+    folders: string[],
   ): ImportError {
-    const folders = locations.map((location) => `"${location}"`).join(', ');
+    const names = folders.map((folder) => `"${folder}"`).join(', ');
     return this.importResults.error({
       item: tournament,
       message:
         `Skipping competition "${tournament.name}" (TP id ${tournament.id}): ` +
-        `more than one folder holds it: ${folders}. ` +
+        `more than one folder holds it: ${names}. ` +
         'Correct the data so only one folder holds the competition.',
     });
   }
@@ -294,6 +299,7 @@ export class TpCompetitionSourcesService {
     errors,
     incompleteCompetitionTpIds,
     locationsByTpId,
+    dataSubdirs,
   }: ValidateGroupOptions): TpCompetitionSource | undefined {
     const location = `${group.era}/${group.competition}`;
     // The slug and the content are always assigned together.
@@ -324,11 +330,17 @@ export class TpCompetitionSourcesService {
       return undefined;
     }
 
+    // The folder on disk is under the era's data subdirectory, which need not
+    // be named after the era.
+    const folder = join(
+      dataSubdirs.get(group.era) ?? group.era,
+      group.competition,
+    );
     const known = locationsByTpId.get(tournament.id);
     if (known === undefined) {
-      locationsByTpId.set(tournament.id, { tournament, locations: [location] });
+      locationsByTpId.set(tournament.id, { tournament, folders: [folder] });
     } else {
-      known.locations.push(location);
+      known.folders.push(folder);
     }
 
     if (group.matchMissing) {

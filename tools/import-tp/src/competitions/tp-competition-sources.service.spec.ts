@@ -392,6 +392,24 @@ describe('TpCompetitionSourcesService', () => {
       ]);
     });
 
+    it('names the data subdirectories on disk, not the eras display names', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [
+          tournamentFile('sasong-30'),
+          matchFile('sasong-30', tpMatch('1')),
+          tournamentFile('sasong-30-copy'),
+          matchFile('sasong-30-copy', tpMatch('2')),
+        ],
+        getEras: () => [{ name: ERA, dataSubdir: './tp/fourth-era' }],
+      });
+
+      await service.collect();
+
+      expect(errorsOf(resultSpy)[0].message).toContain(
+        'more than one folder holds it: "tp/fourth-era/sasong-30", "tp/fourth-era/sasong-30-copy".',
+      );
+    });
+
     it('names all of three directories in one error', async () => {
       const { service, resultSpy } = await makeService({
         files: [
