@@ -1,8 +1,5 @@
 export { BountiesModule } from './bounties/bounties.module';
-export type {
-  BountyClaim,
-  BountyDetailChanges,
-} from './bounties/bounties.service';
+export type { BountyDetailChanges } from './bounties/bounties.service';
 export {
   BountiesService,
   BountyUpsertConflictError,
