@@ -27,7 +27,7 @@ export class BblBountyKillerService {
     }
     const [death] = victimDeaths;
     if (
-      death.causerPid === null ||
+      death.causerPid === undefined ||
       death.causerTeamCode !== evidence.collectingTeamCode
     ) {
       return undefined;

@@ -36,7 +36,7 @@ export class BblReferencedPidsService {
       await this.matchEventsReader.getMatchEventsByBblId(errors);
     for (const events of eventsByBblId.values()) {
       for (const occurrence of [...events.actions, ...events.consequences]) {
-        if (occurrence.pid !== null) {
+        if (occurrence.pid !== undefined) {
           pids.add(occurrence.pid);
         }
       }

@@ -100,7 +100,7 @@ describe('MatchEventCorrelationService', () => {
             {
               actionType: 'death',
               side: 'home',
-              pid: null,
+              pid: undefined,
               unidentifiedKind: 'mercenary_or_star',
             },
           ],
@@ -108,7 +108,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               unidentifiedKind: 'journeyman',
             },
           ],
@@ -130,7 +130,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'apothecary',
             },
           ],
@@ -141,7 +141,7 @@ describe('MatchEventCorrelationService', () => {
         {
           consequenceType: 'death',
           teamCode: 'awy',
-          pid: null,
+          pid: undefined,
           sourceBblId: '89',
           avoidedBy: 'apothecary',
         },
@@ -228,8 +228,8 @@ describe('MatchEventCorrelationService', () => {
           homeTeamId: 'hme2',
           awayTeamId: 'awy2',
           consequences: [
-            { consequenceType: 'miss_next_game', side: 'home', pid: null },
-            { consequenceType: 'miss_next_game', side: 'away', pid: null },
+            { consequenceType: 'miss_next_game', side: 'home', pid: undefined },
+            { consequenceType: 'miss_next_game', side: 'away', pid: undefined },
           ],
         }),
       );
@@ -305,7 +305,7 @@ describe('MatchEventCorrelationService', () => {
       ]);
     });
 
-    it('emits journeymen-signing events with a null pid and the source bblId', () => {
+    it('emits journeymen-signing events without a pid and the source bblId', () => {
       const combined = service.combineOccurrences(
         makeEvents({ journeymenCount: { home: 3, away: 0 } }),
       );
@@ -317,7 +317,7 @@ describe('MatchEventCorrelationService', () => {
           actionType: 'journeymen_signings',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: null,
+          actingPid: undefined,
           journeymenCount: 3,
         },
       ]);
@@ -475,7 +475,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'apothecary',
             },
           ],
@@ -491,7 +491,7 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
         },
       ]);
     });
@@ -507,7 +507,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'regeneration',
             },
           ],
@@ -527,7 +527,7 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'killer',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
         },
       ]);
     });
@@ -544,7 +544,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'apothecary',
             },
           ],
@@ -572,7 +572,7 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
         },
       ]);
     });
@@ -585,7 +585,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'badly_hurt',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'apothecary',
             },
           ],
@@ -605,7 +605,7 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'basher',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
         },
       ]);
     });
@@ -622,7 +622,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'niggling_injury',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'apothecary',
             },
           ],
@@ -642,7 +642,7 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'basher',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
         },
       ]);
     });
@@ -686,13 +686,13 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'apothecary',
             },
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               avoidedBy: 'regeneration',
             },
           ],
@@ -714,7 +714,7 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
         },
         {
           consequenceType: 'casualty_avoided',
@@ -722,7 +722,7 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
         },
       ]);
     });
@@ -734,7 +734,7 @@ describe('MatchEventCorrelationService', () => {
             {
               actionType: 'death',
               side: 'home',
-              pid: null,
+              pid: undefined,
               unidentifiedKind: 'mercenary_or_star',
             },
           ],
@@ -742,7 +742,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               unidentifiedKind: 'journeyman',
             },
           ],
@@ -767,7 +767,7 @@ describe('MatchEventCorrelationService', () => {
             {
               actionType: 'death',
               side: 'home',
-              pid: null,
+              pid: undefined,
               unidentifiedKind: 'fans_or_random_event',
             },
           ],
@@ -785,7 +785,7 @@ describe('MatchEventCorrelationService', () => {
           consequenceType: 'death',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: null,
+          actingPid: undefined,
           actingUnidentifiedKind: 'fans_or_random_event',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
@@ -802,7 +802,7 @@ describe('MatchEventCorrelationService', () => {
             {
               consequenceType: 'death',
               side: 'away',
-              pid: null,
+              pid: undefined,
               unidentifiedKind: 'journeyman',
             },
           ],
@@ -820,7 +820,7 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'killer',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: null,
+          consequencePid: undefined,
           consequenceUnidentifiedKind: 'journeyman',
         },
       ]);
@@ -833,7 +833,7 @@ describe('MatchEventCorrelationService', () => {
             {
               actionType: 'touchdown',
               side: 'home',
-              pid: null,
+              pid: undefined,
               unidentifiedKind: 'fans_or_random_event',
             },
           ],
@@ -845,20 +845,20 @@ describe('MatchEventCorrelationService', () => {
           actionType: 'touchdown',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: null,
+          actingPid: undefined,
           actingUnidentifiedKind: 'fans_or_random_event',
         },
       ]);
     });
 
-    it('emits a bare-foul action occurrence as a foul with a null pid', () => {
+    it('emits a bare-foul action occurrence as a foul without a pid', () => {
       const combined = service.combineOccurrences(
         makeEvents({
           actions: [
             {
               actionType: 'badly_hurt',
               side: 'home',
-              pid: null,
+              pid: undefined,
               viaFoul: true,
             },
           ],
@@ -870,7 +870,7 @@ describe('MatchEventCorrelationService', () => {
           actionType: 'foul',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: null,
+          actingPid: undefined,
         },
       ]);
     });

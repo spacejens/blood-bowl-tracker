@@ -30,14 +30,14 @@ import {
 
 /**
  * One death an emitted event recorded: the victim (its consequence side)
- * and whoever caused it (its acting side), null when the death was not
+ * and whoever caused it (its acting side), undefined when the death was not
  * correlated with an action or a side named no player. The bounties step
  * reads these to tell whether a match proves who killed a bountied player.
  */
 export interface BblMatchDeath {
-  victimPid: string | null;
-  causerPid: string | null;
-  causerTeamCode: string | null;
+  victimPid: string | undefined;
+  causerPid: string | undefined;
+  causerTeamCode: string | undefined;
 }
 
 interface EmitEventsOptions {
@@ -67,7 +67,7 @@ interface ResolveTeamEraIdOptions {
 }
 
 interface ResolvePlayerIdOptions {
-  pid: string | null | undefined;
+  pid: string | undefined;
   matchBblId: string;
   playerIdsByPid: Map<string, number>;
   errors: ImportError[];
@@ -356,9 +356,9 @@ export class BblMatchEventsImportService {
       if (event.consequenceType === 'death') {
         const deaths = deathsByMatchId.get(matchId) ?? [];
         deaths.push({
-          victimPid: event.consequencePid ?? null,
-          causerPid: event.actingPid ?? null,
-          causerTeamCode: event.actingTeamCode ?? null,
+          victimPid: event.consequencePid,
+          causerPid: event.actingPid,
+          causerTeamCode: event.actingTeamCode,
         });
         deathsByMatchId.set(matchId, deaths);
       }
@@ -412,8 +412,8 @@ export class BblMatchEventsImportService {
   }
 
   /**
-   * Resolve a player pid to its imported DB id. A null pid (an anonymous
-   * occurrence) yields `undefined` silently; a non-null pid with no imported id
+   * Resolve a player pid to its imported DB id. An absent pid (an anonymous
+   * occurrence) yields `undefined` silently; a pid with no imported id
    * yields `undefined` and records a warning, since the event is still
    * emitted with a null player.
    */
@@ -423,7 +423,7 @@ export class BblMatchEventsImportService {
     playerIdsByPid,
     errors,
   }: ResolvePlayerIdOptions): number | undefined {
-    if (pid === null || pid === undefined) {
+    if (pid === undefined) {
       return undefined;
     }
     const id = playerIdsByPid.get(pid);
