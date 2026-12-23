@@ -161,7 +161,7 @@ export class TpErasImportService {
       } catch (error) {
         const parseErrors = parseErrorByEra.get(file.era) ?? [];
         parseErrors.push(
-          `${file.filename}: ${error instanceof Error ? error.message : String(error)}`,
+          `${file.folder}/${file.filename}: ${error instanceof Error ? error.message : String(error)}`,
         );
         parseErrorByEra.set(file.era, parseErrors);
       }

@@ -422,7 +422,7 @@ describe('TpErasImportService', () => {
       {
         item: eras[0],
         message:
-          'Era "Third era": 1 tournament file(s) could not be parsed for the rule-set consistency check (tournament_broken.json: Invalid TP tournament JSON: missing ruleSet).',
+          'Era "Third era": 1 tournament file(s) could not be parsed for the rule-set consistency check (third-era/comp/tournament_broken.json: Invalid TP tournament JSON: missing ruleSet).',
       },
     ]);
   });
@@ -505,7 +505,7 @@ describe('TpErasImportService', () => {
       '2 tournament file(s) could not be parsed',
     );
     expect(errors[0].message).toContain(
-      '(tournament_broken1.json: Invalid TP tournament JSON: missing ruleSet; tournament_broken2.json: Invalid TP tournament JSON: missing ruleSet)',
+      '(third-era/comp/tournament_broken1.json: Invalid TP tournament JSON: missing ruleSet; third-era/comp/tournament_broken2.json: Invalid TP tournament JSON: missing ruleSet)',
     );
   });
 
