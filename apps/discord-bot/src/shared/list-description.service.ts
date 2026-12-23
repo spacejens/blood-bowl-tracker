@@ -17,8 +17,8 @@ import { MAX_DESCRIPTION_LENGTH } from '../description-limits';
  */
 @Injectable()
 export class ListDescriptionService {
-  build(lines: string[], overflowNote: string | null): string {
-    if (overflowNote === null) {
+  build(lines: string[], overflowNote: string | undefined): string {
+    if (overflowNote === undefined) {
       return this.truncate(lines.join('\n'), MAX_DESCRIPTION_LENGTH);
     }
     const linesBudget = MAX_DESCRIPTION_LENGTH - overflowNote.length - 1;

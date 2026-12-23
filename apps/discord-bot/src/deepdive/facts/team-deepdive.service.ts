@@ -162,7 +162,7 @@ export class TeamDeepdiveService {
               [
                 ...header,
                 DEEPDIVE_TEAM_NO_MATCHES_MESSAGE,
-                ...(overflowNote === null ? [] : [overflowNote]),
+                ...(overflowNote === undefined ? [] : [overflowNote]),
               ].join('\n'),
               tpLine,
               MAX_DESCRIPTION_LENGTH,
@@ -323,7 +323,7 @@ export class TeamDeepdiveService {
         '',
         'Top players by SPP:',
         ...playerLines,
-        ...(overflowNote === null ? [] : [overflowNote]),
+        ...(overflowNote === undefined ? [] : [overflowNote]),
       ].join('\n'),
       tpLine,
       MAX_DESCRIPTION_LENGTH,

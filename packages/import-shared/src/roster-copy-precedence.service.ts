@@ -4,8 +4,8 @@ export type RosterCopyTiePolicy = 'first' | 'all';
 
 export interface NewestRosterCopiesInput<T> {
   copies: readonly T[];
-  /** When the copy's newest match finished (epoch ms); null/undefined when none did. */
-  finishedAt: (copy: T) => number | null | undefined;
+  /** When the copy's newest match finished (epoch ms); undefined when none did. */
+  finishedAt: (copy: T) => number | undefined;
   /** `first` keeps the first tied copy, `all` every tied copy. */
   ties: RosterCopyTiePolicy;
 }

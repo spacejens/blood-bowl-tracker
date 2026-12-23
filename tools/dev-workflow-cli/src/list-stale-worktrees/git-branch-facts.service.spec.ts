@@ -112,10 +112,12 @@ describe('GitBranchFactsService', () => {
       );
     });
 
-    it('returns null when the branch has no PR', async () => {
+    it('returns undefined when the branch has no PR', async () => {
       printed('[]');
 
-      await expect(service.pullRequestFor('worktree-a')).resolves.toBeNull();
+      await expect(
+        service.pullRequestFor('worktree-a'),
+      ).resolves.toBeUndefined();
     });
 
     it('throws on output that is not JSON', async () => {

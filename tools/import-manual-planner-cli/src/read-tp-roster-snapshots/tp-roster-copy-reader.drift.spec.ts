@@ -124,7 +124,7 @@ describe('TpRosterCopyReaderService against packages/parse-tp', () => {
       expect(result.kind).toBe('copy');
       expect(result.kind === 'copy' && result.copy).toMatchObject({
         rosterId: String(parsed.id),
-        finishedAt: parsed.lastMatchFinishedAt ?? null,
+        finishedAt: parsed.lastMatchFinishedAt,
         playerIds: parsed.players
           .map((player) => String(player.id))
           .sort((a, b) => Number(a) - Number(b)),

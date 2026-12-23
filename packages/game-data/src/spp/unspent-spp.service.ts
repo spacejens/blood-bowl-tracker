@@ -119,7 +119,7 @@ export class UnspentSppService {
   async forPlayers(
     playerIds: number[],
   ): Promise<Map<number, UnspentSppResult>> {
-    const evaluated = await this.evaluate(playerIds, null, true);
+    const evaluated = await this.evaluate(playerIds, undefined, true);
     return new Map(
       [...evaluated].map(([playerId, { result }]) => [playerId, result]),
     );
@@ -136,7 +136,7 @@ export class UnspentSppService {
     playerIds: number[],
     sppTotals?: ReadonlyMap<number, number>,
   ): Promise<Map<number, ModelledUnspentSpp>> {
-    return this.evaluate(playerIds, sppTotals ?? null, false);
+    return this.evaluate(playerIds, sppTotals, false);
   }
 
   /**
@@ -175,7 +175,7 @@ export class UnspentSppService {
 
   private async evaluate(
     playerIds: number[],
-    sppTotals: ReadonlyMap<number, number> | null,
+    sppTotals: ReadonlyMap<number, number> | undefined,
     settle: boolean,
   ): Promise<Map<number, ModelledUnspentSpp>> {
     const results = new Map<number, ModelledUnspentSpp>();

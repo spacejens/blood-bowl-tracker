@@ -76,13 +76,13 @@ describe('ReviewLockService heartbeat/release', () => {
   });
 
   it('reports not-the-holder when the lock is free', async () => {
-    const service = await makeService({ holder: null, queue: [] });
+    const service = await makeService({ holder: undefined, queue: [] });
 
     await expect(service.heartbeat('branch-a')).resolves.toEqual({
       ok: false,
       reason: NOT_CURRENT_HOLDER,
     });
-    expect(store.current().holder).toBeNull();
+    expect(store.current().holder).toBeUndefined();
   });
 
   it('clears the holder when the releasing session holds the lock', async () => {
@@ -95,7 +95,7 @@ describe('ReviewLockService heartbeat/release', () => {
       released: true,
     });
     expect(store.current()).toEqual({
-      holder: null,
+      holder: undefined,
       queue: [queuedOf('branch-b')],
     });
   });

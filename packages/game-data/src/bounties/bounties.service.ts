@@ -42,8 +42,9 @@ export type BountyDetailChanges =
 /** The team era, and optionally the player and match, that claimed a bounty. */
 export interface BountyClaim {
   teamEraId: number;
+  /** Null when the killer is unknown, which clears a stored one. */
   playerId: number | null;
-  matchId: number | null;
+  matchId: number | undefined;
 }
 
 /** Settles every bounty of one player that is currently in one of `from`. */
@@ -53,7 +54,7 @@ export interface PlayerBountySettlement {
   from: readonly BountyOutcome[];
   outcome: SettledBountyOutcome;
   /** Required exactly when `outcome` is `claimed`. */
-  claim: BountyClaim | null;
+  claim: BountyClaim | undefined;
   settledAt: Date;
 }
 
@@ -253,7 +254,7 @@ export class BountiesService {
       settledAt: settlement.settledAt,
       claimingTeamEraId: settlement.claim?.teamEraId,
       claimingPlayerId: settlement.claim?.playerId,
-      claimingMatchId: settlement.claim?.matchId ?? undefined,
+      claimingMatchId: settlement.claim?.matchId,
     });
     if (settlement.from.length === 0) {
       return [];

@@ -172,8 +172,8 @@ export class ReviewLockService {
     return new Date(now).getTime() - ms > REVIEW_LOCK_STALE_MS;
   }
 
-  private isFree(holder: ReviewLockHolder | null, now: string): boolean {
-    return holder === null || this.isStale(holder.heartbeatAt, now);
+  private isFree(holder: ReviewLockHolder | undefined, now: string): boolean {
+    return holder === undefined || this.isStale(holder.heartbeatAt, now);
   }
 
   private sleep(milliseconds: number): Promise<void> {
@@ -214,7 +214,7 @@ export class ReviewLockService {
   ): ReviewLockMutation<ReleaseReviewLockResult> {
     if (state.holder?.id === holderId) {
       return {
-        state: { holder: null, queue: state.queue },
+        state: { holder: undefined, queue: state.queue },
         result: { released: true },
       };
     }

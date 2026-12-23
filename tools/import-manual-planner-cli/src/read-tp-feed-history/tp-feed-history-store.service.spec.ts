@@ -94,7 +94,7 @@ describe('TpFeedHistoryStoreService', () => {
 
   describe('state', () => {
     it('reads no state before the first run', async () => {
-      await expect(service.readState(CHANNEL)).resolves.toBeNull();
+      await expect(service.readState(CHANNEL)).resolves.toBeUndefined();
     });
 
     it('reads back the state it wrote', async () => {

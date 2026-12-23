@@ -5,13 +5,13 @@ import type { TpSkillIdRow } from './snapshot-fill.types';
 
 export interface SnapshotSkill {
   skillId: number;
-  /** The skill's stored name; null when it has no single canonical Name id. */
-  skillName: string | null;
+  /** The skill's stored name; undefined when it has no single canonical Name id. */
+  skillName: string | undefined;
   /**
    * Its one Name id, or when it has several the one equal to its stored name;
-   * null when there is no such single id.
+   * undefined when there is no such single id.
    */
-  nameId: string | null;
+  nameId: string | undefined;
   /** Whether some player or position holds it with a variant. */
   attributed: boolean;
 }
@@ -66,8 +66,8 @@ export class SnapshotSkillResolverService {
         : names.find((row) => row.nameId === row.skillName);
     return {
       skillId,
-      skillName: canonical?.skillName ?? null,
-      nameId: canonical?.nameId ?? null,
+      skillName: canonical?.skillName,
+      nameId: canonical?.nameId,
       attributed: input.attributedSkillIds.has(skillId),
     };
   }

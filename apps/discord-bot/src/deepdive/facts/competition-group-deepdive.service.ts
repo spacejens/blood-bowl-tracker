@@ -156,7 +156,7 @@ export class CompetitionGroupDeepdiveService {
       ...trophyLines,
       '',
       ...competitionLines,
-      ...(overflowNote === null ? [] : [overflowNote]),
+      ...(overflowNote === undefined ? [] : [overflowNote]),
     ].join('\n');
 
     return {

@@ -700,7 +700,7 @@ describe('bounties (real Postgres)', () => {
         playerId: fixtures.targetPlayerId,
         from: ['active'],
         outcome: 'escaped_retired',
-        claim: null,
+        claim: undefined,
         settledAt,
       });
       expect(escaped.map((b) => b.id).sort()).toEqual([first.id, second.id]);
@@ -715,7 +715,7 @@ describe('bounties (real Postgres)', () => {
           playerId: fixtures.targetPlayerId,
           from: ['active'],
           outcome: 'escaped_retired',
-          claim: null,
+          claim: undefined,
           settledAt,
         }),
       ).resolves.toEqual([]);
@@ -753,7 +753,7 @@ describe('bounties (real Postgres)', () => {
         playerId: fixtures.targetPlayerId,
         from: ['active'],
         outcome: 'killed',
-        claim: null,
+        claim: undefined,
         settledAt,
       });
 

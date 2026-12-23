@@ -15,13 +15,13 @@ const DONE = '/repo/.claude/worktrees/done';
 
 const entry = (
   path: string,
-  branch: string | null,
+  branch: string | undefined,
   overrides: Partial<WorktreeListEntry> = {},
 ): WorktreeListEntry => ({
   path,
   branch,
   prunable: false,
-  locked: null,
+  locked: undefined,
   ...overrides,
 });
 
@@ -54,7 +54,7 @@ describe('ListStaleWorktreesService', () => {
       'worktree-current',
       'worktree-done',
     ]);
-    facts.pullRequestFor.mockResolvedValue(null);
+    facts.pullRequestFor.mockResolvedValue(undefined);
     facts.isDirty.mockResolvedValue(false);
     facts.countCommits.mockResolvedValue(0);
 
@@ -219,7 +219,7 @@ describe('ListStaleWorktreesService', () => {
   it('reports a detached worktree with its dirty state', async () => {
     parser.parse.mockReturnValue([
       ...BASE_ENTRIES,
-      entry('/repo/.claude/worktrees/probe', null),
+      entry('/repo/.claude/worktrees/probe', undefined),
     ]);
     facts.isDirty.mockImplementation((path) =>
       Promise.resolve(path === '/repo/.claude/worktrees/probe'),

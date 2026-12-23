@@ -87,7 +87,7 @@ describe('LastingInjuryRepairQueriesService', () => {
         player: { system: 'tourplay.net', id: '929762' },
         line: { ma: 6, st: 3, ag: 3, pa: null, av: 8 },
         increases: [],
-        context: null,
+        context: undefined,
       },
     ]);
 
@@ -179,7 +179,7 @@ describe('LastingInjuryRepairQueriesService', () => {
 
     expect(candidate.context).toEqual({
       formats: { ma: 'bare', st: 'bare', ag: 'bare', pa: 'absent', av: 'plus' },
-      baseline: null,
+      baseline: undefined,
     });
   });
 
@@ -195,7 +195,7 @@ describe('LastingInjuryRepairQueriesService', () => {
     const { db, chains } = mockDb([PLAYER], [], []);
 
     await expect(service.candidates(db)).resolves.toMatchObject([
-      { context: null },
+      { context: undefined },
     ]);
 
     expect(chains).toHaveLength(3);

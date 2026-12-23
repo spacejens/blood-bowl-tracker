@@ -218,7 +218,7 @@ describe('CompetitionGroupsListService.resolve', () => {
     const entityComponents = entityComponentsMock();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const service = await makeService(
       [

@@ -422,7 +422,7 @@ describe('BountiesService', () => {
           playerId: 2,
           from: ['active', 'killed'],
           outcome: 'escaped_retired',
-          claim: null,
+          claim: undefined,
           settledAt,
         }),
       ).resolves.toEqual([settled]);
@@ -468,7 +468,7 @@ describe('BountiesService', () => {
         playerId: 2,
         from: ['active'],
         outcome: 'claimed',
-        claim: { teamEraId: 5, playerId: null, matchId: null },
+        claim: { teamEraId: 5, playerId: null, matchId: undefined },
         settledAt,
       });
 
@@ -489,7 +489,7 @@ describe('BountiesService', () => {
           playerId: 2,
           from: ['active'],
           outcome: 'claimed',
-          claim: null,
+          claim: undefined,
           settledAt,
         }),
       ).rejects.toThrow(BountySettlementError);
@@ -519,7 +519,7 @@ describe('BountiesService', () => {
           playerId: 2,
           from: [],
           outcome: 'killed',
-          claim: null,
+          claim: undefined,
           settledAt,
         }),
       ).resolves.toEqual([]);

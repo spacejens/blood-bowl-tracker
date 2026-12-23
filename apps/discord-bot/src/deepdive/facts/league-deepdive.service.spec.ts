@@ -77,7 +77,7 @@ async function makeService(options: {
 
   entityComponents.buildEntityComponents.mockReturnValue({
     components: [],
-    overflowNote: null,
+    overflowNote: undefined,
   });
   entityComponents.getEmojiForPrefix.mockReturnValue('🏛️');
 
@@ -105,7 +105,7 @@ describe('LeagueDeepdiveService', () => {
     const entityComponents = mock<EntityComponentsService>();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     entityComponents.getEmojiForPrefix.mockReturnValue('🏛️');
     const { service } = await makeService({
@@ -245,7 +245,7 @@ describe('LeagueDeepdiveService', () => {
     const entityComponents = mock<EntityComponentsService>();
     entityComponents.buildEntityComponents.mockReturnValue({
       components: [],
-      overflowNote: null,
+      overflowNote: undefined,
     });
     entityComponents.getEmojiForPrefix.mockReturnValue('🏛️');
     const { service } = await makeService({

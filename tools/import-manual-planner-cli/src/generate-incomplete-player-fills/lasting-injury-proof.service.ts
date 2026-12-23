@@ -14,8 +14,8 @@ export interface LastingInjuryInput {
   competitions: readonly TeamCompetitionRow[];
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
-  /** When the earliest match recording his death was played; null when none is recorded. */
-  diedAt: string | null;
+  /** When the earliest match recording his death was played; undefined when none is recorded. */
+  diedAt: string | undefined;
 }
 
 /** LastingInjuryInput with its reduction times read. */
@@ -110,7 +110,7 @@ export class LastingInjuryProofService {
    */
   private beforeDeath(timed: Timed): boolean {
     const { input, reducedAt, earliest, home } = timed;
-    if (input.diedAt === null) {
+    if (input.diedAt === undefined) {
       return false;
     }
     const diedAt = Date.parse(input.diedAt);

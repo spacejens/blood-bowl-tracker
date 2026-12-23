@@ -6,19 +6,19 @@ export interface PullRequestRef {
 
 /** Everything `list-stale-worktrees` learns about one worktree or branch. */
 export interface BranchFacts {
-  /** Short branch name; null for a worktree on a detached HEAD. */
-  readonly branch: string | null;
-  /** Absolute worktree path; null for a branch with no worktree. */
-  readonly worktreePath: string | null;
+  /** Short branch name; undefined for a worktree on a detached HEAD. */
+  readonly branch: string | undefined;
+  /** Absolute worktree path; undefined for a branch with no worktree. */
+  readonly worktreePath: string | undefined;
   /** git reports the worktree's directory as gone (`prunable`). */
   readonly missingDirectory: boolean;
   /**
    * git's lock on the worktree (Claude Code locks every worktree with a live
-   * session). null when unlocked; the lock reason when locked, which is an
+   * session). undefined when unlocked; the lock reason when locked, which is an
    * empty string when the lock has no reason.
    */
-  readonly locked: string | null;
-  readonly pullRequest: PullRequestRef | null;
+  readonly locked: string | undefined;
+  readonly pullRequest: PullRequestRef | undefined;
   /** The worktree has uncommitted or untracked changes. */
   readonly dirty: boolean;
   /** Commits on the branch not reachable from `origin/main`. */
@@ -37,9 +37,20 @@ export interface StaleWorktreeClassification {
   readonly reason: string;
 }
 
-export interface StaleWorktreeEntry extends BranchFacts {
+/** Turns every field that may be `undefined` into one that may be `null`. */
+type NullForAbsent<T> = {
+  readonly [K in keyof T]: undefined extends T[K]
+    ? Exclude<T[K], undefined> | null
+    : T[K];
+};
+
+/**
+ * One printed entry. An absent field is `null` here, since an undefined key
+ * would disappear from the JSON output.
+ */
+export type StaleWorktreeEntry = NullForAbsent<BranchFacts> & {
   readonly reason: string;
-}
+};
 
 export interface ListStaleWorktreesResult {
   readonly removable: readonly StaleWorktreeEntry[];

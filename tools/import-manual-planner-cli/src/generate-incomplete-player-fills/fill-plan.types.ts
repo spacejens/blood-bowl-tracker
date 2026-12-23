@@ -151,10 +151,13 @@ export interface FillPlannerRows {
 }
 
 export interface FillPlannerInput extends FillPlannerRows {
-  /** The feed channel's saved `reports.json`; null leaves the advancement stage off. */
-  feed: TpFeedHistoryReports | null;
-  /** The saved roster snapshots; null leaves the snapshot stage off. */
-  snapshots: TpRosterSnapshots | null;
+  /**
+   * The feed channel's saved `reports.json`; undefined leaves the advancement
+   * stage off.
+   */
+  feed: TpFeedHistoryReports | undefined;
+  /** The saved roster snapshots; undefined leaves the snapshot stage off. */
+  snapshots: TpRosterSnapshots | undefined;
 }
 
 export interface ProfileSkill {
@@ -249,7 +252,7 @@ export type LastingInjuryRepairEntry = SharedLastingInjuryRepairEntry;
  */
 export interface RepairRulesSetContext {
   formats: CharacteristicFormatsByKey;
-  baseline: CharacteristicLineByKey | null;
+  baseline: CharacteristicLineByKey | undefined;
 }
 
 /**
@@ -260,8 +263,8 @@ export interface LastingInjuryRepairCandidate extends LastingInjuryRepairEntry {
   line: CharacteristicLineByKey;
   /** One element per active characteristic increase he has. */
   increases: CharacteristicKey[];
-  /** Null when his era lists no rules set. */
-  context: RepairRulesSetContext | null;
+  /** Undefined when his era lists no rules set. */
+  context: RepairRulesSetContext | undefined;
 }
 
 export interface SkipTally {

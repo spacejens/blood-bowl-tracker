@@ -415,7 +415,7 @@ describe('EraDeepdiveService', () => {
     ];
     entityComponents.buildEntityComponents.mockReturnValue({
       components: cannedComponents,
-      overflowNote: null,
+      overflowNote: undefined,
     });
     const { eras, competitions, externalSystems } = makeServices({
       era: {

@@ -87,7 +87,7 @@ function stageInput(
     reductions: [],
     competitions: [],
     rulesSetsNeverHeal: [false],
-    diedAt: null,
+    diedAt: undefined,
     freeSkillRisk: false,
     stored: [],
     profile: profile(),
@@ -398,7 +398,10 @@ describe('SnapshotFillStageService', () => {
   });
 
   it.each<[string, SnapshotSkill]>([
-    ['has no single Name id', { ...DODGE, nameId: null, skillName: null }],
+    [
+      'has no single Name id',
+      { ...DODGE, nameId: undefined, skillName: undefined },
+    ],
     ['is held with a variant somewhere', { ...DODGE, attributed: true }],
   ])('skips him when a gained skill %s', (_case, skill) => {
     skills.resolve.mockReturnValue([BLOCK, skill]);
@@ -408,7 +411,7 @@ describe('SnapshotFillStageService', () => {
 
   it('does not ask a starting skill for a Name id or a plain variant', () => {
     skills.resolve.mockReturnValue([
-      { ...BLOCK, nameId: null, skillName: null, attributed: true },
+      { ...BLOCK, nameId: undefined, skillName: undefined, attributed: true },
       DODGE,
     ]);
 
