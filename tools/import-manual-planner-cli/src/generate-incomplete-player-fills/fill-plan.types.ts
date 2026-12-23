@@ -151,10 +151,13 @@ export interface FillPlannerRows {
 }
 
 export interface FillPlannerInput extends FillPlannerRows {
-  /** The feed channel's saved `reports.json`; null leaves the advancement stage off. */
-  feed: TpFeedHistoryReports | null;
-  /** The saved roster snapshots; null leaves the snapshot stage off. */
-  snapshots: TpRosterSnapshots | null;
+  /**
+   * The feed channel's saved `reports.json`; undefined leaves the advancement
+   * stage off.
+   */
+  feed: TpFeedHistoryReports | undefined;
+  /** The saved roster snapshots; undefined leaves the snapshot stage off. */
+  snapshots: TpRosterSnapshots | undefined;
 }
 
 export interface ProfileSkill {

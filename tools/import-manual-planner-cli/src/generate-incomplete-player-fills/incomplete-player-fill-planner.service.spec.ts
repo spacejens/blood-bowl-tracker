@@ -900,7 +900,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     });
 
     it('keeps such a player as spp-too-high without snapshot evidence', () => {
-      expect(reasonFor(rich({ snapshots: null }))).toBe('spp-too-high');
+      expect(reasonFor(rich({ snapshots: undefined }))).toBe('spp-too-high');
       expect(snapshotStage.decide).not.toHaveBeenCalled();
     });
 

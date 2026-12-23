@@ -63,7 +63,7 @@ interface PlannerIndex {
   bigGuyPositions: Set<string>;
   lonerSkillIds: Set<number>;
   /** Null without snapshot evidence. */
-  snapshots: Map<string, TpRosterSnapshotVariant[]> | null;
+  snapshots: Map<string, TpRosterSnapshotVariant[]> | undefined;
   tpSkillIds: TpSkillIdRow[];
   tpPositionIds: Map<number, TpPositionIdRow[]>;
   attributedSkillIds: Set<number>;
@@ -124,8 +124,8 @@ export class IncompletePlayerFillPlannerService {
 
   plan(input: FillPlannerInput): FillPlan {
     const feed =
-      input.feed === null
-        ? null
+      input.feed === undefined
+        ? undefined
         : this.matcher.match({
             reports: input.feed,
             rosters: input.teamRosters,
@@ -212,7 +212,7 @@ export class IncompletePlayerFillPlannerService {
       return this.feed(gated, match.reports);
     }
     if (sppTotal >= cheapest) {
-      return index.snapshots === null
+      return index.snapshots === undefined
         ? { reason: 'spp-too-high' }
         : this.staged(
             'snapshot',
@@ -285,7 +285,7 @@ export class IncompletePlayerFillPlannerService {
     if (
       'reason' in decision &&
       decision.reason === 'spp-does-not-add-up' &&
-      gated.index.snapshots !== null
+      gated.index.snapshots !== undefined
     ) {
       const completed = this.snapshotStage.decide({
         ...this.snapshotInput(gated),
@@ -529,8 +529,8 @@ export class IncompletePlayerFillPlannerService {
           .map((row) => row.skillId),
       ),
       snapshots:
-        input.snapshots === null
-          ? null
+        input.snapshots === undefined
+          ? undefined
           : new Map(Object.entries(input.snapshots.players)),
       tpSkillIds: input.tpSkillIds,
       tpPositionIds: this.groupBy(input.tpPositionIds, (row) => row.positionId),

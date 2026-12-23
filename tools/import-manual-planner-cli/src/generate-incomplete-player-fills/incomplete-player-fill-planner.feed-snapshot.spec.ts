@@ -157,7 +157,9 @@ describe('IncompletePlayerFillPlannerService feed reports completed by snapshots
   });
 
   it('does not consult the snapshot without snapshot evidence', () => {
-    expect(reasonFor(input({ snapshots: null }))).toBe('spp-does-not-add-up');
+    expect(reasonFor(input({ snapshots: undefined }))).toBe(
+      'spp-does-not-add-up',
+    );
     expect(snapshotStage.decide).not.toHaveBeenCalled();
   });
 
