@@ -14,8 +14,8 @@ export interface BblRawCharacteristics {
   move: string;
   strength: string;
   agility: string;
-  /** null when the page shows a literal `-`. */
-  passing: string | null;
+  /** undefined when the page shows a literal `-`. */
+  passing: string | undefined;
   armour: string;
 }
 
@@ -25,7 +25,7 @@ export interface BblRawPosition {
   name: string;
   isStarPlayer: boolean;
   races: { bblId: string; name: string }[];
-  characteristics: BblRawCharacteristics | null;
+  characteristics: BblRawCharacteristics | undefined;
   /** The Skills cell of the characteristics row, one ref per entry. */
   skills: BblRawSkillRef[];
 }
@@ -39,35 +39,34 @@ export interface BblRawPosition {
  */
 @Injectable()
 export class BblRawPositionPageService {
-  private readonly cache = new Map<string, BblRawPosition | null>();
+  private readonly cache = new Map<string, BblRawPosition | undefined>();
 
   constructor(
     private readonly reader: BblMirrorReaderService,
     private readonly skillEntries: BblSkillEntryService,
   ) {}
 
-  async positionFor(typId: string): Promise<BblRawPosition | null> {
+  async positionFor(typId: string): Promise<BblRawPosition | undefined> {
     if (!NUMERIC_TYP_ID.test(typId)) {
-      return null;
+      return undefined;
     }
-    const cached = this.cache.get(typId);
-    if (cached !== undefined) {
-      return cached;
+    if (this.cache.has(typId)) {
+      return this.cache.get(typId);
     }
     const parsed = await this.load(typId);
     this.cache.set(typId, parsed);
     return parsed;
   }
 
-  private async load(typId: string): Promise<BblRawPosition | null> {
+  private async load(typId: string): Promise<BblRawPosition | undefined> {
     const page = await this.reader.readPage(`default.asp?p=pt&typID=${typId}`);
     if (page === undefined) {
-      return null;
+      return undefined;
     }
     const $ = cheerio.load(page);
     const name = this.text($('h1').first().text());
     if (name === '') {
-      return null;
+      return undefined;
     }
     return {
       typId,
@@ -107,7 +106,9 @@ export class BblRawPositionPageService {
     return star;
   }
 
-  private characteristics($: cheerio.CheerioAPI): BblRawCharacteristics | null {
+  private characteristics(
+    $: cheerio.CheerioAPI,
+  ): BblRawCharacteristics | undefined {
     for (const row of $('tr').toArray()) {
       const headers = $(row)
         .children('th, td')
@@ -118,7 +119,7 @@ export class BblRawPositionPageService {
       }
       const cells = $(row).next('tr').children('td').toArray();
       if (cells.length < PLAYER_CHARACTERISTICS.length) {
-        return null;
+        return undefined;
       }
       return this.characteristicsFrom(
         cells
@@ -126,25 +127,27 @@ export class BblRawPositionPageService {
           .map((cell) => this.text($(cell).text())),
       );
     }
-    return null;
+    return undefined;
   }
 
-  private characteristicsFrom(texts: string[]): BblRawCharacteristics | null {
+  private characteristicsFrom(
+    texts: string[],
+  ): BblRawCharacteristics | undefined {
     const [moveText, strengthText, agilityText, passingText, armourText] =
       texts;
     const move = this.value(moveText);
     const strength = this.value(strengthText);
     const agility = this.value(agilityText);
     const armour = this.value(armourText);
-    const passing = passingText === '-' ? null : this.value(passingText);
+    const passing = passingText === '-' ? undefined : this.value(passingText);
     if (
-      move === null ||
-      strength === null ||
-      agility === null ||
-      armour === null ||
-      (passingText !== '-' && passing === null)
+      move === undefined ||
+      strength === undefined ||
+      agility === undefined ||
+      armour === undefined ||
+      (passingText !== '-' && passing === undefined)
     ) {
-      return null;
+      return undefined;
     }
     return { move, strength, agility, passing, armour };
   }
@@ -174,8 +177,8 @@ export class BblRawPositionPageService {
   }
 
   /** A plain or `+`-suffixed number as scraped; anything else is unreadable. */
-  private value(text: string): string | null {
-    return /^\d+\+?$/.test(text) ? text : null;
+  private value(text: string): string | undefined {
+    return /^\d+\+?$/.test(text) ? text : undefined;
   }
 
   private text(raw: string): string {

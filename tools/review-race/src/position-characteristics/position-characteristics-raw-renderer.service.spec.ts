@@ -69,7 +69,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         move: '6',
         strength: '3',
         agility: '3',
-        passing: null,
+        passing: undefined,
         armour: '8',
       },
       skills: [],
@@ -118,7 +118,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
       name: 'Dwarf Blitzer',
       isStarPlayer: false,
       races: [],
-      characteristics: null,
+      characteristics: undefined,
       skills: [],
     });
 
@@ -135,7 +135,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
 
   it('renders "page not in the mirror" when the BBL position page cannot be read', async () => {
     typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
-    bbl.positionFor.mockResolvedValue(null);
+    bbl.positionFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 

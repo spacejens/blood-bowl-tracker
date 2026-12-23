@@ -79,7 +79,7 @@ export class PositionStartingSkillsRawRendererService {
     // cell 2, matching the headers below.
     for (const [positionName, typId] of typIds) {
       const page = await this.bbl.positionFor(typId);
-      if (page === null) {
+      if (page === undefined) {
         rows.push(
           this.html.highlight(
             [positionName, typId, 'page not in the mirror'],

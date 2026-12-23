@@ -61,7 +61,7 @@ export class PositionAvailabilityRawRendererService {
     const rows: TableRow[] = [];
     for (const [positionName, typId] of typIds) {
       const page = await this.bbl.positionFor(typId);
-      if (page === null) {
+      if (page === undefined) {
         rows.push([positionName, typId, 'page not in the mirror', '—']);
         continue;
       }

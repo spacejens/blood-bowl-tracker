@@ -67,7 +67,7 @@ export class PositionCharacteristicsRawRendererService {
     // MA/ST/AG/PA/AV columns are cells 2-6, matching the headers below.
     for (const [positionName, typId] of typIds) {
       const page = await this.bbl.positionFor(typId);
-      if (page === null) {
+      if (page === undefined) {
         rows.push(
           this.html.highlight(
             [
@@ -84,7 +84,7 @@ export class PositionCharacteristicsRawRendererService {
         );
         continue;
       }
-      if (page.characteristics === null) {
+      if (page.characteristics === undefined) {
         rows.push(
           this.html.highlight(
             [
@@ -108,7 +108,7 @@ export class PositionCharacteristicsRawRendererService {
         move,
         strength,
         agility,
-        passing === null ? NONE : passing,
+        passing === undefined ? NONE : passing,
         armour,
       ]);
     }

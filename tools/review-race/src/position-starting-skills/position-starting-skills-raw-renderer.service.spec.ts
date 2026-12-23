@@ -111,9 +111,9 @@ describe('PositionStartingSkillsRawRendererService', () => {
       name: 'Dwarf Blitzer',
       isStarPlayer: false,
       races: [],
-      characteristics: null,
+      characteristics: undefined,
       skills: [
-        { name: 'Block', attributeValue: null },
+        { name: 'Block', attributeValue: undefined },
         { name: 'Loner', attributeValue: '4+' },
       ],
     });
@@ -133,7 +133,7 @@ describe('PositionStartingSkillsRawRendererService', () => {
       name: 'Dwarf Lineman',
       isStarPlayer: false,
       races: [],
-      characteristics: null,
+      characteristics: undefined,
       skills: [],
     });
 
@@ -144,7 +144,7 @@ describe('PositionStartingSkillsRawRendererService', () => {
 
   it('highlights a BBL position whose page is not in the mirror', async () => {
     typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
-    bbl.positionFor.mockResolvedValue(null);
+    bbl.positionFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 
@@ -377,7 +377,7 @@ describe('PositionStartingSkillsRawRendererService', () => {
 
   it('renders the BBL column headers and highlights the skills cell of a page missing from the mirror', async () => {
     typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
-    bbl.positionFor.mockResolvedValue(null);
+    bbl.positionFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 
@@ -428,7 +428,7 @@ describe('PositionStartingSkillsRawRendererService', () => {
 
   it('separates the source sections with a newline', async () => {
     typIds.forRace.mockResolvedValue(new Map([['Blitzer', '310']]));
-    bbl.positionFor.mockResolvedValue(null);
+    bbl.positionFor.mockResolvedValue(undefined);
     raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf-20'], name: [] });
     tp.raceFor.mockResolvedValue(tpRace('dwarf-20', [tpPosition({})]));
 
