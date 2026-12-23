@@ -76,7 +76,7 @@ interface TpRawPositionCharacteristics {
  */
 export interface TpRawSkillRef {
   skillMasterId: number;
-  attributeValue: string | null;
+  attributeValue: string | undefined;
 }
 
 /** One entry on a race's official list, under one rules set. */
@@ -96,7 +96,7 @@ export interface TpRawOfficialPosition {
   /** The `teams/<rulesSet>/` folder this entry was read from. */
   rulesSet: string;
   /** TP's own numeric id, when the official list carries one. */
-  tpPositionId: number | null;
+  tpPositionId: number | undefined;
   characteristics: TpRawPositionCharacteristics;
   /** The entry's starting skills, by TP skill master id. */
   skills: TpRawSkillRef[];
@@ -114,28 +114,28 @@ export interface TpRawOfficialPosition {
   keywordCodes: number[];
   /**
    * TP's raw `positionTypes` value, shown beside the decoded codes so a
-   * reviewer can check the decode without reading the JSON by hand. Null
-   * when TP carries no numeric value — TP simply omits the field rather than
+   * reviewer can check the decode without reading the JSON by hand.
+   * Undefined when TP carries no numeric value — TP simply omits the field rather than
    * writing a literal `null`, both for a Big Guy entry (though some BB2025
    * entries carry both a `positionTypes` bit and `isBigGuy` at once, e.g.
    * "Deathroller") and for every pre-BB2025 entry.
    */
-  positionTypes: number | null;
+  positionTypes: number | undefined;
   /** TP's raw `isBigGuy` flag; false when TP carries no boolean value. */
   isBigGuy: boolean;
   /**
    * A star entry's own exclusive skill, which TP publishes as a sibling of
-   * the `skills` array rather than an entry inside it. Null for an ordinary
-   * position.
+   * the `skills` array rather than an entry inside it. Undefined for an
+   * ordinary position.
    */
-  specialRuleName: string | null;
+  specialRuleName: string | undefined;
 }
 
 /** What TP's own official team list says about one race code. */
 export interface TpRawOfficialRace {
   teamRaceCode: string;
   /** The official list's display name for this race. */
-  raceName: string | null;
+  raceName: string | undefined;
   /** Rules sets whose official list carries this code, in folder order. */
   rulesSets: string[];
   /**
@@ -183,9 +183,9 @@ export class TpRawOfficialTeamsIndexService {
     private readonly properties: LenientPropertyService,
   ) {}
 
-  async raceFor(teamRaceCode: string): Promise<TpRawOfficialRace | null> {
+  async raceFor(teamRaceCode: string): Promise<TpRawOfficialRace | undefined> {
     this.index ??= this.buildIndex();
-    return (await this.index).get(teamRaceCode) ?? null;
+    return (await this.index).get(teamRaceCode);
   }
 
   private async buildIndex(): Promise<Map<string, TpRawOfficialRace>> {
@@ -242,7 +242,7 @@ export class TpRawOfficialTeamsIndexService {
     const raceName = this.properties.property(roster, 'name');
     const race: TpRawOfficialRace = races.get(teamRaceCode) ?? {
       teamRaceCode,
-      raceName: typeof raceName === 'string' ? raceName : null,
+      raceName: typeof raceName === 'string' ? raceName : undefined,
       rulesSets: [],
       positions: [],
     };
@@ -285,7 +285,7 @@ export class TpRawOfficialTeamsIndexService {
   ): void {
     for (const entry of source.entries) {
       const position = this.position(entry, source);
-      if (position === null) {
+      if (position === undefined) {
         continue;
       }
       const key = this.key(source.rulesSet, position.name);
@@ -338,7 +338,7 @@ export class TpRawOfficialTeamsIndexService {
   private position(
     entry: unknown,
     source: EntrySource,
-  ): TpRawOfficialPosition | null {
+  ): TpRawOfficialPosition | undefined {
     const id = this.properties.property(entry, 'id');
     const name = this.properties.property(entry, 'position');
     const move = this.properties.property(entry, 'ma');
@@ -354,14 +354,14 @@ export class TpRawOfficialTeamsIndexService {
       typeof passing !== 'number' ||
       typeof armour !== 'number'
     ) {
-      return null;
+      return undefined;
     }
     return {
       name,
       isStar: source.isStar,
       isOfficial: source.isOfficial,
       rulesSet: source.rulesSet,
-      tpPositionId: typeof id === 'number' ? id : null,
+      tpPositionId: typeof id === 'number' ? id : undefined,
       characteristics: { move, strength, agility, passing, armour },
       skills: this.skillRefs(entry),
       keywordCodes: this.keywordCodes(entry),
@@ -419,20 +419,22 @@ export class TpRawOfficialTeamsIndexService {
       return [
         {
           skillMasterId,
-          attributeValue: typeof value === 'string' ? value : null,
+          attributeValue: typeof value === 'string' ? value : undefined,
         },
       ];
     });
   }
 
-  private stringProperty(value: unknown, key: string): string | null {
+  private stringProperty(value: unknown, key: string): string | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'string' && property !== '' ? property : null;
+    return typeof property === 'string' && property !== ''
+      ? property
+      : undefined;
   }
 
-  private numberProperty(value: unknown, key: string): number | null {
+  private numberProperty(value: unknown, key: string): number | undefined {
     const property = this.properties.property(value, key);
-    return typeof property === 'number' ? property : null;
+    return typeof property === 'number' ? property : undefined;
   }
 
   /** One file's JSON, or undefined when it is missing or unparseable. */

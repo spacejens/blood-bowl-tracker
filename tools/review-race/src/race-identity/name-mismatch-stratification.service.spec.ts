@@ -97,7 +97,7 @@ describe('NameMismatchStratificationService', () => {
           teamPageName: 'Dwarf Team',
         } as never);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
 
     tpIndex.raceFor.mockImplementation((code) => {
@@ -107,7 +107,7 @@ describe('NameMismatchStratificationService', () => {
       if (code === 'd') {
         return Promise.resolve({ raceName: 'Dwarf' } as never);
       }
-      return Promise.resolve(null);
+      return Promise.resolve(undefined);
     });
 
     const service = await makeService(dbResult, {
@@ -176,7 +176,7 @@ describe('NameMismatchStratificationService', () => {
     });
 
     // BBL has no data
-    bblIndex.raceFor.mockResolvedValue(null);
+    bblIndex.raceFor.mockResolvedValue(undefined);
     tpIndex.raceFor.mockResolvedValue({
       raceName: 'Wood Elf',
     } as never);
@@ -212,7 +212,7 @@ describe('NameMismatchStratificationService', () => {
       listName: 'Elven Union Team',
     } as never);
     // TP has no data
-    tpIndex.raceFor.mockResolvedValue(null);
+    tpIndex.raceFor.mockResolvedValue(undefined);
 
     const service = await makeService(dbResult, {
       externalIds,
@@ -306,7 +306,7 @@ describe('NameMismatchStratificationService', () => {
               listName: 'Elven Union Team',
               teamPageName: 'Elven Union Team',
             } as never)
-          : null,
+          : undefined,
       ),
     );
     tpIndex.raceFor.mockResolvedValue({ raceName: 'Wood Elf' } as never);

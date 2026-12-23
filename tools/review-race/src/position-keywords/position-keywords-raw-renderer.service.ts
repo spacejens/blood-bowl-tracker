@@ -104,7 +104,7 @@ export class PositionKeywordsRawRendererService {
     catalogue: Map<string, string>,
   ): TableRow {
     const raw = [
-      position.positionTypes === null
+      position.positionTypes === undefined
         ? NO_POSITION_TYPES
         : String(position.positionTypes),
       position.isBigGuy ? 'yes' : 'no',

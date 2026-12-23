@@ -71,9 +71,9 @@ describe('RaceIdentityRawRendererService', () => {
     expect(html).not.toContain('<h5>BBL</h5>');
   });
 
-  it('renders the BBL id with an explanatory note when the id exists but raceFor returns null', async () => {
+  it('renders the BBL id with an explanatory note when the id exists but raceFor returns undefined', async () => {
     externalIds.forRace.mockResolvedValue({ bbl: ['5'], tp: [], name: [] });
-    bbl.raceFor.mockResolvedValue(null);
+    bbl.raceFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 
@@ -86,8 +86,8 @@ describe('RaceIdentityRawRendererService', () => {
     externalIds.forRace.mockResolvedValue({ bbl: ['5'], tp: [], name: [] });
     bbl.raceFor.mockResolvedValue({
       bblId: '5',
-      listName: null,
-      teamPageName: null,
+      listName: undefined,
+      teamPageName: undefined,
       teamPageCount: 0,
       teamCodes: [],
     });
@@ -147,9 +147,9 @@ describe('RaceIdentityRawRendererService', () => {
             isOfficial: true,
             skills: [],
             keywordCodes: [],
-            positionTypes: null,
+            positionTypes: undefined,
             isBigGuy: false,
-            specialRuleName: null,
+            specialRuleName: undefined,
             rulesSet: 'BB2025',
             tpPositionId: 929,
             characteristics: {
@@ -179,7 +179,7 @@ describe('RaceIdentityRawRendererService', () => {
       tp: ['ghost'],
       name: [],
     });
-    tp.raceFor.mockResolvedValue(null);
+    tp.raceFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 
@@ -196,7 +196,7 @@ describe('RaceIdentityRawRendererService', () => {
     });
     tp.raceFor.mockResolvedValue({
       teamRaceCode: 'dwarf',
-      raceName: null,
+      raceName: undefined,
       rulesSets: [],
       positions: [],
     });
@@ -207,7 +207,7 @@ describe('RaceIdentityRawRendererService', () => {
     expect(html.match(/<td>—<\/td>/g)?.length).toBe(2);
   });
 
-  it('skips a null BBL/TP entry when finding the first name for the agreement row', async () => {
+  it('skips a undefined BBL/TP entry when finding the first name for the agreement row', async () => {
     externalIds.forRace.mockResolvedValue({
       bbl: ['1', '2'],
       tp: ['a', 'b'],
@@ -216,7 +216,7 @@ describe('RaceIdentityRawRendererService', () => {
     bbl.raceFor.mockImplementation((id: string) =>
       Promise.resolve(
         id === '1'
-          ? null
+          ? undefined
           : {
               bblId: id,
               listName: 'Dwarf Team',
@@ -229,7 +229,7 @@ describe('RaceIdentityRawRendererService', () => {
     tp.raceFor.mockImplementation((code: string) =>
       Promise.resolve(
         code === 'a'
-          ? null
+          ? undefined
           : {
               teamRaceCode: code,
               raceName: 'Dwarf',
@@ -320,8 +320,8 @@ describe('RaceIdentityRawRendererService', () => {
       tp: ['ghost'],
       name: [],
     });
-    bbl.raceFor.mockResolvedValue(null);
-    tp.raceFor.mockResolvedValue(null);
+    bbl.raceFor.mockResolvedValue(undefined);
+    tp.raceFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 
@@ -339,8 +339,8 @@ describe('RaceIdentityRawRendererService', () => {
       tp: ['ghost'],
       name: [],
     });
-    bbl.raceFor.mockResolvedValue(null);
-    tp.raceFor.mockResolvedValue(null);
+    bbl.raceFor.mockResolvedValue(undefined);
+    tp.raceFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 

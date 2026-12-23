@@ -174,9 +174,9 @@ describe('PositionAvailabilityRawRendererService', () => {
             isOfficial: true,
             skills: [],
             keywordCodes: [],
-            positionTypes: null,
+            positionTypes: undefined,
             isBigGuy: false,
-            specialRuleName: null,
+            specialRuleName: undefined,
             rulesSet: 'BB2025',
             characteristics: {
               move: 5,
@@ -193,9 +193,9 @@ describe('PositionAvailabilityRawRendererService', () => {
             isOfficial: true,
             skills: [],
             keywordCodes: [],
-            positionTypes: null,
+            positionTypes: undefined,
             isBigGuy: false,
-            specialRuleName: null,
+            specialRuleName: undefined,
             rulesSet: 'BB2025',
             characteristics: {
               move: 3,
@@ -233,9 +233,9 @@ describe('PositionAvailabilityRawRendererService', () => {
         isOfficial: true,
         skills: [],
         keywordCodes: [],
-        positionTypes: null,
+        positionTypes: undefined,
         isBigGuy: false,
-        specialRuleName: null,
+        specialRuleName: undefined,
         rulesSet,
         characteristics: {
           move: 5,
@@ -268,9 +268,9 @@ describe('PositionAvailabilityRawRendererService', () => {
           isOfficial: true,
           skills: [],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
           rulesSet: 'BB2025',
           characteristics: {
             move: 3,
@@ -327,7 +327,7 @@ describe('PositionAvailabilityRawRendererService', () => {
 
   it('omits each sub-section entirely when that source has nothing', async () => {
     raceIds.forRace.mockResolvedValue({ bbl: [], tp: ['dwarf'], name: [] });
-    tp.raceFor.mockResolvedValue(null);
+    tp.raceFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 

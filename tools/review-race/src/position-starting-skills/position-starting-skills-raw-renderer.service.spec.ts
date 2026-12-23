@@ -46,9 +46,9 @@ function tpPosition(
     },
     skills: [],
     keywordCodes: [],
-    positionTypes: null,
+    positionTypes: undefined,
     isBigGuy: false,
-    specialRuleName: null,
+    specialRuleName: undefined,
     ...overrides,
   };
 }
@@ -85,7 +85,7 @@ describe('PositionStartingSkillsRawRendererService', () => {
     raceIds.forRace.mockResolvedValue({ bbl: [], tp: [], name: [] });
     manual.positionSkills.mockResolvedValue([]);
     typIds.forRace.mockResolvedValue(new Map());
-    masters.masterFor.mockResolvedValue(null);
+    masters.masterFor.mockResolvedValue(undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         PositionStartingSkillsRawRendererService,
@@ -172,11 +172,11 @@ describe('PositionStartingSkillsRawRendererService', () => {
             passing: 4,
             armour: 9,
           },
-          skills: [{ skillMasterId: 220, attributeValue: null }],
+          skills: [{ skillMasterId: 220, attributeValue: undefined }],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -212,9 +212,9 @@ describe('PositionStartingSkillsRawRendererService', () => {
           },
           skills: [{ skillMasterId: 999, attributeValue: '4+' }],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -250,11 +250,11 @@ describe('PositionStartingSkillsRawRendererService', () => {
                 passing: 4,
                 armour: 9,
               },
-              skills: [{ skillMasterId: 100, attributeValue: null }],
+              skills: [{ skillMasterId: 100, attributeValue: undefined }],
               keywordCodes: [],
-              positionTypes: null,
+              positionTypes: undefined,
               isBigGuy: false,
-              specialRuleName: null,
+              specialRuleName: undefined,
             },
           ],
         });
@@ -277,11 +277,11 @@ describe('PositionStartingSkillsRawRendererService', () => {
               passing: 4,
               armour: 9,
             },
-            skills: [{ skillMasterId: 200, attributeValue: null }],
+            skills: [{ skillMasterId: 200, attributeValue: undefined }],
             keywordCodes: [],
-            positionTypes: null,
+            positionTypes: undefined,
             isBigGuy: false,
-            specialRuleName: null,
+            specialRuleName: undefined,
           },
         ],
       });
@@ -473,15 +473,19 @@ describe('PositionStartingSkillsRawRendererService', () => {
     });
     const byCode: Record<string, TpRawOfficialRace> = {
       'dwarf-a': tpRace('dwarf-a', [
-        tpPosition({ skills: [{ skillMasterId: 1, attributeValue: null }] }),
+        tpPosition({
+          skills: [{ skillMasterId: 1, attributeValue: undefined }],
+        }),
       ]),
       'dwarf-b': tpRace('dwarf-b', [
-        tpPosition({ skills: [{ skillMasterId: 2, attributeValue: null }] }),
+        tpPosition({
+          skills: [{ skillMasterId: 2, attributeValue: undefined }],
+        }),
       ]),
       'dwarf-legacy': tpRace('dwarf-legacy', [
         tpPosition({
           isOfficial: false,
-          skills: [{ skillMasterId: 3, attributeValue: null }],
+          skills: [{ skillMasterId: 3, attributeValue: undefined }],
         }),
       ]),
     };

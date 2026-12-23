@@ -44,9 +44,11 @@ export class TpSkillMasterNamesService {
     private readonly names: TpFileNameService,
   ) {}
 
-  async masterFor(skillMasterId: number): Promise<TpRawSkillMaster | null> {
+  async masterFor(
+    skillMasterId: number,
+  ): Promise<TpRawSkillMaster | undefined> {
     this.index ??= this.buildIndex();
-    return (await this.index).get(skillMasterId) ?? null;
+    return (await this.index).get(skillMasterId);
   }
 
   private async buildIndex(): Promise<Map<number, TpRawSkillMaster>> {

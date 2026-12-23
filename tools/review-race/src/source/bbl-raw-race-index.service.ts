@@ -15,10 +15,10 @@ const RACE_LINK_ID = /#(\d+)/;
 /** What the BBL mirror alone says about one race. */
 export interface BblRawRace {
   bblId: string;
-  /** Name from the `p=tl` race-list page, or null when absent there. */
-  listName: string | null;
+  /** Name from the `p=tl` race-list page, or undefined when absent there. */
+  listName: string | undefined;
   /** Name as the first team page naming this race spells it. */
-  teamPageName: string | null;
+  teamPageName: string | undefined;
   /** How many team pages name this race. */
   teamPageCount: number;
   /** The `t=` codes of those team pages, sorted, capped at 10 for display. */
@@ -40,9 +40,9 @@ export class BblRawRaceIndexService {
 
   constructor(private readonly reader: BblMirrorReaderService) {}
 
-  async raceFor(bblId: string): Promise<BblRawRace | null> {
+  async raceFor(bblId: string): Promise<BblRawRace | undefined> {
     this.index ??= this.buildIndex();
-    return (await this.index).get(bblId) ?? null;
+    return (await this.index).get(bblId);
   }
 
   private async buildIndex(): Promise<Map<string, BblRawRace>> {
@@ -65,7 +65,7 @@ export class BblRawRaceIndexService {
       return;
     }
     const $ = cheerio.load(page);
-    let pendingId: string | null = null;
+    let pendingId: string | undefined;
     $('a[name], b').each((_index, element) => {
       const node = $(element);
       if (node.is('a')) {
@@ -73,12 +73,12 @@ export class BblRawRaceIndexService {
         pendingId = /^\d+$/.test(name) ? name : pendingId;
         return;
       }
-      if (pendingId !== null) {
+      if (pendingId !== undefined) {
         const raceName = this.text(node.text());
         if (raceName !== '') {
           this.entry(races, pendingId).listName = raceName;
         }
-        pendingId = null;
+        pendingId = undefined;
       }
     });
   }
@@ -91,7 +91,7 @@ export class BblRawRaceIndexService {
         continue;
       }
       const parsed = this.parseTeamPageRace(page);
-      if (parsed === null) {
+      if (parsed === undefined) {
         continue;
       }
       const race = this.entry(races, parsed.bblId);
@@ -103,9 +103,9 @@ export class BblRawRaceIndexService {
 
   private parseTeamPageRace(
     page: string,
-  ): { bblId: string; name: string } | null {
+  ): { bblId: string; name: string } | undefined {
     const $ = cheerio.load(page);
-    let found: { bblId: string; name: string } | null = null;
+    let found: { bblId: string; name: string } | undefined;
     $('td').each((_index, element) => {
       if (this.text($(element).text()) !== 'Race:') {
         return undefined;
@@ -129,8 +129,8 @@ export class BblRawRaceIndexService {
     }
     const created: BblRawRace = {
       bblId,
-      listName: null,
-      teamPageName: null,
+      listName: undefined,
+      teamPageName: undefined,
       teamPageCount: 0,
       teamCodes: [],
     };

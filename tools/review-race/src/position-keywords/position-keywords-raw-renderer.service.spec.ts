@@ -62,9 +62,9 @@ describe('PositionKeywordsRawRendererService', () => {
           },
           skills: [],
           keywordCodes: [111, 110],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -107,9 +107,9 @@ describe('PositionKeywordsRawRendererService', () => {
           },
           skills: [],
           keywordCodes: [777],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -142,9 +142,9 @@ describe('PositionKeywordsRawRendererService', () => {
           },
           skills: [],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -176,9 +176,9 @@ describe('PositionKeywordsRawRendererService', () => {
           },
           skills: [],
           keywordCodes: [999],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -217,7 +217,7 @@ describe('PositionKeywordsRawRendererService', () => {
           keywordCodes: [110, 32, 134],
           positionTypes: 32,
           isBigGuy: true,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -260,9 +260,9 @@ describe('PositionKeywordsRawRendererService', () => {
           },
           skills: [],
           keywordCodes: [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     });
@@ -300,9 +300,9 @@ describe('PositionKeywordsRawRendererService', () => {
           },
           skills: [],
           keywordCodes: overrides.keywordCodes ?? [],
-          positionTypes: null,
+          positionTypes: undefined,
           isBigGuy: false,
-          specialRuleName: null,
+          specialRuleName: undefined,
         },
       ],
     };
@@ -379,7 +379,7 @@ describe('PositionKeywordsRawRendererService', () => {
   });
 
   it('notes that no raw keyword data exists for the race', async () => {
-    tp.raceFor.mockResolvedValue(null);
+    tp.raceFor.mockResolvedValue(undefined);
 
     const html = await service.render(race);
 
