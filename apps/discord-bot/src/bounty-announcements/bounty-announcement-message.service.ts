@@ -78,7 +78,7 @@ export class BountyAnnouncementMessageService {
       },
       ...bounties.flatMap((bounty) => {
         const button = this.payer.teamButton(bounty);
-        return button === null ? [] : [button];
+        return button === undefined ? [] : [button];
       }),
     ]);
     const title = `## Wanted: ${player.name}\n${player.positionName}, ${player.teamName}`;

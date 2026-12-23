@@ -20,15 +20,15 @@ export class BountyPayerService {
   }
 
   /**
-   * The deepdive button for the team paying a bounty, or null when the payer
-   * is unknown and there is no team to open.
+   * The deepdive button for the team paying a bounty, or undefined when the
+   * payer is unknown and there is no team to open.
    */
   teamButton(bounty: {
     payingTeamId: number | null;
     payingTeamName: string | null;
-  }): EntityComponentEntry | null {
+  }): EntityComponentEntry | undefined {
     if (bounty.payingTeamId === null || bounty.payingTeamName === null) {
-      return null;
+      return undefined;
     }
     return {
       customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
