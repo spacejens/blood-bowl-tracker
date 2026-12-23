@@ -37,7 +37,7 @@ const CLASSIC_WEATHER_TABLE = 0;
  * raw JSON behind a collapsed disclosure.
  *
  * A match with several external ids has one file shown: that of the first id
- * that has one.
+ * that has one, under a heading naming that id when it is not the first.
  *
  * The summary names the resolved player (prefixed `Player: `, with the
  * injury outcome appended for a code-8 event and the turn number appended
@@ -69,6 +69,7 @@ export class TpMatchEventsRawRendererService {
 
   async render(externalIds: string[]): Promise<string> {
     let file: unknown;
+    let fallbackHeading = '';
     for (const externalId of externalIds) {
       try {
         file = await this.loader.loadMatchFile(externalId);
@@ -79,6 +80,9 @@ export class TpMatchEventsRawRendererService {
         );
       }
       if (file !== undefined) {
+        if (externalId !== externalIds[0]) {
+          fallbackHeading = this.html.subheading(`Source match ${externalId}`);
+        }
         break;
       }
     }
@@ -91,6 +95,11 @@ export class TpMatchEventsRawRendererService {
       );
     }
 
+    return fallbackHeading + this.eventsTable(file);
+  }
+
+  /** The file's events as a table, or a note when it has no events array. */
+  private eventsTable(file: unknown): string {
     const events = this.eventsOf(file);
     if (events === null) {
       return this.html.note('The raw TP match file has no matchEvents array.');

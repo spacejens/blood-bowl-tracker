@@ -532,6 +532,27 @@ describe('TpMatchEventsRawRendererService', () => {
     expect(html).toContain('<td>43</td>');
     expect(html).not.toContain('<td>44</td>');
     expect(mocks.loader.loadMatchFile).not.toHaveBeenCalledWith('44');
+    expect(html).toContain('<h5>Source match 43</h5>');
+  });
+
+  it('adds no source heading when the first id has the file', async () => {
+    const service = await makeService({ matchEvents: [{ id: 1 }] });
+
+    const html = await service.render(['42', '43']);
+
+    expect(html).not.toContain('Source match');
+  });
+
+  it('does not fall back past a file that fails to read', async () => {
+    const mocks = makeMocks(undefined, new Error('bad JSON'));
+    const service = await makeServiceWith(mocks);
+
+    const html = await service.render(['42', '43']);
+
+    expect(html).toContain(
+      'Raw TP match file for match 42 could not be read: bad JSON',
+    );
+    expect(mocks.loader.loadMatchFile).not.toHaveBeenCalledWith('43');
   });
 
   it('names every id tried and its file when none is in the mirror', async () => {
