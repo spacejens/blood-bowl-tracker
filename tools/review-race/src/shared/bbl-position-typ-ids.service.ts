@@ -9,8 +9,9 @@ import { RacePositionsQueryService } from './race-positions-query.service';
  * `"<typId>-<raceBblId>"` external id. Split on the first `-` only: the race
  * half is what follows, and neither half is guaranteed hyphen-free.
  *
- * Shared by the position-availability and position-characteristics raw
- * renderers, which both need the same mapping for the same race.
+ * Shared by the position-availability, position-characteristics and
+ * position-starting-skills raw renderers, which all need the same mapping for
+ * the same race.
  */
 @Injectable()
 export class BblPositionTypIdsService {

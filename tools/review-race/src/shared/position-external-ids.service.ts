@@ -18,7 +18,8 @@ export interface PositionExternalIdRow {
 /**
  * Every external id for a batch of positions, in one query. Batched rather
  * than per-position because a race has up to a couple of dozen positions and
- * both the availability and characteristics panels need their ids.
+ * the availability, characteristics and starting-skills panels need their
+ * ids.
  */
 @Injectable()
 export class PositionExternalIdsService {

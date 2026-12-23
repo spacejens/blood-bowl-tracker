@@ -34,10 +34,10 @@ export interface TpRawSkillMaster {
  * `packages/parse-tp` — that parser's reading of these files is code under
  * review.
  *
- * A deliberate copy of `tools/review-race`'s service of the same name, which
- * now holds only the interpretation (walking the embedded skill masters):
- * locating and reading the files is `packages/read-tp-files`, and the review
- * tools never depend on each other.
+ * A deliberate copy of `tools/review-race`'s service of the same name, since
+ * the review tools never depend on each other. It holds only the
+ * interpretation (walking the embedded skill masters): locating and reading
+ * the files is `packages/read-tp-files`.
  */
 @Injectable()
 export class TpSkillMasterNamesService {

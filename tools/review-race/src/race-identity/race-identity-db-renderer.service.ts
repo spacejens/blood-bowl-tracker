@@ -9,8 +9,9 @@ import type { SampledRace } from '../shared/review.types';
 /**
  * What the importers actually stored about a race's identity: its row, the
  * eras it exists in, and every external id it carries. Position availability
- * and characteristics are deliberately absent — they are the other two data
- * types' panel pairs, shown directly under this one.
+ * and characteristics are deliberately absent: availability is the other part
+ * of the race-and-availability panel pair, and characteristics belong to the
+ * position-details pair.
  */
 @Injectable()
 export class RaceIdentityDbRendererService {

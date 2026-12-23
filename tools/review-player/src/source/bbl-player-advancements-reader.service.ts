@@ -13,10 +13,10 @@ import { BblRawPlayerPageLoaderService } from './bbl-raw-player-page-loader.serv
  *
  * Results are cached per external id for the lifetime of the process: a
  * single sampled player's advancements are read up to three times (raw
- * renderer, and the DB renderer's own skill list and increase counts), and
- * re-loading and re-parsing the same page each time is pure waste. No
- * eviction is needed — matching the other source services' lifetime-of-process
- * caching (e.g. `BblRawPositionPageService`, `TpSkillMasterNamesService`).
+ * renderer, and the stored-skill and stored-increase checks), and re-loading
+ * and re-parsing the same page each time is pure waste. No eviction is needed
+ * — matching the other source services' lifetime-of-process caching (e.g.
+ * `TpSkillMasterNamesService`).
  */
 @Injectable()
 export class BblPlayerAdvancementsReaderService {

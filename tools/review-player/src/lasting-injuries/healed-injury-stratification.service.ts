@@ -26,11 +26,10 @@ const HEALED_INJURY = 'healed-injury';
  * Samples players whose lasting injury has since healed: nothing outstanding
  * on the current row, but some earlier version of it carried something.
  *
- * The first consumer of a `*_history` table in this codebase. `players` is
- * history-tracked, so every write leaves a `players_history` row behind, and
- * that is the only place a healed injury survives at all — which is exactly
- * the kind of gap the TP lasting-injury history backfill step is meant to
- * fill. Without this stratum that backfill would be unobservable.
+ * `players` is history-tracked, so every write leaves a `players_history` row
+ * behind, and that is the only place a healed injury survives at all — which
+ * is exactly the kind of gap the TP lasting-injury history backfill step is
+ * meant to fill. Without this stratum that backfill would be unobservable.
  *
  * Queried directly rather than through a shared helper because no such helper
  * exists. `packages/db` is an allowed dependency of this tool and is not one

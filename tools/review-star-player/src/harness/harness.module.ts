@@ -40,7 +40,7 @@ import { StarPlayerSamplerService } from './star-player-sampler.service';
  * Reviewer order is report order: the star-player panel pair (identity,
  * characteristics, starting skills and keywords, stacked), then hire
  * eligibility — from who the star is and what it brings onto the pitch to
- * who may field it. The four aspect modules are still imported for the
+ * who may field it. The four aspect modules are imported here for the
  * stratifiers they export.
  */
 @Module({

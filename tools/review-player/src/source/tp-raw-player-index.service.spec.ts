@@ -411,12 +411,11 @@ describe('TpRawPlayerIndexService', () => {
   });
 
   it('keeps the roster entry with the higher totalStarPlayerPoints even under a numerically lower filename, scanned first', async () => {
-    // The reported bug this guards against: TP roster filenames are not a
-    // recency signal at all — the same team's file can carry an unrelated (or
-    // even numerically LOWER) number for a later snapshot. Only
-    // totalStarPlayerPoints, never the filename or scan order, decides the
-    // winner: here the numerically lower "rosters_500.json" carries the
-    // higher totalStarPlayerPoints and must still win.
+    // TP roster filenames are not a recency signal at all — the same team's
+    // file can carry an unrelated (or even numerically LOWER) number for a
+    // later snapshot. Only totalStarPlayerPoints, never the filename or scan
+    // order, decides the winner: here the numerically lower "rosters_500.json"
+    // carries the higher totalStarPlayerPoints and must still win.
     writeMatch(1, matchFile({ lineUpTotal: 7, events: [] }));
     // Scanned in this order: match_1, then rosters_700, then rosters_500.
     writeRoster(700, [
@@ -454,10 +453,10 @@ describe('TpRawPlayerIndexService', () => {
   });
 
   it('resolves an identical roster filename shared by two unrelated competitions by totalStarPlayerPoints', async () => {
-    // The exact reported bug: TP appears to number roster files per team, not
-    // per upload, so the same team's file can carry the identical number in
-    // two different competition directories with no relation to recency.
-    // Scanned chaos-cup-8 first, then season-30.
+    // TP appears to number roster files per team, not per upload, so the same
+    // team's file can carry the identical number in two different competition
+    // directories with no relation to recency. Scanned chaos-cup-8 first, then
+    // season-30.
     files.push({
       era: 'fourth-era',
       competition: 'chaos-cup-8',

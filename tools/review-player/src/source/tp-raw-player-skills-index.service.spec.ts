@@ -126,12 +126,12 @@ describe('TpRawPlayerSkillsIndexService', () => {
   });
 
   it('resolves isElite via the scanned master index when the local skillMaster embedding omits it', async () => {
-    // This is the exact bug the master index exists to fix: TP writes a
-    // partial skillMaster record at this embedding path that essentially
-    // never carries isElite: true, even for skills that genuinely are elite.
-    // The real flag only shows up on other embeddings of the same id
-    // elsewhere in the roster files, which TpSkillMasterNamesService scans
-    // and OR-accumulates — mocked here to isolate this service's own logic.
+    // This is why the master index exists: TP writes a partial skillMaster
+    // record at this embedding path that essentially never carries isElite:
+    // true, even for skills that genuinely are elite. The real flag only shows
+    // up on other embeddings of the same id elsewhere in the roster files,
+    // which TpSkillMasterNamesService scans and OR-accumulates — mocked here
+    // to isolate this service's own logic.
     const masters: MockProxy<TpSkillMasterNamesService> =
       mock<TpSkillMasterNamesService>();
     masters.masterFor.mockResolvedValue({ name: 'Guard', isElite: true });
@@ -175,12 +175,12 @@ describe('TpRawPlayerSkillsIndexService', () => {
   });
 
   it('prefers the roster snapshot with the higher totalStarPlayerPoints, regardless of directory order', async () => {
-    // The reported bug: two roster files can share the exact same filename
-    // number across two unrelated competitions (TP appears to number these
-    // per team, not per upload), so the file number itself carries no
-    // chronological meaning. Here "a-cup" alphabetically precedes "b-cup", so
-    // a filename-based or directory-order-based tie-break would keep the
-    // stale a-cup snapshot even though b-cup is the later, more complete one.
+    // Two roster files can share the exact same filename number across two
+    // unrelated competitions (TP appears to number these per team, not per
+    // upload), so the file number itself carries no chronological meaning.
+    // Here "a-cup" alphabetically precedes "b-cup", so a filename-based or
+    // directory-order-based tie-break would keep the stale a-cup snapshot even
+    // though b-cup is the later, more complete one.
     const lineUp = (
       totalStarPlayerPoints: number,
       skills: unknown[],

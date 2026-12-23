@@ -42,8 +42,8 @@ class TestReportBuilderService extends ReportBuilderBase<TestItem> {
 
 /**
  * Like `TestReportBuilderService`, but calls `panelPair` with no source — the
- * shape review-race's reviewers use, since a race is not sampled through one
- * source.
+ * shape the review-race and review-star-player reports use, since neither a
+ * race nor a star player is sampled through one source.
  */
 @Injectable()
 class NoSourceTestReportBuilderService extends ReportBuilderBase<TestItem> {
