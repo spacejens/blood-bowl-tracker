@@ -6,6 +6,7 @@ import { JourneymanRuleService } from './journeyman-rule.service';
 import { NameExternalIdService } from './name-external-id.service';
 import { RosterCopyPrecedenceService } from './roster-copy-precedence.service';
 import { TpPlayerFreshnessService } from './tp-player-freshness.service';
+import { TpPlayoffShapeService } from './tp-playoff-shape.service';
 import { UpsertRecorderService } from './upsert-recorder.service';
 
 /**
@@ -21,6 +22,7 @@ import { UpsertRecorderService } from './upsert-recorder.service';
     NameExternalIdService,
     RosterCopyPrecedenceService,
     TpPlayerFreshnessService,
+    TpPlayoffShapeService,
     UpsertRecorderService,
   ],
   exports: [
@@ -30,6 +32,7 @@ import { UpsertRecorderService } from './upsert-recorder.service';
     NameExternalIdService,
     RosterCopyPrecedenceService,
     TpPlayerFreshnessService,
+    TpPlayoffShapeService,
     UpsertRecorderService,
   ],
 })

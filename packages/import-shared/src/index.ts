@@ -6,5 +6,7 @@ export { NameExternalIdService } from './name-external-id.service';
 export { RosterCopyPrecedenceService } from './roster-copy-precedence.service';
 export type { TpPlayerSppReading } from './tp-player-freshness.service';
 export { TpPlayerFreshnessService } from './tp-player-freshness.service';
+export type { TpPlayoffStage } from './tp-playoff-shape.service';
+export { TpPlayoffShapeService } from './tp-playoff-shape.service';
 export type { UpsertRecordOptions } from './upsert-recorder.service';
 export { UpsertRecorderService } from './upsert-recorder.service';

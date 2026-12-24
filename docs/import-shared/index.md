@@ -63,6 +63,11 @@ depend on it, so a change here reaches bulk and live imports together.
   unspent figure, since unspent SPP only rises with the total; the later one
   read when that does not decide. It also gives the highest of each career
   counter across copies. Used by TP bulk and TP live.
+- **`TpPlayoffShapeService`** — which stages a TP season's playoff has for 6, 4
+  or 2 playoff places, and how many matches the whole bracket has (6, 4 or 1).
+  The server classifies a match's stage from the stages; the bulk import finds
+  an incomplete download from the match count. Any other number of places has
+  no known shape, which the server reports.
 
 ## Why the Name ids must be shared
 

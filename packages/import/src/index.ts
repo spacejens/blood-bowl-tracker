@@ -79,5 +79,6 @@ export {
   NameExternalIdService,
   RosterCopyPrecedenceService,
   TpPlayerFreshnessService,
+  TpPlayoffShapeService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';

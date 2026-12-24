@@ -3,6 +3,8 @@ import type {
   CompetitionType,
   MatchCategory,
 } from '@blood-bowl-tracker/domain-enums';
+import type { TpPlayoffStage } from '@blood-bowl-tracker/import-shared';
+import { TpPlayoffShapeService } from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
 
 export interface ClassifyTpMatchOptions {
@@ -32,19 +34,6 @@ interface Stage {
   round: number;
   matches: TpBracketMatch[];
 }
-
-/**
- * What one playoff stage is: `finalAndBronze` holds both last matches,
- * `finalOnly` is the single match of a playoff with no semifinals.
- */
-type PlayoffStage = 'qualifier' | 'semiFinal' | 'finalAndBronze' | 'finalOnly';
-
-/** The stages of a season's playoff, in order, by its number of places. */
-const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
-  [6, ['qualifier', 'semiFinal', 'finalAndBronze']],
-  [4, ['semiFinal', 'finalAndBronze']],
-  [2, ['finalOnly']],
-]);
 
 /**
  * Classifies a TP match's category from its `(phaseOrder, round)` position
@@ -80,6 +69,8 @@ const STAGES_BY_PLAYOFF_PLACES = new Map<number, readonly PlayoffStage[]>([
  */
 @Injectable()
 export class TpMatchCategoryService {
+  constructor(private readonly shapes: TpPlayoffShapeService) {}
+
   classify({
     match,
     competitionType,
@@ -113,7 +104,7 @@ export class TpMatchCategoryService {
       );
     }
     for (const [index, stage] of stages.entries()) {
-      const most = shape[index] === 'finalOnly' ? 1 : 2;
+      const most = this.shapes.matchesInStage(shape[index]);
       if (stage.matches.length > most) {
         throw this.stageUnknown(
           `phase order ${stage.phaseOrder} round ${stage.round} has ` +
@@ -146,13 +137,13 @@ export class TpMatchCategoryService {
 
   private playoffShape(
     playoffPlaces: number | undefined,
-  ): readonly PlayoffStage[] {
+  ): readonly TpPlayoffStage[] {
     if (playoffPlaces === undefined) {
       throw this.stageUnknown(
         'its tournament gives no single number of playoff places',
       );
     }
-    const shape = STAGES_BY_PLAYOFF_PLACES.get(playoffPlaces);
+    const shape = this.shapes.stages(playoffPlaces);
     if (shape === undefined) {
       throw this.stageUnknown(
         `its tournament gives ${playoffPlaces} playoff places, and only 2, 4 and 6 are known`,

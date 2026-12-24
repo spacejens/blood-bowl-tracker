@@ -81,8 +81,8 @@ to reach a deployed api-server. A change here reaches all importers at once.
   `competitionGroups.list`.
 - **Re-exports** — `packages/api-contract`'s `ImportError`/`ImportResult`
   types and [import-shared](../import-shared/index.md)'s result, Name-id,
-  cup-rule, TP player freshness and upsert-recorder services, under their
-  established names.
+  cup-rule, TP player freshness, playoff shape and upsert-recorder services,
+  under their established names.
 
 ## Why a config-object factory
 
