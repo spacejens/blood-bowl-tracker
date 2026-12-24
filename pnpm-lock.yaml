@@ -2191,6 +2191,9 @@ importers:
 
   tools/review-race:
     dependencies:
+      '@blood-bowl-tracker/api-contract':
+        specifier: workspace:*
+        version: link:../../packages/api-contract
       '@blood-bowl-tracker/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -2252,6 +2255,9 @@ importers:
 
   tools/review-star-player:
     dependencies:
+      '@blood-bowl-tracker/api-contract':
+        specifier: workspace:*
+        version: link:../../packages/api-contract
       '@blood-bowl-tracker/db':
         specifier: workspace:*
         version: link:../../packages/db

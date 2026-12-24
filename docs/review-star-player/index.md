@@ -41,6 +41,10 @@ Walking the curated batches is shared via `packages/review-harness`'s
 entry means still happens in this tool; it only lists the batches and their files in
 order, parses them (JSON5) and pools each top-level array.
 Reading one field of a raw file leniently is shared too, via `LenientPropertyService`: it knows no field name, and every check of what a field holds stays in this tool, so one malformed field degrades only that field. Containing one failing section to a note, so the panel's other sections still render, is shared via `SectionRenderService`; each section's note names the section.
+The rules set format fields of a database row are typed with
+`packages/api-contract`'s `RulesSetFormats`. Only that shape is shared: how a
+raw source is parsed, which copy of it is fresher and which way a characteristic
+improves are decided in this tool.
 
 ## What it does
 

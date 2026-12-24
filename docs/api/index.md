@@ -42,6 +42,8 @@ api-client.
   `tools/import-bbl`, `tools/import-manual`,
   `tools/import-manual-planner-cli`, `tools/import-tp` and, for the TP
   wire shapes, `packages/parse-tp` and `packages/import-tp-server` together.
+  It reaches `tools/review-race` and `tools/review-star-player` too, for
+  `RulesSetFormats` only.
 - Its only workspace dependency is `packages/domain-enums`, which its Zod
   enums are built from. Built only on that and external libraries, it is
   allowed on both sides of the
