@@ -153,10 +153,8 @@ export class PlayersQueriesService {
    * Name-prefix search backing `/deepdive`'s player autocomplete. Star
    * players are excluded: a star's identity is their position, and each hire
    * is its own `players` row, so a popular star would otherwise appear once
-   * per hiring team. Excluding them here only means no star id is *offered*
-   * by autocomplete; a star deepdive remains reachable via drill-down buttons
-   * elsewhere and renders that one hire, which is the intended per-team-era
-   * presentation.
+   * per hiring team. Stars have their own `/deepdive` option instead, and
+   * drill-down buttons open that same star player view, not a single hire.
    */
   searchByNamePrefix(
     prefix: string,

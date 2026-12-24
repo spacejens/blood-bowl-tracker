@@ -270,6 +270,9 @@ Every listed race is
 rendered as a drill-down button to that race's deepdive, followed by one
 button per listed top player.
 
+Star positions are not offered as suggestions, and normal use reaches no link to
+one, so the top player buttons always open regular players.
+
 ## `competition`
 
 The competition name as the title, then its type — a season or a cup — its
