@@ -229,7 +229,7 @@ export class TpFeedListenerService implements OnModuleInit {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post TP feed message',
+        `Failed to post TP feed message to channel ${channelId}`,
         error,
       );
       return false;
@@ -256,7 +256,7 @@ export class TpFeedListenerService implements OnModuleInit {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to react to TP feed message',
+        `Failed to react to TP feed message ${message.id} in channel ${message.channelId}`,
         error,
       );
     }

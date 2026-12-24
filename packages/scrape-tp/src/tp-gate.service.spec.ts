@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -19,6 +20,7 @@ describe('TpGateService', () => {
 
   beforeEach(async () => {
     ({ gate } = await compileGate());
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     request = vi.fn<() => Promise<string>>().mockResolvedValue('ok');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     vi.setSystemTime(T0);
@@ -240,6 +242,22 @@ describe('TpGateService', () => {
 
     it('marks the block TP answered as answered by TP', () => {
       expect(gate.block().answeredByTp).toBe(true);
+    });
+
+    it('logs each block TP answers, naming the status and when TP may next be tried', () => {
+      gate.block();
+
+      expect(Logger.prototype.warn).toHaveBeenCalledTimes(1);
+      expect(Logger.prototype.warn).toHaveBeenCalledWith(
+        'TP answered HTTP 403 and is blocking requests; TP may next be tried after 2026-09-29T12:05:00.000Z',
+      );
+    });
+
+    it('does not log the requests refused during the back-off', async () => {
+      await gate.run(blockingRequest).catch(() => undefined);
+      await gate.run(request).catch(() => undefined);
+
+      expect(Logger.prototype.warn).toHaveBeenCalledTimes(1);
     });
 
     it('lets requests through again once the back-off has passed', async () => {

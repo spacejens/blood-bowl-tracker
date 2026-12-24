@@ -16,7 +16,9 @@ or not BBL ran first. A name missing from the catalog fails for that row.
   returns the curated eras the upserts answer with, keyed by name
   (`erasByName`). Also cross-checks TP's numeric rule-set code for
   consistency within each era's data directory, using
-  `TournamentParserService.parse()` from `packages/parse-tp`.
+  `TournamentParserService.parse()` from `packages/parse-tp`. A base
+  `tournament_<slug>.json` file that is not valid JSON or does not parse is
+  reported as left out of that check, and the era is imported all the same.
 - **TpRulesSetsImportService** — attaches the TP id to each distinct rules
   set across the curated eras' `rulesSetNames`, read from `erasByName`. The
   official team list import resolves a rules set by this TP id.
@@ -29,17 +31,21 @@ or not BBL ran first. A name missing from the catalog fails for that row.
   with no date-range matching (unlike BBL). A directory missing a base
   tournament file, with an unparsable one, with no dated matches, whose era has
   no known id, or whose TP id another directory also has is skipped with a
-  recorded error. Returns `competitionsByTpId` and `matchesByCompetitionTpId`.
+  recorded error. A match file that is not valid JSON or does not parse is
+  recorded, and its competition counts as incomplete. Returns
+  `competitionsByTpId` and `matchesByCompetitionTpId`.
 - **TpCoachesImportService** — upserts every coach registered to a competition,
   read from each competition's inscriptions file(s) (either name form) via
   `InscriptionsParserService` from `packages/parse-tp`. Coaches are deduped
   globally by TP's stable `player.id` and keyed under three external systems:
   TP (canonical, by `player.id`), Name (by the coach's name), and NAF (by the
-  coach's NAF number — only when present). Returns only its `ImportResult`:
-  the server-side team import upserts each team's coach independently, from
-  the roster file's own `coachTpId`/`coachName` (see
-  [file-format-rosters.md](./file-format-rosters.md)), not from anything
-  this step returns.
+  coach's NAF number — only when present). An inscriptions file that is not
+  valid JSON or does not parse is recorded, and costs only its own coaches.
+  Returns only its `ImportResult`: the server-side team import upserts each
+  team's coach independently, from the roster file's own
+  `coachTpId`/`coachName` (see
+  [file-format-rosters.md](./file-format-rosters.md)), not from anything this
+  step returns.
 
 ## Official team list
 

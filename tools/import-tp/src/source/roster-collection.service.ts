@@ -5,6 +5,7 @@ import { RosterParserService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 import { TpSourceReader } from './tp-source-reader';
+import { UnreadableFileErrorService } from './unreadable-file-error.service';
 
 /**
  * One parsed roster file, tagged with the era and competition directories it
@@ -27,13 +28,15 @@ export class RosterCollectionService {
     private readonly sourceReader: TpSourceReader,
     private readonly rosterParser: RosterParserService,
     private readonly importResults: ImportResultService,
+    private readonly unreadableFileError: UnreadableFileErrorService,
   ) {}
 
   /**
-   * Single streaming pass over every source file, parsing each `rosters` file
-   * into a `TpRoster` tagged with its era. A per-file parse failure is
-   * recorded and skipped; a throw from files() is recorded and the rosters
-   * collected so far returned -- mirroring TpCoachesImportService.collectCoaches.
+   * Single streaming pass over every `rosters` file, parsing each into a
+   * `TpRoster` tagged with its era. A file that is not valid JSON or does not
+   * parse is recorded and skipped; a throw from the walk itself is recorded
+   * and the rosters collected so far returned -- mirroring
+   * TpCoachesImportService.collectCoaches.
    * Called once from main.ts and the resulting list shared by the team-key
    * pass (TpTeamKeysService), the roster import, the competition import and
    * the roster player facts, so a bad file is scanned and reported once
@@ -42,10 +45,13 @@ export class RosterCollectionService {
   async collect(errors: ImportError[]): Promise<RosterEntry[]> {
     const rosters: RosterEntry[] = [];
     try {
-      for await (const file of this.sourceReader.files()) {
-        if (file.type !== 'rosters') {
-          continue;
-        }
+      for await (const file of this.sourceReader.filesOfType(
+        'rosters',
+        (unreadable) =>
+          errors.push(
+            this.unreadableFileError.build(unreadable, unreadable.error),
+          ),
+      )) {
         try {
           rosters.push({
             roster: this.rosterParser.parse(file.content),
@@ -54,19 +60,7 @@ export class RosterCollectionService {
             content: file.content,
           });
         } catch (error) {
-          errors.push(
-            this.importResults.error({
-              item: {
-                era: file.era,
-                competition: file.competition,
-                filename: file.filename,
-              },
-              message:
-                `Could not parse rosters file "${file.filename}" in ` +
-                `"${file.folder}": ` +
-                `${error instanceof Error ? error.message : String(error)}`,
-            }),
-          );
+          errors.push(this.unreadableFileError.build(file, error));
         }
       }
     } catch (error) {

@@ -274,7 +274,7 @@ export class ReplyProgressService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        `Failed to post the /${commandName} reply to its channel`,
+        `Failed to post the /${commandName} reply to channel ${interaction.channelId ?? 'unknown'}`,
         error,
       );
       return sending ? 'uncertain' : 'notSent';

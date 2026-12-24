@@ -104,6 +104,21 @@ describe('runApp', () => {
     expect(errorLog).not.toHaveBeenCalled();
   });
 
+  it('boots the module with the given log levels', async () => {
+    await runApp({
+      module: TestModule,
+      run: vi.fn().mockResolvedValue(OUTCOME),
+      onOutcome: () => undefined,
+      failureLabel: 'Boom:',
+      logger: ['warn', 'error'],
+    });
+
+    expect(createApplicationContext).toHaveBeenCalledWith(TestModule, {
+      logger: ['warn', 'error'],
+      abortOnError: false,
+    });
+  });
+
   it('does not exit when onOutcome returns 0 and exitOnSuccess is unset', async () => {
     await runApp({
       module: TestModule,

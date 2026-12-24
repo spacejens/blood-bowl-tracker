@@ -27,7 +27,11 @@ depend on it, so a change here reaches bulk and live imports together.
   also names what its `cause` chain says (`transportCauseSuffix`): the error
   code and message of up to four object causes, plus the bytes sent and
   received when a cause is a socket error that reports them. undici's bare `fetch failed` does not say why the
-  connection failed. `isTransportFailure` exposes the
+  connection failed.
+  `toImportError` builds that error (message, cause and kind) for `record` and
+  for the catch sites in `packages/import` that record a failure themselves:
+  `ExternalSystemBootstrapService`, `ReferenceLookupService` and
+  `PlayerLookupService`. `isTransportFailure` exposes the
   classification, which `packages/import`'s `BatchBufferService` uses to tag
   the per-item errors of a failed batch request.
   An `ApiUnreachableError` (what the api-client throws once the API has

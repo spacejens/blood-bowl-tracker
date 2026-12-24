@@ -232,7 +232,7 @@ describe('TpFeedListenerService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post TP feed message',
+      `Failed to post TP feed message to channel ${DEBUG_CHANNEL}`,
       error,
     );
     expect(react).not.toHaveBeenCalled();
@@ -418,7 +418,7 @@ describe('TpFeedListenerService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post TP feed message',
+      `Failed to post TP feed message to channel ${DEBUG_CHANNEL}`,
       error,
     );
     expect(react).not.toHaveBeenCalled();
@@ -436,7 +436,7 @@ describe('TpFeedListenerService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post TP feed message',
+      `Failed to post TP feed message to channel ${DEBUG_CHANNEL}`,
       error,
     );
     expect(react).not.toHaveBeenCalled();
@@ -472,7 +472,7 @@ describe('TpFeedListenerService', () => {
     expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to react to TP feed message',
+      `Failed to react to TP feed message m1 in channel ${SOURCE_CHANNEL}`,
       error,
     );
   });
@@ -485,7 +485,7 @@ describe('TpFeedListenerService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to react to TP feed message',
+      `Failed to react to TP feed message m1 in channel ${SOURCE_CHANNEL}`,
       'rate limited',
     );
   });

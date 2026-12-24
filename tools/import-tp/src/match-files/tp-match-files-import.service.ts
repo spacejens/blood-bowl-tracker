@@ -33,9 +33,9 @@ export interface ImportMatchFilesOptions {
   /** Every parsed match, by its competition's TP id. */
   matchesByCompetitionTpId: ReadonlyMap<number, TpMatch[]>;
   /**
-   * The TP ids of the competitions with a match file that did not parse. Where
-   * that match belongs in the bracket is unknown, so no playoff stage of its
-   * competition can be told.
+   * The TP ids of the competitions with a match file that is not valid JSON or
+   * did not parse. Where that match belongs in the bracket is unknown, so no
+   * playoff stage of its competition can be told.
    */
   incompleteCompetitionTpIds: ReadonlySet<number>;
   /**
@@ -102,8 +102,8 @@ export class TpMatchFilesImportService {
    * players' ids are collected for the SPP and lasting-injury steps. Files are
    * streamed again rather than kept from the competitions scan, so only one raw
    * match is held at a time. A file under a competition that was not imported,
-   * or that did not parse during the competitions scan, was already reported
-   * there and is skipped.
+   * or that was unreadable or did not parse during the competitions scan, was
+   * already reported there and is skipped.
    */
   async importMatchFiles(
     options: ImportMatchFilesOptions,
@@ -120,7 +120,12 @@ export class TpMatchFilesImportService {
     const insertedStarPlayerIds = new Set<number>();
 
     try {
-      for await (const file of this.sourceReader.filesOfType('match')) {
+      for await (const file of this.sourceReader.filesOfType(
+        'match',
+        // Skipped silently: the competitions scan already reported a match
+        // file that is not valid JSON.
+        () => undefined,
+      )) {
         const competition = competitionsByDirectory.get(
           `${file.era}::${file.competition}`,
         );

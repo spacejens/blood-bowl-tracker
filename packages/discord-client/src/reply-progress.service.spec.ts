@@ -510,7 +510,7 @@ describe('ReplyProgressService', () => {
 
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.anything(),
-        'Failed to post the /slowstuff reply to its channel',
+        'Failed to post the /slowstuff reply to channel c1',
         error,
       );
     });
@@ -549,7 +549,7 @@ describe('ReplyProgressService', () => {
 
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.anything(),
-        'Failed to post the /slowstuff reply to its channel',
+        'Failed to post the /slowstuff reply to channel c1',
         error,
       );
     });
@@ -563,7 +563,7 @@ describe('ReplyProgressService', () => {
       expect(send).not.toHaveBeenCalled();
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.anything(),
-        'Failed to post the /slowstuff reply to its channel',
+        'Failed to post the /slowstuff reply to channel unknown',
         new Error('Discord channel not found: '),
       );
     });
@@ -577,7 +577,7 @@ describe('ReplyProgressService', () => {
       expect(send).not.toHaveBeenCalled();
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.anything(),
-        'Failed to post the /slowstuff reply to its channel',
+        'Failed to post the /slowstuff reply to channel c1',
         new Error('Discord channel is not sendable: c1'),
       );
     });

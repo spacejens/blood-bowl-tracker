@@ -17,6 +17,7 @@ import { mock } from 'vitest-mock-extended';
 
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+import { UnreadableFileErrorService } from '../source/unreadable-file-error.service';
 import { TpAwardsReaderService } from './tp-awards-reader.service';
 
 interface MakeServiceOptions {
@@ -51,9 +52,9 @@ async function makeService({
       { provide: AwardsParserService, useValue: parser },
       { provide: InscriptionsParserService, useValue: inscriptionsParser },
       { provide: TpAwardTeamLinkService, useValue: awardLink },
-      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
-      // and `result` run for real.
+      // A pure chain (CLAUDE.md carve-out): these run for real.
       ImportResultService,
+      UnreadableFileErrorService,
     ],
   }).compile();
   return {

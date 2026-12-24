@@ -92,7 +92,7 @@ describe('TpFeedBlockNoticeService', () => {
     await expect(service.announceResumed()).resolves.toBeUndefined();
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post TP block/resume notice',
+      'Failed to post TP block/resume notice to channel debug-channel',
       error,
     );
   });
@@ -104,7 +104,7 @@ describe('TpFeedBlockNoticeService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post TP block/resume notice',
+      'Failed to post TP block/resume notice to channel debug-channel',
       'nope',
     );
   });
@@ -145,7 +145,7 @@ describe('TpFeedBlockNoticeService', () => {
     ).resolves.toBeUndefined();
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post interrupted TP feed import',
+      'Failed to post interrupted TP feed import https://tp/link to channel debug-channel',
       error,
     );
   });

@@ -68,8 +68,9 @@ export class RandomInsightsSchedulerService {
    * process or stop the schedule.
    */
   async postRandomInsight(): Promise<void> {
+    let channelId: string | undefined;
     try {
-      const channelId = this.config.getRandomInsightsDiscordChannelId();
+      channelId = this.config.getRandomInsightsDiscordChannelId();
       const scope = await this.scope.pickScope();
       const message = await this.insightsCommand.resolveRandomFact(scope);
       await this.discordClient.sendMessage(channelId, message);
@@ -77,7 +78,9 @@ export class RandomInsightsSchedulerService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post scheduled random insight',
+        channelId === undefined
+          ? 'Failed to post scheduled random insight'
+          : `Failed to post scheduled random insight to channel ${channelId}`,
         error,
       );
     }

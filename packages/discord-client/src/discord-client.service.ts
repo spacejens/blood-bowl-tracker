@@ -231,7 +231,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       this.handleInteraction(interaction).catch((error) => {
         this.errorLog.logError(
           this.logger,
-          'Unhandled interaction error',
+          `Unhandled error in ${this.describeInteraction(interaction)}`,
           error,
         );
       });
@@ -240,7 +240,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       this.handleMessage(message).catch((error) => {
         this.errorLog.logError(
           this.logger,
-          'Unexpected error dispatching message handlers',
+          `Unexpected error dispatching message handlers for message ${message.id} in channel ${message.channelId}`,
           error,
         );
       });
@@ -526,7 +526,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         (replyError: unknown) =>
           this.errorLog.logError(
             this.logger,
-            'Failed to send failure reply',
+            `Failed to send failure reply for /${interaction.commandName}`,
             replyError,
           ),
       );
@@ -555,7 +555,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       } catch (error) {
         this.errorLog.logError(
           this.logger,
-          'Unhandled message handler error',
+          `Unhandled message handler error for message ${message.id} in channel ${message.channelId}`,
           error,
         );
       }
@@ -734,7 +734,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         (replyError: unknown) =>
           this.errorLog.logError(
             this.logger,
-            'Failed to send failure reply',
+            `Failed to send failure reply for ${options.description}`,
             replyError,
           ),
       );
@@ -747,6 +747,15 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         errorMessage: this.errorMessage(error),
       });
     }
+  }
+
+  /** Any interaction by its id, its command or component, and its channel. */
+  private describeInteraction(interaction: Interaction): string {
+    const source =
+      'commandName' in interaction
+        ? `/${interaction.commandName}`
+        : interaction.customId;
+    return `interaction ${interaction.id} (${source}) in channel ${interaction.channelId ?? 'unknown'}`;
   }
 
   private describeChannel(interaction: Interaction): string {

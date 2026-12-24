@@ -160,6 +160,21 @@ The import steps are described in three topic pages:
   name, competition, folder on disk, type, filename, JSON-parsed content), one at a time. This is the pattern future
   data-type extractors reuse.
 
+A downloaded file that is not valid JSON costs only itself: the scan that
+reads it goes on with the next file. Several scans read the same kinds of file,
+so each bad file is normally recorded as an error by at least one of them:
+
+| Kind of file                                                                                       | Recorded by                                                          |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| base `tournament_<slug>.json`                                                                      | the competition scan, and the eras step for its rules-set code check |
+| `match_<id>.json`, `rosters_masters?ruleSet=<id>.json`, tournament subpages and unrecognised files | the competition scan                                                 |
+| `inscriptions_*.json`                                                                              | the coaches step, and the awards reader for its award-to-team links  |
+| `rosters_<id>.json`                                                                                | the roster scan                                                      |
+| `awards_*.json`                                                                                    | the awards reader                                                    |
+
+The skill-name scan and the match-file step skip such a file silently. A
+configured era directory that does not exist still ends each scan that meets it.
+
 ### Run order
 
 `main.ts` orchestrates the import steps in dependency order on

@@ -1,6 +1,7 @@
 import type {
   DynamicModule,
   INestApplicationContext,
+  LogLevel,
   Type,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -43,6 +44,11 @@ export interface RunAppOptions<TOutcome> {
    * a failure reaches `runApp`.
    */
   readonly abortHandler?: Type<RunAbortHandler>;
+  /**
+   * The Nest log levels to print, for a tool whose services log something the
+   * person running it needs to see. Off when omitted.
+   */
+  readonly logger?: LogLevel[];
 }
 
 /** What runInContext resolved from the context for use after it closes. */
@@ -55,7 +61,7 @@ async function runInContext<TOutcome>(
   resolved: ResolvedProviders,
 ): Promise<TOutcome> {
   const app = await NestFactory.createApplicationContext(options.module, {
-    logger: false,
+    logger: options.logger ?? false,
     // Without this Nest exits the process itself when a provider throws during
     // initialization, and with logging off that exit prints nothing.
     abortOnError: false,
@@ -88,12 +94,12 @@ function askAbortHandler(
 
 /**
  * Drives a CLI that takes no subcommand: boots a Nest application context
- * with logging off, runs the tool's work, closes the context even when that
- * work throws, then hands the outcome to `onOutcome`. A non-zero code from
- * `onOutcome` ends the process with that code. On any failure the
- * `abortHandler`, when given, is asked first and its exit code wins;
- * otherwise `failureLabel` is printed with the error and the process exits
- * with status 1.
+ * with logging off unless `logger` names levels to print, runs the tool's
+ * work, closes the context even when that work throws, then hands the outcome
+ * to `onOutcome`. A non-zero code from `onOutcome` ends the process with that
+ * code. On any failure the `abortHandler`, when given, is asked first and its
+ * exit code wins; otherwise `failureLabel` is printed with the error and the
+ * process exits with status 1.
  *
  * A loose function rather than an `@Injectable()` service on purpose: it runs
  * before any Nest context exists and is what creates one, so DI cannot supply

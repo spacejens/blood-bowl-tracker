@@ -67,17 +67,14 @@ export class PlayerLookupService {
       results = await this.client.players.lookupBatch([...chunk]);
     } catch (error) {
       this.recorder.rethrowIfApiUnreachable(error);
-      const importError = this.importResults.error({
-        item: { kind: 'player', refCount: chunk.length },
-        message:
-          `Player lookup failed for a batch of ${chunk.length} ` +
-          `reference(s): ${this.recorder.messageOf(error)}. Every player in ` +
-          'this batch is treated as not found.',
-      });
       errors.push(
-        this.recorder.isTransportFailure(error)
-          ? { ...importError, kind: 'transport' }
-          : importError,
+        this.recorder.toImportError(error, {
+          item: { kind: 'player', refCount: chunk.length },
+          message:
+            `Player lookup failed for a batch of ${chunk.length} ` +
+            'reference(s), all of which are treated as not found: ' +
+            this.recorder.messageOf(error),
+        }),
       );
       return chunk.map(() => undefined);
     }

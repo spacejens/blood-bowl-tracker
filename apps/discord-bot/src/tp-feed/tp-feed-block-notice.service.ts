@@ -51,10 +51,11 @@ export class TpFeedBlockNoticeService {
   ): Promise<void> {
     await this.post(
       this.formatter.formatImportFailure(failure, link),
-      'Failed to post interrupted TP feed import',
+      `Failed to post interrupted TP feed import ${link}`,
     );
   }
 
+  /** `failureMessage` is logged, with the channel added, when the post fails. */
   private async post(content: string, failureMessage: string): Promise<void> {
     const channelId = this.config.getTpFeedDebugDiscordChannelId();
     if (!channelId) {
@@ -67,7 +68,11 @@ export class TpFeedBlockNoticeService {
         flags: [MessageFlags.SuppressEmbeds],
       });
     } catch (error) {
-      this.errorLog.logError(this.logger, failureMessage, error);
+      this.errorLog.logError(
+        this.logger,
+        `${failureMessage} to channel ${channelId}`,
+        error,
+      );
     }
   }
 }

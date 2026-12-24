@@ -29,8 +29,12 @@ export class DefaultLeagueCheckService {
     private readonly errorLog: ErrorLogService,
   ) {}
 
-  /** Never rejects: any failure is logged and swallowed. */
+  /**
+   * Never rejects: a failure of the check, or of posting what it found, is
+   * logged under its own message and swallowed.
+   */
   async check(): Promise<void> {
+    let missingName: string;
     try {
       const name = this.config.getDefaultLeagueName();
       if (name === undefined) {
@@ -41,14 +45,25 @@ export class DefaultLeagueCheckService {
         this.logger.log(`Default league is ${league.name} (id ${league.id})`);
         return;
       }
-      await this.startupNotifier.postConfigurationProblem(
-        SETTING,
-        `"${name}": ${DEFAULT_LEAGUE_NOT_FOUND_MESSAGE}`,
-      );
+      missingName = name;
     } catch (error) {
       this.errorLog.logError(
         this.logger,
         'Failed to check the default league',
+        error,
+      );
+      return;
+    }
+    await this.report(`"${missingName}": ${DEFAULT_LEAGUE_NOT_FOUND_MESSAGE}`);
+  }
+
+  private async report(detail: string): Promise<void> {
+    try {
+      await this.startupNotifier.postConfigurationProblem(SETTING, detail);
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        'Failed to post the default league problem to the startup channel',
         error,
       );
     }

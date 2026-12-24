@@ -141,7 +141,10 @@ describe('TpMatchFilesImportService', () => {
 
     await service.importMatchFiles(OPTIONS);
 
-    expect(sourceReader.filesOfType).toHaveBeenCalledWith('match');
+    expect(sourceReader.filesOfType).toHaveBeenCalledWith(
+      'match',
+      expect.any(Function),
+    );
     const [options] = importRunner.recordUpsertResult.mock.calls[0];
     expect(options.item).toEqual({ match: '1', competition: 18442 });
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
@@ -501,6 +504,32 @@ describe('TpMatchFilesImportService', () => {
     });
 
     await expect(service.importMatchFiles(OPTIONS)).rejects.toBe(unreachable);
+  });
+
+  it('skips a file that is not valid JSON (already reported by the competitions scan)', async () => {
+    sourceReader.filesOfType.mockImplementation(
+      async function* (_type, onUnreadable) {
+        await Promise.resolve();
+        if (onUnreadable === undefined) {
+          throw new Error('Unexpected end of JSON input');
+        }
+        onUnreadable({
+          era: 'Fourth era',
+          competition: 'sasong-30',
+          folder: 'fourth-era/sasong-30',
+          type: 'match',
+          filename: 'match_9.json',
+          error: new Error('Unexpected end of JSON input'),
+        });
+        yield matchFile(1);
+      },
+    );
+    importRunner.recordUpsertResult.mockResolvedValue(outcome(0));
+
+    await service.importMatchFiles(OPTIONS);
+
+    expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
+    expect(resultSpy.mock.calls[0][0]).toEqual({ imported: 1, errors: [] });
   });
 
   it('records one error when the file scan fails part-way', async () => {

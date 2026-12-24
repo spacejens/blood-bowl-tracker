@@ -13,6 +13,7 @@ import { SppAwardValuesService } from '../spp/spp-award-values.service';
 import {
   MatchEventsService,
   MatchEventUpsertConflictError,
+  MatchEventValidationError,
 } from './match-events.service';
 import { PlayerKilledEventsService } from './player-killed-events.service';
 
@@ -149,13 +150,14 @@ describe('MatchEventsService', () => {
     expect(insertCalls).toHaveLength(0);
   });
 
-  it('throws when a supplied team era is not a participant of the match', async () => {
+  it('rejects a supplied team era that is not a participant of the match as a validation error', async () => {
     matchTeamRows = [{ id: 100, teamEraId: 999 }];
 
-    await expect(service.upsert(baseData)).rejects.toThrow(
-      new MatchEventUpsertConflictError(
-        "Team era 500 is not a participant of match's match_teams",
-      ),
+    const outcome = service.upsert(baseData);
+
+    await expect(outcome).rejects.toBeInstanceOf(MatchEventValidationError);
+    await expect(outcome).rejects.toThrow(
+      "Team era 500 is not a participant of match's match_teams",
     );
   });
 
@@ -382,20 +384,19 @@ describe('MatchEventsService', () => {
   });
 
   describe('death/foul action-type invariant', () => {
-    it('throws when a death consequence is paired with an unrelated action type', async () => {
-      await expect(
-        service.upsert({
-          matchId: 10,
-          consequenceTeamEraId: 500,
-          consequencePlayerId: 9,
-          actionType: 'casualty',
-          consequenceType: 'death',
-          externalIds: [{ externalSystemId: 1, externalId: 'bbl-death-1' }],
-        }),
-      ).rejects.toThrow(
-        new MatchEventUpsertConflictError(
-          "A death consequence requires actionType 'death' or 'foul', got 'casualty'",
-        ),
+    it('rejects a death consequence paired with an unrelated action type as a validation error', async () => {
+      const outcome = service.upsert({
+        matchId: 10,
+        consequenceTeamEraId: 500,
+        consequencePlayerId: 9,
+        actionType: 'casualty',
+        consequenceType: 'death',
+        externalIds: [{ externalSystemId: 1, externalId: 'bbl-death-1' }],
+      });
+
+      await expect(outcome).rejects.toBeInstanceOf(MatchEventValidationError);
+      await expect(outcome).rejects.toThrow(
+        "A death consequence requires actionType 'death' or 'foul', got 'casualty'",
       );
       expect(insertCalls).toHaveLength(0);
     });

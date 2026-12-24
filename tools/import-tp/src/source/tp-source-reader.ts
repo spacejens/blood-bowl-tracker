@@ -28,7 +28,7 @@ export interface TpSourceFile {
   content: unknown;
 }
 
-/** A file {@link TpSourceReader.filesOfType} could not read or JSON-parse. */
+/** A file the reader could not read or JSON-parse. */
 export interface TpUnreadableSourceFile {
   era: string;
   competition: string;
@@ -75,9 +75,13 @@ export class TpSourceReader {
    * one at a time. Layout: `<dataDir>/<era.dataSubdir>/<competition>/*.json`.
    * Files are visited in sorted order. Each file's body is JSON-parsed on
    * read; only one file is held at a time.
+   *
+   * Given `onUnreadable`, a file that cannot be read or JSON-parsed is handed
+   * to it and the walk goes on with the next file; without it, that file
+   * ends the walk with its error. A missing era directory always does.
    */
-  files(): AsyncIterable<TpSourceFile> {
-    return this.walk();
+  files(onUnreadable?: TpUnreadableFileHandler): AsyncIterable<TpSourceFile> {
+    return this.walk(undefined, onUnreadable);
   }
 
   /**
@@ -89,9 +93,7 @@ export class TpSourceReader {
    * and `match` -- does not pay to read and JSON-parse every file in the
    * mirror a second time.
    *
-   * Given `onUnreadable`, a file that cannot be read or JSON-parsed is handed
-   * to it and the walk goes on with the next file; without it, that file
-   * ends the walk with its error. A missing era directory always does.
+   * `onUnreadable` works as in {@link files}.
    */
   filesOfType(
     type: TpFileKind['kind'] | readonly TpFileKind['kind'][],

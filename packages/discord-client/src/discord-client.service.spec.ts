@@ -238,6 +238,9 @@ describe('DiscordClientService', () => {
     await service.connect();
 
     interactionHandler()({
+      id: 'i1',
+      channelId: 'c1',
+      commandName: 'stats',
       isAutocomplete: () => {
         throw new Error('malformed interaction');
       },
@@ -246,7 +249,7 @@ describe('DiscordClientService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.any(Logger),
-      'Unhandled interaction error',
+      'Unhandled error in interaction i1 (/stats) in channel c1',
       expect.objectContaining({ message: 'malformed interaction' }),
     );
   });
@@ -598,7 +601,7 @@ describe('DiscordClientService', () => {
     await vi.waitFor(() =>
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.any(Logger),
-        'Failed to send failure reply',
+        'Failed to send failure reply for /stats',
         replyError,
       ),
     );
@@ -899,13 +902,13 @@ describe('DiscordClientService', () => {
     service.registerMessageHandler(healthy);
     service.onModuleInit();
 
-    messageHandler()({ id: 'm2' });
+    messageHandler()({ id: 'm2', channelId: 'c1' });
     await flush();
 
     expect(healthy).toHaveBeenCalled();
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.any(Logger),
-      'Unhandled message handler error',
+      'Unhandled message handler error for message m2 in channel c1',
       boom,
     );
   });

@@ -95,7 +95,7 @@ describe('StartupNotifierService', () => {
       ).resolves.toBeUndefined();
       expect(errorLog.logError).toHaveBeenCalledWith(
         service['logger'],
-        'Failed to post standby startup message',
+        'Failed to post standby startup message to channel 42',
         error,
       );
     });

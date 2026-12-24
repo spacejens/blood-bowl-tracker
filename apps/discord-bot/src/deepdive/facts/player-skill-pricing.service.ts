@@ -40,7 +40,7 @@ export class PlayerSkillPricingService {
       .catch((error: unknown) => {
         this.errorLog.logError(
           this.logger,
-          'Failed to look up the advancement pricing model',
+          `Failed to look up the advancement pricing model of player ${playerId}`,
           error,
         );
         return undefined;

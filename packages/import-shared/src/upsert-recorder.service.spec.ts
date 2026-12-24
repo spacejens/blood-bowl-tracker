@@ -212,6 +212,37 @@ describe('UpsertRecorderService', () => {
     });
   });
 
+  describe('toImportError', () => {
+    it('tags a transport failure and appends its cause to the message', () => {
+      const thrown = new TypeError('fetch failed', {
+        cause: Object.assign(new Error('read ECONNRESET'), {
+          code: 'ECONNRESET',
+        }),
+      });
+
+      expect(
+        recorder.toImportError(thrown, {
+          item: { kind: 'race' },
+          message: 'Lookup failed: fetch failed',
+        }),
+      ).toEqual({
+        item: { kind: 'race' },
+        message:
+          'Lookup failed: fetch failed (caused by: ECONNRESET: read ECONNRESET)',
+        kind: 'transport',
+      });
+    });
+
+    it('leaves any other failure a data error with its message unchanged', () => {
+      expect(
+        recorder.toImportError(new Error('boom'), {
+          item: 1,
+          message: 'Lookup failed: boom',
+        }),
+      ).toEqual({ item: 1, message: 'Lookup failed: boom' });
+    });
+  });
+
   describe('transportCauseSuffix', () => {
     const withCode = (message: string, code: string): Error =>
       Object.assign(new Error(message), { code });
