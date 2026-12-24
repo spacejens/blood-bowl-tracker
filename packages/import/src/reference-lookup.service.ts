@@ -1,8 +1,5 @@
 import type { ExternalId } from '@blood-bowl-tracker/api-contract';
-import {
-  ImportResultService,
-  UpsertRecorderService,
-} from '@blood-bowl-tracker/import-shared';
+import { UpsertRecorderService } from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
 
 import { ExternalIdResolverService } from './external-id-resolver.service';
@@ -26,7 +23,6 @@ import { ResolvedReferences } from './resolved-references';
 export class ReferenceLookupService {
   constructor(
     private readonly resolver: ExternalIdResolverService,
-    private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
   ) {}
 
@@ -72,18 +68,15 @@ export class ReferenceLookupService {
       resolved = await this.resolver.resolveBatch(kind, unique);
     } catch (error) {
       this.recorder.rethrowIfApiUnreachable(error);
-      const importError = this.importResults.error({
+      const importError = this.recorder.toImportError(error, {
         item: { kind, refCount: unique.length },
         message:
           `Reference lookup for "${kind}" failed for a batch of ` +
-          `${unique.length} reference(s): ${this.recorder.messageOf(error)}. ` +
-          'Every reference in this batch will be reported as unresolved.',
+          `${unique.length} reference(s), all of which will be reported as ` +
+          `unresolved: ${this.recorder.messageOf(error)}`,
       });
-      if (this.recorder.isTransportFailure(error)) {
-        return new ResolvedReferences([], {
-          ...importError,
-          kind: 'transport',
-        });
+      if (importError.kind === 'transport') {
+        return new ResolvedReferences([], importError);
       }
       console.error(importError.message);
       return new ResolvedReferences();

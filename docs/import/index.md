@@ -17,6 +17,9 @@ to reach a deployed api-server. A change here reaches all importers at once.
   once and uses, through `ResolvedReferencesService`, to tag its own "could
   not resolve" errors `transport` too (any other failure leaves them data
   errors).
+  `ExternalSystemBootstrapService`, which upserts the external systems a step
+  needs, answers a transport failure as a `transport` error as well, so a run
+  that failed only there ends with exit 2.
   None of them records an `ApiUnreachableError` (what the
   [api-client](../api-client/index.md) throws once the API has stayed
   unreachable): `BatchBufferService`, `PlayerLookupService`,

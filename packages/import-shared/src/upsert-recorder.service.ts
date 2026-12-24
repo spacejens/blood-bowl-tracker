@@ -68,15 +68,29 @@ export class UpsertRecorderService {
       return await run();
     } catch (error) {
       this.rethrowIfApiUnreachable(error);
-      const message =
-        buildErrorMessage(error) + this.transportCauseSuffix(error);
       errors.push(
-        this.isTransportFailure(error)
-          ? { item, message, kind: 'transport' }
-          : { item, message },
+        this.toImportError(error, { item, message: buildErrorMessage(error) }),
       );
       return undefined;
     }
+  }
+
+  /**
+   * The ImportError for a caught failure, for `record` and for every catch
+   * site that records a failure itself: `message` followed by what a transport
+   * failure's cause chain says (see `transportCauseSuffix`), and kind
+   * `transport` for such a failure. End `message` with the failure's own
+   * reason, so the causes read on from it. Call `rethrowIfApiUnreachable`
+   * first: this method records whatever it is given.
+   */
+  toImportError(
+    error: unknown,
+    { item, message }: { item: unknown; message: string },
+  ): ImportError {
+    const fullMessage = message + this.transportCauseSuffix(error);
+    return this.isTransportFailure(error)
+      ? { item, message: fullMessage, kind: 'transport' }
+      : { item, message: fullMessage };
   }
 
   /** An Error's message, or anything else's string form. */

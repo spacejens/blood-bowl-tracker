@@ -7,8 +7,8 @@ import {
 } from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
-import { mock, mockDeep } from 'vitest-mock-extended';
+import type { DeepMockProxy } from 'vitest-mock-extended';
+import { mockDeep } from 'vitest-mock-extended';
 
 import { DEFAULT_BATCH_CHUNK_SIZE } from './batch-buffer.service';
 import { PlayerLookupService } from './player-lookup.service';
@@ -24,19 +24,17 @@ describe('PlayerLookupService', () => {
 
   let service: PlayerLookupService;
   let client: DeepMockProxy<ApiClient>;
-  let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
-    recorder = mock<UpsertRecorderService>();
-    recorder.isTransportFailure.mockReturnValue(false);
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlayerLookupService,
         // Constructor-free and pure; its own docs allow a real provider.
         ImportResultService,
         { provide: API_CLIENT, useValue: client },
-        { provide: UpsertRecorderService, useValue: recorder },
+        // Pure and constructor-free (CLAUDE.md carve-out): it runs for real.
+        UpsertRecorderService,
       ],
     }).compile();
     service = moduleRef.get(PlayerLookupService);
@@ -95,7 +93,6 @@ describe('PlayerLookupService', () => {
 
   it('reports one data error for a failed chunk and answers it as not found', async () => {
     client.players.lookupBatch.mockRejectedValue(new Error('boom'));
-    recorder.messageOf.mockReturnValue('boom');
     const errors: ImportError[] = [];
 
     await expect(
@@ -105,8 +102,8 @@ describe('PlayerLookupService', () => {
       {
         item: { kind: 'player', refCount: 2 },
         message:
-          'Player lookup failed for a batch of 2 reference(s): boom. ' +
-          'Every player in this batch is treated as not found.',
+          'Player lookup failed for a batch of 2 reference(s), all of which ' +
+          'are treated as not found: boom',
       },
     ]);
   });
@@ -130,18 +127,28 @@ describe('PlayerLookupService', () => {
     ]);
   });
 
-  it('tags a transport failure as transport', async () => {
-    const thrown = new Error('fetch failed');
-    client.players.lookupBatch.mockRejectedValue(thrown);
-    recorder.isTransportFailure.mockReturnValue(true);
-    recorder.messageOf.mockReturnValue('fetch failed');
+  it('tags a transport failure as transport and names its cause', async () => {
+    client.players.lookupBatch.mockRejectedValue(
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error('read ECONNRESET'), {
+          code: 'ECONNRESET',
+        }),
+      }),
+    );
     const errors: ImportError[] = [];
 
     await service.lookupMany([ref('1')], errors);
 
-    expect(recorder.isTransportFailure).toHaveBeenCalledWith(thrown);
-    expect(errors).toHaveLength(1);
-    expect(errors[0].kind).toBe('transport');
+    expect(errors).toEqual([
+      {
+        item: { kind: 'player', refCount: 1 },
+        message:
+          'Player lookup failed for a batch of 1 reference(s), all of which ' +
+          'are treated as not found: fetch failed (caused by: ECONNRESET: ' +
+          'read ECONNRESET)',
+        kind: 'transport',
+      },
+    ]);
   });
 
   it('still sends later chunks after one fails', async () => {
@@ -151,7 +158,6 @@ describe('PlayerLookupService', () => {
     client.players.lookupBatch
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce([{ found: true, id: 9, teamEraId: 1, eraId: 2 }]);
-    recorder.messageOf.mockReturnValue('boom');
     const errors: ImportError[] = [];
 
     const answers = await service.lookupMany(refs, errors);
@@ -166,9 +172,6 @@ describe('PlayerLookupService', () => {
   });
 
   it('rethrows an unreachable API instead of answering the chunk as not found', async () => {
-    recorder.rethrowIfApiUnreachable.mockImplementation(() => {
-      throw unreachable;
-    });
     client.players.lookupBatch.mockRejectedValue(unreachable);
     const errors: ImportError[] = [];
 

@@ -1,8 +1,5 @@
 import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
-import {
-  ImportResultService,
-  UpsertRecorderService,
-} from '@blood-bowl-tracker/import-shared';
+import { UpsertRecorderService } from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -31,9 +28,6 @@ describe('ReferenceLookupService', () => {
         ReferenceLookupService,
         UpsertRecorderService,
         { provide: ExternalIdResolverService, useValue: resolver },
-        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
-        // and `result` run for real.
-        ImportResultService,
       ],
     }).compile();
     service = moduleRef.get(ReferenceLookupService);
@@ -73,8 +67,14 @@ describe('ReferenceLookupService', () => {
     expect(map.failedTransport).toBe(false);
   });
 
-  it('answers an empty lookup carrying a transport error when the call fails in transport', async () => {
-    resolver.resolveBatch.mockRejectedValue(new TypeError('fetch failed'));
+  it('answers an empty lookup carrying a transport error that names its cause when the call fails in transport', async () => {
+    resolver.resolveBatch.mockRejectedValue(
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error('read ECONNRESET'), {
+          code: 'ECONNRESET',
+        }),
+      }),
+    );
 
     const map = await service.lookupMap('race', [ref, other]);
 
@@ -83,9 +83,9 @@ describe('ReferenceLookupService', () => {
     expect(map.transportError).toEqual({
       item: { kind: 'race', refCount: 2 },
       message:
-        'Reference lookup for "race" failed for a batch of 2 reference(s): ' +
-        'fetch failed. Every reference in this batch will be reported as ' +
-        'unresolved.',
+        'Reference lookup for "race" failed for a batch of 2 reference(s), ' +
+        'all of which will be reported as unresolved: fetch failed (caused ' +
+        'by: ECONNRESET: read ECONNRESET)',
       kind: 'transport',
     });
   });

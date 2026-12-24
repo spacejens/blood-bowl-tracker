@@ -1,8 +1,5 @@
 import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
-import {
-  ImportResultService,
-  UpsertRecorderService,
-} from '@blood-bowl-tracker/import-shared';
+import { UpsertRecorderService } from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -19,11 +16,9 @@ describe('ExternalSystemBootstrapService', () => {
 
   let service: ExternalSystemBootstrapService;
   let externalSystemsImport: MockProxy<ExternalSystemsImportService>;
-  let recorder: MockProxy<UpsertRecorderService>;
 
   beforeEach(async () => {
     externalSystemsImport = mock<ExternalSystemsImportService>();
-    recorder = mock<UpsertRecorderService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         ExternalSystemBootstrapService,
@@ -31,10 +26,8 @@ describe('ExternalSystemBootstrapService', () => {
           provide: ExternalSystemsImportService,
           useValue: externalSystemsImport,
         },
-        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
-        // and `result` run for real.
-        ImportResultService,
-        { provide: UpsertRecorderService, useValue: recorder },
+        // Pure and constructor-free (CLAUDE.md carve-out): it runs for real.
+        UpsertRecorderService,
       ],
     }).compile();
     service = moduleRef.get(ExternalSystemBootstrapService);
@@ -117,13 +110,33 @@ describe('ExternalSystemBootstrapService', () => {
       cause: unreachable,
     });
     externalSystemsImport.upsertExternalSystem.mockRejectedValue(wrapped);
-    recorder.rethrowIfApiUnreachable.mockImplementation(() => {
-      throw unreachable;
-    });
 
     await expect(
       service.bootstrap([{ name: 'BBL', category: 'imported_data_source' }]),
     ).rejects.toBe(unreachable);
-    expect(recorder.rethrowIfApiUnreachable).toHaveBeenCalledWith(wrapped);
+  });
+
+  it('tags a transport failure and names its cause', async () => {
+    externalSystemsImport.upsertExternalSystem.mockRejectedValue(
+      new Error('Failed to upsert external system "BBL": fetch failed', {
+        cause: new TypeError('fetch failed', {
+          cause: Object.assign(new Error('read ECONNRESET'), {
+            code: 'ECONNRESET',
+          }),
+        }),
+      }),
+    );
+
+    await expect(
+      service.bootstrap([{ name: 'BBL', category: 'imported_data_source' }]),
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        item: { externalSystems: ['BBL'] },
+        message:
+          'Failed to upsert external system "BBL": fetch failed (caused by: fetch failed, caused by: ECONNRESET: read ECONNRESET)',
+        kind: 'transport',
+      },
+    });
   });
 });
