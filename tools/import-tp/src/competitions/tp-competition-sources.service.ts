@@ -24,6 +24,7 @@ import type {
   TpUnreadableSourceFile,
 } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+import { UnreadableFileErrorService } from '../source/unreadable-file-error.service';
 
 /**
  * The kinds of file whose own scan reports one that is not valid JSON: the
@@ -123,6 +124,7 @@ export class TpCompetitionSourcesService {
     private readonly matchParser: MatchParserService,
     private readonly externalSystemBootstrap: ExternalSystemBootstrapService,
     private readonly importResults: ImportResultService,
+    private readonly unreadableFileError: UnreadableFileErrorService,
     private readonly eraDataConfig: EraDataConfigService,
     private readonly lookup: ReferenceLookupService,
     private readonly resolvedReferences: ResolvedReferencesService,
@@ -313,7 +315,7 @@ export class TpCompetitionSourcesService {
     } else if (this.sourceReader.baseTournamentSlug(file.filename)) {
       group.tournamentUnreadable = true;
     }
-    errors.push(this.unparsable(file, file.error));
+    errors.push(this.unreadableFileError.build(file, file.error));
   }
 
   /** Parse one match file onto the group, recording a parse failure. */
@@ -322,29 +324,8 @@ export class TpCompetitionSourcesService {
       group.matches.push(this.matchParser.parse(file.content));
     } catch (error) {
       group.matchMissing = true;
-      errors.push(this.unparsable(file, error));
+      errors.push(this.unreadableFileError.build(file, error));
     }
-  }
-
-  private unparsable(
-    file: Pick<
-      TpSourceFile,
-      'era' | 'competition' | 'folder' | 'type' | 'filename'
-    >,
-    error: unknown,
-  ): ImportError {
-    const label = file.type === 'other' ? 'unrecognised' : file.type;
-    return this.importResults.error({
-      item: {
-        era: file.era,
-        competition: file.competition,
-        filename: file.filename,
-      },
-      message:
-        `Could not parse ${label} file "${file.filename}" in ` +
-        `"${file.folder}": ` +
-        `${error instanceof Error ? error.message : String(error)}`,
-    });
   }
 
   /**

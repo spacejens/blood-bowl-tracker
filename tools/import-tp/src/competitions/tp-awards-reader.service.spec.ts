@@ -17,6 +17,7 @@ import { mock } from 'vitest-mock-extended';
 
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+import { UnreadableFileErrorService } from '../source/unreadable-file-error.service';
 import { TpAwardsReaderService } from './tp-awards-reader.service';
 
 interface MakeServiceOptions {
@@ -47,6 +48,7 @@ async function makeService({
       // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
       // and `result` run for real.
       ImportResultService,
+      UnreadableFileErrorService,
     ],
   }).compile();
   return {
@@ -341,6 +343,7 @@ describe('TpAwardsReaderService', () => {
         // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
         // and `result` run for real.
         ImportResultService,
+        UnreadableFileErrorService,
       ],
     }).compile();
     const service = moduleRef.get(TpAwardsReaderService);

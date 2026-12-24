@@ -30,6 +30,7 @@ import type {
   TpUnreadableSourceFile,
 } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+import { UnreadableFileErrorService } from '../source/unreadable-file-error.service';
 import { TpCompetitionSourcesService } from './tp-competition-sources.service';
 
 const TP_SYSTEM_ID = 1;
@@ -182,6 +183,7 @@ async function makeService({
       // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
       // and `result` run for real.
       ImportResultService,
+      UnreadableFileErrorService,
       { provide: EraDataConfigService, useValue: eraDataConfig },
       { provide: ReferenceLookupService, useValue: lookup },
       ResolvedReferencesService,

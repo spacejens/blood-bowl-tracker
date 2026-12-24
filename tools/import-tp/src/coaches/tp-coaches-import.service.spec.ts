@@ -17,6 +17,7 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import { asProviderMethod } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+import { UnreadableFileErrorService } from '../source/unreadable-file-error.service';
 import { TpCoachesImportService } from './tp-coaches-import.service';
 
 interface MakeServiceOptions {
@@ -92,6 +93,7 @@ async function makeService({
       // Pure and constructor-free (CLAUDE.md carve-out): these run for real.
       NameExternalIdService,
       ImportResultService,
+      UnreadableFileErrorService,
     ],
   }).compile();
   return {

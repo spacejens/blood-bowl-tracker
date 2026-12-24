@@ -10,6 +10,7 @@ import { mock } from 'vitest-mock-extended';
 import { RosterCollectionService } from './roster-collection.service';
 import type { TpSourceFile } from './tp-source-reader';
 import { TpSourceReader } from './tp-source-reader';
+import { UnreadableFileErrorService } from './unreadable-file-error.service';
 
 /**
  * Canned TpRosters the mocked RosterParserService.parse returns, one per file
@@ -98,6 +99,7 @@ describe('RosterCollectionService', () => {
         { provide: RosterParserService, useValue: rosterParser },
         // Pure and constructor-free (CLAUDE.md carve-out): its `error` runs for real.
         ImportResultService,
+        UnreadableFileErrorService,
       ],
     }).compile();
     service = moduleRef.get(RosterCollectionService);

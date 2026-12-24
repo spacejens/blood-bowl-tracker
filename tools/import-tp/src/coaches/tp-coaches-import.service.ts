@@ -12,8 +12,8 @@ import type { TpCoach } from '@blood-bowl-tracker/parse-tp';
 import { InscriptionsParserService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
-import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+import { UnreadableFileErrorService } from '../source/unreadable-file-error.service';
 
 /** External system db ids resolved during bootstrap, in TP/Name/NAF order. */
 interface SystemIds {
@@ -31,6 +31,7 @@ export class TpCoachesImportService {
     private readonly externalSystemBootstrap: ExternalSystemBootstrapService,
     private readonly nameExternalId: NameExternalIdService,
     private readonly importResults: ImportResultService,
+    private readonly unreadableFileError: UnreadableFileErrorService,
   ) {}
 
   /**
@@ -102,12 +103,14 @@ export class TpCoachesImportService {
       for await (const file of this.sourceReader.filesOfType(
         'inscriptions',
         (unreadable) =>
-          errors.push(this.unparsable(unreadable, unreadable.error)),
+          errors.push(
+            this.unreadableFileError.build(unreadable, unreadable.error),
+          ),
       )) {
         try {
           coaches.push(...this.inscriptionsParser.parseCoaches(file.content));
         } catch (error) {
-          errors.push(this.unparsable(file, error));
+          errors.push(this.unreadableFileError.build(file, error));
         }
       }
     } catch (error) {
@@ -121,23 +124,6 @@ export class TpCoachesImportService {
       );
     }
     return coaches;
-  }
-
-  private unparsable(
-    file: Pick<TpSourceFile, 'era' | 'competition' | 'folder' | 'filename'>,
-    error: unknown,
-  ): ImportError {
-    return this.importResults.error({
-      item: {
-        era: file.era,
-        competition: file.competition,
-        filename: file.filename,
-      },
-      message:
-        `Could not parse inscriptions file "${file.filename}" in ` +
-        `"${file.folder}": ` +
-        `${error instanceof Error ? error.message : String(error)}`,
-    });
   }
 
   /** TP + Name external ids always; NAF only when the coach has a nafNumber. */

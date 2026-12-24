@@ -13,8 +13,8 @@ import {
 import type { TpFileKind } from '@blood-bowl-tracker/read-tp-files';
 import { Injectable } from '@nestjs/common';
 
-import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+import { UnreadableFileErrorService } from '../source/unreadable-file-error.service';
 
 const AWARDS_FILE_TYPE: TpFileKind['kind'] = 'awards';
 const INSCRIPTIONS_FILE_TYPE: TpFileKind['kind'] = 'inscriptions';
@@ -34,6 +34,7 @@ export class TpAwardsReaderService {
     private readonly inscriptionsParser: InscriptionsParserService,
     private readonly awardLink: TpAwardTeamLinkService,
     private readonly importResults: ImportResultService,
+    private readonly unreadableFileError: UnreadableFileErrorService,
   ) {}
 
   /**
@@ -69,7 +70,9 @@ export class TpAwardsReaderService {
       for await (const file of this.sourceReader.filesOfType(
         [AWARDS_FILE_TYPE, INSCRIPTIONS_FILE_TYPE],
         (unreadable) =>
-          errors.push(this.unparsable(unreadable, unreadable.error)),
+          errors.push(
+            this.unreadableFileError.build(unreadable, unreadable.error),
+          ),
       )) {
         const key = `${file.era}::${file.competition}`;
         try {
@@ -90,7 +93,7 @@ export class TpAwardsReaderService {
             ]);
           }
         } catch (error) {
-          errors.push(this.unparsable(file, error));
+          errors.push(this.unreadableFileError.build(file, error));
         }
       }
     } catch (error) {
@@ -115,25 +118,5 @@ export class TpAwardsReaderService {
         },
       ]),
     );
-  }
-
-  private unparsable(
-    file: Pick<
-      TpSourceFile,
-      'era' | 'competition' | 'folder' | 'type' | 'filename'
-    >,
-    error: unknown,
-  ): ImportError {
-    return this.importResults.error({
-      item: {
-        era: file.era,
-        competition: file.competition,
-        filename: file.filename,
-      },
-      message:
-        `Could not parse ${file.type} file "${file.filename}" in ` +
-        `"${file.folder}": ` +
-        `${error instanceof Error ? error.message : String(error)}`,
-    });
   }
 }

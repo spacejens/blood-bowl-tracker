@@ -4,8 +4,8 @@ import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { RosterParserService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
-import type { TpSourceFile } from './tp-source-reader';
 import { TpSourceReader } from './tp-source-reader';
+import { UnreadableFileErrorService } from './unreadable-file-error.service';
 
 /**
  * One parsed roster file, tagged with the era and competition directories it
@@ -28,6 +28,7 @@ export class RosterCollectionService {
     private readonly sourceReader: TpSourceReader,
     private readonly rosterParser: RosterParserService,
     private readonly importResults: ImportResultService,
+    private readonly unreadableFileError: UnreadableFileErrorService,
   ) {}
 
   /**
@@ -47,7 +48,9 @@ export class RosterCollectionService {
       for await (const file of this.sourceReader.filesOfType(
         'rosters',
         (unreadable) =>
-          errors.push(this.unparsable(unreadable, unreadable.error)),
+          errors.push(
+            this.unreadableFileError.build(unreadable, unreadable.error),
+          ),
       )) {
         try {
           rosters.push({
@@ -57,7 +60,7 @@ export class RosterCollectionService {
             content: file.content,
           });
         } catch (error) {
-          errors.push(this.unparsable(file, error));
+          errors.push(this.unreadableFileError.build(file, error));
         }
       }
     } catch (error) {
@@ -71,22 +74,5 @@ export class RosterCollectionService {
       );
     }
     return rosters;
-  }
-
-  private unparsable(
-    file: Pick<TpSourceFile, 'era' | 'competition' | 'folder' | 'filename'>,
-    error: unknown,
-  ): ImportError {
-    return this.importResults.error({
-      item: {
-        era: file.era,
-        competition: file.competition,
-        filename: file.filename,
-      },
-      message:
-        `Could not parse rosters file "${file.filename}" in ` +
-        `"${file.folder}": ` +
-        `${error instanceof Error ? error.message : String(error)}`,
-    });
   }
 }

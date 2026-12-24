@@ -9,6 +9,7 @@ import { RosterCollectionService } from './roster-collection.service';
 import { SkillMasterNameCollectionService } from './skill-master-name-collection.service';
 import { SourceConfigService } from './source-config.service';
 import { TpSourceReader } from './tp-source-reader';
+import { UnreadableFileErrorService } from './unreadable-file-error.service';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { TpSourceReader } from './tp-source-reader';
     RosterCollectionService,
     OfficialTeamsCollectionService,
     SkillMasterNameCollectionService,
+    UnreadableFileErrorService,
   ],
   exports: [
     SourceConfigService,
@@ -30,6 +32,7 @@ import { TpSourceReader } from './tp-source-reader';
     RosterCollectionService,
     OfficialTeamsCollectionService,
     SkillMasterNameCollectionService,
+    UnreadableFileErrorService,
   ],
 })
 export class SourceModule {}

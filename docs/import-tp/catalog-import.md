@@ -16,9 +16,9 @@ or not BBL ran first. A name missing from the catalog fails for that row.
   returns the curated eras the upserts answer with, keyed by name
   (`erasByName`). Also cross-checks TP's numeric rule-set code for
   consistency within each era's data directory, using
-  `TournamentParserService.parse()` from `packages/parse-tp`. A tournament
-  file that is not valid JSON or does not parse is reported as left out of that
-  check, and the era is imported all the same.
+  `TournamentParserService.parse()` from `packages/parse-tp`. A base
+  `tournament_<slug>.json` file that is not valid JSON or does not parse is
+  reported as left out of that check, and the era is imported all the same.
 - **TpRulesSetsImportService** — attaches the TP id to each distinct rules
   set across the curated eras' `rulesSetNames`, read from `erasByName`. The
   official team list import resolves a rules set by this TP id.

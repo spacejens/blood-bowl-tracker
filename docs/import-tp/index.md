@@ -162,7 +162,7 @@ The import steps are described in three topic pages:
 
 A downloaded file that is not valid JSON costs only itself: the scan that
 reads it goes on with the next file. Several scans read the same kinds of file,
-so each bad file is normally recorded as an error by one of them:
+so each bad file is normally recorded as an error by at least one of them:
 
 | Kind of file                                                                                       | Recorded by                                                          |
 | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
