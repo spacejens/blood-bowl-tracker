@@ -13,10 +13,10 @@ type MatchesTable = Pick<typeof matches, 'playedAt' | 'removed'>;
  * Narrows a query to matches that have been played. A match is played exactly
  * when `played_at` is set (see `matches.ts`). Every query that reads
  * `matches` applies this, {@link isUpcoming} or {@link isUnplayed}; the
- * `local/no-raw-matches-table` lint rule enforces it. These are loose
- * functions rather than a service because each takes the table handle
- * explicitly and only returns a SQL fragment for the caller's own query
- * (CLAUDE.md "Service vs. loose function", case 1).
+ * `local/no-raw-matches-table` lint rule enforces it. The helpers in this
+ * file are loose functions rather than a service because each only builds a
+ * SQL fragment stating what this table's own columns mean (CLAUDE.md
+ * "Service vs. loose function", case 6).
  */
 export function isPlayed(table: MatchesTable): SQL {
   return isNotNull(table.playedAt);
