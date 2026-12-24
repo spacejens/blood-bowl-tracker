@@ -30,4 +30,5 @@ FROM (
     )
   ORDER BY e."id", sav."race_id" NULLS LAST
 ) AS award
-WHERE me."id" = award."match_event_id";
+WHERE me."id" = award."match_event_id"
+  AND me."spp_value" IS NULL;
