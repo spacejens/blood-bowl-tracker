@@ -299,8 +299,8 @@ competitions that classify into it.
 
 A competition entry's own `name` is optional (unlike a trophy's, which is
 required): omitting it means "do not rename" — the upsert leaves the existing
-row's name untouched. The curated data uses that for batch 002's
-rename pass only; every entry in
+row's name untouched. The curated data uses that in batch 002, and in
+batch 024, which corrects only an end date; every entry in
 `data/batches/001-initial-seed/competitions.json5` carries a name,
 because that batch creates the rows.
 

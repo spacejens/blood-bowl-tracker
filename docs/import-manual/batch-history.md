@@ -307,3 +307,13 @@ against the next era's start date in batch 001. It applies after batch 022,
 in a plain `apply`, and before the next BBL import: until then 2021-09-01
 and 2023-06-15 belong to two eras, so a competition first played on such a
 day resolves to the earlier era and BBL bounty `settledAt` shifts by a day.
+
+## 024-minor-season-25-end-date
+
+Moves the end date of Minor Season 25 (BBL competition 74) to `2023-06-14`, the
+last day of its own era. Batch 001 ends it a day later, outside the Second
+era as batch 023 corrects it. The BBL importer's config override for the
+competition already uses this date, so a BBL import and the curated data agree.
+The entry restates only the end date and the competition's `tloeg.bbleague.se`
+id. It references only a competition batch 001 creates, and applies after batch
+023, in a plain `apply`.
