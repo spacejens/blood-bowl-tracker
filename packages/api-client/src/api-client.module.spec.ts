@@ -1,3 +1,4 @@
+import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,7 +29,6 @@ vi.mock('@orpc/client/fetch', () => ({
 }));
 
 import { API_CLIENT, ApiClientModule } from './api-client.module';
-import { ApiClientConfigService } from './api-client-config.service';
 import type { ApiClient, ApiClientFetch } from './client';
 import { ResilientFetchService } from './resilient-fetch.service';
 
@@ -89,11 +89,10 @@ describe('ApiClientModule fetch wiring', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ApiClientModule.forRootAsync({
-          useFactory: (config: ApiClientConfigService) => ({
-            baseUrl: config.getApiBaseUrl(),
+          useFactory: () => ({
+            baseUrl: 'http://localhost:3000',
             apiToken: 'a-token',
           }),
-          inject: [ApiClientConfigService],
         }),
       ],
     }).compile();
@@ -118,15 +117,38 @@ describe('ApiClientModule fetch wiring', () => {
     expect(client.coaches).toBeDefined();
   });
 
-  it('provides an API client via forRootAsync using ApiClientConfigService', async () => {
+  it('passes the injected providers to the forRootAsync options factory', async () => {
+    const connection = {
+      baseUrl: 'http://localhost:3000',
+      apiToken: 'a-token',
+    };
+    const useFactory = vi.fn((injected: typeof connection) => injected);
+
+    @Global()
+    @Module({
+      providers: [{ provide: 'CONNECTION', useValue: connection }],
+      exports: ['CONNECTION'],
+    })
+    class ConnectionModule {}
+
+    await Test.createTestingModule({
+      imports: [
+        ConnectionModule,
+        ApiClientModule.forRootAsync({ useFactory, inject: ['CONNECTION'] }),
+      ],
+    }).compile();
+
+    expect(useFactory).toHaveBeenCalledWith(connection);
+  });
+
+  it('provides an API client via forRootAsync', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ApiClientModule.forRootAsync({
-          useFactory: (config: ApiClientConfigService) => ({
-            baseUrl: config.getApiBaseUrl(),
+          useFactory: () => ({
+            baseUrl: 'http://localhost:3000',
             apiToken: 'a-token',
           }),
-          inject: [ApiClientConfigService],
         }),
       ],
     }).compile();
