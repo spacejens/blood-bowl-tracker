@@ -44,7 +44,7 @@ real-world entity differently:
   characteristic. The BBL and TP importers attach their own source ids to
   these rows. No other file in the batch declares rules sets.
 - `competitions.json5` — every known competition instance, each with its
-  curated [competition group](index.md#competition-groups) and the real
+  curated [competition group](data-file-format.md#competition-groups) and the real
   data needed to create the row. Classification has to happen
   here, ahead of the BBL and TP importers, because `tools/import-tp`'s awards
   import resolves a trophy by the competition's group name. Renaming stays in
@@ -217,7 +217,7 @@ Rumble` events become `Reserves Rumble 1`–`3`). Batch 001
   `tools/import-bbl` creates, so those positions have to exist first. A
   _gap-fill_ entry — a `(position, rules set)` pair no importer can ever write
   — goes in batch 001's `position-characteristics-gap-fill.json5`
-  instead (see [Position characteristics](index.md#position-characteristics)).
+  instead (see [Position characteristics](data-file-format.md#position-characteristics)).
 - `position-availability.json5` — hand-restored `positions_race_eras`
   availability the source data cannot evidence, from the rulebook rosters.
   It is applied after the sources for the same reason as the file above,
@@ -292,7 +292,7 @@ marker on a skill this file has not caught up with — fix the curated row.
 
 `data/batches/003-reset-curated-names/` restates the curated name of
 every coach, team, race, position, competition and skill that batches 001 and
-002 curate; see [Batches](batches.md) for what it does and why. A new curated
+002 curate; see [Batch history](batch-history.md#003-reset-curated-names) for what it does and why. A new curated
 rename goes into a new batch, restating `name` and the row's `externalIds`.
 
 ## Batch 004

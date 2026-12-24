@@ -12,31 +12,42 @@ importer stores for players usually needs a matching renderer change here.
 lookups, and not for "safe" shared domain knowledge such as event-code tables. Code that
 looks duplicated from `tools/review-match` — the SPP comparison and the TP event-label
 table — is duplicated on purpose: sharing it would let a bug agree with itself instead
-of showing up as a difference. That rule covers the **domain-specific** half only. The
-domain-agnostic scaffolding (HTML fragment assembly, timestamped report writing, JSON5
-config loading, the `DataTypeReviewer`/`Stratifier` plug-in contracts and the app-module
-wiring) is shared with the other review tools through
-[`packages/review-harness`](../review-harness/index.md) — it never touches a raw source's meaning, so it
-cannot agree with itself about one.
+of showing up as a difference.
+
 The advancement-cost check follows the same rule: it re-prices a player's
 stored advancements against `advancement_costs` itself rather than using
 `packages/game-data`'s `UnspentSppService`, and does so more coarsely on
 purpose, so a wrong curated cost or a wrong derivation shows up as a
 difference instead of agreeing with itself.
-Locating and byte-decoding a BBL mirror file is shared on a similar basis, via
-[`packages/read-bbl-mirror`](../read-bbl-mirror/index.md): it carries no BBL-page-type awareness or HTML
-parsing, so depending on it does not weaken the boundary above. Locating, listing and parsing download-tp's files is shared via [`packages/read-tp-files`](../read-tp-files/index.md), which carries no TP file interpretation. Its listings leave out `teams/`, so the official team list is never read as an era.
-Walking the curated keyword batches is shared via
-`packages/review-harness`'s `ManualBatchReaderService`. It shapes no entry, so
-every reading of what a curated keyword means still happens in this tool; it only
-lists the batches and their files in order, parses them (JSON5) and pools each
-top-level array.
-Reading one field of a raw file leniently is shared too, via `LenientPropertyService`: it knows no field name, and every check of what a field holds stays in this tool, so one malformed field degrades only that field. Containing one failing section to a note, so the panel's other sections still render, is shared via `SectionRenderService`.
-The report document is shared the same way: `report-builder.service.ts` and
-`review.service.ts` are thin subclasses of the harness's
-`ReportBuilderBase`/`ReviewServiceBase`, adding only the per-player section — the
-per-entity preparation hook is a pass-through here. `harness.module.ts` stays local
-because it _is_ this tool's own composition.
+
+The boundary covers the **domain-specific** half only. What is shared:
+
+- The domain-agnostic scaffolding (HTML fragment assembly, timestamped report writing, JSON5
+  config loading, the `DataTypeReviewer`/`Stratifier` plug-in contracts and the app-module
+  wiring) is shared with the other review tools through
+  [`packages/review-harness`](../review-harness/index.md) — it never touches a raw source's meaning, so it
+  cannot agree with itself about one.
+- Locating and byte-decoding a BBL mirror file is shared on a similar basis, via
+  [`packages/read-bbl-mirror`](../read-bbl-mirror/index.md): it carries no BBL-page-type awareness or HTML
+  parsing, so depending on it does not weaken the boundary above.
+- Locating, listing and parsing download-tp's files is shared via
+  [`packages/read-tp-files`](../read-tp-files/index.md), which carries no TP file interpretation. Its
+  listings leave out `teams/`, so the official team list is never read as an era.
+- Walking the curated keyword batches is shared via
+  `packages/review-harness`'s `ManualBatchReaderService`. It shapes no entry, so
+  every reading of what a curated keyword means still happens in this tool; it only
+  lists the batches and their files in order, parses them (JSON5) and pools each
+  top-level array.
+- Reading one field of a raw file leniently is shared too, via `LenientPropertyService`: it
+  knows no field name, and every check of what a field holds stays in this tool, so one
+  malformed field degrades only that field.
+- Containing one failing section to a note, so the panel's other sections still render, is
+  shared via `SectionRenderService`.
+- The report document is shared the same way as the scaffolding: `report-builder.service.ts` and
+  `review.service.ts` are thin subclasses of the harness's
+  `ReportBuilderBase`/`ReviewServiceBase`, adding only the per-player section — the
+  per-entity preparation hook is a pass-through here. `harness.module.ts` stays local
+  because it _is_ this tool's own composition.
 
 Scope today is player info, [Star Player Points](../glossary.md#star-player-points-spp)
 totals, characteristics, current lasting injuries, skill advancements, BB2025
@@ -195,30 +206,38 @@ Samples players per source (BBL and TP) across twenty-four strata, grouped below
   player whose stored unspent SPP lies outside the modelled unspent range
   or differs from the source's own unspent figure; a player with no
   source figure is listed on the stored figure's range placement alone.
+
   The outside-range verdict only points to a possible gap: a gap in the
   recorded history, free skills, an unrecorded order of advancements and
   chosen-or-random uncertainty may all cause it. A BBL figure on a
   kind-priced rules set (BB2020, DB2021, BB2025) can still be too low
-  when BBL priced a rolled skill as a chosen advancement. Spend
-  is compared rather than unspent SPP because the stored total need not
+  when BBL priced a rolled skill as a chosen advancement.
+
+  Spend is compared rather than unspent SPP because the stored total need not
   be the total the source's unspent figure was taken from: the stored TP
   total is the highest over the roster file and every match snapshot,
-  while both TP figures come from one roster snapshot. Like the
-  discrepancy stratum it ignores `playersPerStratum`, so a real
-  disagreement is never sampled away. The amount of unspent SPP held,
-  on its own, never selects anyone. Star players (they never advance), players with
-  no stored total and players whose rules set has no costs, or has none
-  for one of their advancement numbers, are never listed. BBL
-  recalculates older totals at BB2020 rates and prices every player's
+  while both TP figures come from one roster snapshot.
+
+  Like the discrepancy stratum it ignores `playersPerStratum`, so a real
+  disagreement is never sampled away.
+
+  The amount of unspent SPP held, on its own, never selects anyone. Star
+  players (they never advance), players with no stored total and players whose
+  rules set has no costs, or has none for one of their advancement numbers,
+  are never listed.
+
+  BBL recalculates older totals at BB2020 rates and prices every player's
   spend at BB2020 costs, so under fixed thresholds (CRP, CRP+, BB2016)
   its figures are never compared and the importer ignores them as well.
   Such a player is listed only when the stored unspent SPP, worked out
   from the history, lies outside the modelled range; TP players are
   compared under every rules set. The skip is permanent, because BBL's
-  figure is BB2020-priced there. It is the one stratum that reads the raw
-  sources rather than only the database, through the same readers the
-  panels use; only the BBL unspent-SPP reader caches each page it reads,
-  so the panels of a listed BBL player do not read that page again.
+  figure is BB2020-priced there.
+
+  This is the one stratum that reads the raw sources rather than only the
+  database, through the same readers the panels use; only the BBL unspent-SPP
+  reader caches each page it reads, so the panels of a listed BBL player do
+  not read that page again.
 
 #### Journeyman stratum
 

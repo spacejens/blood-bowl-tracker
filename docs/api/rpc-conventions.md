@@ -159,7 +159,7 @@ Players also expose `lookupBatch`, a variant of `resolveBatch` whose found
 answer also carries the player's current team era and its era (see
 `PlayerLookupResultSchema` in
 `packages/api-contract/src/schemas/player-lookup.ts`). The
-[BBL importer](../import-bbl/index.md#playerreferencesmodule) uses it to link
+[BBL importer](../import-bbl/modules.md#playerreferencesmodule) uses it to link
 match events, bounties and trophy awards to players that are already in the
 database but were not upserted by the current run, for example because their
 team failed to import. Like the resolve procedures it declares no contract
@@ -168,7 +168,7 @@ errors.
 Trophies carry a variant of this: `trophies.resolveByName` answers the same
 `{ found, id }` shape, but keyed by the trophy's curated `name` rather than
 an `(external system, identifier)` pair — trophies carry no shared external
-id (see [import-manual](../import-manual/index.md#trophies)), so a name is
+id (see [import-manual](../import-manual/data-file-format.md#trophies)), so a name is
 the only identity a curated reference has to quote.
 `tools/import-manual`'s curated trophy awards use it, to name the trophy each
 one awards.

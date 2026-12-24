@@ -94,19 +94,22 @@ rule-set codes are — and are not — used. See
   and TP's official team list (`teams/<rulesSet>/*.json`, see
   [file-format-official-teams.md](./file-format-official-teams.md)) carry a
   `teamRace` field that embeds a rule-set-looking suffix, e.g.
-  `"Snotling_BB2025"`, `"Khemri_BB2025"`. Parsed as `teamRaceCode`, this is
-  what team import resolves each team's race by, and what position import
-  resolves each position's race by — both server-side, by external id,
-  against whatever the official-team-list-driven races import upserted
-  earlier in the same run. The embedded suffix does NOT necessarily match this
-  project's own rule-set names (compare to the opaque `ruleSet` numeric code
-  above, which is the field actually used for cross-checking).
+  `"Snotling_BB2025"`, `"Khemri_BB2025"`.
+
+  Parsed as `teamRaceCode`, this is what team import resolves each team's race
+  by, and what position import resolves each position's race by — both
+  server-side, by external id, against whatever the official-team-list-driven
+  races import upserted earlier in the same run.
+
+  The embedded suffix does NOT necessarily match this project's own rule-set
+  names (compare to the opaque `ruleSet` numeric code above, which is the
+  field actually used for cross-checking).
+
   Positions do not use this suffix for any characteristics tie-break — the
   tie-break they need instead works differently: the official team list
-  carries one set of
-  characteristics per `(position, rules set)` per roster, and a race's official
-  (`teamRosterType === 0`) and legacy (`1`) rosters can disagree about the same
-  pair. `packages/import-tp-server`'s `TpOfficialPositionsUpsertService`
-  resolves that by the roster kind — the official roster's value wins,
-  whichever roster it happens to process first — not by the code's rule-set
-  suffix.
+  carries one set of characteristics per `(position, rules set)` per roster,
+  and a race's official (`teamRosterType === 0`) and legacy (`1`) rosters can
+  disagree about the same pair. `packages/import-tp-server`'s
+  `TpOfficialPositionsUpsertService` resolves that by the roster kind — the
+  official roster's value wins, whichever roster it happens to process
+  first — not by the code's rule-set suffix.

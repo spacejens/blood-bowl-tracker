@@ -146,7 +146,7 @@ increases, validated against the rules set the era declares, each roster
 player's skills, and each player's status (active, dead, retired,
 temporarily retired; one TP leaves unknown is left out), derived from TP's
 `state` and `isActive` exactly as the bulk import does (see
-[Player status](../import-tp/index.md#player-status)). A departed player
+[Player status](../import-tp/player-import.md#player-status)). A departed player
 added from a match snapshot gets a status from the snapshot too, decided
 the same way as a roster player's. A team import also retires the team era's stored TP players
 who are in neither the roster nor the snapshots, unless already dead, and does
@@ -183,12 +183,16 @@ TP names no order for a player's characteristic increases. Its gained skills
 come in a list, and each carries its own row id. Both the live import and the
 bulk `tpRosters.import` read the player's stored advancements before writing.
 
+#### The gained order
+
 The gained skills are taken in ascending row-id order when the player has at
 least two and each carries a row id no other one shares, and in TP's list
 order otherwise. The row ids are a counter shared by every player, and their
 order fits the SPP spent wherever that was checked (see [What the parser
 extracts](../import-tp/file-format-rosters.md#what-the-parser-extracts));
 TP's list order often does not. Below, "the gained order" is whichever of the two applies.
+
+#### A player with nothing stored
 
 A player with nothing stored has no baseline, so every paid advancement (not
 a starting skill or free extra) is numbered from 1: gained skills in the
@@ -202,6 +206,8 @@ fallback order above is written confirmed, since the choice cannot change a
 cost. Otherwise (fitting orders that cost differently, none fitting, more than
 six advancements to order, or missing SPP figures) the numbers are written
 unconfirmed.
+
+#### Live import
 
 In the live import, an advancement not stored before is new, since the import
 runs after a match and it was taken since the last one; it comes after every
@@ -217,6 +223,8 @@ netted against a reduction of the same characteristic. When a later roster's
 modifiers reveal it, it counts as newly taken, so its order number can be
 wrong.
 
+#### Bulk import
+
 In the bulk import, only a stored paid advancement with a confirmed order is
 history to keep. A bulk import of a player with one cannot tell when the rest
 was taken, so it sends the gained skills at their position in the gained
@@ -230,11 +238,15 @@ spend as above, the stored unconfirmed rows rewritten with the new numbers.
 So a later bulk pass, for one run after the advancement costs exist, can
 deduce and confirm what an earlier pass left unconfirmed.
 
+#### Free extras
+
 A free extra keeps its position in the gained order, unconfirmed and outside
 the paid numbering, so it can share a number with a paid advancement. Free
 extras are found before numbering by the same rule the write applies: TP's
 `isExtra` flag, a gained Hatred or Loner, or a skill one of the player's own trophy
 awards grants, even when TP leaves the flag off.
+
+#### Journeymen
 
 A player named Journeyman in a basic position (not a mercenary, Big Guy or
 roster star position) is marked a journeyman. A roster entry is marked
@@ -253,6 +265,8 @@ external id, in one lookup per roster. When a player appears in several match sn
 last one wins for that Loner id check. A journeyman's gained Loner is left
 out of the skills sync, since the server keeps his Loner as a starting
 skill.
+
+#### What the evidence supports
 
 TP's data has no timestamps and no per-skill history. Its skill row ids are
 not monotonic with list position (one sampled player's gained skills carry
@@ -301,40 +315,48 @@ pass it.
 
 ## The `tpRosters.import` procedure
 
-Input: the roster JSON exactly as TP's API returns it (parsed server-side),
-the era name, optionally the roster's players seen only in match snapshots,
-and optionally `deferSppTotal`: when true the players' `spp_total` is left alone, because the
-caller writes it afterwards through `players.syncReportedSppAdjustments` (the
-bulk importer does). The live import does not defer: it stores TP's raw total
-and, in a match or competition import, overwrites it in-process with the
-settled total once the match events are in. A live team import on its own
-leaves TP's raw total in place, so re-importing a bulk-imported player's team
-that way rewrites `spp_total` (raw, then settled again by the next match,
-competition or bulk import), adding history rows each way. Importing an
-unplayed match of an existing competition is the exception: it settles nobody,
-so the raw `spp_total` and a NULL adjustment stay until the next import that
-settles. Optionally `legacyTpId`, a UUID team's old numeric id: the team is
-keyed by it instead of the old id the roster's image file names. The bulk importer sends its
-run-wide old id. The live import passes the numeric id it fetched a UUID
-roster by (a match that still names the team by its old id), else none, so
-the image file's is used. Optionally `aliasTpIds`, other TP ids the team is
-known by, each added as a TP external id of the team; the bulk importer sends
-the ids of the copies of the team it did not send and every UUID its alias
-map ties to the team's old id.
-The team era's external ids (`eraExternalIds`) are narrower: only the ids that
-belong to the call's era, namely the roster's own id, its old numeric id and the
-optional `eraAliasTpIds` (the subset of `aliasTpIds` naming copies of this
-same era's roster). An alias id that may belong to another era's roster, such
-as a UUID from the bulk importer's run-wide alias map, stays a team-level id
-only. A TP roster belongs to one era, and the Discord bot links a team era to
-TP by its UUID roster id.
+Input:
+
+- the roster JSON exactly as TP's API returns it (parsed server-side);
+- the era name;
+- optionally the roster's players seen only in match snapshots;
+- optionally `deferSppTotal`: when true the players' `spp_total` is left alone,
+  because the caller writes it afterwards through
+  `players.syncReportedSppAdjustments` (the bulk importer does). The live import
+  does not defer: it stores TP's raw total and, in a match or competition
+  import, overwrites it in-process with the settled total once the match events
+  are in. A live team import on its own leaves TP's raw total in place, so
+  re-importing a bulk-imported player's team that way rewrites `spp_total` (raw,
+  then settled again by the next match, competition or bulk import), adding
+  history rows each way. Importing an unplayed match of an existing competition
+  is the exception: it settles nobody, so the raw `spp_total` and a NULL
+  adjustment stay until the next import that settles.
+- optionally `legacyTpId`, a UUID team's old numeric id: the team is keyed by it
+  instead of the old id the roster's image file names. The bulk importer sends
+  its run-wide old id. The live import passes the numeric id it fetched a UUID
+  roster by (a match that still names the team by its old id), else none, so the
+  image file's is used.
+- optionally `aliasTpIds`, other TP ids the team is known by, each added as a TP
+  external id of the team; the bulk importer sends the ids of the copies of the
+  team it did not send and every UUID its alias map ties to the team's old id.
+- optionally `eraAliasTpIds`, the subset of `aliasTpIds` naming copies of this
+  same era's roster.
+
+  The team era's external ids (`eraExternalIds`) are narrower than the team's:
+  only the ids that belong to the call's era, namely the roster's own id, its
+  old numeric id and `eraAliasTpIds`. An alias id that may belong to another
+  era's roster, such as a UUID from the bulk importer's run-wide alias map,
+  stays a team-level id only. A TP roster belongs to one era, and the Discord
+  bot links a team era to TP by its UUID roster id.
+
 Output: the `team` and `players` results, plus the team's team eras, each
 imported player's `lineUpId` → player id (and whether it was inserted) and the
 career SPP total TP reports for it. The bulk importer's later steps resolve
-teams and players by these. See
-[import-tp's architecture](../import-tp/index.md#architecture) for how the
-bulk run uses it. In the same call it writes each roster player's own
-skills, named from the skill masters the roster file embeds.
+teams and players by these. See [import-tp's
+architecture](../import-tp/index.md#architecture) for how the bulk run uses it.
+
+In the same call the procedure writes each roster player's own skills, named
+from the skill masters the roster file embeds.
 
 ## Visiting each TP page once
 

@@ -198,7 +198,7 @@ already-fetched, already-parsed input.
     - A stored competition whose start date is still null gets its era, type and dates derived from the call's dated matches even without an overlay, so a live match import sets the start date from the first imported match.
     - The competition's stored name is kept (TP's raw name never overwrites it) and its external id kept in sync (a live match import's own upsert leaves the stored era, type and dates alone).
   - **Group**
-    - A new competition's group is found by matching its raw TP name against every curated group's `namePattern` (see [docs/import-manual](../import-manual/index.md#competition-groups)); exactly one match gives it:
+    - A new competition's group is found by matching its raw TP name against every curated group's `namePattern` (see [docs/import-manual](../import-manual/data-file-format.md#competition-groups)); exactly one match gives it:
       - that group
       - a name continuing the group's numbering (`"<group> <n>"`, where `n` is the trailing number of TP's raw name when it has one no existing competition in the group already carries, so out-of-order imports keep their real number; otherwise the highest existing number + 1, or the bare group name for a group with no competition yet)
       - the type every existing competition in the group shares

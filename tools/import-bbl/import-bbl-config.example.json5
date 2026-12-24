@@ -4,8 +4,9 @@
 // real values:
 //   cp tools/import-bbl/import-bbl-config.example.json5 tools/import-bbl/import-bbl-config.json5
 //
-// `import-bbl-config.json5` is git-ignored. See docs/import-bbl/index.md for
-// configuration details and how to run the tool.
+// `import-bbl-config.json5` is git-ignored. See
+// docs/import-bbl/configuration.md for configuration details and
+// docs/import-bbl/index.md for how to run the tool.
 {
   // Runtime settings for reaching the api-server to import into. This group
   // itself is required.

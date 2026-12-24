@@ -3,10 +3,10 @@
 TP publishes a skill's parenthetical value as a `skillAttributeMaster`
 with a `type`. Types 0–2 are directly displayable; **type 3 is an opaque
 numeric code** — a keyword code, from the same id space as a position's own
-keyword codes (see [Position keywords](./index.md#position-keywords)).
+keyword codes (see [Position keywords](./catalog-import.md#position-keywords)).
 `packages/import-tp-server`'s `TpKeywordTargetDecoderService` resolves it
 against the curated keyword catalogue (`TpOfficialKeywordCatalogService`, see
-[Position keywords](./index.md#position-keywords))
+[Position keywords](./catalog-import.md#position-keywords))
 for `Hatred` (skillMasterId 307) and `Animosity` (skillMasterId 269) only —
 both skills read the same catalogue, since a target is a keyword whichever of
 the two names it, so a code confirmed for one applies equally to the other. A

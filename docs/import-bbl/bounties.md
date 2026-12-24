@@ -3,7 +3,7 @@
 How import-bbl reads BBL's two bounty pages and turns each recorded donation,
 or a card that records none, into a
 [bounty](../game-concepts/bounties/index.md). The step is `BountiesModule`;
-see [BountiesModule](index.md#bountiesmodule) for where it runs.
+see [BountiesModule](modules.md#bountiesmodule) for where it runs.
 
 ## The pages
 

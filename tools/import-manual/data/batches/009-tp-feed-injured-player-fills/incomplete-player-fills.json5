@@ -7,7 +7,7 @@
 // the lasting reductions their stored data shows. Generated from the
 // production database by import-manual-planner-cli
 // generate-incomplete-player-fills; see
-// docs/import-manual/filling-missing-players.md#generated-fills.
+// docs/import-manual/generated-fills.md.
 // The last four entries of the fills were written by hand from
 // production's data; they are marked by a comment.
 {

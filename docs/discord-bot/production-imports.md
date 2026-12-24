@@ -92,7 +92,7 @@ To run an import against production:
    BBL, TP, remaining manual batches, then BBL and TP again. The second BBL
    and TP run is part of the sequence: both importers read the advancement
    costs in batch 004, which exist only once the remaining batches are applied
-   (see [import-manual batches](../import-manual/batches.md#operating-procedure)).
+   (see [import-manual batches](../import-manual/batch-commands.md#operating-procedure)).
 
    **Confirm the database is a scratch build** before the first command: the
    `game_data.manual_import_batches` ledger has no rows, and every other
@@ -139,7 +139,7 @@ To run an import against production:
    To bring a long-lived production database up to date with new curated
    data, run only a plain `apply` — it applies the batches not yet recorded
    there. See
-   [import-manual batches](../import-manual/batches.md#operating-procedure).
+   [import-manual batches](../import-manual/batch-commands.md#operating-procedure).
 
 5. Stop the tunnel (Ctrl-C) when the imports are done.
 

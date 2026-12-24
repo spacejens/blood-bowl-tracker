@@ -190,11 +190,10 @@ kind, so it does not read as chosen.
 ## Journeymen
 
 A [journeyman](../../glossary.md#journeyman) is marked explicitly on the
-player, not inferred from his name when read. The rule is shared by the BBL, TP bulk and TP
-live importers (`JourneymanRuleService`, see
-[import-shared](../../import-shared/index.md)): a player named Journeyman, in
-any case, in a basic position, meaning a position of the team's race that is
-not a star player's, mercenary or Big Guy hire.
+player, not inferred from his name when read. The BBL and TP importers apply
+the same rule: a player named Journeyman, in any case, in a basic position,
+meaning a position of the team's race that is not a star player's, mercenary or
+Big Guy hire.
 
 - **Where the marker comes from.** A roster (or a BBL player page) states it:
   the player is a journeyman while it lists Loner for him, and stops being one
@@ -205,29 +204,14 @@ not a star player's, mercenary or Big Guy hire.
   is seen only in line-ups without Loner, which leave the marker alone, but
   a line-up from before his recruitment still lists Loner and marks him; a
   later roster that shows him without Loner, or renamed, clears it.
-- **His Loner is a starting skill.** The importers leave a detected
-  journeyman's gained Loner out of the skills they send, and the server keeps
-  one starting Loner row for him. A journeyman seen only in a line-up that
-  lists Loner gets that starting Loner, with no variant, from the server.
-  Starting skills are not [advancements](../skills/index.md#player-skills), so
-  he has no gained skill from it. A gained Loner still sent for a marked
-  journeyman (from a manual batch, say) is turned back into the starting row
-  by the next write of the player, unless a starting Loner remains beside it,
-  in which case it stays a free extra.
+- **His Loner is a starting skill.** Starting skills are not
+  [advancements](../skills/index.md#player-skills), so he has no gained skill
+  from it.
 - **Recruitment.** When a write flips the stored marker from set to cleared,
-  the server retires only that starting Loner by its `removed` flag; it never
-  deletes it, and spares a Loner that belongs to the player's position.
-  Other writes of a player who is not a journeyman leave his starting skills
-  alone. If the retire fails after the marker was written, the Loner stays
-  until the marker is set and cleared again. A
-  starting row holds no number, so the recruit's advancement numbering is
-  unchanged. A Loner the source still lists as gained stays a free extra.
-- **Existing data.** A migration marked the stored players named Journeyman,
-  in a basic position, that have a non-removed Loner row, and turned at most
-  one gained Loner of each into the starting one, closing its number. It
-  invents no Loner: a journeyman seen only in line-ups, with no Loner stored,
-  stays unmarked until a later import sees Loner in his snapshot and marks
-  him.
+  his starting Loner is retired; a Loner that belongs to the player's position
+  is spared. A starting row holds no number, so the recruit's advancement
+  numbering is unchanged. A Loner the source still lists as gained stays a free
+  extra.
 - **Filling a missing journeyman.** A TP journeyman the import left
   incomplete can be filled by a manual batch entry with `journeyman: true`,
   which keeps his marker and starting Loner (see
@@ -235,5 +219,6 @@ not a star player's, mercenary or Big Guy hire.
   Only a player whose marker is set is filled this way; one merely named
   Journeyman stays incomplete.
 
-How the starting row is kept and retired is described under
+The shared rule is described under [import-shared](../../import-shared/index.md),
+and how the starting row is kept and retired under
 [Player advancements](../../database/star-player-points.md#player-advancements).

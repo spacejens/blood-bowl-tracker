@@ -153,5 +153,5 @@ the database, through the API's `resolve`/`resolveBatch` procedures (see
 target declared — so a reference resolves whether the target was created
 earlier in this run, in the other import phase, or by a different import
 tool altogether. One error is reported per unresolved reference. See
-[docs/import-manual/index.md](../import-manual/index.md) for the full data-file
+[docs/import-manual/data-file-format.md](../import-manual/data-file-format.md) for the full data-file
 format.
