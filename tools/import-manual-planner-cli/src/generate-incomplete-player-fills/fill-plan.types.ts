@@ -1,12 +1,9 @@
 import type { CharacteristicLine } from '@blood-bowl-tracker/api-contract';
 import type {
   CharacteristicFormat,
-  NAME_EXTERNAL_SYSTEM_NAME,
-  PlayerCharacteristic,
   PlayerStatus,
   SkillAccess,
   SkillCategory,
-  TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/domain-enums';
 import {
   FREE_EXTRA_SKILL_NAMES as SHARED_FREE_EXTRA_SKILL_NAMES,
@@ -16,7 +13,10 @@ import {
   type RulesSetPricingInput,
   type StoredAdvancementCost,
 } from '@blood-bowl-tracker/game-rules';
-import type { LastingInjuryRepairEntry as SharedLastingInjuryRepairEntry } from '@blood-bowl-tracker/manual-batch';
+import type {
+  IncompletePlayerFillEntry,
+  LastingInjuryRepairEntry as SharedLastingInjuryRepairEntry,
+} from '@blood-bowl-tracker/manual-batch';
 
 import type {
   TpFeedHistoryReport,
@@ -34,7 +34,8 @@ export {
 /**
  * A characteristic line; `pa` is null exactly when the rules set has no
  * Passing. Keyed by the short stat names the planner works in;
- * `FillRowShapesService` maps the contract's `CharacteristicLine` to it.
+ * `FillRowShapesService` maps the contract's `CharacteristicLine` to it
+ * through manual-batch's names.
  */
 export interface CharacteristicLineByKey {
   ma: number;
@@ -204,42 +205,21 @@ export const SKIP_REASONS = [
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
 
-export interface NameRef {
-  system: typeof NAME_EXTERNAL_SYSTEM_NAME;
-  id: string;
-}
-
-export type FillStartingSkill =
-  NameRef | { skill: NameRef; attributeValue: string };
-
-/** One advancement of a fill entry: a reported skill, or a characteristic increase. */
-export type FillAdvancement =
-  | { skill: NameRef; attributeValue?: string; source: FeedSelection }
-  | { characteristic: PlayerCharacteristic };
+type BatchAdvancement = IncompletePlayerFillEntry['advancements'][number];
+type BatchSkillAdvancement = Extract<BatchAdvancement, { skill: unknown }>;
 
 /**
- * One `incompletePlayerFills` entry, as the batch file holds it. The planner's
- * shape is narrower than the batch format (an advancement's `source` is
- * required); it is checked against manual-batch's
- * `IncompletePlayerFillEntrySchema` when rendered.
+ * One advancement of a fill entry, as the batch file holds it, but with a
+ * skill's `source` required: the planner always knows it.
  */
-export interface FillEntry {
-  player: { system: typeof TP_EXTERNAL_SYSTEM_NAME; id: string };
-  /** A journeyman whose stored marker is set; his Loner is left to the server. */
-  journeyman?: true;
-  status: PlayerStatus;
-  characteristics: {
-    ma: number;
-    st: number;
-    ag: number;
-    pa?: number;
-    av: number;
-  };
-  sppTotal: number;
-  unspentSpp: number;
-  startingSkills: FillStartingSkill[];
+export type FillAdvancement =
+  | (BatchSkillAdvancement & Required<Pick<BatchSkillAdvancement, 'source'>>)
+  | Exclude<BatchAdvancement, BatchSkillAdvancement>;
+
+/** One `incompletePlayerFills` entry the planner writes. */
+export type FillEntry = Omit<IncompletePlayerFillEntry, 'advancements'> & {
   advancements: FillAdvancement[];
-}
+};
 
 /** One `lastingInjuryRepairs` entry, as the batch file holds it. */
 export type LastingInjuryRepairEntry = SharedLastingInjuryRepairEntry;

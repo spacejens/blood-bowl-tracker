@@ -1,4 +1,5 @@
 import {
+  FillCharacteristicsSchema,
   PlayerCharacteristicSchema,
   PlayerSkillSourceSchema,
 } from '@blood-bowl-tracker/api-contract';
@@ -37,18 +38,21 @@ export const PositionRulesSetSkillRefSchema = z.union([
   PositionRulesSetSkillWithAttributeSchema,
 ]);
 
+const { move, strength, agility, passing, armour } =
+  FillCharacteristicsSchema.shape;
+
 /**
- * The complete current characteristic line of a player being filled in. MA,
- * ST, AG and AV are positive, since a zero is what marks him incomplete; PA
- * may be 0 ("-") and is left out under a rules set with no Passing.
+ * The complete current characteristic line of a player being filled in, by
+ * the contract's field rules under the batch file's short names. PA may be 0
+ * ("-") and is left out, never null, under a rules set with no Passing.
  */
 const IncompletePlayerFillCharacteristicsSchema = z
   .object({
-    ma: z.number().int().positive(),
-    st: z.number().int().positive(),
-    ag: z.number().int().positive(),
-    pa: z.number().int().nonnegative().optional(),
-    av: z.number().int().positive(),
+    ma: move,
+    st: strength,
+    ag: agility,
+    pa: passing.unwrap().optional(),
+    av: armour,
   })
   .strict();
 

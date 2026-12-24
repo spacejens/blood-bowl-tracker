@@ -3,6 +3,7 @@ import type {
   FillIncompletePlayer,
 } from '@blood-bowl-tracker/api-contract';
 import { IncompletePlayerFillImportService } from '@blood-bowl-tracker/import';
+import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
 import { Injectable } from '@nestjs/common';
 
 import type {
@@ -17,6 +18,7 @@ export class IncompletePlayerFillsProcessor {
   constructor(
     private readonly refResolver: ReferenceResolverService,
     private readonly fills: IncompletePlayerFillImportService,
+    private readonly characteristicNames: FillCharacteristicNamesService,
   ) {}
 
   /**
@@ -103,17 +105,12 @@ export class IncompletePlayerFillsProcessor {
         };
       },
     );
-    const { ma, st, ag, pa, av } = entry.characteristics;
     return {
       playerId,
       status: entry.status,
-      characteristics: {
-        move: ma,
-        strength: st,
-        agility: ag,
-        passing: pa ?? null,
-        armour: av,
-      },
+      characteristics: this.characteristicNames.toContractLine(
+        entry.characteristics,
+      ),
       sppTotal: entry.sppTotal,
       unspentSpp: entry.unspentSpp,
       startingSkills: starting.map((skill, at) => ({

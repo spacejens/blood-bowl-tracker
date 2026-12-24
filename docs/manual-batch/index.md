@@ -31,7 +31,13 @@ together.
   `PositionRulesSetSkillRefSchema`, `IncompletePlayerFillEntrySchema` and
   `LastingInjuryRepairEntrySchema`, with their inferred types. The importer
   applies fill and repair entries and the planner writes them, so what an
-  entry accepts is defined once.
+  entry accepts is defined once. A fill entry's characteristics follow
+  `packages/api-contract`'s `FillCharacteristicsSchema` field by field, under
+  the short names `ma`, `st`, `ag`, `pa` and `av`.
+- **`FillCharacteristicNamesService`** — which contract characteristic each of
+  those short names stands for. The importer turns an entry's line into the
+  contract's (a left-out `pa` becomes null); the planner names the lines and
+  formats it reads from the database the batch file's way.
 
 ## What stays in import-manual
 

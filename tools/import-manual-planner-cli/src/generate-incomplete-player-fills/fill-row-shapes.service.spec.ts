@@ -1,3 +1,4 @@
+import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -8,7 +9,8 @@ describe('FillRowShapesService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [FillRowShapesService],
+      // FillCharacteristicNamesService is pure and dependency-free: passed real.
+      providers: [FillRowShapesService, FillCharacteristicNamesService],
     }).compile();
     service = moduleRef.get(FillRowShapesService);
   });

@@ -2,7 +2,11 @@ import type {
   PlayerLastingInjuries,
   RulesSet,
 } from '@blood-bowl-tracker/api-contract';
-import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
+import type {
+  CharacteristicFormat,
+  PlayerCharacteristic,
+} from '@blood-bowl-tracker/domain-enums';
+import { LastingReductionService } from '@blood-bowl-tracker/game-rules';
 import type {
   TpPlayerCharacteristics,
   TpRosterPlayer,
@@ -24,18 +28,10 @@ type ReductionCounter = Exclude<
 
 /** One characteristic, paired with the counter its reduction feeds. */
 interface Comparison {
+  characteristic: PlayerCharacteristic;
   key: keyof TpPlayerCharacteristics;
   counter: ReductionCounter;
   format: CharacteristicFormat;
-  /**
-   * Whether a LOWER stored number is the better one for the player. True only
-   * for Agility and Passing under a target-number format: those are targets
-   * the PLAYER rolls, so a smaller target is easier to make. Armour under the
-   * same format is the opposite — it is a target the OPPONENT rolls to hurt
-   * the player, so a bigger number protects them better — and every
-   * characteristic under `bare` is a plain "more is better" number.
-   */
-  lowerIsBetter: boolean;
 }
 
 /**
@@ -66,10 +62,12 @@ interface Comparison {
  * is an inherent limitation of its data, not something a different diff
  * strategy could fix.
  *
- * Pure and dependency-free: no I/O, no collaborators, no state.
+ * Pure: no I/O and no state.
  */
 @Injectable()
 export class TpLastingInjuryBuilderService {
+  constructor(private readonly lastingReductions: LastingReductionService) {}
+
   /**
    * Returns `undefined` when the entry carried no live lasting-injury state at
    * all — a match-embedded roster snapshot, which has none of these fields. An
@@ -131,56 +129,52 @@ export class TpLastingInjuryBuilderService {
     }
 
     for (const comparison of this.comparisons(rulesSet)) {
-      if (comparison.format === 'absent') {
-        continue;
-      }
-      const gap = comparison.lowerIsBetter
-        ? current[comparison.key] - template[comparison.key]
-        : template[comparison.key] - current[comparison.key];
-      // Floored at 0: a value on the BETTER side of the template is an
-      // advancement, not a negative injury.
-      if (gap > 0) {
-        injuries[comparison.counter] = gap;
-      }
+      // With no increases counted, a value on the better side of the template
+      // is an advancement, which shows no reduction.
+      injuries[comparison.counter] = this.lastingReductions.reduction({
+        characteristic: comparison.characteristic,
+        format: comparison.format,
+        value: current[comparison.key],
+        start: template[comparison.key],
+        increases: 0,
+      });
     }
 
     return injuries;
   }
 
-  /** The five characteristics, each with this rules set's reading of it. */
+  /** The five characteristics, each with this rules set's format for it. */
   private comparisons(rulesSet: RulesSet): Comparison[] {
-    const rollTarget = (format: CharacteristicFormat): boolean =>
-      format === 'plus' || format === 'plus_zero_legal';
     return [
       {
+        characteristic: 'MA',
         key: 'move',
         counter: 'moveReductionCount',
         format: rulesSet.moveFormat,
-        lowerIsBetter: false,
       },
       {
+        characteristic: 'ST',
         key: 'strength',
         counter: 'strengthReductionCount',
         format: rulesSet.strengthFormat,
-        lowerIsBetter: false,
       },
       {
+        characteristic: 'AG',
         key: 'agility',
         counter: 'agilityReductionCount',
         format: rulesSet.agilityFormat,
-        lowerIsBetter: rollTarget(rulesSet.agilityFormat),
       },
       {
+        characteristic: 'PA',
         key: 'passing',
         counter: 'passingReductionCount',
         format: rulesSet.passingFormat,
-        lowerIsBetter: rollTarget(rulesSet.passingFormat),
       },
       {
+        characteristic: 'AV',
         key: 'armour',
         counter: 'armourReductionCount',
         format: rulesSet.armourFormat,
-        lowerIsBetter: false,
       },
     ];
   }

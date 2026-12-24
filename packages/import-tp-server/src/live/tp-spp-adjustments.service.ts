@@ -1,12 +1,13 @@
 import type {
   ImportError,
   ImportResult,
-  SppCareerCounts,
   UnspentSppSnapshot,
 } from '@blood-bowl-tracker/api-contract';
 import { SppAdjustmentsService } from '@blood-bowl-tracker/game-data';
+import type { TpPlayerSppReading } from '@blood-bowl-tracker/import-shared';
 import {
   ImportResultService,
+  TpPlayerFreshnessService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import { Injectable } from '@nestjs/common';
@@ -47,6 +48,7 @@ export class TpSppAdjustmentsService {
     private readonly sppAdjustments: SppAdjustmentsService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly freshness: TpPlayerFreshnessService,
   ) {}
 
   /**
@@ -112,7 +114,10 @@ export class TpSppAdjustmentsService {
         ? second.careerCounts
         : second.careerCounts === undefined
           ? first.careerCounts
-          : this.highest(first.careerCounts, second.careerCounts);
+          : this.freshness.highestCareerCounts(
+              first.careerCounts,
+              second.careerCounts,
+            );
     const snapshot = this.fresherSnapshot(
       first.unspentSppSnapshot,
       second.unspentSppSnapshot,
@@ -125,34 +130,23 @@ export class TpSppAdjustmentsService {
     };
   }
 
-  /**
-   * The snapshot reported beside the higher total; at equal totals the lower
-   * unspent figure (unspent only rises with the total, so it is the fresher
-   * read), the later one on a full tie.
-   */
+  /** The fresher of the two snapshots, the later one on a full tie. */
   private fresherSnapshot(
     first: UnspentSppSnapshot | undefined,
     second: UnspentSppSnapshot | undefined,
   ): UnspentSppSnapshot | undefined {
-    if (first === undefined) {
-      return second;
+    if (first === undefined || second === undefined) {
+      return first ?? second;
     }
-    if (second === undefined) {
-      return first;
-    }
-    if (second.snapshotSppTotal !== first.snapshotSppTotal) {
-      return second.snapshotSppTotal > first.snapshotSppTotal ? second : first;
-    }
-    return second.unspentSpp <= first.unspentSpp ? second : first;
+    return this.freshness.isFresher(this.reading(second), this.reading(first))
+      ? second
+      : first;
   }
 
-  private highest(a: SppCareerCounts, b: SppCareerCounts): SppCareerCounts {
+  private reading(snapshot: UnspentSppSnapshot): TpPlayerSppReading {
     return {
-      touchdown: Math.max(a.touchdown, b.touchdown),
-      completion: Math.max(a.completion, b.completion),
-      interception: Math.max(a.interception, b.interception),
-      mvp_award: Math.max(a.mvp_award, b.mvp_award),
-      casualty: Math.max(a.casualty, b.casualty),
+      sppTotal: snapshot.snapshotSppTotal,
+      unspentSpp: snapshot.unspentSpp,
     };
   }
 }

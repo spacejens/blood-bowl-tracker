@@ -39,6 +39,9 @@ depend on it, so a change here reaches bulk and live imports together.
 - **`CompetitionTypeService`** — the at-most-three-days cup-versus-season span
   rule. `tools/import-bbl` classifies competitions through it, by way of
   `packages/import`'s re-export.
+- **`MatchDateRangeService`** — the earliest and latest of a competition's match
+  dates and the days between them, which `CompetitionTypeService` classifies
+  by. Used by BBL, TP bulk and TP live.
 - **`JourneymanRuleService`** — the journeyman rule: a player named
   "Journeyman" in a basic position. A line-up sets the marker whenever its
   skills list Loner (`lonerListed: true`), even a snapshot taken before the
@@ -58,6 +61,16 @@ depend on it, so a change here reaches bulk and live imports together.
   tied copies (see [roster
   copies](../import-tp/file-format-rosters.md#roster-copies)); the
   manual-import planner counts every tied copy.
+- **`TpPlayerFreshnessService`** — which copy of one TP player is fresher: the
+  one with the higher career total; at equal totals the one with the lower
+  unspent figure, since unspent SPP only rises with the total; the later one
+  read when that does not decide. It also gives the highest of each career
+  counter across copies. Used by TP bulk and TP live.
+- **`TpPlayoffShapeService`** — which stages a TP season's playoff has for 6, 4
+  or 2 playoff places, and how many matches the whole bracket has (6, 4 or 1).
+  The server classifies a match's stage from the stages; the bulk import finds
+  an incomplete download from the match count. Any other number of places has
+  no known shape, which the server reports.
 
 ## Why the Name ids must be shared
 

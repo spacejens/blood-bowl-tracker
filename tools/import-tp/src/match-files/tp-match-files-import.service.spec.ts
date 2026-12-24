@@ -8,6 +8,7 @@ import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
 import {
   ImportResultService,
   ImportRunnerService,
+  TpPlayoffShapeService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
@@ -119,6 +120,8 @@ describe('TpMatchFilesImportService', () => {
         TpMatchFilesImportService,
         // Pure and dependency-free: normalises a raw match id as the parser does.
         TpIdShapeService,
+        // Pure and dependency-free: how many matches a whole bracket has.
+        TpPlayoffShapeService,
         { provide: API_CLIENT, useValue: client },
         { provide: TpSourceReader, useValue: sourceReader },
         { provide: ImportRunnerService, useValue: importRunner },

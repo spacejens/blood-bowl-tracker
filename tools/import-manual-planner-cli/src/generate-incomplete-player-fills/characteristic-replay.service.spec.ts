@@ -1,3 +1,4 @@
+import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -61,6 +62,7 @@ describe('CharacteristicReplayService', () => {
         CharacteristicReplayService,
         // A pure chain: passed real so the replayed lines are the real ones.
         CharacteristicChangeService,
+        CharacteristicDirectionService,
       ],
     }).compile();
     service = moduleRef.get(CharacteristicReplayService);

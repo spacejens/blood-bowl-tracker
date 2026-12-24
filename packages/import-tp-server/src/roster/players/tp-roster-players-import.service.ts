@@ -9,7 +9,11 @@ import type {
 import { UpsertPlayerSchema } from '@blood-bowl-tracker/api-contract';
 import type { PlayerCharacteristicCounts } from '@blood-bowl-tracker/domain-enums';
 import { PlayersService } from '@blood-bowl-tracker/game-data';
-import { UpsertRecorderService } from '@blood-bowl-tracker/import-shared';
+import type { TpPlayerSppReading } from '@blood-bowl-tracker/import-shared';
+import {
+  TpPlayerFreshnessService,
+  UpsertRecorderService,
+} from '@blood-bowl-tracker/import-shared';
 import type { TpRoster, TpRosterPlayer } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
@@ -87,6 +91,7 @@ export class TpRosterPlayersImportService {
     private readonly status: TpPlayerStatusService,
     private readonly recorder: UpsertRecorderService,
     private readonly journeymen: TpJourneymanService,
+    private readonly freshness: TpPlayerFreshnessService,
   ) {}
 
   /**
@@ -242,12 +247,8 @@ export class TpRosterPlayersImportService {
   }
 
   /**
-   * Per player, the match-embedded entry carrying an unspent figure with the
-   * highest career total: every entry shows the player as of the download,
-   * so the highest total is the freshest. At equal totals the lower unspent
-   * figure wins (unspent only rises with the total), the later entry on a
-   * full tie. One entry's unspent figure and total are never mixed with
-   * another's.
+   * Per player, the freshest match-embedded entry carrying an unspent figure.
+   * One entry's unspent figure and total are never mixed with another's.
    */
   private freshestUnspentMatchEntries(
     matchEmbeddedPlayers: TpMatchEmbeddedPlayer[],
@@ -259,15 +260,22 @@ export class TpRosterPlayersImportService {
       }
       const known = freshest.get(entry.id);
       if (
-        known === undefined ||
-        entry.totalStarPlayerPoints > known.totalStarPlayerPoints ||
-        (entry.totalStarPlayerPoints === known.totalStarPlayerPoints &&
-          entry.starPlayerPoints <= (known.starPlayerPoints ?? Infinity))
+        this.freshness.isFresher(
+          this.reading(entry),
+          known === undefined ? undefined : this.reading(known),
+        )
       ) {
         freshest.set(entry.id, entry);
       }
     }
     return freshest;
+  }
+
+  private reading(entry: UnspentSource): TpPlayerSppReading {
+    return {
+      sppTotal: entry.totalStarPlayerPoints,
+      unspentSpp: entry.starPlayerPoints,
+    };
   }
 
   /**

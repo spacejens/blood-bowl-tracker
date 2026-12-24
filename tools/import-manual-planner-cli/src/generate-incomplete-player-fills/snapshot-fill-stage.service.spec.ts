@@ -1,3 +1,4 @@
+import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';
@@ -131,6 +132,7 @@ describe('SnapshotFillStageService', () => {
         PricingRulesSetsService,
         CharacteristicReplayService,
         CharacteristicChangeService,
+        CharacteristicDirectionService,
         LastingInjuryProofService,
         CharacteristicValidityService,
         FillEntryBuilderService,
