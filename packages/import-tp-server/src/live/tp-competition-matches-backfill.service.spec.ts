@@ -10,7 +10,7 @@ import { mock } from 'vitest-mock-extended';
 import { bracketMatch } from '../match/tp-match.test-helpers';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-backfill.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
@@ -128,20 +128,20 @@ describe('TpCompetitionMatchesBackfillService', () => {
     });
   });
 
-  it("passes the run's notes to every match import", async () => {
-    const notes = new TpFetchNotes();
+  it("passes the run's fetch cache to every match import", async () => {
+    const fetchCache = new TpFetchCache();
 
     await service.backfill({
       tournamentSlug: 's30',
       era: 'Fourth era',
       session,
       bracket: BRACKET,
-      notes,
+      fetchCache,
     });
 
     expect(matchData.importMatchData).toHaveBeenCalledTimes(2);
     for (const [options] of matchData.importMatchData.mock.calls) {
-      expect(options.notes).toBe(notes);
+      expect(options.fetchCache).toBe(fetchCache);
     }
   });
 

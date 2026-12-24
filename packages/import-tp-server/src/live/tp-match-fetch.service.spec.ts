@@ -11,7 +11,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { tpMatch } from '../match/tp-match.test-helpers';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import { TpMatchFetchService } from './tp-match-fetch.service';
 import { TpRequestFetchService } from './tp-request-fetch.service';
 
@@ -135,37 +135,37 @@ describe('TpMatchFetchService', () => {
     expect(parser.parse).not.toHaveBeenCalled();
   });
 
-  describe("with the run's notes", () => {
-    let notes: TpFetchNotes;
+  describe("with the run's fetch cache", () => {
+    let fetchCache: TpFetchCache;
 
     beforeEach(() => {
-      notes = new TpFetchNotes();
+      fetchCache = new TpFetchCache();
     });
 
-    it('returns a match already noted in this run without a request', async () => {
-      const noted = tpMatch();
-      notes.matches.set('662796', noted);
+    it('returns a match already cached in this run without a request', async () => {
+      const cached = tpMatch();
+      fetchCache.matches.set('662796', cached);
 
       const match = await service.fetchMatch({
         matchId: '662796',
         tournamentSlug: 's30',
         errors,
-        notes,
+        fetchCache,
       });
 
-      expect(match).toBe(noted);
+      expect(match).toBe(cached);
       expect(requestFetch.fetch).not.toHaveBeenCalled();
       expect(parser.parse).not.toHaveBeenCalled();
     });
 
-    it('notes a fetched match, so the next fetch in the run makes no request', async () => {
+    it('caches a fetched match, so the next fetch in the run makes no request', async () => {
       requestFetch.fetch.mockResolvedValue({ content: { raw: true } });
       parser.parse.mockReturnValue(tpMatch());
       const options = {
         matchId: '662796',
         tournamentSlug: 's30',
         errors,
-        notes,
+        fetchCache,
       };
 
       const first = await service.fetchMatch(options);
@@ -173,40 +173,40 @@ describe('TpMatchFetchService', () => {
 
       expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
-      expect(notes.matches.get('662796')).toBe(first);
+      expect(fetchCache.matches.get('662796')).toBe(first);
     });
 
-    it('notes no match without a recorded result, so it is fetched again', async () => {
+    it('caches no match without a recorded result, so it is fetched again', async () => {
       requestFetch.fetch.mockResolvedValue({ content: {} });
       parser.parse.mockReturnValue(tpMatch({ winner: undefined }));
       const options = {
         matchId: '662796',
         tournamentSlug: 's30',
         errors,
-        notes,
+        fetchCache,
       };
 
       await service.fetchMatch(options);
       await service.fetchMatch(options);
 
       expect(requestFetch.fetch).toHaveBeenCalledTimes(2);
-      expect(notes.matches.size).toBe(0);
+      expect(fetchCache.matches.size).toBe(0);
     });
 
-    it('notes nothing when the fetch fails', async () => {
+    it('caches nothing when the fetch fails', async () => {
       requestFetch.fetch.mockResolvedValue(undefined);
 
       await service.fetchMatch({
         matchId: '662796',
         tournamentSlug: 's30',
         errors,
-        notes,
+        fetchCache,
       });
 
-      expect(notes.matches.size).toBe(0);
+      expect(fetchCache.matches.size).toBe(0);
     });
 
-    it('notes nothing when the response does not parse', async () => {
+    it('caches nothing when the response does not parse', async () => {
       requestFetch.fetch.mockResolvedValue({ content: {} });
       parser.parse.mockImplementation(() => {
         throw new Error('bad match');
@@ -216,13 +216,13 @@ describe('TpMatchFetchService', () => {
         matchId: '662796',
         tournamentSlug: 's30',
         errors,
-        notes,
+        fetchCache,
       });
 
-      expect(notes.matches.size).toBe(0);
+      expect(fetchCache.matches.size).toBe(0);
     });
 
-    it('notes nothing on a TP block', async () => {
+    it('caches nothing on a TP block', async () => {
       requestFetch.fetch.mockRejectedValue(
         new TpBlockedError(new Date('2026-09-29T12:05:00Z')),
       );
@@ -232,10 +232,10 @@ describe('TpMatchFetchService', () => {
           matchId: '662796',
           tournamentSlug: 's30',
           errors,
-          notes,
+          fetchCache,
         }),
       ).rejects.toBeInstanceOf(TpBlockedError);
-      expect(notes.matches.size).toBe(0);
+      expect(fetchCache.matches.size).toBe(0);
     });
   });
 });

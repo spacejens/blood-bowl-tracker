@@ -12,7 +12,7 @@ import { TpCompetitionParticipantsService } from '../competition/tp-competition-
 import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-trophy-awards.service';
 import type { UpsertedTpCompetition } from '../competition/tp-competition-upsert.service';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import type { TpImportProgressListener } from './tp-import-progress';
@@ -37,10 +37,10 @@ export interface ImportRegisteredTeamsOptions {
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
   /**
-   * The import run's notes, so a roster or match page already fetched in
+   * The import run's fetch cache, so a roster or match page already fetched in
    * this run is not fetched again. Every page is fetched when omitted.
    */
-  notes?: TpFetchNotes;
+  fetchCache?: TpFetchCache;
   /**
    * Told how far the team imports have got: once with `done: 0` before the
    * first team, then after each team. Not called when the inscriptions
@@ -117,7 +117,7 @@ export class TpCompetitionParticipantsBackfillService {
     categoryIds,
     era,
     session,
-    notes,
+    fetchCache,
     onProgress,
   }: ImportRegisteredTeamsOptions): Promise<TpRegisteredTeamsImport> {
     const errors: ImportError[] = [];
@@ -142,7 +142,7 @@ export class TpCompetitionParticipantsBackfillService {
         rosterId,
         era,
         session,
-        notes,
+        fetchCache,
       });
       teams.push({ rosterId, ...team });
       onProgress?.({

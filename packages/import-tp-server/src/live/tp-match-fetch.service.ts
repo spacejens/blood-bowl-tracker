@@ -6,7 +6,7 @@ import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpMatchPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
 
-import type { TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchCache } from './tp-fetch-cache';
 import { TpRequestFetchService } from './tp-request-fetch.service';
 
 /** Options for {@link TpMatchFetchService.fetchMatch}. */
@@ -20,12 +20,12 @@ export interface FetchMatchOptions {
   /** The session to fetch through; a fresh one is started when omitted. */
   session?: TpFetchSession;
   /**
-   * The import run's notes: a match already fetched in this run is returned
-   * from them without a request, and one fetched and parsed now is added if
-   * it has a recorded result.
+   * The import run's fetch cache: a match already fetched in this run is
+   * returned from it without a request, and one fetched and parsed now is
+   * added if it has a recorded result.
    * Every call makes its request when omitted.
    */
-  notes?: TpFetchNotes;
+  fetchCache?: TpFetchCache;
 }
 
 @Injectable()
@@ -44,19 +44,19 @@ export class TpMatchFetchService {
    * naming the match id, and yields undefined. A TP block
    * (`TpBlockedError`) is rethrown instead, so the whole import stops
    * rather than carrying on against a TP that refuses every request. A match
-   * already in the run's `notes` is returned from them, with no request; one
-   * with no recorded result is never noted, so each call fetches it anew.
+   * already in the run's `fetchCache` is returned from it, with no request; one
+   * with no recorded result is never cached, so each call fetches it anew.
    */
   async fetchMatch({
     matchId,
     tournamentSlug,
     errors,
     session,
-    notes,
+    fetchCache,
   }: FetchMatchOptions): Promise<TpMatch | undefined> {
-    const noted = notes?.matches.get(matchId);
-    if (noted !== undefined) {
-      return noted;
+    const cached = fetchCache?.matches.get(matchId);
+    if (cached !== undefined) {
+      return cached;
     }
     const what = `TP match ${matchId}`;
     const item = { matchId };
@@ -78,7 +78,7 @@ export class TpMatchFetchService {
       const match = this.matchParser.parse(fetched.content);
       // A match with no recorded result can gain one during the run.
       if (match.winner !== undefined) {
-        notes?.matches.set(matchId, match);
+        fetchCache?.matches.set(matchId, match);
       }
       return match;
     } catch (error) {

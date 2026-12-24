@@ -14,7 +14,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { TpRosterImportService } from '../roster/tp-roster-import.service';
 import { TpEraResolutionService } from './tp-era-resolution.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
 import { TpPlayerSppFactsService } from './tp-player-spp-facts.service';
@@ -83,22 +83,22 @@ describe('TpFetchTeamImportService', () => {
     });
   }
 
-  it("passes the run's notes to the roster fetch, and still imports the roster on every call", async () => {
+  it("passes the run's fetch cache to the roster fetch, and still imports the roster on every call", async () => {
     stubHappyPath();
-    const notes = new TpFetchNotes();
+    const fetchCache = new TpFetchCache();
 
     await service.importTeam({
       rosterId: '163386',
-      notes,
+      fetchCache,
     });
     await service.importTeam({
       rosterId: '163386',
-      notes,
+      fetchCache,
     });
 
     expect(rosterFetch.fetchRoster).toHaveBeenCalledTimes(2);
     for (const [options] of rosterFetch.fetchRoster.mock.calls) {
-      expect(options.notes).toBe(notes);
+      expect(options.fetchCache).toBe(fetchCache);
     }
     expect(eraResolution.resolveEra).toHaveBeenCalledTimes(2);
     expect(rosterImport.importRoster).toHaveBeenCalledTimes(2);

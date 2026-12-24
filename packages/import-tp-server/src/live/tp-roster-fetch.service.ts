@@ -5,10 +5,10 @@ import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpRosterPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
 
-import type { TpFetchedRoster, TpFetchNotes } from './tp-fetch-notes';
+import type { TpFetchCache, TpFetchedRoster } from './tp-fetch-cache';
 import { TpRequestFetchService } from './tp-request-fetch.service';
 
-export type { TpFetchedRoster } from './tp-fetch-notes';
+export type { TpFetchedRoster } from './tp-fetch-cache';
 
 /** Options for {@link TpRosterFetchService.fetchRoster}. */
 export interface FetchRosterOptions {
@@ -22,11 +22,12 @@ export interface FetchRosterOptions {
    */
   session?: TpFetchSession;
   /**
-   * The import run's notes: a roster already fetched in this run is returned
-   * from them without a request, and one fetched and parsed now is added.
+   * The import run's fetch cache: a roster already fetched in this run is
+   * returned from it without a request, and one fetched and parsed now is
+   * added.
    * Every call makes its request when omitted.
    */
-  notes?: TpFetchNotes;
+  fetchCache?: TpFetchCache;
 }
 
 @Injectable()
@@ -46,17 +47,17 @@ export class TpRosterFetchService {
    * ImportError naming the roster id, and yields undefined. A TP block
    * (`TpBlockedError`) is rethrown instead, so the whole import stops rather
    * than carrying on against a TP that refuses every request. A roster
-   * already in the run's `notes` is returned from them, with no request.
+   * already in the run's `fetchCache` is returned from it, with no request.
    */
   async fetchRoster({
     rosterId,
     errors,
     session,
-    notes,
+    fetchCache,
   }: FetchRosterOptions): Promise<TpFetchedRoster | undefined> {
-    const noted = notes?.rosters.get(rosterId);
-    if (noted !== undefined) {
-      return noted;
+    const cached = fetchCache?.rosters.get(rosterId);
+    if (cached !== undefined) {
+      return cached;
     }
     const what = `TP roster ${rosterId}`;
     const item = { rosterId };
@@ -75,7 +76,7 @@ export class TpRosterFetchService {
         roster: this.rosterParser.parse(fetched.content),
         content: fetched.content,
       };
-      notes?.rosters.set(rosterId, fetchedRoster);
+      fetchCache?.rosters.set(rosterId, fetchedRoster);
       return fetchedRoster;
     } catch (error) {
       errors.push(

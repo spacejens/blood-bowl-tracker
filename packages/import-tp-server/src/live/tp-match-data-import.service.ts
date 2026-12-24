@@ -10,7 +10,7 @@ import { Injectable } from '@nestjs/common';
 
 import { TpMatchImportService } from '../match/tp-match-import.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import { TpMatchFetchService } from './tp-match-fetch.service';
@@ -30,10 +30,10 @@ export interface ImportMatchTeamsOptions {
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
   /**
-   * The import run's notes, so a roster or match page already fetched in
+   * The import run's fetch cache, so a roster or match page already fetched in
    * this run is not fetched again. Every page is fetched when omitted.
    */
-  notes?: TpFetchNotes;
+  fetchCache?: TpFetchCache;
   /**
    * Accept a match TP records no result for yet, to be written as a planned
    * match. Default off: such a match is refused, so a caller that expects a
@@ -116,7 +116,7 @@ export class TpMatchDataImportService {
     tournamentSlug,
     era,
     session,
-    notes,
+    fetchCache,
     acceptUnplayed = false,
   }: ImportMatchTeamsOptions): Promise<TpMatchTeamsImport> {
     const matchErrors: ImportError[] = [];
@@ -125,7 +125,7 @@ export class TpMatchDataImportService {
       tournamentSlug,
       errors: matchErrors,
       session,
-      notes,
+      fetchCache,
     });
     const refused =
       match !== undefined && match.winner === undefined && !acceptUnplayed;
@@ -154,7 +154,7 @@ export class TpMatchDataImportService {
       rosterId: match.homeTeamTpId,
       era,
       session,
-      notes,
+      fetchCache,
       matchEmbeddedPlayers: match.homeRosterPlayers,
     });
     if (homeTeam.era === undefined) {
@@ -169,7 +169,7 @@ export class TpMatchDataImportService {
       rosterId: match.awayTeamTpId,
       era: homeTeam.era,
       session,
-      notes,
+      fetchCache,
       matchEmbeddedPlayers: match.awayRosterPlayers,
     });
     if (awayTeam.era === undefined) {
