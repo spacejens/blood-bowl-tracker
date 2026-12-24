@@ -41,7 +41,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match started: EVERVAIN EGRETS (High Elf) vs ROCKET FROM THE TOMBS (Tomb Kings) — https://tp/m/1',
+      'Match started: EVERVAIN EGRETS (High Elf, Patrick M) vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson) — https://tp/m/1',
     );
   });
 
@@ -55,7 +55,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match scheduled: EVERVAIN EGRETS (High Elf) vs ROCKET FROM THE TOMBS (Tomb Kings), Monday, November 23, 2026 · 5:00:00 PM (UTC +1) — https://tp/m/1',
+      'Match scheduled: EVERVAIN EGRETS (High Elf, Patrick M) vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson), Monday, November 23, 2026 · 5:00:00 PM (UTC +1) — https://tp/m/1',
     );
   });
 
@@ -68,7 +68,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match scheduled: EVERVAIN EGRETS (High Elf) vs ROCKET FROM THE TOMBS (Tomb Kings) — https://tp/m/1',
+      'Match scheduled: EVERVAIN EGRETS (High Elf, Patrick M) vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson) — https://tp/m/1',
     );
   });
 
@@ -85,7 +85,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match ended: EVERVAIN EGRETS drew 1-1 vs ROCKET FROM THE TOMBS — https://tp/m/1',
+      'Match ended: EVERVAIN EGRETS (High Elf, Patrick M) drew 1-1 vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson) — https://tp/m/1',
     );
   });
 
@@ -102,7 +102,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match ended: Evervain Egrets won 3-1 vs ROCKET FROM THE TOMBS — https://tp/m/1',
+      'Match ended: Evervain Egrets (High Elf, Patrick M) won 3-1 vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson) — https://tp/m/1',
     );
   });
 
@@ -119,7 +119,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match ended: Rocket From The Tombs won 2-0 vs EVERVAIN EGRETS — https://tp/m/1',
+      'Match ended: Rocket From The Tombs (Tomb Kings, Andreas Gunnarsson) won 2-0 vs EVERVAIN EGRETS (High Elf, Patrick M) — https://tp/m/1',
     );
   });
 
@@ -136,7 +136,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match ended: EVERVAIN EGRETS won 2-0 vs ROCKET FROM THE TOMBS — https://tp/m/1',
+      'Match ended: EVERVAIN EGRETS (High Elf, Patrick M) won 2-0 vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson) — https://tp/m/1',
     );
   });
 
@@ -153,7 +153,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match ended: Rocket From The Tombs won 0-0 vs EVERVAIN EGRETS — https://tp/m/1',
+      'Match ended: Rocket From The Tombs (Tomb Kings, Andreas Gunnarsson) won 0-0 vs EVERVAIN EGRETS (High Elf, Patrick M) — https://tp/m/1',
     );
   });
 
@@ -170,7 +170,7 @@ describe('TpFeedFormatterService', () => {
         link: 'https://tp/m/1',
       }),
     ).toBe(
-      'Match ended: EVERVAIN EGRETS won 2-1 vs ROCKET FROM THE TOMBS — https://tp/m/1',
+      'Match ended: EVERVAIN EGRETS (High Elf, Patrick M) won 2-1 vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson) — https://tp/m/1',
     );
   });
 
@@ -193,7 +193,7 @@ describe('TpFeedFormatterService', () => {
           link: 'https://tp/m/1',
         }),
       ).toBe(
-        `Match ended: ${printed} won 1-1 vs ROCKET FROM THE TOMBS — https://tp/m/1`,
+        `Match ended: ${printed} (High Elf, Patrick M) won 1-1 vs ROCKET FROM THE TOMBS (Tomb Kings, Andreas Gunnarsson) — https://tp/m/1`,
       );
     },
   );
