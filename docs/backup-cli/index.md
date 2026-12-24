@@ -2,29 +2,33 @@
 
 `tools/backup-cli` is a NestJS CLI application that backs up the production
 database to a private Cloudflare R2 bucket and manages the stored backups.
+
 The scheduled GitHub Actions workflow `.github/workflows/backup-production.yml`
 runs it, and `.github/workflows/verify-backup.yml` uses it to check the newest
 backup after each successful scheduled or manually dispatched run of that
-workflow; a failed or cancelled run triggers no verification. A backup taken
-by another workflow that calls `backup-production.yml` is not verified
+workflow; a failed or cancelled run triggers no verification. A backup taken by
+another workflow that calls `backup-production.yml` is not verified
 automatically; such a caller must run verification itself, as the deploy
 workflow does before every deploy.
 `.github/workflows/check-backup-freshness.yml` runs its `check-freshness`
 subcommand daily, so a backup that silently stopped appearing is noticed.
+
 When any of those three workflows fails or later succeeds again, it calls
 `.github/workflows/backup-alert.yml`, which runs this CLI's `raise-alert` or
-`resolve-alert` to open or close a GitHub alert issue (see
-[Backup alerts](#backup-alerts)).
+`resolve-alert` to open or close a GitHub alert issue (see [Backup
+alerts](#backup-alerts)).
+
 CI's `migration-check` job in `.github/workflows/ci.yml` also runs `verify`,
-restoring the newest backup so a pull request's migrations can be applied
-to real data (see
-[Migration check on pull requests](../discord-bot/production-backups.md#migration-check-on-pull-requests)).
-Developers can run it locally to list or fetch backups, or to restore one
-into their local development database. The `deploy-production` skill uses it
-to restore a backup into production (see
-[Restoring a backup into production](../discord-bot/production-restore.md)).
-For the bucket, tokens, schedule and retention policy, see
-[Database backups](../discord-bot/production-backups.md).
+restoring the newest backup so a pull request's migrations can be applied to
+real data (see [Migration check on pull
+requests](../discord-bot/production-backups.md#migration-check-on-pull-requests)).
+Developers can run it locally to list or fetch backups, or to restore one into
+their local development database. The `deploy-production` skill uses it to
+restore a backup into production (see [Restoring a backup into
+production](../discord-bot/production-restore.md)).
+
+For the bucket, tokens, schedule and retention policy, see [Database
+backups](../discord-bot/production-backups.md).
 
 ## Subcommands
 
@@ -41,18 +45,24 @@ For the bucket, tokens, schedule and retention policy, see
 | `raise-alert <kind> <run-url>`                                       | Open the backup alert issue of a kind (`backup`, `verify`, `stale`) linking a failed workflow run, or comment on the one already open                                                                     |
 | `resolve-alert <kind> <run-url>`                                     | Close the open backup alert issue of a kind, commenting with a link to the successful run                                                                                                                 |
 
-Behaviors worth knowing:
+### Behaviors worth knowing
+
+- Every subcommand that reads the bucket's contents (`list`, `prune`,
+  `check-freshness`, and the "newest backup" default of `download`, `verify`,
+  `restore` and `restore-production`) sees only objects under `production/`
+  whose key ends in `.dump`; any other object is neither listed, pruned nor
+  counted towards freshness.
+
+#### Listing and creating
 
 - The dump is a custom-format archive that keeps its ownership entries
   (`--no-owner` has no effect on archives), so restore it with
   `pg_restore --no-owner` when the target database has different roles.
 - `create` dumps into a temporary directory and removes it afterwards,
   whether the backup succeeded or not.
-- Every subcommand that reads the bucket's contents (`list`, `prune`,
-  `check-freshness`, and the "newest backup" default of `download`, `verify`,
-  `restore` and `restore-production`) sees only objects under `production/`
-  whose key ends in `.dump`; any other object is neither listed, pruned nor
-  counted towards freshness.
+
+#### `prune`
+
 - `prune` throws and deletes nothing if the upload time the bucket reports
   for any stored backup cannot be parsed. If a deletion fails part-way, the error
   names the failing key and the keys already deleted.
@@ -66,6 +76,9 @@ Behaviors worth knowing:
   monthly tiers only ever keep backups the daily window would delete, never
   delete more. On success it prints
   `{ "retentionDays", "retentionWeeks", "retentionMonths", "deleted", "kept" }`.
+
+#### `check-freshness`
+
 - `check-freshness` fails when the bucket holds no backups, when any stored
   backup's upload time cannot be parsed, or when the newest backup is older
   than `maxAgeHours` (exactly at the limit passes; an upload time in the
@@ -73,8 +86,14 @@ Behaviors worth knowing:
   upload time. On success it prints
   `{ "key", "createdAt", "ageHours", "maxAgeHours" }`, with `ageHours`
   rounded to two decimals.
+
+#### `download`
+
 - `download` refuses to overwrite an existing destination file, and removes
   its partial file if the download fails.
+
+#### `verify`
+
 - `verify` refuses any target whose host is not `localhost`, `127.0.0.1` or
   `::1`; there is no override. The target must be a fresh, empty, local
   database. The restore runs in a single transaction, so a failed restore
@@ -92,27 +111,14 @@ Behaviors worth knowing:
   failure lists every failed check, not just the first.
 - `verify` downloads into a temporary directory and removes it afterwards,
   whether verification succeeded or not.
+
+#### `restore`
+
 - `restore` replaces the database named by `localDatabase.url` (by default
   the docker-compose database) and applies the same localhost-only rule as
   `verify`, with no override: a URL carrying a `host` or `hostaddr` query
   parameter is refused too. Unlike `verify`, the target need not be empty.
   The rule is `packages/dev-workflow-shared`'s `LocalDatabaseGuardService`.
-- `psql`, `pg_dump` and `pg_restore` run through `packages/production-access`'s `PgClientService`,
-  which removes the libpq variables `PGHOSTADDR`, `PGHOST`, `PGSERVICE` and
-  `PGSERVICEFILE` from their environment, so they cannot redirect a
-  connection the guard judged local. It passes the URL as `--dbname=` and,
-  through `packages/production-access`'s `DatabaseUrlRedactorService`, masks the URL's
-  password in every error. `tools/production-ops-cli`'s
-  `run-production-query` uses the same runner.
-- The three checks of a restored database (its applied migrations, which
-  key tables exist, and their row counts, in `RestoredDatabaseQueryService`)
-  use `psql` rather than `packages/db`, deliberately. The target is a fresh
-  local restore, so a consistent snapshot across the checks does not matter;
-  the tool needs `pg_dump`, `pg_restore` and `psql` anyway; the output is
-  parsed with a line split and one regex; and `PgClientService` already
-  scrubs the environment, redacts the URL and enforces a timeout. Code that
-  reads many structured rows goes through `packages/db` instead (see
-  [import-manual-planner-cli](../import-manual-planner-cli/index.md#generating-incomplete-player-fills)).
 - `restore` downloads first, so a network or credential failure never
   touches existing data. It then drops every schema except `pg_*` and
   `information_schema` in one atomic statement and recreates an empty
@@ -147,6 +153,9 @@ Behaviors worth knowing:
   "Restore a database backup" action does.
 - `restore` downloads into a temporary directory and removes it afterwards,
   whether the restore succeeded or not.
+
+#### `restore-production`
+
 - `restore-production` reads production's `DATABASE_URL` from
   `apps/discord-bot/.env.production` of the checkout it runs in, through
   `packages/production-access`'s `ProductionEnvFileService` (parsed with dotenv, the
@@ -190,6 +199,26 @@ Behaviors worth knowing:
   `deploy-production` skill does that around it.
 - `restore-production` downloads and writes its scripts into a temporary
   directory and removes it afterwards, whether the run succeeded or not.
+
+#### Postgres client tools
+
+- `psql`, `pg_dump` and `pg_restore` run through `packages/production-access`'s `PgClientService`,
+  which removes the libpq variables `PGHOSTADDR`, `PGHOST`, `PGSERVICE` and
+  `PGSERVICEFILE` from their environment, so they cannot redirect a
+  connection `LocalDatabaseGuardService` judged local. `PgClientService` passes
+  the URL as `--dbname=` and,
+  through `packages/production-access`'s `DatabaseUrlRedactorService`, masks the URL's
+  password in every error. `tools/production-ops-cli`'s
+  `run-production-query` uses the same runner.
+- The three checks of a restored database (its applied migrations, which
+  key tables exist, and their row counts, in `RestoredDatabaseQueryService`)
+  use `psql` rather than `packages/db`, deliberately. The target is a fresh
+  local restore, so a consistent snapshot across the checks does not matter;
+  the tool needs `pg_dump`, `pg_restore` and `psql` anyway; the output is
+  parsed with a line split and one regex; and `PgClientService` already
+  scrubs the environment, redacts the URL and enforces a timeout. Code that
+  reads many structured rows goes through `packages/db` instead (see
+  [import-manual-planner-cli](../import-manual-planner-cli/index.md#generating-incomplete-player-fills)).
 
 ## Backup alerts
 

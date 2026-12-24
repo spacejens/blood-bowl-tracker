@@ -20,24 +20,28 @@ tools start on, `runCli` and `runApp`. It has no CLI entry point of its own.
 - **`runApp`** — the single-run driver for the CLIs that take no
   subcommand. It boots a Nest application context with logging off, runs the
   tool's work against it, and closes the context even when that work throws.
+
   It then hands the outcome to the tool's `onOutcome`, which prints it and
   may return an exit code. A non-zero code ends the process with that code.
   Any failure prints the tool's failure label with the error and exits with
-  status 1, unless the tool passed an `abortHandler`: a provider class
-  (`RunAbortHandler`, defined in `run-app.ts` and not re-exported from the
-  package index) that `runApp` resolves from the context as soon as it
-  starts, because the context is closed by the time a failure reaches it.
-  On a failure its `onAbort` is asked first; when it returns an exit code it
-  has printed its own message, and the run ends with that code instead; a
-  handler that throws is ignored, and the plain failure path reports the
-  original error.
-  The import tools pass [import](../import/index.md)'s
-  `ApiUnreachableAbortService` (exit 3). `RunAbortHandler` is a structural
-  interface, so this adds no workspace dependency.
-  `exitOnSuccess` also forces an explicit exit 0, for a tool whose
-  open database socket would otherwise keep the process alive.
-  [import-bbl](../import-bbl/index.md), [import-tp](../import-tp/index.md)
-  and [import-manual](../import-manual/index.md) run on it directly, and the
+  status 1, unless the tool passed an `abortHandler`.
+
+  The `abortHandler` is a provider class (`RunAbortHandler`, defined in
+  `run-app.ts` and not re-exported from the package index) that `runApp`
+  resolves from the context as soon as it starts, because the context is
+  closed by the time a failure reaches it. On a failure its `onAbort` is asked
+  first; when it returns an exit code it has printed its own message, and the
+  run ends with that code instead; a handler that throws is ignored, and the
+  plain failure path reports the original error. The import tools pass
+  [import](../import/index.md)'s `ApiUnreachableAbortService` (exit 3).
+  `RunAbortHandler` is a structural interface, so this adds no workspace
+  dependency.
+
+  `exitOnSuccess` also forces an explicit exit 0, for a tool whose open
+  database socket would otherwise keep the process alive.
+
+  [import-bbl](../import-bbl/index.md), [import-tp](../import-tp/index.md) and
+  [import-manual](../import-manual/index.md) run on `runApp` directly, and the
   four review tools through [review-harness](../review-harness/index.md)'s
   `runReviewCli`. Same bootstrap case as `runCli`.
 

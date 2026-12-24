@@ -31,7 +31,7 @@ import { ToplistFactoryService } from './toplist-factory.service';
  * counts, competitions played, eras active and players) stay out of the
  * factory, yet most of their count methods still match the
  * `ScopedCountMethods<TeamsStatisticsService>` shape by type, so a type-derived
- * list would include them. Naming the 15 uniform methods explicitly keeps them
+ * list would include them. Naming the 16 uniform methods explicitly keeps them
  * out and still gets checked against `ScopedCountMethods` via `satisfies`
  * below, so a genuinely mismatched entry still fails to compile.
  */
@@ -45,6 +45,7 @@ const _teamToplistMethods = [
   'countLastingInjuriesCausedByTeam',
   'countDeathsCausedByTeam',
   'countFoulsCommittedByTeam',
+  'countFoulsSufferedByTeam',
   'countTimesSentOffByTeam',
   'countCasualtiesSufferedByTeam',
   'countSeriousInjuriesSufferedByTeam',
@@ -115,6 +116,7 @@ export class TeamToplistService {
         countLastingInjuriesCausedByTeam: 'Teams by lasting injuries inflicted',
         countDeathsCausedByTeam: 'Teams by opponents killed',
         countFoulsCommittedByTeam: 'Teams by fouls committed',
+        countFoulsSufferedByTeam: 'Teams by fouls suffered',
         countTimesSentOffByTeam: 'Teams by times sent off',
         countCasualtiesSufferedByTeam: 'Teams by casualties suffered',
         countSeriousInjuriesSufferedByTeam:
@@ -189,6 +191,10 @@ export class TeamToplistService {
 
   resolveFoulsCommitted(scope: FactScope) {
     return this.resolvers.countFoulsCommittedByTeam(this.statistics, scope);
+  }
+
+  resolveFoulsSuffered(scope: FactScope) {
+    return this.resolvers.countFoulsSufferedByTeam(this.statistics, scope);
   }
 
   resolveTimesSentOff(scope: FactScope) {

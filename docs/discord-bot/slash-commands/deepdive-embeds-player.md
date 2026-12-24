@@ -195,23 +195,27 @@ categories are the acting-role tallies — things the player did, never
 things done to them: MVP awards, touchdowns scored, completions,
 interceptions and deflections as plain lines, followed by
 the casualties-inflicted and fouls-committed lines, each carrying a
-breakdown of how many were serious injuries and how many were kills. A zero
-sub-count is dropped from the breakdown, the
-breakdown disappears when both sub-counts are zero, and the whole line
-disappears when the total is zero. Fouls carry their own breakdown rather
-than folding into the casualty one because Blood Bowl awards no casualty
-credit for a foul, so a foul-caused injury is deliberately not counted as a
-casualty inflicted. The kill sub-counts (on both lines) and the fouls'
-serious-injury sub-count mean "attempted", not just "confirmed": they
-fold in an attempt that was saved by an apothecary or by regeneration, and
-— for casualties' kill sub-count only — a death attempt with no recorded
-outcome at all. The fouls' serious-injury sub-count includes every
-foul-caused serious injury, whichever form the injury takes. These per-match-event
-tallies are a separate
-concept from the competition-level trophies above: the "MVP awards" count is
-match MVPs, not an end-of-competition MVP trophy. Zero categories are
-omitted; a player with nothing in any category shows a short
-nothing-memorable-yet-style message instead of an empty list.
+breakdown of how many were serious injuries and how many were kills.
+
+A zero sub-count is dropped from the breakdown, the breakdown disappears when
+both sub-counts are zero, and the whole line disappears when the total is
+zero. Fouls carry their own breakdown rather than folding into the casualty
+one because Blood Bowl awards no casualty credit for a foul, so a foul-caused
+injury is deliberately not counted as a casualty inflicted.
+
+The kill sub-counts (on both lines) and the fouls' serious-injury sub-count
+mean "attempted", not just "confirmed": they fold in an attempt that was saved
+by an apothecary or by regeneration, and — for casualties' kill sub-count only
+— a death attempt with no recorded outcome at all. The fouls' serious-injury
+sub-count includes every foul-caused serious injury, whichever form the injury
+takes.
+
+These per-match-event tallies are a separate concept from the
+competition-level trophies above: the "MVP awards" count is match MVPs, not an
+end-of-competition MVP trophy.
+
+Zero categories are omitted; a player with nothing in any category shows a
+short nothing-memorable-yet-style message instead of an empty list.
 
 ## Star player points
 

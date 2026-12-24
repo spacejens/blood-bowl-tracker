@@ -36,6 +36,7 @@ export function stubFactTreeDeps(): FactTreeDeps {
   );
   coachToplist.resolveErasActive.mockResolvedValue('coach eras active');
   coachToplist.resolveFoulsCommitted.mockResolvedValue('coach fouls committed');
+  coachToplist.resolveFoulsSuffered.mockResolvedValue('coach fouls suffered');
   coachToplist.resolveTimesSentOff.mockResolvedValue('coach times sent off');
   coachToplist.resolveTouchdownsScored.mockResolvedValue(
     'coach touchdowns scored',
@@ -237,6 +238,7 @@ export function stubFactTreeDeps(): FactTreeDeps {
     'team average deaths suffered, lowest first',
   );
   teamToplist.resolveFoulsCommitted.mockResolvedValue('team fouls committed');
+  teamToplist.resolveFoulsSuffered.mockResolvedValue('team fouls suffered');
   teamToplist.resolveTimesSentOff.mockResolvedValue('team times sent off');
   teamToplist.resolveTrophiesWon.mockResolvedValue('team trophies won');
 

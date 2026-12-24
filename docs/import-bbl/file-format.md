@@ -128,7 +128,7 @@ used here. Each match row's `onclick` (e.g.
 `self.location.href='default.asp?p=m&m=<id>'`) carries the match's
 globally-unique numeric id; the matches import uses this as the match's BBL
 external id. For every competition other than those covered by an era's
-`competitions.overrides` entry (see `eras` in [index.md](./index.md)), `type`
+`competitions.overrides` entry (see `eras` in [configuration.md](./configuration.md#leagueseras)), `type`
 is inferred from its match-date span:
 `(latest - earliest) <= 3 days` => `cup`, else `season`. Validated against the
 71 non-overridden competitions in the reference dataset; the nearest genuine
@@ -399,30 +399,34 @@ straight off the two pages:
 
 Every distinct `prizeN.gif` found anywhere else in the mirror also appears in
 one of these two legend pages — a full sweep of every mirrored file finds the
-same 28 numbers as the union of the `p=tt` and `p=ppr` sets, with no extras —
-so the pair is exhaustive: nothing in the mirror uses a prize icon that isn't
-legended on one of these two pages. The label text on `p=tt`/`p=ppr` is
-self-disambiguating (e.g. `Major 1st` vs. `Minor 1st`), which is why the
-curated catalog keys BBL team trophies by the exact label text itself (no
-prefix, matching every other curated-data file and every real BBL importer) —
-cross-reference
-`tools/import-manual/data/batches/001-initial-seed/trophies.json5`. The player
-trophy labels that BBL actually awards in more than one competition group are
-_not_ self-disambiguating: `Deadliest Player` means a different trophy
-depending on the tier. Every curated row for such a label — including its
-Major Season row — is keyed by the composite `${label}-${groupName}` id instead
-of the bare label, so the awards importer's composite-key attempt always
-resolves them regardless of group, with no Major-Season-specific exception. A
-handful of other player trophy labels keep a bare-label id exactly like team
+same 28 numbers as the union of the `p=tt` and `p=ppr` sets, with no extras — so
+the pair is exhaustive: nothing in the mirror uses a prize icon that isn't
+legended on one of these two pages.
+
+The label text on `p=tt`/`p=ppr` is self-disambiguating (e.g. `Major 1st` vs.
+`Minor 1st`), which is why the curated catalog keys BBL team trophies by the
+exact label text itself (no prefix, matching every other curated-data file and
+every real BBL importer) — cross-reference
+`tools/import-manual/data/batches/001-initial-seed/trophies.json5`.
+
+The player trophy labels that BBL actually awards in more than one competition
+group are _not_ self-disambiguating: `Deadliest Player` means a different trophy
+depending on the tier. Every curated row for such a label — including its Major
+Season row — is keyed by the composite `${label}-${groupName}` id instead of the
+bare label, so the awards importer's composite-key attempt always resolves them
+regardless of group, with no Major-Season-specific exception.
+
+A handful of other player trophy labels keep a bare-label id exactly like team
 trophies do: `Bierhallenführer` and `Gudarnas Förkämpe` are each tied to one
 specific event, and `Legendary Player` and `Trogen Tjänst` are lifetime
 achievements held as one league-scoped row each. For these, the importer's
 composite attempt is expected to miss and its bare-label fallback is what
 actually resolves them.
-One label is an exception to the 1:1 mapping this implies: `Korpen` is the pre-rename label for the
-Minor season award and resolves onto the same curated `Minor` trophy as `Minor 1st`
-— the curated catalog carries both labels as external ids on that one
-trophy.
+
+One label is an exception to the 1:1 mapping this implies: `Korpen` is the
+pre-rename label for the Minor season award and resolves onto the same curated
+`Minor` trophy as `Minor 1st` — the curated catalog carries both labels as
+external ids on that one trophy.
 
 #### Competitions missing from the curated catalogue
 

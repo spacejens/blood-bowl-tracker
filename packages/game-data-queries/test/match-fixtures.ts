@@ -34,13 +34,15 @@ export interface LeagueFixture {
  * roll) that records no side at all. The consequence lands on the recording
  * side unless `victimSide` names another side by its index in
  * `PlayMatchesOptions.sides`, which is how one row records a foul by one side
- * injuring the other.
+ * injuring the other. `victimPlayerId` names the player the event befell; on
+ * its own it records a victim whose side the row does not name.
  */
 export interface SideEvent {
   actionType?: ActionType;
   consequenceType?: ConsequenceType;
   eventType?: EventType;
   victimSide?: number;
+  victimPlayerId?: number;
 }
 
 export interface MatchSide {
@@ -173,6 +175,7 @@ export async function playMatches(
             ? undefined
             : matchTeamIds[event.victimSide ?? index],
         consequenceType: event.consequenceType,
+        consequencePlayerId: event.victimPlayerId,
         eventType: event.eventType,
       })),
     );

@@ -30,6 +30,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { FoulsSufferedCountsService } from '../shared/fouls-suffered-counts.service';
 import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
@@ -42,6 +43,7 @@ describe('CoachesQueriesService', () => {
   let service: CoachesQueriesService;
   let likePattern: MockProxy<LikePatternService>;
   let matchEventCounts: MockProxy<MatchEventCountsService>;
+  let foulsSufferedCounts: MockProxy<FoulsSufferedCountsService>;
   let matchOutcomeCounts: MockProxy<MatchOutcomeCountsService>;
   let trophyAwardCounts: MockProxy<TrophyAwardCountsService>;
   let coachMatchGaps: MockProxy<CoachMatchGapsService>;
@@ -57,6 +59,7 @@ describe('CoachesQueriesService', () => {
         CoachesQueriesService,
         { provide: LikePatternService, useValue: likePattern },
         { provide: MatchEventCountsService, useValue: matchEventCounts },
+        { provide: FoulsSufferedCountsService, useValue: foulsSufferedCounts },
         { provide: MatchOutcomeCountsService, useValue: matchOutcomeCounts },
         { provide: TrophyAwardCountsService, useValue: trophyAwardCounts },
         { provide: CoachMatchGapsService, useValue: coachMatchGaps },
@@ -74,6 +77,7 @@ describe('CoachesQueriesService', () => {
   beforeEach(() => {
     likePattern = mock<LikePatternService>();
     matchEventCounts = mock<MatchEventCountsService>();
+    foulsSufferedCounts = mock<FoulsSufferedCountsService>();
     matchOutcomeCounts = mock<MatchOutcomeCountsService>();
     trophyAwardCounts = mock<TrophyAwardCountsService>();
     coachMatchGaps = mock<CoachMatchGapsService>();
@@ -81,6 +85,29 @@ describe('CoachesQueriesService', () => {
   });
 
   describe('toplist queries', () => {
+    it('countFoulsSufferedByCoach drops the competition from the scope and returns the resolved rows', async () => {
+      const rows = [{ coachId: 1, name: 'Roze Madder', count: 14 }];
+      foulsSufferedCounts.countByCoach.mockResolvedValue(rows);
+      await build();
+
+      await expect(
+        service.countFoulsSufferedByCoach(
+          {
+            leagueId: 9,
+            eraId: 20,
+            competitionId: 30,
+            category: 'season_final',
+          },
+          21,
+        ),
+      ).resolves.toEqual(rows);
+
+      expect(foulsSufferedCounts.countByCoach).toHaveBeenCalledWith(
+        { leagueId: 9, eraId: 20, category: 'season_final' },
+        21,
+      );
+    });
+
     it.each([
       ['countMatchesWonByCoach', 'won'],
       ['countMatchesLostByCoach', 'lost'],

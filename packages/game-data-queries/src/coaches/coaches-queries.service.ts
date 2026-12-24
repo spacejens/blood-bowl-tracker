@@ -40,6 +40,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { countRows } from '../shared/count-all';
+import { FoulsSufferedCountsService } from '../shared/fouls-suffered-counts.service';
 import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
@@ -66,6 +67,7 @@ export class CoachesQueriesService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly likePattern: LikePatternService,
+    private readonly foulsSufferedCounts: FoulsSufferedCountsService,
     private readonly matchEventCounts: MatchEventCountsService,
     private readonly matchOutcomeCounts: MatchOutcomeCountsService,
     private readonly trophyAwardCounts: TrophyAwardCountsService,
@@ -355,6 +357,26 @@ export class CoachesQueriesService {
     limit: number,
   ): Promise<{ coachId: number; name: string; count: number }[]> {
     return this.countActingEventsByCoach({ types: FOUL_TYPES }, scope, limit);
+  }
+
+  /**
+   * Fouls committed against the coach's teams, attributed as
+   * TeamsStatisticsService.countFoulsSufferedByTeam and summed over every
+   * team the coach has coached. Like the other match-event-backed coach
+   * counts it does not forward scope.competitionId.
+   */
+  countFoulsSufferedByCoach(
+    scope: FactScope,
+    limit: number,
+  ): Promise<{ coachId: number; name: string; count: number }[]> {
+    return this.foulsSufferedCounts.countByCoach(
+      {
+        leagueId: scope.leagueId,
+        eraId: scope.eraId,
+        category: scope.category,
+      },
+      limit,
+    );
   }
 
   countTouchdownsScoredByCoach(

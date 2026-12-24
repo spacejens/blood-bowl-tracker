@@ -73,6 +73,13 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsMatchCategory: true,
             resolve: (scope) => deps.coachToplist.resolveFoulsCommitted(scope),
           },
+          suffered: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: false,
+            supportsMatchCategory: true,
+            resolve: (scope) => deps.coachToplist.resolveFoulsSuffered(scope),
+          },
         },
         sent_off: {
           supportsLeague: true,
@@ -940,6 +947,13 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsCompetition: true,
             supportsMatchCategory: true,
             resolve: (scope) => deps.teamToplist.resolveFoulsCommitted(scope),
+          },
+          suffered: {
+            supportsLeague: true,
+            supportsEra: true,
+            supportsCompetition: true,
+            supportsMatchCategory: true,
+            resolve: (scope) => deps.teamToplist.resolveFoulsSuffered(scope),
           },
         },
         sent_off: {

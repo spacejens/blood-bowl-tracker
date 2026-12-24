@@ -22,6 +22,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 import { PlayersQueriesService } from '../src/players/players-queries.service';
+import { FoulsSufferedCountsService } from '../src/shared/fouls-suffered-counts.service';
 import { MatchEventCountsService } from '../src/shared/match-event-counts.service';
 import { MatchOutcomeCountsService } from '../src/shared/match-outcome-counts.service';
 import { TrophyAwardCountsService } from '../src/shared/trophy-award-counts.service';
@@ -135,6 +136,10 @@ describe('TeamsStatisticsService.countPlayersByTeam (real Postgres)', () => {
       providers: [
         TeamsStatisticsService,
         { provide: DB, useValue: db },
+        {
+          provide: FoulsSufferedCountsService,
+          useValue: mock<FoulsSufferedCountsService>(),
+        },
         {
           provide: MatchEventCountsService,
           useValue: mock<MatchEventCountsService>(),

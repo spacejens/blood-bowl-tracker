@@ -96,15 +96,15 @@ export class TrophyAwardRuleDescriptionService {
     }
   }
 
-  /** "a", "a and b", "a, b and c" — or "qualifying" when nothing is listed. */
+  /** "a", "a and b", "a, b, and c" — or "qualifying" when nothing is listed. */
   private list(values: readonly string[], conjunction: string): string {
     if (values.length === 0) {
       return 'qualifying';
     }
-    if (values.length === 1) {
-      return values[0];
+    if (values.length <= 2) {
+      return values.join(` ${conjunction} `);
     }
-    return `${values.slice(0, -1).join(', ')} ${conjunction} ${
+    return `${values.slice(0, -1).join(', ')}, ${conjunction} ${
       values[values.length - 1]
     }`;
   }

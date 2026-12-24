@@ -13,6 +13,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { PlayersQueriesService } from '../players/players-queries.service';
+import { FoulsSufferedCountsService } from '../shared/fouls-suffered-counts.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
 import { TrophyAwardCountsService } from '../shared/trophy-award-counts.service';
@@ -21,12 +22,14 @@ import { TeamsStatisticsService } from './teams-statistics.service';
 describe('TeamsStatisticsService (suffered consequences & expensive mistakes)', () => {
   let service: TeamsStatisticsService;
   let matchEventCounts: MockProxy<MatchEventCountsService>;
+  let foulsSufferedCounts: MockProxy<FoulsSufferedCountsService>;
   let matchOutcomeCounts: MockProxy<MatchOutcomeCountsService>;
   let players: MockProxy<PlayersQueriesService>;
   let trophyAwardCounts: MockProxy<TrophyAwardCountsService>;
 
   beforeEach(async () => {
     matchEventCounts = mock<MatchEventCountsService>();
+    foulsSufferedCounts = mock<FoulsSufferedCountsService>();
     matchOutcomeCounts = mock<MatchOutcomeCountsService>();
     players = mock<PlayersQueriesService>();
     trophyAwardCounts = mock<TrophyAwardCountsService>();
@@ -34,6 +37,7 @@ describe('TeamsStatisticsService (suffered consequences & expensive mistakes)', 
       providers: [
         TeamsStatisticsService,
         { provide: MatchEventCountsService, useValue: matchEventCounts },
+        { provide: FoulsSufferedCountsService, useValue: foulsSufferedCounts },
         { provide: MatchOutcomeCountsService, useValue: matchOutcomeCounts },
         { provide: PlayersQueriesService, useValue: players },
         { provide: TrophyAwardCountsService, useValue: trophyAwardCounts },
@@ -44,6 +48,23 @@ describe('TeamsStatisticsService (suffered consequences & expensive mistakes)', 
   });
 
   describe('toplist queries', () => {
+    it('countFoulsSufferedByTeam forwards the whole scope and the limit and returns the resolved rows', async () => {
+      const rows = [{ teamId: 1, name: '40 grinders', count: 9 }];
+      foulsSufferedCounts.countByTeam.mockResolvedValue(rows);
+      const scope = {
+        leagueId: 9,
+        eraId: 20,
+        competitionId: 30,
+        category: 'season_final' as const,
+      };
+
+      await expect(
+        service.countFoulsSufferedByTeam(scope, 21),
+      ).resolves.toEqual(rows);
+
+      expect(foulsSufferedCounts.countByTeam).toHaveBeenCalledWith(scope, 21);
+    });
+
     it.each([
       ['countCasualtiesSufferedByTeam', 'consequence', CASUALTY_SUFFERED_TYPES],
       [

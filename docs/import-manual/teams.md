@@ -2,7 +2,7 @@
 
 `teams` entries curate teams. Each entry is `{ name, race?, coach?, eras?,
 externalIds }`. `race`, `coach` and each `eras` item are external-id pairs
-pointing at the target (see [Data files](index.md#data-files));
+pointing at the target (see [Data file format](data-file-format.md));
 `externalIds` is how the team is matched. The name is curated: it renames an
 existing team, and the source importers set a team's name only when they
 create it.
@@ -16,7 +16,7 @@ team's roster in one era. They are allowed only when the entry has exactly
 one `eras` item. An id already attached to another team era is skipped with
 a warning, not moved; the Discord bot's "Show in TP" link reads a team era's
 UUID `tourplay.net` id. Batch `022-tp-team-era-uuids` (see
-[Batches](batches.md)) uses it to give older TP team eras their UUID roster
+[Batch history](batch-history.md#022-tp-team-era-uuids)) uses it to give older TP team eras their UUID roster
 id:
 
 ```jsonc

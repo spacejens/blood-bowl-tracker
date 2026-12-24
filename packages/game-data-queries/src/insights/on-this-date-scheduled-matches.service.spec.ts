@@ -38,48 +38,41 @@ describe('OnThisDateScheduledMatchesService', () => {
   }
 
   it('groups the team rows into one entry per match, keeping the row order', async () => {
+    const reavers = {
+      teamId: 1,
+      teamName: 'Reikland Reavers',
+      raceName: 'Human',
+      coachName: 'Jens',
+    };
+    const gougedEye = {
+      teamId: 2,
+      teamName: 'Gouged Eye',
+      raceName: 'Orc',
+      coachName: 'Bob',
+    };
+    const champions = {
+      teamId: 3,
+      teamName: 'Champions of Death',
+      raceName: 'Shambling Undead',
+      coachName: 'Sue',
+    };
+    const early = {
+      matchId: 9,
+      scheduledAt: EARLY,
+      competitionName: 'Season 1',
+    };
+    const late = { matchId: 4, scheduledAt: LATE, competitionName: 'Cup 1' };
     await build([
-      {
-        matchId: 9,
-        scheduledAt: EARLY,
-        competitionName: 'Season 1',
-        teamId: 1,
-        teamName: 'Reikland Reavers',
-      },
-      {
-        matchId: 9,
-        scheduledAt: EARLY,
-        competitionName: 'Season 1',
-        teamId: 2,
-        teamName: 'Gouged Eye',
-      },
-      {
-        matchId: 4,
-        scheduledAt: LATE,
-        competitionName: 'Cup 1',
-        teamId: 3,
-        teamName: 'Champions of Death',
-      },
+      { ...early, ...reavers },
+      { ...early, ...gougedEye },
+      { ...late, ...champions },
     ]);
 
     await expect(
       service.listScheduledMatches({ month: 1, day: 5, scope: {} }),
     ).resolves.toEqual([
-      {
-        matchId: 9,
-        scheduledAt: EARLY,
-        competitionName: 'Season 1',
-        teams: [
-          { teamId: 1, teamName: 'Reikland Reavers' },
-          { teamId: 2, teamName: 'Gouged Eye' },
-        ],
-      },
-      {
-        matchId: 4,
-        scheduledAt: LATE,
-        competitionName: 'Cup 1',
-        teams: [{ teamId: 3, teamName: 'Champions of Death' }],
-      },
+      { ...early, teams: [reavers, gougedEye] },
+      { ...late, teams: [champions] },
     ]);
   });
 

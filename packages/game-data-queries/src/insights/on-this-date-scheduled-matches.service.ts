@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
   asc,
+  coaches,
   competitions,
   DB,
   eq,
@@ -9,6 +10,7 @@ import {
   isUpcoming,
   matches,
   matchTeams,
+  races,
   SQL,
   sql,
   teamEras,
@@ -23,6 +25,8 @@ import type { OnThisDateOptions } from './on-this-date.service';
 export interface OnThisDateScheduledTeam {
   teamId: number;
   teamName: string;
+  raceName: string;
+  coachName: string;
 }
 
 export interface OnThisDateScheduledMatch {
@@ -72,6 +76,8 @@ export class OnThisDateScheduledMatchesService {
         competitionName: competitions.name,
         teamId: teams.id,
         teamName: teams.name,
+        raceName: races.name,
+        coachName: coaches.name,
       })
       .from(matches)
       .innerJoin(competitions, eq(competitions.id, matches.competitionId))
@@ -79,6 +85,8 @@ export class OnThisDateScheduledMatchesService {
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
+      .innerJoin(races, eq(races.id, teams.raceId))
+      .innerJoin(coaches, eq(coaches.id, teams.coachId))
       .where(
         and(
           isUpcoming(matches),
@@ -89,9 +97,9 @@ export class OnThisDateScheduledMatchesService {
       .orderBy(asc(matches.scheduledAt), asc(matches.id), asc(matchTeams.id));
 
     const byMatch = new Map<number, OnThisDateScheduledMatch>();
-    for (const { teamId, teamName, ...match } of rows) {
+    for (const { teamId, teamName, raceName, coachName, ...match } of rows) {
       const entry = byMatch.get(match.matchId) ?? { ...match, teams: [] };
-      entry.teams.push({ teamId, teamName });
+      entry.teams.push({ teamId, teamName, raceName, coachName });
       byMatch.set(match.matchId, entry);
     }
     return [...byMatch.values()];

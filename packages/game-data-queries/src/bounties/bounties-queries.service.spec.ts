@@ -318,21 +318,27 @@ describe('BountiesQueriesService', () => {
   });
 
   describe('findClaimant', () => {
-    it('names the claiming team and, when given, the claiming player', async () => {
+    it('names the claiming team and, when given, the claiming player with their position', async () => {
+      const player = {
+        id: 3,
+        name: 'Grim',
+        positionId: 6,
+        positionName: 'Blitzer',
+        isStarPlayer: false,
+      };
       const { chains } = await build(
         [{ teamId: 4, teamName: 'Reavers' }],
-        [{ id: 3, name: 'Grim' }],
+        [player],
       );
 
       await expect(
         service.findClaimant({ teamEraId: 9, playerId: 3 }),
-      ).resolves.toEqual({
-        teamId: 4,
-        teamName: 'Reavers',
-        player: { id: 3, name: 'Grim' },
-      });
+      ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player });
       expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
       expect(extractFilterValues(firstCallArg(chains[1].where))).toBe(3);
+      expect(
+        extractJoinColumns(firstCallArg(chains[1].innerJoin, 0, 1)),
+      ).toEqual(['positions.id', 'players.position_id']);
     });
 
     it('has no player and issues no second query when no player claimed', async () => {

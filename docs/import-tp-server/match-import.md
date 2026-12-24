@@ -64,29 +64,33 @@ an earlier one fails:
 6. **The shared core**, below, importing the match itself and the star
    players either team hired. An accepted unplayed match is stored as a
    planned match here (see [Planned matches](#planned-matches)).
-7. **Settle the players' SPP**, once step 6 wrote the match row: both
-   teams' players get their `spp_total` and `spp_adjustment` from
-   game-data's `SppAdjustmentsService.syncReportedAdjustments`, the step
-   the bulk TP import runs after its match events (see
-   [SPP reconciliation](../import-tp/index.md#spp-reconciliation)). It
-   measures TP's reported career total against the imported match events,
-   after an estimate of the SPP from competitions not imported yet (from
-   TP's career action counts, which only a roster player has). Reported in
-   `sppAdjustments`; a failure there never fails the import. The sync also
-   rechecks the players' confirmed advancement orders against the SPP it
-   stored, and each contradiction is an error in `sppAdjustments` (see
+7. **Settle the players' SPP**, once step 6 wrote the match row: both teams'
+   players get their `spp_total` and `spp_adjustment` from game-data's
+   `SppAdjustmentsService.syncReportedAdjustments`, the step the bulk TP import
+   runs after its match events (see [SPP
+   reconciliation](../import-tp/competitions-and-matches.md#spp-reconciliation)).
+   It measures TP's reported career total against the imported match events,
+   after an estimate of the SPP from competitions not imported yet (from TP's
+   career action counts, which only a roster player has). Reported in
+   `sppAdjustments`; a failure there never fails the import.
+
+   The sync also rechecks the players' confirmed advancement orders against the
+   SPP it stored, and each contradiction is an error in `sppAdjustments` (see
    [Player advancement orders](../import-manual/player-advancement-orders.md)).
-   When the backfill below runs, this step moves to the very end instead. A player
-   whose match events were not imported is not settled: the match row was
-   not written, participation was not linked (the events are only imported
-   after linking), or the `events` stage reported errors. The imported-event
-   sum is then incomplete, and a player without career counts has no
-   estimate to cover the gap. Such a player stays as is until a later
-   successful import settles them; errors in other stages, such as the
-   outcome, do not hold settling back. When the bracket fetch or the
-   competition upsert fails, nothing is written and nothing is settled. An
-   unplayed match has no events, so this step is skipped for it unless the
-   backfill below runs.
+
+   A player whose match events were not imported is not settled: the match row
+   was not written, participation was not linked (the events are only imported
+   after linking), or the `events` stage reported errors. The imported-event sum
+   is then incomplete, and a player without career counts has no estimate to
+   cover the gap. Such a player stays as is until a later successful import
+   settles them; errors in other stages, such as the outcome, do not hold
+   settling back.
+
+   When the bracket fetch or the competition upsert fails, the match is not
+   imported and nothing is settled; what step 3 wrote for the two teams stays.
+   An unplayed match has no events, so this step is skipped for it unless the
+   backfill below runs. In that case it also moves to the very end of the
+   import.
 
 Only the requested match is imported; its bracket siblings are used only for
 classification and the competition's dates — unless step 5 created the
@@ -226,29 +230,34 @@ the planned path instead (see [Planned matches](#planned-matches)):
   by which teams won the preceding semifinals. A match whose playoff stage
   cannot be told is not written, and one error in `match` says why.
 - **The match row**: upserted under the TP system, keyed by its TP match id
-  (matches carry no Name external id — match names are not unique). A match
-  TP names by UUID may already be stored under its old numeric id, which its
-  file no longer gives. So before the upsert, `TpMatchIdentityService` first
-  checks whether the UUID is stored already; if it is, the match is keyed by
-  the UUID alone, so a retry repairs that row and never merges another into
-  it. Only for a UUID not stored yet does it look
-  up the stored matches of the same fixture: competition, name (which embeds
-  the round), exactly these two team eras, in either order, and a played time
-  within 24 hours of this match's. The day of slack absorbs TP's dates
-  changing precision (a date alone against a full timestamp, or another time
-  zone), while the same pairing replayed weeks later in another phase, under
-  the same round name, stays a separate match. A side without a usable date
-  cannot confirm the played time, so that stored match is not reused. A
-  match among them with at least one
-  TP id, all of them numeric (or the match's own UUID, which a concurrent
-  import may have stored since the existence check), is reused, and gains the
-  UUID, only when it is the only one. That upsert checks, inside its
-  transaction, that the reused match carries no TP id it was not sent, so
-  two concurrent imports cannot give one stored match two UUIDs. With none, or more than one, the match
-  is keyed by its UUID alone, so a fixture whose date really differs is
-  stored again rather than merged. The lookup runs one way only: a UUID
-  match finds a stored numeric match, but a numeric-id match never looks for
-  a stored UUID one: it is keyed by its numeric id.
+  (matches carry no Name external id — match names are not unique).
+
+  A match TP names by UUID may already be stored under its old numeric id, which
+  its file no longer gives. So before the upsert, `TpMatchIdentityService` first
+  checks whether the UUID is stored already; if it is, the match is keyed by the
+  UUID alone, so a retry repairs that row and never merges another into it.
+
+  Only for a UUID not stored yet does it look up the stored matches of the same
+  fixture: competition, name (which embeds the round), exactly these two team
+  eras, in either order, and a played time within 24 hours of this match's. The
+  day of slack absorbs TP's dates changing precision (a date alone against a
+  full timestamp, or another time zone), while the same pairing replayed weeks
+  later in another phase, under the same round name, stays a separate match. A
+  side without a usable date cannot confirm the played time, so that stored
+  match is not reused.
+
+  A match among those found with at least one TP id, all of them numeric (or the
+  match's own UUID, which a concurrent import may have stored since the
+  existence check), is reused, and gains the UUID, only when it is the only one.
+  That upsert checks, inside its transaction, that the reused match carries no
+  TP id it was not sent, so two concurrent imports cannot give one stored match
+  two UUIDs. With none, or more than one, the match is keyed by its UUID alone,
+  so a fixture whose date really differs is stored again rather than merged.
+
+  The lookup runs one way only: a UUID match finds a stored numeric match, but a
+  numeric-id match never looks for a stored UUID one: it is keyed by its numeric
+  id.
+
 - **Participation**: both teams' eras are linked to the match (`match_teams`)
   and to the competition (`competition_teams`); both syncs only ever add, so
   re-importing a match is harmless. A match stored as unplayed has had its

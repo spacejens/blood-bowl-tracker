@@ -10,7 +10,7 @@
 // stored, for the server to record the lasting reductions their stored
 // data shows. Generated from the production database by
 // import-manual-planner-cli generate-incomplete-player-fills; see
-// docs/import-manual/filling-missing-players.md#generated-fills.
+// docs/import-manual/generated-fills.md.
 {
   externalSystems: [
     {

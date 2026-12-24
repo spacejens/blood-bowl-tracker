@@ -308,7 +308,7 @@ describe('TeamSppInMatchToplistService.resolve', () => {
         rank: 1,
       }),
     ).toBe(
-      '1. Reikland Reavers (Human, Jens) — 15 SPP — vs A (Orc, Bob), B (Elf, Sue) and C (Dwarf, Al) — 2020-03-01, Season Final, Season 1 (Era 3)',
+      '1. Reikland Reavers (Human, Jens) — 15 SPP — vs A (Orc, Bob), B (Elf, Sue), and C (Dwarf, Al) — 2020-03-01, Season Final, Season 1 (Era 3)',
     );
   });
 });

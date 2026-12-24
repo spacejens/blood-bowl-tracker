@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { FoulsSufferedCountsModule } from '../shared/fouls-suffered-counts.module';
 import { LikePatternModule } from '../shared/like-pattern.module';
 import { MatchEventCountsModule } from '../shared/match-event-counts.module';
 import { MatchOutcomeCountsModule } from '../shared/match-outcome-counts.module';
@@ -12,6 +13,7 @@ import { CoachesQueriesService } from './coaches-queries.service';
 
 @Module({
   imports: [
+    FoulsSufferedCountsModule,
     LikePatternModule,
     MatchEventCountsModule,
     MatchOutcomeCountsModule,
