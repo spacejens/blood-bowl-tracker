@@ -63,7 +63,7 @@ This gives three accepted differences from the other caused counts:
    separate rows. Serious injuries caused still counts the action; lasting
    injuries caused cannot classify it, so it skips it.
 2. A casualty an apothecary prevented is recorded with a consequence marking
-   it as avoided (see [BBL file format](../import-bbl/file-format.md)).
+   it as avoided (see [BBL file format](../import-bbl/file-format-match.md#prevented-casualties)).
    A count that filters on the action alone sees the merged event by its
    action severity; lasting injuries caused never counts it, since an
    avoided casualty is not a lasting consequence.

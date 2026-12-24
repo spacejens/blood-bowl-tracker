@@ -72,7 +72,7 @@ depending on which competition/tier it appears in — a Major season's `1` and
 a Minor season's `1` are different trophies, exactly as BBL's
 self-disambiguating `Major 1st` / `Minor 1st` labels show (see the `Note on
 the sr page's "Team trophy" table:` and the trophy legend note in
-`docs/import-bbl/file-format.md`). Resolving TP awards into
+`docs/import-bbl/file-format-competitions.md`). Resolving TP awards into
 `trophies_external_ids` therefore needs the competition group each award
 belongs to.
 
