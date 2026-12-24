@@ -83,6 +83,11 @@ carries on (see [scrape-tp](../scrape-tp/index.md#what-a-request-does)). There
 is no further retry: run it again after that time. Files written before the
 stop are kept.
 
+The tool runs on [cli-shared](../cli-shared/index.md)'s `runApp`. It prints
+Nest's warnings and errors only, so a run waiting out a 429 says so (as does
+one TP blocks). Any other failure prints `Download failed:` with the error and
+exits with status 1. A successful run prints nothing and exits with status 0.
+
 ## Plain-HTTP fetching
 
 Every request goes through `packages/scrape-tp` (see

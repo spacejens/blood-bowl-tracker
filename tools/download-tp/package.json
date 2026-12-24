@@ -19,6 +19,7 @@
     "verify": "pnpm run build && pnpm run lint && pnpm run typecheck && pnpm run format && pnpm run test"
   },
   "dependencies": {
+    "@blood-bowl-tracker/cli-shared": "workspace:*",
     "@blood-bowl-tracker/config-loader": "workspace:*",
     "@blood-bowl-tracker/read-tp-files": "workspace:*",
     "@blood-bowl-tracker/scrape-tp": "workspace:*",
