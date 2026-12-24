@@ -1,4 +1,4 @@
-import type { TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
+import type { TeamInfo, TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
 import { Injectable } from '@nestjs/common';
 import { time, TimestampStyles } from 'discord.js';
 
@@ -41,10 +41,10 @@ export class TpFeedFormatterService {
   format(event: TpFeedEvent): string {
     switch (event.kind) {
       case 'match-start':
-        return `Match started: ${event.home.name} (${event.home.race}) vs ${event.away.name} (${event.away.race}) — ${event.link}`;
+        return `Match started: ${this.formatTeam(event.home)} vs ${this.formatTeam(event.away)} — ${event.link}`;
       case 'match-scheduled': {
         const when = event.scheduledText ? `, ${event.scheduledText}` : '';
-        return `Match scheduled: ${event.home.name} (${event.home.race}) vs ${event.away.name} (${event.away.race})${when} — ${event.link}`;
+        return `Match scheduled: ${this.formatTeam(event.home)} vs ${this.formatTeam(event.away)}${when} — ${event.link}`;
       }
       case 'match-end':
         return this.formatMatchEnd(event);
@@ -95,6 +95,11 @@ export class TpFeedFormatterService {
     return `${text.slice(0, MAX_MESSAGE_LENGTH - 1)}…`;
   }
 
+  /** One side of a match, in the same form as the bot's reply rows. */
+  private formatTeam(team: TeamInfo): string {
+    return `${team.name} (${team.race}, ${team.coach})`;
+  }
+
   /**
    * Which side won is decided by the scores rather than by `winnerName`:
    * TP's prose names the winner in title case ("Calavera Selvática FC") while
@@ -108,7 +113,7 @@ export class TpFeedFormatterService {
    */
   private formatMatchEnd(event: MatchEndEvent): string {
     if (event.outcome === 'draw') {
-      return `Match ended: ${event.home.name} drew ${event.homeScore}-${event.awayScore} vs ${event.away.name} — ${event.link}`;
+      return `Match ended: ${this.formatTeam(event.home)} drew ${event.homeScore}-${event.awayScore} vs ${this.formatTeam(event.away)} — ${event.link}`;
     }
     const homeWon = this.homeWon(event);
     const winner = homeWon ? event.home : event.away;
@@ -119,7 +124,7 @@ export class TpFeedFormatterService {
       event.winnerName?.toLowerCase() === winner.name.toLowerCase()
         ? event.winnerName
         : winner.name;
-    return `Match ended: ${winnerName} won ${winnerScore}-${loserScore} vs ${loser.name} — ${event.link}`;
+    return `Match ended: ${this.formatTeam({ ...winner, name: winnerName })} won ${winnerScore}-${loserScore} vs ${this.formatTeam(loser)} — ${event.link}`;
   }
 
   /**
