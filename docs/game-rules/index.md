@@ -21,6 +21,9 @@ implementation here means a rule change reaches both together.
 - **Reported pricing** — `ReportedAdvancementPricingService` prices
   advancements whose kind a report fixes (a TP feed report or a roster
   snapshot), the way the server's order check prices a fill.
+- **Characteristic direction** — `CharacteristicDirectionService` says whether
+  a lower value is the better one: only for AG and PA under a target-number
+  format (`plus`, `plus_zero_legal`).
 - **Lasting reduction** — `LastingReductionService` works out how many
   lasting reductions one characteristic shows: how far its value sits on the
   worse side of the position's baseline once the player's increases are
@@ -52,7 +55,9 @@ Consumers: game-data uses the candidates, spend range, limits, lasting
 reduction and both lists of player gaps; the Discord bot and import-bbl use
 the era end dates; import-manual-planner-cli uses reported pricing, lasting
 reduction and the limits, and the incomplete-player gaps through game-data's
-`INCOMPLETE_PLAYER_CRITERIA`. An agreement spec ties reported pricing to the
+`INCOMPLETE_PLAYER_CRITERIA`. import-tp-server uses the characteristic
+direction and lasting reduction; import-manual-planner-cli uses the
+characteristic direction too. An agreement spec ties reported pricing to the
 server's order check inside this package.
 
 The package exports `GameRulesModule`, which provides and exports every
@@ -62,7 +67,8 @@ service. `packages/game-data` imports it in the modules that need it, such as
 ## Why it is shared
 
 The planner tool and `packages/game-data` both price advancements, derive
-lasting reductions and decide which players are incomplete. With one shared
+lasting reductions and decide which players are incomplete, and
+`packages/import-tp-server` derives lasting reductions too. With one shared
 implementation there is no second copy to keep in step, so no drift spec is
 needed.
 

@@ -1,4 +1,7 @@
-import { LastingReductionService } from '@blood-bowl-tracker/game-rules';
+import {
+  CharacteristicDirectionService,
+  LastingReductionService,
+} from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -51,6 +54,7 @@ describe('PlayerFillReductionsService', () => {
       providers: [
         PlayerFillReductionsService,
         LastingReductionService,
+        CharacteristicDirectionService,
         { provide: PositionRulesSetsService, useValue: positionRulesSets },
       ],
     }).compile();

@@ -431,6 +431,8 @@ player is still imported, and `players.imported` still counts it.
 It deliberately depends on neither [import](../import/index.md) nor
 [api-client](../api-client/index.md): the import rules it must apply exactly
 like the bulk importers come from [import-shared](../import-shared/index.md).
+The characteristic direction and lasting-reduction rules come from
+[game-rules](../game-rules/index.md).
 
 ## Wiring it into an app
 

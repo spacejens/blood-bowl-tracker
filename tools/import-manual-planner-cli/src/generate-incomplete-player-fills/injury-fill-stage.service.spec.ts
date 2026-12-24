@@ -1,3 +1,4 @@
+import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';
@@ -55,6 +56,7 @@ describe('InjuryFillStageService', () => {
         { provide: LastingInjuryProofService, useValue: proof },
         // Pure and dependency-free, so passed real.
         CharacteristicChangeService,
+        CharacteristicDirectionService,
         CharacteristicValidityService,
         FillEntryBuilderService,
       ],

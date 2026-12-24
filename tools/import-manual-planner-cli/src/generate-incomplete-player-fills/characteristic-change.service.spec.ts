@@ -1,3 +1,4 @@
+import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -38,7 +39,7 @@ describe('CharacteristicChangeService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [CharacteristicChangeService],
+      providers: [CharacteristicChangeService, CharacteristicDirectionService],
     }).compile();
     service = moduleRef.get(CharacteristicChangeService);
   });
