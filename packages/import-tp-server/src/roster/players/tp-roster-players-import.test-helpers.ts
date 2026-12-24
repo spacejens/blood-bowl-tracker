@@ -3,6 +3,7 @@ import type { Player } from '@blood-bowl-tracker/db';
 import { PlayersService } from '@blood-bowl-tracker/game-data';
 import {
   ImportResultService,
+  TpPlayerFreshnessService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import type { TpRosterPlayer } from '@blood-bowl-tracker/parse-tp';
@@ -86,6 +87,7 @@ export async function buildPlayersImport(
       TpPlayerCharacteristicsBuilderService,
       ImportResultService,
       UpsertRecorderService,
+      TpPlayerFreshnessService,
       { provide: TpPlayerPositionService, useValue: mocks.positions },
       { provide: PlayersService, useValue: mocks.players },
       {

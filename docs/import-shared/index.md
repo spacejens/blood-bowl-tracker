@@ -58,6 +58,11 @@ depend on it, so a change here reaches bulk and live imports together.
   tied copies (see [roster
   copies](../import-tp/file-format-rosters.md#roster-copies)); the
   manual-import planner counts every tied copy.
+- **`TpPlayerFreshnessService`** — which copy of one TP player is fresher: the
+  one with the higher career total; at equal totals the one with the lower
+  unspent figure, since unspent SPP only rises with the total; the later one
+  read when that does not decide. It also gives the highest of each career
+  counter across copies. Used by TP bulk and TP live.
 
 ## Why the Name ids must be shared
 

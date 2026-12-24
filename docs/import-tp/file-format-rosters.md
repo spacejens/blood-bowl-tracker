@@ -364,9 +364,10 @@ read only for a player the team's roster file does not list at all, such as
 a dead or retired player: then the freshest entry that carries a figure
 (highest total; at equal totals the lower unspent figure, since unspent only
 rises with the total; the later entry on a full tie) supplies the figure and
-its own total. The same ordering picks between roster copies of different
-eras. A player the roster file
-lists always uses the roster entry, even when it has no figure.
+its own total. The same ordering, `packages/import-shared`'s
+`TpPlayerFreshnessService`, picks between roster copies of different eras. A
+player the roster file lists always uses the roster entry, even when it has no
+figure.
 `pendingImprovements` is not imported: it
 is 0 on every downloaded entry and looks like a count of bought advancements whose random
 result is not chosen yet.

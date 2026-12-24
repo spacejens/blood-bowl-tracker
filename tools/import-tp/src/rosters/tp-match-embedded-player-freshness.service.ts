@@ -1,4 +1,5 @@
 import type { TpMatchEmbeddedPlayer } from '@blood-bowl-tracker/api-contract';
+import { TpPlayerFreshnessService } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
 /**
@@ -14,13 +15,11 @@ export interface FreshestMatchEntries {
 
 @Injectable()
 export class TpMatchEmbeddedPlayerFreshnessService {
+  constructor(private readonly freshness: TpPlayerFreshnessService) {}
+
   /**
-   * Folds one more match-embedded entry into the per-player map. Every entry
-   * shows the player as of the download, not as of its match, and a career
-   * total only ever grows, so the higher total is the fresher entry. With
-   * equal totals the lower unspent figure is fresher: unspent SPP can only
-   * rise when the total rises, so at the same total a lower figure means a
-   * skill was bought since. Ties on both keep the later entry.
+   * Folds one more match-embedded entry into the per-player map, by
+   * `TpPlayerFreshnessService`'s rule.
    */
   accumulate(
     freshest: Map<number, FreshestMatchEntries>,
@@ -56,18 +55,18 @@ export class TpMatchEmbeddedPlayerFreshnessService {
     known: TpMatchEmbeddedPlayer | undefined,
     candidate: TpMatchEmbeddedPlayer,
   ): TpMatchEmbeddedPlayer {
-    if (known === undefined) {
-      return candidate;
-    }
-    if (candidate.totalStarPlayerPoints !== known.totalStarPlayerPoints) {
-      return candidate.totalStarPlayerPoints > known.totalStarPlayerPoints
-        ? candidate
-        : known;
-    }
-    return candidate.starPlayerPoints !== undefined &&
-      known.starPlayerPoints !== undefined &&
-      candidate.starPlayerPoints > known.starPlayerPoints
-      ? known
-      : candidate;
+    return known === undefined ||
+      this.freshness.isFresher(this.reading(candidate), this.reading(known))
+      ? candidate
+      : known;
+  }
+
+  private reading(
+    entry: TpMatchEmbeddedPlayer,
+  ): Parameters<TpPlayerFreshnessService['isFresher']>[0] {
+    return {
+      sppTotal: entry.totalStarPlayerPoints,
+      unspentSpp: entry.starPlayerPoints,
+    };
   }
 }

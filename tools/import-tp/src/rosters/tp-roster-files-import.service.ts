@@ -11,6 +11,7 @@ import {
   ImportResultService,
   ImportRunnerService,
   RosterCopyPrecedenceService,
+  TpPlayerFreshnessService,
 } from '@blood-bowl-tracker/import';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
@@ -69,6 +70,7 @@ export class TpRosterFilesImportService {
     private readonly importResults: ImportResultService,
     private readonly precedence: RosterCopyPrecedenceService,
     private readonly ids: TpIdShapeService,
+    private readonly freshness: TpPlayerFreshnessService,
   ) {}
 
   /**
@@ -181,11 +183,7 @@ export class TpRosterFilesImportService {
     };
   }
 
-  /**
-   * Keeps the snapshot reported beside the higher total; at equal totals the
-   * lower unspent figure (unspent only rises with the total, so it is the
-   * fresher read), the later one on a full tie.
-   */
+  /** Keeps the fresher snapshot, the later one on a full tie. */
   private keepFresherSnapshot(
     snapshots: Map<number, UnspentSppSnapshot>,
     player: TpImportedPlayer,
@@ -196,13 +194,22 @@ export class TpRosterFilesImportService {
     }
     const known = snapshots.get(player.playerId);
     if (
-      known === undefined ||
-      candidate.snapshotSppTotal > known.snapshotSppTotal ||
-      (candidate.snapshotSppTotal === known.snapshotSppTotal &&
-        candidate.unspentSpp <= known.unspentSpp)
+      this.freshness.isFresher(
+        this.reading(candidate),
+        known === undefined ? undefined : this.reading(known),
+      )
     ) {
       snapshots.set(player.playerId, candidate);
     }
+  }
+
+  private reading(
+    snapshot: UnspentSppSnapshot,
+  ): Parameters<TpPlayerFreshnessService['isFresher']>[0] {
+    return {
+      sppTotal: snapshot.snapshotSppTotal,
+      unspentSpp: snapshot.unspentSpp,
+    };
   }
 
   /**

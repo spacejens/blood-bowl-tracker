@@ -4,5 +4,7 @@ export { ImportSharedModule } from './import-shared.module';
 export { JourneymanRuleService } from './journeyman-rule.service';
 export { NameExternalIdService } from './name-external-id.service';
 export { RosterCopyPrecedenceService } from './roster-copy-precedence.service';
+export type { TpPlayerSppReading } from './tp-player-freshness.service';
+export { TpPlayerFreshnessService } from './tp-player-freshness.service';
 export type { UpsertRecordOptions } from './upsert-recorder.service';
 export { UpsertRecorderService } from './upsert-recorder.service';

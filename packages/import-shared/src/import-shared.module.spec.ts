@@ -6,6 +6,7 @@ import { ImportResultService } from './import-result.service';
 import { ImportSharedModule } from './import-shared.module';
 import { JourneymanRuleService } from './journeyman-rule.service';
 import { NameExternalIdService } from './name-external-id.service';
+import { TpPlayerFreshnessService } from './tp-player-freshness.service';
 import { UpsertRecorderService } from './upsert-recorder.service';
 
 describe('ImportSharedModule', () => {
@@ -19,6 +20,7 @@ describe('ImportSharedModule', () => {
       ImportResultService,
       JourneymanRuleService,
       NameExternalIdService,
+      TpPlayerFreshnessService,
       UpsertRecorderService,
     ]) {
       expect(moduleRef.get(provider)).toBeInstanceOf(provider);
