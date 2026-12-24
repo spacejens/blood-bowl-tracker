@@ -26,6 +26,22 @@ which have no such figure, set `computeSppValue` and let the server resolve
 a value from `spp_award_values`; TP-sourced events supply `sppValue`
 directly, which takes precedence even if `computeSppValue` is also set.
 
+With `computeSppValue` and no `sppValue`, what is written depends on the
+payload:
+
+| Payload                                    | `spp_value`                                    |
+| ------------------------------------------ | ---------------------------------------------- |
+| `actionType` given and earns no SPP        | `null`                                         |
+| `actingPlayerId` or `actionType` is `null` | `null`                                         |
+| `actingPlayerId` or `actionType` is absent | left unchanged (`null` on a new row)           |
+| both present                               | the award, or `null` when the table has no row |
+
+The first matching row applies. An absent field keeps its stored column, so the
+value derived from it is kept too: a BBL import that cannot resolve an event's
+player leaves both the player and the SPP value in place. The stored row is not
+read, so if such a payload also changes the action from one SPP-earning type to
+another, the old value stays until an import supplies both fields.
+
 `spp_award_values` is seeded by `tools/import-manual` in batch 001,
 before the source importers, so the table exists before any BBL or TP
 match data is imported.

@@ -226,8 +226,8 @@ SPP of its own). A merged match's events come from both source rows' pages.
 A pid with no player id (neither imported this run nor found in the database
 by PlayerReferencesModule) is recorded as a warning, not a data error:
 the event is still emitted with the player field omitted (not set to null,
-so an existing stored player link is kept), since its external id does not
-depend on the player, so it does not fail the run.
+so an existing stored player link and its SPP value are kept), since its
+external id does not depend on the player, so it does not fail the run.
 Runs after matches, teams, and players (all referenced).
 
 ## SPP adjustments
