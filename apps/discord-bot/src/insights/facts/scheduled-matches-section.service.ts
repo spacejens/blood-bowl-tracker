@@ -77,7 +77,7 @@ export class ScheduledMatchesSectionService {
     match: OnThisDateScheduledMatch,
     showCompetition: boolean,
   ): string {
-    const when = time(match.scheduledAt, TimestampStyles.ShortDateTime);
+    const when = time(match.scheduledAt, TimestampStyles.LongDateShortTime);
     const teams = match.teams
       .map((team) => `${team.teamName} (${team.raceName}, ${team.coachName})`)
       .join(' vs ');
