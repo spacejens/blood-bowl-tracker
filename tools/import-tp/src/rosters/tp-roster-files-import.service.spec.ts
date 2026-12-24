@@ -8,6 +8,7 @@ import {
   ImportResultService,
   ImportRunnerService,
   RosterCopyPrecedenceService,
+  TpPlayerFreshnessService,
 } from '@blood-bowl-tracker/import';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
@@ -114,6 +115,7 @@ describe('TpRosterFilesImportService', () => {
         RosterCopyPrecedenceService,
         // Pure and dependency-free (CLAUDE.md carve-out).
         TpIdShapeService,
+        TpPlayerFreshnessService,
       ],
     }).compile();
     service = moduleRef.get(TpRosterFilesImportService);

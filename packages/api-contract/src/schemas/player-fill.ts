@@ -12,7 +12,7 @@ import {
  * `passing` is null for a rules set without Passing and may be 0 (TP's "-")
  * otherwise; the server checks which against the player's era rules sets.
  */
-const FillCharacteristicsSchema = z.object({
+export const FillCharacteristicsSchema = z.object({
   move: z.number().int().positive(),
   strength: z.number().int().positive(),
   agility: z.number().int().positive(),

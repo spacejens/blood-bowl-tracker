@@ -168,7 +168,6 @@ export interface Mocks {
   correlation: MockProxy<MatchEventCorrelationService>;
   resultSpy: ResultSpy;
   warningSpy: WarningSpy;
-  upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
   recorder: MockProxy<UpsertRecorderService>;
 }
 
@@ -176,8 +175,9 @@ export interface Mocks {
  * Test-only helper. Do not import from production code.
  *
  * Builds the service under test through a TestingModule with every
- * collaborator mocked except the pure ImportResultService, which runs for
- * real with `result` and `warning` observed through call-through spies.
+ * collaborator mocked except the pure UpsertFieldNarrowingService and
+ * ImportResultService, which run for real, the latter with `result` and
+ * `warning` observed through call-through spies.
  * `MatchEventCorrelationService.combineOccurrences` and
  * `.correlateEvents` are stubbed to return canned, per-test results (never a
  * copy of the real algorithm) — the algorithm itself has its own dedicated
@@ -204,14 +204,7 @@ export async function makeService(): Promise<{
   correlation.combineOccurrences.mockReturnValue(defaultCombined());
   correlation.correlateEvents.mockReturnValue([]);
 
-  const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
   const recorder = mock<UpsertRecorderService>();
-  // Every competition fixture in this spec has a defined eraId, so the mock
-  // simply passes it through rather than re-deriving the throw-if-undefined
-  // invariant, which is covered by the real service's own spec.
-  upsertFieldNarrowing.resolveDefiniteEraId.mockImplementation(
-    (c) => c.eraId as number,
-  );
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -225,10 +218,8 @@ export async function makeService(): Promise<{
       // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
       // and `result` run for real.
       ImportResultService,
-      {
-        provide: UpsertFieldNarrowingService,
-        useValue: upsertFieldNarrowing,
-      },
+      // Pure and constructor-free (CLAUDE.md carve-out).
+      UpsertFieldNarrowingService,
       { provide: UpsertRecorderService, useValue: recorder },
     ],
   }).compile();
@@ -248,7 +239,6 @@ export async function makeService(): Promise<{
       correlation,
       resultSpy,
       warningSpy,
-      upsertFieldNarrowing,
       recorder,
     },
   };

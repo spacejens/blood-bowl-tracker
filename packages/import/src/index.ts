@@ -28,8 +28,6 @@ export { IncompletePlayerFillImportService } from './incomplete-player-fill-impo
 export { KeywordsImportService } from './keywords-import.service';
 export { LastingInjuriesImportService } from './lasting-injuries-import.service';
 export { LeaguesImportService } from './leagues-import.service';
-export type { MatchDateRange } from './match-date-range.service';
-export { MatchDateRangeService } from './match-date-range.service';
 export { MatchEventsImportService } from './match-events-import.service';
 export { MatchOutcomesImportService } from './match-outcomes-import.service';
 export { MatchesImportService } from './matches-import.service';
@@ -72,11 +70,18 @@ export {
 // The import rules packages/import-tp-server shares, re-exported so the import
 // tools reach them through this package's entry point like everything else
 // they import.
+export type {
+  MatchDateRange,
+  TpPlayerSppReading,
+} from '@blood-bowl-tracker/import-shared';
 export {
   CompetitionTypeService,
   ImportResultService,
   JourneymanRuleService,
+  MatchDateRangeService,
   NameExternalIdService,
   RosterCopyPrecedenceService,
+  TpPlayerFreshnessService,
+  TpPlayoffShapeService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';

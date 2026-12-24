@@ -1,6 +1,7 @@
 import { SppAdjustmentsService } from '@blood-bowl-tracker/game-data';
 import {
   ImportResultService,
+  TpPlayerFreshnessService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
@@ -31,6 +32,7 @@ describe('TpSppAdjustmentsService', () => {
       providers: [
         TpSppAdjustmentsService,
         ImportResultService,
+        TpPlayerFreshnessService,
         UpsertRecorderService,
         { provide: SppAdjustmentsService, useValue: sppAdjustments },
       ],

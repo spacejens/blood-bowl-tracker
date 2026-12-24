@@ -1,5 +1,5 @@
 import type { SppCareerCounts } from '@blood-bowl-tracker/api-contract';
-import { SPP_CAREER_COUNT_KEYS } from '@blood-bowl-tracker/api-contract';
+import { TpPlayerFreshnessService } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
 import type { RosterEntry } from '../source/roster-collection.service';
@@ -19,6 +19,8 @@ export interface RosterPlayerFacts {
 
 @Injectable()
 export class TpRosterPlayerFactsService {
+  constructor(private readonly freshness: TpPlayerFreshnessService) {}
+
   /**
    * Reads career SPP counts off the parsed roster files for every player the
    * roster import upserted. Only a standalone roster file carries them (a
@@ -49,8 +51,7 @@ export class TpRosterPlayerFactsService {
 
   /**
    * Records one roster file's counts for a player, keeping each group's
-   * highest value across files. Stores a copy: the per-group maximum is
-   * written into the stored object, which must not be the parsed roster's.
+   * highest value across files.
    */
   private noteCareerCounts(options: {
     byPlayerId: Map<number, SppCareerCounts>;
@@ -59,12 +60,11 @@ export class TpRosterPlayerFactsService {
   }): void {
     const { byPlayerId, playerId, counts } = options;
     const existing = byPlayerId.get(playerId);
-    if (existing === undefined) {
-      byPlayerId.set(playerId, { ...counts });
-      return;
-    }
-    for (const group of SPP_CAREER_COUNT_KEYS) {
-      existing[group] = Math.max(existing[group], counts[group]);
-    }
+    byPlayerId.set(
+      playerId,
+      existing === undefined
+        ? counts
+        : this.freshness.highestCareerCounts(existing, counts),
+    );
   }
 }

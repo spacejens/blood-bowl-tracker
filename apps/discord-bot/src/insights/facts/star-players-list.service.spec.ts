@@ -15,8 +15,9 @@ import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
   entityComponentsMock,
-  passthroughEntityComponents,
-  STUB_BUTTON_EMOJI,
+  nullEntityComponents,
+  type ObservableEntityComponents,
+  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   STAR_PLAYERS_LIST_NO_DATA_MESSAGE,
@@ -44,13 +45,15 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromStarPlayers(
   starPlayers: StarPlayersService,
-  entityComponents: MockProxy<EntityComponentsService> = passthroughEntityComponents(),
+  givenEntityComponents?: ObservableEntityComponents,
   // Defaults to the real formatter: it is pure and dependency-free (the
   // exception CLAUDE.md carves out), so the description assertions below stay
   // honest. Its own truncation rules are covered by
   // list-description.service.spec.ts.
   listDescription?: MockProxy<ListDescriptionService>,
 ): Promise<StarPlayersListService> {
+  const entityComponents =
+    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       StarPlayersListService,
@@ -68,7 +71,7 @@ async function makeServiceFromStarPlayers(
 
 async function makeService(
   rows: StarRow[],
-  entityComponents?: MockProxy<EntityComponentsService>,
+  entityComponents?: ObservableEntityComponents,
   listDescription?: MockProxy<ListDescriptionService>,
 ): Promise<StarPlayersListService> {
   const starPlayers = mock<StarPlayersService>();
@@ -95,9 +98,11 @@ describe('StarPlayersListService.resolve', () => {
   });
 
   it('renders a single star with a deepdive button', async () => {
-    const service = await makeService([
-      { positionId: 20, name: 'Griff Oberwald' },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [{ positionId: 20, name: 'Griff Oberwald' }],
+      entityComponents,
+    );
     const result = await service.resolve();
     expect(result).toEqual({
       embeds: [
@@ -116,7 +121,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Griff Oberwald',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}20`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -125,12 +134,16 @@ describe('StarPlayersListService.resolve', () => {
   });
 
   it('orders stars alphabetically by name regardless of query order', async () => {
-    const service = await makeService([
-      // deliberately scrambled input order
-      { positionId: 3, name: 'Zara the Slayer' },
-      { positionId: 1, name: 'Griff Oberwald' },
-      { positionId: 2, name: 'Morg n Thorg' },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [
+        // deliberately scrambled input order
+        { positionId: 3, name: 'Zara the Slayer' },
+        { positionId: 1, name: 'Griff Oberwald' },
+        { positionId: 2, name: 'Morg n Thorg' },
+      ],
+      entityComponents,
+    );
     const result = await service.resolve();
     expect(result).toEqual({
       embeds: [
@@ -143,9 +156,6 @@ describe('StarPlayersListService.resolve', () => {
           ].join('\n'),
         },
       ],
-      // passthroughEntityComponents() collapses everything into one action
-      // row (real cap/chunk/select behavior is covered by
-      // entity-components.service.spec.ts).
       components: [
         {
           type: ComponentType.ActionRow,
@@ -156,7 +166,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Griff Oberwald',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -164,7 +178,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Morg n Thorg',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -172,7 +190,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Zara the Slayer',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -259,7 +281,7 @@ describe('StarPlayersListService.resolve', () => {
       positionId: index,
       name: `Star Player Number ${index} With A Fairly Long Name`,
     }));
-    const service = await makeService(rows);
+    const service = await makeService(rows, nullEntityComponents());
 
     const result = (await service.resolve()) as {
       embeds: { description: string }[];

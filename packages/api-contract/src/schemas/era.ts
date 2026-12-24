@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
 import { ExternalIdSchema } from './external-id';
+import { isoDateSchema } from './shared/iso-date';
 
-const IsoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be an ISO date (YYYY-MM-DD)');
+const IsoDate = isoDateSchema('must be an ISO date (YYYY-MM-DD)');
 
 export const EraSchema = z.object({
   id: z.number(),

@@ -26,8 +26,8 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  passthroughEntityComponents,
-  stubEntityEmoji,
+  type ObservableEntityComponents,
+  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   DEEPDIVE_POSITION_CHARACTERISTICS_TIMEOUT_MESSAGE,
@@ -106,7 +106,7 @@ interface MakeServiceOptions {
   positionRulesSetKeywords?: MockProxy<PositionRulesSetKeywordsService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
   leaderboard?: MockProxy<LeaderboardService>;
-  entityComponents?: MockProxy<EntityComponentsService>;
+  entityComponents?: ObservableEntityComponents;
   playerContext?: MockProxy<PlayerContextService>;
   statLine?: MockProxy<PositionStatLineService>;
 }
@@ -118,18 +118,20 @@ async function makeService({
   positionRulesSetKeywords = makeRulesSetKeywords([]),
   databaseTimeout = mockDatabaseTimeout(),
   leaderboard = passthroughLeaderboard(),
-  entityComponents = passthroughEntityComponents(),
+  entityComponents: givenEntityComponents,
   playerContext = passthroughPlayerContext(),
   statLine = mockStatLine(),
 }: MakeServiceOptions): Promise<{
   service: PositionDeepdiveService;
   leaderboard: MockProxy<LeaderboardService>;
-  entityComponents: MockProxy<EntityComponentsService>;
+  entityComponents: ObservableEntityComponents;
   playerContext: MockProxy<PlayerContextService>;
   statLine: MockProxy<PositionStatLineService>;
   positionRulesSetSkills: MockProxy<PositionRulesSetSkillsService>;
   positionRulesSetKeywords: MockProxy<PositionRulesSetKeywordsService>;
 }> {
+  const entityComponents =
+    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       PositionDeepdiveService,
@@ -343,7 +345,7 @@ describe('PositionDeepdiveService', () => {
       'BB2016: MA 7 ST 3 AG 3 AV 8',
       'BB2020: MA 7 ST 3 AG 3+ PA 4+ AV 9+',
     ]);
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       positions: makePositions({
         position: {
           name: 'Blitzer',
@@ -370,7 +372,7 @@ describe('PositionDeepdiveService', () => {
     expect(result).toMatchObject({
       embeds: [
         {
-          title: `${stubEntityEmoji(POSITION_BUTTON_CUSTOM_ID_PREFIX)} Blitzer`,
+          title: `${entityComponents.getEmojiForPrefix(POSITION_BUTTON_CUSTOM_ID_PREFIX)} Blitzer`,
           description: [
             'Races: Human, Orc',
             '',
@@ -632,7 +634,7 @@ describe('PositionDeepdiveService', () => {
   });
 
   it('renders exactly the empty-case lines for a position with no characteristics, races or players', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       positions: makePositions({
         position: { name: 'Blitzer', races: [] },
         playerCount: 0,
@@ -644,7 +646,7 @@ describe('PositionDeepdiveService', () => {
     expect(await service.resolve(1)).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(POSITION_BUTTON_CUSTOM_ID_PREFIX)} Blitzer`,
+          title: `${entityComponents.getEmojiForPrefix(POSITION_BUTTON_CUSTOM_ID_PREFIX)} Blitzer`,
           description: [
             'Races: None recorded',
             '',

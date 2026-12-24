@@ -115,7 +115,6 @@ export interface Mocks {
   bootstrap: MockProxy<ExternalSystemBootstrapService>;
   resultSpy: ResultSpy;
   pageParseError: MockProxy<PageParseErrorService>;
-  upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
   lookup: MockProxy<ReferenceLookupService>;
 }
 
@@ -138,10 +137,11 @@ export function makeTeamRecord(eras: TeamEra[]) {
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked. PageParseErrorService.build returns a
- * canned value (see the constant above); ImportResultService runs for real
- * with `result` observed through a call-through spy, and tests assert what
- * this service passes to it.
+ * collaborator mocked except the pure UpsertFieldNarrowingService and
+ * ImportResultService, which run for real, the latter with `result` observed
+ * through a call-through spy so tests can assert what this service passes to
+ * it. PageParseErrorService.build returns a canned value (see the constant
+ * above).
  * `eras` seeds the EraConfigService mock since every test needs its own era
  * set. `idsByName` seeds the mocked lookup's era resolution (defaulting to
  * `eraIdsByName`); a test wanting different resolution results passes its own
@@ -180,14 +180,6 @@ export async function makeService(
   const pageParseError = mock<PageParseErrorService>();
   pageParseError.build.mockReturnValue(CANNED_PAGE_PARSE_ERROR);
 
-  const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
-  // Every team fixture in this spec has a defined raceId, so the mock simply
-  // passes it through rather than re-deriving the throw-if-undefined
-  // invariant, which is covered by the real service's own spec.
-  upsertFieldNarrowing.resolveDefiniteRaceId.mockImplementation(
-    (t) => t.raceId as number,
-  );
-
   const lookup = mock<ReferenceLookupService>();
   mockReferenceLookup(lookup, {
     era: idsByName,
@@ -211,10 +203,8 @@ export async function makeService(
       // and `result` run for real.
       ImportResultService,
       { provide: PageParseErrorService, useValue: pageParseError },
-      {
-        provide: UpsertFieldNarrowingService,
-        useValue: upsertFieldNarrowing,
-      },
+      // Pure and constructor-free (CLAUDE.md carve-out).
+      UpsertFieldNarrowingService,
       { provide: ReferenceLookupService, useValue: lookup },
     ],
   }).compile();
@@ -231,7 +221,6 @@ export async function makeService(
       bootstrap,
       resultSpy,
       pageParseError,
-      upsertFieldNarrowing,
       lookup,
     },
   };

@@ -12,6 +12,7 @@ import type {
 import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import type { PositionCharacteristics } from '@blood-bowl-tracker/game-data';
 import { PositionRulesSetsService } from '@blood-bowl-tracker/game-data';
+import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
 import {
   ImportResultService,
   UpsertRecorderService,
@@ -39,16 +40,6 @@ interface Comparison {
   increase: PlayerCharacteristic;
   reduction: keyof PlayerCharacteristicReductions;
   format: CharacteristicFormat;
-  /**
-   * Whether a LOWER stored number is the better one. True only for Agility
-   * and Passing under a roll-target format: those are targets the PLAYER
-   * rolls, so a smaller target is easier to make. Armour under the same
-   * format is the opposite -- it is a target the OPPONENT rolls to hurt the
-   * player -- and every characteristic under `bare` is a plain "more is
-   * better" number. The same reading `TpLastingInjuryBuilderService` applies
-   * in the opposite direction.
-   */
-  lowerIsBetter: boolean;
 }
 
 const ZERO_REDUCTIONS: PlayerCharacteristicReductions = {
@@ -97,6 +88,7 @@ export class TpCharacteristicIncreasesService {
     private readonly positionRulesSets: PositionRulesSetsService,
     private readonly importResults: ImportResultService,
     private readonly recorder: UpsertRecorderService,
+    private readonly direction: CharacteristicDirectionService,
   ) {}
 
   /**
@@ -184,7 +176,10 @@ export class TpCharacteristicIncreasesService {
         // the result is all-or-nothing, so the count is reported as 0.
         continue;
       }
-      const gap = comparison.lowerIsBetter
+      const gap = this.direction.lowerIsBetter(
+        comparison.increase,
+        comparison.format,
+      )
         ? baselineValue - currentValue
         : currentValue - baselineValue;
       counts[comparison.increase] = Math.max(
@@ -222,8 +217,6 @@ export class TpCharacteristicIncreasesService {
 
   /** The five characteristics, each with this rules set's reading of it. */
   private comparisons(rulesSet: RulesSet): Comparison[] {
-    const rollTarget = (format: CharacteristicFormat): boolean =>
-      format === 'plus' || format === 'plus_zero_legal';
     const byIncrease: Record<
       PlayerCharacteristic,
       Omit<Comparison, 'increase'>
@@ -232,31 +225,26 @@ export class TpCharacteristicIncreasesService {
         key: 'move',
         reduction: 'moveReductionCount',
         format: rulesSet.moveFormat,
-        lowerIsBetter: false,
       },
       ST: {
         key: 'strength',
         reduction: 'strengthReductionCount',
         format: rulesSet.strengthFormat,
-        lowerIsBetter: false,
       },
       AG: {
         key: 'agility',
         reduction: 'agilityReductionCount',
         format: rulesSet.agilityFormat,
-        lowerIsBetter: rollTarget(rulesSet.agilityFormat),
       },
       PA: {
         key: 'passing',
         reduction: 'passingReductionCount',
         format: rulesSet.passingFormat,
-        lowerIsBetter: rollTarget(rulesSet.passingFormat),
       },
       AV: {
         key: 'armour',
         reduction: 'armourReductionCount',
         format: rulesSet.armourFormat,
-        lowerIsBetter: false,
       },
     };
     return PLAYER_CHARACTERISTICS.map((increase) => ({

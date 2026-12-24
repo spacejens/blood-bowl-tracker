@@ -209,6 +209,10 @@ export class PositionDeepdiveService {
     // Races first, then the top players: `buildEntityComponents` has no
     // internal prioritisation (first-N wins), and a position's races are the
     // context a reader needs before any individual who held it.
+    //
+    // The top players get plain player buttons because they are always regular
+    // players: a star position's deepdive is not reachable in normal use (see
+    // `PlayerRowButtonService`).
     const entries: EntityComponentEntry[] = [
       ...position.races.map((race): EntityComponentEntry => ({
         customIdPrefix: RACE_BUTTON_CUSTOM_ID_PREFIX,

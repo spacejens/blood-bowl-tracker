@@ -488,6 +488,10 @@ export class PlayerDeepdiveService {
         // header-derived group rather than ahead of the honors/kills entries.
         // Labelled with the star's name, matching every other drill-down
         // button in this codebase (entity name, never an action phrase).
+        //
+        // Only a star hire's embed has this button, and normal use does not
+        // reach that embed (see `PlayerRowButtonService`). It serves a typed
+        // internal id, or a player button on an old reply.
         ...(star === undefined
           ? []
           : [

@@ -8,6 +8,7 @@ import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
+  TpPlayoffShapeService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch, TpTournament } from '@blood-bowl-tracker/parse-tp';
@@ -15,16 +16,6 @@ import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { TpSourceReader } from '../source/tp-source-reader';
-
-/**
- * How many playoff matches a whole bracket has, by the tournament's number of
- * playoff places. Classification reports any other number of places itself.
- */
-const PLAYOFF_MATCHES_BY_PLACES: ReadonlyMap<number, number> = new Map([
-  [6, 6],
-  [4, 4],
-  [2, 1],
-]);
 
 /** Options for {@link TpMatchFilesImportService.importMatchFiles}. */
 export interface ImportMatchFilesOptions {
@@ -93,6 +84,7 @@ export class TpMatchFilesImportService {
     private readonly importResults: ImportResultService,
     private readonly ids: TpIdShapeService,
     private readonly recorder: UpsertRecorderService,
+    private readonly playoffShapes: TpPlayoffShapeService,
   ) {}
 
   /**
@@ -230,7 +222,8 @@ export class TpMatchFilesImportService {
   /**
    * Whether `matches` holds fewer playoff matches (phase order other than 1)
    * than a whole bracket with that many places has. Playoff stages are told by
-   * position, so a missing file would shift them.
+   * position, so a missing file would shift them. A number of places with no
+   * known shape lacks nothing here: the server reports it.
    */
   private lacksPlayoffMatches(
     matches: readonly TpMatch[],
@@ -239,7 +232,7 @@ export class TpMatchFilesImportService {
     const required =
       playoffPlaces === undefined
         ? undefined
-        : PLAYOFF_MATCHES_BY_PLACES.get(playoffPlaces);
+        : this.playoffShapes.matchCount(playoffPlaces);
     if (required === undefined) {
       return false;
     }

@@ -1,4 +1,5 @@
 import { IncompletePlayerFillImportService } from '@blood-bowl-tracker/import';
+import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -56,6 +57,8 @@ describe('IncompletePlayerFillsProcessor', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         IncompletePlayerFillsProcessor,
+        // Pure and dependency-free, so passed real.
+        FillCharacteristicNamesService,
         { provide: ReferenceResolverService, useValue: refResolver },
         { provide: IncompletePlayerFillImportService, useValue: fills },
       ],

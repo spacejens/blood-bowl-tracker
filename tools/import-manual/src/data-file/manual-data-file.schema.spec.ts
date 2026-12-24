@@ -202,6 +202,28 @@ describe('ManualDataFileSchema', () => {
     expect(parsed.positionRulesSets[0].passing).toBeUndefined();
   });
 
+  it('rejects a characteristics entry whose passing is null', () => {
+    const result = ManualDataFileSchema.safeParse({
+      positionRulesSets: [
+        {
+          position: { system: 'Name', id: 'p' },
+          rulesSet: { system: 'Name', id: 'r' },
+          move: 6,
+          strength: 3,
+          agility: 3,
+          passing: null,
+          armour: 8,
+        },
+      ],
+    });
+
+    expect(result.error?.issues[0].path).toEqual([
+      'positionRulesSets',
+      0,
+      'passing',
+    ]);
+  });
+
   it('rejects a characteristics entry with no rules set', () => {
     expect(() =>
       ManualDataFileSchema.parse({

@@ -1,30 +1,10 @@
+import { isoDateSchema } from '@blood-bowl-tracker/api-contract';
 import { z } from 'zod';
-
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const NOT_A_NON_EMPTY_STRING = 'must be a non-empty string.';
 
-/**
- * Module-local schema builder — it assembles a zod value the way an object
- * literal would, rather than performing application logic. Produces an ISO
- * `YYYY-MM-DD` string schema that also rejects days no calendar has (e.g.
- * 2021-02-30, which `Date` would otherwise roll over into March), carrying
- * `message` on every failure mode so callers can render one consistent text.
- */
-const isoDate = (message: string) =>
-  z
-    .string({ error: message })
-    .regex(ISO_DATE_PATTERN, message)
-    .refine((value) => {
-      const date = new Date(`${value}T00:00:00.000Z`);
-      return (
-        !Number.isNaN(date.getTime()) &&
-        date.toISOString().slice(0, 10) === value
-      );
-    }, message);
-
 /** An ISO date field that may be omitted entirely. */
-export const optionalIsoDateSchema = isoDate(
+export const optionalIsoDateSchema = isoDateSchema(
   'must be an ISO date (YYYY-MM-DD) when present.',
 ).optional();
 
