@@ -8,6 +8,7 @@ import {
   eq,
   eras,
   players,
+  positions,
   teamEras,
   teams,
   trophyAwards,
@@ -17,7 +18,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 /**
  * Trophy-award counts, grouped by team, by coach or by player. All three
- * counts share one where clause, mirroring how MatchEventCountsService pairs
+ * counts share one scope filter, mirroring how MatchEventCountsService pairs
  * its own team- and coach-grouped counters — the coach variant extends the
  * team variant by exactly one hop, `teams.coachId -> coaches.id`, so a
  * coach's total is the sum of their teams' own totals. The player variant
@@ -36,9 +37,9 @@ export class TrophyAwardCountsService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /**
-   * The where clause shared by all three counts. `scope.category` is deliberately
-   * ignored: trophy awards are not match events, so there is no match-category
-   * dimension (the fact-tree leaves correspondingly declare
+   * The scope filter shared by all three counts. `scope.category` is
+   * deliberately ignored: trophy awards are not match events, so there is no
+   * match-category dimension (the fact-tree leaves correspondingly declare
    * `supportsMatchCategory: false`). League and era are read off the winning
    * team era rather than off the award's own competition; competition is read
    * straight off the award row. The two eras can only diverge on anomalous
@@ -108,7 +109,8 @@ export class TrophyAwardCountsService {
    * first. The inner join on `trophy_awards.player_id` is what excludes
    * team-level awards: their `player_id` is null, so they match no player.
    * League and era are still read off the award's own team era, so the
-   * shared filter applies unchanged.
+   * shared filter applies unchanged. Star players are left out, as in the
+   * match event and SPP player toplists: each hire is its own player record.
    */
   countTrophiesByPlayer(
     scope: FactScope,
@@ -124,7 +126,10 @@ export class TrophyAwardCountsService {
       .innerJoin(players, eq(players.id, trophyAwards.playerId))
       .innerJoin(teamEras, eq(teamEras.id, trophyAwards.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
-      .where(this.trophyAwardFilter(scope))
+      .innerJoin(positions, eq(positions.id, players.positionId))
+      .where(
+        and(this.trophyAwardFilter(scope), eq(positions.isStarPlayer, false)),
+      )
       .groupBy(players.id, players.name)
       .orderBy(desc(count(trophyAwards.id)))
       .limit(limit);

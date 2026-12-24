@@ -173,7 +173,7 @@ describe('TrophyAwardCountsService', () => {
     it('returns the rows the query resolves to, joining trophy awards to the winning player', async () => {
       const rows = [
         { playerId: 1, name: 'Griff Oberwald', count: 3 },
-        { playerId: 2, name: 'Morg n Thorg', count: 1 },
+        { playerId: 2, name: 'Varag Ghoul-Chewer', count: 1 },
       ];
       const { db, chains } = await build(rows);
       await expect(
@@ -188,10 +188,13 @@ describe('TrophyAwardCountsService', () => {
       ).toEqual(['players.id', 'trophy_awards.player_id']);
       // League and era are still read off the award's own team era, exactly
       // as for the team- and coach-grouped siblings.
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
+      expect(chains[0].innerJoin).toHaveBeenCalledTimes(4);
       expect(
         extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
       ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
+      expect(
+        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
+      ).toEqual(['positions.id', 'players.position_id']);
       expect(extractJoinColumns(firstCallArg(chains[0].groupBy, 0, 0))).toEqual(
         ['players.id'],
       );
@@ -201,12 +204,21 @@ describe('TrophyAwardCountsService', () => {
       expect(chains[0].limit).toHaveBeenCalledWith(21);
     });
 
+    it('leaves star players out', async () => {
+      const { chains } = await build([]);
+      await service.countTrophiesByPlayer(FACT_SCOPE_ALL_TIME, 21);
+      const where = firstCallArg(chains[0].where);
+      expect(extractJoinColumns(where)).toEqual(['positions.is_star_player']);
+      expect(extractAllFilterValues(where)).toEqual([false]);
+    });
+
     it('filters by league when a leagueId is given', async () => {
       const { chains } = await build([]);
       await service.countTrophiesByPlayer({ leagueId: 9 }, 21);
       expect(chains[0].where).toHaveBeenCalledTimes(1);
       expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
         9,
+        false,
       ]);
     });
 
@@ -214,21 +226,29 @@ describe('TrophyAwardCountsService', () => {
       const { chains } = await build([]);
       await service.countTrophiesByPlayer({ eraId: 20 }, 21);
       expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(20);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        20,
+        false,
+      ]);
     });
 
     it('filters by competition when a competitionId is given', async () => {
       const { chains } = await build([]);
       await service.countTrophiesByPlayer({ competitionId: 30 }, 21);
       expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(30);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        30,
+        false,
+      ]);
     });
 
     it('ignores a match category, which trophy awards have no dimension for', async () => {
       const { chains } = await build([]);
       await service.countTrophiesByPlayer({ category: 'cup_final' }, 21);
       expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
+      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+        false,
+      ]);
     });
 
     it('returns an empty list when no player has won anything', async () => {

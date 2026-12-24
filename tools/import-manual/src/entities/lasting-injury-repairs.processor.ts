@@ -14,7 +14,7 @@ export class LastingInjuryRepairsProcessor {
   /**
    * Ask the server to record the lasting stat reductions of each listed TP
    * player (`players.recordLastingReductions`; see
-   * docs/import-manual/filling-missing-players.md#recording-lasting-reductions).
+   * docs/import-manual/recording-lasting-reductions.md).
    * The player resolves by external id; an unresolved one skips the entry
    * with an ImportError. A refusal is recorded as an ImportError and the
    * other entries still run. Returns how many entries the server accepted,

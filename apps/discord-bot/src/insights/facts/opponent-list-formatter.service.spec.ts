@@ -28,13 +28,13 @@ describe('OpponentListFormatterService.format', () => {
     ).toBe('A (x) and B');
   });
 
-  it('joins three opponents with commas and a final "and"', () => {
+  it('joins three opponents with commas, one also before the final "and"', () => {
     expect(
       service.format([
         { teamName: 'A', suffix: ' (x)' },
         { teamName: 'B', suffix: ' (y)' },
         { teamName: 'C', suffix: ' (z)' },
       ]),
-    ).toBe('A (x), B (y) and C (z)');
+    ).toBe('A (x), B (y), and C (z)');
   });
 });

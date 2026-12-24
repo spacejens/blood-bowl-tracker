@@ -147,7 +147,7 @@ describe('TrophyAwardRuleDescriptionService', () => {
       'Awarded automatically to the player with the most foul events that ' +
         'caused a casualty, badly hurt, death, serious injury, niggling ' +
         'injury, miss next game, stat reduction ma, stat reduction st, ' +
-        'stat reduction ag, stat reduction av or stat reduction pa ' +
+        'stat reduction ag, stat reduction av, or stat reduction pa ' +
         'consequence in the competition, shared by up to 4 tied players ' +
         'and not awarded if more tie.',
     );

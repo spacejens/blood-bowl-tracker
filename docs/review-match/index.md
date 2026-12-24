@@ -65,6 +65,7 @@ services.
    Strata 8–12 filter directly on `matches.category`; `normal` (the
    overwhelming majority of matches) gets no dedicated stratum of its own,
    since it needs no deliberate inclusion the way a rare category does.
+
 2. Adds every match id listed in `overrides`, whatever the strata picked.
 3. Each match's heading always carries its `game_data.matches.category`
    (e.g. `Round 3 [Cup Final]`) — including `normal`, unlike the Discord bot's
@@ -75,7 +76,7 @@ services.
    rendered as its own block right under the heading — never appended to the
    heading text — with a note in its place when the match has no
    `match_teams` rows at all. "Draw" here means `winning_match_team_id IS
-   NULL` on a played match (review-match samples and looks up played matches
+NULL` on a played match (review-match samples and looks up played matches
    only; an upcoming match has no winner yet and is never shown), which is
    indistinguishable from an unresolved outcome — the schema
    deliberately has no third "unknown" state, so an importer that cannot
@@ -84,38 +85,48 @@ services.
 5. For each sampled match, renders two panels:
    - **Raw source** — the BBL mirror page's `table.tblist` rows as plain text,
      or the TP `match_<id>.json`'s `matchEvents[]` entries with their numeric
-     codes. A BBL four-team match that the importer merged from two two-team
+     codes.
+
+     A BBL four-team match that the importer merged from two two-team
      source rows shows both source pages' tables stacked, each under a
      `Source match <id>` heading, since its single imported panel holds the
      union of both. A TP match with both a UUID and an older numeric id shows
      one file: the UUID's, or, under a `Source match <id>` heading, the
-     numeric id's when the UUID has none. Neither panel uses the importers'
-     interpretation logic, so an importer bug shows up as a difference instead
-     of being mirrored. TP's
-     raw panel also shows hand-written `(label)` hints next to the
+     numeric id's when the UUID has none.
+
+     Neither panel uses the importers' interpretation logic, so an importer
+     bug shows up as a difference instead of being mirrored.
+
+     TP's raw panel also shows hand-written `(label)` hints next to the
      numeric event code and, for a weather event, next to the weather code
      (which TP only makes unique _within_ its weather table, so both numbers
      are read together) — treat the codes as the authoritative data and the
      labels as reading aids only; the label tables necessarily describe the
      same meanings as `packages/parse-tp`'s real decoders, so they can't
      independently catch a decoder that's simply wrong about what a code
-     means. A `Summary` column names the player an event is about (`Player:
-     <name>`), resolved from the same raw match file's own
-     `inscription{Local,Visitor}` line-ups (an id that resolves to nothing is
-     shown as `Player: unknown id <N>` rather than blanked, so the gap is
-     visible), with the injury outcome appended for an injury event and the
-     turn number appended whenever the raw event carries one (e.g. `Player:
-     Grim Ironjaw (Dead, turn 7)` for an injury on turn 7, or `Player: Grim
-     Ironjaw (turn 3)` for a foul with no injury outcome); lists the star
-     players an inducements
-     event induced and/or the treasury portion of the spend (e.g. `Griff
-     Oberwald; Treasury: 50000`); shows the per-side fan-factor change on a
-     dedicated-fans event (e.g. `Dedicated fans: local +1, visitor -1`); or,
-     for a weather event, names the decoded weather condition (e.g. table
-     13's code `40` is `40 (very sunny)`, though the same code `40` means
-     `pouring rain` in the classic table 0 — a reminder that the code is only
-     unique within its table). Each event's remaining raw JSON sits behind a
-     collapsed `expand` disclosure so a long match stays scannable.
+     means.
+
+     A `Summary` column shows, by event type:
+     - **An event about a player** — names the player (`Player: <name>`),
+       resolved from the same raw match file's own
+       `inscription{Local,Visitor}` line-ups (an id that resolves to nothing is
+       shown as `Player: unknown id <N>` rather than blanked, so the gap is
+       visible), with the injury outcome appended for an injury event and the
+       turn number appended whenever the raw event carries one (e.g.
+       `Player: Grim Ironjaw (Dead, turn 7)` for an injury on turn 7, or
+       `Player: Grim Ironjaw (turn 3)` for a foul with no injury outcome).
+     - **An inducements event** — lists the star players it induced and/or the
+       treasury portion of the spend (e.g. `Griff Oberwald; Treasury: 50000`).
+     - **A dedicated-fans event** — shows the per-side fan-factor change (e.g.
+       `Dedicated fans: local +1, visitor -1`).
+     - **A weather event** — names the decoded weather condition (e.g. table
+       13's code `40` is `40 (very sunny)`, though the same code `40` means
+       `pouring rain` in the classic table 0 — a reminder that the code is only
+       unique within its table).
+
+     Each event's remaining raw JSON sits behind a collapsed `expand`
+     disclosure so a long match stays scannable.
+
    - **Imported** — the `game_data.match_events` rows for that match, with
      players and teams resolved to names.
 6. Writes the report under `tools/review-match/output/` (gitignored) with a
@@ -134,13 +145,13 @@ Copy the template and edit it:
 cp tools/review-match/review-match-config.example.json5 tools/review-match/review-match-config.json5
 ```
 
-| Key | Meaning |
-| --- | --- |
-| `database.url` | Connection string of the database holding the imported data (required) |
-| `matchesPerStratum` | Matches sampled per stratum, per source (default 3) |
-| `bbl.dataDir` / `tp.dataDir` | The same downloaded data directories `tools/import-bbl` / `tools/import-tp` read |
-| `overrides.bbl` / `overrides.tp` | External match ids always included |
-| `outputPath` | Base path each report is written next to, timestamped (default `output/report.html`, e.g. `output/report-2026-07-27T19-15-00Z.html`) |
+| Key                              | Meaning                                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `database.url`                   | Connection string of the database holding the imported data (required)                                                               |
+| `matchesPerStratum`              | Matches sampled per stratum, per source (default 3)                                                                                  |
+| `bbl.dataDir` / `tp.dataDir`     | The same downloaded data directories `tools/import-bbl` / `tools/import-tp` read                                                     |
+| `overrides.bbl` / `overrides.tp` | External match ids always included                                                                                                   |
+| `outputPath`                     | Base path each report is written next to, timestamped (default `output/report.html`, e.g. `output/report-2026-07-27T19-15-00Z.html`) |
 
 The tool finds BBL and TP records by their shared external-system names
 (`tloeg.bbleague.se` and `tourplay.net`), so they are not configured.

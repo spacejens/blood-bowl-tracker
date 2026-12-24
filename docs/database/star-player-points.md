@@ -233,33 +233,48 @@ starting Loner row for the player. An active one is left as it is, beside any
 gained Loner. Otherwise it turns his lowest-id Loner stored as gained (before
 he was marked) into the starting one, closing the number that row held in the
 confirmed paid numbering or, if unconfirmed, in the proxy numbering. Failing
-that, it revives a removed starting Loner, or inserts one. A write that flips
-the stored marker from true to false (a recruitment) flags his active
-starting Loner `removed`, unless his position starts with Loner under some
-rules set or is a star-player position (a journeyman is always a basic
-position); no other write of a player who is not a journeyman touches it.
+that, it revives a removed starting Loner, or inserts one with no variant, as
+for a journeyman seen only in a line-up that lists Loner.
 A manual fill of a marked journeyman (`journeyman: true`, see
 [Filling in missing players](../import-manual/filling-missing-players.md#journeymen))
 runs the same ensure on the fill's own transaction.
+
+A gained Loner still sent for a marked journeyman (from a manual batch, say) is
+turned back into the starting row by the next write of the player, unless a
+starting Loner remains beside it, in which case it stays a free extra.
+
+A write that flips the stored marker from true to false (a recruitment) flags
+his active starting Loner `removed`, unless his position starts with Loner
+under some rules set or is a star-player position (a journeyman is always a
+basic position); no other write of a player who is not a journeyman touches
+it.
+
 If the write commits but the retire then fails, the starting Loner stays
 until the marker changes again: a later write that marks him and one that
 clears it again retires it.
+
 A starting row holds no number, so the recruit's numbering is unchanged, and
 a gained Loner stays a free extra by the name rule. A skills sync whose entry
 matches a removed row revives it with the entry's values, so a recruit the
 source still lists with Loner gets that Loner back as a gained free extra.
+
 Both the ensure and the retire lock the player's row (`FOR NO KEY UPDATE`)
 and re-read his stored marker first, acting only if it still matches, so of
 two overlapping writes of one player the last committed marker always wins.
 The retire first checks, without a lock, whether the player has an active
-starting Loner at all, and stops there when he has none. An ensure or retire
-overlapping a skills sync of the same player can still deadlock; Postgres
-then aborts one of them and the import step records the error. An aborted
-ensure is redone by the player's next journeyman write; an aborted retire
-leaves the starting Loner until the marker changes again, as above.
+starting Loner at all, and stops there when he has none.
+
+An ensure or retire overlapping a skills sync of the same player can still
+deadlock; Postgres then aborts one of them and the import step records the
+error. An aborted ensure is redone by the player's next journeyman write; an
+aborted retire leaves the starting Loner until the marker changes again, as
+above.
 
 The migration that introduced the marker converted only existing journeymen
-that already had a Loner row, the same way, and invented no starting Loner.
+that already had a Loner row, the same way: it marked the stored players named
+Journeyman, in a basic position, that had a non-removed Loner row, and turned
+at most one gained Loner of each into the starting one, closing its number. It
+invented no starting Loner.
 A line-up-only journeyman with no Loner stored stays unmarked until a later
 import sees a Loner id in his snapshot.
 
@@ -278,7 +293,7 @@ from `players`, so the rows are the only current record of increases;
 ## How the costs are curated
 
 The costs are curated by `tools/import-manual` in batch 004 (see
-[batches](../import-manual/batches.md)): fixed thresholds of 6, 16, 31, 51, 76
+[batch history](../import-manual/batch-history.md#004-advancement-costs)): fixed thresholds of 6, 16, 31, 51, 76
 and 176 SPP for CRP, CRP+ and BB2016, and costs by kind for BB2020, DB2021
 and BB2025.
 

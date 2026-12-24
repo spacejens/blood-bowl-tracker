@@ -35,6 +35,7 @@ describe('BountiesQueriesService (real Postgres)', () => {
   let teamEraId: number;
   let teamId: number;
   let eraId: number;
+  let positionId: number;
 
   beforeAll(async () => {
     db = await connectTestDb();
@@ -90,6 +91,7 @@ describe('BountiesQueriesService (real Postgres)', () => {
     teamEraId = teamEra.id;
     teamId = team.id;
     eraId = era.id;
+    positionId = position.id;
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -627,7 +629,13 @@ describe('BountiesQueriesService (real Postgres)', () => {
       ).resolves.toEqual({
         teamId,
         teamName: 'Test Team',
-        player: { id: otherPlayerId, name: 'Other' },
+        player: {
+          id: otherPlayerId,
+          name: 'Other',
+          positionId,
+          positionName: 'Blitzer',
+          isStarPlayer: false,
+        },
       });
       await expect(
         queries.findClaimant({ teamEraId, playerId: null }),
@@ -635,6 +643,31 @@ describe('BountiesQueriesService (real Postgres)', () => {
       await expect(
         queries.findClaimant({ teamEraId: teamEraId + 1000, playerId: null }),
       ).resolves.toBeUndefined();
+    });
+
+    it('flags a claiming star player and names their position', async () => {
+      const [starPosition] = await db
+        .insert(positions)
+        .values({ name: 'Morg n Thorg', isStarPlayer: true })
+        .returning();
+      const [star] = await db
+        .insert(players)
+        .values({ name: 'Morg', teamEraId, positionId: starPosition.id })
+        .returning();
+
+      await expect(
+        queries.findClaimant({ teamEraId, playerId: star.id }),
+      ).resolves.toEqual({
+        teamId,
+        teamName: 'Test Team',
+        player: {
+          id: star.id,
+          name: 'Morg',
+          positionId: starPosition.id,
+          positionName: 'Morg n Thorg',
+          isStarPlayer: true,
+        },
+      });
     });
   });
 });

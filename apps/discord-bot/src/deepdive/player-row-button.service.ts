@@ -32,10 +32,11 @@ export interface PlayerRow {
  * Its own service rather than a conditional repeated at each call site (the
  * team deepdive's top players and honors, the coach deepdive's honors, the
  * killer/victim entries, the trophy deepdive's recipient button, the
- * competition deepdive's award button and the on-this-date victims), so the
- * rule and the label choice live in exactly one place. Pure and
- * dependency-free: it performs no I/O and injects nothing, matching this repo's
- * convention that pure transformation logic is still a service.
+ * competition deepdive's award button, the on-this-date victims and the bounty
+ * settlement's claiming player), so the rule and the label choice live in
+ * exactly one place. Pure and dependency-free: it performs no I/O and injects
+ * nothing, matching this repo's convention that pure transformation logic is
+ * still a service.
  */
 @Injectable()
 export class PlayerRowButtonService {

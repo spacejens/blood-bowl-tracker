@@ -8,7 +8,7 @@ export interface NamedOpponent {
 
 /**
  * Writes the opposing teams of a match as running text: one opponent as
- * `A`, two as `A and B`, more as `A, B and C`, each followed by its suffix.
+ * `A`, two as `A and B`, more as `A, B, and C`, each followed by its suffix.
  */
 @Injectable()
 export class OpponentListFormatterService {
@@ -16,9 +16,9 @@ export class OpponentListFormatterService {
     const names = opponents.map(
       (opponent) => `${opponent.teamName}${opponent.suffix}`,
     );
-    if (names.length <= 1) {
-      return names.join('');
+    if (names.length <= 2) {
+      return names.join(' and ');
     }
-    return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
   }
 }

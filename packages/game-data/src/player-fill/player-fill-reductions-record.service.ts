@@ -13,7 +13,7 @@ import { PlayerFillStateService } from './player-fill-state.service';
 /**
  * Records the lasting stat reductions of one complete TP player who has none
  * stored (`players.recordLastingReductions`; see
- * docs/import-manual/filling-missing-players.md#recording-lasting-reductions),
+ * docs/import-manual/recording-lasting-reductions.md),
  * for a player whose stored data was filled without them.
  *
  * The player must exist, have a TP external id, not be a star player and no

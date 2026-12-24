@@ -48,7 +48,10 @@ depend on it, so a change here reaches bulk and live imports together.
   Loner, and leaves the stored marker alone when it cannot check
   (`lonerListed` undefined: a roster entry without a skills group, or no
   Loner skill ids to read it against); any other roster player is unmarked.
-  Used by BBL, TP bulk and TP live.
+  Used by BBL, TP bulk and TP live. The importers leave a detected
+  journeyman's gained Loner out of the skills they send, and the server keeps
+  [one starting Loner row](../database/star-player-points.md#player-advancements)
+  for him.
 - **`RosterCopyPrecedenceService`** — which downloaded copies of one TP roster
   count: the one whose newest match finished last, a copy with no finish
   instant counting as older than any with one. The TP import sends one of the

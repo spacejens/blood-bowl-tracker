@@ -92,7 +92,7 @@ export const IncompletePlayerFillEntrySchema = z.object({
 /**
  * A TP player no longer incomplete whose lasting stat reductions the server
  * derives from his stored data and records when none are stored. It carries
- * no counts. See docs/import-manual/filling-missing-players.md.
+ * no counts. See docs/import-manual/recording-lasting-reductions.md.
  */
 export const LastingInjuryRepairEntrySchema = z
   .object({

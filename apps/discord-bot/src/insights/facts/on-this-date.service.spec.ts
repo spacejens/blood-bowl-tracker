@@ -62,8 +62,18 @@ const SCHEDULED_MATCH: OnThisDateScheduledMatch = {
   scheduledAt: new Date('2028-02-29T19:00:00Z'),
   competitionName: 'Season 12',
   teams: [
-    { teamId: 20, teamName: 'Reikland Reavers' },
-    { teamId: 21, teamName: 'Gouged Eye' },
+    {
+      teamId: 20,
+      teamName: 'Reikland Reavers',
+      raceName: 'Human',
+      coachName: 'Jens',
+    },
+    {
+      teamId: 21,
+      teamName: 'Gouged Eye',
+      raceName: 'Orc',
+      coachName: 'Bob',
+    },
   ],
 };
 
@@ -885,7 +895,7 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
     );
     const unix = SCHEDULED_MATCH.scheduledAt.getTime() / 1000;
     expect(embed(result).description).toContain(
-      `Scheduled matches:\n<t:${unix}:f> — Reikland Reavers vs Gouged Eye (Season 12)\n\nMatches played: 2`,
+      `Scheduled matches:\n<t:${unix}:f> — Reikland Reavers (Human, Jens) vs Gouged Eye (Orc, Bob) (Season 12)\n\nMatches played: 2`,
     );
   });
 });
