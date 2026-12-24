@@ -37,8 +37,8 @@ reconciles each player's SPP with the imported events.
   import, since it needs the competition imported and both teams' team eras
   resolvable. Files are streamed again, so only one raw match is held in memory
   at a time; a file under a competition that was not imported, or that the
-  competitions scan could not parse, is skipped. It returns the hired star players' ids, and which of them
-  this run inserted.
+  competitions scan could not parse, is skipped. It returns the hired star
+  players' ids, and which of them this run inserted.
 
 ## SPP reconciliation
 

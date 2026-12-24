@@ -1,7 +1,8 @@
 # Order of advancements
 
-How a [team import](team-import.md) numbers a player's advancements and when it
-confirms their order. See [index.md](index.md) for the rest of the package.
+How a [team import](team-import.md) numbers a player's advancements, when it
+confirms their order, and how it treats journeymen. See [index.md](index.md)
+for the rest of the package.
 
 TP names no order for a player's characteristic increases. Its gained skills
 come in a list, and each carries its own row id. Both the live import and the

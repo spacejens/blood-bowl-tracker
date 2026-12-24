@@ -153,7 +153,8 @@ is what tells the admin it failed.
 
 It uses the same import code as `tools/import-tp`'s bulk import, registered
 under the same `tourplay.net` external system. See
-[import-tp-server](../../import-tp-server/team-import.md#importing-a-team-live)
+[import-tp-server](../../import-tp-server/index.md), and its
+[team import](../../import-tp-server/team-import.md#importing-a-team-live),
 for what each import needs to already be in the database.
 
 Every fetch from TP is paced, and a backfill fetches every completed match

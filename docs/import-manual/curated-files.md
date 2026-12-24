@@ -265,8 +265,9 @@ downloaded data should see few or no "no curated category for rules set"
 [`skills.json5`](#known-batch-001-dedup-files) does not curate
 CRP/CRP+/BB2016 categories for every skill name — but BBL is deliberately
 excluded from writing to those three rules sets (see
-[import-bbl/file-format-teams-players.md](../import-bbl/file-format-teams-players.md#pt-pages)), and the TP eras'
-curated rules sets in `eras.json5` (Third era, Second Dungeon Bowl era and
+[import-bbl/file-format-teams-players.md](../import-bbl/file-format-teams-players.md#pt-pages)),
+and the TP eras' curated rules sets in `eras.json5` (Third era, Second Dungeon
+Bowl era and
 Fourth era) are only `BB2020`, `DB2021` and `BB2025`, so neither importer can
 ever produce a curation-gap error for CRP, CRP+, or BB2016.
 

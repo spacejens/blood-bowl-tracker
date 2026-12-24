@@ -38,14 +38,16 @@ importer depends on that its parsing code does not make obvious.
 ## Page types seen in the reference dataset
 
 Fully handled in code: `tm`, `pt`, `tl`, `pl`, `ma`, `m`, `se`, `sr` and `bo` (see
-the notes on each in the [topic pages](#page-notes), which keep only what the code cannot express).
+the notes on each above and in the [topic pages](#page-notes), which keep only
+what the code cannot express).
 
 Not yet handled (candidates for future work): `mp` (per-match scores, gate, TD
 scorers, and sendings-off; per-match identity comes from the `ma` list rows
 and each match's teams and display name from its `m` page instead), `ro`
 (rosters), `te` (league team list), `ch` (per-season player top charts), plus
 others. The `tt` and `ppr` trophy legend pages are not parsed either: they
-were read by hand to curate the trophy catalogue (see [the note on them](./file-format-competitions.md#tt-and-ppr-pages)).
+were read by hand to curate the trophy catalogue (see
+[the note on them](./file-format-competitions.md#tt-and-ppr-pages)).
 
 ## Page notes
 
