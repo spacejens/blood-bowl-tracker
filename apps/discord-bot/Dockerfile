@@ -8,7 +8,6 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 # Installs the pnpm version that package.json's packageManager names
 RUN corepack install
 COPY apps/discord-bot/package.json apps/discord-bot/
-COPY packages/api-client/package.json packages/api-client/
 COPY packages/api-contract/package.json packages/api-contract/
 COPY packages/api-server/package.json packages/api-server/
 COPY packages/db/package.json packages/db/
@@ -19,7 +18,6 @@ COPY packages/game-data/package.json packages/game-data/
 COPY packages/game-data-queries/package.json packages/game-data-queries/
 COPY packages/game-events/package.json packages/game-events/
 COPY packages/game-rules/package.json packages/game-rules/
-COPY packages/import/package.json packages/import/
 COPY packages/import-shared/package.json packages/import-shared/
 COPY packages/import-tp-server/package.json packages/import-tp-server/
 COPY packages/logging/package.json packages/logging/
@@ -27,7 +25,6 @@ COPY packages/parse-tp/package.json packages/parse-tp/
 COPY packages/parse-tp-feed/package.json packages/parse-tp-feed/
 COPY packages/scrape-tp/package.json packages/scrape-tp/
 COPY packages/tp-paths/package.json packages/tp-paths/
-COPY tools/import-bbl/package.json tools/import-bbl/
 
 RUN pnpm install --frozen-lockfile
 
@@ -45,7 +42,6 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 # Installs the pnpm version that package.json's packageManager names
 RUN corepack install
 COPY apps/discord-bot/package.json apps/discord-bot/
-COPY packages/api-client/package.json packages/api-client/
 COPY packages/api-contract/package.json packages/api-contract/
 COPY packages/api-server/package.json packages/api-server/
 COPY packages/db/package.json packages/db/
@@ -56,7 +52,6 @@ COPY packages/game-data/package.json packages/game-data/
 COPY packages/game-data-queries/package.json packages/game-data-queries/
 COPY packages/game-events/package.json packages/game-events/
 COPY packages/game-rules/package.json packages/game-rules/
-COPY packages/import/package.json packages/import/
 COPY packages/import-shared/package.json packages/import-shared/
 COPY packages/import-tp-server/package.json packages/import-tp-server/
 COPY packages/logging/package.json packages/logging/
@@ -64,7 +59,6 @@ COPY packages/parse-tp/package.json packages/parse-tp/
 COPY packages/parse-tp-feed/package.json packages/parse-tp-feed/
 COPY packages/scrape-tp/package.json packages/scrape-tp/
 COPY packages/tp-paths/package.json packages/tp-paths/
-COPY tools/import-bbl/package.json tools/import-bbl/
 
 RUN pnpm install --frozen-lockfile --prod
 
