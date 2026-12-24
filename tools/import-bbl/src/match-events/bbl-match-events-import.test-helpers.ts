@@ -168,7 +168,6 @@ export interface Mocks {
   correlation: MockProxy<MatchEventCorrelationService>;
   resultSpy: ResultSpy;
   warningSpy: WarningSpy;
-  upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
   recorder: MockProxy<UpsertRecorderService>;
 }
 
@@ -204,14 +203,7 @@ export async function makeService(): Promise<{
   correlation.combineOccurrences.mockReturnValue(defaultCombined());
   correlation.correlateEvents.mockReturnValue([]);
 
-  const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
   const recorder = mock<UpsertRecorderService>();
-  // Every competition fixture in this spec has a defined eraId, so the mock
-  // simply passes it through rather than re-deriving the throw-if-undefined
-  // invariant, which is covered by the real service's own spec.
-  upsertFieldNarrowing.resolveDefiniteEraId.mockImplementation(
-    (c) => c.eraId as number,
-  );
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -225,10 +217,8 @@ export async function makeService(): Promise<{
       // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
       // and `result` run for real.
       ImportResultService,
-      {
-        provide: UpsertFieldNarrowingService,
-        useValue: upsertFieldNarrowing,
-      },
+      // Pure and constructor-free (CLAUDE.md carve-out).
+      UpsertFieldNarrowingService,
       { provide: UpsertRecorderService, useValue: recorder },
     ],
   }).compile();
@@ -248,7 +238,6 @@ export async function makeService(): Promise<{
       correlation,
       resultSpy,
       warningSpy,
-      upsertFieldNarrowing,
       recorder,
     },
   };

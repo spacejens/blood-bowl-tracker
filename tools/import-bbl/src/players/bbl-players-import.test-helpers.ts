@@ -115,7 +115,6 @@ export interface Mocks {
   bootstrap: MockProxy<ExternalSystemBootstrapService>;
   resultSpy: ResultSpy;
   pageParseError: MockProxy<PageParseErrorService>;
-  upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
   lookup: MockProxy<ReferenceLookupService>;
 }
 
@@ -180,14 +179,6 @@ export async function makeService(
   const pageParseError = mock<PageParseErrorService>();
   pageParseError.build.mockReturnValue(CANNED_PAGE_PARSE_ERROR);
 
-  const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
-  // Every team fixture in this spec has a defined raceId, so the mock simply
-  // passes it through rather than re-deriving the throw-if-undefined
-  // invariant, which is covered by the real service's own spec.
-  upsertFieldNarrowing.resolveDefiniteRaceId.mockImplementation(
-    (t) => t.raceId as number,
-  );
-
   const lookup = mock<ReferenceLookupService>();
   mockReferenceLookup(lookup, {
     era: idsByName,
@@ -211,10 +202,8 @@ export async function makeService(
       // and `result` run for real.
       ImportResultService,
       { provide: PageParseErrorService, useValue: pageParseError },
-      {
-        provide: UpsertFieldNarrowingService,
-        useValue: upsertFieldNarrowing,
-      },
+      // Pure and constructor-free (CLAUDE.md carve-out).
+      UpsertFieldNarrowingService,
       { provide: ReferenceLookupService, useValue: lookup },
     ],
   }).compile();
@@ -231,7 +220,6 @@ export async function makeService(
       bootstrap,
       resultSpy,
       pageParseError,
-      upsertFieldNarrowing,
       lookup,
     },
   };

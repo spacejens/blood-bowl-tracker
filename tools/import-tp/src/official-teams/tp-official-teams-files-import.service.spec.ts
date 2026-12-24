@@ -266,20 +266,17 @@ describe('TpOfficialTeamsFilesImportService', () => {
   it('keeps importing the next rules set after a chunk of one is rejected, naming the failed rules set and races', async () => {
     chunker.chunk.mockReturnValueOnce([[ORC, DWARF]]);
     chunker.chunk.mockReturnValueOnce([[ELF]]);
+    const failure = {
+      item: { rulesSet: 'BB2020', races: ['Orc', 'Dwarf'] },
+      message: 'timeout',
+    };
     const second = outcome({ keywords: { ...ONE, imported: 7 } });
-    client.tpOfficialTeams.import
-      .mockRejectedValueOnce(new Error('timeout'))
+    importRunner.recordUpsertResult
+      .mockImplementationOnce(({ errors }) => {
+        errors.push(failure);
+        return Promise.resolve(undefined);
+      })
       .mockResolvedValueOnce(second);
-    importRunner.recordUpsertResult.mockImplementation(
-      async ({ upsert, errors, item, buildErrorMessage }) => {
-        try {
-          return await upsert();
-        } catch (err) {
-          errors.push({ item, message: buildErrorMessage(err) });
-          return undefined;
-        }
-      },
-    );
 
     await service.importOfficialTeams({
       officialTeams: [
@@ -290,19 +287,24 @@ describe('TpOfficialTeamsFilesImportService', () => {
       skillMastersByMasterId: new Map(),
     });
 
-    expect(client.tpOfficialTeams.import).toHaveBeenCalledTimes(2);
-    expect(client.tpOfficialTeams.import.mock.calls[1][0].rulesSet).toBe(
+    expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(2);
+    const [[rejected], [next]] = importRunner.recordUpsertResult.mock.calls;
+    expect(rejected.item).toEqual({
+      rulesSet: 'BB2020',
+      races: ['Orc', 'Dwarf'],
+    });
+    expect(rejected.buildErrorMessage(new Error('timeout'))).toBe(
+      'Failed to import TP\'s official team list for rules set "BB2020", races Orc, Dwarf: timeout',
+    );
+    expect(next.item).toEqual({ rulesSet: 'BB2025', races: ['Elf'] });
+    client.tpOfficialTeams.import.mockResolvedValue(second);
+    await next.upsert();
+    expect(client.tpOfficialTeams.import.mock.calls[0][0].rulesSet).toBe(
       'BB2025',
     );
     expect(chunkMerge.merge).toHaveBeenCalledWith({
       outcomes: [{ rulesSet: 'BB2025', outcome: second }],
-      failureErrors: [
-        {
-          item: { rulesSet: 'BB2020', races: ['Orc', 'Dwarf'] },
-          message:
-            'Failed to import TP\'s official team list for rules set "BB2020", races Orc, Dwarf: timeout',
-        },
-      ],
+      failureErrors: [failure],
     });
   });
 
