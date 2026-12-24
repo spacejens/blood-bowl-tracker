@@ -1,5 +1,4 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,13 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ManualBatchLayoutService } from './manual-batch-layout.service';
 import { ManualBatchNameService } from './manual-batch-name.service';
+import {
+  installReaddirMock,
+  resetReaddirMock,
+} from './readdir-mock.test-helpers';
 
-// readdir is a bare mock here; each test installs its own implementation in
-// beforeEach (see below), so no behaviour is shared between tests.
-vi.mock('node:fs/promises', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs/promises')>();
-  return { ...actual, readdir: vi.fn() };
-});
+vi.mock('node:fs/promises', async (importOriginal) =>
+  (await import('./readdir-mock.test-helpers.js')).fsPromisesModuleMock(
+    await importOriginal<typeof import('node:fs/promises')>(),
+  ),
+);
 
 describe('ManualBatchLayoutService', () => {
   let root: string;
@@ -31,14 +33,12 @@ describe('ManualBatchLayoutService', () => {
       await vi.importActual<typeof import('node:fs/promises')>(
         'node:fs/promises',
       );
-    vi.mocked(readdir).mockReset();
-    vi.mocked(readdir).mockImplementation((async (
-      path: string,
-      options: { withFileTypes: true },
-    ) => {
-      const entries = await actualFs.readdir(path, options);
-      return [...entries].sort((a, b) => b.name.localeCompare(a.name));
-    }) as unknown as typeof readdir);
+    installReaddirMock().mockImplementation(
+      async (path: string, options: { withFileTypes: true }) => {
+        const entries = await actualFs.readdir(path, options);
+        return [...entries].sort((a, b) => b.name.localeCompare(a.name));
+      },
+    );
     // ManualBatchNameService is pure and dependency-free, so it is real.
     const moduleRef = await Test.createTestingModule({
       providers: [ManualBatchLayoutService, ManualBatchNameService],
@@ -50,6 +50,7 @@ describe('ManualBatchLayoutService', () => {
   });
 
   afterEach(() => {
+    resetReaddirMock();
     rmSync(root, { recursive: true, force: true });
   });
 
