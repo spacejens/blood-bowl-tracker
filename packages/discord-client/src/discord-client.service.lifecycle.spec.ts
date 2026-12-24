@@ -137,12 +137,12 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
     });
     service.onModuleInit();
 
-    registeredHandler('messageCreate')({ id: 'm3' });
+    registeredHandler('messageCreate')({ id: 'm3', channelId: 'c1' });
     await flush();
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.any(Logger),
-      'Unexpected error dispatching message handlers',
+      'Unexpected error dispatching message handlers for message m3 in channel c1',
       dispatchFailure,
     );
   });
@@ -193,9 +193,30 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
     await vi.waitFor(() =>
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.any(Logger),
-        'Failed to send failure reply',
+        'Failed to send failure reply for button deepdive:era:1',
         replyError,
       ),
+    );
+  });
+
+  it('names the component in an unhandled interaction error', async () => {
+    service.onModuleInit();
+
+    registeredHandler('interactionCreate')(
+      interactionLike({
+        id: 'i2',
+        customId: 'deepdive:era:1',
+        isAutocomplete: () => {
+          throw new Error('malformed interaction');
+        },
+      }),
+    );
+    await flush();
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.any(Logger),
+      'Unhandled error in interaction i2 (deepdive:era:1) in channel 222',
+      expect.objectContaining({ message: 'malformed interaction' }),
     );
   });
 
