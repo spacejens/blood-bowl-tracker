@@ -76,9 +76,9 @@ export class UpsertRecorderService {
   }
 
   /**
-   * The ImportError for a caught failure, for `record` and for every catch
-   * site that records a failure itself: `message` followed by what a transport
-   * failure's cause chain says (see `transportCauseSuffix`), and kind
+   * The ImportError for a caught failure, for `record` and for the catch
+   * sites in packages/import that record a failure themselves: `message`
+   * followed by what a transport failure's cause chain says (see `transportCauseSuffix`), and kind
    * `transport` for such a failure. End `message` with the failure's own
    * reason, so the causes read on from it. Call `rethrowIfApiUnreachable`
    * first: this method records whatever it is given.

@@ -45,8 +45,7 @@ async function makeService({
       { provide: AwardsParserService, useValue: parser },
       { provide: InscriptionsParserService, useValue: inscriptionsParser },
       { provide: TpAwardTeamLinkService, useValue: awardLink },
-      // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
-      // and `result` run for real.
+      // A pure chain (CLAUDE.md carve-out): these run for real.
       ImportResultService,
       UnreadableFileErrorService,
     ],
@@ -340,8 +339,7 @@ describe('TpAwardsReaderService', () => {
           provide: TpAwardTeamLinkService,
           useValue: mock<TpAwardTeamLinkService>(),
         },
-        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
-        // and `result` run for real.
+        // A pure chain (CLAUDE.md carve-out): these run for real.
         ImportResultService,
         UnreadableFileErrorService,
       ],

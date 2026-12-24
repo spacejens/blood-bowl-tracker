@@ -196,8 +196,8 @@ after up to five pauses (28 minutes when TP sends no `Retry-After`), does it
 answer, by then possibly as a channel message.
 Run it again after the time shown.
 
-Either way the bot logs a warning naming the URL, the HTTP status and when TP
-may next be tried.
+For a 403 and a given-up 429 alike, the bot logs a warning naming the URL, the
+HTTP status and when TP may next be tried.
 
 ## When the bot restarts
 

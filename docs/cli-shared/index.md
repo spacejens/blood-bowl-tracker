@@ -27,17 +27,16 @@ tools start on, `runCli` and `runApp`. It has no CLI entry point of its own.
   Any failure prints the tool's failure label with the error and exits with
   status 1, unless the tool passed an `abortHandler`.
 
-  The `abortHandler` is a provider class (implementing `RunAbortHandler`)
-  that `runApp` resolves from the context as soon as it starts, because the
-  context is closed by the time a failure reaches it. On a failure its
-  `onAbort` is asked first; when it returns an exit code it has printed its own
-  message, and the run ends with that code instead; a handler that throws is
-  ignored, and the plain failure path reports the original error. The import
-  tools pass [import](../import/index.md)'s `ApiUnreachableAbortService`
-  (exit 3). [download-tp](../download-tp/index.md) passes its own, which says
-  when TP may next be tried (exit 1).
-  `RunAbortHandler` is a structural interface, so `packages/import` needs no
-  dependency on this package.
+  The `abortHandler` is a provider class (implementing `RunAbortHandler`) that
+  `runApp` resolves from the context as soon as it starts, because the context
+  is closed by the time a failure reaches it. On a failure its `onAbort` is
+  asked first; when it returns an exit code it has printed its own message,
+  and the run ends with that code instead; a handler that throws is ignored,
+  and the plain failure path reports the original error. The import tools pass
+  [import](../import/index.md)'s `ApiUnreachableAbortService` (exit 3).
+  [download-tp](../download-tp/index.md) passes its own, which says when TP
+  may next be tried (exit 1). `RunAbortHandler` is a structural interface, so
+  `packages/import` needs no dependency on this package.
 
   `exitOnSuccess` also forces an explicit exit 0, for a tool whose open
   database socket would otherwise keep the process alive.

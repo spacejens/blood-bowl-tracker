@@ -755,7 +755,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       'commandName' in interaction
         ? `/${interaction.commandName}`
         : interaction.customId;
-    return `interaction ${interaction.id} (${source}) in channel ${interaction.channelId}`;
+    return `interaction ${interaction.id} (${source}) in channel ${interaction.channelId ?? 'unknown'}`;
   }
 
   private describeChannel(interaction: Interaction): string {

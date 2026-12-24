@@ -17,7 +17,7 @@ describe('UnreadableFileErrorService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      // Pure and constructor-free (CLAUDE.md carve-out): runs for real.
+      // A pure chain (CLAUDE.md carve-out): these run for real.
       providers: [UnreadableFileErrorService, ImportResultService],
     }).compile();
     service = moduleRef.get(UnreadableFileErrorService);

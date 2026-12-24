@@ -90,7 +90,7 @@ async function makeService({
         provide: ExternalSystemBootstrapService,
         useValue: externalSystemBootstrap,
       },
-      // Pure and constructor-free (CLAUDE.md carve-out): these run for real.
+      // A pure chain (CLAUDE.md carve-out): these run for real.
       NameExternalIdService,
       ImportResultService,
       UnreadableFileErrorService,

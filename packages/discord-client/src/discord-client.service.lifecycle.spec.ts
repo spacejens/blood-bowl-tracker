@@ -220,6 +220,28 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
     );
   });
 
+  it('names an unknown channel in an unhandled interaction error', async () => {
+    service.onModuleInit();
+
+    registeredHandler('interactionCreate')(
+      interactionLike({
+        id: 'i3',
+        customId: 'deepdive:era:1',
+        channelId: null,
+        isAutocomplete: () => {
+          throw new Error('malformed interaction');
+        },
+      }),
+    );
+    await flush();
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.any(Logger),
+      'Unhandled error in interaction i3 (deepdive:era:1) in channel unknown',
+      expect.objectContaining({ message: 'malformed interaction' }),
+    );
+  });
+
   it('logs "unknown channel" when the interaction channel has no name', async () => {
     const logSpy = vi
       .spyOn(Logger.prototype, 'log')

@@ -97,7 +97,7 @@ describe('RosterCollectionService', () => {
         RosterCollectionService,
         { provide: TpSourceReader, useValue: sourceReader },
         { provide: RosterParserService, useValue: rosterParser },
-        // Pure and constructor-free (CLAUDE.md carve-out): its `error` runs for real.
+        // A pure chain (CLAUDE.md carve-out): these run for real.
         ImportResultService,
         UnreadableFileErrorService,
       ],
