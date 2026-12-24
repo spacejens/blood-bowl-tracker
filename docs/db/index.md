@@ -80,9 +80,10 @@ Queries narrow `matches` with `isPlayed(matches)` or `isUpcoming(matches)`,
 which leaves removed matches out. `isUnplayed(matches)` includes them, for
 writers that must still find one.
 `playedAtOf(matches)` selects `played_at` typed as a non-null `Date` in a
-query already narrowed by `isPlayed`. The four helpers take the table (or an
-`alias()` of it) explicitly and return a SQL fragment, so they are loose
-functions here like `asBaseTable`. The custom `local/no-raw-matches-table`
+query already narrowed by `isPlayed`. Each of the four takes only the table (or
+an `alias()` of it) and returns a SQL fragment stating what its columns mean, so
+they are loose functions; see `CLAUDE.md`'s "Service vs. loose function",
+case 6. The custom `local/no-raw-matches-table`
 lint rule (see [eslint-rules](../eslint-rules/index.md)) rejects a query that
 reads `matches` without one of them, so a new reader cannot forget the
 filter. Specs assert the filter with `containsCondition` from
