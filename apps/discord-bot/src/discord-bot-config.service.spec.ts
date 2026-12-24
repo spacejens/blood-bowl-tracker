@@ -401,14 +401,14 @@ describe('DiscordBotConfigService', () => {
     );
   });
 
-  it('returns the configured TP backend API URL', () => {
+  it('returns the configured TP backend base URL', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'TP_BACKEND_BASE_URL' ? 'https://tourplay.net/api/' : undefined,
     );
     expect(service.getTpBackendBaseUrl()).toBe('https://tourplay.net/api/');
   });
 
-  it('throws when the TP backend API URL is not configured', () => {
+  it('throws when the TP backend base URL is not configured', () => {
     vi.mocked(configService.get).mockReturnValue(undefined);
     expect(() => service.getTpBackendBaseUrl()).toThrow(
       'TP_BACKEND_BASE_URL is not configured',
