@@ -25,7 +25,10 @@ import {
   mockReferenceLookupService,
   mockTransportFailedLookup,
 } from '../import-package.test-helpers';
-import type { TpSourceFile } from '../source/tp-source-reader';
+import type {
+  TpSourceFile,
+  TpUnreadableSourceFile,
+} from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import { TpCompetitionSourcesService } from './tp-competition-sources.service';
 
@@ -89,8 +92,25 @@ function matchFile(competition: string, match: TpMatch): TpSourceFile {
   };
 }
 
+/** A file of the sasong-30 directory that is not valid JSON. */
+function unreadableFile(
+  type: TpUnreadableSourceFile['type'],
+  filename: string,
+): TpUnreadableSourceFile {
+  return {
+    era: ERA,
+    competition: 'sasong-30',
+    folder: 'fourth-era/sasong-30',
+    type,
+    filename,
+    error: new Error('Unexpected end of JSON input'),
+  };
+}
+
 interface MakeServiceOptions {
   files: TpSourceFile[];
+  /** Files the reader reports as unreadable, before the readable ones. */
+  unreadable?: TpUnreadableSourceFile[];
   /** Thrown by the directory walk once every file has been yielded. */
   scanError?: Error;
   bootstrapOk?: boolean;
@@ -100,14 +120,18 @@ interface MakeServiceOptions {
 
 async function makeService({
   files,
+  unreadable = [],
   scanError,
   bootstrapOk = true,
   eraIdsByName = new Map([[ERA, 600]]),
   getEras,
 }: MakeServiceOptions) {
   const sourceReader = mock<TpSourceReader>();
-  sourceReader.files.mockImplementation(async function* () {
+  sourceReader.files.mockImplementation(async function* (onUnreadable) {
     await Promise.resolve();
+    for (const file of unreadable) {
+      onUnreadable?.(file);
+    }
     yield* files;
     if (scanError !== undefined) {
       throw scanError;
@@ -627,6 +651,118 @@ describe('TpCompetitionSourcesService', () => {
         message: 'league.eras is missing',
       },
     ]);
+  });
+
+  describe('with a file that is not valid JSON', () => {
+    it('records a match file, marks its competition incomplete and still collects it', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [
+          matchFile('sasong-30', tpMatch('1')),
+          tournamentFile('sasong-30'),
+        ],
+        unreadable: [unreadableFile('match', 'match_9.json')],
+      });
+
+      const collected = await service.collect();
+
+      expect(collected.matchesByCompetitionTpId.get(18442)).toEqual([
+        tpMatch('1'),
+      ]);
+      expect(collected.incompleteCompetitionTpIds).toEqual(new Set([18442]));
+      expect(errorsOf(resultSpy)).toEqual([
+        {
+          item: {
+            era: ERA,
+            competition: 'sasong-30',
+            filename: 'match_9.json',
+          },
+          message:
+            'Could not parse match file "match_9.json" in "fourth-era/sasong-30": Unexpected end of JSON input',
+        },
+      ]);
+    });
+
+    it('records a base tournament file once, without also calling it missing', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [matchFile('sasong-30', tpMatch('1'))],
+        unreadable: [unreadableFile('tournament', 'tournament_sasong-30.json')],
+      });
+
+      const collected = await service.collect();
+
+      expect(collected.competitionsByTpId.size).toBe(0);
+      expect(errorsOf(resultSpy)).toEqual([
+        {
+          item: {
+            era: ERA,
+            competition: 'sasong-30',
+            filename: 'tournament_sasong-30.json',
+          },
+          message:
+            'Could not parse tournament file "tournament_sasong-30.json" in "fourth-era/sasong-30": Unexpected end of JSON input',
+        },
+      ]);
+    });
+
+    it.each([
+      ['tournament', 'tournament_sasong-30_news.json', 'tournament file'],
+      ['other', 'standings.json', 'unrecognised file'],
+    ] as const)(
+      'records a %s file that is not imported (%s) and imports the competition as usual',
+      async (type, filename, label) => {
+        const { service, resultSpy } = await makeService({
+          files: [
+            matchFile('sasong-30', tpMatch('1')),
+            tournamentFile('sasong-30'),
+          ],
+          unreadable: [unreadableFile(type, filename)],
+        });
+
+        const collected = await service.collect();
+
+        expect(collected.competitionsByTpId.has(18442)).toBe(true);
+        expect(collected.incompleteCompetitionTpIds).toEqual(new Set());
+        expect(errorsOf(resultSpy).map((error) => error.message)).toEqual([
+          `Could not parse ${label} "${filename}" in "fourth-era/sasong-30": Unexpected end of JSON input`,
+        ]);
+      },
+    );
+
+    it.each([
+      ['awards', 'awards_sasong-30_awards.json'],
+      ['inscriptions', 'inscriptions_sasong-30_inscriptions.json'],
+      ['rosters', 'rosters_1.json'],
+    ] as const)(
+      'leaves a %s file to the scan that imports it',
+      async (type, filename) => {
+        const { service, resultSpy } = await makeService({
+          files: [
+            matchFile('sasong-30', tpMatch('1')),
+            tournamentFile('sasong-30'),
+          ],
+          unreadable: [unreadableFile(type, filename)],
+        });
+
+        const collected = await service.collect();
+
+        expect(collected.competitionsByTpId.has(18442)).toBe(true);
+        expect(errorsOf(resultSpy)).toEqual([]);
+      },
+    );
+
+    it('still reports a directory whose only file is unreadable as having no tournament', async () => {
+      const { service, resultSpy } = await makeService({
+        files: [],
+        unreadable: [unreadableFile('match', 'match_9.json')],
+      });
+
+      await service.collect();
+
+      expect(errorsOf(resultSpy).map((error) => error.message)).toEqual([
+        'Could not parse match file "match_9.json" in "fourth-era/sasong-30": Unexpected end of JSON input',
+        'Skipping competition in "fourth-era/sasong-30": no base tournament file (tournament_<slug>.json) was found.',
+      ]);
+    });
   });
 
   it('keeps the directories collected before a scan failure, recording it', async () => {

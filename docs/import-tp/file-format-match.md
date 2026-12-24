@@ -102,10 +102,11 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
 - A missing stage would shift every later one, so when an earlier part of the
   bracket may be missing (`stagesUncertain`), every season match outside the
   main phase is an error. The bulk import says so for a competition with a
-  match file that did not parse, since where that match belongs is unknown, and
-  for one with fewer playoff match files than its whole bracket has (6 matches
-  for 6 places, 4 for 4, 1 for 2), counted across all its directories, so a
-  playoff downloaded part-way is an error too; for the live imports see
+  match file that is not valid JSON or did not parse, since where that match
+  belongs is unknown, and for one with fewer playoff match files than its whole
+  bracket has (6 matches for 6 places, 4 for 4, 1 for 2), counted across all its
+  directories, so a playoff downloaded part-way is an error too; for the live
+  imports see
   [import-tp-server's match import](../import-tp-server/match-import.md#incomplete-fixture-lists).
 - A terminal stage's final and bronze match share an identical
   `(phaseOrder, round)` tuple — nothing in the data tells them apart directly.

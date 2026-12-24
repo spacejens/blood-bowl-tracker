@@ -29,7 +29,9 @@ or not BBL ran first. A name missing from the catalog fails for that row.
   with no date-range matching (unlike BBL). A directory missing a base
   tournament file, with an unparsable one, with no dated matches, whose era has
   no known id, or whose TP id another directory also has is skipped with a
-  recorded error. Returns `competitionsByTpId` and `matchesByCompetitionTpId`.
+  recorded error. A match file that is not valid JSON or does not parse is
+  recorded, and its competition counts as incomplete. Returns
+  `competitionsByTpId` and `matchesByCompetitionTpId`.
 - **TpCoachesImportService** — upserts every coach registered to a competition,
   read from each competition's inscriptions file(s) (either name form) via
   `InscriptionsParserService` from `packages/parse-tp`. Coaches are deduped

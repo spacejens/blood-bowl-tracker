@@ -19,7 +19,20 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { EraDataConfigService } from '../eras/era-data-config.service';
+import type {
+  TpSourceFile,
+  TpUnreadableSourceFile,
+} from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
+
+/**
+ * The kinds of file whose own scan reports one that is not valid JSON: the
+ * awards reader, the coaches import and the roster collection. This scan reads
+ * every file, so it reports all the others.
+ */
+const REPORTED_BY_ANOTHER_SCAN: ReadonlySet<TpSourceFile['type']> = new Set<
+  TpSourceFile['type']
+>(['awards', 'inscriptions', 'rosters']);
 
 /** One valid competition directory, ready to import. */
 export interface TpCompetitionSource {
@@ -54,10 +67,8 @@ export interface CollectedCompetitionSources {
    */
   skippedMatches: TpMatch[];
   /**
-   * The TP ids of the competitions with a match file that did not parse, so
-   * whose parsed matches are not all of them. A file that cannot be read ends
-   * the scan before its directory's tournament file, which sorts after the
-   * match files, so that competition is not collected at all.
+   * The TP ids of the competitions with a match file that is not valid JSON
+   * or did not parse, so whose parsed matches are not all of them.
    */
   incompleteCompetitionTpIds: Set<number>;
 }
@@ -71,8 +82,10 @@ interface CompetitionGroup {
   tournamentContent?: unknown;
   slug?: string;
   matches: TpMatch[];
-  /** Whether a match file did not parse, so is missing from `matches`. */
+  /** Whether a match file is unreadable or unparsed, so not in `matches`. */
   matchMissing: boolean;
+  /** Whether the base tournament file is not valid JSON; already reported. */
+  tournamentUnreadable: boolean;
 }
 
 /** A parsed tournament and every directory that carries it. */
@@ -90,7 +103,7 @@ interface ValidateGroupOptions {
   eraIds: ResolvedReferences;
   tpSystemId: number;
   errors: ImportError[];
-  /** Gains the group's TP id when one of its match files did not parse. */
+  /** Gains the group's TP id when a match file is unreadable or unparsed. */
   incompleteCompetitionTpIds: Set<number>;
   /** Gains the group's directory, under its TP id, once its tournament parses. */
   locationsByTpId: Map<number, TournamentLocations>;
@@ -98,8 +111,7 @@ interface ValidateGroupOptions {
 
 interface AddMatchOptions {
   group: CompetitionGroup;
-  filename: string;
-  content: unknown;
+  file: TpSourceFile;
   errors: ImportError[];
 }
 
@@ -220,25 +232,24 @@ export class TpCompetitionSourcesService {
   /**
    * Single streaming pass over every source file, grouped by
    * `${era}::${competition}`. Base tournament files supply each group's
-   * tournamentContent, and match files are parsed onto the group (a match
-   * parse failure is recorded but does not abort). A throw from files()
-   * (e.g. a missing era directory) is recorded and the groups collected so
-   * far are returned.
+   * tournamentContent, and match files are parsed onto the group. A match
+   * file that does not parse, and any file that is not valid JSON, is recorded
+   * and the scan goes on. A throw from files() (e.g. a missing era directory)
+   * is recorded and the groups collected so far are returned.
    */
   private async collectGroups(
     errors: ImportError[],
   ): Promise<Map<string, CompetitionGroup>> {
     const groups = new Map<string, CompetitionGroup>();
     try {
-      for await (const file of this.sourceReader.files()) {
-        const key = `${file.era}::${file.competition}`;
-        const group = groups.get(key) ?? {
-          era: file.era,
-          competition: file.competition,
-          folder: file.folder,
-          matches: [],
-          matchMissing: false,
-        };
+      for await (const file of this.sourceReader.files((unreadable) =>
+        this.addUnreadable(
+          this.groupOf(groups, unreadable),
+          unreadable,
+          errors,
+        ),
+      )) {
+        const group = this.groupOf(groups, file);
         const slug =
           file.type === 'tournament'
             ? this.sourceReader.baseTournamentSlug(file.filename)
@@ -247,14 +258,8 @@ export class TpCompetitionSourcesService {
           group.tournamentContent = file.content;
           group.slug = slug;
         } else if (file.type === 'match') {
-          this.addMatch({
-            group,
-            filename: file.filename,
-            content: file.content,
-            errors,
-          });
+          this.addMatch({ group, file, errors });
         }
-        groups.set(key, group);
       }
     } catch (error) {
       errors.push(
@@ -269,27 +274,77 @@ export class TpCompetitionSourcesService {
     return groups;
   }
 
+  /** The file's group, added to `groups` when it is the directory's first. */
+  private groupOf(
+    groups: Map<string, CompetitionGroup>,
+    file: Pick<TpSourceFile, 'era' | 'competition' | 'folder'>,
+  ): CompetitionGroup {
+    const key = `${file.era}::${file.competition}`;
+    const known = groups.get(key);
+    if (known !== undefined) {
+      return known;
+    }
+    const group: CompetitionGroup = {
+      era: file.era,
+      competition: file.competition,
+      folder: file.folder,
+      matches: [],
+      matchMissing: false,
+      tournamentUnreadable: false,
+    };
+    groups.set(key, group);
+    return group;
+  }
+
+  /**
+   * Record a file that is not valid JSON, unless another scan reports its
+   * kind, and mark what its group lacks because of it.
+   */
+  private addUnreadable(
+    group: CompetitionGroup,
+    file: TpUnreadableSourceFile,
+    errors: ImportError[],
+  ): void {
+    if (REPORTED_BY_ANOTHER_SCAN.has(file.type)) {
+      return;
+    }
+    if (file.type === 'match') {
+      group.matchMissing = true;
+    } else if (this.sourceReader.baseTournamentSlug(file.filename)) {
+      group.tournamentUnreadable = true;
+    }
+    errors.push(this.unparsable(file, file.error));
+  }
+
   /** Parse one match file onto the group, recording a parse failure. */
-  private addMatch({
-    group,
-    filename,
-    content,
-    errors,
-  }: AddMatchOptions): void {
+  private addMatch({ group, file, errors }: AddMatchOptions): void {
     try {
-      group.matches.push(this.matchParser.parse(content));
+      group.matches.push(this.matchParser.parse(file.content));
     } catch (error) {
       group.matchMissing = true;
-      errors.push(
-        this.importResults.error({
-          item: { era: group.era, competition: group.competition, filename },
-          message:
-            `Could not parse match file "${filename}" in ` +
-            `"${group.folder}": ` +
-            `${error instanceof Error ? error.message : String(error)}`,
-        }),
-      );
+      errors.push(this.unparsable(file, error));
     }
+  }
+
+  private unparsable(
+    file: Pick<
+      TpSourceFile,
+      'era' | 'competition' | 'folder' | 'type' | 'filename'
+    >,
+    error: unknown,
+  ): ImportError {
+    const label = file.type === 'other' ? 'unrecognised' : file.type;
+    return this.importResults.error({
+      item: {
+        era: file.era,
+        competition: file.competition,
+        filename: file.filename,
+      },
+      message:
+        `Could not parse ${label} file "${file.filename}" in ` +
+        `"${file.folder}": ` +
+        `${error instanceof Error ? error.message : String(error)}`,
+    });
   }
 
   /**
@@ -309,6 +364,10 @@ export class TpCompetitionSourcesService {
   }: ValidateGroupOptions): TpCompetitionSource | undefined {
     // The slug and the content are always assigned together.
     if (group.slug === undefined) {
+      if (group.tournamentUnreadable) {
+        // Already reported as unreadable; it is there, so it is not missing.
+        return undefined;
+      }
       errors.push(
         this.importResults.error({
           item: { era: group.era, competition: group.competition },
