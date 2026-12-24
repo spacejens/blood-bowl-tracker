@@ -8,7 +8,12 @@ import type {
   Message,
   RepliableInteraction,
 } from 'discord.js';
-import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
+import {
+  DiscordAPIError,
+  MessageFlags,
+  RESTJSONErrorCodes,
+  userMention,
+} from 'discord.js';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
@@ -122,7 +127,7 @@ export class ShareReplyService {
     ) {
       return SHARE_BOT_CANNOT_POST_MESSAGE;
     }
-    const attribution = `Shared by <@${interaction.user.id}>`;
+    const attribution = `Shared by ${userMention(interaction.user.id)}`;
     const content =
       message.content === ''
         ? attribution

@@ -4,7 +4,12 @@ import type {
   InteractionReplyOptions,
   RepliableInteraction,
 } from 'discord.js';
-import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
+import {
+  DiscordAPIError,
+  MessageFlags,
+  RESTJSONErrorCodes,
+  userMention,
+} from 'discord.js';
 
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { ShareButtonService } from './share-button.service';
@@ -140,7 +145,7 @@ export class InteractionReplyShapeService {
     const posted =
       typeof content === 'string' ? content : (content.channelReply ?? content);
     const body = typeof posted === 'string' ? { content: posted } : posted;
-    const mention = `<@${userId}>`;
+    const mention = userMention(userId);
     return {
       content: body.content ? `${mention} ${body.content}` : mention,
       embeds: body.embeds,

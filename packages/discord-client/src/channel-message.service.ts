@@ -6,6 +6,7 @@ import type {
 } from 'discord.js';
 import {
   ChannelType,
+  ComponentType,
   DiscordAPIError,
   RESTJSONErrorCodes,
   Routes,
@@ -16,9 +17,6 @@ import { DiscordRestFactoryService } from './discord-rest-factory.service';
 
 /** How long a photo download may take before it is given up. */
 const PHOTO_DOWNLOAD_TIMEOUT_MS = 15_000;
-
-/** The Components V2 component type of a media gallery. */
-const MEDIA_GALLERY_COMPONENT_TYPE = 12;
 
 /** The file extensions of the image formats a bounty photo may have. */
 const IMAGE_FILE_EXTENSION = /\.(png|jpe?g|gif|webp)$/i;
@@ -47,7 +45,7 @@ interface GalleryMedia {
  * nest further components, a media gallery lists items.
  */
 interface ComponentNode {
-  type: number;
+  type: ComponentType;
   components?: readonly ComponentNode[];
   items?: readonly { media?: GalleryMedia }[];
 }
@@ -223,7 +221,7 @@ export class ChannelMessageService {
     components: readonly ComponentNode[],
   ): PhotoSource | undefined {
     for (const component of components) {
-      if (component.type === MEDIA_GALLERY_COMPONENT_TYPE) {
+      if (component.type === ComponentType.MediaGallery) {
         const media = (component.items ?? []).find((item) =>
           this.isGalleryImage(item.media),
         )?.media;
