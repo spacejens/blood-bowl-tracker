@@ -79,9 +79,10 @@ describe('DefaultLeagueCheckService', () => {
     defaultLeague.resolve.mockResolvedValue(undefined);
     startupNotifier.postConfigurationProblem.mockRejectedValue(error);
     await expect(service.check()).resolves.toBeUndefined();
+    expect(errorLog.logError).toHaveBeenCalledTimes(1);
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to check the default league',
+      'Failed to post the default league problem to the startup channel',
       error,
     );
   });
