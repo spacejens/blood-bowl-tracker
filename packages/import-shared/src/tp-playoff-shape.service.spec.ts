@@ -34,6 +34,10 @@ describe('TpPlayoffShapeService', () => {
     expect(service.matchCount(places)).toBeUndefined();
   });
 
+  it('lists the numbers of places with a known shape, ascending', () => {
+    expect(service.knownPlaces()).toEqual([2, 4, 6]);
+  });
+
   it('gives every stage two matches but a final with no bronze match', () => {
     expect(service.matchesInStage('qualifier')).toBe(2);
     expect(service.matchesInStage('semiFinal')).toBe(2);

@@ -54,7 +54,7 @@ describe('InjuryFillStageService', () => {
       providers: [
         InjuryFillStageService,
         { provide: LastingInjuryProofService, useValue: proof },
-        // Pure and dependency-free, so passed real.
+        // A pure chain: passed real.
         CharacteristicChangeService,
         CharacteristicDirectionService,
         CharacteristicValidityService,

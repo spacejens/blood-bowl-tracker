@@ -145,8 +145,9 @@ export class TpMatchCategoryService {
     }
     const shape = this.shapes.stages(playoffPlaces);
     if (shape === undefined) {
+      const known = this.shapes.knownPlaces();
       throw this.stageUnknown(
-        `its tournament gives ${playoffPlaces} playoff places, and only 2, 4 and 6 are known`,
+        `its tournament gives ${playoffPlaces} playoff places, and only ${known.slice(0, -1).join(', ')} and ${known.at(-1)} are known`,
       );
     }
     return shape;

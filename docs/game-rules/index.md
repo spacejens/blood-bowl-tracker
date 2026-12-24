@@ -5,9 +5,10 @@ API must apply the same way.
 
 ## Purpose
 
-Some rules are needed both server-side, in `packages/game-data`, and
-client-side, in tools such as `tools/import-manual-planner-cli`. Keeping one
-implementation here means a rule change reaches both together.
+Some rules are needed server-side, in `packages/game-data` and
+`packages/import-tp-server`, in `apps/discord-bot`, and client-side, in tools
+such as `tools/import-manual-planner-cli`. Keeping one implementation here
+means a rule change reaches all of them together.
 
 ## What it owns
 

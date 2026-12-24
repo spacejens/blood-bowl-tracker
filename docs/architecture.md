@@ -240,7 +240,7 @@ not shipped as part of any app).
 - **`packages/game-data`** — server-side business logic and database access for core game entities. See [game-data](game-data/index.md).
 - **`packages/game-data-queries`** — read-only statistics, toplists and lookups only the bot uses. See [game-data-queries](game-data-queries/index.md).
 - **`packages/game-events`** — the game event bus: typed events published with the data writes they describe, and their delivery to subscribers. See [game-events](game-events/index.md).
-- **`packages/game-rules`** — pure Blood Bowl rules shared by game-data and client-side tools. See [game-rules](game-rules/index.md).
+- **`packages/game-rules`** — pure Blood Bowl rules shared by server-side packages, the bot and client-side tools. See [game-rules](game-rules/index.md).
 - **`packages/import`** — shared import orchestration for the `tools/import-*` CLIs. See [import](import/index.md).
 - **`packages/import-shared`** — the pure import rules bulk and live imports share. See [import-shared](import-shared/index.md).
 - **`packages/import-tp-server`** — server-side import of one TP roster, match, competition or official team list. See [import-tp-server](import-tp-server/index.md).

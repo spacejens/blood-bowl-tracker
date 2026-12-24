@@ -4,7 +4,10 @@ import { FillCharacteristicNamesService } from './fill-characteristic-names.serv
 import { ManualBatchLayoutService } from './manual-batch-layout.service';
 import { ManualBatchNameService } from './manual-batch-name.service';
 
-/** The manual-import batch layout, shared by the importer, the planner and the review tools. */
+/**
+ * The manual-import batch layout and the fill entries' characteristic names,
+ * shared by the importer, the planner and the review tools.
+ */
 @Module({
   providers: [
     ManualBatchNameService,

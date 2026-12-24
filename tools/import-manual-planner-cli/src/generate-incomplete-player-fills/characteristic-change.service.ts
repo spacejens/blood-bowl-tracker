@@ -55,9 +55,9 @@ export interface WorsenInput {
  * in the direction game-rules' `CharacteristicDirectionService` gives. A
  * reduction worsens the value by one, never by more than REDUCTION_CAP times
  * in all (a reduction held at the floor does not count), and never past the
- * floor: MA, ST and a bare characteristic 1, target-number AG and PA 6+, target-number AV 3+. A
- * structural-zero or absent PA is unaffected. These limits are the
- * rulebooks'; the database holds none.
+ * floor: MA, ST and a bare characteristic 1, target-number AG and PA 6+,
+ * target-number AV 3+. A structural-zero or absent PA is unaffected. These
+ * limits are the rulebooks'; the database holds none.
  *
  * Pure decision logic, with no I/O.
  */

@@ -6,7 +6,11 @@ import type {
   TpRosterImportResult,
   UnspentSppSnapshot,
 } from '@blood-bowl-tracker/api-contract';
-import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
+import type {
+  ImportError,
+  ImportResult,
+  TpPlayerSppReading,
+} from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
   ImportRunnerService,
@@ -203,9 +207,7 @@ export class TpRosterFilesImportService {
     }
   }
 
-  private reading(
-    snapshot: UnspentSppSnapshot,
-  ): Parameters<TpPlayerFreshnessService['isFresher']>[0] {
+  private reading(snapshot: UnspentSppSnapshot): TpPlayerSppReading {
     return {
       sppTotal: snapshot.snapshotSppTotal,
       unspentSpp: snapshot.unspentSpp,

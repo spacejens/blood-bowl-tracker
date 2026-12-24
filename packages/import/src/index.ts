@@ -70,7 +70,10 @@ export {
 // The import rules packages/import-tp-server shares, re-exported so the import
 // tools reach them through this package's entry point like everything else
 // they import.
-export type { MatchDateRange } from '@blood-bowl-tracker/import-shared';
+export type {
+  MatchDateRange,
+  TpPlayerSppReading,
+} from '@blood-bowl-tracker/import-shared';
 export {
   CompetitionTypeService,
   ImportResultService,

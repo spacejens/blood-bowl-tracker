@@ -1,4 +1,5 @@
 import type { TpMatchEmbeddedPlayer } from '@blood-bowl-tracker/api-contract';
+import type { TpPlayerSppReading } from '@blood-bowl-tracker/import';
 import { TpPlayerFreshnessService } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
@@ -61,9 +62,7 @@ export class TpMatchEmbeddedPlayerFreshnessService {
       : known;
   }
 
-  private reading(
-    entry: TpMatchEmbeddedPlayer,
-  ): Parameters<TpPlayerFreshnessService['isFresher']>[0] {
+  private reading(entry: TpMatchEmbeddedPlayer): TpPlayerSppReading {
     return {
       sppTotal: entry.totalStarPlayerPoints,
       unspentSpp: entry.starPlayerPoints,

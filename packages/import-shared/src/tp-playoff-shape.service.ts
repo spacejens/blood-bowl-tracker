@@ -29,6 +29,11 @@ export class TpPlayoffShapeService {
     return STAGES_BY_PLACES.get(places);
   }
 
+  /** The numbers of playoff places that have a known shape, ascending. */
+  knownPlaces(): readonly number[] {
+    return [...STAGES_BY_PLACES.keys()].sort((a, b) => a - b);
+  }
+
   /** How many matches the stage has once all of them are drawn up. */
   matchesInStage(stage: TpPlayoffStage): number {
     return stage === 'finalOnly' ? 1 : 2;
