@@ -86,8 +86,8 @@ an earlier one fails:
    settles them; errors in other stages, such as the outcome, do not hold
    settling back.
 
-   When the bracket fetch or the competition upsert fails, nothing is written
-   and nothing is settled. An unplayed match has no events, so this step is
+   When the bracket fetch or the competition upsert fails, the match is not
+   imported and nothing is settled; what step 3 wrote for the two teams stays. An unplayed match has no events, so this step is
    skipped for it unless the backfill below runs. In that case it also moves to
    the very end of the import.
 
