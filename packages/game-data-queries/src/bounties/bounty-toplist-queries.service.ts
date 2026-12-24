@@ -199,7 +199,11 @@ export class BountyToplistQueriesService {
       .limit(limit);
   }
 
-  /** Placed and escaped are both credited to the player's own team era. */
+  /**
+   * Placed and escaped are both credited to the player's own team era. Needs
+   * no star player filter: `/addbounty` does not offer stars, and no imported
+   * bounty is on one.
+   */
   private sumByPlayer(
     kind: 'placed' | 'escaped',
     scope: FactScope,
