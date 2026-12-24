@@ -23,7 +23,7 @@ import { TpErasImportService } from './tp-eras-import.service';
 
 interface MakeServiceOptions {
   getEras: () => EraDataConfig[];
-  files: () => AsyncIterable<TpSourceFile>;
+  files: TpSourceReader['filesOfType'];
   bootstrap: ReturnType<typeof vi.fn>;
   upsertEra: ReturnType<typeof vi.fn>;
 }
@@ -62,13 +62,14 @@ async function makeService({
   service: TpErasImportService;
   resultSpy: ResultSpy;
   tournamentParser: MockProxy<TournamentParserService>;
+  sourceReader: MockProxy<TpSourceReader>;
 }> {
   const eraDataConfig = mock<EraDataConfigService>();
   eraDataConfig.getEras.mockImplementation(getEras);
   const erasImport = mock<ErasImportService>();
   erasImport.upsert.mockImplementation(asProviderMethod(upsertEra));
   const sourceReader = mock<TpSourceReader>();
-  sourceReader.files.mockImplementation(files);
+  sourceReader.filesOfType.mockImplementation(files);
   const baseFiles = new Set([
     'tournament_a.json',
     'tournament_b.json',
@@ -106,6 +107,7 @@ async function makeService({
     service: moduleRef.get(TpErasImportService),
     resultSpy: vi.spyOn(moduleRef.get(ImportResultService), 'result'),
     tournamentParser,
+    sourceReader,
   };
 }
 
@@ -119,7 +121,7 @@ function makeFiles(entries: TpSourceFile[]): () => AsyncIterable<TpSourceFile> {
 }
 
 /**
- * Models TpSourceReader.files() throwing partway through iteration, e.g. when
+ * Models TpSourceReader.filesOfType() throwing partway through iteration, e.g. when
  * a later era's configured data directory does not exist on disk.
  */
 function makeFilesThatThrow(
@@ -298,19 +300,11 @@ describe('TpErasImportService', () => {
   it('only parses base tournament files for the rule-set check', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
-    const { service, tournamentParser } = await makeService({
+    const { service, tournamentParser, sourceReader } = await makeService({
       getEras: () => [eras[0]],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 20),
         tournamentFile('Third era', 'tournament_a_coach-stats.json', 99),
-        {
-          era: 'Third era',
-          competition: 'comp',
-          folder: 'third-era/comp',
-          type: 'match',
-          filename: 'tournament_b.json',
-          content: { id: 2 },
-        },
       ]),
       bootstrap,
       upsertEra,
@@ -318,6 +312,10 @@ describe('TpErasImportService', () => {
 
     await service.importEras();
 
+    expect(sourceReader.filesOfType).toHaveBeenCalledWith(
+      'tournament',
+      expect.any(Function),
+    );
     expect(tournamentParser.parse).toHaveBeenCalledTimes(1);
     expect(tournamentParser.parse).toHaveBeenCalledWith({
       id: 1,
@@ -507,6 +505,42 @@ describe('TpErasImportService', () => {
     expect(errors[0].message).toContain(
       '(third-era/comp/tournament_broken1.json: Invalid TP tournament JSON: missing ruleSet; third-era/comp/tournament_broken2.json: Invalid TP tournament JSON: missing ruleSet)',
     );
+  });
+
+  it('records a base tournament file that is not valid JSON and still checks the rest, ignoring a subpage', async () => {
+    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const unreadable = {
+      era: 'Third era',
+      competition: 'comp',
+      folder: 'third-era/comp',
+      type: 'tournament',
+      error: new Error('Unexpected end of JSON input'),
+    } as const;
+    const { service, resultSpy, tournamentParser } = await makeService({
+      getEras: () => [eras[0]],
+      files: async function* (_type, onUnreadable) {
+        await Promise.resolve();
+        onUnreadable?.({ ...unreadable, filename: 'tournament_broken.json' });
+        onUnreadable?.({ ...unreadable, filename: 'tournament_a_news.json' });
+        yield tournamentFile('Third era', 'tournament_a.json', 20);
+      },
+      bootstrap,
+      upsertEra,
+    });
+
+    await service.importEras();
+
+    expect(tournamentParser.parse).toHaveBeenCalledTimes(1);
+    const { imported, errors } = resultArgs(resultSpy);
+    expect(imported).toBe(1);
+    expect(errors).toEqual([
+      {
+        item: eras[0],
+        message:
+          'Era "Third era": 1 tournament file(s) could not be parsed for the rule-set consistency check (third-era/comp/tournament_broken.json: Unexpected end of JSON input).',
+      },
+    ]);
   });
 
   it('records one error and imports nothing when the era config cannot be read', async () => {

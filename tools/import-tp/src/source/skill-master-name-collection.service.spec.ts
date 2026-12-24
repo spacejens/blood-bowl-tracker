@@ -88,7 +88,10 @@ describe('SkillMasterNameCollectionService', () => {
 
     await service.collect([]);
 
-    expect(sourceReader.filesOfType).toHaveBeenCalledWith(['rosters', 'match']);
+    expect(sourceReader.filesOfType).toHaveBeenCalledWith(
+      ['rosters', 'match'],
+      expect.any(Function),
+    );
   });
 
   it('records a per-file failure and keeps scanning', async () => {
@@ -114,6 +117,35 @@ describe('SkillMasterNameCollectionService', () => {
           '"third-era/cup": boom',
       },
     ]);
+  });
+
+  it('skips a file that is not valid JSON without recording it, as another scan does', async () => {
+    sourceReader.filesOfType.mockImplementation(
+      async function* (_types, onUnreadable) {
+        await Promise.resolve();
+        if (onUnreadable === undefined) {
+          throw new Error('Unexpected end of JSON input');
+        }
+        onUnreadable({
+          era: 'third',
+          competition: 'cup',
+          folder: 'third-era/cup',
+          type: 'rosters',
+          filename: 'rosters_1.json',
+          error: new Error('Unexpected end of JSON input'),
+        });
+        yield file('match_2.json', 'match');
+      },
+    );
+    parser.extract.mockReturnValue(
+      new Map([[87, { name: 'Dodge', isElite: false }]]),
+    );
+
+    const errors: ImportError[] = [];
+    const names = await service.collect(errors);
+
+    expect(names).toEqual(new Map([[87, { name: 'Dodge', isElite: false }]]));
+    expect(errors).toEqual([]);
   });
 
   it('records a scan failure and returns what it collected', async () => {

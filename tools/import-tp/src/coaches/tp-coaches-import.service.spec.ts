@@ -12,7 +12,7 @@ import { InscriptionsParserService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
-import { mock } from 'vitest-mock-extended';
+import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { asProviderMethod } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
@@ -20,7 +20,7 @@ import { TpSourceReader } from '../source/tp-source-reader';
 import { TpCoachesImportService } from './tp-coaches-import.service';
 
 interface MakeServiceOptions {
-  files: () => AsyncIterable<TpSourceFile>;
+  files: TpSourceReader['filesOfType'];
   bootstrap: ReturnType<typeof vi.fn>;
   upsertCoach: ReturnType<typeof vi.fn>;
   /**
@@ -59,9 +59,10 @@ async function makeService({
 }: MakeServiceOptions): Promise<{
   service: TpCoachesImportService;
   resultSpy: ResultSpy;
+  sourceReader: MockProxy<TpSourceReader>;
 }> {
   const sourceReader = mock<TpSourceReader>();
-  sourceReader.files.mockImplementation(files);
+  sourceReader.filesOfType.mockImplementation(files);
   const inscriptionsParser = mock<InscriptionsParserService>();
   inscriptionsParser.parseCoaches.mockImplementation(
     (content) => content as TpCoach[],
@@ -96,6 +97,7 @@ async function makeService({
   return {
     service: moduleRef.get(TpCoachesImportService),
     resultSpy: vi.spyOn(moduleRef.get(ImportResultService), 'result'),
+    sourceReader,
   };
 }
 
@@ -108,7 +110,7 @@ function makeFiles(entries: TpSourceFile[]): () => AsyncIterable<TpSourceFile> {
   };
 }
 
-/** Models files() throwing partway through (e.g. a missing era directory). */
+/** Models filesOfType() throwing partway through (e.g. a missing era directory). */
 function makeFilesThatThrow(
   entries: TpSourceFile[],
   error: Error,
@@ -298,40 +300,58 @@ describe('TpCoachesImportService', () => {
     ]);
   });
 
-  it('ignores non-inscriptions files', async () => {
-    const bootstrap = makeThreeSystemUpsertMock();
+  it('reads only the inscriptions files', async () => {
+    const { service, sourceReader } = await makeService({
+      files: makeFiles([]),
+      bootstrap: makeThreeSystemUpsertMock(),
+      upsertCoach: vi.fn(),
+    });
+
+    await service.importCoaches();
+
+    expect(sourceReader.filesOfType).toHaveBeenCalledTimes(1);
+    expect(sourceReader.filesOfType).toHaveBeenCalledWith(
+      'inscriptions',
+      expect.any(Function),
+    );
+  });
+
+  it('records an inscriptions file that is not valid JSON but imports the rest', async () => {
     const upsertCoach = vi.fn().mockResolvedValue(coachRecord(10));
     const { service, resultSpy } = await makeService({
-      files: makeFiles([
-        {
+      files: async function* (_type, onUnreadable) {
+        await Promise.resolve();
+        onUnreadable?.({
           era: 'Fourth era',
           competition: 'chaos-cup-8',
           folder: 'fourth-era/chaos-cup-8',
-          type: 'tournament',
-          filename: 'tournament_chaos-cup-8.json',
-          content: { id: 1, name: 'X', ruleSet: 20 },
-        },
-        {
-          era: 'Fourth era',
-          competition: 'chaos-cup-8',
-          folder: 'fourth-era/chaos-cup-8',
-          type: 'awards',
-          filename: 'awards_chaos-cup-8_awards.json',
-          content: { '1': [] },
-        },
-        inscriptionsFile('Fourth era', 'chaos-cup-8', [
+          type: 'inscriptions',
+          filename: 'inscriptions_chaos-cup-8_inscriptions.json',
+          error: new Error('Unexpected end of JSON input'),
+        });
+        yield inscriptionsFile('Fourth era', 'blood-bowl-9', [
           { id: 'good', name: 'Alice' },
-        ]),
-      ]),
-      bootstrap,
+        ]);
+      },
+      bootstrap: makeThreeSystemUpsertMock(),
       upsertCoach,
     });
 
     await service.importCoaches();
 
-    expect(upsertCoach).toHaveBeenCalledTimes(1);
-    expect(resultArgs(resultSpy).errors).toEqual([]);
-    expect(resultArgs(resultSpy).imported).toBe(1);
+    const { imported, errors } = resultArgs(resultSpy);
+    expect(imported).toBe(1);
+    expect(errors).toEqual([
+      {
+        item: {
+          era: 'Fourth era',
+          competition: 'chaos-cup-8',
+          filename: 'inscriptions_chaos-cup-8_inscriptions.json',
+        },
+        message:
+          'Could not parse inscriptions file "inscriptions_chaos-cup-8_inscriptions.json" in "fourth-era/chaos-cup-8": Unexpected end of JSON input',
+      },
+    ]);
   });
 
   it('records one error and imports nothing when external system bootstrap fails', async () => {

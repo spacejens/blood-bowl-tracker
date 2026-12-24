@@ -52,7 +52,7 @@ function makeFiles(entries: TpSourceFile[]): () => AsyncIterable<TpSourceFile> {
   };
 }
 
-/** Models files() throwing partway through (e.g. a missing era directory). */
+/** Models filesOfType() throwing partway through (e.g. a missing era directory). */
 function makeFilesThatThrow(
   entries: TpSourceFile[],
   error: unknown,
@@ -108,7 +108,7 @@ describe('RosterCollectionService', () => {
       rosterParser.parse
         .mockReturnValueOnce(ORC_ROSTER)
         .mockReturnValueOnce(DWARF_ROSTER);
-      sourceReader.files.mockImplementation(
+      sourceReader.filesOfType.mockImplementation(
         makeFiles([
           rosterFile('Fourth era', 'comp-a', { id: 1 }),
           rosterFile('Fifth era', 'comp-b', { id: 2 }),
@@ -137,27 +137,51 @@ describe('RosterCollectionService', () => {
       expect(rosterParser.parse).toHaveBeenNthCalledWith(2, { rosterFile: 2 });
     });
 
-    it('ignores non-rosters files', async () => {
+    it('reads only the rosters files', async () => {
+      sourceReader.filesOfType.mockImplementation(makeFiles([]));
+
+      await service.collect([]);
+
+      expect(sourceReader.filesOfType).toHaveBeenCalledTimes(1);
+      expect(sourceReader.filesOfType).toHaveBeenCalledWith(
+        'rosters',
+        expect.any(Function),
+      );
+    });
+
+    it('records a rosters file that is not valid JSON but keeps the rest', async () => {
       rosterParser.parse.mockReturnValue(ORC_ROSTER);
-      sourceReader.files.mockImplementation(
-        makeFiles([
-          {
+      sourceReader.filesOfType.mockImplementation(
+        async function* (_type, onUnreadable) {
+          await Promise.resolve();
+          onUnreadable?.({
             era: 'Fourth era',
             competition: 'comp',
             folder: 'fourth-era/comp',
-            type: 'tournament',
-            filename: 'tournament_comp.json',
-            content: { id: 1, name: 'X', ruleSet: 20 },
-          },
-          rosterFile('Fourth era', 'comp', { id: 1 }),
-        ]),
+            type: 'rosters',
+            filename: 'rosters_9.json',
+            error: new Error('Unexpected end of JSON input'),
+          });
+          yield rosterFile('Fourth era', 'comp', { id: 1 });
+        },
       );
 
       const errors: ImportError[] = [];
       const rosters = await service.collect(errors);
 
       expect(rosters).toHaveLength(1);
-      expect(rosterParser.parse).toHaveBeenCalledTimes(1);
+      expect(errors).toEqual([
+        {
+          item: {
+            era: 'Fourth era',
+            competition: 'comp',
+            filename: 'rosters_9.json',
+          },
+          message:
+            'Could not parse rosters file "rosters_9.json" in ' +
+            '"fourth-era/comp": Unexpected end of JSON input',
+        },
+      ]);
     });
 
     it('records a parse error for one bad roster file but keeps the rest', async () => {
@@ -166,7 +190,7 @@ describe('RosterCollectionService', () => {
           throw new Error('rosterMaster is required');
         })
         .mockReturnValueOnce(ORC_ROSTER);
-      sourceReader.files.mockImplementation(
+      sourceReader.filesOfType.mockImplementation(
         makeFiles([
           {
             era: 'Fourth era',
@@ -210,7 +234,7 @@ describe('RosterCollectionService', () => {
         // eslint-disable-next-line @typescript-eslint/only-throw-error -- deliberately models a non-Error throw for the instanceof-fallback branch
         throw 'a string error';
       });
-      sourceReader.files.mockImplementation(
+      sourceReader.filesOfType.mockImplementation(
         makeFiles([rosterFile('Fourth era', 'comp', { id: 1 })]),
       );
 
@@ -223,7 +247,7 @@ describe('RosterCollectionService', () => {
     });
 
     it('records a diagnostic error but keeps rosters found before a scan failure', async () => {
-      sourceReader.files.mockImplementation(
+      sourceReader.filesOfType.mockImplementation(
         makeFilesThatThrow(
           [rosterFile('Fourth era', 'comp', { id: 1 })],
           new Error(
@@ -247,7 +271,7 @@ describe('RosterCollectionService', () => {
     });
 
     it('records a scan failure whose thrown value is not an Error instance', async () => {
-      sourceReader.files.mockImplementation(
+      sourceReader.filesOfType.mockImplementation(
         makeFilesThatThrow([], 'a string error'),
       );
 

@@ -39,7 +39,8 @@ const SKILL_MASTER_FILE_TYPES: readonly TpFileKind['kind'][] = [
  *
  * Mirrors RosterCollectionService.collect: one streaming pass, a per-file
  * failure recorded and skipped, a scan failure recorded with whatever was
- * collected so far returned.
+ * collected so far returned. Only a file that is not valid JSON goes
+ * unrecorded here, since the scans that import it report it.
  */
 @Injectable()
 export class SkillMasterNameCollectionService {
@@ -54,6 +55,9 @@ export class SkillMasterNameCollectionService {
     try {
       for await (const file of this.sourceReader.filesOfType(
         SKILL_MASTER_FILE_TYPES,
+        // Skipped silently: the roster collection and the competition scan
+        // read the same files and report one that is not valid JSON.
+        () => undefined,
       )) {
         try {
           // Passing the running accumulator back into the parser reuses its

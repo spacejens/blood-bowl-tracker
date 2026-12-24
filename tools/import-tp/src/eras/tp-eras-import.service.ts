@@ -13,6 +13,7 @@ import {
 import { TournamentParserService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
+import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import { EraDataConfig, EraDataConfigService } from './era-data-config.service';
 
@@ -141,16 +142,32 @@ export class TpErasImportService {
 
   /**
    * Stream every base tournament file once, grouping the distinct rule-set
-   * codes seen under each era's directory and recording a parse failure per era.
+   * codes seen under each era's directory and recording, per era, each file
+   * that is not valid JSON or does not parse. The competition scan records an
+   * unreadable one too; here it says the era's check is not complete.
    */
   private async scanRuleSetCodes(): Promise<RuleSetScan> {
     const codesByEra = new Map<string, Set<number>>();
     const parseErrorByEra = new Map<string, string[]>();
-    for await (const file of this.sourceReader.files()) {
-      if (
-        file.type !== 'tournament' ||
-        !this.sourceReader.isBaseTournamentFile(file.filename)
-      ) {
+    const addParseError = (
+      file: Pick<TpSourceFile, 'era' | 'folder' | 'filename'>,
+      error: unknown,
+    ): void => {
+      const parseErrors = parseErrorByEra.get(file.era) ?? [];
+      parseErrors.push(
+        `${file.folder}/${file.filename}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      parseErrorByEra.set(file.era, parseErrors);
+    };
+    for await (const file of this.sourceReader.filesOfType(
+      'tournament',
+      (unreadable) => {
+        if (this.sourceReader.isBaseTournamentFile(unreadable.filename)) {
+          addParseError(unreadable, unreadable.error);
+        }
+      },
+    )) {
+      if (!this.sourceReader.isBaseTournamentFile(file.filename)) {
         continue;
       }
       try {
@@ -159,11 +176,7 @@ export class TpErasImportService {
         codes.add(tournament.ruleSet);
         codesByEra.set(file.era, codes);
       } catch (error) {
-        const parseErrors = parseErrorByEra.get(file.era) ?? [];
-        parseErrors.push(
-          `${file.folder}/${file.filename}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        parseErrorByEra.set(file.era, parseErrors);
+        addParseError(file, error);
       }
     }
     return { codesByEra, parseErrorByEra };

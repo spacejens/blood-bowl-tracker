@@ -12,6 +12,7 @@ import type { TpCoach } from '@blood-bowl-tracker/parse-tp';
 import { InscriptionsParserService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
+import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 
 /** External system db ids resolved during bootstrap, in TP/Name/NAF order. */
@@ -35,13 +36,13 @@ export class TpCoachesImportService {
   /**
    * Import every coach registered to a TP competition. Coaches come from each
    * competition's `inscriptions_<slug>_inscriptions.json` file (streamed via
-   * TpSourceReader, filtered to `type === 'inscriptions'`), deduped globally by
-   * TP's stable `player.id`, and upserted under three external systems: TP
+   * TpSourceReader, which reads no other files), deduped globally by TP's
+   * stable `player.id`, and upserted under three external systems: TP
    * (canonical, keyed by `player.id`), Name (keyed by the coach's name), and —
    * only when a NAF number is present — NAF (keyed by the stringified number).
-   * A parse failure on one inscriptions file is recorded and the scan
-   * continues; a throw from files() is recorded and coaches found so far are
-   * still imported. Idempotent.
+   * An inscriptions file that is not valid JSON or does not parse is recorded
+   * and the scan continues; a throw from the walk itself is recorded and
+   * coaches found so far are still imported. Idempotent.
    *
    * Each coach's DB id is not returned here. The server-side roster import
    * (`TpTeamUpsertService`) does not consume it either — it upserts a team's
@@ -89,34 +90,24 @@ export class TpCoachesImportService {
   }
 
   /**
-   * Single streaming pass over every source file, parsing each inscriptions
-   * file into coaches. A per-file parse failure is recorded and skipped; a
-   * throw from files() is recorded and the coaches collected so far returned —
-   * mirroring TpCompetitionSourcesService.collectGroups.
+   * Single streaming pass over every inscriptions file, parsing each into
+   * coaches. A file that is not valid JSON or does not parse is recorded and
+   * skipped; a throw from the walk itself (e.g. a missing era directory) is
+   * recorded and the coaches collected so far returned — mirroring
+   * TpCompetitionSourcesService.collectGroups.
    */
   private async collectCoaches(errors: ImportError[]): Promise<TpCoach[]> {
     const coaches: TpCoach[] = [];
     try {
-      for await (const file of this.sourceReader.files()) {
-        if (file.type !== 'inscriptions') {
-          continue;
-        }
+      for await (const file of this.sourceReader.filesOfType(
+        'inscriptions',
+        (unreadable) =>
+          errors.push(this.unparsable(unreadable, unreadable.error)),
+      )) {
         try {
           coaches.push(...this.inscriptionsParser.parseCoaches(file.content));
         } catch (error) {
-          errors.push(
-            this.importResults.error({
-              item: {
-                era: file.era,
-                competition: file.competition,
-                filename: file.filename,
-              },
-              message:
-                `Could not parse inscriptions file "${file.filename}" in ` +
-                `"${file.folder}": ` +
-                `${error instanceof Error ? error.message : String(error)}`,
-            }),
-          );
+          errors.push(this.unparsable(file, error));
         }
       }
     } catch (error) {
@@ -130,6 +121,23 @@ export class TpCoachesImportService {
       );
     }
     return coaches;
+  }
+
+  private unparsable(
+    file: Pick<TpSourceFile, 'era' | 'competition' | 'folder' | 'filename'>,
+    error: unknown,
+  ): ImportError {
+    return this.importResults.error({
+      item: {
+        era: file.era,
+        competition: file.competition,
+        filename: file.filename,
+      },
+      message:
+        `Could not parse inscriptions file "${file.filename}" in ` +
+        `"${file.folder}": ` +
+        `${error instanceof Error ? error.message : String(error)}`,
+    });
   }
 
   /** TP + Name external ids always; NAF only when the coach has a nafNumber. */
