@@ -26,6 +26,9 @@ how a fact path is chosen and which scope options apply.
 
 - `coach.toplist.fouls.committed` — coaches ranked by fouls committed. Counts
   foul events credited to the acting team, attributed to that team's coach.
+- `coach.toplist.fouls.suffered` — coaches ranked by fouls suffered. Counts the
+  same events as `team.toplist.fouls.suffered`, summed over every team the
+  coach has coached.
 - `coach.toplist.sent_off` — coaches ranked by players sent off. Counts match
   events that sent a player off, credited to the team that player belongs to,
   summed over every team the coach has coached (the same events as

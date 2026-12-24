@@ -34,7 +34,7 @@ type TeamRow = {
   contextSuffix?: string;
 };
 
-/** The 15 team toplists the factory builds. */
+/** The 16 team toplists the factory builds. */
 type TeamFactoryMethod =
   | 'countTouchdownsScoredByTeam'
   | 'countCompletionsByTeam'
@@ -45,6 +45,7 @@ type TeamFactoryMethod =
   | 'countLastingInjuriesCausedByTeam'
   | 'countDeathsCausedByTeam'
   | 'countFoulsCommittedByTeam'
+  | 'countFoulsSufferedByTeam'
   | 'countTimesSentOffByTeam'
   | 'countCasualtiesSufferedByTeam'
   | 'countSeriousInjuriesSufferedByTeam'
@@ -213,6 +214,16 @@ const factoryCases: FactoryCase[] = [
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
     expectedTitle: 'Teams by fouls committed',
+  },
+  {
+    describeName: 'resolveFoulsSuffered',
+    method: 'countFoulsSufferedByTeam',
+    resolve: (service, scope) =>
+      service.resolveFoulsSuffered(scope as FactScope),
+    rows: [{ teamId: 1, name: '40 grinders', count: 9 }],
+    eraRows: [{ teamId: 1, name: '40 grinders', count: 3 }],
+    competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
+    expectedTitle: 'Teams by fouls suffered',
   },
   {
     describeName: 'resolveTimesSentOff',

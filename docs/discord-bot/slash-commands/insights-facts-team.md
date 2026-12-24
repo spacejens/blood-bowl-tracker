@@ -172,6 +172,11 @@ how a fact path is chosen and which scope options apply.
 
 - `team.toplist.fouls.committed` — teams ranked by fouls committed. Counts foul
   events credited to the acting team.
+- `team.toplist.fouls.suffered` — teams ranked by fouls suffered. Counts foul
+  events against the recorded suffering team, else the team the victim
+  belongs to, else the other team of a two-team match. A foul that records
+  neither in a match with more teams is not counted (see
+  [fouls suffered](../../insights/match-event-counts.md#fouls-suffered)).
 - `team.toplist.sent_off` — teams ranked by players sent off. Counts match
   events that sent a player off, credited to the team that player belongs to.
 

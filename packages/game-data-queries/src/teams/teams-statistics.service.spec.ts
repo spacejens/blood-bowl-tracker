@@ -28,6 +28,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { PlayersQueriesService } from '../players/players-queries.service';
+import { FoulsSufferedCountsService } from '../shared/fouls-suffered-counts.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
 import { selectedKeys } from '../shared/select-assertions.test-helpers';
@@ -37,6 +38,7 @@ import { TeamsStatisticsService } from './teams-statistics.service';
 describe('TeamsStatisticsService', () => {
   let service: TeamsStatisticsService;
   let matchEventCounts: MockProxy<MatchEventCountsService>;
+  let foulsSufferedCounts: MockProxy<FoulsSufferedCountsService>;
   let matchOutcomeCounts: MockProxy<MatchOutcomeCountsService>;
   let players: MockProxy<PlayersQueriesService>;
   let trophyAwardCounts: MockProxy<TrophyAwardCountsService>;
@@ -50,6 +52,7 @@ describe('TeamsStatisticsService', () => {
       providers: [
         TeamsStatisticsService,
         { provide: MatchEventCountsService, useValue: matchEventCounts },
+        { provide: FoulsSufferedCountsService, useValue: foulsSufferedCounts },
         { provide: MatchOutcomeCountsService, useValue: matchOutcomeCounts },
         { provide: PlayersQueriesService, useValue: players },
         { provide: TrophyAwardCountsService, useValue: trophyAwardCounts },
@@ -62,6 +65,7 @@ describe('TeamsStatisticsService', () => {
 
   beforeEach(() => {
     matchEventCounts = mock<MatchEventCountsService>();
+    foulsSufferedCounts = mock<FoulsSufferedCountsService>();
     matchOutcomeCounts = mock<MatchOutcomeCountsService>();
     players = mock<PlayersQueriesService>();
     trophyAwardCounts = mock<TrophyAwardCountsService>();

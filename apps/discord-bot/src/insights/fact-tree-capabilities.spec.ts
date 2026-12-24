@@ -155,6 +155,7 @@ describe('buildFactTree competition capabilities', () => {
         factTreeNavigation.resolvePath(tree, 'team.toplist.deaths.caused'),
         factTreeNavigation.resolvePath(tree, 'team.toplist.deaths.suffered'),
         factTreeNavigation.resolvePath(tree, 'team.toplist.fouls.committed'),
+        factTreeNavigation.resolvePath(tree, 'team.toplist.fouls.suffered'),
         factTreeNavigation.resolvePath(tree, 'team.toplist.sent_off'),
         factTreeNavigation.resolvePath(
           tree,
@@ -204,18 +205,20 @@ describe('buildFactTree competition capabilities', () => {
         factTreeNavigation.resolvePath(tree, 'date.onThisDate'),
       ]),
     );
-    expect(supported).toHaveLength(38);
+    expect(supported).toHaveLength(39);
   });
 
-  it('excludes the coach fouls toplist from competition filtering', () => {
+  it('excludes the coach fouls toplists from competition filtering', () => {
     const tree = buildFactTree(stubFactTreeDeps());
-    const leaf = factTreeNavigation.resolvePath(
-      tree,
+    for (const path of [
       'coach.toplist.fouls.committed',
-    ) as FactLeaf;
-    expect(leaf.supportsCompetition).toBe(false);
-    expect(leaf.supportsLeague).toBe(true);
-    expect(leaf.supportsEra).toBe(true);
+      'coach.toplist.fouls.suffered',
+    ]) {
+      const leaf = factTreeNavigation.resolvePath(tree, path) as FactLeaf;
+      expect(leaf.supportsCompetition, path).toBe(false);
+      expect(leaf.supportsLeague, path).toBe(true);
+      expect(leaf.supportsEra, path).toBe(true);
+    }
   });
 
   it('scopes the time-between-matches toplists to league and era but not competition', () => {
@@ -391,7 +394,7 @@ describe('buildFactTree match category capabilities', () => {
     const supported = factTreeNavigation
       .collectLeaves(tree)
       .filter((leaf) => leaf.supportsMatchCategory);
-    expect(supported).toHaveLength(109);
+    expect(supported).toHaveLength(111);
   });
 
   it('supports the match category on leaves that do not support a competition', () => {
@@ -403,6 +406,7 @@ describe('buildFactTree match category capabilities', () => {
       'coach.toplist.matches.drawn',
       'coach.toplist.competitions.played',
       'coach.toplist.fouls.committed',
+      'coach.toplist.fouls.suffered',
       'coach.toplist.sent_off',
       'coach.toplist.touchdowns.scored',
       'coach.toplist.completions',

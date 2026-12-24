@@ -31,9 +31,10 @@ interface CoachRow {
   count: number;
 }
 
-/** The twenty-one coach toplists the factory builds. */
+/** The twenty-two coach toplists the factory builds. */
 type CoachFactoryMethod =
   | 'countFoulsCommittedByCoach'
+  | 'countFoulsSufferedByCoach'
   | 'countTimesSentOffByCoach'
   | 'countTouchdownsScoredByCoach'
   | 'countCompletionsByCoach'
@@ -173,6 +174,16 @@ const factoryCases: FactoryCase[] = [
       { coachId: 2, name: 'Grashnak', count: 4 },
     ],
     expectedTitle: 'Coaches by fouls committed',
+  },
+  {
+    describeName: 'resolveFoulsSuffered',
+    method: 'countFoulsSufferedByCoach',
+    resolve: (service) => service.resolveFoulsSuffered(FACT_SCOPE_ALL_TIME),
+    rows: [
+      { coachId: 1, name: 'Roze Madder', count: 14 },
+      { coachId: 2, name: 'Grashnak', count: 5 },
+    ],
+    expectedTitle: 'Coaches by fouls suffered',
   },
   {
     describeName: 'resolveTimesSentOff',
@@ -488,6 +499,7 @@ describe('CoachToplistService.resolveFoulsCommitted', () => {
 });
 
 describe.each([
+  ['resolveFoulsSuffered', 'countFoulsSufferedByCoach'],
   ['resolveTimesSentOff', 'countTimesSentOffByCoach'],
   ['resolveTouchdownsScored', 'countTouchdownsScoredByCoach'],
   ['resolveCompletions', 'countCompletionsByCoach'],

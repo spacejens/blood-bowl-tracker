@@ -20,6 +20,7 @@ import { ToplistFactoryService } from './toplist-factory.service';
 
 type CoachToplistMethod =
   | 'countFoulsCommittedByCoach'
+  | 'countFoulsSufferedByCoach'
   | 'countTimesSentOffByCoach'
   | 'countTouchdownsScoredByCoach'
   | 'countCompletionsByCoach'
@@ -72,6 +73,7 @@ export class CoachToplistService {
     >({
       titles: {
         countFoulsCommittedByCoach: 'Coaches by fouls committed',
+        countFoulsSufferedByCoach: 'Coaches by fouls suffered',
         countTimesSentOffByCoach: 'Coaches by times sent off',
         countTouchdownsScoredByCoach: 'Coaches by touchdowns scored',
         countCompletionsByCoach: 'Coaches by completions',
@@ -110,6 +112,12 @@ export class CoachToplistService {
       this.coachesQueries,
       scope,
     );
+  }
+
+  resolveFoulsSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
+    return this.resolvers.countFoulsSufferedByCoach(this.coachesQueries, scope);
   }
 
   resolveTimesSentOff(
