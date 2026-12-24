@@ -25,7 +25,9 @@ those shapes, and also owns the one MA/ST/AG/PA/AV line type
 (`CharacteristicLine`) and the rules set's five characteristic formats
 (`RulesSetFormats`) that importers and `packages/game-data` reuse instead
 of restating, and the TP wire shapes `packages/parse-tp`'s output is typed
-with.
+with. Its `isoDateSchema` is the one rule for a `YYYY-MM-DD` day, which also
+rejects days no calendar has; the contract, the manual data files and the import
+tools' config use it.
 It also owns `ApiUnreachableError`, which
 [api-client](../api-client/index.md) throws once the API has stayed
 unreachable. It lives here because `packages/import-shared`, a two-sided

@@ -2,6 +2,7 @@ import {
   AdvancementKindSchema,
   CharacteristicFormatSchema,
   ExternalSystemCategorySchema,
+  isoDateSchema,
   KeywordKindSchema,
   PlayerCharacteristicSchema,
   SkillCategorySchema,
@@ -24,9 +25,7 @@ import {
 } from '@blood-bowl-tracker/manual-batch';
 import { z } from 'zod';
 
-const IsoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be an ISO date (YYYY-MM-DD)');
+const IsoDate = isoDateSchema('must be an ISO date (YYYY-MM-DD)');
 
 const externalIds = z.array(ExternalRefSchema).min(1);
 

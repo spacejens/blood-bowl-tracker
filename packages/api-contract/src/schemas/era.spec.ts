@@ -130,4 +130,15 @@ describe('era schemas', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('UpsertEraSchema rejects a day no calendar has', () => {
+    const result = UpsertEraSchema.safeParse({
+      startDate: '2021-02-30',
+      externalIds: [{ externalSystemId: 1, externalId: 'X' }],
+    });
+
+    expect(result.error?.issues[0].message).toBe(
+      'must be an ISO date (YYYY-MM-DD)',
+    );
+  });
 });

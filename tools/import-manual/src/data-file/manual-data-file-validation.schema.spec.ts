@@ -35,6 +35,14 @@ describe('ManualDataFileSchema date format', () => {
     ).toBe(false);
   });
 
+  it('rejects a day no calendar has', () => {
+    const result = ManualDataFileSchema.safeParse(competition('2021-02-30'));
+
+    expect(result.error?.issues[0].message).toBe(
+      'must be an ISO date (YYYY-MM-DD)',
+    );
+  });
+
   it('explains that the date must be an ISO date', () => {
     const result = ManualDataFileSchema.safeParse(competition('9 March'));
 

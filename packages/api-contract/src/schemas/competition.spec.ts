@@ -213,4 +213,15 @@ describe('COMPETITION_TYPES', () => {
       }),
     ).toThrow();
   });
+
+  it('UpsertCompetitionSchema rejects a day no calendar has', () => {
+    const result = UpsertCompetitionSchema.safeParse({
+      endDate: '2021-02-30',
+      externalIds: [{ externalSystemId: 1, externalId: '73' }],
+    });
+
+    expect(result.error?.issues[0].message).toBe(
+      'must be an ISO date (YYYY-MM-DD)',
+    );
+  });
 });
