@@ -29,8 +29,6 @@ function known(unspentMin: number, unspentMax: number): KnownUnspentSpp {
     unspentMax,
     cheapestNextCost: 6,
     coversAnother: 'maybe',
-    storedVerdict: 'none_stored',
-    storedUnspentSpp: null,
   };
 }
 
@@ -38,7 +36,8 @@ function modelled(
   pricingModel: PricingModel | undefined,
   result: ModelledUnspentSpp['result'],
 ): ModelledUnspentSpp {
-  return { pricingModel, result };
+  // A stored figure no expectation below matches: the decision ignores it.
+  return { pricingModel, result, storedUnspentSpp: 77, nextCosts: [6] };
 }
 
 async function makeService(
@@ -157,6 +156,19 @@ describe('UnspentSppDecisionService.decide', () => {
     expect(
       await service.decide([{ playerId: 1, sppTotal: 30, snapshot: SNAPSHOT }]),
     ).toEqual(new Map([[1, 9]]));
+  });
+
+  it('never consults the figure already stored', async () => {
+    const { service } = await makeService([
+      [1, { ...modelled('fixed_threshold', known(4, 6)), storedUnspentSpp: 5 }],
+    ]);
+
+    // 5 lies inside the range, but the range alone does not make it exact.
+    expect(
+      await service.decide([
+        { playerId: 1, sppTotal: 30, snapshot: undefined },
+      ]),
+    ).toEqual(new Map([[1, null]]));
   });
 
   it('stores nothing without a pricing model or a player row', async () => {

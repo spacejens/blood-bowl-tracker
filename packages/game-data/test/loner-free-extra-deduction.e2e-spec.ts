@@ -9,15 +9,14 @@ import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { AdvancementOrderDeductionService } from '../src/advancements/advancement-order-deduction.service';
+import { AdvancementPricingModelService } from '../src/advancements/advancement-pricing-model.service';
+import { UnspentSppService } from '../src/advancements/unspent-spp.service';
+import { UnspentSppCombinationService } from '../src/advancements/unspent-spp-combination.service';
 import { CharacteristicAdvancementPlannerService } from '../src/player-skills/characteristic-advancement-planner.service';
 import { PaidAdvancementSlotsService } from '../src/player-skills/paid-advancement-slots.service';
 import { PlayerAdvancementSyncPlannerService } from '../src/player-skills/player-advancement-sync-planner.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
-import { AdvancementOrderDeductionService } from '../src/spp/advancement-order-deduction.service';
-import { AdvancementPricingModelService } from '../src/spp/advancement-pricing-model.service';
-import { StoredUnspentSppSettlementService } from '../src/spp/stored-unspent-spp-settlement.service';
-import { UnspentSppService } from '../src/spp/unspent-spp.service';
-import { UnspentSppCombinationService } from '../src/spp/unspent-spp-combination.service';
 import { connectTestDb } from './e2e-database';
 import {
   LONER_PLAYER_SPENT,
@@ -50,7 +49,6 @@ describe('A gained Loner is a free extra in the order deduction (real Postgres)'
         AdvancementKindCandidatesService,
         AdvancementSpendRangeService,
         AdvancementPricingModelService,
-        StoredUnspentSppSettlementService,
         UnspentSppCombinationService,
         AdvancementOrderDeductionService,
         { provide: DB, useValue: db },

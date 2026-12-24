@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { UnspentSppDecisionService } from '../advancements/unspent-spp-decision.service';
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
-import { UnspentSppDecisionService } from '../spp/unspent-spp-decision.service';
 import {
   TrophyAwardGrantedSkillError,
   TrophyAwardsService,

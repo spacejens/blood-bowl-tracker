@@ -24,8 +24,8 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
+import { UnspentSppDecisionService } from '../src/advancements/unspent-spp-decision.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
-import { UnspentSppDecisionService } from '../src/spp/unspent-spp-decision.service';
 import { TrophyAwardsService } from '../src/trophy-awards/trophy-awards.service';
 import { connectTestDb } from './e2e-database';
 

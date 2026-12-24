@@ -1,7 +1,5 @@
-import type {
-  KnownUnspentSpp,
-  UnspentSppUnknownReason,
-} from '@blood-bowl-tracker/game-data';
+import type { UnspentSppUnknownReason } from '@blood-bowl-tracker/game-data';
+import type { SettledUnspentSpp } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -9,7 +7,7 @@ import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { UnspentSppLineService } from './unspent-spp-line.service';
 
 /** A known result; each test overrides only the fields it is about. */
-function known(overrides: Partial<KnownUnspentSpp>): KnownUnspentSpp {
+function known(overrides: Partial<SettledUnspentSpp>): SettledUnspentSpp {
   return {
     status: 'known',
     totalSpp: 12,

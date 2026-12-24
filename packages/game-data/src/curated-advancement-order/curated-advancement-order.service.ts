@@ -7,12 +7,12 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB, eq, players } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { CuratedAdvancementOrderMatcherService } from '../player-skills/curated-advancement-order-matcher.service';
+import type { StoredWithFreeExtras } from '../advancements/advancement-order-spend-check.service';
+import { AdvancementOrderSpendCheckService } from '../advancements/advancement-order-spend-check.service';
 import { PlayerAdvancementReadsService } from '../player-skills/player-advancement-reads.service';
 import { PlayerSkillsService } from '../player-skills/player-skills.service';
 import { CuratedAdvancementOrderError } from '../shared/curated-advancement-order-error';
-import type { StoredWithFreeExtras } from '../spp/advancement-order-spend-check.service';
-import { AdvancementOrderSpendCheckService } from '../spp/advancement-order-spend-check.service';
+import { CuratedAdvancementOrderMatcherService } from './curated-advancement-order-matcher.service';
 
 /** Why one player's entries are refused, or the entries flagging his stored free extras. */
 type PlayerCheck =

@@ -1,6 +1,7 @@
 import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { Module } from '@nestjs/common';
 
+import { AdvancementsModule } from '../advancements/advancements.module';
 import { PlayerSkillsModule } from '../player-skills/player-skills.module';
 import { PlayersModule } from '../players/players.module';
 import { PositionRulesSetsModule } from '../position-rules-sets/position-rules-sets.module';
@@ -20,6 +21,7 @@ import { PlayerFillStateService } from './player-fill-state.service';
     PlayerSkillsModule,
     PositionRulesSetsModule,
     SppModule,
+    AdvancementsModule,
   ],
   providers: [
     PlayerFillService,

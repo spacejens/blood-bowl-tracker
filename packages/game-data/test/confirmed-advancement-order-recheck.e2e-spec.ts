@@ -18,26 +18,25 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
+import { AdvancementOrderDeductionService } from '../src/advancements/advancement-order-deduction.service';
+import { AdvancementOrderSpendCheckService } from '../src/advancements/advancement-order-spend-check.service';
+import { AdvancementPricingModelService } from '../src/advancements/advancement-pricing-model.service';
+import { BblSkillSourceInferenceService } from '../src/advancements/bbl-skill-source-inference.service';
+import { ConfirmedAdvancementOrderRecheckService } from '../src/advancements/confirmed-advancement-order-recheck.service';
+import { UnspentSppService } from '../src/advancements/unspent-spp.service';
+import { UnspentSppCombinationService } from '../src/advancements/unspent-spp-combination.service';
+import { UnspentSppDecisionService } from '../src/advancements/unspent-spp-decision.service';
 import { CuratedAdvancementOrderService } from '../src/curated-advancement-order/curated-advancement-order.service';
+import { CuratedAdvancementOrderMatcherService } from '../src/curated-advancement-order/curated-advancement-order-matcher.service';
 import { CharacteristicAdvancementPlannerService } from '../src/player-skills/characteristic-advancement-planner.service';
-import { CuratedAdvancementOrderMatcherService } from '../src/player-skills/curated-advancement-order-matcher.service';
 import { PaidAdvancementSlotsService } from '../src/player-skills/paid-advancement-slots.service';
 import { PlayerAdvancementReadsService } from '../src/player-skills/player-advancement-reads.service';
 import { PlayerAdvancementSyncPlannerService } from '../src/player-skills/player-advancement-sync-planner.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
-import { AdvancementOrderDeductionService } from '../src/spp/advancement-order-deduction.service';
-import { AdvancementOrderSpendCheckService } from '../src/spp/advancement-order-spend-check.service';
-import { AdvancementPricingModelService } from '../src/spp/advancement-pricing-model.service';
-import { BblSkillSourceInferenceService } from '../src/spp/bbl-skill-source-inference.service';
-import { ConfirmedAdvancementOrderRecheckService } from '../src/spp/confirmed-advancement-order-recheck.service';
 import { SppAdjustmentsService } from '../src/spp/spp-adjustments.service';
 import { SppForcedRateService } from '../src/spp/spp-forced-rate.service';
 import { SppOngoingEstimateService } from '../src/spp/spp-ongoing-estimate.service';
 import { SppTotalsService } from '../src/spp/spp-totals.service';
-import { StoredUnspentSppSettlementService } from '../src/spp/stored-unspent-spp-settlement.service';
-import { UnspentSppService } from '../src/spp/unspent-spp.service';
-import { UnspentSppCombinationService } from '../src/spp/unspent-spp-combination.service';
-import { UnspentSppDecisionService } from '../src/spp/unspent-spp-decision.service';
 import { connectTestDb } from './e2e-database';
 import type { LonerPlayerSeed } from './loner-player.test-helpers';
 import {
@@ -86,7 +85,6 @@ describe('Confirmed advancement orders are rechecked once the SPP figures are st
         AdvancementKindCandidatesService,
         AdvancementSpendRangeService,
         AdvancementPricingModelService,
-        StoredUnspentSppSettlementService,
         UnspentSppCombinationService,
         { provide: DB, useValue: db },
         { provide: SppTotalsService, useValue: totals },

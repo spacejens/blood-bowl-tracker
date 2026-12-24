@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { AdvancementOrderSpendCheckService } from '../spp/advancement-order-spend-check.service';
-import { UnspentSppService } from '../spp/unspent-spp.service';
-import type { RulesSetAdvancementInput } from '../spp/unspent-spp.types';
+import { AdvancementOrderSpendCheckService } from '../advancements/advancement-order-spend-check.service';
+import { UnspentSppService } from '../advancements/unspent-spp.service';
+import type { RulesSetAdvancementInput } from '../advancements/unspent-spp.types';
 import type { PlannedFillRow } from './player-fill.types';
 import { PlayerFillSpendCheckService } from './player-fill-spend-check.service';
 

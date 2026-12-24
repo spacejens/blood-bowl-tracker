@@ -57,8 +57,6 @@ describe('UnspentSppCombinationService', () => {
         unspentMax: 23,
         cheapestNextCost: 6,
         coversAnother: 'yes',
-        storedVerdict: 'none_stored',
-        storedUnspentSpp: null,
       });
     });
 
