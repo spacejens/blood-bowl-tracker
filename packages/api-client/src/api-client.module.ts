@@ -1,7 +1,5 @@
 import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 
-import { ApiClientConfigService } from './api-client-config.service';
 import { createApiClient } from './client';
 import { ResilientFetchService } from './resilient-fetch.service';
 
@@ -44,9 +42,7 @@ export class ApiClientModule {
   static forRootAsync(options: ApiClientModuleAsyncOptions): DynamicModule {
     return {
       module: ApiClientModule,
-      imports: [ConfigModule],
       providers: [
-        ApiClientConfigService,
         ResilientFetchService,
         {
           provide: API_CLIENT_OPTIONS,

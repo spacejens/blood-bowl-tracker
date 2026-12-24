@@ -7,13 +7,10 @@ calling a deployed api-server's `/rpc` endpoint (see [API](../api/index.md)).
 ## What it owns
 
 - **Connection wiring** — `ApiClientModule.forRoot` / `forRootAsync` take the
-  base URL and API token from the caller. The importers supply them from the
-  JSON5 connection section their config service reads through
+  base URL and API token from the caller; with `forRootAsync`, the caller's
+  options factory supplies them. The importers read them from the JSON5
+  connection section their config service reads through
   [import](../import/index.md)'s `createImportConfigServiceBase`.
-  `ApiClientConfigService` (reading `API_BASE_URL`, default
-  `http://localhost:3000`) is registered by `forRootAsync`. The module
-  does not inject it; a caller's options factory can, to supply the base URL.
-  The URL a client uses is always the one the options factory passes in.
 - **The client bootstrap** — `createApiClient` builds the client as the
   module's `useFactory`, the bootstrap case of `CLAUDE.md`'s "Service vs. loose
   function" (case 3).
