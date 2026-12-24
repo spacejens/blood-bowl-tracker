@@ -96,6 +96,8 @@ const tournament = await session.fetch(
   a request refused during the back-off. The back-off is 5 minutes after a
   first 403, 15 minutes after a second in a row, and 1 hour after each
   further one; any 2xx response resets it.
+  Each 403 that counts as a block is logged as a warning with its status and
+  when TP may next be tried; the requests refused during the back-off are not.
 - **Rate limiting.** TP answers a client that sends too much with 429 Too
   Many Requests. A 429 pauses every request from every session: nothing is
   sent to TP until the pause ends, and nothing throws meanwhile. The pause

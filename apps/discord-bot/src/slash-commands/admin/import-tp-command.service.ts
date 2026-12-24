@@ -70,6 +70,8 @@ import { ImportTpReplyService } from './import-tp-reply.service';
  * embed (posted without the error's message if it has to go to the channel)
  * rather than Discord's generic failure reply; since the command then
  * returns normally, usage tracking records the run as a success.
+ * An import TP blocks is logged as a warning and answered with the block
+ * reply.
  */
 @Injectable()
 export class ImportTpCommandService implements OnModuleInit {
@@ -242,6 +244,9 @@ export class ImportTpCommandService implements OnModuleInit {
       });
     } catch (error) {
       if (error instanceof TpBlockedError) {
+        this.logger.warn(
+          `/importtp of ${url} stopped: TP is refusing requests (HTTP ${error.httpStatus}); TP may next be tried after ${error.retryAt.toISOString()}`,
+        );
         return this.reply.blocked(error.retryAt, error.httpStatus);
       }
       this.errorLog.logError(

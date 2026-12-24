@@ -84,15 +84,19 @@ export class TpGateService {
   }
 
   /**
-   * Records that TP answered 403: starts (or extends) the back-off, and
-   * returns the error for the caller to throw.
+   * Records that TP answered 403: starts (or extends) the back-off, logs a
+   * warning saying until when, and returns the error for the caller to throw.
    */
   block(): TpBlockedError {
     const backoff =
       BACKOFF_MS[Math.min(this.blocksInARow, BACKOFF_MS.length - 1)];
     this.blocksInARow += 1;
     this.blockedUntil = Date.now() + backoff;
-    return new TpBlockedError(new Date(this.blockedUntil));
+    const error = new TpBlockedError(new Date(this.blockedUntil));
+    this.logger.warn(
+      `TP answered HTTP ${error.httpStatus} and is blocking requests; TP may next be tried after ${error.retryAt.toISOString()}`,
+    );
+    return error;
   }
 
   /**

@@ -371,6 +371,10 @@ describe('ImportTpCommandService', () => {
     dispatch.dispatch.mockRejectedValue(new TpBlockedError(retryAt));
     reply.blocked.mockReturnValue(blockedReply);
 
+    const warn = vi
+      .spyOn(service['logger'], 'warn')
+      .mockImplementation(() => undefined);
+
     await expect(
       service.execute(interaction({ url: ROSTER_URL })),
     ).resolves.toBe(blockedReply);
@@ -378,6 +382,10 @@ describe('ImportTpCommandService', () => {
     expect(reply.build).not.toHaveBeenCalled();
     expect(reply.buildUnexpectedFailure).not.toHaveBeenCalled();
     expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      `/importtp of ${ROSTER_URL} stopped: TP is refusing requests (HTTP 403); TP may next be tried after 2026-09-29T12:05:00.000Z`,
+    );
   });
 
   it('answers with the block reply, naming HTTP 429, when TP kept rate-limiting', async () => {
@@ -389,11 +397,19 @@ describe('ImportTpCommandService', () => {
     dispatch.dispatch.mockRejectedValue(new TpRateLimitedError(retryAt));
     reply.blocked.mockReturnValue(blockedReply);
 
+    const warn = vi
+      .spyOn(service['logger'], 'warn')
+      .mockImplementation(() => undefined);
+
     await expect(
       service.execute(interaction({ url: ROSTER_URL })),
     ).resolves.toBe(blockedReply);
     expect(reply.blocked).toHaveBeenCalledWith(retryAt, 429);
     expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      `/importtp of ${ROSTER_URL} stopped: TP is refusing requests (HTTP 429); TP may next be tried after 2026-09-29T12:05:00.000Z`,
+    );
   });
 
   it('replies with the unexpected-failure embed, and logs, when the import throws', async () => {
