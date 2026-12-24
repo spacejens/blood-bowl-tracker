@@ -4,8 +4,7 @@ import type {
 } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 
-/** AG and PA are better when lower, under a target-number format. */
-const ROLL_TARGETS: ReadonlySet<PlayerCharacteristic> = new Set(['AG', 'PA']);
+import { CharacteristicDirectionService } from '../characteristics/characteristic-direction.service';
 
 export interface LastingReductionInput {
   characteristic: PlayerCharacteristic;
@@ -25,23 +24,25 @@ export interface LastingReductionInput {
  *   reduction = max(0, increases - gap)
  *
  * where `gap` is how far the value is on the better side of the baseline
- * (negative on the worse side). AG and PA are better when lower under a
- * `plus` or `plus_zero_legal` format; every other characteristic, and AG
- * and PA under any other format, is better when higher. An `absent`
- * format, or a null value or baseline, shows none.
+ * (negative on the worse side). `CharacteristicDirectionService` says which
+ * side is the better one. An `absent` format, or a null value or baseline,
+ * shows none.
  *
- * Pure decision logic, with no I/O and no dependencies.
+ * Pure decision logic, with no I/O.
  */
 @Injectable()
 export class LastingReductionService {
+  constructor(private readonly direction: CharacteristicDirectionService) {}
+
   reduction(input: LastingReductionInput): number {
     const { format, value, start } = input;
     if (format === 'absent' || value === null || start === null) {
       return 0;
     }
-    const lowerIsBetter =
-      ROLL_TARGETS.has(input.characteristic) &&
-      (format === 'plus' || format === 'plus_zero_legal');
+    const lowerIsBetter = this.direction.lowerIsBetter(
+      input.characteristic,
+      format,
+    );
     const gap = lowerIsBetter ? start - value : value - start;
     return Math.max(0, input.increases - gap);
   }

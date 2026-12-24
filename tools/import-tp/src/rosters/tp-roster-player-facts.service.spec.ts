@@ -1,4 +1,5 @@
 import type { SppCareerCounts } from '@blood-bowl-tracker/api-contract';
+import { TpPlayerFreshnessService } from '@blood-bowl-tracker/import';
 import type { TpRoster, TpRosterPlayer } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -55,7 +56,7 @@ describe('TpRosterPlayerFactsService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpRosterPlayerFactsService],
+      providers: [TpRosterPlayerFactsService, TpPlayerFreshnessService],
     }).compile();
     service = moduleRef.get(TpRosterPlayerFactsService);
   });

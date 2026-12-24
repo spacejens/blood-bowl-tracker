@@ -2,6 +2,7 @@ import type {
   CharacteristicLine,
   RulesSetFormats,
 } from '@blood-bowl-tracker/api-contract';
+import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
 import { Injectable } from '@nestjs/common';
 
 import type {
@@ -12,24 +13,20 @@ import type {
 /** Turns the columns the fill queries select into the planner's row fields. */
 @Injectable()
 export class FillRowShapesService {
+  constructor(private readonly names: FillCharacteristicNamesService) {}
+
   line(row: CharacteristicLine): CharacteristicLineByKey {
-    return {
-      ma: row.move,
-      st: row.strength,
-      ag: row.agility,
-      pa: row.passing,
-      av: row.armour,
-    };
+    return this.names.toBatchNames(row);
   }
 
   formats(row: RulesSetFormats): CharacteristicFormatsByKey {
-    return {
-      ma: row.moveFormat,
-      st: row.strengthFormat,
-      ag: row.agilityFormat,
-      pa: row.passingFormat,
-      av: row.armourFormat,
-    };
+    return this.names.toBatchNames({
+      move: row.moveFormat,
+      strength: row.strengthFormat,
+      agility: row.agilityFormat,
+      passing: row.passingFormat,
+      armour: row.armourFormat,
+    });
   }
 
   /**

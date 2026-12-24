@@ -27,6 +27,7 @@ export * from './schemas/position-rules-set-skill';
 export * from './schemas/position-rules-set-skill-category';
 export * from './schemas/race';
 export * from './schemas/rules-set';
+export * from './schemas/shared/iso-date';
 export * from './schemas/skill';
 export * from './schemas/skill-rules-set';
 export * from './schemas/spp-award-value';

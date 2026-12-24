@@ -1,4 +1,5 @@
 import { ImportModule } from '@blood-bowl-tracker/import';
+import { ManualBatchModule } from '@blood-bowl-tracker/manual-batch';
 import { Module } from '@nestjs/common';
 
 import { ReferenceResolverService } from '../references/reference-resolver.service';
@@ -53,7 +54,7 @@ const processors = [
 ];
 
 @Module({
-  imports: [ImportModule],
+  imports: [ImportModule, ManualBatchModule],
   providers: [...processors, ReferenceResolverService],
   exports: processors,
 })

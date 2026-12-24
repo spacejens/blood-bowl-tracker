@@ -1,3 +1,4 @@
+import type { RulesSetFormats } from '@blood-bowl-tracker/api-contract';
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
@@ -11,7 +12,6 @@ import {
   raceEras,
   rulesSets,
 } from '@blood-bowl-tracker/db';
-import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 /** One era the race exists in. */
@@ -31,14 +31,9 @@ export interface RacePositionRow {
 }
 
 /** One rules set the race's eras map to, with its display formats. */
-export interface RaceRulesSetRow {
+export interface RaceRulesSetRow extends RulesSetFormats {
   rulesSetId: number;
   rulesSetName: string;
-  moveFormat: CharacteristicFormat;
-  strengthFormat: CharacteristicFormat;
-  agilityFormat: CharacteristicFormat;
-  passingFormat: CharacteristicFormat;
-  armourFormat: CharacteristicFormat;
 }
 
 /**

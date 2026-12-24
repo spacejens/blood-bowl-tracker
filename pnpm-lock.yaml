@@ -1029,6 +1029,9 @@ importers:
       '@blood-bowl-tracker/game-data':
         specifier: workspace:*
         version: link:../game-data
+      '@blood-bowl-tracker/game-rules':
+        specifier: workspace:*
+        version: link:../game-rules
       '@blood-bowl-tracker/import-shared':
         specifier: workspace:*
         version: link:../import-shared
@@ -2188,6 +2191,9 @@ importers:
 
   tools/review-race:
     dependencies:
+      '@blood-bowl-tracker/api-contract':
+        specifier: workspace:*
+        version: link:../../packages/api-contract
       '@blood-bowl-tracker/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -2249,6 +2255,9 @@ importers:
 
   tools/review-star-player:
     dependencies:
+      '@blood-bowl-tracker/api-contract':
+        specifier: workspace:*
+        version: link:../../packages/api-contract
       '@blood-bowl-tracker/db':
         specifier: workspace:*
         version: link:../../packages/db

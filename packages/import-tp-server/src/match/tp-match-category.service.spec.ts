@@ -1,4 +1,5 @@
 import type { TpBracketMatch } from '@blood-bowl-tracker/api-contract';
+import { TpPlayoffShapeService } from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -219,7 +220,7 @@ describe('TpMatchCategoryService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpMatchCategoryService],
+      providers: [TpMatchCategoryService, TpPlayoffShapeService],
     }).compile();
     service = moduleRef.get(TpMatchCategoryService);
   });

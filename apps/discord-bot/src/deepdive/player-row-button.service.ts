@@ -29,6 +29,15 @@ export interface PlayerRow {
  * single hire in isolation. Every other row keeps its existing per-team
  * player button.
  *
+ * Some places build a plain player button without this service: the player
+ * and bounty toplists, the bounty messages' target, and the position
+ * deepdive's top players. None of them ever receives a star hire. The player
+ * toplists filter star positions out, `/addbounty` does not offer stars and
+ * no imported bounty is on one, and a star position's deepdive is itself never
+ * offered or linked: its only link would be the position button on a star
+ * hire's player deepdive. So normal use reaches neither a star hire's player
+ * deepdive nor a star position's deepdive.
+ *
  * Its own service rather than a conditional repeated at each call site (the
  * team deepdive's top players and honors, the coach deepdive's honors, the
  * killer/victim entries, the trophy deepdive's recipient button, the
