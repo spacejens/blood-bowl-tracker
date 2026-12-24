@@ -1,5 +1,6 @@
 import { players } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -31,8 +32,12 @@ describe('LastingInjuryRepairQueriesService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      // FillRowShapesService is pure and dependency-free: passed real.
-      providers: [LastingInjuryRepairQueriesService, FillRowShapesService],
+      // FillRowShapesService is a pure chain: passed real.
+      providers: [
+        LastingInjuryRepairQueriesService,
+        FillRowShapesService,
+        FillCharacteristicNamesService,
+      ],
     }).compile();
     service = moduleRef.get(LastingInjuryRepairQueriesService);
   });

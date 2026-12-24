@@ -103,8 +103,8 @@ listed he is left out.
 [Recording lasting reductions](../import-manual/recording-lasting-reductions.md)).
 
 The generated file is checked against manual-batch's fill and repair
-schemas before it is written, and earlier batches are walked through
-manual-batch's layout.
+schemas before it is written; the generator's entry types are derived from the
+same schemas. Earlier batches are walked through manual-batch's layout.
 
 `section` holds the batch file when no `--out` is given. With `--out`, the
 file is written through dev-workflow-shared's `WriteFileService` and `written`

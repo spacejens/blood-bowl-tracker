@@ -18,6 +18,24 @@ const validFill = {
 };
 
 describe('manual batch schemas', () => {
+  it.each([
+    ['pa: 0', { pa: 0 }, true],
+    ['pa: null', { pa: null }, false],
+    ['pa: -1', { pa: -1 }, false],
+    ['st: 0', { st: 0 }, false],
+    ['ag: 0', { ag: 0 }, false],
+    ['av: 0', { av: 0 }, false],
+    ['a fractional ma', { ma: 6.5 }, false],
+    ['a contract name', { move: 6 }, false],
+  ])('judges a fill entry with %s', (_name, change, accepted) => {
+    expect(
+      IncompletePlayerFillEntrySchema.safeParse({
+        ...validFill,
+        characteristics: { ...validFill.characteristics, ...change },
+      }).success,
+    ).toBe(accepted);
+  });
+
   it('accepts a valid fill entry', () => {
     expect(IncompletePlayerFillEntrySchema.safeParse(validFill).success).toBe(
       true,

@@ -3,6 +3,7 @@ import {
   skillExternalIds,
 } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -19,11 +20,12 @@ describe('PositionRulesQueriesService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      // Both collaborators are pure and dependency-free: passed real.
+      // Both collaborators are pure chains: passed real.
       providers: [
         PositionRulesQueriesService,
         FillQueryScopeService,
         FillRowShapesService,
+        FillCharacteristicNamesService,
       ],
     }).compile();
     service = moduleRef.get(PositionRulesQueriesService);
