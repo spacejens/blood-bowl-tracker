@@ -367,13 +367,7 @@ describe('InteractionEventsQueryService', () => {
         [eventRow({ id: 7, kind: 'button', name: 'coach:' })],
         [{ eventId: 7, key: 'id', value: '42' }],
       );
-      const moduleRef = await Test.createTestingModule({
-        providers: [
-          InteractionEventsQueryService,
-          { provide: DB, useValue: mocked.db },
-        ],
-      }).compile();
-      const service = moduleRef.get(InteractionEventsQueryService);
+      const service = await makeService(mocked);
 
       const found = await service.findById(7);
 
@@ -393,13 +387,7 @@ describe('InteractionEventsQueryService', () => {
 
     it('filters on the event id', async () => {
       const mocked = mockDb([eventRow({ id: 7 })], []);
-      const moduleRef = await Test.createTestingModule({
-        providers: [
-          InteractionEventsQueryService,
-          { provide: DB, useValue: mocked.db },
-        ],
-      }).compile();
-      const service = moduleRef.get(InteractionEventsQueryService);
+      const service = await makeService(mocked);
 
       await service.findById(7);
 
@@ -408,13 +396,7 @@ describe('InteractionEventsQueryService', () => {
 
     it('returns undefined and issues no parameter query when no event matches', async () => {
       const mocked = mockDb([]);
-      const moduleRef = await Test.createTestingModule({
-        providers: [
-          InteractionEventsQueryService,
-          { provide: DB, useValue: mocked.db },
-        ],
-      }).compile();
-      const service = moduleRef.get(InteractionEventsQueryService);
+      const service = await makeService(mocked);
 
       expect(await service.findById(7)).toBeUndefined();
       expect(mocked.chains).toHaveLength(1);

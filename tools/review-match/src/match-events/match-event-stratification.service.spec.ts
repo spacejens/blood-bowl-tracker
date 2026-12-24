@@ -17,7 +17,7 @@ import {
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
-import { mock } from 'vitest-mock-extended';
+import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { MatchExternalIdsAggregateService } from '../shared/match-external-ids-aggregate.service';
 import { MatchEventStratificationService } from './match-event-stratification.service';
@@ -41,11 +41,18 @@ const mappedRow = {
   secondaryExternalId: undefined,
 };
 
+function externalSystemsReturning(
+  systemId: number,
+): MockProxy<ExternalSystemLookupService> {
+  const externalSystems = mock<ExternalSystemLookupService>();
+  externalSystems.getSystemId.mockResolvedValue(systemId);
+  return externalSystems;
+}
+
 async function makeService(
   dbResult: MockDbResult,
+  externalSystems = externalSystemsReturning(3),
 ): Promise<MatchEventStratificationService> {
-  const externalSystems = mock<ExternalSystemLookupService>();
-  externalSystems.getSystemId.mockResolvedValue(3);
   const moduleRef = await Test.createTestingModule({
     providers: [
       MatchEventStratificationService,
@@ -312,18 +319,8 @@ describe('MatchEventStratificationService', () => {
     });
 
     it('scopes the external-id join to the source it was asked for', async () => {
-      const externalSystems = mock<ExternalSystemLookupService>();
-      externalSystems.getSystemId.mockResolvedValue(9);
-      const dbResult = mockDb([]);
-      const moduleRef = await Test.createTestingModule({
-        providers: [
-          MatchEventStratificationService,
-          MatchExternalIdsAggregateService,
-          { provide: DB, useValue: dbResult.db },
-          { provide: ExternalSystemLookupService, useValue: externalSystems },
-        ],
-      }).compile();
-      const service = moduleRef.get(MatchEventStratificationService);
+      const externalSystems = externalSystemsReturning(9);
+      const service = await makeService(mockDb([]), externalSystems);
 
       await service.sampleStratum({
         source: 'tp',

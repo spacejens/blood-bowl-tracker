@@ -21,11 +21,10 @@ describe('ReviewMatchConfigService', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  async function makeService(
-    contents = '{}',
+  /** Builds the service on whatever is, or is not, at the given path. */
+  async function makeServiceAt(
+    path: string,
   ): Promise<ReviewMatchConfigService> {
-    const path = join(dir, 'review-match-config.json5');
-    writeFileSync(path, contents, 'utf8');
     const moduleRef = await Test.createTestingModule({
       providers: [
         ReviewMatchConfigService,
@@ -33,6 +32,14 @@ describe('ReviewMatchConfigService', () => {
       ],
     }).compile();
     return moduleRef.get(ReviewMatchConfigService);
+  }
+
+  async function makeService(
+    contents = '{}',
+  ): Promise<ReviewMatchConfigService> {
+    const path = join(dir, 'review-match-config.json5');
+    writeFileSync(path, contents, 'utf8');
+    return makeServiceAt(path);
   }
 
   describe('getDatabaseUrl', () => {
@@ -130,16 +137,7 @@ describe('ReviewMatchConfigService', () => {
   });
 
   it('treats a missing config file as empty so each getter reports its own field', async () => {
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        ReviewMatchConfigService,
-        {
-          provide: REVIEW_MATCH_CONFIG_PATH,
-          useValue: join(dir, 'does-not-exist.json5'),
-        },
-      ],
-    }).compile();
-    const service = moduleRef.get(ReviewMatchConfigService);
+    const service = await makeServiceAt(join(dir, 'does-not-exist.json5'));
 
     expect(service.getMatchesPerStratum()).toBe(3);
     expect(() => service.getDatabaseUrl()).toThrow(/database\.url is not set/);
@@ -151,27 +149,12 @@ describe('ReviewMatchConfigService', () => {
     const path = join(dir, 'review-match-config.json5');
     mkdirSync(path);
 
-    await expect(
-      Test.createTestingModule({
-        providers: [
-          ReviewMatchConfigService,
-          { provide: REVIEW_MATCH_CONFIG_PATH, useValue: path },
-        ],
-      }).compile(),
-    ).rejects.toThrow(/EISDIR/);
+    await expect(makeServiceAt(path)).rejects.toThrow(/EISDIR/);
   });
 
   it('throws with the file path when the config file is not valid JSON5', async () => {
-    const path = join(dir, 'review-match-config.json5');
-    writeFileSync(path, '{ this is not json5', 'utf8');
-
-    await expect(
-      Test.createTestingModule({
-        providers: [
-          ReviewMatchConfigService,
-          { provide: REVIEW_MATCH_CONFIG_PATH, useValue: path },
-        ],
-      }).compile(),
-    ).rejects.toThrow(/Failed to parse .*review-match-config\.json5/);
+    await expect(makeService('{ this is not json5')).rejects.toThrow(
+      /Failed to parse .*review-match-config\.json5/,
+    );
   });
 });

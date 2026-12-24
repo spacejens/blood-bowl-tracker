@@ -54,6 +54,18 @@ describe('createConfigLoaderServiceBase', () => {
     return moduleRef.get(LenientConfigService);
   }
 
+  async function makeStrictService(
+    filePath: string,
+  ): Promise<StrictConfigService> {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        StrictConfigService,
+        { provide: TEST_CONFIG_PATH, useValue: filePath },
+      ],
+    }).compile();
+    return moduleRef.get(StrictConfigService);
+  }
+
   it('treats a missing file as an empty config', async () => {
     const service = await makeService(join(dir, 'does-not-exist.json5'));
     expect(service.get('connection')).toBeUndefined();
@@ -120,26 +132,16 @@ describe('createConfigLoaderServiceBase', () => {
 
   it('applies the caller-supplied schema to the parsed value', async () => {
     const path = writeConfig(`{ league: 42 }`);
-    await expect(
-      Test.createTestingModule({
-        providers: [
-          StrictConfigService,
-          { provide: TEST_CONFIG_PATH, useValue: path },
-        ],
-      }).compile(),
-    ).rejects.toThrow(`Failed to validate ${path}`);
+    await expect(makeStrictService(path)).rejects.toThrow(
+      `Failed to validate ${path}`,
+    );
   });
 
   it('names the schema failure and chains it as the cause', async () => {
     const path = writeConfig(`{ league: 42 }`);
-    const error: unknown = await Test.createTestingModule({
-      providers: [
-        StrictConfigService,
-        { provide: TEST_CONFIG_PATH, useValue: path },
-      ],
-    })
-      .compile()
-      .catch((e: unknown) => e);
+    const error: unknown = await makeStrictService(path).catch(
+      (e: unknown) => e,
+    );
     const cause = (error as Error).cause as ZodError;
     expect(cause.issues[0]?.path).toEqual(['league']);
     expect((error as Error).message).toBe(
@@ -149,12 +151,7 @@ describe('createConfigLoaderServiceBase', () => {
 
   it('accepts a value the caller-supplied schema allows', async () => {
     const path = writeConfig(`{ league: 'tLoEG' }`);
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        StrictConfigService,
-        { provide: TEST_CONFIG_PATH, useValue: path },
-      ],
-    }).compile();
-    expect(moduleRef.get(StrictConfigService).get('league')).toBe('tLoEG');
+    const service = await makeStrictService(path);
+    expect(service.get('league')).toBe('tLoEG');
   });
 });
