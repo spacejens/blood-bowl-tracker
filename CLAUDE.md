@@ -102,7 +102,7 @@ Entry point is `src/main.ts`; the root module is `src/app.module.ts`. Import new
 
 Prefer a NestJS `@Injectable()` service for all logic in NestJS-enabled
 packages/apps. A loose exported function is only appropriate when one of these
-five cases applies:
+six cases applies:
 
 1. **Generic over entity/table type.** The function does I/O but is
    parameterized by a compile-time generic (a raw DB handle, `PgTable`, or
@@ -168,6 +168,19 @@ five cases applies:
    `createUpsertImportServiceBase`, `createImportConfigServiceBase`,
    `createSourceConfigServiceBase` (`packages/import/`);
    `createReviewConfigServiceBase` (`packages/review-harness/`).
+
+6. **Query fragment beside the schema.** A function in `packages/db`, next to
+   the table it is about, that only builds a SQL fragment (a condition or a
+   selected expression) for the caller's own query. All three must hold:
+   - its only parameter is that table, or an `alias()` of it, so a query
+     joining the table twice can say which one it means;
+   - it does no I/O and takes no DB handle or other collaborator;
+   - it states what the table's own columns mean (such as when a match counts
+     as played), not a feature's filtering or application logic.
+
+   Reference: `packages/db/src/schema/game-data/match-played.ts`. A function
+   that merely takes a table argument does not qualify under this case or
+   under case 1.
 
 **Everything else becomes a service — including pure data-transformation
 functions with no dependencies of their own** (string escaping, formatting, tree
