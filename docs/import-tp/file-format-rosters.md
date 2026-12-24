@@ -108,7 +108,7 @@ number, lineUpMasterId, rosterId, fallbackPositionName, isBigGuy }`.
   `rosterId` is the roster's own id, in the roster's format (a UUID in newer
   files). `id`, numeric in both formats, is
   the per-instance line-up id that `matchEvents[].lineUpId` (see
-  [`match_<id>.json`](./file-format-match.md))
+  [`match_<id>.json` match events](./file-format-match-events.md))
   references; `lineUpMasterId` links to a position TP position id, resolved
   server-side against whatever `TpOfficialPositionsUpsertService` upserted from
   the official team list (the `positions`/`starPositions` fields above are not
@@ -234,7 +234,8 @@ by player id — the standalone file's data wins on conflict for a given id
 standalone file doesn't list.
 
 **Hired star players** — named via an `inducements_roll` match event's
-`extraData.starPlayers[]` (see [`match_<id>.json`](./file-format-match.md)),
+`extraData.starPlayers[]` (see
+[`match_<id>.json` match events](./file-format-match-events.md)),
 not via any field on the roster file itself — are imported server-side, inside
 `tpMatches.import` (see
 [import-tp-server's star player hires](../import-tp-server/match-import.md#star-player-hires)).

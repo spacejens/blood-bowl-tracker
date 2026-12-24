@@ -41,7 +41,8 @@ an earlier one fails:
    set. By default only a completed match (one with `scoreResume.winner`) is
    imported.
 3. **Import the home team live, then the away team**, each through the
-   ordinary live team import (see [index.md](index.md#importing-a-team-live)),
+   ordinary live team import (see
+   [team-import.md](team-import.md#importing-a-team-live)),
    passing that side's match roster snapshot so a player who has since left
    the roster still exists to be referenced by the match's events.
 4. **Fetch the tournament and every phase/round fixture list** — the way
@@ -164,7 +165,8 @@ const result = await tpFetchMatchTeamsImportService.importMatchTeams({
 `TpFetchMatchTeamsImportService.importMatchTeams(...)` takes the same options
 as `importMatch` and imports only the match's two teams: it fetches the
 match, then imports the home team and then the away team through the
-ordinary live team import (see [index.md](index.md#importing-a-team-live)),
+ordinary live team import (see
+[team-import.md](team-import.md#importing-a-team-live)),
 each with that side's match roster snapshot, the away team under the era the
 home team was imported under — the same era rule as a full match import. It
 accepts a match in any state: a match that has not finished yet is not an

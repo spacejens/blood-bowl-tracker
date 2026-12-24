@@ -10,9 +10,10 @@ One page per source file type, plus the notes that apply across all of them:
   layout, filename conventions, and TP's own ids and rule-set codes
 - [`tournament_<slug>.json`](./file-format-tournament.md) — the competition
   base file
-- [`match_<id>.json`](./file-format-match.md) — dates and name, match
-  category classification, and the `matchEvents[]` log; `<id>` is numeric
-  (older) or a UUID (newer)
+- [`match_<id>.json`](./file-format-match.md) — dates and name, and match
+  category classification; `<id>` is numeric (older) or a UUID (newer)
+- [`match_<id>.json` match events](./file-format-match-events.md) — the
+  `matchEvents[]` log, casualty/injury correlation and administrative events
 - [`rosters_<id>.json`](./file-format-rosters.md) — races, positions, teams
   and players; `<id>` is numeric (older) or a UUID (newer)
 - [`teams/<rulesSet>/*.json`](./file-format-official-teams.md) — TP's canonical

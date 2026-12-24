@@ -61,8 +61,8 @@ when an earlier one fails:
 3. **Import each registered team live**, under the given era (or, with none
    given, each resolving its own), through the same session, with the
    ordinary live team import (see
-   [index.md](index.md#importing-a-team-live)). A team that cannot be
-   imported is reported and the rest of the import carries on.
+   [team-import.md](team-import.md#importing-a-team-live)). A team that
+   cannot be imported is reported and the rest of the import carries on.
 4. **Settle the competition's era**: the given one, or — with none given —
    the one era the imported teams agree on. With no agreed era the import
    stops here and reports it in `competition`.
@@ -172,7 +172,7 @@ The result carries:
 
 A team whose coach was never imported before is still imported: the live
 team import creates the coach from the roster's own coach id and name, with
-no NAF number (see [index.md](index.md)).
+no NAF number (see [team-import.md](team-import.md#importing-a-team-live)).
 
 ## The shared core
 

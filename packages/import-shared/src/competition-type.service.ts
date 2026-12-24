@@ -4,7 +4,8 @@ import { Injectable } from '@nestjs/common';
 /**
  * A match-date span (latest minus earliest) of at most this many days makes a
  * competition a cup, anything longer a season. Validated against the BBL
- * mirror's competitions (see docs/import-bbl/file-format.md); do not change.
+ * mirror's competitions (see docs/import-bbl/file-format-competitions.md); do
+ * not change.
  */
 const CUP_MAX_SPAN_DAYS = 3;
 
