@@ -1,23 +1,24 @@
-import { ButtonStyle, ComponentType } from 'discord.js';
+import { Test } from '@nestjs/testing';
+import type { Mock } from 'vitest';
+import { vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
 import { EntityComponentsService } from './entity-components.service';
+import { NumberFormatterService } from './shared/number-formatter.service';
 
 /**
- * The emoji every button from `passthroughEntityComponents()` carries. Like the
- * stub's `ButtonStyle.Primary`, it is an arbitrary constant with no
- * significance — the real per-destination-type emoji mapping is covered by
- * `entity-components.service.spec.ts`. Consumer specs assert against this
- * constant so their expectations stay honest about not testing emoji choice.
+ * An arbitrary emoji for the canned component rows a spec hands to
+ * `buildEntityComponents.mockReturnValue(...)`. It has no significance: such a
+ * spec only checks that its canned rows come back unchanged.
  *
  * Test-only. Do not import from production code.
  */
 export const STUB_BUTTON_EMOJI = { name: '❓' } as const;
 
 /**
- * What `getEmojiForPrefix` returns from every stub in this file: a marker
+ * What `getEmojiForPrefix` returns from every mock in this file: a marker
  * naming the prefix it was asked about, not the real emoji. It deliberately
  * does NOT reproduce `ENTITY_EMOJI_BY_PREFIX` — that map is covered by
  * `entity-components.service.spec.ts`. Consumer specs put
@@ -46,44 +47,29 @@ export function entityComponentsMock(): MockProxy<EntityComponentsService> {
 }
 
 /**
- * An `EntityComponentsService` mock canned to echo its entries back as a
- * single button action row, with no overflow note. It does NOT reproduce the
- * real dedupe/cap/chunk/select logic — that is covered by
- * `entity-components.service.spec.ts`. Nor does it reproduce the real
- * per-destination-type button colouring or emoji: every button here is
- * `ButtonStyle.Primary` with `STUB_BUTTON_EMOJI`, whatever its customId
- * prefix, both arbitrary constants with no significance. Consumer specs using
- * this stub assert `style` with `expect.any(Number)` and `emoji` with
- * `STUB_BUTTON_EMOJI`, since they are testing their own service's
- * entry-composition logic (labels, custom ids, grouping), not button
- * decoration.
- *
- * This neutral stand-in exists only so a consumer's own entry-composition
- * logic can be exercised on the entries a test supplies.
+ * An `EntityComponentsService` whose `buildEntityComponents` calls can be
+ * asserted on: a mock from this file, or the real one from
+ * `realEntityComponents()`.
+ */
+export type ObservableEntityComponents = EntityComponentsService & {
+  buildEntityComponents: Mock<EntityComponentsService['buildEntityComponents']>;
+};
+
+/**
+ * The real `EntityComponentsService` over the real `NumberFormatterService`,
+ * a pure chain (CLAUDE.md carve-out), with `buildEntityComponents` observed
+ * through a call-through spy. For specs that assert on the rendered
+ * components.
  *
  * Test-only. Do not import from production code.
  */
-export function passthroughEntityComponents(): MockProxy<EntityComponentsService> {
-  const entityComponents = entityComponentsMock();
-  entityComponents.buildEntityComponents.mockImplementation((entries) => ({
-    components:
-      entries.length === 0
-        ? []
-        : [
-            {
-              type: ComponentType.ActionRow,
-              components: entries.map((entry) => ({
-                type: ComponentType.Button as const,
-                style: ButtonStyle.Primary as const,
-                label: entry.label,
-                custom_id: `${entry.customIdPrefix}${entry.entityId}`,
-                emoji: STUB_BUTTON_EMOJI,
-              })),
-            },
-          ],
-    overflowNote: undefined,
-  }));
-  return entityComponents;
+export async function realEntityComponents(): Promise<ObservableEntityComponents> {
+  const moduleRef = await Test.createTestingModule({
+    providers: [EntityComponentsService, NumberFormatterService],
+  }).compile();
+  const entityComponents = moduleRef.get(EntityComponentsService);
+  vi.spyOn(entityComponents, 'buildEntityComponents');
+  return entityComponents as ObservableEntityComponents;
 }
 
 /**

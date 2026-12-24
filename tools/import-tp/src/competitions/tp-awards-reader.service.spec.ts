@@ -20,23 +20,30 @@ import { TpSourceReader } from '../source/tp-source-reader';
 import { TpAwardsReaderService } from './tp-awards-reader.service';
 
 interface MakeServiceOptions {
-  files: TpSourceFile[];
+  files?: TpSourceFile[];
+  sourceReader?: MockProxy<TpSourceReader>;
   parser?: MockProxy<AwardsParserService>;
   inscriptionsParser?: MockProxy<InscriptionsParserService>;
   awardLink?: MockProxy<TpAwardTeamLinkService>;
 }
 
-async function makeService({
-  files,
-  parser = mock<AwardsParserService>(),
-  inscriptionsParser = mock<InscriptionsParserService>(),
-  awardLink = mock<TpAwardTeamLinkService>(),
-}: MakeServiceOptions) {
+/** A source reader that yields the given files. */
+function readerOf(files: TpSourceFile[]): MockProxy<TpSourceReader> {
   const sourceReader = mock<TpSourceReader>();
   sourceReader.filesOfType.mockImplementation(async function* () {
     await Promise.resolve();
     yield* files;
   });
+  return sourceReader;
+}
+
+async function makeService({
+  files = [],
+  sourceReader = readerOf(files),
+  parser = mock<AwardsParserService>(),
+  inscriptionsParser = mock<InscriptionsParserService>(),
+  awardLink = mock<TpAwardTeamLinkService>(),
+}: MakeServiceOptions) {
   const moduleRef = await Test.createTestingModule({
     providers: [
       TpAwardsReaderService,
@@ -325,25 +332,7 @@ describe('TpAwardsReaderService', () => {
       }
       throw new Error('missing era directory');
     });
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        TpAwardsReaderService,
-        { provide: TpSourceReader, useValue: sourceReader },
-        { provide: AwardsParserService, useValue: mock<AwardsParserService>() },
-        {
-          provide: InscriptionsParserService,
-          useValue: mock<InscriptionsParserService>(),
-        },
-        {
-          provide: TpAwardTeamLinkService,
-          useValue: mock<TpAwardTeamLinkService>(),
-        },
-        // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
-        // and `result` run for real.
-        ImportResultService,
-      ],
-    }).compile();
-    const service = moduleRef.get(TpAwardsReaderService);
+    const { service } = await makeService({ sourceReader });
     const errors: ImportError[] = [];
 
     await expect(service.getAwardsByDirectory(errors)).resolves.toEqual(

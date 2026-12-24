@@ -8,7 +8,7 @@ import {
   mockDatabaseTimeout,
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
-import { passthroughEntityComponents } from '../../entity-components-mock.test-helpers';
+import { realEntityComponents } from '../../entity-components-mock.test-helpers';
 import {
   DEEPDIVE_PLAYER_KILL_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_PLAYER_KILLS_TIMEOUT_MESSAGE,
@@ -128,7 +128,7 @@ describe('PlayerDeepdiveService kills section', () => {
   it('buttons every listed victim, after the killer and before the header buttons', async () => {
     const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
       playerDeath: makePlayerDeath(
         { kind: 'team', ...championsOfDeath, viaFoul: false },
         [victim],

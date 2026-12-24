@@ -17,8 +17,9 @@ import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
   entityComponentsMock,
-  passthroughEntityComponents,
-  STUB_BUTTON_EMOJI,
+  nullEntityComponents,
+  type ObservableEntityComponents,
+  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   TROPHIES_LIST_NO_DATA_MESSAGE,
@@ -54,8 +55,10 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromTrophies(
   trophies: TrophiesQueriesService,
-  entityComponents: MockProxy<EntityComponentsService> = passthroughEntityComponents(),
+  givenEntityComponents?: ObservableEntityComponents,
 ): Promise<TrophiesListService> {
+  const entityComponents =
+    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       TrophiesListService,
@@ -75,7 +78,7 @@ async function makeServiceFromTrophies(
 
 async function makeService(
   rows: TrophyRow[],
-  entityComponents?: MockProxy<EntityComponentsService>,
+  entityComponents?: ObservableEntityComponents,
 ): Promise<TrophiesListService> {
   const trophies = mock<TrophiesQueriesService>();
 
@@ -94,17 +97,21 @@ describe('TrophiesListService.resolve', () => {
   });
 
   it('renders a single trophy with its group and a deepdive button', async () => {
-    const service = await makeService([
-      {
-        id: 1,
-        name: 'Chaos Cup',
-        sortOrder: 10,
-        competitionGroupId: 3,
-        competitionGroupName: 'Chaos Cup',
-        leagueId: null,
-        leagueName: null,
-      },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [
+        {
+          id: 1,
+          name: 'Chaos Cup',
+          sortOrder: 10,
+          competitionGroupId: 3,
+          competitionGroupName: 'Chaos Cup',
+          leagueId: null,
+          leagueName: null,
+        },
+      ],
+      entityComponents,
+    );
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
     expect(result).toEqual({
       embeds: [
@@ -123,7 +130,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: 'Chaos Cup',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -132,54 +143,58 @@ describe('TrophiesListService.resolve', () => {
   });
 
   it('on equal sort orders, orders trophies by competition group, then by trophy name', async () => {
-    const service = await makeService([
-      // deliberately scrambled input order
-      {
-        id: 4,
-        name: '2nd',
-        sortOrder: 10,
-        competitionGroupId: 2,
-        competitionGroupName: 'Minor Season',
-        leagueId: null,
-        leagueName: null,
-      },
-      {
-        id: 2,
-        name: '2nd',
-        sortOrder: 10,
-        competitionGroupId: 1,
-        competitionGroupName: 'Major Season',
-        leagueId: null,
-        leagueName: null,
-      },
-      {
-        id: 5,
-        name: 'Chaos Cup',
-        sortOrder: 10,
-        competitionGroupId: 3,
-        competitionGroupName: 'Chaos Cup',
-        leagueId: null,
-        leagueName: null,
-      },
-      {
-        id: 1,
-        name: '1st',
-        sortOrder: 10,
-        competitionGroupId: 1,
-        competitionGroupName: 'Major Season',
-        leagueId: null,
-        leagueName: null,
-      },
-      {
-        id: 3,
-        name: '1st',
-        sortOrder: 10,
-        competitionGroupId: 2,
-        competitionGroupName: 'Minor Season',
-        leagueId: null,
-        leagueName: null,
-      },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [
+        // deliberately scrambled input order
+        {
+          id: 4,
+          name: '2nd',
+          sortOrder: 10,
+          competitionGroupId: 2,
+          competitionGroupName: 'Minor Season',
+          leagueId: null,
+          leagueName: null,
+        },
+        {
+          id: 2,
+          name: '2nd',
+          sortOrder: 10,
+          competitionGroupId: 1,
+          competitionGroupName: 'Major Season',
+          leagueId: null,
+          leagueName: null,
+        },
+        {
+          id: 5,
+          name: 'Chaos Cup',
+          sortOrder: 10,
+          competitionGroupId: 3,
+          competitionGroupName: 'Chaos Cup',
+          leagueId: null,
+          leagueName: null,
+        },
+        {
+          id: 1,
+          name: '1st',
+          sortOrder: 10,
+          competitionGroupId: 1,
+          competitionGroupName: 'Major Season',
+          leagueId: null,
+          leagueName: null,
+        },
+        {
+          id: 3,
+          name: '1st',
+          sortOrder: 10,
+          competitionGroupId: 2,
+          competitionGroupName: 'Minor Season',
+          leagueId: null,
+          leagueName: null,
+        },
+      ],
+      entityComponents,
+    );
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
     expect(result).toEqual({
       embeds: [
@@ -196,9 +211,6 @@ describe('TrophiesListService.resolve', () => {
           ].join('\n'),
         },
       ],
-      // passthroughEntityComponents() collapses everything into one action
-      // row (real cap/chunk/select behavior is covered by
-      // entity-components.service.spec.ts).
       components: [
         {
           type: ComponentType.ActionRow,
@@ -209,7 +221,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: 'Chaos Cup',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}5`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -217,7 +233,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '1st',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -225,7 +245,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '2nd',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -233,7 +257,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '1st',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -241,7 +269,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '2nd',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}4`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -449,7 +481,7 @@ describe('TrophiesListService.resolve', () => {
       leagueId: null,
       leagueName: null,
     }));
-    const service = await makeService(rows);
+    const service = await makeService(rows, nullEntityComponents());
 
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];

@@ -62,7 +62,6 @@ export interface Mocks {
   matchMerge: MockProxy<MatchMergeService>;
   standingsReader: MockProxy<BblCompetitionStandingsReaderService>;
   resultSpy: ResultSpy;
-  upsertFieldNarrowing: MockProxy<UpsertFieldNarrowingService>;
   lookup: MockProxy<ReferenceLookupService>;
 }
 
@@ -99,9 +98,10 @@ export function makeRaceRecord(id: number) {
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked except the pure ImportResultService, which runs for
- * real with `result` observed through a call-through spy, seeded with the
- * given fixture data. Tests assert what this service passes to `result`.
+ * collaborator mocked except the pure UpsertFieldNarrowingService,
+ * ResolvedReferencesService and ImportResultService, which run for real, seeded
+ * with the given fixture data. ImportResultService's `result` is observed
+ * through a call-through spy, and tests assert what this service passes to it.
  */
 export async function makeService(opts: {
   matches?: Record<string, { bblId: string; date: Date }[]>;
@@ -143,18 +143,6 @@ export async function makeService(opts: {
     ),
   );
 
-  const upsertFieldNarrowing = mock<UpsertFieldNarrowingService>();
-  // Every competition/team fixture in these specs has a defined eraId/raceId,
-  // so the mock simply passes the value through rather than re-deriving the
-  // throw-if-undefined invariant, which is covered by the real service's own
-  // spec.
-  upsertFieldNarrowing.resolveDefiniteEraId.mockImplementation(
-    (c) => c.eraId as number,
-  );
-  upsertFieldNarrowing.resolveDefiniteRaceId.mockImplementation(
-    (t) => t.raceId as number,
-  );
-
   const lookup = mock<ReferenceLookupService>();
   mockReferenceLookup(lookup, {
     competition: opts.competitionIdsByBblId ?? new Map([['1', 42]]),
@@ -177,10 +165,8 @@ export async function makeService(opts: {
       // Pure and constructor-free (CLAUDE.md carve-out): its `error`, `warning`
       // and `result` run for real.
       ImportResultService,
-      {
-        provide: UpsertFieldNarrowingService,
-        useValue: upsertFieldNarrowing,
-      },
+      // Pure and constructor-free (CLAUDE.md carve-out).
+      UpsertFieldNarrowingService,
       { provide: ReferenceLookupService, useValue: lookup },
       ResolvedReferencesService,
     ],
@@ -200,7 +186,6 @@ export async function makeService(opts: {
       matchMerge,
       standingsReader,
       resultSpy,
-      upsertFieldNarrowing,
       lookup,
     },
   };

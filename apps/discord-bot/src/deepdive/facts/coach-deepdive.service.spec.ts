@@ -9,7 +9,7 @@ import {
 import {
   entityComponentsMock,
   nullEntityComponents,
-  passthroughEntityComponents,
+  realEntityComponents,
   STUB_BUTTON_EMOJI,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
@@ -292,13 +292,12 @@ describe('CoachDeepdiveService', () => {
     expect(coaches.getTopTeamsByMatchesPlayed).not.toHaveBeenCalled();
   });
 
-  // passthroughEntityComponents() echoes the entries back as one button row —
-  // it does NOT reproduce EntityComponentsService's real dedupe/cap/chunk
-  // logic (covered by entity-components.service.spec.ts) or its real per-prefix
-  // button colours, so `style` is asserted loosely. What this test owns is
-  // CoachDeepdiveService's own composition: the eras line's position in the
-  // description, and the team-before-era ordering of the component entries
-  // (leaderboard entries take component priority over header entries).
+  // EntityComponentsService runs for real; its dedupe/cap/chunk logic and
+  // button colours are covered by entity-components.service.spec.ts, so `style`
+  // is asserted loosely. What this test owns is CoachDeepdiveService's own
+  // composition: the eras line's position in the description, and the
+  // team-before-era ordering of the component entries (leaderboard entries take
+  // component priority over header entries).
   it('renders the eras line before the career line, with era buttons after the team buttons', async () => {
     const leaderboard = mock<LeaderboardService>();
     const rankedTeams = [
@@ -309,7 +308,7 @@ describe('CoachDeepdiveService', () => {
       truncatedCount: 0,
       tieGroupOpenEnded: false,
     });
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       coaches: makeCoaches({
         coach: { id: 1, name: 'Roze Madder' },
         eras: [
@@ -320,13 +319,13 @@ describe('CoachDeepdiveService', () => {
         topTeams: [{ id: 11, name: 'Reikland Reavers', count: 12 }],
       }),
       leaderboard,
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
     const result = await service.resolve(1);
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(COACH_BUTTON_CUSTOM_ID_PREFIX)} Roze Madder`,
+          title: `${entityComponents.getEmojiForPrefix(COACH_BUTTON_CUSTOM_ID_PREFIX)} Roze Madder`,
           description: [
             'Eras: BB2016, BB2020',
             'Career: 2021-09-01 – 2023-06-10',
@@ -345,21 +344,33 @@ describe('CoachDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Reikland Reavers',
               custom_id: 'deepdive:team:11',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2016',
               custom_id: 'deepdive:era:3',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -392,19 +403,19 @@ describe('CoachDeepdiveService', () => {
   });
 
   it('renders the eras line and era buttons on the no-matches path too', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       coaches: makeCoaches({
         coach: { id: 1, name: 'Roze Madder' },
         eras: [{ id: 4, name: 'BB2020' }],
         span: undefined,
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
     const result = await service.resolve(1);
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(COACH_BUTTON_CUSTOM_ID_PREFIX)} Roze Madder`,
+          title: `${entityComponents.getEmojiForPrefix(COACH_BUTTON_CUSTOM_ID_PREFIX)} Roze Madder`,
           description: ['Eras: BB2020', DEEPDIVE_COACH_NO_MATCHES_MESSAGE].join(
             '\n',
           ),
@@ -419,7 +430,11 @@ describe('CoachDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

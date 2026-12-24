@@ -755,7 +755,6 @@ describe('BblPlayersImportService', () => {
     // loop, not the pre-pass.
     const badTeam: UpsertTeam = {
       name: 'Bad Team',
-      raceId: 999,
       coachId: 9,
       eras: [],
       externalIds: [],
@@ -782,12 +781,6 @@ describe('BblPlayersImportService', () => {
         pl: [plPage(badPlayer, '77'), plPage(goodPlayer, '42')],
       }),
     );
-    mocks.upsertFieldNarrowing.resolveDefiniteRaceId.mockImplementation((t) => {
-      if (t === badTeam) {
-        throw new Error('no resolvable race id');
-      }
-      return t.raceId as number;
-    });
 
     const { result, playerIdsByPid } = await service.importPlayers({
       ...importOptions,

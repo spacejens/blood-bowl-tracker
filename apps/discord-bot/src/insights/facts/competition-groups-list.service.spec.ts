@@ -17,8 +17,9 @@ import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
   entityComponentsMock,
-  passthroughEntityComponents,
-  STUB_BUTTON_EMOJI,
+  nullEntityComponents,
+  type ObservableEntityComponents,
+  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   COMPETITION_GROUPS_LIST_NO_DATA_MESSAGE,
@@ -52,8 +53,10 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromCompetitionGroups(
   competitionGroups: CompetitionGroupsQueriesService,
-  entityComponents: MockProxy<EntityComponentsService> = passthroughEntityComponents(),
+  givenEntityComponents?: ObservableEntityComponents,
 ): Promise<CompetitionGroupsListService> {
+  const entityComponents =
+    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       CompetitionGroupsListService,
@@ -74,7 +77,7 @@ async function makeServiceFromCompetitionGroups(
 
 async function makeService(
   rows: CompetitionGroupRow[],
-  entityComponents?: MockProxy<EntityComponentsService>,
+  entityComponents?: ObservableEntityComponents,
 ): Promise<CompetitionGroupsListService> {
   const competitionGroups = mock<CompetitionGroupsQueriesService>();
   competitionGroups.listAllWithLeagueAndCount.mockResolvedValue(rows);
@@ -95,9 +98,18 @@ describe('CompetitionGroupsListService.resolve', () => {
   });
 
   it('renders a single group with its league, plural competition count, and a deepdive button', async () => {
-    const service = await makeService([
-      { id: 1, name: 'Chaos Cup', leagueName: 'Premier', competitionCount: 3 },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [
+        {
+          id: 1,
+          name: 'Chaos Cup',
+          leagueName: 'Premier',
+          competitionCount: 3,
+        },
+      ],
+      entityComponents,
+    );
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
     expect(result).toEqual({
       embeds: [
@@ -116,7 +128,11 @@ describe('CompetitionGroupsListService.resolve', () => {
               style: expect.any(Number),
               label: 'Chaos Cup',
               custom_id: `${COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -291,7 +307,7 @@ describe('CompetitionGroupsListService.resolve', () => {
         competitionCount: 3,
       }),
     );
-    const service = await makeService(rows);
+    const service = await makeService(rows, nullEntityComponents());
 
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
