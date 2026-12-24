@@ -1,7 +1,6 @@
 import type {
   OnThisDateKilledPlayer,
   OnThisDateScheduledMatch,
-  OnThisDateVictim,
   PlayerDeepdiveCategoryCounts,
 } from '@blood-bowl-tracker/game-data-queries';
 import {
@@ -116,17 +115,32 @@ function victim(
   };
 }
 
-/**
- * The victim-only shape `OnThisDateService.getTopKilledPlayers` returns,
- * with the killer carried on the object anyway (an extra runtime property
- * beyond `OnThisDateVictim`) so the default `getKillersForVictims` stub below
- * can echo it straight back — mirroring the real split without each test
- * having to wire up a separate killer for its own victim.
- */
-function victimWithoutKiller(
+type RankedVictimRow = OnThisDateKilledPlayer & { count: number; rank: number };
+
+/** A victim as the ranking hands it back: with its count and its given rank. */
+function rankedVictim(
+  rank: number,
   overrides: Partial<OnThisDateKilledPlayer> = {},
-): OnThisDateVictim {
-  return victim(overrides);
+): RankedVictimRow {
+  const row = victim(overrides);
+  return { ...row, count: row.sppTotal, rank };
+}
+
+/**
+ * Cans the three lookups behind the "Famous deaths" section with the same
+ * rows: the victims fetched, the ranking of them, and their killers.
+ */
+function stubFamousDeaths(
+  rows: RankedVictimRow[],
+  ties: { truncatedCount?: number; tieGroupOpenEnded?: boolean } = {},
+): void {
+  onThisDate.getTopKilledPlayers.mockResolvedValue(rows);
+  leaderboard.topRanksWithTies.mockReturnValue({
+    rows,
+    truncatedCount: ties.truncatedCount ?? 0,
+    tieGroupOpenEnded: ties.tieGroupOpenEnded ?? false,
+  });
+  onThisDate.getKillersForVictims.mockResolvedValue(rows);
 }
 
 let onThisDate: MockProxy<OnThisDateService>;
@@ -158,18 +172,7 @@ beforeEach(async () => {
   onThisDate.countMatchesPlayed.mockResolvedValue(3);
   onThisDate.getEventCounts.mockResolvedValue(ZERO_COUNTS);
   onThisDate.getTopKilledPlayers.mockResolvedValue([]);
-  // A canned response echoing back whatever killer the test's own victim
-  // fixture already carries (or undefined when it carries none) — NOT a
-  // reimplementation of the real killer-resolution algorithm, which is
-  // covered by on-this-date.service.spec.ts in packages/game-data-queries.
-  onThisDate.getKillersForVictims.mockImplementation((victims) =>
-    Promise.resolve(
-      victims.map((candidate) => ({
-        ...candidate,
-        killer: (candidate as OnThisDateKilledPlayer).killer,
-      })),
-    ),
-  );
+  onThisDate.getKillersForVictims.mockResolvedValue([]);
   monthDay.format.mockReturnValue('February 29');
   monthDay.today.mockReturnValue(MONTH_DAY);
   eventCountLines.build.mockReturnValue(['Touchdowns scored: 4']);
@@ -182,14 +185,11 @@ beforeEach(async () => {
     entityId: '1',
     label: 'Griff Oberwald',
   });
-  // A canned response mirroring topRanksWithTies' shape for a "no ties, no
-  // truncation" input, NOT a reimplementation of the real ranking/tie
-  // algorithm — that is covered by leaderboard.service.spec.ts.
-  leaderboard.topRanksWithTies.mockImplementation((rows) => ({
-    rows: rows.map((row, index) => ({ ...row, rank: index + 1 })),
+  leaderboard.topRanksWithTies.mockReturnValue({
+    rows: [],
     truncatedCount: 0,
     tieGroupOpenEnded: false,
-  }));
+  });
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -303,7 +303,7 @@ describe('OnThisDateFactsService.resolve', () => {
   });
 
   it('lists each victim with their killer', async () => {
-    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
+    stubFamousDeaths([rankedVictim(1)]);
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(embed(result).description).toContain('Famous deaths:');
     expect(embed(result).description).toContain(
@@ -312,7 +312,7 @@ describe('OnThisDateFactsService.resolve', () => {
   });
 
   it('omits the era when the request is already scoped to one era', async () => {
-    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
+    stubFamousDeaths([rankedVictim(1)]);
     const result = await service.resolve({
       monthDay: MONTH_DAY,
       scope: { eraId: 3 },
@@ -327,8 +327,8 @@ describe('OnThisDateFactsService.resolve', () => {
     killerInfo.describe.mockReturnValue(
       'An opponent, in mysterious circumstances',
     );
-    onThisDate.getTopKilledPlayers.mockResolvedValue([
-      victim({ killer: { kind: 'unknown', viaFoul: true } }),
+    stubFamousDeaths([
+      rankedVictim(1, { killer: { kind: 'unknown', viaFoul: true } }),
     ]);
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(embed(result).description).toContain(
@@ -340,9 +340,7 @@ describe('OnThisDateFactsService.resolve', () => {
     killerInfo.describe.mockReturnValue(
       'An opponent, in mysterious circumstances',
     );
-    onThisDate.getTopKilledPlayers.mockResolvedValue([
-      victim({ killer: undefined }),
-    ]);
+    stubFamousDeaths([rankedVictim(1, { killer: undefined })]);
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(embed(result).description).toContain(
       'killed by an opponent, in mysterious circumstances',
@@ -360,8 +358,8 @@ describe('OnThisDateFactsService.resolve', () => {
     killerInfo.describe.mockReturnValue(
       'Morg n Thorg (Blitzer, Gouged Eye, Orc, Grimly)',
     );
-    onThisDate.getTopKilledPlayers.mockResolvedValue([
-      victim({
+    stubFamousDeaths([
+      rankedVictim(1, {
         killer: {
           kind: 'player',
           playerId: 99,
@@ -392,7 +390,7 @@ describe('OnThisDateFactsService.resolve', () => {
       label: 'Some Killer',
     };
     killerInfo.buildEntries.mockReturnValue([killerEntry]);
-    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
+    stubFamousDeaths([rankedVictim(1)]);
     await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
       {
@@ -409,25 +407,22 @@ describe('OnThisDateFactsService.resolve', () => {
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
-    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
+    stubFamousDeaths([rankedVictim(1)]);
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(embed(result).description).toContain('…and 3 more without a link.');
   });
 
   it('reports an exact tie remainder', async () => {
-    leaderboard.topRanksWithTies.mockReturnValue({
-      rows: [{ ...victim(), rank: 1, count: 120 }],
+    stubFamousDeaths([rankedVictim(1)], {
       truncatedCount: 3,
       tieGroupOpenEnded: false,
     });
-    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(embed(result).description).toContain('…and 3 more tied.');
   });
 
   it('reports an approximate remainder when the fetch window saturated on an open tie', async () => {
-    leaderboard.topRanksWithTies.mockReturnValue({
-      rows: [{ ...victim(), rank: 1, count: 120 }],
+    stubFamousDeaths([rankedVictim(1)], {
       truncatedCount: 0,
       tieGroupOpenEnded: true,
     });
@@ -456,20 +451,24 @@ describe('OnThisDateFactsService.resolve', () => {
   });
 
   it('resolves killers only for the shown rows, not the whole fetch window', async () => {
+    const shown = [
+      rankedVictim(1, { playerId: 19, sppTotal: 119 }),
+      rankedVictim(2, { playerId: 18, sppTotal: 118 }),
+    ];
+    stubFamousDeaths(shown);
     onThisDate.getTopKilledPlayers.mockResolvedValue(
       Array.from({ length: TOPLIST_FETCH_LIMIT }, (_unused, index) =>
-        victimWithoutKiller({ playerId: index, sppTotal: 100 + index }),
+        victim({ playerId: index, sppTotal: 100 + index }),
       ),
     );
     await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(onThisDate.getKillersForVictims).toHaveBeenCalledTimes(1);
-    const [resolvedVictims] = onThisDate.getKillersForVictims.mock.calls[0];
-    expect(resolvedVictims.length).toBeLessThan(TOPLIST_FETCH_LIMIT);
+    expect(onThisDate.getKillersForVictims).toHaveBeenCalledWith(shown);
   });
 
   it('trims victim rows to fit the description length budget, counting the drop exactly', async () => {
     const longVictims = Array.from({ length: 30 }, (_unused, index) =>
-      victim({
+      rankedVictim(index + 1, {
         playerId: index,
         name: `Longnamed Player Number ${index} With Extra Padding`,
         sppTotal: 200 - index,
@@ -500,7 +499,7 @@ describe('OnThisDateFactsService.resolve', () => {
         },
       }),
     );
-    onThisDate.getTopKilledPlayers.mockResolvedValue(longVictims);
+    stubFamousDeaths(longVictims);
     killerInfo.describe.mockReturnValue(
       'An unidentified player from Gouged Eye Extended Long Team Name (Orc, Grimly The Long-Named) or Champions of Death With A Very Long Name (Undead, Mortis The Verbose)',
     );
@@ -563,7 +562,7 @@ describe('OnThisDateFactsService scheduled matches', () => {
   );
 
   it('offers the team buttons before the victim buttons', async () => {
-    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
+    stubFamousDeaths([rankedVictim(1)]);
     await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
       SCHEDULED_ENTRY,
@@ -612,19 +611,12 @@ describe('OnThisDateFactsService victim section', () => {
     remainder?: string;
   }): Promise<string> {
     eventCountLines.build.mockReturnValue(['x'.repeat(options.fillerLength)]);
-    const victims = Array.from({ length: 5 }, (_unused, index) =>
-      victim({ playerId: index + 1 }),
+    stubFamousDeaths(
+      Array.from({ length: 5 }, (_unused, index) =>
+        rankedVictim(index + 1, { playerId: index + 1 }),
+      ),
+      { truncatedCount: options.remainder === undefined ? 0 : 3 },
     );
-    onThisDate.getTopKilledPlayers.mockResolvedValue(victims);
-    leaderboard.topRanksWithTies.mockReturnValue({
-      rows: victims.map((row, index) => ({
-        ...row,
-        rank: index + 1,
-        count: row.sppTotal,
-      })),
-      truncatedCount: options.remainder === undefined ? 0 : 3,
-      tieGroupOpenEnded: false,
-    });
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     return embed(result).description;
   }
@@ -747,9 +739,7 @@ describe('OnThisDateFactsService victim section', () => {
   });
 
   it('does not call a full tie group open-ended when the fetch window was not saturated', async () => {
-    onThisDate.getTopKilledPlayers.mockResolvedValue([victim()]);
-    leaderboard.topRanksWithTies.mockReturnValue({
-      rows: [{ ...victim(), rank: 1, count: 120 }],
+    stubFamousDeaths([rankedVictim(1)], {
       truncatedCount: 0,
       tieGroupOpenEnded: true,
     });
@@ -758,14 +748,13 @@ describe('OnThisDateFactsService victim section', () => {
   });
 
   it('does not call a closed tie group open-ended when the fetch window saturated', async () => {
-    onThisDate.getTopKilledPlayers.mockResolvedValue(
-      Array.from({ length: TOPLIST_FETCH_LIMIT }, () => victim()),
-    );
-    leaderboard.topRanksWithTies.mockReturnValue({
-      rows: [{ ...victim(), rank: 1, count: 120 }],
+    stubFamousDeaths([rankedVictim(1)], {
       truncatedCount: 0,
       tieGroupOpenEnded: false,
     });
+    onThisDate.getTopKilledPlayers.mockResolvedValue(
+      Array.from({ length: TOPLIST_FETCH_LIMIT }, () => victim()),
+    );
     const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(embed(result).description).not.toContain('lots more tied');
   });
@@ -818,13 +807,13 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
 
     realOnThisDate.countMatchesPlayed.mockResolvedValue(2);
     realOnThisDate.getEventCounts.mockResolvedValue(ZERO_COUNTS);
-    const unresolvedVictim = victim({
+    const unresolvedVictim = rankedVictim(1, {
       playerId: 1,
       name: 'Griff Oberwald',
       sppTotal: 120,
       killer: undefined,
     });
-    const teamKilledVictim = victim({
+    const teamKilledVictim = rankedVictim(2, {
       playerId: 2,
       name: 'Morg n Thorg',
       sppTotal: 80,
@@ -839,28 +828,19 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
         viaFoul: false,
       },
     });
-    realOnThisDate.getTopKilledPlayers.mockResolvedValue([
-      unresolvedVictim,
-      teamKilledVictim,
-    ]);
-    realOnThisDate.getKillersForVictims.mockImplementation((victims) =>
-      Promise.resolve(
-        victims.map((candidate) => ({
-          ...candidate,
-          killer: (candidate as OnThisDateKilledPlayer).killer,
-        })),
-      ),
-    );
+    const victims = [unresolvedVictim, teamKilledVictim];
+    realOnThisDate.getTopKilledPlayers.mockResolvedValue(victims);
+    realOnThisDate.getKillersForVictims.mockResolvedValue(victims);
     realMonthDay.format.mockReturnValue('February 29');
     const realScheduledMatches = mock<OnThisDateScheduledMatchesService>();
     realScheduledMatches.listScheduledMatches.mockResolvedValue([
       SCHEDULED_MATCH,
     ]);
-    realLeaderboard.topRanksWithTies.mockImplementation((rows) => ({
-      rows: rows.map((row, index) => ({ ...row, rank: index + 1 })),
+    realLeaderboard.topRanksWithTies.mockReturnValue({
+      rows: victims,
       truncatedCount: 0,
       tieGroupOpenEnded: false,
-    }));
+    });
 
     const moduleRef = await Test.createTestingModule({
       providers: [
