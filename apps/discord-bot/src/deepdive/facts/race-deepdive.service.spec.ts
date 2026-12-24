@@ -13,7 +13,6 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  buttonEmoji,
   entityComponentsMock,
   type ObservableEntityComponents,
   realEntityComponents,
@@ -157,34 +156,44 @@ describe('RaceDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Gouged Eye',
               custom_id: 'deepdive:team:9',
-              emoji: buttonEmoji(
-                entityComponents,
-                TEAM_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Da Deff Skwad',
               custom_id: 'deepdive:team:10',
-              emoji: buttonEmoji(
-                entityComponents,
-                TEAM_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2016',
               custom_id: 'deepdive:era:3',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -240,7 +249,11 @@ describe('RaceDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

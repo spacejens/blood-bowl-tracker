@@ -15,7 +15,6 @@ import {
 } from '../../database-timeout-mock.test-helpers';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  buttonEmoji,
   entityComponentsMock,
   nullEntityComponents,
   type ObservableEntityComponents,
@@ -392,9 +391,11 @@ describe('CompetitionGroupDeepdiveService', () => {
           components: { custom_id: string; emoji: unknown }[];
         }
       ).components[0].emoji,
-    ).toEqual(
-      buttonEmoji(entityComponents, COMPETITION_BUTTON_CUSTOM_ID_PREFIX),
-    );
+    ).toEqual({
+      name: entityComponents.getEmojiForPrefix(
+        COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+      ),
+    });
   });
 
   it('appends the overflow note to the description when entries did not fit', async () => {

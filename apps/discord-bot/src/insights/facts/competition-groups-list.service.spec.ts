@@ -16,7 +16,6 @@ import { COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  buttonEmoji,
   entityComponentsMock,
   nullEntityComponents,
   type ObservableEntityComponents,
@@ -129,10 +128,11 @@ describe('CompetitionGroupsListService.resolve', () => {
               style: expect.any(Number),
               label: 'Chaos Cup',
               custom_id: `${COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(
-                entityComponents,
-                COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

@@ -73,19 +73,6 @@ export async function realEntityComponents(): Promise<ObservableEntityComponents
 }
 
 /**
- * The `emoji` field of a button for the given prefix, read from the instance
- * under use so that no spec copies the emoji map.
- *
- * Test-only. Do not import from production code.
- */
-export function buttonEmoji(
-  entityComponents: EntityComponentsService,
-  prefix: ButtonCustomIdPrefix,
-): { name: string } {
-  return { name: entityComponents.getEmojiForPrefix(prefix) };
-}
-
-/**
  * An `EntityComponentsService` mock canned to always return no components and
  * no overflow note, regardless of the entries it's given. This is the default
  * stub for specs whose description-rendering tests don't need to configure a

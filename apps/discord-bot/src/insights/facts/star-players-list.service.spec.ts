@@ -14,7 +14,6 @@ import { STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custo
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  buttonEmoji,
   entityComponentsMock,
   nullEntityComponents,
   type ObservableEntityComponents,
@@ -122,10 +121,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Griff Oberwald',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}20`,
-              emoji: buttonEmoji(
-                entityComponents,
-                STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -166,10 +166,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Griff Oberwald',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(
-                entityComponents,
-                STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -177,10 +178,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Morg n Thorg',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: buttonEmoji(
-                entityComponents,
-                STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -188,10 +190,11 @@ describe('StarPlayersListService.resolve', () => {
               style: expect.any(Number),
               label: 'Zara the Slayer',
               custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: buttonEmoji(
-                entityComponents,
-                STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

@@ -7,7 +7,6 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
-  buttonEmoji,
   entityComponentsMock,
   nullEntityComponents,
   realEntityComponents,
@@ -345,24 +344,33 @@ describe('CoachDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Reikland Reavers',
               custom_id: 'deepdive:team:11',
-              emoji: buttonEmoji(
-                entityComponents,
-                TEAM_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2016',
               custom_id: 'deepdive:era:3',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -422,7 +430,11 @@ describe('CoachDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

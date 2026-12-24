@@ -7,7 +7,6 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
-  buttonEmoji,
   entityComponentsMock,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
@@ -136,40 +135,44 @@ describe('TeamDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Griff',
               custom_id: 'deepdive:player:5',
-              emoji: buttonEmoji(
-                entityComponents,
-                PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Morg',
               custom_id: 'deepdive:player:8',
-              emoji: buttonEmoji(
-                entityComponents,
-                PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: buttonEmoji(
-                entityComponents,
-                RACE_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  RACE_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: buttonEmoji(
-                entityComponents,
-                COACH_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  COACH_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -253,44 +256,55 @@ describe('TeamDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Griff',
               custom_id: 'deepdive:player:5',
-              emoji: buttonEmoji(
-                entityComponents,
-                PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: buttonEmoji(
-                entityComponents,
-                RACE_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  RACE_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: buttonEmoji(
-                entityComponents,
-                COACH_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  COACH_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2016',
               custom_id: 'deepdive:era:3',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -358,27 +372,33 @@ describe('TeamDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: buttonEmoji(
-                entityComponents,
-                RACE_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  RACE_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: buttonEmoji(
-                entityComponents,
-                COACH_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  COACH_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -483,20 +503,22 @@ describe('TeamDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: buttonEmoji(
-                entityComponents,
-                RACE_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  RACE_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: buttonEmoji(
-                entityComponents,
-                COACH_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  COACH_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

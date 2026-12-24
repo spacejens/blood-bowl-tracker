@@ -23,7 +23,6 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  buttonEmoji,
   entityComponentsMock,
   type ObservableEntityComponents,
   realEntityComponents,
@@ -340,20 +339,22 @@ describe('StarPlayerDeepdiveService', () => {
               style: expect.any(Number) as number,
               label: 'Reikland Reavers',
               custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TEAM_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: 2,
               style: expect.any(Number) as number,
               label: 'Gouged Eye',
               custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TEAM_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

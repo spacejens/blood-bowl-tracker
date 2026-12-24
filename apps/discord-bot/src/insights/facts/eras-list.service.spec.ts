@@ -16,7 +16,6 @@ import { ERA_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  buttonEmoji,
   entityComponentsMock,
   nullEntityComponents,
   type ObservableEntityComponents,
@@ -132,7 +131,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -177,7 +180,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -291,7 +298,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'A Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -299,7 +310,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'B Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -307,7 +322,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'A Season 2',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -315,7 +334,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'B Season 2',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}4`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -323,7 +346,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Zeta',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}5`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -336,7 +363,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Alpha',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}6`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -344,7 +375,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Alpha',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}8`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -352,7 +387,11 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Beta',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}7`,
-              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  ERA_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

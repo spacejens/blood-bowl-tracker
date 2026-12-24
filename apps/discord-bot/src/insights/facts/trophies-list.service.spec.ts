@@ -16,7 +16,6 @@ import { TROPHY_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  buttonEmoji,
   entityComponentsMock,
   nullEntityComponents,
   type ObservableEntityComponents,
@@ -131,10 +130,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: 'Chaos Cup',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },
@@ -221,10 +221,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: 'Chaos Cup',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}5`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -232,10 +233,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '1st',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -243,10 +245,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '2nd',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -254,10 +257,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '1st',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
             {
               type: ComponentType.Button,
@@ -265,10 +269,11 @@ describe('TrophiesListService.resolve', () => {
               style: expect.any(Number),
               label: '2nd',
               custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}4`,
-              emoji: buttonEmoji(
-                entityComponents,
-                TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-              ),
+              emoji: {
+                name: entityComponents.getEmojiForPrefix(
+                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+                ),
+              },
             },
           ],
         },

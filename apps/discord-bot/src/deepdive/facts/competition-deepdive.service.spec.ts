@@ -6,7 +6,6 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
-  buttonEmoji,
   entityComponentsMock,
   realEntityComponents,
   STUB_BUTTON_EMOJI,
@@ -611,7 +610,11 @@ describe('CompetitionDeepdiveService', () => {
       style: expect.any(Number) as number,
       label: 'Morg N Thorg',
       custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}61`,
-      emoji: buttonEmoji(entityComponents, STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+      emoji: {
+        name: entityComponents.getEmojiForPrefix(
+          STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        ),
+      },
     });
     expect(playerRowButton.buildPlayerRowButton).toHaveBeenCalledWith({
       playerId: 41,
