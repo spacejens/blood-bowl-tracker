@@ -26,16 +26,21 @@ posts successfully.
 Nine notification kinds are recognised and interpreted:
 
 - Match scheduled, e.g.
-  `Match scheduled: A (Human) vs B (Skaven), Monday, November 23, 2026 · 5:00:00 PM (UTC +1)`;
+  `Match scheduled: A (Human, Ann) vs B (Skaven, Bo), Monday, November 23, 2026 · 5:00:00 PM (UTC +1)`;
   the time is TP's own text, echoed as it is
-- Start of match
-- End of match (draw and win, with the score), e.g. `Match ended: A won 2-1 vs B` or `Match ended: A drew 1-1 vs B` (home team first for a draw)
+- Start of match, e.g. `Match started: A (Human, Ann) vs B (Skaven, Bo)`
+- End of match (draw and win, with the score), e.g.
+  `Match ended: A (Human, Ann) won 2-1 vs B (Skaven, Bo)` or
+  `Match ended: A (Human, Ann) drew 1-1 vs B (Skaven, Bo)` (home team first for a draw)
 - New skill/characteristic gained by a player
 - Player hired (including `Hired Journeyman`, a player created during a match by a special rule and then kept, handled identically; the special rules themselves are not modelled)
 - Player fired
 - Player temporarily retired
 - Competition trophy announcement (`:trophy:  Award <trophy>!`)
 - Competition news post (`:loudspeaker:  <headline>`)
+
+The match lines show each team's race and coach in parentheses, as TP's
+notification gives them.
 
 Two more are recognised and deliberately ignored, because they are out of
 scope or there is nothing to import from them: registration-confirmed
