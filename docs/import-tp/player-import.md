@@ -15,8 +15,8 @@ files, and the later steps that work on those players.
   roster id and name; race resolved by TP external id, skipped with an error if
   unresolved; coach upserted from the roster's own coach id and name, created
   if unknown; an existing coach keeps its stored name — see
-  [import-tp-server/index.md](../import-tp-server/index.md)) and its players. A
-  team seen under several eras is sent once per era; the era sync only adds,
+  [import-tp-server/team-import.md](../import-tp-server/team-import.md)) and
+  its players. A team seen under several eras is sent once per era; the era sync only adds,
   and each team era also records only its own era's roster ids. Returns
   `playerIdsByLineUpId` and `insertedPlayerIds` for the later steps.
 
@@ -116,7 +116,7 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
 ### Skills and characteristic increases
 
 - `TpRosterPlayerSkillsService` (in `packages/import-tp-server`) writes each roster player's own skills in the same `tpRosters.import` call, naming each skill from the skill masters the roster file itself embeds; an id the file does not name resolves through a skill already carrying it as a TP external id.
-- A roster player's `lineUpMaster.skills` are their starting skills; their own `skills` are the ones gained via advancement, mapped to `random`/`chosen` via TP's `isRandom` flag and numbered as [import-tp-server's Order of advancements](../import-tp-server/index.md#order-of-advancements) describes: they are taken in TP's per-skill row-id order (evidence of the order they were gained, which fits the spend wherever checked) when every one carries a distinct row id, else in list order, and only the reported SPP spend can confirm an order. A gained skill TP flags `isExtra` is recorded as a free extra.
+- A roster player's `lineUpMaster.skills` are their starting skills; their own `skills` are the ones gained via advancement, mapped to `random`/`chosen` via TP's `isRandom` flag and numbered as [import-tp-server's Order of advancements](../import-tp-server/advancement-order.md) describes: they are taken in TP's per-skill row-id order (evidence of the order they were gained, which fits the spend wherever checked) when every one carries a distinct row id, else in list order, and only the reported SPP spend can confirm an order. A gained skill TP flags `isExtra` is recorded as a free extra.
 - A match-embedded-only (departed) player gets no skills at all: their only surviving data is the bare skill id list of a [match snapshot](./file-format-match.md), with no starting/gained split, no `isRandom`, and no attribute values.
 - Characteristic increases are TP's own counts when the roster carries `attributeModifiers` on any player. Otherwise they are derived by diffing the player's characteristics against the position template (or, without one, the position's stored values under the era's rules set), adding back outstanding reductions; an increase and a reduction on the same characteristic then cancel out. They are sent as characteristic entries, one per increase, ordered together with the gained skills.
 
@@ -131,7 +131,8 @@ A star player hired mid-season through an `inducements_roll` event has no `lineU
   career SPP counts off the parsed roster files, keyed by DB player id, for
   the SPP adjustments.
 - **Mercenary availability** is recorded server-side, inside `tpRosters.import`
-  (see [import-tp-server's mercenary availability](../import-tp-server/index.md#mercenary-availability)):
+  (see
+  [import-tp-server's mercenary availability](../import-tp-server/team-import.md#mercenary-availability)):
   no official-list catalog carries a mercenary Big Guy, so its race/era
   availability is derived from the hires each roster import sees.
 

@@ -13,7 +13,7 @@ A TP player's gained skills are taken in ascending order of TP's per-skill row
 id, a global counter. Ordering by it fits the SPP the player spent in every
 checked case where the spend constrains the skill order, far more often than
 TP's list order does; the counted evidence is in
-[Order of advancements](../import-tp-server/index.md#order-of-advancements). The
+[Order of advancements](../import-tp-server/advancement-order.md). The
 SPP deduction then prices every order
 of the player's advancements with the era's cost table (BB2020 for the Third
 era, BB2025 for the Fourth), where the spend is the player's total SPP minus
