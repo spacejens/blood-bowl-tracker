@@ -43,7 +43,10 @@ import { EventCountLinesService } from '../../shared/event-count-lines.service';
 import type { MonthDay } from '../../shared/month-day.service';
 import { MonthDayService } from '../../shared/month-day.service';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
-import { TOPLIST_FETCH_LIMIT } from '../leaderboard.service';
+import {
+  MAX_LEADERBOARD_ENTRIES,
+  TOPLIST_FETCH_LIMIT,
+} from '../leaderboard.service';
 import { LeaderboardService } from '../leaderboard.service';
 import { OnThisDateFactsService } from './on-this-date.service';
 import { ScheduledMatchesSectionService } from './scheduled-matches-section.service';
@@ -448,6 +451,48 @@ describe('OnThisDateFactsService.resolve', () => {
       expect(row.count).toBe(row.sppTotal);
     }
     expect(topEntries).toBe(5);
+  });
+
+  it('ranks an unsaturated fetch whole, counting each row by its SPP total', async () => {
+    stubFamousDeaths([rankedVictim(1)]);
+    const fetched = victim();
+    onThisDate.getTopKilledPlayers.mockResolvedValue([fetched]);
+    await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    expect(leaderboard.topRanksWithTies).toHaveBeenCalledWith(
+      [{ ...fetched, count: fetched.sppTotal }],
+      5,
+      MAX_LEADERBOARD_ENTRIES,
+    );
+  });
+
+  it('renders the killer resolved for the shown victim', async () => {
+    const unresolved = rankedVictim(1, { killer: undefined });
+    stubFamousDeaths([unresolved]);
+    const killer: OnThisDateKilledPlayer['killer'] = {
+      kind: 'player',
+      playerId: 99,
+      playerName: 'Morg n Thorg',
+      positionId: 5,
+      positionName: 'Blitzer',
+      isStarPlayer: true,
+      teamId: 99,
+      teamName: 'Gouged Eye',
+      raceId: 98,
+      raceName: 'Orc',
+      coachId: 97,
+      coachName: 'Grimly',
+      viaFoul: false,
+    };
+    onThisDate.getKillersForVictims.mockResolvedValue([
+      { ...unresolved, killer },
+    ]);
+    killerInfo.describe.mockReturnValue('Morg n Thorg (Blitzer)');
+    const result = await service.resolve({ monthDay: MONTH_DAY, scope: {} });
+    expect(killerInfo.describe).toHaveBeenCalledWith(killer);
+    expect(killerInfo.buildEntries).toHaveBeenCalledWith(killer);
+    expect(embed(result).description).toContain(
+      'killed by Morg n Thorg (Blitzer) on 2019-03-14',
+    );
   });
 
   it('resolves killers only for the shown rows, not the whole fetch window', async () => {
