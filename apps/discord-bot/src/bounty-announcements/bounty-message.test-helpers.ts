@@ -6,6 +6,7 @@ export interface Component {
   content?: string;
   components?: Component[];
   custom_id?: string;
+  label?: string;
   items?: { media: { url: string } }[];
 }
 
@@ -22,6 +23,14 @@ export function linkIds(body: RESTPostAPIChannelMessageJSONBody): string[] {
   const [, ...rows] = body.components as unknown as Component[];
   return rows.flatMap((row) =>
     (row.components ?? []).map((component) => component.custom_id ?? ''),
+  );
+}
+
+/** The labels of every button below the container. */
+export function linkLabels(body: RESTPostAPIChannelMessageJSONBody): string[] {
+  const [, ...rows] = body.components as unknown as Component[];
+  return rows.flatMap((row) =>
+    (row.components ?? []).map((component) => component.label ?? ''),
   );
 }
 
