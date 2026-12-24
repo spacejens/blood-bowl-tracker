@@ -39,6 +39,9 @@ depend on it, so a change here reaches bulk and live imports together.
 - **`CompetitionTypeService`** — the at-most-three-days cup-versus-season span
   rule. `tools/import-bbl` classifies competitions through it, by way of
   `packages/import`'s re-export.
+- **`MatchDateRangeService`** — the earliest and latest of a competition's match
+  dates and the days between them, which `CompetitionTypeService` classifies
+  by. Used by BBL, TP bulk and TP live.
 - **`JourneymanRuleService`** — the journeyman rule: a player named
   "Journeyman" in a basic position. A line-up sets the marker whenever its
   skills list Loner (`lonerListed: true`), even a snapshot taken before the

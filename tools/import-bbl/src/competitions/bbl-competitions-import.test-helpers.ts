@@ -91,7 +91,7 @@ export const eraIdsByName = new Map<string, number>([
  * The canned range the mocked MatchDateRangeService returns by default:
  * an 11-day span (=> season) inside the "Living rulebook" era. The real
  * min/max/span arithmetic is covered by
- * packages/import/src/match-date-range.service.spec.ts; each test stubs the
+ * packages/import-shared/src/match-date-range.service.spec.ts; each test stubs the
  * exact range it expects and asserts what the service does with it.
  */
 const CANNED_RANGE: MatchDateRange = {

@@ -2,6 +2,8 @@ export { CompetitionTypeService } from './competition-type.service';
 export { ImportResultService } from './import-result.service';
 export { ImportSharedModule } from './import-shared.module';
 export { JourneymanRuleService } from './journeyman-rule.service';
+export type { MatchDateRange } from './match-date-range.service';
+export { MatchDateRangeService } from './match-date-range.service';
 export { NameExternalIdService } from './name-external-id.service';
 export { RosterCopyPrecedenceService } from './roster-copy-precedence.service';
 export type { TpPlayerSppReading } from './tp-player-freshness.service';
