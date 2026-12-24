@@ -21,13 +21,6 @@ import {
   PlayerAdvancementSyncPlannerService,
 } from './player-advancement-sync-planner.service';
 
-/** One characteristic increase a player has. */
-export interface PlayerCharacteristicAdvancementRow {
-  characteristic: PlayerCharacteristic;
-  advancementOrder: number | null;
-  orderConfirmed: boolean;
-}
-
 /** One stored advancement row of a player: a skill or a characteristic increase. */
 export interface StoredPlayerAdvancement {
   skillId: number | null;
@@ -41,9 +34,9 @@ export interface StoredPlayerAdvancement {
 }
 
 /**
- * Reads a player's advancement rows for consumers that need increases or the
- * raw stored order, which `PlayerSkillsService.listByPlayer` (skills only,
- * joined to their names) does not give. Removed rows are never returned.
+ * Reads a player's advancement rows for consumers that need the raw stored
+ * order, which `PlayerSkillsService.listByPlayer` (skills only, joined to
+ * their names) does not give. Removed rows are never returned.
  * Also tells a caller which of its entries `PlayerSkillsService.sync` will
  * store as free extras, before it writes them.
  */
@@ -113,39 +106,6 @@ export class PlayerAdvancementReadsService {
     );
     return entries.map((entry) =>
       free.has(entry) ? { ...entry, isFreeExtra: true } : entry,
-    );
-  }
-
-  /**
-   * The player's characteristic increases, by order with unknown ones last,
-   * then in stat-line order.
-   */
-  async listCharacteristicAdvancements(
-    playerId: number,
-  ): Promise<PlayerCharacteristicAdvancementRow[]> {
-    const rows = await this.db
-      .select({
-        characteristic: playerAdvancements.characteristic,
-        advancementOrder: playerAdvancements.advancementOrder,
-        orderConfirmed: playerAdvancements.orderConfirmed,
-      })
-      .from(playerAdvancements)
-      .where(
-        and(
-          eq(playerAdvancements.playerId, playerId),
-          eq(playerAdvancements.source, 'characteristic'),
-          eq(playerAdvancements.removed, false),
-        ),
-      )
-      .orderBy(
-        asc(playerAdvancements.advancementOrder),
-        asc(playerAdvancements.characteristic),
-        asc(playerAdvancements.id),
-      );
-    return rows.flatMap((row) =>
-      row.characteristic === null
-        ? []
-        : [{ ...row, characteristic: row.characteristic }],
     );
   }
 

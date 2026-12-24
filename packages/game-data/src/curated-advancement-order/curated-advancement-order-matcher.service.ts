@@ -1,20 +1,7 @@
 import type { PlayerSkillEntry } from '@blood-bowl-tracker/api-contract';
-import type {
-  PlayerCharacteristic,
-  PlayerSkillSource,
-} from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 
-/** One stored advancement row of the player, as the match reads it. */
-export interface CuratedOrderStoredRow {
-  id: number;
-  skillId: number | null;
-  characteristic: PlayerCharacteristic | null;
-  attributeValue: string | null;
-  source: PlayerSkillSource;
-  isFreeExtra: boolean;
-  removed: boolean;
-}
+import type { CuratedOrderStoredRow } from '../advancements/curated-order-stored-row';
 
 /** The stored paid rows in curated order, or why the entries do not fit them. */
 export type CuratedOrderMatch =

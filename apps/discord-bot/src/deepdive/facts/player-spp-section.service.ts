@@ -1,4 +1,4 @@
-import type { UnspentSppResult } from '@blood-bowl-tracker/game-data';
+import type { PlayerUnspentSppResult } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 
 import { NumberFormatterService } from '../../shared/number-formatter.service';
@@ -12,7 +12,7 @@ export interface PlayerSppSectionInput {
    * (or found no such player), so no unspent line is shown; `null` when it
    * timed out or failed, shown as unknown.
    */
-  unspent: UnspentSppResult | null | undefined;
+  unspent: PlayerUnspentSppResult | null | undefined;
 }
 
 /**

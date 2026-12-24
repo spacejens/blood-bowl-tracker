@@ -1,10 +1,5 @@
 import type { PlayerSkillEntry } from '@blood-bowl-tracker/api-contract';
-import {
-  DB,
-  playerAdvancements,
-  skills,
-  trophyAwards,
-} from '@blood-bowl-tracker/db';
+import { DB, skills, trophyAwards } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import {
   extractAllFilterValues,
@@ -34,32 +29,6 @@ async function makeService(
 }
 
 describe('PlayerAdvancementReadsService', () => {
-  it("lists the player's active increases", async () => {
-    const db = mockDb([
-      { characteristic: 'AG', advancementOrder: 2, orderConfirmed: true },
-    ]);
-    const service = await makeService(db);
-
-    expect(await service.listCharacteristicAdvancements(1)).toEqual([
-      { characteristic: 'AG', advancementOrder: 2, orderConfirmed: true },
-    ]);
-    expect(db.chains[0].from).toHaveBeenCalledWith(playerAdvancements);
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      1,
-      'characteristic',
-      false,
-    ]);
-  });
-
-  it('drops a row with no characteristic', async () => {
-    const db = mockDb([
-      { characteristic: null, advancementOrder: null, orderConfirmed: false },
-    ]);
-    const service = await makeService(db);
-
-    expect(await service.listCharacteristicAdvancements(1)).toEqual([]);
-  });
-
   it('lists every active row of the player', async () => {
     const row = {
       skillId: 7,

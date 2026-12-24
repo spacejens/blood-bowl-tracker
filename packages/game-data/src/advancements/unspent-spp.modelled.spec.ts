@@ -10,7 +10,6 @@ import {
   gainedSkills,
   modelledUnspentSppFor,
   playerRow,
-  unspentSppFor,
 } from './unspent-spp.test-helpers';
 
 const CRP_ERA = [{ eraId: ERA, rulesSetId: CRP }];
@@ -26,81 +25,47 @@ function typePriced(unspentSpp: number | null) {
   };
 }
 
-describe('UnspentSppService with a stored unspent figure', () => {
-  it('settles the range to a stored figure inside it', async () => {
-    expect(await unspentSppFor(typePriced(10))).toEqual({
-      status: 'known',
-      totalSpp: 30,
-      advancementsGained: 2,
-      spentMin: 20,
-      spentMax: 20,
-      unspentMin: 10,
-      unspentMax: 10,
-      cheapestNextCost: 6,
-      coversAnother: 'yes',
-      storedVerdict: 'settled',
+describe('UnspentSppService.modelledForPlayers', () => {
+  it('hands the stored figure on without letting it change the range', async () => {
+    expect(await modelledUnspentSppFor(typePriced(10))).toEqual({
+      pricingModel: 'kind_priced',
+      result: {
+        status: 'known',
+        totalSpp: 30,
+        advancementsGained: 2,
+        spentMin: 7,
+        spentMax: 26,
+        unspentMin: 4,
+        unspentMax: 23,
+        cheapestNextCost: 6,
+        coversAnother: 'maybe',
+      },
       storedUnspentSpp: 10,
+      nextCosts: [6],
     });
   });
 
-  it('judges a stored figure only by the rules sets that fit the history', async () => {
-    // Rules set 99 has no cost rows, so it prices nothing and has no next cost.
-    const result = await unspentSppFor({
-      ...typePriced(10),
-      eraRulesSets: [...BB2020_ERA, { eraId: ERA, rulesSetId: 99 }],
-    });
-    expect(result).toMatchObject({
-      coversAnother: 'yes',
-      storedVerdict: 'settled',
-    });
-  });
-
-  it('keeps the range and flags a stored figure outside it', async () => {
-    expect(await unspentSppFor(typePriced(2))).toEqual({
-      status: 'known',
-      totalSpp: 30,
-      advancementsGained: 2,
-      spentMin: 7,
-      spentMax: 26,
-      unspentMin: 4,
-      unspentMax: 23,
-      cheapestNextCost: 6,
-      coversAnother: 'maybe',
-      storedVerdict: 'outside_range',
-      storedUnspentSpp: 2,
-    });
-  });
-
-  it('settles per rules set when the era lists several', async () => {
-    // CRP: 6 spent, next 10. BB2020: 18 spent, next 4. Stored 5: CRP says
-    // no, BB2020 says yes.
-    const result = await unspentSppFor({
+  it('gives each fitting rules set its own next cost', async () => {
+    // CRP's next costs 10, BB2020's 4. Rules set 99 has no cost rows, so it
+    // prices nothing and has no next cost.
+    const modelled = await modelledUnspentSppFor({
       players: [playerRow({ sppTotal: 20, unspentSpp: 5 })],
-      eraRulesSets: [...CRP_ERA, ...BB2020_ERA],
+      eraRulesSets: [...CRP_ERA, ...BB2020_ERA, { eraId: ERA, rulesSetId: 99 }],
       playerSkills: characteristicIncreases(1),
       costs: [...crpCosts(), ...bb2020Costs()],
     });
-    expect(result).toMatchObject({
-      unspentMin: 5,
-      unspentMax: 5,
-      cheapestNextCost: 4,
-      coversAnother: 'maybe',
-      storedVerdict: 'settled',
-      storedUnspentSpp: 5,
-    });
+    expect(modelled?.nextCosts).toEqual([10, 4]);
   });
-});
 
-describe('UnspentSppService.modelledForPlayers', () => {
-  it('ignores the stored figure', async () => {
-    expect(await modelledUnspentSppFor(typePriced(10))).toMatchObject({
-      pricingModel: 'kind_priced',
-      result: {
-        unspentMin: 4,
-        unspentMax: 23,
-        storedVerdict: 'none_stored',
-        storedUnspentSpp: null,
-      },
+  it('has no next costs for a player it cannot work out', async () => {
+    expect(
+      await modelledUnspentSppFor({
+        players: [playerRow({ isStarPlayer: true, unspentSpp: 3 })],
+      }),
+    ).toMatchObject({
+      result: { status: 'unknown', reason: 'star_player' },
+      storedUnspentSpp: 3,
+      nextCosts: [],
     });
   });
 
@@ -132,6 +97,8 @@ describe('UnspentSppService.modelledForPlayers', () => {
     ).toEqual({
       pricingModel: 'fixed_threshold',
       result: { status: 'unknown', reason: 'inconsistent_history' },
+      storedUnspentSpp: null,
+      nextCosts: [],
     });
   });
 

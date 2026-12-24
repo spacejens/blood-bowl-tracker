@@ -31,9 +31,9 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
+import { UnspentSppDecisionService } from '../src/advancements/unspent-spp-decision.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
 import { MatchScopeFilterService } from '../src/shared/match-scope-filter.service';
-import { UnspentSppDecisionService } from '../src/spp/unspent-spp-decision.service';
 import { MaxCountTrophyRuleService } from '../src/trophy-awards/max-count-trophy-rule.service';
 import { MaxSppSumTrophyRuleService } from '../src/trophy-awards/max-spp-sum-trophy-rule.service';
 import { MissingTrophyAwardsService } from '../src/trophy-awards/missing-trophy-awards.service';

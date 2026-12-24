@@ -29,14 +29,12 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AdvancementPricingModelService } from './advancement-pricing-model.service';
-import { StoredUnspentSppSettlementService } from './stored-unspent-spp-settlement.service';
 import type {
   AdvancementRow,
   FittingOutcome,
   ModelledUnspentSpp,
   RulesSetAdvancementInput,
   RulesSetOutcome,
-  UnspentSppResult,
   UnspentSppUnknownReason,
 } from './unspent-spp.types';
 import { UnspentSppCombinationService } from './unspent-spp-combination.service';
@@ -87,10 +85,9 @@ interface UnspentSppLookups {
  * like any other. Advancements missing from the recorded history understate
  * the spend, so a `no` verdict is reliable while a `yes` can be generous.
  *
- * A stored `players.unspent_spp` inside the modelled range settles the result
- * to that one value; one outside it leaves the range and flags the result
- * (`storedVerdict`). `modelledForPlayers` is what `UnspentSppDecisionService`
- * uses to decide what to store; it never reads the stored figure.
+ * The range never depends on the stored `players.unspent_spp`, which is
+ * handed on beside it: `UnspentSppDecisionService` uses the range to decide
+ * what to store, and a reader can settle the range against the stored figure.
  */
 @Injectable()
 export class UnspentSppService {
@@ -99,44 +96,48 @@ export class UnspentSppService {
     private readonly candidates: AdvancementKindCandidatesService,
     private readonly spendRange: AdvancementSpendRangeService,
     private readonly pricingModel: AdvancementPricingModelService,
-    private readonly settlement: StoredUnspentSppSettlementService,
     private readonly combination: UnspentSppCombinationService,
   ) {}
 
-  /** One player's result, or undefined when no such player exists. */
-  async forPlayer(playerId: number): Promise<UnspentSppResult | undefined> {
-    return (await this.forPlayers([playerId])).get(playerId);
-  }
-
   /**
-   * Each requested player's result, keyed by player id. A requested id with
-   * no player is absent. The whole batch is loaded in one query per table.
+   * Each requested player's modelled range with their era's pricing model,
+   * keyed by player id. A requested id with no player is absent. `sppTotals`
+   * replaces the stored total of every player it names. The whole batch is
+   * loaded in one query per table.
    *
    * The player ids go into a single unchunked `inArray`, so the caller keeps
    * the batch bounded (the importers send their SPP adjustments in chunks of
    * 500); a very large batch could exceed Postgres's bind-parameter limit.
    */
-  async forPlayers(
-    playerIds: number[],
-  ): Promise<Map<number, UnspentSppResult>> {
-    const evaluated = await this.evaluate(playerIds, undefined, true);
-    return new Map(
-      [...evaluated].map(([playerId, { result }]) => [playerId, result]),
-    );
-  }
-
-  /**
-   * Each requested player's modelled range with their era's pricing model,
-   * for working out what to store. The stored unspent figure is ignored,
-   * since it is what the caller is about to replace, and `sppTotals`
-   * replaces the stored total of every player it names. Same batching rules
-   * as `forPlayers`.
-   */
   async modelledForPlayers(
     playerIds: number[],
     sppTotals?: ReadonlyMap<number, number>,
   ): Promise<Map<number, ModelledUnspentSpp>> {
-    return this.evaluate(playerIds, sppTotals, false);
+    const results = new Map<number, ModelledUnspentSpp>();
+    const ids = this.distinct(playerIds);
+    if (ids.length === 0) {
+      return results;
+    }
+    const loaded = await this.loadPlayers(ids);
+    if (loaded.length === 0) {
+      return results;
+    }
+    const facts = loaded.map((fact) => ({
+      ...fact,
+      sppTotal: sppTotals?.get(fact.playerId) ?? fact.sppTotal,
+    }));
+    const lookups = await this.loadLookups(facts);
+    for (const player of facts) {
+      results.set(player.playerId, {
+        pricingModel: this.pricingModel.modelFor(
+          lookups.rulesSetIdsByEra.get(player.eraId) ?? [],
+          lookups.costs,
+        ),
+        storedUnspentSpp: player.storedUnspentSpp,
+        ...this.rangeFor(player, lookups),
+      });
+    }
+    return results;
   }
 
   /**
@@ -144,7 +145,7 @@ export class UnspentSppService {
    * advancements, for working out what those advancements were. A requested
    * id with no player is absent, and so is a star player, whose skills are
    * never advancements. A rules set with no cost rows for the player is left
-   * out. Same batching rules as `forPlayers`.
+   * out. Same batching rules as `modelledForPlayers`.
    */
   async advancementInputsForPlayers(
     playerIds: number[],
@@ -173,42 +174,10 @@ export class UnspentSppService {
     return inputs;
   }
 
-  private async evaluate(
-    playerIds: number[],
-    sppTotals: ReadonlyMap<number, number> | undefined,
-    settle: boolean,
-  ): Promise<Map<number, ModelledUnspentSpp>> {
-    const results = new Map<number, ModelledUnspentSpp>();
-    const ids = this.distinct(playerIds);
-    if (ids.length === 0) {
-      return results;
-    }
-    const loaded = await this.loadPlayers(ids);
-    if (loaded.length === 0) {
-      return results;
-    }
-    const facts = loaded.map((fact) => ({
-      ...fact,
-      sppTotal: sppTotals?.get(fact.playerId) ?? fact.sppTotal,
-      storedUnspentSpp: settle ? fact.storedUnspentSpp : null,
-    }));
-    const lookups = await this.loadLookups(facts);
-    for (const player of facts) {
-      results.set(player.playerId, {
-        pricingModel: this.pricingModel.modelFor(
-          lookups.rulesSetIdsByEra.get(player.eraId) ?? [],
-          lookups.costs,
-        ),
-        result: this.resultFor(player, lookups),
-      });
-    }
-    return results;
-  }
-
-  private resultFor(
+  private rangeFor(
     player: PlayerFacts,
     lookups: UnspentSppLookups,
-  ): UnspentSppResult {
+  ): Pick<ModelledUnspentSpp, 'result' | 'nextCosts'> {
     if (player.isStarPlayer) {
       return this.unknown('star_player');
     }
@@ -223,16 +192,12 @@ export class UnspentSppService {
     const outcomes = rulesSetIds.map((rulesSetId) =>
       this.outcomeFor(priced, rulesSetId, lookups),
     );
-    const result = this.combination.combine(player.sppTotal, outcomes);
-    if (result.status === 'unknown') {
-      return result;
-    }
-    return this.settlement.settle(result, {
-      stored: player.storedUnspentSpp,
+    return {
+      result: this.combination.combine(player.sppTotal, outcomes),
       nextCosts: outcomes
         .filter((outcome): outcome is FittingOutcome => outcome.kind === 'fits')
         .map((fit) => fit.cheapestNextCost),
-    });
+    };
   }
 
   private rulesSetInput(
@@ -298,8 +263,10 @@ export class UnspentSppService {
     };
   }
 
-  private unknown(reason: UnspentSppUnknownReason): UnspentSppResult {
-    return { status: 'unknown', reason };
+  private unknown(
+    reason: UnspentSppUnknownReason,
+  ): Pick<ModelledUnspentSpp, 'result' | 'nextCosts'> {
+    return { result: { status: 'unknown', reason }, nextCosts: [] };
   }
 
   private async loadPlayers(ids: number[]): Promise<PlayerFacts[]> {

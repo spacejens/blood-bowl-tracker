@@ -7,10 +7,10 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { AdvancementKind } from '@blood-bowl-tracker/domain-enums';
+import { AdvancementPricingModelService } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
-import { AdvancementPricingModelService } from './advancement-pricing-model.service';
 import { PlayerPricingModelService } from './player-pricing-model.service';
 
 const PLAYER = 7;

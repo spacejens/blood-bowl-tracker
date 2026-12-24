@@ -1,30 +1,30 @@
 import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
 import type {
-  PlayerCharacteristicAdvancementRow,
   PlayerSkillRow,
   PositionCharacteristicsContext,
   PositionKeyword,
-  UnspentSppResult,
 } from '@blood-bowl-tracker/game-data';
 import {
-  PlayerAdvancementReadsService,
   PlayerSkillsService,
   PositionRulesSetKeywordsService,
   PositionRulesSetsService,
-  UnspentSppService,
 } from '@blood-bowl-tracker/game-data';
 import type {
+  PlayerCharacteristicAdvancementRow,
   PlayerDeepdiveCategoryCounts,
   PlayerDetail,
   PlayerHonor,
   PlayerKillEntry,
   PlayerKillerInfo,
+  PlayerUnspentSppResult,
 } from '@blood-bowl-tracker/game-data-queries';
 import {
+  CharacteristicAdvancementsQueriesService,
   CharacteristicDisplayFormattingService,
   PlayerDeathService,
   PlayerDeepdiveCountsService,
   PlayersQueriesService,
+  PlayerUnspentSppService,
   StarPlayersService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
@@ -189,14 +189,14 @@ export function makeClock(now: Date = TODAY): MockProxy<ClockService> {
 }
 
 /**
- * An `UnspentSppService` mock. Defaults to `undefined` (the lookup found no
- * such player), so specs about other parts of the embed never see an
+ * A `PlayerUnspentSppService` mock. Defaults to `undefined` (the lookup found
+ * no such player), so specs about other parts of the embed never see an
  * `Unspent SPP:` line.
  */
 export function makeUnspentSpp(
-  result: UnspentSppResult | undefined = undefined,
-): MockProxy<UnspentSppService> {
-  const unspentSpp = mock<UnspentSppService>();
+  result: PlayerUnspentSppResult | undefined = undefined,
+): MockProxy<PlayerUnspentSppService> {
+  const unspentSpp = mock<PlayerUnspentSppService>();
   unspentSpp.forPlayer.mockResolvedValue(result);
   return unspentSpp;
 }
@@ -251,9 +251,9 @@ export interface MakeServiceOptions {
   clock?: MockProxy<ClockService>;
   statusConflicts?: MockProxy<PlayerStatusConflictReporterService>;
   errorLog?: MockProxy<ErrorLogService>;
-  unspentSpp?: MockProxy<UnspentSppService>;
+  unspentSpp?: MockProxy<PlayerUnspentSppService>;
   skillPricing?: MockProxy<PlayerSkillPricingService>;
-  advancementReads?: MockProxy<PlayerAdvancementReadsService>;
+  advancementReads?: MockProxy<CharacteristicAdvancementsQueriesService>;
   bountySection?: MockProxy<PlayerBountySectionService>;
   tpLinks?: MockProxy<TpLinksService>;
 }
@@ -295,14 +295,14 @@ export function makePlayerSkills(
 }
 
 /**
- * A `PlayerAdvancementReadsService` mock. Defaults to a player with no
- * characteristic increases, so specs about other parts of the embed never see
- * an increase on the Advancements line.
+ * A `CharacteristicAdvancementsQueriesService` mock. Defaults to a player
+ * with no characteristic increases, so specs about other parts of the embed
+ * never see an increase on the Advancements line.
  */
 export function makeAdvancementReads(
   rows: PlayerCharacteristicAdvancementRow[] = [],
-): MockProxy<PlayerAdvancementReadsService> {
-  const advancementReads = mock<PlayerAdvancementReadsService>();
+): MockProxy<CharacteristicAdvancementsQueriesService> {
+  const advancementReads = mock<CharacteristicAdvancementsQueriesService>();
   advancementReads.listCharacteristicAdvancements.mockResolvedValue(rows);
   return advancementReads;
 }
@@ -356,9 +356,9 @@ export async function makeService({
   clock: MockProxy<ClockService>;
   statusConflicts: MockProxy<PlayerStatusConflictReporterService>;
   errorLog: MockProxy<ErrorLogService>;
-  unspentSpp: MockProxy<UnspentSppService>;
+  unspentSpp: MockProxy<PlayerUnspentSppService>;
   skillPricing: MockProxy<PlayerSkillPricingService>;
-  advancementReads: MockProxy<PlayerAdvancementReadsService>;
+  advancementReads: MockProxy<CharacteristicAdvancementsQueriesService>;
   bountySection: MockProxy<PlayerBountySectionService>;
   tpLinks: MockProxy<TpLinksService>;
 }> {
@@ -407,9 +407,12 @@ export async function makeService({
         useValue: statusConflicts,
       },
       { provide: ErrorLogService, useValue: errorLog },
-      { provide: UnspentSppService, useValue: unspentSpp },
+      { provide: PlayerUnspentSppService, useValue: unspentSpp },
       { provide: PlayerSkillPricingService, useValue: skillPricing },
-      { provide: PlayerAdvancementReadsService, useValue: advancementReads },
+      {
+        provide: CharacteristicAdvancementsQueriesService,
+        useValue: advancementReads,
+      },
       { provide: PlayerBountySectionService, useValue: bountySection },
       { provide: TpLinksService, useValue: tpLinks },
       PlayerTpLinkEligibilityService,

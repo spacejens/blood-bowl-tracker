@@ -1,6 +1,10 @@
+import type {
+  CoversAnother,
+  KnownUnspentSpp,
+} from '@blood-bowl-tracker/game-data';
 import { Injectable } from '@nestjs/common';
 
-import type { CoversAnother, KnownUnspentSpp } from './unspent-spp.types';
+import type { SettledUnspentSpp } from './player-unspent-spp.types';
 
 /** The stored figure, and what settling the range against it needs. */
 export interface StoredFigure {
@@ -19,7 +23,7 @@ export interface StoredFigure {
  */
 @Injectable()
 export class StoredUnspentSppSettlementService {
-  settle(result: KnownUnspentSpp, figure: StoredFigure): KnownUnspentSpp {
+  settle(result: KnownUnspentSpp, figure: StoredFigure): SettledUnspentSpp {
     const { stored, nextCosts } = figure;
     if (stored === null) {
       return {
