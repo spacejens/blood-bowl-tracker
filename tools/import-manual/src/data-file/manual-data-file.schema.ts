@@ -1,10 +1,11 @@
 import {
   AdvancementKindSchema,
-  CharacteristicFormatSchema,
+  CharacteristicLineSchema,
   ExternalSystemCategorySchema,
   isoDateSchema,
   KeywordKindSchema,
   PlayerCharacteristicSchema,
+  RulesSetFormatsSchema,
   SkillCategorySchema,
   SppEarningActionTypeSchema,
   TrophyAwardRuleEventTypeSchema,
@@ -45,11 +46,7 @@ const ExternalSystemEntrySchema = z.object({
  */
 const RulesSetEntrySchema = z.object({
   name: z.string().min(1),
-  moveFormat: CharacteristicFormatSchema.optional(),
-  strengthFormat: CharacteristicFormatSchema.optional(),
-  agilityFormat: CharacteristicFormatSchema.optional(),
-  passingFormat: CharacteristicFormatSchema.optional(),
-  armourFormat: CharacteristicFormatSchema.optional(),
+  ...RulesSetFormatsSchema.partial().shape,
   // Whether niggling injuries and characteristic reductions never heal under
   // this rules set. Optional with no default: an entry that says nothing
   // leaves the stored flag alone, and a new rules set gets the database's
@@ -101,11 +98,8 @@ const PositionEntrySchema = z.object({
 const PositionRulesSetEntrySchema = z.object({
   position: ExternalRefSchema,
   rulesSet: ExternalRefSchema,
-  move: z.number().int(),
-  strength: z.number().int(),
-  agility: z.number().int(),
-  passing: z.number().int().optional(),
-  armour: z.number().int(),
+  ...CharacteristicLineSchema.shape,
+  passing: CharacteristicLineSchema.shape.passing.unwrap().optional(),
 });
 
 /**
