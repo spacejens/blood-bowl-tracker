@@ -98,9 +98,10 @@ export function makeRaceRecord(id: number) {
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked except the pure ImportResultService, which runs for
- * real with `result` observed through a call-through spy, seeded with the
- * given fixture data. Tests assert what this service passes to `result`.
+ * collaborator mocked except the pure UpsertFieldNarrowingService,
+ * ResolvedReferencesService and ImportResultService, which run for real, seeded
+ * with the given fixture data. ImportResultService's `result` is observed
+ * through a call-through spy, and tests assert what this service passes to it.
  */
 export async function makeService(opts: {
   matches?: Record<string, { bblId: string; date: Date }[]>;

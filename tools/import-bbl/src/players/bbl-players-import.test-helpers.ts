@@ -137,10 +137,11 @@ export function makeTeamRecord(eras: TeamEra[]) {
 
 /**
  * Builds the service under test through a TestingModule with every
- * collaborator mocked. PageParseErrorService.build returns a
- * canned value (see the constant above); ImportResultService runs for real
- * with `result` observed through a call-through spy, and tests assert what
- * this service passes to it.
+ * collaborator mocked except the pure UpsertFieldNarrowingService and
+ * ImportResultService, which run for real, the latter with `result` observed
+ * through a call-through spy so tests can assert what this service passes to
+ * it. PageParseErrorService.build returns a canned value (see the constant
+ * above).
  * `eras` seeds the EraConfigService mock since every test needs its own era
  * set. `idsByName` seeds the mocked lookup's era resolution (defaulting to
  * `eraIdsByName`); a test wanting different resolution results passes its own

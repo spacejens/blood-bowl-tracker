@@ -175,8 +175,9 @@ export interface Mocks {
  * Test-only helper. Do not import from production code.
  *
  * Builds the service under test through a TestingModule with every
- * collaborator mocked except the pure ImportResultService, which runs for
- * real with `result` and `warning` observed through call-through spies.
+ * collaborator mocked except the pure UpsertFieldNarrowingService and
+ * ImportResultService, which run for real, the latter with `result` and
+ * `warning` observed through call-through spies.
  * `MatchEventCorrelationService.combineOccurrences` and
  * `.correlateEvents` are stubbed to return canned, per-test results (never a
  * copy of the real algorithm) — the algorithm itself has its own dedicated

@@ -17,9 +17,9 @@ import { vi } from 'vitest';
  *
  * The mocked `readdir` calls the mock most recently built by
  * `installReaddirMock()`, which the spec calls in its `beforeEach` and gives
- * the behaviour it needs. `resetReaddirMock()` in `afterEach` makes a test
- * that forgets to install one fail loudly instead of reusing the previous
- * test's.
+ * the behaviour it needs. `resetReaddirMock()` in `afterEach` stops a test
+ * from reusing the previous test's mock. Without an install `readdir` throws,
+ * which the service's lenient listings turn into an empty list.
  *
  * This module must not import `node:fs/promises` at runtime: it is loaded
  * from inside the module mock's factory.

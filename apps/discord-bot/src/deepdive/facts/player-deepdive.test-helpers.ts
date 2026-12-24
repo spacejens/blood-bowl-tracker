@@ -85,13 +85,13 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * `TpLinkLineService` and `PlayerTpLinkEligibilityService`. This follows
  * `CLAUDE.md`'s "Testing services" carve-out for a pure chain inside an
  * otherwise-mocked subject: every collaborator with I/O or external state (the
- * game-data services, `DatabaseTimeoutService`, `EntityComponentsService`
- * (mocked by default; a test that asserts on rendered buttons passes the real
- * one), `ClockService` (stubbed at `TODAY`),
+ * game-data services, `DatabaseTimeoutService`, `ClockService` (stubbed at
+ * `TODAY`),
  * `PlayerStatusConflictReporterService`, `PlayerSkillPricingService`,
  * `PlayerBountySectionService`, `TpLinksService` and `ErrorLogService`) is a
  * mock, built fresh per call. `DateRangeFormatterService` is stubbed with a
- * canned era label.
+ * canned era label. `EntityComponentsService` is pure, but is mocked by default;
+ * a test that asserts on rendered buttons passes the real one.
  */
 
 export const griff = {
