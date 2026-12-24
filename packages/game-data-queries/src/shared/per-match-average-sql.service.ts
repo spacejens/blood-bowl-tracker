@@ -1,8 +1,10 @@
 import type { SQL } from '@blood-bowl-tracker/db';
 import {
   and,
+  countDistinct,
   eq,
   eras,
+  gte,
   inArray,
   matches,
   matchEvents,
@@ -150,6 +152,6 @@ export class PerMatchAverageSqlService {
 
   /** The `having` clause applying `MIN_MATCHES_FOR_PER_MATCH_AVERAGE`. */
   minimumMatches(): SQL {
-    return sql`count(distinct ${matches.id}) >= ${MIN_MATCHES_FOR_PER_MATCH_AVERAGE}`;
+    return gte(countDistinct(matches.id), MIN_MATCHES_FOR_PER_MATCH_AVERAGE);
   }
 }

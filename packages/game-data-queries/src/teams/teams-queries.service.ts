@@ -3,6 +3,7 @@ import {
   and,
   coaches,
   competitionTeams,
+  countDistinct,
   DB,
   eq,
   eras,
@@ -174,7 +175,7 @@ export class TeamsQueriesService {
   async countByEra(eraId: number): Promise<number> {
     const [row] = await this.db
       .select({
-        count: sql<number>`cast(count(distinct ${teamEras.teamId}) as integer)`,
+        count: countDistinct(teamEras.teamId),
       })
       .from(teamEras)
       .where(eq(teamEras.eraId, eraId));
@@ -184,7 +185,7 @@ export class TeamsQueriesService {
   async countByLeague(leagueId: number): Promise<number> {
     const [row] = await this.db
       .select({
-        count: sql<number>`cast(count(distinct ${teamEras.teamId}) as integer)`,
+        count: countDistinct(teamEras.teamId),
       })
       .from(teamEras)
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
@@ -195,7 +196,7 @@ export class TeamsQueriesService {
   async countByCompetition(competitionId: number): Promise<number> {
     const [row] = await this.db
       .select({
-        count: sql<number>`cast(count(distinct ${teamEras.teamId}) as integer)`,
+        count: countDistinct(teamEras.teamId),
       })
       .from(competitionTeams)
       .innerJoin(teamEras, eq(teamEras.id, competitionTeams.teamEraId))

@@ -1,7 +1,9 @@
 import type { Db, SQL } from '@blood-bowl-tracker/db';
 import {
+  countDistinct,
   DB,
   eq,
+  gt,
   positions,
   positionsRaceEras,
   raceEras,
@@ -71,10 +73,10 @@ export class MercenaryVsEmbeddedStratificationService implements StarPlayerStrat
   /** More than one distinct race, or exactly one. */
   private having(stratumId: string): SQL {
     if (stratumId === MERCENARY) {
-      return sql`count(distinct ${raceEras.raceId}) > 1`;
+      return gt(countDistinct(raceEras.raceId), 1);
     }
     if (stratumId === ROSTER_EMBEDDED) {
-      return sql`count(distinct ${raceEras.raceId}) = 1`;
+      return eq(countDistinct(raceEras.raceId), 1);
     }
     throw new Error(
       `Unknown star player stratum "${stratumId}". Known strata: ${MERCENARY}, ${ROSTER_EMBEDDED}.`,

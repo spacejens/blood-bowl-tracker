@@ -2,6 +2,7 @@ import { competitions, DB, isPlayed, matches } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
+  extractAllFilterValues,
   firstCallArg,
   mockDb,
   sqlText,
@@ -118,7 +119,7 @@ describe('MergedMatchStratificationService', () => {
       });
 
       // The one-id and three-or-more-id matches are excluded in SQL by the
-      // HAVING clause; the mock cannot evaluate it, so assert it is applied.
+      // HAVING clause; the mock cannot evaluate it, so assert what it says.
       expect(dbResult.chains[0].groupBy).toHaveBeenCalledWith(
         matches.id,
         matches.name,
@@ -126,7 +127,9 @@ describe('MergedMatchStratificationService', () => {
         matches.playedAt,
         matches.category,
       );
-      expect(dbResult.chains[0].having).toHaveBeenCalledTimes(1);
+      const having = firstCallArg(dbResult.chains[0].having);
+      expect(sqlText(having)).toBe('count(*) = ');
+      expect(extractAllFilterValues(having)).toEqual([2]);
     });
 
     it('limits the query to the requested number of matches', async () => {

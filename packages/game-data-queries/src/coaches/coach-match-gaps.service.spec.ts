@@ -123,9 +123,9 @@ describe('CoachMatchGapsService', () => {
   it('getGapBetweenMatchesByCoachAscending requires at least 4 gaps (5 matches)', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getGapBetweenMatchesByCoachAscending(FACT_SCOPE_ALL_TIME, 21);
-    const having = sqlText(firstCallArg(chains[2].having));
-    expect(having).toContain('count(');
-    expect(having).toContain('>= 4');
+    const having = firstCallArg(chains[2].having);
+    expect(sqlText(having)).toBe('count(*) >= ');
+    expect(extractAllFilterValues(having)).toEqual([4]);
   });
 
   it('getGapBetweenMatchesByCoachDescending does not apply a minimum-matches floor', async () => {
@@ -209,9 +209,9 @@ describe('CoachMatchGapsService', () => {
   it('getAverageGapBetweenMatchesByCoach requires at least 4 gaps (5 matches)', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getAverageGapBetweenMatchesByCoach(FACT_SCOPE_ALL_TIME, 21);
-    const having = sqlText(firstCallArg(chains[2].having));
-    expect(having).toContain('count(');
-    expect(having).toContain('>= 4');
+    const having = firstCallArg(chains[2].having);
+    expect(sqlText(having)).toBe('count(*) >= ');
+    expect(extractAllFilterValues(having)).toEqual([4]);
   });
 
   it('the time-between-matches subquery only sees matches of the given category', async () => {
