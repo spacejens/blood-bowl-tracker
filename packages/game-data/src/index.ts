@@ -66,6 +66,7 @@ export { MatchEventsModule } from './match-events/match-events.module';
 export {
   MatchEventsService,
   MatchEventUpsertConflictError,
+  MatchEventValidationError,
 } from './match-events/match-events.service';
 export { MatchOutcomesService } from './matches/match-outcomes.service';
 export { MatchesModule } from './matches/matches.module';

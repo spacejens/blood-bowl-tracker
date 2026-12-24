@@ -6,6 +6,7 @@ import {
   KeywordValidationError,
   ManualImportBatchContentMismatchError,
   MatchCategoryMismatchError,
+  MatchEventValidationError,
   MatchScheduleConflictError,
   MissingRequiredFieldError,
   PositionSkillCategoryValidationError,
@@ -88,6 +89,18 @@ describe('UpsertHandlerService', () => {
       message:
         'Match category cup_final is not valid for competition type season',
     });
+  });
+
+  it('translates a match event validation error into a BAD_REQUEST reply', async () => {
+    await expect(
+      handler.run(errors, TestConflictError, () => {
+        throw new MatchEventValidationError('not a participant');
+      }),
+    ).rejects.toBeInstanceOf(BadRequestReply);
+    expect(errors.BAD_REQUEST).toHaveBeenCalledWith({
+      message: 'not a participant',
+    });
+    expect(errors.CONFLICT).not.toHaveBeenCalled();
   });
 
   it('translates a match schedule conflict error into a BAD_REQUEST reply', async () => {
@@ -323,6 +336,16 @@ describe('UpsertHandlerService', () => {
           'Match category cup_final is not valid for competition type season',
       },
     ]);
+  });
+
+  it('turns a match event validation error into a per-item failure', async () => {
+    await expect(
+      handler.runBatch(TestConflictError, [
+        () => {
+          throw new MatchEventValidationError('not a participant');
+        },
+      ]),
+    ).resolves.toEqual([{ success: false, error: 'not a participant' }]);
   });
 
   it('turns a match schedule conflict error into a per-item failure', async () => {

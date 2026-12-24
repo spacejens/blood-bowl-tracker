@@ -9,12 +9,20 @@ import {
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { GameDataError } from '../shared/game-data-error';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
 import { SppAwardValuesService } from '../spp/spp-award-values.service';
 import { PlayerKilledEventsService } from './player-killed-events.service';
 
 export class MatchEventUpsertConflictError extends UpsertConflictError {}
+
+/**
+ * A match event payload that breaks a rule of its own, whichever stored event
+ * it matches: a death consequence with an action type that cannot cause one,
+ * or a team era that does not play in the match.
+ */
+export class MatchEventValidationError extends GameDataError {}
 
 @Injectable()
 export class MatchEventsService {
@@ -199,7 +207,7 @@ export class MatchEventsService {
       return;
     }
     if (data.actionType !== 'death' && data.actionType !== 'foul') {
-      throw new MatchEventUpsertConflictError(
+      throw new MatchEventValidationError(
         `A death consequence requires actionType 'death' or 'foul', got '${data.actionType}'`,
       );
     }
@@ -214,7 +222,7 @@ export class MatchEventsService {
     }
     const matchTeamId = matchTeamIdByTeamEraId.get(teamEraId);
     if (matchTeamId === undefined) {
-      throw new MatchEventUpsertConflictError(
+      throw new MatchEventValidationError(
         `Team era ${teamEraId} is not a participant of match's match_teams`,
       );
     }

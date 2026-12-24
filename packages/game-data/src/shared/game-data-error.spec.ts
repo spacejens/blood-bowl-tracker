@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BountySettlementError } from '../bounties/bounty-settlement-error';
 import { ManualImportBatchContentMismatchError } from '../manual-import-batches/manual-import-batches.service';
+import { MatchEventValidationError } from '../match-events/match-events.service';
 import { MatchCategoryMismatchError } from '../matches/matches.service';
 import {
   TrophyAwardCompetitionGroupMismatchError,
@@ -24,6 +25,7 @@ class ExampleError extends GameDataError {}
 
 const gameDataErrors: (new (message?: string) => GameDataError)[] = [
   MatchCategoryMismatchError,
+  MatchEventValidationError,
   UpsertConflictError,
   KeywordValidationError,
   PositionSkillCategoryValidationError,

@@ -85,6 +85,12 @@ match to exactly its current teams, updating the link of a replaced team in
 place. A match with more teams than that fails with a `SurplusMatchTeamsError`,
 since a link cannot be deleted.
 
+A match event that breaks a rule of its own payload fails with a
+`MatchEventValidationError`, a BAD_REQUEST through the API: a `death`
+consequence sent with an action type other than `death` or `foul`, or a team
+era that does not play in the match. Only an event whose external ids match
+several stored events is a `CONFLICT` (`MatchEventUpsertConflictError`).
+
 ## Position keywords sync
 
 `PositionRulesSetKeywordsService.sync` is insert-only: it adds a keyword

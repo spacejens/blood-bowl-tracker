@@ -4,6 +4,7 @@ import {
   CompetitionEnrollmentError,
   ManualImportBatchContentMismatchError,
   MatchCategoryMismatchError,
+  MatchEventValidationError,
   MatchScheduleConflictError,
   MissingRequiredFieldError,
   SyncBatchValidationError,
@@ -66,6 +67,9 @@ export type BatchUpsertItemResult<TEntity extends object> =
  * payload feedback too, and also becomes BAD_REQUEST.
  * A bounty whose settlement does not fit its outcome (`BountySettlementError`)
  * is payload feedback too, and also becomes BAD_REQUEST.
+ * A match event that breaks a rule of its own payload
+ * (`MatchEventValidationError`: a death whose action type cannot cause one, or
+ * a team era that does not play in the match) also becomes BAD_REQUEST.
  * Anything else propagates untouched.
  * {@link runWithoutConflict} is the same body minus the CONFLICT branch, for
  * an entity whose natural key is enforced by a database constraint.
@@ -115,6 +119,7 @@ export class UpsertHandlerService {
         err instanceof MissingRequiredFieldError ||
         err instanceof CharacteristicFormatMismatchError ||
         err instanceof MatchCategoryMismatchError ||
+        err instanceof MatchEventValidationError ||
         err instanceof MatchScheduleConflictError ||
         err instanceof CompetitionEnrollmentError ||
         err instanceof TrophyAwardRecipientMismatchError ||
@@ -224,6 +229,7 @@ export class UpsertHandlerService {
           err instanceof MissingRequiredFieldError ||
           err instanceof CharacteristicFormatMismatchError ||
           err instanceof MatchCategoryMismatchError ||
+          err instanceof MatchEventValidationError ||
           err instanceof MatchScheduleConflictError ||
           err instanceof CompetitionEnrollmentError ||
           err instanceof TrophyAwardRecipientMismatchError ||
