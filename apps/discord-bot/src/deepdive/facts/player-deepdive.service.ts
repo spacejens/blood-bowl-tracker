@@ -317,7 +317,7 @@ export class PlayerDeepdiveService {
             .catch((error: unknown) => {
               this.errorLog.logError(
                 this.logger,
-                'Failed to look up the unspent SPP',
+                `Failed to look up the unspent SPP of player ${playerId}`,
                 error,
               );
               return null;
@@ -635,7 +635,7 @@ export class PlayerDeepdiveService {
         .catch((error: unknown) => {
           this.errorLog.logError(
             this.logger,
-            'Failed to report a player status conflict',
+            `Failed to report the status conflict of player ${id}`,
             error,
           );
         });

@@ -61,7 +61,7 @@ export class PlayerStatusConflictReporterService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post player status conflict report',
+        `Failed to post the status conflict report of player ${conflict.id} to channel ${channelId}`,
         error,
       );
     }

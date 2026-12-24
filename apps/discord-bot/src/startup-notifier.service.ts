@@ -76,8 +76,9 @@ export class StartupNotifierService {
       );
       return;
     }
+    let channelId: string | undefined;
     try {
-      const channelId = this.config.getStartupMessageDiscordChannelId();
+      channelId = this.config.getStartupMessageDiscordChannelId();
       // `describe()` already returns `{ embeds: [...] }`, exactly the shape
       // Discord's message-create endpoint expects — the same value the
       // active path passes to sendMessage as InteractionReplyOptions.
@@ -89,7 +90,9 @@ export class StartupNotifierService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post standby startup message',
+        channelId === undefined
+          ? 'Failed to post standby startup message'
+          : `Failed to post standby startup message to channel ${channelId}`,
         error,
       );
     }

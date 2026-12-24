@@ -74,7 +74,7 @@ describe('PlayerStatusConflictReporterService', () => {
     await expect(service.report(CONFLICT)).resolves.toBeUndefined();
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post player status conflict report',
+      'Failed to post the status conflict report of player 1 to channel debug-channel',
       error,
     );
   });

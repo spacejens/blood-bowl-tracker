@@ -132,7 +132,7 @@ describe('TpImportShutdownNoticeService', () => {
     await expect(service.announceInterrupted(1)).resolves.toBeUndefined();
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post TP import shutdown notice',
+      'Failed to post TP import shutdown notice to channel debug-channel',
       error,
     );
   });

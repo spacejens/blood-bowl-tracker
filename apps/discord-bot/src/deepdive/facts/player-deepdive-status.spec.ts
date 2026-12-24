@@ -150,7 +150,7 @@ describe('PlayerDeepdiveService status line', () => {
     await expect.poll(() => errorLog.logError.mock.calls.length).toBe(1);
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to report a player status conflict',
+      'Failed to report the status conflict of player 1',
       failure,
     );
   });

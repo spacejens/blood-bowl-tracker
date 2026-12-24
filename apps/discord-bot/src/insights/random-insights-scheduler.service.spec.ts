@@ -142,6 +142,22 @@ describe('RandomInsightsSchedulerService', () => {
     await expect(service.postRandomInsight()).resolves.toBeUndefined();
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
+      'Failed to post scheduled random insight to channel 99',
+      error,
+    );
+  });
+
+  it('logs without a channel when the channel is not configured', async () => {
+    const error = new Error(
+      'RANDOM_INSIGHTS_DISCORD_CHANNEL_ID is not configured',
+    );
+    config.getRandomInsightsDiscordChannelId.mockImplementation(() => {
+      throw error;
+    });
+
+    await expect(service.postRandomInsight()).resolves.toBeUndefined();
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
       'Failed to post scheduled random insight',
       error,
     );

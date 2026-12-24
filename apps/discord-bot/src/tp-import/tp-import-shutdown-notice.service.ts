@@ -77,7 +77,7 @@ export class TpImportShutdownNoticeService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post TP import shutdown notice',
+        `Failed to post TP import shutdown notice to channel ${channelId}`,
         error,
       );
     }

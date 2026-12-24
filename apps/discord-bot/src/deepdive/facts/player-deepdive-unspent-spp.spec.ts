@@ -147,7 +147,7 @@ describe('PlayerDeepdiveService unspent SPP line', () => {
     );
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to look up the unspent SPP',
+      'Failed to look up the unspent SPP of player 1',
       failure,
     );
   });

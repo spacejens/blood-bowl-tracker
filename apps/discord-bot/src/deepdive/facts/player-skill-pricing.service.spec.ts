@@ -107,7 +107,7 @@ describe('PlayerSkillPricingService', () => {
     await expect(service.pricesByKind(PLAYER, [skill()])).resolves.toBe(false);
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to look up the advancement pricing model',
+      'Failed to look up the advancement pricing model of player 1',
       failure,
     );
   });
