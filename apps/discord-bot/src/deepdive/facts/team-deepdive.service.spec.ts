@@ -7,8 +7,8 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
+  buttonEmoji,
   entityComponentsMock,
-  STUB_BUTTON_EMOJI,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
 import {
@@ -30,7 +30,10 @@ import {
   singleEraSectionGrouper,
 } from '../../shared/era-section-grouper-mock.test-helpers';
 import {
+  COACH_BUTTON_CUSTOM_ID_PREFIX,
+  ERA_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  RACE_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
 import {
@@ -55,12 +58,12 @@ describe('TeamDeepdiveService', () => {
 
   // LeaderboardService.topRanksWithTies (ranking, tie handling) is covered by
   // leaderboard.service.spec.ts. `passthroughLeaderboard()` cans it to simply
-  // echo its inputs, and `passthroughEntityComponents()` cans component
-  // building the same way, so this test asserts only what TeamDeepdiveService
-  // itself owns: joining the race/coach/eras/career/ranked-row lines, and
-  // building the player-then-race-then-coach-then-era component-entry pool
-  // (in that order — leaderboard entries take component priority over header
-  // entries) that it hands to buildEntityComponents.
+  // echo its inputs, and EntityComponentsService runs for real, so this test
+  // asserts only what TeamDeepdiveService itself owns: joining the
+  // race/coach/eras/career/ranked-row lines, and building the
+  // player-then-race-then-coach-then-era component-entry pool (in that order —
+  // leaderboard entries take component priority over header entries) that it
+  // hands to buildEntityComponents.
   it('renders the race, coach, career span and top-players list, with player components before header components', async () => {
     // Two distinguishable canned responses, one per expected
     // buildPlayerRowButton call (one per top-players row, in row order). The
@@ -79,7 +82,7 @@ describe('TeamDeepdiveService', () => {
         entityId: '8',
         label: 'Morg',
       });
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       teams: makeTeams({
         team: grinders,
         span: { start: '2021-09-01', end: '2023-06-10' },
@@ -111,7 +114,7 @@ describe('TeamDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
+          title: `${entityComponents.getEmojiForPrefix(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
           description: [
             'Race: Dwarf',
             'Coach: Roze Madder',
@@ -130,31 +133,43 @@ describe('TeamDeepdiveService', () => {
           components: [
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Griff',
               custom_id: 'deepdive:player:5',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Morg',
               custom_id: 'deepdive:player:8',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                RACE_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                COACH_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
           ],
         },
@@ -189,7 +204,7 @@ describe('TeamDeepdiveService', () => {
       entityId: '5',
       label: 'Griff',
     });
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       teams: makeTeams({
         team: grinders,
         eras: [
@@ -217,7 +232,7 @@ describe('TeamDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
+          title: `${entityComponents.getEmojiForPrefix(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
           description: [
             'Race: Dwarf',
             'Coach: Roze Madder',
@@ -235,38 +250,47 @@ describe('TeamDeepdiveService', () => {
           components: [
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Griff',
               custom_id: 'deepdive:player:5',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                RACE_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                COACH_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'BB2016',
               custom_id: 'deepdive:era:3',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
           ],
         },
@@ -304,7 +328,7 @@ describe('TeamDeepdiveService', () => {
   });
 
   it('renders the eras line and era buttons on the no-matches path too', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       teams: makeTeams({
         team: grinders,
         eras: [{ id: 4, name: 'BB2020' }],
@@ -316,7 +340,7 @@ describe('TeamDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
+          title: `${entityComponents.getEmojiForPrefix(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
           description: [
             'Race: Dwarf',
             'Coach: Roze Madder',
@@ -331,24 +355,30 @@ describe('TeamDeepdiveService', () => {
           components: [
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                RACE_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                COACH_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
           ],
         },
@@ -426,7 +456,7 @@ describe('TeamDeepdiveService', () => {
 
   it('shows race, coach and the no-matches message, skipping the top-players section, but still renders race/coach components', async () => {
     const teamStatistics = makeTeamStatistics({});
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       teams: makeTeams({ team: grinders, span: undefined }),
       teamStatistics,
       leaderboard: passthroughLeaderboard(),
@@ -435,7 +465,7 @@ describe('TeamDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
+          title: `${entityComponents.getEmojiForPrefix(TEAM_BUTTON_CUSTOM_ID_PREFIX)} 40 grinders`,
           description: [
             'Race: Dwarf',
             'Coach: Roze Madder',
@@ -450,17 +480,23 @@ describe('TeamDeepdiveService', () => {
           components: [
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Dwarf',
               custom_id: 'deepdive:race:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                RACE_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Roze Madder',
               custom_id: 'deepdive:coach:12',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                COACH_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
           ],
         },

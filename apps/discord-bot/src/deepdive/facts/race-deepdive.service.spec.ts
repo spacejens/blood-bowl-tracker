@@ -13,10 +13,10 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  buttonEmoji,
   entityComponentsMock,
-  passthroughEntityComponents,
-  STUB_BUTTON_EMOJI,
-  stubEntityEmoji,
+  type ObservableEntityComponents,
+  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   DEEPDIVE_RACE_ERAS_TIMEOUT_MESSAGE,
@@ -39,8 +39,10 @@ import {
 } from '../../shared/era-section-grouper-mock.test-helpers';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import {
+  ERA_BUTTON_CUSTOM_ID_PREFIX,
   POSITION_BUTTON_CUSTOM_ID_PREFIX,
   RACE_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
 import { RaceDeepdiveService } from './race-deepdive.service';
 
@@ -48,7 +50,7 @@ interface MakeServiceOptions {
   races: RacesQueriesService;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
   leaderboard?: MockProxy<LeaderboardService>;
-  entityComponents?: MockProxy<EntityComponentsService>;
+  entityComponents?: ObservableEntityComponents;
   teamContext?: MockProxy<TeamContextService>;
   eraSectionGrouper?: MockProxy<EraSectionGrouperService>;
 }
@@ -57,14 +59,16 @@ async function makeService({
   races,
   databaseTimeout = mockDatabaseTimeout(),
   leaderboard = mock<LeaderboardService>(),
-  entityComponents = passthroughEntityComponents(),
+  entityComponents: givenEntityComponents,
   teamContext = passthroughTeamContext(),
   eraSectionGrouper = singleEraSectionGrouper(),
 }: MakeServiceOptions): Promise<{
   service: RaceDeepdiveService;
   leaderboard: MockProxy<LeaderboardService>;
-  entityComponents: MockProxy<EntityComponentsService>;
+  entityComponents: ObservableEntityComponents;
 }> {
+  const entityComponents =
+    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       RaceDeepdiveService,
@@ -109,15 +113,14 @@ describe('RaceDeepdiveService', () => {
 
   // LeaderboardService.topRanksWithTies (ranking, tie handling) is covered by
   // leaderboard.service.spec.ts. `passthroughLeaderboard()` cans it to simply
-  // echo its inputs, and `passthroughEntityComponents()` cans component
-  // building the same way, so this test asserts only what RaceDeepdiveService
-  // itself owns: joining the eras/career lines, and building the
-  // team-then-era component-entry pool (in that order — leaderboard entries
-  // take component priority over header entries) that it hands to
-  // buildEntityComponents.
+  // echo its inputs, and EntityComponentsService runs for real, so this test
+  // asserts only what RaceDeepdiveService itself owns: joining the eras/career
+  // lines, and building the team-then-era component-entry pool (in that order —
+  // leaderboard entries take component priority over header entries) that it
+  // hands to buildEntityComponents.
   it('renders the eras list and top-teams list, with team components before era components', async () => {
     const leaderboard = passthroughLeaderboard();
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       races: makeRaces({
         race: { id: 1, name: 'Orc' },
         eras: [
@@ -135,7 +138,7 @@ describe('RaceDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(RACE_BUTTON_CUSTOM_ID_PREFIX)} Orc`,
+          title: `${entityComponents.getEmojiForPrefix(RACE_BUTTON_CUSTOM_ID_PREFIX)} Orc`,
           description: [
             'Eras: BB2016, BB2020',
             '',
@@ -151,31 +154,37 @@ describe('RaceDeepdiveService', () => {
           components: [
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Gouged Eye',
               custom_id: 'deepdive:team:9',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                TEAM_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Da Deff Skwad',
               custom_id: 'deepdive:team:10',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                TEAM_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'BB2016',
               custom_id: 'deepdive:era:3',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
           ],
         },
@@ -201,7 +210,7 @@ describe('RaceDeepdiveService', () => {
   });
 
   it('shows the no-teams placeholder when the race has no top teams', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       races: makeRaces({
         race: { id: 1, name: 'Orc' },
         eras: [{ id: 4, name: 'BB2020' }],
@@ -213,7 +222,7 @@ describe('RaceDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(RACE_BUTTON_CUSTOM_ID_PREFIX)} Orc`,
+          title: `${entityComponents.getEmojiForPrefix(RACE_BUTTON_CUSTOM_ID_PREFIX)} Orc`,
           description: [
             'Eras: BB2020',
             '',
@@ -228,10 +237,10 @@ describe('RaceDeepdiveService', () => {
           components: [
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'BB2020',
               custom_id: 'deepdive:era:4',
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
           ],
         },

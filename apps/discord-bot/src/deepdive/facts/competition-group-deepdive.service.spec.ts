@@ -15,10 +15,11 @@ import {
 } from '../../database-timeout-mock.test-helpers';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  buttonEmoji,
   entityComponentsMock,
   nullEntityComponents,
-  passthroughEntityComponents,
-  STUB_BUTTON_EMOJI,
+  type ObservableEntityComponents,
+  realEntityComponents,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
 import {
@@ -65,7 +66,7 @@ interface MakeServiceOptions {
   trophies?: MockProxy<TrophiesQueriesService>;
   competitions?: MockProxy<CompetitionsQueriesService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  entityComponents?: MockProxy<EntityComponentsService>;
+  entityComponents?: ObservableEntityComponents;
   dateRangeFormatter?: MockProxy<DateRangeFormatterService>;
   eraSectionGrouper?: MockProxy<EraSectionGrouperService>;
 }
@@ -81,7 +82,7 @@ async function makeService({
 }: MakeServiceOptions): Promise<{
   service: CompetitionGroupDeepdiveService;
   databaseTimeout: MockProxy<DatabaseTimeoutService>;
-  entityComponents: MockProxy<EntityComponentsService>;
+  entityComponents: ObservableEntityComponents;
   dateRangeFormatter: MockProxy<DateRangeFormatterService>;
   eraSectionGrouper: MockProxy<EraSectionGrouperService>;
 }> {
@@ -343,7 +344,7 @@ describe('CompetitionGroupDeepdiveService', () => {
       competitionGroups: makeGroups(GROUP),
       trophies: makeTrophies(TROPHIES),
       competitions: makeCompetitions(COMPETITIONS),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
       dateRangeFormatter,
     });
 
@@ -391,7 +392,9 @@ describe('CompetitionGroupDeepdiveService', () => {
           components: { custom_id: string; emoji: unknown }[];
         }
       ).components[0].emoji,
-    ).toEqual(STUB_BUTTON_EMOJI);
+    ).toEqual(
+      buttonEmoji(entityComponents, COMPETITION_BUTTON_CUSTOM_ID_PREFIX),
+    );
   });
 
   it('appends the overflow note to the description when entries did not fit', async () => {

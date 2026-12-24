@@ -12,7 +12,7 @@ import {
 } from '../../database-timeout-mock.test-helpers';
 import {
   entityComponentsMock,
-  passthroughEntityComponents,
+  realEntityComponents,
   STUB_BUTTON_EMOJI,
 } from '../../entity-components-mock.test-helpers';
 import {
@@ -465,7 +465,7 @@ describe('PlayerDeepdiveService', () => {
       deepdiveCounts: makeDeepdiveCounts({
         simple: [{ label: 'Touchdowns scored', count: 3 }],
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
       trophyAwards: makeTrophyAwards([mvp, mostViolent]),
     });
     const result = (await service.resolve(1)) as unknown as {
@@ -511,7 +511,7 @@ describe('PlayerDeepdiveService', () => {
         coachName: 'Grimly',
         viaFoul: false,
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
 
     const result = (await service.resolve(1)) as unknown as {
@@ -789,7 +789,7 @@ describe('PlayerDeepdiveService', () => {
         ...gougedEye,
         viaFoul: false,
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
 
     const result = (await service.resolve(1)) as unknown as {
@@ -834,7 +834,7 @@ describe('PlayerDeepdiveService', () => {
         teams: [gougedEye, championsOfDeath],
         viaFoul: false,
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
 
     const result = (await service.resolve(1)) as unknown as {
@@ -854,7 +854,7 @@ describe('PlayerDeepdiveService', () => {
     const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
       playerDeath: makePlayerDeath({ kind: 'unknown', viaFoul: false }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
 
     const result = (await service.resolve(1)) as {
@@ -937,7 +937,7 @@ describe('PlayerDeepdiveService', () => {
       deepdiveCounts: makeDeepdiveCounts({
         simple: [{ label: 'Touchdowns scored', count: 3 }],
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
     stars.findByPlayerId.mockResolvedValue({
       positionId: 20,
@@ -963,7 +963,7 @@ describe('PlayerDeepdiveService', () => {
       deepdiveCounts: makeDeepdiveCounts({
         simple: [{ label: 'Touchdowns scored', count: 3 }],
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
     });
 
     const result = await service.resolve(1);

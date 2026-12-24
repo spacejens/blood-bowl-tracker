@@ -6,8 +6,9 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
+  buttonEmoji,
   entityComponentsMock,
-  passthroughEntityComponents,
+  realEntityComponents,
   STUB_BUTTON_EMOJI,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
@@ -419,7 +420,7 @@ describe('CompetitionDeepdiveService', () => {
         },
         teams: [{ id: 5, name: 'Gouged Eye' }],
       }),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
       dateRangeFormatter,
     });
 
@@ -591,13 +592,13 @@ describe('CompetitionDeepdiveService', () => {
       entityId: '61',
       label: 'Morg N Thorg',
     });
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       competitions: makeCompetitions({
         competition: competitionHeader(),
         teams: [],
       }),
       trophyAwards: makeTrophyAwards([starAward()]),
-      entityComponents: passthroughEntityComponents(),
+      entityComponents: await realEntityComponents(),
       playerRowButton,
     });
 
@@ -610,7 +611,7 @@ describe('CompetitionDeepdiveService', () => {
       style: expect.any(Number) as number,
       label: 'Morg N Thorg',
       custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}61`,
-      emoji: STUB_BUTTON_EMOJI,
+      emoji: buttonEmoji(entityComponents, STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX),
     });
     expect(playerRowButton.buildPlayerRowButton).toHaveBeenCalledWith({
       playerId: 41,

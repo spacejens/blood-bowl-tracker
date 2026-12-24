@@ -23,10 +23,10 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  buttonEmoji,
   entityComponentsMock,
-  passthroughEntityComponents,
-  STUB_BUTTON_EMOJI,
-  stubEntityEmoji,
+  type ObservableEntityComponents,
+  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   DEEPDIVE_STAR_PLAYER_CHARACTERISTICS_TIMEOUT_MESSAGE,
@@ -54,7 +54,7 @@ interface MakeServiceOptions {
   positionRulesSetKeywords?: MockProxy<PositionRulesSetKeywordsService>;
   statLine?: MockProxy<PositionStatLineService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  entityComponents?: MockProxy<EntityComponentsService>;
+  entityComponents?: ObservableEntityComponents;
 }
 
 async function makeService({
@@ -64,7 +64,7 @@ async function makeService({
   positionRulesSetKeywords = makeRulesSetKeywords([]),
   statLine = mockStatLine(),
   databaseTimeout = mockDatabaseTimeout(),
-  entityComponents = passthroughEntityComponents(),
+  entityComponents: givenEntityComponents,
 }: MakeServiceOptions): Promise<{
   service: StarPlayerDeepdiveService;
   positionRulesSets: MockProxy<PositionRulesSetsService>;
@@ -72,8 +72,10 @@ async function makeService({
   positionRulesSetKeywords: MockProxy<PositionRulesSetKeywordsService>;
   statLine: MockProxy<PositionStatLineService>;
   databaseTimeout: MockProxy<DatabaseTimeoutService>;
-  entityComponents: MockProxy<EntityComponentsService>;
+  entityComponents: ObservableEntityComponents;
 }> {
+  const entityComponents =
+    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       StarPlayerDeepdiveService,
@@ -288,7 +290,7 @@ describe('StarPlayerDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX)} Griff Oberwald`,
+          title: `${entityComponents.getEmojiForPrefix(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX)} Griff Oberwald`,
           description: [
             STUB_STAT_LINE,
             '',
@@ -310,7 +312,7 @@ describe('StarPlayerDeepdiveService', () => {
   });
 
   it('renders one line per hiring team with a team button each', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       stars: makeStars({ star: griff, hires }),
     });
 
@@ -319,7 +321,7 @@ describe('StarPlayerDeepdiveService', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: `${stubEntityEmoji(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX)} Griff Oberwald`,
+          title: `${entityComponents.getEmojiForPrefix(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX)} Griff Oberwald`,
           description: [
             STUB_STAT_LINE,
             '',
@@ -335,17 +337,23 @@ describe('StarPlayerDeepdiveService', () => {
           components: [
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Reikland Reavers',
               custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                TEAM_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
             {
               type: 2,
-              style: 1,
+              style: expect.any(Number) as number,
               label: 'Gouged Eye',
               custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(
+                entityComponents,
+                TEAM_BUTTON_CUSTOM_ID_PREFIX,
+              ),
             },
           ],
         },

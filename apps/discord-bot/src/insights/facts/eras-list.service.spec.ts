@@ -16,9 +16,11 @@ import { ERA_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  buttonEmoji,
   entityComponentsMock,
-  passthroughEntityComponents,
-  STUB_BUTTON_EMOJI,
+  nullEntityComponents,
+  type ObservableEntityComponents,
+  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   ERAS_LIST_NO_DATA_MESSAGE,
@@ -58,8 +60,10 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromEras(
   eras: ErasQueriesService,
-  entityComponents: MockProxy<EntityComponentsService> = passthroughEntityComponents(),
+  givenEntityComponents?: ObservableEntityComponents,
 ): Promise<ErasListService> {
+  const entityComponents =
+    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       ErasListService,
@@ -80,7 +84,7 @@ async function makeServiceFromEras(
 
 async function makeService(
   rows: EraRow[],
-  entityComponents?: MockProxy<EntityComponentsService>,
+  entityComponents?: ObservableEntityComponents,
 ): Promise<ErasListService> {
   const eras = mock<ErasQueriesService>();
   eras.listErasWithLeague.mockResolvedValue(rows);
@@ -96,15 +100,19 @@ describe('ErasListService.resolve', () => {
   });
 
   it('renders a single era with a deepdive button and no inline rules', async () => {
-    const service = await makeService([
-      {
-        id: 1,
-        name: 'Season 1',
-        leagueName: 'Premier',
-        startDate: '2020-01-01',
-        endDate: '2020-12-31',
-      },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [
+        {
+          id: 1,
+          name: 'Season 1',
+          leagueName: 'Premier',
+          startDate: '2020-01-01',
+          endDate: '2020-12-31',
+        },
+      ],
+      entityComponents,
+    );
     dateRangeFormatter.format.mockReturnValue('2020-01-01 – 2020-12-31');
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
     expect(result).toEqual({
@@ -124,7 +132,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
           ],
         },
@@ -137,15 +145,19 @@ describe('ErasListService.resolve', () => {
   });
 
   it('renders an ongoing era with no end date as "present" and still attaches a deepdive button', async () => {
-    const service = await makeService([
-      {
-        id: 1,
-        name: 'Season 1',
-        leagueName: 'Premier',
-        startDate: '2020-01-01',
-        endDate: null,
-      },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [
+        {
+          id: 1,
+          name: 'Season 1',
+          leagueName: 'Premier',
+          startDate: '2020-01-01',
+          endDate: null,
+        },
+      ],
+      entityComponents,
+    );
     dateRangeFormatter.format.mockReturnValue('2020-01-01 – present');
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
     expect(result).toEqual({
@@ -165,7 +177,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
           ],
         },
@@ -175,67 +187,71 @@ describe('ErasListService.resolve', () => {
   });
 
   it('lists all eras in flat chronological order across leagues, breaking ties by league then era name', async () => {
-    const service = await makeService([
-      // deliberately scrambled input order
-      {
-        id: 4,
-        name: 'B Season 2',
-        leagueName: 'B League',
-        startDate: '2022-01-01',
-        endDate: null,
-      },
-      {
-        id: 1,
-        name: 'A Season 1',
-        leagueName: 'A League',
-        startDate: '2019-01-01',
-        endDate: '2019-12-31',
-      },
-      // same startDate as id 6, different league -> league tie-break (A < B)
-      {
-        id: 5,
-        name: 'Zeta',
-        leagueName: 'A League',
-        startDate: '2023-01-01',
-        endDate: null,
-      },
-      {
-        id: 3,
-        name: 'A Season 2',
-        leagueName: 'A League',
-        startDate: '2021-01-01',
-        endDate: '2021-12-31',
-      },
-      // same startDate/league as id 8, different name -> name tie-break (Alpha < Beta)
-      {
-        id: 7,
-        name: 'Beta',
-        leagueName: 'C League',
-        startDate: '2024-01-01',
-        endDate: null,
-      },
-      {
-        id: 2,
-        name: 'B Season 1',
-        leagueName: 'B League',
-        startDate: '2020-06-01',
-        endDate: null,
-      },
-      {
-        id: 6,
-        name: 'Alpha',
-        leagueName: 'B League',
-        startDate: '2023-01-01',
-        endDate: null,
-      },
-      {
-        id: 8,
-        name: 'Alpha',
-        leagueName: 'C League',
-        startDate: '2024-01-01',
-        endDate: null,
-      },
-    ]);
+    const entityComponents = await realEntityComponents();
+    const service = await makeService(
+      [
+        // deliberately scrambled input order
+        {
+          id: 4,
+          name: 'B Season 2',
+          leagueName: 'B League',
+          startDate: '2022-01-01',
+          endDate: null,
+        },
+        {
+          id: 1,
+          name: 'A Season 1',
+          leagueName: 'A League',
+          startDate: '2019-01-01',
+          endDate: '2019-12-31',
+        },
+        // same startDate as id 6, different league -> league tie-break (A < B)
+        {
+          id: 5,
+          name: 'Zeta',
+          leagueName: 'A League',
+          startDate: '2023-01-01',
+          endDate: null,
+        },
+        {
+          id: 3,
+          name: 'A Season 2',
+          leagueName: 'A League',
+          startDate: '2021-01-01',
+          endDate: '2021-12-31',
+        },
+        // same startDate/league as id 8, different name -> name tie-break (Alpha < Beta)
+        {
+          id: 7,
+          name: 'Beta',
+          leagueName: 'C League',
+          startDate: '2024-01-01',
+          endDate: null,
+        },
+        {
+          id: 2,
+          name: 'B Season 1',
+          leagueName: 'B League',
+          startDate: '2020-06-01',
+          endDate: null,
+        },
+        {
+          id: 6,
+          name: 'Alpha',
+          leagueName: 'B League',
+          startDate: '2023-01-01',
+          endDate: null,
+        },
+        {
+          id: 8,
+          name: 'Alpha',
+          leagueName: 'C League',
+          startDate: '2024-01-01',
+          endDate: null,
+        },
+      ],
+      entityComponents,
+    );
     dateRangeFormatter.format
       .mockReturnValueOnce('2019-01-01 – 2019-12-31')
       .mockReturnValueOnce('2020-06-01 – present')
@@ -265,9 +281,6 @@ describe('ErasListService.resolve', () => {
           ].join('\n'),
         },
       ],
-      // passthroughEntityComponents() collapses everything into one action
-      // row (real cap/chunk/select behavior is covered by
-      // entity-components.service.spec.ts).
       components: [
         {
           type: ComponentType.ActionRow,
@@ -278,7 +291,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'A Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: ComponentType.Button,
@@ -286,7 +299,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'B Season 1',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: ComponentType.Button,
@@ -294,7 +307,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'A Season 2',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: ComponentType.Button,
@@ -302,7 +315,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'B Season 2',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}4`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: ComponentType.Button,
@@ -310,15 +323,20 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Zeta',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}5`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
+          ],
+        },
+        {
+          type: ComponentType.ActionRow,
+          components: [
             {
               type: ComponentType.Button,
               // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
               style: expect.any(Number),
               label: 'Alpha',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}6`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: ComponentType.Button,
@@ -326,7 +344,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Alpha',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}8`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
             {
               type: ComponentType.Button,
@@ -334,7 +352,7 @@ describe('ErasListService.resolve', () => {
               style: expect.any(Number),
               label: 'Beta',
               custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}7`,
-              emoji: STUB_BUTTON_EMOJI,
+              emoji: buttonEmoji(entityComponents, ERA_BUTTON_CUSTOM_ID_PREFIX),
             },
           ],
         },
@@ -453,7 +471,7 @@ describe('ErasListService.resolve', () => {
       endDate: '2020-12-31',
     }));
     dateRangeFormatter.format.mockReturnValue('2020-01-01 – 2020-12-31');
-    const service = await makeService(rows);
+    const service = await makeService(rows, nullEntityComponents());
 
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];

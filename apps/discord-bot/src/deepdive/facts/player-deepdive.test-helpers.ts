@@ -37,7 +37,10 @@ import { mock } from 'vitest-mock-extended';
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 import { mockDatabaseTimeout } from '../../database-timeout-mock.test-helpers';
 import { EntityComponentsService } from '../../entity-components.service';
-import { nullEntityComponents } from '../../entity-components-mock.test-helpers';
+import {
+  nullEntityComponents,
+  type ObservableEntityComponents,
+} from '../../entity-components-mock.test-helpers';
 import { ClockService } from '../../shared/clock.service';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.test-helpers';
@@ -76,19 +79,19 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * plus the dependency-free `EventCountLinesService`,
  * `CharacteristicDisplayFormattingService`, `PlayerSkillsSectionService`,
  * `PlayerKeywordsSectionService`, `PlayerStatusLineService` (over
- * `EraEndDateService`) and
- * `PlayerLastingInjuriesLineService` (over `NumberFormatterService`), plus the
- * chain `PlayerSppSectionService` → `UnspentSppLineService` (over
- * `NumberFormatterService`), and `TpLinkLineService` and
- * `PlayerTpLinkEligibilityService`. This follows
+ * `EraEndDateService`) and `PlayerLastingInjuriesLineService` (over
+ * `NumberFormatterService`), plus the chain `PlayerSppSectionService` →
+ * `UnspentSppLineService` (over `NumberFormatterService`), and
+ * `TpLinkLineService` and `PlayerTpLinkEligibilityService`. This follows
  * `CLAUDE.md`'s "Testing services" carve-out for a pure chain inside an
- * otherwise-mocked subject: every collaborator with I/O or external state
- * (the game-data services, `DatabaseTimeoutService`,
- * `EntityComponentsService`, `ClockService` (stubbed at `TODAY`),
+ * otherwise-mocked subject: every collaborator with I/O or external state (the
+ * game-data services, `DatabaseTimeoutService`, `EntityComponentsService`
+ * (mocked by default; a test that asserts on rendered buttons passes the real
+ * one), `ClockService` (stubbed at `TODAY`),
  * `PlayerStatusConflictReporterService`, `PlayerSkillPricingService`,
  * `PlayerBountySectionService`, `TpLinksService` and `ErrorLogService`) is a
- * mock, built fresh per call.
- * `DateRangeFormatterService` is stubbed with a canned era label.
+ * mock, built fresh per call. `DateRangeFormatterService` is stubbed with a
+ * canned era label.
  */
 
 export const griff = {
@@ -239,7 +242,7 @@ export function makeStatusConflicts(): MockProxy<PlayerStatusConflictReporterSer
 export interface MakeServiceOptions {
   players: PlayersQueriesService;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  entityComponents?: MockProxy<EntityComponentsService>;
+  entityComponents?: ObservableEntityComponents;
   trophyAwards?: MockProxy<TrophyAwardsQueriesService>;
   playerDeath?: MockProxy<PlayerDeathService>;
   deepdiveCounts?: MockProxy<PlayerDeepdiveCountsService>;
@@ -344,7 +347,7 @@ export async function makeService({
   tpLinks = makeTpLinks(),
 }: MakeServiceOptions): Promise<{
   service: PlayerDeepdiveService;
-  entityComponents: MockProxy<EntityComponentsService>;
+  entityComponents: ObservableEntityComponents;
   trophyAwards: MockProxy<TrophyAwardsQueriesService>;
   playerDeath: MockProxy<PlayerDeathService>;
   deepdiveCounts: MockProxy<PlayerDeepdiveCountsService>;
