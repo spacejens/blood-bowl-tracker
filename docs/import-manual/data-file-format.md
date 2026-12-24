@@ -102,6 +102,10 @@ whatever the next free batch number is):
 
 ```jsonc
 {
+  "externalSystems": [
+    { "name": "tloeg.bbleague.se", "category": "imported_data_source" },
+    { "name": "Name", "category": "bookkeeping" },
+  ],
   "leagues": [
     {
       "name": "My League",
