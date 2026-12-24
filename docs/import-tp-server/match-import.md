@@ -87,9 +87,10 @@ an earlier one fails:
    settling back.
 
    When the bracket fetch or the competition upsert fails, the match is not
-   imported and nothing is settled; what step 3 wrote for the two teams stays. An unplayed match has no events, so this step is
-   skipped for it unless the backfill below runs. In that case it also moves to
-   the very end of the import.
+   imported and nothing is settled; what step 3 wrote for the two teams stays.
+   An unplayed match has no events, so this step is skipped for it unless the
+   backfill below runs. In that case it also moves to the very end of the
+   import.
 
 Only the requested match is imported; its bracket siblings are used only for
 classification and the competition's dates — unless step 5 created the
