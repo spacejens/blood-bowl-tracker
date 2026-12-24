@@ -12,6 +12,7 @@ import {
   isNotNull,
   or,
   players,
+  positions,
   teamEras,
   teams,
 } from '@blood-bowl-tracker/db';
@@ -114,12 +115,21 @@ export interface DeepdiveBounty {
   settlementMessageId: string | null;
 }
 
+/** The killing player, with the position that identifies a star player. */
+export interface BountyClaimingPlayer {
+  id: number;
+  name: string;
+  positionId: number;
+  positionName: string;
+  isStarPlayer: boolean;
+}
+
 /** Who claimed a bounty, as a settlement message names them. */
 export interface BountyClaimant {
   teamId: number;
   teamName: string;
   /** The killing player; undefined when none is recorded or the row is gone. */
-  player: { id: number; name: string } | undefined;
+  player: BountyClaimingPlayer | undefined;
 }
 
 /**
@@ -357,8 +367,8 @@ export class BountiesQueriesService {
 
   /**
    * The team behind a claiming team era and, when one is given, the claiming
-   * player's name. `undefined` when the team era does not exist; `player` is
-   * undefined when no killer is recorded or their row is missing.
+   * player's name and position. `undefined` when the team era does not exist;
+   * `player` is undefined when no killer is recorded or their row is missing.
    */
   async findClaimant(claim: {
     teamEraId: number;
@@ -373,8 +383,15 @@ export class BountiesQueriesService {
     if (team === undefined) return undefined;
     if (claim.playerId === null) return { ...team, player: undefined };
     const playerRows = await this.db
-      .select({ id: players.id, name: players.name })
+      .select({
+        id: players.id,
+        name: players.name,
+        positionId: positions.id,
+        positionName: positions.name,
+        isStarPlayer: positions.isStarPlayer,
+      })
       .from(players)
+      .innerJoin(positions, eq(positions.id, players.positionId))
       .where(eq(players.id, claim.playerId));
     return { ...team, player: playerRows[0] };
   }

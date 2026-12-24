@@ -77,7 +77,9 @@ export class ScheduledMatchesSectionService {
     showCompetition: boolean,
   ): string {
     const unix = Math.floor(match.scheduledAt.getTime() / 1000);
-    const teams = match.teams.map((team) => team.teamName).join(' vs ');
+    const teams = match.teams
+      .map((team) => `${team.teamName} (${team.raceName}, ${team.coachName})`)
+      .join(' vs ');
     const competition = showCompetition ? ` (${match.competitionName})` : '';
     return `<t:${unix}:f> — ${teams}${competition}`;
   }

@@ -29,9 +29,9 @@ Everything below is narrowed by the same scope (league, era, competition, or
 match category):
 
 - **Scheduled matches** — the matches scheduled for the date but not yet
-  played, earliest first, each with its time, its teams and its competition.
-  The competition is left out when the request is already scoped to a single
-  one.
+  played, earliest first, each with its time, its teams with their race and
+  coach, and its competition. The competition is left out when the request is
+  already scoped to a single one.
 - **Matches played** — the count of distinct matches played on the date.
 - **Event counts** — the same counter block a player's
   [deepdive](../glossary.md#deepdive) shows, scoped to the date instead of a

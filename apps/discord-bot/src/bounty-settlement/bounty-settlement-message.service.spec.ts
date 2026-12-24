@@ -8,14 +8,17 @@ import { BountyLinesService } from '../bounty-announcements/bounty-lines.service
 import {
   containerTypes,
   linkIds,
+  linkLabels,
   mediaUrls,
   texts,
 } from '../bounty-announcements/bounty-message.test-helpers';
 import { BountyPayerService } from '../bounty-announcements/bounty-payer.service';
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../deepdive/button-custom-ids';
+import { PlayerRowButtonService } from '../deepdive/player-row-button.service';
 import { EntityComponentsService } from '../entity-components.service';
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import type { BountySettlement } from './bounty-settlement-message.service';
@@ -54,6 +57,7 @@ describe('BountySettlementMessageService', () => {
         NumberFormatterService,
         BountyLinesService,
         BountyPayerService,
+        PlayerRowButtonService,
       ],
     }).compile();
     service = moduleRef.get(BountySettlementMessageService);
@@ -78,7 +82,13 @@ describe('BountySettlementMessageService', () => {
       claimant: {
         teamId: 7,
         teamName: 'Orc Crushers',
-        player: { id: 9, name: 'Bruk' },
+        player: {
+          id: 9,
+          name: 'Bruk',
+          positionId: 6,
+          positionName: 'Black Orc',
+          isStarPlayer: false,
+        },
       },
     });
 
@@ -93,6 +103,39 @@ describe('BountySettlementMessageService', () => {
       `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
       `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
     ]);
+    expect(linkLabels(body)).toEqual([
+      'Grim',
+      'Bruk',
+      'Reavers',
+      'Orc Crushers',
+    ]);
+  });
+
+  it('links a star player killer to the star player view, labelled with the star name', () => {
+    const body = build({
+      claimant: {
+        teamId: 7,
+        teamName: 'Orc Crushers',
+        player: {
+          id: 9,
+          name: 'Morg',
+          positionId: 6,
+          positionName: 'Morg n Thorg',
+          isStarPlayer: true,
+        },
+      },
+    });
+
+    expect(texts(body)[0]).toContain(
+      'Claimed by **Orc Crushers**, killed by Morg.',
+    );
+    expect(linkIds(body)).toEqual([
+      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
+      `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}6`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    ]);
+    expect(linkLabels(body)[1]).toBe('Morg n Thorg');
   });
 
   it('names an unknown payer a mysterious stranger and links no team for it', () => {

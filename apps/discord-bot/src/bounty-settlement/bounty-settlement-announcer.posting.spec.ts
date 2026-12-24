@@ -14,7 +14,13 @@ import {
 const CLAIMANT = {
   teamId: 5,
   teamName: 'Crushers',
-  player: { id: 9, name: 'Ork' },
+  player: {
+    id: 9,
+    name: 'Ork',
+    positionId: 6,
+    positionName: 'Blitzer',
+    isStarPlayer: false,
+  },
 };
 const SETTLED = { playerId: 2, settledAt: SETTLED_AT, silent: false };
 

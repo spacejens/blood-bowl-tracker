@@ -19,6 +19,7 @@ import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../deepdive/button-custom-ids';
+import { PlayerRowButtonService } from '../deepdive/player-row-button.service';
 import type { EntityComponentEntry } from '../entity-components.service';
 import { EntityComponentsService } from '../entity-components.service';
 
@@ -54,6 +55,7 @@ export class BountySettlementMessageService {
     private readonly lines: BountyLinesService,
     private readonly payer: BountyPayerService,
     private readonly entityComponents: EntityComponentsService,
+    private readonly playerRowButton: PlayerRowButtonService,
   ) {}
 
   build(settlement: BountySettlement): RESTPostAPIChannelMessageJSONBody {
@@ -66,11 +68,14 @@ export class BountySettlementMessageService {
       },
     ];
     if (claimant?.player) {
-      entries.push({
-        customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-        entityId: String(claimant.player.id),
-        label: claimant.player.name,
-      });
+      const { id, name, ...position } = claimant.player;
+      entries.push(
+        this.playerRowButton.buildPlayerRowButton({
+          playerId: id,
+          playerName: name,
+          ...position,
+        }),
+      );
     }
     for (const bounty of bounties) {
       const button = this.payer.teamButton(bounty);

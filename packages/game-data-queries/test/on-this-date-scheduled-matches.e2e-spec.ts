@@ -72,7 +72,7 @@ describe('OnThisDateScheduledMatchesService (real Postgres)', () => {
     return { month: date.getUTCMonth() + 1, day: date.getUTCDate() };
   }
 
-  it('returns the scheduled time, the competition and both teams', async () => {
+  it('returns the scheduled time, the competition and both teams with race and coach', async () => {
     const scheduledAt = new Date('2099-06-01T19:00:00Z');
     const matchId = await schedule(scheduledAt);
 
@@ -84,8 +84,18 @@ describe('OnThisDateScheduledMatchesService (real Postgres)', () => {
         scheduledAt,
         competitionName: 'Season One 1',
         teams: [
-          { teamId: homeTeamId, teamName: 'Home' },
-          { teamId: awayTeamId, teamName: 'Away' },
+          {
+            teamId: homeTeamId,
+            teamName: 'Home',
+            raceName: 'Home Race',
+            coachName: 'Home Coach',
+          },
+          {
+            teamId: awayTeamId,
+            teamName: 'Away',
+            raceName: 'Away Race',
+            coachName: 'Away Coach',
+          },
         ],
       },
     ]);

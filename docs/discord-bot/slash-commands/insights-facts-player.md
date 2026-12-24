@@ -82,9 +82,9 @@ how a fact path is chosen and which scope options apply.
 
 - `player.toplist.trophies.won` — players ranked by number of trophies won.
   Counts only player-level trophy awards (MVP, most casualties, ...) credited
-  to the player; team-level trophies are never counted toward any player. A
-  trophy award is not a match event, so a match category cannot scope this
-  count.
+  to the player; team-level trophies are never counted toward any player. Star
+  players are not ranked. A trophy award is not a match event, so a match
+  category cannot scope this count.
 
 ## Bounties
 
