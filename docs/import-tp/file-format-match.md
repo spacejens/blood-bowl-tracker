@@ -98,7 +98,8 @@ doc comment for the full algorithm. Summary, with the evidence behind it:
   - A stage holds one or two matches (the 2-place final just one), so a half
     drawn-up stage is classified too. Any other number of places, none given,
     more stages than the shape has, or a stage with too many matches is an
-    error: the classifier throws rather than guessing.
+    error: the classifier throws rather than guessing. The shapes are
+    `packages/import-shared`'s `TpPlayoffShapeService`.
 - A missing stage would shift every later one, so when an earlier part of the
   bracket may be missing (`stagesUncertain`), every season match outside the
   main phase is an error. The bulk import says so for a competition with a

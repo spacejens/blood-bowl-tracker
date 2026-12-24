@@ -103,8 +103,8 @@ listed he is left out.
 [Recording lasting reductions](../import-manual/recording-lasting-reductions.md)).
 
 The generated file is checked against manual-batch's fill and repair
-schemas before it is written, and earlier batches are walked through
-manual-batch's layout.
+schemas before it is written; the generator's entry types are derived from the
+same schemas. Earlier batches are walked through manual-batch's layout.
 
 `section` holds the batch file when no `--out` is given. With `--out`, the
 file is written through dev-workflow-shared's `WriteFileService` and `written`
@@ -267,11 +267,11 @@ schema and the drizzle builders, `game-data` for
 `INCOMPLETE_PLAYER_CRITERIA`. `@blood-bowl-tracker/import-shared`'s
 `RosterCopyPrecedenceService` picks which copies count as sent, the rule the
 TP import applies. `@blood-bowl-tracker/game-rules` supplies the
-advancement pricing, lasting reductions, incomplete-player gaps, free-extra
-skills and deduction limit, so the tool applies the same rules as the
-server. One drift-guard spec reads roster copies next to parse-tp's
-`RosterParserService` and requires the same finish instant and players, or
-an unreadable copy where parse-tp rejects the file.
+advancement pricing, characteristic direction, lasting reductions,
+incomplete-player gaps, free-extra skills and deduction limit, so the tool
+applies the same rules as the server. One drift-guard spec reads roster
+copies next to parse-tp's `RosterParserService` and requires the same finish
+instant and players, or an unreadable copy where parse-tp rejects the file.
 
 ## Development
 

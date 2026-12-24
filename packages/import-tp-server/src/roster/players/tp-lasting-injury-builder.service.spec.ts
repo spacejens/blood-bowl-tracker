@@ -1,4 +1,8 @@
 import type { RulesSet } from '@blood-bowl-tracker/api-contract';
+import {
+  CharacteristicDirectionService,
+  LastingReductionService,
+} from '@blood-bowl-tracker/game-rules';
 import type { TpRosterPlayer } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -73,7 +77,12 @@ describe('TpLastingInjuryBuilderService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpLastingInjuryBuilderService],
+      // A pure chain, passed real so the counts are the real ones.
+      providers: [
+        TpLastingInjuryBuilderService,
+        LastingReductionService,
+        CharacteristicDirectionService,
+      ],
     }).compile();
     service = moduleRef.get(TpLastingInjuryBuilderService);
   });

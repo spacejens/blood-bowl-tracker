@@ -1,4 +1,5 @@
 import type { TpMatchEmbeddedPlayer } from '@blood-bowl-tracker/api-contract';
+import { TpPlayerFreshnessService } from '@blood-bowl-tracker/import';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -28,7 +29,10 @@ describe('TpMatchEmbeddedPlayerFreshnessService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpMatchEmbeddedPlayerFreshnessService],
+      providers: [
+        TpMatchEmbeddedPlayerFreshnessService,
+        TpPlayerFreshnessService,
+      ],
     }).compile();
     service = moduleRef.get(TpMatchEmbeddedPlayerFreshnessService);
   });

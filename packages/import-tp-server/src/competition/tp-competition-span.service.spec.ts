@@ -1,4 +1,7 @@
-import { CompetitionTypeService } from '@blood-bowl-tracker/import-shared';
+import {
+  CompetitionTypeService,
+  MatchDateRangeService,
+} from '@blood-bowl-tracker/import-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -15,6 +18,8 @@ describe('TpCompetitionSpanService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpCompetitionSpanService,
+        // Pure and dependency-free, so passed real.
+        MatchDateRangeService,
         { provide: CompetitionTypeService, useValue: competitionType },
       ],
     }).compile();

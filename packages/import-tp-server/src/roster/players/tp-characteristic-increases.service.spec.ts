@@ -1,6 +1,7 @@
 import type { ImportError, RulesSet } from '@blood-bowl-tracker/api-contract';
 import type { PositionCharacteristics } from '@blood-bowl-tracker/game-data';
 import { PositionRulesSetsService } from '@blood-bowl-tracker/game-data';
+import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
 import {
   ImportResultService,
   UpsertRecorderService,
@@ -65,6 +66,7 @@ describe('TpCharacteristicIncreasesService', () => {
         TpCharacteristicIncreasesService,
         ImportResultService,
         UpsertRecorderService,
+        CharacteristicDirectionService,
         { provide: PositionRulesSetsService, useValue: positionRulesSets },
       ],
     }).compile();

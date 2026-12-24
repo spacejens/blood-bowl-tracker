@@ -18,7 +18,6 @@ import { IncompletePlayerFillImportService } from './incomplete-player-fill-impo
 import { KeywordsImportService } from './keywords-import.service';
 import { LastingInjuriesImportService } from './lasting-injuries-import.service';
 import { LeaguesImportService } from './leagues-import.service';
-import { MatchDateRangeService } from './match-date-range.service';
 import { MatchEventsImportService } from './match-events-import.service';
 import { MatchOutcomesImportService } from './match-outcomes-import.service';
 import { MatchesImportService } from './matches-import.service';
@@ -65,7 +64,6 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
     MatchEventsImportService,
     MatchOutcomesImportService,
     MatchesImportService,
-    MatchDateRangeService,
     MissingTrophyAwardsImportService,
     KeywordsImportService,
     PlayersImportService,
@@ -110,7 +108,6 @@ import { TrophyAwardsImportService } from './trophy-awards-import.service';
     MatchEventsImportService,
     MatchOutcomesImportService,
     MatchesImportService,
-    MatchDateRangeService,
     MissingTrophyAwardsImportService,
     KeywordsImportService,
     PlayersImportService,

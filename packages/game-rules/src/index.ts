@@ -19,6 +19,7 @@ export type {
   RulesSetPricingInput,
   StoredAdvancementCost,
 } from './advancements/reported-pricing.types';
+export { CharacteristicDirectionService } from './characteristics/characteristic-direction.service';
 export { EraEndDateService } from './eras/era-end-date.service';
 export { GameRulesModule } from './game-rules.module';
 export { LastingReductionService } from './lasting-reductions/lasting-reduction.service';

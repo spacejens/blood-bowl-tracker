@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { CharacteristicDirectionService } from '../characteristics/characteristic-direction.service';
 import type { LastingReductionInput } from './lasting-reduction.service';
 import { LastingReductionService } from './lasting-reduction.service';
 
@@ -17,7 +18,7 @@ describe('LastingReductionService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [LastingReductionService],
+      providers: [LastingReductionService, CharacteristicDirectionService],
     }).compile();
     service = moduleRef.get(LastingReductionService);
   });

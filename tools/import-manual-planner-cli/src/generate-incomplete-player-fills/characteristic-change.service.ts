@@ -1,6 +1,8 @@
 import type { CharacteristicFormat } from '@blood-bowl-tracker/domain-enums';
+import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
 import { Injectable } from '@nestjs/common';
 
+import { CHARACTERISTIC_NAME_BY_KEY } from './characteristic-keys';
 import type {
   CharacteristicFormatsByKey,
   CharacteristicKey,
@@ -50,19 +52,19 @@ export interface WorsenInput {
 /**
  * Applies characteristic increases and stat reductions to a line, one at a
  * time (improve, worsen) or all of a position's reductions at once (reduce),
- * by the characteristic's format: AG and PA in a target-number format (`plus`,
- * `plus_zero_legal`) get better as they go down; every other characteristic
- * gets better as it goes up. A reduction worsens the value by one, never by
- * more than REDUCTION_CAP times in all (a reduction held at the floor does not
- * count), and never past the floor: MA, ST and a bare
- * characteristic 1, target-number AG and PA 6+, target-number AV 3+. A
- * structural-zero or absent PA is unaffected. These limits are the
- * rulebooks'; the database holds none.
+ * in the direction game-rules' `CharacteristicDirectionService` gives. A
+ * reduction worsens the value by one, never by more than REDUCTION_CAP times
+ * in all (a reduction held at the floor does not count), and never past the
+ * floor: MA, ST and a bare characteristic 1, target-number AG and PA 6+,
+ * target-number AV 3+. A structural-zero or absent PA is unaffected. These
+ * limits are the rulebooks'; the database holds none.
  *
- * Pure decision logic, with no I/O and no dependencies.
+ * Pure decision logic, with no I/O.
  */
 @Injectable()
 export class CharacteristicChangeService {
+  constructor(private readonly direction: CharacteristicDirectionService) {}
+
   /** The line with one increase applied; undefined when it cannot be applied. */
   improve(input: ImproveInput): CharacteristicLineByKey | undefined {
     const { line, formats, characteristic } = input;
@@ -126,9 +128,9 @@ export class CharacteristicChangeService {
     key: CharacteristicKey,
     format: CharacteristicFormat,
   ): boolean {
-    return (
-      (key === 'ag' || key === 'pa') &&
-      (format === 'plus' || format === 'plus_zero_legal')
+    return this.direction.lowerIsBetter(
+      CHARACTERISTIC_NAME_BY_KEY[key],
+      format,
     );
   }
 

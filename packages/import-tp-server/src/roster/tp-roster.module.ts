@@ -13,6 +13,7 @@ import {
   SkillsModule,
   TeamsModule,
 } from '@blood-bowl-tracker/game-data';
+import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { ImportSharedModule } from '@blood-bowl-tracker/import-shared';
 import { ParseTpModule } from '@blood-bowl-tracker/parse-tp';
 import { Module } from '@nestjs/common';
@@ -50,6 +51,7 @@ import { TpRosterImportService } from './tp-roster-import.service';
   imports: [
     ParseTpModule,
     ImportSharedModule,
+    GameRulesModule,
     CoachesModule,
     ErasModule,
     ExternalSystemsModule,
