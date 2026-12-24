@@ -1,3 +1,4 @@
+import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -114,6 +115,30 @@ describe('ApiClientModule fetch wiring', () => {
 
     const client = moduleRef.get<ApiClient>(API_CLIENT);
     expect(client.coaches).toBeDefined();
+  });
+
+  it('passes the injected providers to the forRootAsync options factory', async () => {
+    const connection = {
+      baseUrl: 'http://localhost:3000',
+      apiToken: 'a-token',
+    };
+    const useFactory = vi.fn((injected: typeof connection) => injected);
+
+    @Global()
+    @Module({
+      providers: [{ provide: 'CONNECTION', useValue: connection }],
+      exports: ['CONNECTION'],
+    })
+    class ConnectionModule {}
+
+    await Test.createTestingModule({
+      imports: [
+        ConnectionModule,
+        ApiClientModule.forRootAsync({ useFactory, inject: ['CONNECTION'] }),
+      ],
+    }).compile();
+
+    expect(useFactory).toHaveBeenCalledWith(connection);
   });
 
   it('provides an API client via forRootAsync', async () => {
