@@ -11,7 +11,7 @@ A [match event](../../glossary.md#match-event) records a noteworthy occurrence d
 
 - [Match event counts](../../insights/match-event-counts.md)
 - [Reading SPP from match events](../../database/star-player-points.md#reading-spp-from-match-events)
-- How each source records them: [TP](../../import-tp/file-format-match.md#match-events)
+- How each source records them: [TP](../../import-tp/file-format-match-events.md#match-events)
   and [BBL](../../import-bbl/file-format-match.md#m-pages)
 - The importers: [TP](../../import-tp-server/match-import.md) and
   [BBL](../../import-bbl/modules.md#matcheventsmodule)

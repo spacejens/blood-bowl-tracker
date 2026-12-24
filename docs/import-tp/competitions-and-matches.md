@@ -32,12 +32,12 @@ reconciles each player's SPP with the imported events.
   since removed); [import-tp-server's match import](../import-tp-server/match-import.md)
   describes what the server does with it (upserting the match, importing the star
   players its teams hired, linking its teams, importing its events — see
-  [file-format-match.md](./file-format-match.md) for the full decode table — and
-  resolving its outcome). Runs after the competition import, since it needs the
-  competition imported and both teams' team eras resolvable. Files are streamed
-  again, so only one raw match is held in memory at a time; a file under a
-  competition that was not imported, or that the competitions scan could not
-  parse, is skipped. It returns the hired star players' ids, and which of them
+  [file-format-match-events.md](./file-format-match-events.md) for the full
+  decode table — and resolving its outcome). Runs after the competition
+  import, since it needs the competition imported and both teams' team eras
+  resolvable. Files are streamed again, so only one raw match is held in memory
+  at a time; a file under a competition that was not imported, or that the
+  competitions scan could not parse, is skipped. It returns the hired star players' ids, and which of them
   this run inserted.
 
 ## SPP reconciliation
