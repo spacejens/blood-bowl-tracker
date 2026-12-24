@@ -14,7 +14,7 @@ export const configFileSchema = z.looseObject({}).catch(() => ({}));
  */
 export const connectionGroupSchema = z.looseObject({
   frontendBaseUrl: z.string().min(1).optional().catch(undefined),
-  backendApiUrl: z.string().min(1).optional().catch(undefined),
+  backendBaseUrl: z.string().min(1).optional().catch(undefined),
 });
 
 /** The `download` group's presence — its contents are checked separately. */

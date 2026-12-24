@@ -13,7 +13,7 @@ describe('TpTournamentPathsService', () => {
 
   beforeEach(async () => {
     baseUrls = {
-      getBackendApiUrl: () => BACKEND,
+      getBackendBaseUrl: () => BACKEND,
       getFrontendBaseUrl: () => FRONTEND,
     };
     const moduleRef = await Test.createTestingModule({

@@ -232,7 +232,7 @@ export class TpTournamentPathsService {
   ): TpRequest {
     return {
       path: call.path,
-      url: baseUrls.getBackendApiUrl() + call.path,
+      url: baseUrls.getBackendBaseUrl() + call.path,
       referer:
         baseUrls.getFrontendBaseUrl() + this.frontendPath(slug, call.page),
     };

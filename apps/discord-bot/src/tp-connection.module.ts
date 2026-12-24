@@ -20,10 +20,10 @@ import { DiscordBotConfigService } from './discord-bot-config.service';
       provide: TP_CONNECTION_PROVIDER,
       useFactory: (config: DiscordBotConfigService): TpConnectionProvider => {
         config.getTpScrapingEnabled();
-        const backendApiUrl = config.getTpBackendApiUrl();
+        const backendBaseUrl = config.getTpBackendBaseUrl();
         const frontendBaseUrl = config.getTpFrontendBaseUrl();
         return {
-          getBackendApiUrl: () => backendApiUrl,
+          getBackendBaseUrl: () => backendBaseUrl,
           getFrontendBaseUrl: () => frontendBaseUrl,
         };
       },

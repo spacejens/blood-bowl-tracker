@@ -27,19 +27,19 @@ describe('connectionGroupSchema', () => {
   it('reads both urls', () => {
     const parsed = connectionGroupSchema.parse({
       frontendBaseUrl: 'https://tourplay.net/en/blood-bowl/',
-      backendApiUrl: 'https://tourplay.net/api/',
+      backendBaseUrl: 'https://tourplay.net/api/',
     });
     expect(parsed.frontendBaseUrl).toBe('https://tourplay.net/en/blood-bowl/');
-    expect(parsed.backendApiUrl).toBe('https://tourplay.net/api/');
+    expect(parsed.backendBaseUrl).toBe('https://tourplay.net/api/');
   });
 
   it('treats an empty or non-string url as unset', () => {
     const parsed = connectionGroupSchema.parse({
       frontendBaseUrl: '',
-      backendApiUrl: 7,
+      backendBaseUrl: 7,
     });
     expect(parsed.frontendBaseUrl).toBeUndefined();
-    expect(parsed.backendApiUrl).toBeUndefined();
+    expect(parsed.backendBaseUrl).toBeUndefined();
   });
 
   it('fails only when the group is not an object', () => {

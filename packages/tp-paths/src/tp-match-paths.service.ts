@@ -36,7 +36,7 @@ export class TpMatchPathsService {
     const path = this.apiPath(matchId);
     return {
       path,
-      url: baseUrls.getBackendApiUrl() + path,
+      url: baseUrls.getBackendBaseUrl() + path,
       referer: baseUrls.getFrontendBaseUrl() + this.frontendPath(slug, matchId),
     };
   }

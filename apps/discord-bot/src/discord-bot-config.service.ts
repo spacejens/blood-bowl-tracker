@@ -68,8 +68,8 @@ export class DiscordBotConfigService {
   }
 
   /** TP's backend API base URL, with a trailing slash. */
-  getTpBackendApiUrl(): string {
-    return this.getRequired('TP_BACKEND_API_URL');
+  getTpBackendBaseUrl(): string {
+    return this.getRequired('TP_BACKEND_BASE_URL');
   }
 
   /**

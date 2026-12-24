@@ -21,7 +21,7 @@ import { TP_CONNECTION_PROVIDER } from './tp-import-providers';
     {
       provide: TP_CONNECTION_PROVIDER,
       useValue: {
-        getBackendApiUrl: () => 'https://tp.example/api/',
+        getBackendBaseUrl: () => 'https://tp.example/api/',
         getFrontendBaseUrl: () => 'https://tp.example/blood-bowl/',
       },
     },

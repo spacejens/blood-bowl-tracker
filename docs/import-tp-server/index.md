@@ -184,10 +184,10 @@ The package reads no config of its own. `TpRosterModule`, `TpMatchModule`
 and `TpCompetitionModule` all need `packages/db`'s `DB`, which the app's
 `DbModule` provides.
 `ImportTpServerModule` also needs `TP_CONNECTION_PROVIDER`, provided from a
-`@Global()` module: `getBackendApiUrl()` and `getFrontendBaseUrl()`, TP's base
+`@Global()` module: `getBackendBaseUrl()` and `getFrontendBaseUrl()`, TP's base
 URLs with trailing slashes included. `apps/discord-bot` provides it from its
 `TpConnectionModule`, built from its `TP_FRONTEND_BASE_URL` and
-`TP_BACKEND_API_URL` settings. The bot's mandatory `TP_SCRAPING_ENABLED`
+`TP_BACKEND_BASE_URL` settings. The bot's mandatory `TP_SCRAPING_ENABLED`
 setting decides whether its `/importtp` command and TP notification feed call
 these entry points at all; the package itself knows nothing about it.
 

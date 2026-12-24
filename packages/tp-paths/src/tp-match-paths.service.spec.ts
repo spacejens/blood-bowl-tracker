@@ -72,7 +72,7 @@ describe('TpMatchPathsService', () => {
 
   it("builds a match's request, sent from its page under its tournament", () => {
     const baseUrls: TpBaseUrls = {
-      getBackendApiUrl: () => 'https://tp.example/api/',
+      getBackendBaseUrl: () => 'https://tp.example/api/',
       getFrontendBaseUrl: () => 'https://tp.example/blood-bowl/',
     };
 

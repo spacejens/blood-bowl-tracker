@@ -6,7 +6,7 @@
  */
 export interface TpBaseUrls {
   /** Base URL of TP's API; API paths are appended to it. */
-  getBackendApiUrl(): string;
+  getBackendBaseUrl(): string;
   /** Base URL of TP's frontend; page paths are appended to it. */
   getFrontendBaseUrl(): string;
 }

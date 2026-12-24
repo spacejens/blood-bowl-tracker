@@ -403,15 +403,15 @@ describe('DiscordBotConfigService', () => {
 
   it('returns the configured TP backend API URL', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
-      key === 'TP_BACKEND_API_URL' ? 'https://tourplay.net/api/' : undefined,
+      key === 'TP_BACKEND_BASE_URL' ? 'https://tourplay.net/api/' : undefined,
     );
-    expect(service.getTpBackendApiUrl()).toBe('https://tourplay.net/api/');
+    expect(service.getTpBackendBaseUrl()).toBe('https://tourplay.net/api/');
   });
 
   it('throws when the TP backend API URL is not configured', () => {
     vi.mocked(configService.get).mockReturnValue(undefined);
-    expect(() => service.getTpBackendApiUrl()).toThrow(
-      'TP_BACKEND_API_URL is not configured',
+    expect(() => service.getTpBackendBaseUrl()).toThrow(
+      'TP_BACKEND_BASE_URL is not configured',
     );
   });
 
