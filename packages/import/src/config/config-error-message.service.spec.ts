@@ -19,8 +19,8 @@ describe('ConfigErrorMessageService', () => {
       identity: z.object({ name: z.string('must be a non-empty string.') }),
     });
     const result = schema.safeParse({ identity: { name: 7 } });
-    expect(service.format('BBL_ERAS[0]', result.error!)).toBe(
-      'BBL_ERAS[0].identity.name must be a non-empty string.',
+    expect(service.format('leagues[0].eras[0]', result.error!)).toBe(
+      'leagues[0].eras[0].identity.name must be a non-empty string.',
     );
   });
 
@@ -29,16 +29,16 @@ describe('ConfigErrorMessageService', () => {
       positions: z.array(z.object({ raceId: z.string('must be a string.') })),
     });
     const result = schema.safeParse({ positions: [{ raceId: 1 }] });
-    expect(service.format('BBL_ERAS[3]', result.error!)).toBe(
-      'BBL_ERAS[3].positions[0].raceId must be a string.',
+    expect(service.format('leagues[0].eras[3]', result.error!)).toBe(
+      'leagues[0].eras[3].positions[0].raceId must be a string.',
     );
   });
 
   it('renders a root-level issue as just the prefix plus the message', () => {
     const schema = z.object({}, { error: 'must be an object.' });
     const result = schema.safeParse('nope');
-    expect(service.format('BBL_ERAS[1]', result.error!)).toBe(
-      'BBL_ERAS[1] must be an object.',
+    expect(service.format('leagues[0].eras[1]', result.error!)).toBe(
+      'leagues[0].eras[1] must be an object.',
     );
   });
 

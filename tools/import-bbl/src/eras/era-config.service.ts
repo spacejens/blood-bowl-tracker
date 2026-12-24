@@ -32,6 +32,13 @@ export interface EraConfig {
    */
   leagueName?: string;
   /**
+   * Where this era sits in import-bbl-config.json5, such as
+   * `leagues[1].eras[0]`, stamped by getEras(). Config errors about the
+   * era's contents start with it. Optional on the type because hand-built
+   * test fixtures may omit it; getEras() always sets it.
+   */
+  location?: string;
+  /**
    * The era's name, which is also how the eras step finds the curated era
    * (by its Name external id). The era's league, dates and rules sets are the
    * curated catalog's (batch 001) and are read back from the era upsert.
@@ -127,7 +134,7 @@ export class EraConfigService {
    * The eras the BBL leagues played through, supplied via leagues[].eras in
    * import-bbl-config.json5 (not parsed from the source data). Each league
    * entry's eras are flattened into one list and stamped with that league's
-   * name. Each era is seven nested groups: identity, dates, players (all
+   * name and the era's location in the file. Each era is seven nested groups: identity, dates, players (all
    * required), and optional competitions, teams, matches, positions. See
    * EraConfig for field meanings.
    */
@@ -150,18 +157,15 @@ export class EraConfigService {
     }
 
     const eras: EraConfig[] = [];
-    let flattenedIndex = 0;
-    leagues.data.forEach((league) => {
-      league.eras.forEach((entry) => {
-        const eraIndex = flattenedIndex++;
+    leagues.data.forEach((league, leagueIndex) => {
+      league.eras.forEach((entry, eraIndex) => {
+        const location = `leagues[${leagueIndex}].eras[${eraIndex}]`;
         const parsed = eraConfigSchema.safeParse(entry);
         if (!parsed.success) {
-          throw new Error(
-            this.messages.format(`BBL_ERAS[${eraIndex}]`, parsed.error),
-          );
+          throw new Error(this.messages.format(location, parsed.error));
         }
-        this.assertOverriddenCompetitionsUniqueWithinEra(parsed.data, eraIndex);
-        eras.push({ ...parsed.data, leagueName: league.name });
+        this.assertOverriddenCompetitionsUniqueWithinEra(parsed.data, location);
+        eras.push({ ...parsed.data, leagueName: league.name, location });
       });
     });
 
@@ -170,7 +174,7 @@ export class EraConfigService {
       const existing = eraNameSeen.get(era.identity.name);
       if (existing !== undefined) {
         throw new Error(
-          `BBL_ERAS: era name "${era.identity.name}" is used in more than one ` +
+          `leagues: era name "${era.identity.name}" is used in more than one ` +
             `league (leagues "${existing}" and "${era.leagueName}"). Era names ` +
             `must be unique across all leagues.`,
         );
@@ -186,7 +190,7 @@ export class EraConfigService {
         const existing = eraNameByOverriddenPid.get(pid);
         if (existing !== undefined) {
           throw new Error(
-            `BBL_ERAS: player id ${pid} appears in playerIdOverrides for both "${existing}" and "${era.identity.name}".`,
+            `leagues: player id ${pid} appears in playerIdOverrides for both "${existing}" and "${era.identity.name}".`,
           );
         }
         eraNameByOverriddenPid.set(pid, era.identity.name);
@@ -199,7 +203,7 @@ export class EraConfigService {
         const existing = eraNameByOverriddenCompetitionId.get(override.bblId);
         if (existing !== undefined) {
           throw new Error(
-            `BBL_ERAS: competition id ${override.bblId} appears in competitions.overrides for both "${existing}" and "${era.identity.name}".`,
+            `leagues: competition id ${override.bblId} appears in competitions.overrides for both "${existing}" and "${era.identity.name}".`,
           );
         }
         eraNameByOverriddenCompetitionId.set(override.bblId, era.identity.name);
@@ -212,7 +216,7 @@ export class EraConfigService {
         const existing = eraNameByOverriddenTeamCode.get(teamCode);
         if (existing !== undefined) {
           throw new Error(
-            `BBL_ERAS: team code ${teamCode} appears in teamCodeOverrides for both "${existing}" and "${era.identity.name}".`,
+            `leagues: team code ${teamCode} appears in teamCodeOverrides for both "${existing}" and "${era.identity.name}".`,
           );
         }
         eraNameByOverriddenTeamCode.set(teamCode, era.identity.name);
@@ -229,13 +233,13 @@ export class EraConfigService {
    */
   private assertOverriddenCompetitionsUniqueWithinEra(
     era: { competitions?: { overrides?: CompetitionOverride[] } },
-    index: number,
+    location: string,
   ): void {
     const seenInEra = new Set<string>();
     for (const override of era.competitions?.overrides ?? []) {
       if (seenInEra.has(override.bblId)) {
         throw new Error(
-          `BBL_ERAS[${index}].competitions.overrides: competition id ${override.bblId} appears more than once.`,
+          `${location}.competitions.overrides: competition id ${override.bblId} appears more than once.`,
         );
       }
       seenInEra.add(override.bblId);

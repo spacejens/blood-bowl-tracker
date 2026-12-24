@@ -187,16 +187,16 @@ describe('BblErasImportService', () => {
     });
   });
 
-  it('records one error and imports nothing when BBL_ERAS is unset', async () => {
+  it('records one error and imports nothing when leagues is unset', async () => {
     mocks.eraConfig.getEras.mockImplementation(() => {
-      throw new Error('BBL_ERAS is not set.');
+      throw new Error('leagues is not set.');
     });
 
     const { erasByName } = await service.importEras();
 
     const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe('BBL_ERAS is not set.');
+    expect(errors[0].message).toBe('leagues is not set.');
     expect(errors[0].item).toEqual({
       externalSystems: [BBL_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
