@@ -1,5 +1,6 @@
 import type { OnThisDateScheduledMatch } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
+import { time, TimestampStyles } from 'discord.js';
 
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import { OVERFLOW_NOTE_BUDGET } from '../../description-limits';
@@ -76,12 +77,12 @@ export class ScheduledMatchesSectionService {
     match: OnThisDateScheduledMatch,
     showCompetition: boolean,
   ): string {
-    const unix = Math.floor(match.scheduledAt.getTime() / 1000);
+    const when = time(match.scheduledAt, TimestampStyles.LongDateShortTime);
     const teams = match.teams
       .map((team) => `${team.teamName} (${team.raceName}, ${team.coachName})`)
       .join(' vs ');
     const competition = showCompetition ? ` (${match.competitionName})` : '';
-    return `<t:${unix}:f> — ${teams}${competition}`;
+    return `${when} — ${teams}${competition}`;
   }
 
   private entries(match: OnThisDateScheduledMatch): EntityComponentEntry[] {

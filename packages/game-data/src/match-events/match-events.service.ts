@@ -12,7 +12,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { GameDataError } from '../shared/game-data-error';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
-import { SppAwardValuesService } from '../spp/spp-award-values.service';
+import {
+  SPP_EARNING_TYPES,
+  SppAwardValuesService,
+} from '../spp/spp-award-values.service';
 import { PlayerKilledEventsService } from './player-killed-events.service';
 
 export class MatchEventUpsertConflictError extends UpsertConflictError {}
@@ -147,14 +150,19 @@ export class MatchEventsService {
    * `undefined` here, which `upsertByExternalIds` strips so the column is
    * left alone rather than nulled.
    *
-   * Once computation IS requested, though, every other outcome writes `null`
-   * rather than leaving the column alone: an event with no acting player or
-   * action type cannot earn SPP, and a resolvable player/action pair the
-   * award table has no row for currently earns none either. Both are real
-   * answers ("this event awards no SPP"), not "unknown" — and treating them
-   * as unknown would let a stale `spp_value` survive a re-import that
-   * downgrades a previously SPP-earning event (e.g. a BBL correction changing
-   * its action type), which `SppTotalsService` would then keep counting.
+   * When computation is requested, `null` is written only when the payload
+   * itself shows that the event awards no SPP: its action type earns none, its
+   * acting player or action type is explicitly `null`, or the award table has
+   * no row for the pair. That clears a stale value when a re-import downgrades
+   * a previously SPP-earning event (e.g. a BBL correction changing its action
+   * type), which `SppTotalsService` would otherwise keep counting.
+   *
+   * An absent acting player or action type means "keep the stored column", so
+   * the value derived from it is kept too. The BBL importer omits a player it
+   * cannot resolve, and the stored event may well have one. The stored row is
+   * not read: if the action type changes from one SPP-earning type to another
+   * in a payload without the player, the old value stays until a payload
+   * supplies both.
    */
   private async resolveSppValue(
     data: UpsertMatchEvent,
@@ -165,18 +173,20 @@ export class MatchEventsService {
     if (data.computeSppValue !== true) {
       return undefined;
     }
-    if (
-      data.actingPlayerId === undefined ||
-      data.actingPlayerId === null ||
-      data.actionType === undefined ||
-      data.actionType === null
-    ) {
+    const { actingPlayerId, actionType } = data;
+    if (actingPlayerId === null || actionType === null) {
       return null;
+    }
+    if (actionType !== undefined && !SPP_EARNING_TYPES.includes(actionType)) {
+      return null;
+    }
+    if (actingPlayerId === undefined || actionType === undefined) {
+      return undefined;
     }
     return (
       (await this.sppAwardValues.resolveSppValue({
-        actingPlayerId: data.actingPlayerId,
-        actionType: data.actionType,
+        actingPlayerId,
+        actionType,
       })) ?? null
     );
   }

@@ -188,3 +188,9 @@ export const BATCH_022 = 'batches/022-tp-team-era-uuids';
  * day before the next era starts, so no day belongs to two eras.
  */
 export const BATCH_023 = 'batches/023-era-end-dates';
+
+/**
+ * Batch 024: the end date of Minor Season 25 moved to the last day of its own
+ * era, the Second era.
+ */
+export const BATCH_024 = 'batches/024-minor-season-25-end-date';

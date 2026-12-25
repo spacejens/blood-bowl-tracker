@@ -227,7 +227,10 @@ A pid with no player id (neither imported this run nor found in the database
 by PlayerReferencesModule) is recorded as a warning, not a data error:
 the event is still emitted with the player field omitted (not set to null,
 so an existing stored player link is kept), since its external id does not
-depend on the player, so it does not fail the run.
+depend on the player, so it does not fail the run. When the unresolved player
+is the acting one, the stored SPP value is kept too, unless the event's action
+rules an award out (see
+[what a payload does to the stored SPP value](../database/star-player-points.md)).
 Runs after matches, teams, and players (all referenced).
 
 ## SPP adjustments

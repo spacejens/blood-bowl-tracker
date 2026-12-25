@@ -64,9 +64,11 @@ describe('MercenaryVsEmbeddedStratificationService', () => {
     expect(new PgDialect().sqlToQuery(whereCondition).params).toContain(true);
 
     const havingCondition = dbResult.chains[0].having.mock.calls[0][0] as SQL;
-    const rendered = new PgDialect().sqlToQuery(havingCondition).sql;
-    expect(rendered.toLowerCase()).toContain('count(distinct');
-    expect(rendered).toContain('> 1');
+    const having = new PgDialect().sqlToQuery(havingCondition);
+    expect(having.sql).toBe(
+      'count(distinct "game_data"."race_eras"."race_id") > $1',
+    );
+    expect(having.params).toEqual([1]);
 
     const orderByArg = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
     const renderedOrderBy = new PgDialect().sqlToQuery(orderByArg).sql;
@@ -86,9 +88,11 @@ describe('MercenaryVsEmbeddedStratificationService', () => {
     });
 
     const havingCondition = dbResult.chains[0].having.mock.calls[0][0] as SQL;
-    const rendered = new PgDialect().sqlToQuery(havingCondition).sql;
-    expect(rendered.toLowerCase()).toContain('count(distinct');
-    expect(rendered).toContain('= 1');
+    const having = new PgDialect().sqlToQuery(havingCondition);
+    expect(having.sql).toBe(
+      'count(distinct "game_data"."race_eras"."race_id") = $1',
+    );
+    expect(having.params).toEqual([1]);
   });
 
   it('rejects an unknown stratum id', async () => {

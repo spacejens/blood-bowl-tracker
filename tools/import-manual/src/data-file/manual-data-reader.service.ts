@@ -1,15 +1,17 @@
 import type { Stats } from 'node:fs';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { ManualBatchLayoutService } from '@blood-bowl-tracker/manual-batch';
 import { Injectable } from '@nestjs/common';
-import JSON5 from 'json5';
 
 import type { ManualDataFile } from './manual-data-file.schema';
 import { ManualDataFileSchema } from './manual-data-file.schema';
 
 @Injectable()
 export class ManualDataReader {
+  constructor(private readonly layout: ManualBatchLayoutService) {}
+
   /**
    * Read every `.json5` file directly inside `dir` (non-recursive), in
    * alphabetical filename order, and pool all sections into one
@@ -44,10 +46,7 @@ export class ManualDataReader {
     };
 
     for (const path of await this.listFiles(dir)) {
-      const file = this.validate(
-        path,
-        this.parseJson5(path, await readFile(path, 'utf8')),
-      );
+      const file = this.validate(path, await this.layout.readJson5(path));
       pooled.externalSystems.push(...file.externalSystems);
       pooled.rulesSets.push(...file.rulesSets);
       pooled.leagues.push(...file.leagues);
@@ -89,7 +88,7 @@ export class ManualDataReader {
   async readRaw(dir: string): Promise<Record<string, unknown[]>> {
     const pooled: Record<string, unknown[]> = {};
     for (const path of await this.listFiles(dir)) {
-      const parsed = this.parseJson5(path, await readFile(path, 'utf8'));
+      const parsed = await this.layout.readJson5(path);
       this.validate(path, parsed);
       // validate() accepted it, so it is an object of section arrays.
       for (const [section, entries] of Object.entries(
@@ -143,17 +142,6 @@ export class ManualDataReader {
     }
     filenames.sort();
     return filenames.map((name) => join(dir, name));
-  }
-
-  private parseJson5(path: string, raw: string): unknown {
-    try {
-      return JSON5.parse(raw);
-    } catch (error) {
-      throw new Error(
-        `Failed to parse ${path}: ${error instanceof Error ? error.message : String(error)}`,
-        { cause: error },
-      );
-    }
   }
 
   private validate(path: string, parsed: unknown): ManualDataFile {

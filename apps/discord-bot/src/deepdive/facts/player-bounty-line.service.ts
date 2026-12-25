@@ -5,6 +5,7 @@ import type {
 import { SETTLED_BOUNTY_OUTCOMES } from '@blood-bowl-tracker/domain-enums';
 import type { DeepdiveBounty } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
+import { channelLink, messageLink } from 'discord.js';
 
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 
@@ -103,8 +104,8 @@ export class PlayerBountyLineService {
     }
     const { guildId, channelId, holdsPosts } = channel;
     return holdsPosts
-      ? `https://discord.com/channels/${guildId}/${messageId}`
-      : `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
+      ? channelLink(messageId, guildId)
+      : messageLink(channelId, messageId, guildId);
   }
 
   /** The settled bounties sharing the latest settlement time. */

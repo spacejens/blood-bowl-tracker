@@ -323,7 +323,9 @@ describe('MatchEventsService', () => {
     expect(call?.values).toMatchObject({ sppValue: 5 });
   });
 
-  it('writes a null sppValue when computeSppValue is set but the event has no acting player', async () => {
+  it('clears the sppValue when the action type earns no SPP, even without an acting player', async () => {
+    externalIdRows = [{ ownerId: 1 }];
+
     await service.upsert({
       matchId: 10,
       actionType: 'inducements',
@@ -333,36 +335,61 @@ describe('MatchEventsService', () => {
     });
 
     expect(sppAwardValues.resolveSppValue).not.toHaveBeenCalled();
-    const call = insertCalls.find((c) => c.table === matchEvents);
-    expect(call?.values).toMatchObject({ sppValue: null });
+    const call = updateCalls.find((c) => c.table === matchEvents);
+    expect(call?.set).toMatchObject({ sppValue: null });
   });
 
-  it('writes a null sppValue when computeSppValue is set on an event with an explicit null acting player', async () => {
+  it.each([
+    ['acting player', { actingPlayerId: null }],
+    ['action type', { actionType: null }],
+    [
+      'acting player, with the action type absent',
+      { actingPlayerId: null, actionType: undefined },
+    ],
+    [
+      'action type, with the acting player absent',
+      { actingPlayerId: undefined, actionType: null },
+    ],
+  ])('clears the sppValue on an explicit null %s', async (_, overrides) => {
+    externalIdRows = [{ ownerId: 1 }];
+
     await service.upsert({
       ...baseData,
-      actingPlayerId: null,
-      computeSppValue: true,
-    });
-
-    expect(sppAwardValues.resolveSppValue).not.toHaveBeenCalled();
-    const call = insertCalls.find((c) => c.table === matchEvents);
-    expect(call?.values).toMatchObject({ sppValue: null });
-  });
-
-  it('writes a null sppValue when computeSppValue is set on a consequence-only event', async () => {
-    await service.upsert({
-      matchId: 10,
-      consequenceTeamEraId: 500,
-      consequencePlayerId: 9,
+      ...overrides,
       consequenceType: 'casualty',
       computeSppValue: true,
-      externalIds: [{ externalSystemId: 1, externalId: 'bbl-cas-suffered-1' }],
     });
 
     expect(sppAwardValues.resolveSppValue).not.toHaveBeenCalled();
-    const call = insertCalls.find((c) => c.table === matchEvents);
-    expect(call?.values).toMatchObject({ sppValue: null });
+    const call = updateCalls.find((c) => c.table === matchEvents);
+    expect(call?.set).toMatchObject({ sppValue: null });
   });
+
+  it.each([
+    ['acting player', { actingPlayerId: undefined }],
+    ['action type', { actionType: undefined }],
+    [
+      'acting player and action type',
+      { actingPlayerId: undefined, actionType: undefined },
+    ],
+  ])(
+    'leaves the stored sppValue alone when the payload has no %s',
+    async (_, overrides) => {
+      externalIdRows = [{ ownerId: 1 }];
+
+      await service.upsert({
+        ...baseData,
+        ...overrides,
+        consequenceType: 'casualty',
+        computeSppValue: true,
+      });
+
+      expect(sppAwardValues.resolveSppValue).not.toHaveBeenCalled();
+      const call = updateCalls.find((c) => c.table === matchEvents);
+      expect(call).toBeDefined();
+      expect(call?.set).not.toHaveProperty('sppValue');
+    },
+  );
 
   it('writes a null sppValue when computation was requested but the award table has no row for the event', async () => {
     sppAwardValues.resolveSppValue.mockResolvedValue(undefined);

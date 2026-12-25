@@ -1,0 +1,20 @@
+// Batch 024: Minor Season 25 (BBL competition 74) belongs to the Second era,
+// whose last day is 2023-06-14 (batch 023). Batch 001 ends the competition a
+// day later, outside its own era; this ends it on the era's last day, as the
+// import-bbl config override for the competition does.
+//
+// The entry carries only the corrected end date and the competition's BBL id,
+// which matches the existing row; every other field is left as the database
+// has it. Batch 001 creates the competition, so this references nothing only a
+// source importer creates. It applies after batch 023, in a plain `apply`.
+{
+  externalSystems: [
+    { name: 'tloeg.bbleague.se', category: 'imported_data_source' },
+  ],
+  competitions: [
+    {
+      endDate: '2023-06-14',
+      externalIds: [{ system: 'tloeg.bbleague.se', id: '74' }],
+    },
+  ],
+}

@@ -139,7 +139,10 @@ export const UpsertMatchEventSchema = z
      * `actingTeamEraId` above, it addresses the operation instead of being
      * row data. `true` asks the server to resolve `sppValue` from
      * `spp_award_values` (by the acting player's era rules set and team
-     * race) for SPP-earning action types, and to leave it null otherwise.
+     * race) for SPP-earning action types, and to write null for an event
+     * that awards none. When `actingPlayerId` or `actionType` is omitted,
+     * the stored value is left alone, like the omitted column itself,
+     * unless the supplied one already rules an award out.
      * An explicitly supplied `sppValue` always wins, so a source with its
      * own figure is never overwritten by a recomputation. Sources with no
      * SPP data of their own (BBL) set this; sources with their own figure
