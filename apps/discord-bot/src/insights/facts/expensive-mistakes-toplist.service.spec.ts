@@ -81,7 +81,7 @@ describe('ExpensiveMistakesToplistService.resolveTotal', () => {
   // is a mock returning a canned reply, so this test asserts only what
   // ExpensiveMistakesToplistService itself owns: its
   // gp-suffixed formatRow closure, and its per-row deepdive button id.
-  it('wires the gp-suffixed formatRow, and per-row deepdive button id', async () => {
+  it('wires the gp-suffixed formatRow and per-row deepdive button id', async () => {
     const statistics = mock<TeamsStatisticsService>();
     statistics.sumExpensiveMistakesByTeam.mockResolvedValue([]);
     const { service, leaderboard } = await makeService(statistics);
@@ -198,7 +198,7 @@ describe('ExpensiveMistakesToplistService.resolveBiggest', () => {
   // canned reply, so this test asserts only what
   // ExpensiveMistakesToplistService itself owns: its
   // gp-and-date formatRow closure, and its per-row deepdive button id.
-  it('wires the gp-and-date formatRow, and per-row deepdive button id', async () => {
+  it('wires the gp-and-date formatRow and per-row deepdive button id', async () => {
     const statistics = mock<TeamsStatisticsService>();
     statistics.listBiggestExpensiveMistakes.mockResolvedValue([]);
     const { service, leaderboard } = await makeService(statistics);

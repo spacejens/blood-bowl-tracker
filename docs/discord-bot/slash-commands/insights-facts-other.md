@@ -173,9 +173,9 @@ competitions`). Each listed group also gets a button that opens that
   `<rank>. <date> — <N>`, e.g. `1. February 29 — 12`. Ties order
   chronologically, so two identical requests always render the same list.
 - `date.toplist.matches.ascending` — the same match-count metric ranked from
-  the other end: the quietest dates on which anything was ever played. Dates
-  with no recorded match at all are absent rather than ranked zero, since the
-  ranking is built from matches.
+  the other end: the quietest calendar dates first. Both directions rank the
+  whole calendar, so dates with no recorded match count as zero and head this
+  list. Ties order chronologically here too.
 - `date.onThisDate` — an embed for today's calendar date carrying the matches
   scheduled for today, the match count for that month and day across every
   recorded year, the event breakdown, and the most notable players who died on
