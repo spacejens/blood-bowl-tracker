@@ -58,6 +58,7 @@ Takes one stuck Renovate dependency-update PR to a mergeable state (`/finish-ren
   - reading the failing CI job's logs
   - reading how the dependency is actually used here
 - It makes whatever code changes the update needs, and pushes them back onto Renovate's own branch so the existing PR is updated in place.
+- When CodeRabbit skips the bot-authored PR, an Opus subagent reviews the pushed fix instead.
 - It never opens a new PR, so the PR's number, its `renovate:<updateType>` label, and its review history all survive.
 
 It takes a **pull request** number rather than an issue number, and handles one PR per run. Two consequences of pushing onto Renovate's branch are worth knowing:
@@ -165,7 +166,7 @@ Every pull request is also reviewed by [CodeRabbit](https://coderabbit.ai), an a
 
 Its behavior is configured by `.coderabbit.yaml` at the repo root: auto-review is enabled for every PR opened or updated against `main`, regardless of author (every PR here is opened by Claude through the developer's own `gh` account, so an author filter would switch reviews off entirely), and its `path_instructions` point it at this repo's conventions in `CLAUDE.md` so it judges against those rather than generic defaults.
 
-CodeRabbit only reviews bot-authored PRs, such as Renovate's, when an organization administrator has assigned a review seat to the bot. Without one it posts a "Review skipped" notice and also refuses manual `@coderabbitai review` requests. `finish-renovate-pr` detects that notice (`check-coderabbit-activity` reports `noReviewSeat`), skips its review loop, tells the developer, and treats Claude's self-review as the review of record.
+CodeRabbit only reviews bot-authored PRs, such as Renovate's, when an organization administrator has assigned a review seat to the bot. Without one it posts a "Review skipped" notice ("Bot user detected", or a bot without an assigned review seat). `finish-renovate-pr` detects either notice, skips its review loop, and has an Opus subagent review the pushed fix as the review of record, on top of its usual self-review.
 
 CodeRabbit's review is **informational** — it is deliberately not wired in as a required status check. `gatekeeper` remains the only check branch protection requires; see "Requiring the gatekeeper check" above.
 
