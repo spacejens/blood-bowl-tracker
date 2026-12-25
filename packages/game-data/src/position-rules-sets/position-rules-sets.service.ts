@@ -133,10 +133,6 @@ export class PositionRulesSetsService {
    * better than guessing a format — but yields no baseline. An era listing no
    * rules sets at all yields `undefined`: there is nothing to format with, so
    * the caller renders nothing.
-   *
-   * `baselineRulesSetId` is cast to an explicitly nullable type because it is
-   * the left join's presence flag: the underlying column is `NOT NULL`, so
-   * only the cast makes the "no matching row" case checkable at all.
    */
   async findCharacteristicsContext(
     positionId: number,
@@ -150,7 +146,7 @@ export class PositionRulesSetsService {
         agilityFormat: rulesSets.agilityFormat,
         passingFormat: rulesSets.passingFormat,
         armourFormat: rulesSets.armourFormat,
-        baselineRulesSetId: sql<number | null>`${positionRulesSets.id}`,
+        baselineRulesSetId: positionRulesSets.id,
         baselineMove: positionRulesSets.move,
         baselineStrength: positionRulesSets.strength,
         baselineAgility: positionRulesSets.agility,

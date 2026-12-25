@@ -35,7 +35,11 @@ export const POST_MIGRATION_RULES_SET_NAMES: readonly string[] = [
   'DB2021',
 ];
 
-/** A player's team race and one of the rules sets of their era. */
+/**
+ * A player's team race and one of the rules sets of their era. `raceId` is
+ * typed wider than its `NOT NULL` column so that a missing race is still
+ * handled where the row is read.
+ */
 interface PlayerContextRow {
   playerId: number;
   raceId: number | null;
