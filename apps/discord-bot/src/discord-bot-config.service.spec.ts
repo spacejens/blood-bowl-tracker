@@ -281,6 +281,11 @@ describe('DiscordBotConfigService', () => {
     expect(service.getTpFeedSourceDiscordChannelId()).toBeUndefined();
   });
 
+  it('treats an empty TP feed source channel as not configured', () => {
+    vi.mocked(configService.get).mockReturnValue('');
+    expect(service.getTpFeedSourceDiscordChannelId()).toBeUndefined();
+  });
+
   it('returns the configured bounties channel id', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'BOUNTIES_DISCORD_CHANNEL_ID' ? '940000000000000000' : undefined,

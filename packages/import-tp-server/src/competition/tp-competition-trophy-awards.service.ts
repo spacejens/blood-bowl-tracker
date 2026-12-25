@@ -118,8 +118,12 @@ export class TpCompetitionTrophyAwardsService {
     context: AwardContext,
   ): Promise<boolean> {
     const { competition, errors } = context;
-    // `||`, not `??`: an empty name must fall back to the numeric code too.
-    const key = `${award.name || award.awardType}-${context.groupName}`;
+    // An empty name falls back to the numeric code, like a missing one.
+    const label =
+      award.name === undefined || award.name === ''
+        ? award.awardType
+        : award.name;
+    const key = `${label}-${context.groupName}`;
     // Wrapped in an object so a failed lookup (recorded, then undefined) is
     // told apart from a lookup that found no participant.
     const lookup = await this.recorder.record({

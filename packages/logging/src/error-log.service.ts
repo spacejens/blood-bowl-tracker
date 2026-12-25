@@ -41,8 +41,16 @@ export class ErrorLogService {
   }
 
   private withDetail(summary: string, error: unknown): string {
-    const detail =
-      error instanceof Error ? error.stack || error.message : String(error);
-    return `${summary}: ${detail}`;
+    return `${summary}: ${this.detailOf(error)}`;
+  }
+
+  /** The stack when there is one, else the message. */
+  private detailOf(error: unknown): string {
+    if (!(error instanceof Error)) {
+      return String(error);
+    }
+    return error.stack === undefined || error.stack === ''
+      ? error.message
+      : error.stack;
   }
 }

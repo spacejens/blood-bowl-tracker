@@ -35,6 +35,15 @@ describe('ErrorLogService', () => {
     expect(logger.error.mock.calls).toEqual([['Import failed: database down']]);
   });
 
+  it('appends the message of an Error with an empty stack to the summary', () => {
+    const error = new Error('database down');
+    error.stack = '';
+
+    service.logError(logger, 'Import failed', error);
+
+    expect(logger.error.mock.calls).toEqual([['Import failed: database down']]);
+  });
+
   it('appends an Error stack without frames to the summary', () => {
     const error = new Error('failed');
     error.stack = 'CustomError: failed';

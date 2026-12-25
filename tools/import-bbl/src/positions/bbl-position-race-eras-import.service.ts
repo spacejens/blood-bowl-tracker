@@ -229,10 +229,9 @@ export class BblPositionRaceErasImportService {
           // restored by hand in
           // tools/import-manual/data/batches/002-initial-cleanup/position-availability.json5.
           const include =
-            override !== undefined
-              ? override
-              : candidate.isStarPlayer ||
-                positionsUsedByEra.has(`${positionId}:${eraId}`);
+            override ??
+            (candidate.isStarPlayer ||
+              positionsUsedByEra.has(`${positionId}:${eraId}`));
           if (include) {
             raceEras.push({ raceId, eraId });
             characteristicsEraIds.add(eraId);
