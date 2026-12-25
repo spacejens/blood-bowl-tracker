@@ -98,6 +98,7 @@ describe('CheckCoderabbitActivityService', () => {
     const jq = args?.[6];
     expect(jq).toContain('test("coderabbit"; "i")');
     expect(jq).toContain('without an assigned coderabbit review seat');
+    expect(jq).toContain('bot user detected');
     expect(jq).toContain('skip review by coderabbit.ai');
     expect(jq).toContain('.submittedAt');
     expect(jq).toContain('{hasActivity: ([(.comments[]?.author.login // "")');
