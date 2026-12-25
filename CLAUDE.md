@@ -392,6 +392,24 @@ providers, which are typed, compiler-checked, and wired by the framework rather
 than hand-ordered by a caller, so the fragility the rule guards against does not
 apply. Do not refactor DI constructors into props objects to satisfy the rule.
 
+## TypeScript conventions
+
+The compiler (`tsconfig.base.json`) and ESLint enforce what they can check.
+These rules cover the rest, in test code too:
+
+- **Optional values, by meaning.** Use `?` when the caller may leave the key
+  or argument out. Use `| undefined` when it must be supplied but may have no
+  value, and for return types. Never use both together.
+- **No casts that hide a real type** (`as`, `as unknown as`). Prefer
+  narrowing, `satisfies`, or fixing the source type.
+- **The narrowest meaningful type** for parameters, fields and variables: a
+  domain enum or union rather than `string`, and a named type rather than
+  `object`, `Record<string, unknown>` or a repeated inline shape.
+- **Readable types.** Name complex or repeated types. Avoid deeply nested
+  utility types where a plain declaration says the same.
+
+Existing code may not follow these yet. Apply them to code you write or change.
+
 ## Maximum file size
 
 TypeScript files stay under a line ceiling — enforced repo-wide by ESLint's
