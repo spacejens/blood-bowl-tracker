@@ -142,7 +142,12 @@ export async function discordJsModuleMock(): Promise<Record<string, unknown>> {
     InteractionContextType: { Guild: 0, BotDM: 1, PrivateChannel: 2 },
     ApplicationIntegrationType: { GuildInstall: 0, UserInstall: 1 },
     MessageFlags: { Ephemeral: 64 },
-    ComponentType: { ActionRow: 1, Button: 2, MediaGallery: 12 },
+    ComponentType: {
+      ActionRow: 1,
+      Button: 2,
+      MediaGallery: 12,
+      Collapsible: 24,
+    },
     ChannelType: {
       GuildText: 0,
       GuildAnnouncement: 5,
