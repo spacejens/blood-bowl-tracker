@@ -108,7 +108,7 @@ The bot can be configured with a default league (`DEFAULT_LEAGUE_NAME`, see
   from that league's eras and competitions.
 
 Left unset, or naming no recorded league, everything covers every league as
-described above; a name that matches no league is reported in the startup
+described above; a name that matches no league is reported in the debug
 channel. [`/deepdive`](deepdive.md) is not affected.
 
 ## Available facts

@@ -15,10 +15,10 @@ audience rather than for development.
 
 Concretely: `RANDOM_INSIGHTS_DISCORD_CHANNEL_ID` in production points at a
 channel dedicated to the bot's scheduled output for real server members,
-distinct from the startup/status channel named by
-`STARTUP_MESSAGE_DISCORD_CHANNEL_ID` — the startup message is deployment noise
-that members should not have to scroll past. `RANDOM_INSIGHTS_CRON` is
-likewise lower-frequency than the hourly expression in the local template:
+distinct from the maintainer channel named by `DEBUG_DISCORD_CHANNEL_ID` —
+startup messages and other diagnostics are noise that members should not have
+to scroll past. `RANDOM_INSIGHTS_CRON` is likewise
+lower-frequency than the hourly expression in the local template:
 hourly exists for quick feedback while developing, whereas a channel people
 actually read wants something closer to once a day (`0 8 * * *`). The
 `RANDOM_INSIGHTS_FILTER_*` probabilities deserve the same second look — the
@@ -32,10 +32,12 @@ Messages**, and **Manage Threads** to delete its posts. Left unset,
 bounties are still recorded but never announced. See
 [Bounty announcements](bounty-announcements.md).
 
-`GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` is optional. In production it points at
-a maintainer channel, where the bot needs **View Channel** and **Send
-Messages**. Left unset, poison game events are only logged. See
-[game events](../game-events/index.md).
+`DEBUG_DISCORD_CHANNEL_ID` is mandatory: without it the bot cannot become
+active. In production it points at a maintainer channel, where the bot needs
+**View Channel**, **Send Messages** and **Embed Links**. Every
+developer-facing message goes there; see
+[Configure the application](index.md#4-configure-the-application) for the
+list.
 
 `DEFAULT_LEAGUE_NAME` is optional. In production it names the league the
 server is about, so unscoped insights stay on that league. Left unset,

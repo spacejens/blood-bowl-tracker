@@ -118,7 +118,7 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   disconnecting from Discord follow with no time limit of their own.
 - Otherwise it keeps the leader lock and its Discord connection, so the
   standby does not take over yet, and waits up to 270 seconds for the
-  running imports to finish. The TP feed debug channel gets one line saying
+  running imports to finish. The debug channel gets one line saying
   the restart is delayed, naming the running imports and the maximum wait.
   An `/importtp` import that finishes during the wait delivers its result
   before it counts as finished, so the result normally reaches the admin

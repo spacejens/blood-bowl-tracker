@@ -64,12 +64,13 @@ application.
 ## 3. Find the channel id
 
 1. In Discord, open **User Settings > Advanced** and enable **Developer Mode**.
-2. Right-click the channel you want the bot to post its startup message in and
-   choose **Copy Channel ID**. This is your `STARTUP_MESSAGE_DISCORD_CHANNEL_ID`.
+2. Right-click the channel you want the bot to post its developer-facing
+   messages in, such as its startup message, and choose **Copy Channel ID**.
+   This is your `DEBUG_DISCORD_CHANNEL_ID`.
 3. Do the same for the channel the scheduled random insights should go to, to
    get `RANDOM_INSIGHTS_DISCORD_CHANNEL_ID`. Once the bot is serving real server
-   members, these should be two different channels: the startup message is
-   status output for whoever runs the bot, while the scheduled insights are
+   members, these should be two different channels: the debug channel carries
+   diagnostic output for whoever runs the bot, while the scheduled insights are
    the bot's regular output for everyone. Give the insights channel a name
    that signals it carries the bot's automated posts rather than conversation
    — something along the lines of `bot-updates` or `tracker-insights` — so
@@ -93,8 +94,15 @@ Configuration is supplied through an environment file in the app directory.
 
 2. Edit `apps/discord-bot/.env` and set:
    - `DISCORD_BOT_TOKEN` — the token from step 1.
-   - `STARTUP_MESSAGE_DISCORD_CHANNEL_ID` — the channel id from section 3. The
-     bot posts a deployment status message here on every startup.
+   - `DEBUG_DISCORD_CHANNEL_ID` — required; the channel id from section 3.
+     The bot posts every developer-facing message here: a deployment status
+     message on every startup, configuration problems, the
+     [TP notification feed](tp-feed.md)'s interpretations and failures,
+     notices about blocked or interrupted TP imports, bug reports when a
+     player deepdive finds a killed player whose stored status contradicts
+     the kill, and [poison game events](../game-events/index.md#poison-events).
+     This is diagnostic output, so it belongs in a maintainer channel. The
+     bot needs **View Channel**, **Send Messages** and **Embed Links** there.
    - `STANDBY_STARTUP_MESSAGE_ENABLED` — optional, and enabled by default.
      Only a `false` value (case-insensitive, surrounding whitespace ignored)
      disables it; an unset, empty, or otherwise unrecognised value keeps the
@@ -133,7 +141,7 @@ Configuration is supplied through an environment file in the app directory.
      a day (`0 8 * * *`).
    - `RANDOM_INSIGHTS_DISCORD_CHANNEL_ID` — the channel the scheduled random
      insights are posted to, from section 3. Once the bot is released to real
-     members this is its own dedicated channel, separate from the startup
+     members this is its own dedicated channel, separate from the debug
      channel.
    - `RANDOM_INSIGHTS_FILTER_PROBABILITY` — percent chance (integer 0-100)
      that a scheduled insight is scoped to one randomly chosen era or
@@ -152,13 +160,6 @@ Configuration is supplied through an environment file in the app directory.
      channel TP's own Discord integration posts its league notifications into.
      Set it and the bot parses those notifications; left unset, the feature is
      entirely off. See [TP notification feed setup](tp-feed-setup.md).
-   - `TP_FEED_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default. The
-     channel the bot echoes its one-line interpretation of each parsed TP
-     notification to, and posts bug reports to when a player deepdive finds
-     a killed player whose stored status contradicts the kill. Left unset,
-     notifications are still parsed and unrecognised shapes and status
-     conflicts still logged, but nothing is posted. This is diagnostic
-     output, so it belongs in a maintainer channel.
    - `BOUNTIES_DISCORD_CHANNEL_ID` — optional, and unset by default. The
      channel the bot announces bounties in, one message per player with
      active bounties, replaced whenever a
@@ -176,15 +177,9 @@ Configuration is supplied through an environment file in the app directory.
      competition or match category are narrowed to, in `/insights`,
      `/onthisdate` and the scheduled random insights. Left unset, such
      insights cover every league. A name that matches no league is reported
-     to the startup channel when the bot becomes active, and insights then
+     to the debug channel when the bot becomes active, and insights then
      cover every league until a league with that name is imported. See
      [`/insights`](slash-commands/insights.md#default-league).
-   - `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID` — optional, and unset by default.
-     The channel the bot posts poison game events to: a stored game event no
-     subscriber can parse, with its type, origin, reason and payload, once per
-     event. Left unset, such events are only logged. This is diagnostic output,
-     so it belongs in a maintainer channel; the bot needs **View Channel** and
-     **Send Messages** there. See [game events](../game-events/index.md).
    - `IMPORT_BBL_API_TOKEN`, `IMPORT_TP_API_TOKEN`, `IMPORT_MANUAL_API_TOKEN`
      — the bearer tokens the API accepts on `/rpc`, one per importer tool
      (`tools/import-bbl`, `tools/import-tp`, `tools/import-manual`). Any
@@ -218,7 +213,7 @@ docker compose up discord-bot
 ```
 
 On startup the bot logs in and posts a deployment status message to
-`STARTUP_MESSAGE_DISCORD_CHANNEL_ID`. If a required token or channel id is
+`DEBUG_DISCORD_CHANNEL_ID`. If a required token or channel id is
 missing or invalid, startup fails with an error in the logs (the bot is
 intentionally fail-fast about misconfiguration).
 

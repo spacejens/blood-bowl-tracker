@@ -3,8 +3,8 @@
 Blood Bowl leagues that run on [tourplay.net](https://tourplay.net) ("[TP](../glossary.md#tp)")
 post their own notifications into a Discord channel through TP's Discord
 integration. The bot can watch that channel, parse those notifications, and
-echo a one-line interpretation of each into a second channel, so a maintainer
-can confirm by eye that they are being read correctly, and import what each
+echo a one-line interpretation of each into the bot's debug channel, so a
+maintainer can confirm by eye that they are being read correctly, and import what each
 one is about (see [What is imported](#what-is-imported)).
 
 Every notification the bot fully and successfully handles also gets a ✔️
@@ -157,8 +157,8 @@ A failed import is always logged. An import that throws unexpectedly is logged
 as an error with its stack trace when it has one, and otherwise with its error
 detail; a failure the import reported itself (a
 failed or partly failed import, a link to the wrong kind of page, or TP still
-blocking requests) is logged as a warning listing its errors. When a debug
-channel is configured it is also posted there as a short `TP import …` line
+blocking requests) is logged as a warning listing its errors. It is also
+posted to the debug channel as a short `TP import …` line
 keeping the notification's link, followed by one line per error. A post is
 limited to Discord's 2000 characters: when the errors do not all fit, it lists
 the first ones that do and ends with a line saying how many more were left
@@ -231,10 +231,7 @@ no failure line at all.
 ## When parts of the feed are off
 
 With no source channel configured, the bot does not listen for TP
-notifications at all and the feature is entirely off. With no debug channel
-configured, notifications are still parsed and (while TP scraping is enabled)
-imported, and unrecognised shapes, failed imports and status conflicts are
-still logged, but nothing is posted.
+notifications at all and the feature is entirely off.
 
 While the bot's TP scraping switch is off, the bot still listens, parses
 notifications and echoes its interpretation to the debug channel, but imports

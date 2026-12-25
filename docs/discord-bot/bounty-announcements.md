@@ -285,7 +285,7 @@ reported twice:
 - an error in the log, naming the channel id and what is wrong (the
   channel's actual type, or the missing permissions), starting
   `Configuration problem with BOUNTIES_DISCORD_CHANNEL_ID:`;
-- the same text posted in the `STARTUP_MESSAGE_DISCORD_CHANNEL_ID` channel.
+- the same text posted in the `DEBUG_DISCORD_CHANNEL_ID` channel.
 
 The bot keeps running either way, and the bounty commands behave as
 described in [When Discord fails](#when-discord-fails). A failure of the

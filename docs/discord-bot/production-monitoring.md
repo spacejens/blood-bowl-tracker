@@ -10,7 +10,7 @@ fly logs      # live log stream from both running machines
 A healthy startup shows the drizzle migrations applying (or nothing pending)
 on both machines, one machine logging `Acquired the leader lock; becoming
 active`, that machine logging in to Discord's gateway and posting the active
-startup message to `STARTUP_MESSAGE_DISCORD_CHANNEL_ID`, then logging that the
+startup message to `DEBUG_DISCORD_CHANNEL_ID`, then logging that the
 bounties channel is set up correctly (when `BOUNTIES_DISCORD_CHANNEL_ID` is
 set), and the other logging `Another machine holds the leader lock; standing by`. The standby machine
 also posts a standby message, unless `STANDBY_STARTUP_MESSAGE_ENABLED=false`
@@ -58,12 +58,12 @@ to Discord; exiting`** — a step after a successful gateway connection
   rejoins the election. Check the logged error for the underlying cause
   (a Discord API error, a misconfigured channel id, and similar).
 - **`Configuration problem with BOUNTIES_DISCORD_CHANNEL_ID` in the logs and
-  the startup channel** — the active machine found the bounties channel
+  the debug channel** — the active machine found the bounties channel
   missing, invisible to the bot, of an unsupported type, or lacking
   permissions. The message names what is wrong. The bot keeps running, but
   bounty announcements fail until the channel or its permissions are fixed
   (see [Bounty announcements](bounty-announcements.md#startup-check)).
-- **`Configuration problem with DEFAULT_LEAGUE_NAME` in the startup channel**
+- **`Configuration problem with DEFAULT_LEAGUE_NAME` in the debug channel**
   (and a `matches no league` warning in the logs) — the configured default
   league name matches no recorded league. The bot keeps running, and
   unscoped insights cover every league until a league with that name is

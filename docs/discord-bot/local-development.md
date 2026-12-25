@@ -65,12 +65,12 @@ holds, so configure it exactly as
 but with the dev application's and dev server's values:
 
 - `DISCORD_BOT_TOKEN` — the second application's token, from step 1 above.
-- `STARTUP_MESSAGE_DISCORD_CHANNEL_ID` and `RANDOM_INSIGHTS_DISCORD_CHANNEL_ID` —
+- `DEBUG_DISCORD_CHANNEL_ID` and `RANDOM_INSIGHTS_DISCORD_CHANNEL_ID` —
   channel ids from the dev server, from step 4 above.
-- `TP_FEED_SOURCE_DISCORD_CHANNEL_ID` and `TP_FEED_DEBUG_DISCORD_CHANNEL_ID`, if set
-  at all — same reasoning, channel ids from the dev server rather than
-  production. Both are optional (see [TP notification feed setup](tp-feed-setup.md)), and
-  in practice TP itself only posts into the real production server. Testing
+- `TP_FEED_SOURCE_DISCORD_CHANNEL_ID`, if set at all — same reasoning, a
+  channel id from the dev server rather than production. It is optional (see
+  [TP notification feed setup](tp-feed-setup.md)), and in practice TP itself
+  only posts into the real production server. Testing
   the parser locally therefore means posting representative embeds through a
   test webhook (or any other integration that posts as a webhook) into the
   dev server's source channel — an ordinary message you type yourself has no
@@ -81,12 +81,9 @@ but with the dev application's and dev server's values:
   which is how forum posting is tested locally (including whether Discord
   accepts the Components V2 starter message); the bot then needs **Manage
   Threads** there.
-- `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID`, if set at all — a channel id from
-  the dev server, so poison game events met while testing locally are never
-  posted in the production server.
 - `DEFAULT_LEAGUE_NAME`, if set at all — the name of a league that exists in
   your local database (after a local import), or the bot reports it as
-  missing in the startup channel.
+  missing in the debug channel.
 
 The remaining variables (`RANDOM_INSIGHTS_CRON`, the
 `RANDOM_INSIGHTS_*_PROBABILITY` tunables, the `IMPORT_*_API_TOKEN` tokens,
