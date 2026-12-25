@@ -30,6 +30,7 @@ describe('WorkflowLintService', () => {
     dir = mkdtempSync(join(tmpdir(), 'workflow-lint-'));
     extractor = mock<WorkflowUsesExtractorService>();
     classifier = mock<UsesRefClassifierService>();
+    classifier.isVersionLabelled.mockReturnValue(true);
     const moduleRef = await Test.createTestingModule({
       providers: [
         WorkflowLintService,
@@ -161,5 +162,24 @@ describe('WorkflowLintService', () => {
 
   it("defaults to this checkout's .github/workflows", () => {
     expect(existsSync(join(DEFAULT_WORKFLOWS_DIR, 'ci.yml'))).toBe(true);
+  });
+
+  it('reports a pinned reference whose comment is not a version label', () => {
+    givenFile('ci.yml', 'ci-content');
+    extractor.extract.mockReturnValue([
+      { uses: 'actions/checkout@abc', line: 7, comment: 'v7' },
+    ]);
+    classifier.isPinned.mockReturnValue(true);
+    classifier.isVersionLabelled.mockReturnValue(false);
+
+    const result = service.run();
+
+    expect(classifier.isVersionLabelled).toHaveBeenCalledWith(
+      'actions/checkout@abc',
+      'v7',
+    );
+    expect(result.problems).toEqual([
+      ".github/workflows/ci.yml:7: 'actions/checkout@abc' needs its release tag as a trailing comment, such as '# v7.2.0'; a bare major like '# v7' is a moving tag",
+    ]);
   });
 });
