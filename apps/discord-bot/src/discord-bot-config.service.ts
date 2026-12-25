@@ -13,8 +13,13 @@ export class DiscordBotConfigService {
     return this.getRequired('DISCORD_BOT_TOKEN');
   }
 
-  getStartupMessageDiscordChannelId(): string {
-    return this.getRequired('STARTUP_MESSAGE_DISCORD_CHANNEL_ID');
+  /**
+   * Discord channel id for every developer-facing message the bot posts, such
+   * as startup messages, configuration problems and TP feed diagnostics.
+   * Required, so a new kind of debug message needs no setting of its own.
+   */
+  getDebugDiscordChannelId(): string {
+    return this.getRequired('DEBUG_DISCORD_CHANNEL_ID');
   }
 
   /**
@@ -102,21 +107,6 @@ export class DiscordBotConfigService {
   }
 
   /**
-   * Discord channel id for TP diagnostics: each parsed notification as one line
-   * of plain text, failed imports, TP block and resume notices, imports
-   * interrupted by a shutdown, and player status conflicts. Optional, and
-   * independent of the source channel: unset
-   * leaves the listener running — messages are still parsed and drift warnings
-   * are still logged — but nothing is posted anywhere.
-   */
-  getTpFeedDebugDiscordChannelId(): string | undefined {
-    return (
-      this.configService.get<string>('TP_FEED_DEBUG_DISCORD_CHANNEL_ID') ||
-      undefined
-    );
-  }
-
-  /**
    * Discord channel id bounties are announced in. Optional: unset or empty
    * turns announcements off, while the bounty commands keep working. Never
    * throws, like the other optional channel getters.
@@ -124,17 +114,6 @@ export class DiscordBotConfigService {
   getBountiesDiscordChannelId(): string | undefined {
     return (
       this.configService.get<string>('BOUNTIES_DISCORD_CHANNEL_ID') || undefined
-    );
-  }
-
-  /**
-   * Discord channel id poison game events are reported to. Optional: unset or
-   * empty logs them only.
-   */
-  getGameEventsDebugDiscordChannelId(): string | undefined {
-    return (
-      this.configService.get<string>('GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID') ||
-      undefined
     );
   }
 

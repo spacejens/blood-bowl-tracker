@@ -11,7 +11,7 @@ const SETTING = 'DEFAULT_LEAGUE_NAME';
 /**
  * Checks the configured default league once, when this machine becomes
  * active, so a `DEFAULT_LEAGUE_NAME` that matches no league is reported in
- * the startup channel instead of silently widening every unscoped insight to
+ * the debug channel instead of silently widening every unscoped insight to
  * all leagues. `DefaultLeagueService` already logs the warning; this only
  * adds the post. The bot keeps running either way.
  *

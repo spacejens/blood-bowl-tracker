@@ -26,7 +26,7 @@ describe('TpImportShutdownNoticeService', () => {
   beforeEach(async () => {
     discordClient = mockDeep<DiscordClientService>();
     config = mock<DiscordBotConfigService>();
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
+    config.getDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
     errorLog = mock<ErrorLogService>();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     const moduleRef = await Test.createTestingModule({
@@ -114,15 +114,6 @@ describe('TpImportShutdownNoticeService', () => {
         'Restarting now: 1 TP import had not finished when the wait ran out.',
       ...POST_OPTIONS,
     });
-  });
-
-  it('only logs when no debug channel is configured', async () => {
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
-
-    await service.announceInterrupted(1);
-
-    expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(Logger.prototype.warn).toHaveBeenCalled();
   });
 
   it('logs a failed post instead of rejecting', async () => {

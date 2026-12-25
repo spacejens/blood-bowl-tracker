@@ -24,7 +24,7 @@ describe('TpFeedBlockNoticeService', () => {
   beforeEach(async () => {
     discordClient = mockDeep<DiscordClientService>();
     config = mock<DiscordBotConfigService>();
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
+    config.getDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
     formatter = mock<TpFeedFormatterService>();
     formatter.formatBlocked.mockReturnValue('blocked notice');
     formatter.formatResumed.mockReturnValue('resumed notice');
@@ -74,15 +74,6 @@ describe('TpFeedBlockNoticeService', () => {
     await service.announceBlocked(RETRY_AT, 429);
 
     expect(formatter.formatBlocked).toHaveBeenCalledWith(RETRY_AT, 429);
-  });
-
-  it('only logs when no debug channel is configured', async () => {
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
-
-    await service.announceBlocked(RETRY_AT, 403);
-
-    expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(Logger.prototype.warn).toHaveBeenCalledWith('blocked notice');
   });
 
   it('logs a failed post instead of rejecting', async () => {

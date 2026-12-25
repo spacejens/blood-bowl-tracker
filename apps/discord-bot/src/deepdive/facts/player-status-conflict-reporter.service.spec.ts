@@ -25,7 +25,7 @@ describe('PlayerStatusConflictReporterService', () => {
   beforeEach(async () => {
     discordClient = mock<DiscordClientService>();
     config = mock<DiscordBotConfigService>();
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
+    config.getDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -56,15 +56,6 @@ describe('PlayerStatusConflictReporterService', () => {
       allowedMentions: { parse: [] },
       flags: [MessageFlags.SuppressEmbeds],
     });
-  });
-
-  it('only logs when no debug channel is configured', async () => {
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
-
-    await service.report(CONFLICT);
-
-    expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(loggerError).toHaveBeenCalledTimes(1);
   });
 
   it('logs a failed post instead of rejecting', async () => {

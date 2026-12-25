@@ -35,16 +35,8 @@ describe('GameEventsDebugReporterService', () => {
     service = moduleRef.get(GameEventsDebugReporterService);
   });
 
-  it('posts nothing when no debug channel is configured', async () => {
-    config.getGameEventsDebugDiscordChannelId.mockReturnValue(undefined);
-
-    await service.report(EVENT);
-
-    expect(channelMessages.postMessage).not.toHaveBeenCalled();
-  });
-
   it('posts the event details to the debug channel without mentions', async () => {
-    config.getGameEventsDebugDiscordChannelId.mockReturnValue('555');
+    config.getDebugDiscordChannelId.mockReturnValue('555');
 
     await service.report(EVENT);
 
@@ -60,7 +52,7 @@ describe('GameEventsDebugReporterService', () => {
   });
 
   it('truncates a long payload to fit the message limit', async () => {
-    config.getGameEventsDebugDiscordChannelId.mockReturnValue('555');
+    config.getDebugDiscordChannelId.mockReturnValue('555');
 
     await service.report({ ...EVENT, payload: { text: 'x'.repeat(5000) } });
 
@@ -70,7 +62,7 @@ describe('GameEventsDebugReporterService', () => {
   });
 
   it('truncates a long reason to fit the message limit', async () => {
-    config.getGameEventsDebugDiscordChannelId.mockReturnValue('555');
+    config.getDebugDiscordChannelId.mockReturnValue('555');
 
     await service.report({
       ...EVENT,
@@ -83,7 +75,7 @@ describe('GameEventsDebugReporterService', () => {
   });
 
   it('rejects when the post fails', async () => {
-    config.getGameEventsDebugDiscordChannelId.mockReturnValue('555');
+    config.getDebugDiscordChannelId.mockReturnValue('555');
     channelMessages.postMessage.mockRejectedValue(new Error('missing access'));
 
     await expect(service.report(EVENT)).rejects.toThrow('missing access');
