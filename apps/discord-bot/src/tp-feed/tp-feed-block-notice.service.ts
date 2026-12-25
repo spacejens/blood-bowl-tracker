@@ -9,10 +9,10 @@ import type { TpFeedImportFailure } from './tp-feed-import-result';
 
 /**
  * Tells maintainers when TP starts blocking the bot and when imports
- * resume: one line each, always logged and posted to the TP feed's debug
- * channel when one is configured. The feed import queue calls it once per
- * block and once per resumption, never per failed job. A failed post is
- * logged and dropped, like the feed's other debug-channel lines.
+ * resume: one line each, always logged and posted to the debug channel.
+ * The feed import queue calls it once per block and once per resumption,
+ * never per failed job. A failed post is logged and dropped, like the feed's
+ * other debug-channel lines.
  *
  * It also posts the failure line of an import a restart interrupted, so the
  * shutdown can wait for that post before the Discord client disconnects.
@@ -57,10 +57,7 @@ export class TpFeedBlockNoticeService {
 
   /** `failureMessage` is logged, with the channel added, when the post fails. */
   private async post(content: string, failureMessage: string): Promise<void> {
-    const channelId = this.config.getTpFeedDebugDiscordChannelId();
-    if (!channelId) {
-      return;
-    }
+    const channelId = this.config.getDebugDiscordChannelId();
     try {
       await this.discordClient.sendMessage(channelId, {
         content,

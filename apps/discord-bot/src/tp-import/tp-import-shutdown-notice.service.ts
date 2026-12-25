@@ -20,9 +20,8 @@ export interface TpImportShutdownWait {
 /**
  * Tells maintainers when a restart is delayed by running TP imports, and
  * how many it interrupted once the wait ran out: one message each, always
- * logged as a warning and posted to the TP feed's debug channel when one
- * is configured. A failed post is logged and dropped, like the feed's
- * other debug-channel lines.
+ * logged as a warning and posted to the debug channel. A failed post is
+ * logged and dropped, like the TP feed's debug-channel lines.
  */
 @Injectable()
 export class TpImportShutdownNoticeService {
@@ -64,10 +63,7 @@ export class TpImportShutdownNoticeService {
         ? text
         : `${text.slice(0, MAX_MESSAGE_LENGTH - 1)}…`;
     this.logger.warn(content);
-    const channelId = this.config.getTpFeedDebugDiscordChannelId();
-    if (!channelId) {
-      return;
-    }
+    const channelId = this.config.getDebugDiscordChannelId();
     try {
       await this.discordClient.sendMessage(channelId, {
         content,

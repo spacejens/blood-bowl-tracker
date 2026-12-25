@@ -51,7 +51,7 @@ export const BOUNTIES_CHANNEL_PERMISSIONS: RequiredChannelPermissions = {
  * Checks the configured bounties channel once, when this machine becomes
  * active, so a wrong `BOUNTIES_DISCORD_CHANNEL_ID` is reported by name
  * instead of surfacing later as a failed announcement. A problem is logged
- * and posted to the startup channel; the bot keeps running either way.
+ * and posted to the debug channel; the bot keeps running either way.
  *
  * Registered in `AppModule` next to `StartupNotifierService` and
  * `LeaderElectionService`, which it is used with.
@@ -117,7 +117,7 @@ export class BountiesChannelCheckService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post the bounties channel problem to the startup channel',
+        'Failed to post the bounties channel problem to the debug channel',
         error,
       );
     }

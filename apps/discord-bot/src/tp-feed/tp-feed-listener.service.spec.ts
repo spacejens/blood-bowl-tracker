@@ -70,7 +70,7 @@ describe('TpFeedListenerService', () => {
       'TP import of team 1 failed — https://tp/r/1',
     );
     config.getTpFeedSourceDiscordChannelId.mockReturnValue(SOURCE_CHANNEL);
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
+    config.getDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
     config.getTpScrapingEnabled.mockReturnValue(true);
     parser.parse.mockReturnValue({
       status: 'event',
@@ -197,7 +197,7 @@ describe('TpFeedListenerService', () => {
     expect(formatter.formatUnrecognized).not.toHaveBeenCalled();
     expect(feedImport.enqueue).not.toHaveBeenCalled();
     expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(config.getTpFeedDebugDiscordChannelId).not.toHaveBeenCalled();
+    expect(config.getDebugDiscordChannelId).not.toHaveBeenCalled();
     expect(react).toHaveBeenCalledExactlyOnceWith(IGNORED_REACTION);
   });
 
@@ -236,34 +236,6 @@ describe('TpFeedListenerService', () => {
       error,
     );
     expect(react).not.toHaveBeenCalled();
-  });
-
-  it('posts nothing and does not react to an unrecognized message when no debug channel is configured', async () => {
-    const react = vi.fn();
-    parser.parse.mockReturnValue({ status: 'unrecognized' });
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
-    service.onModuleInit();
-
-    await registeredHandler()(message(SOURCE_CHANNEL, react));
-
-    expect(parser.parse).toHaveBeenCalled();
-    expect(formatter.formatUnrecognized).not.toHaveBeenCalled();
-    expect(feedImport.enqueue).not.toHaveBeenCalled();
-    expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(react).not.toHaveBeenCalled();
-  });
-
-  it('still parses and reacts but posts nothing when no debug channel is configured', async () => {
-    const react = vi.fn();
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
-    service.onModuleInit();
-
-    await registeredHandler()(message(SOURCE_CHANNEL, react));
-
-    expect(parser.parse).toHaveBeenCalled();
-    expect(feedImport.enqueue).toHaveBeenCalled();
-    expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
   });
 
   it('enqueues the parsed event before posting its description', async () => {
@@ -356,19 +328,6 @@ describe('TpFeedListenerService', () => {
     );
     expect(firstReact).not.toHaveBeenCalled();
     expect(secondReact).not.toHaveBeenCalled();
-  });
-
-  it('still imports with no debug channel, posting nothing and not reacting on failure', async () => {
-    const react = vi.fn();
-    config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
-    feedImport.enqueue.mockResolvedValue(IMPORT_FAILURE);
-    service.onModuleInit();
-
-    await registeredHandler()(message(SOURCE_CHANNEL, react));
-
-    expect(feedImport.enqueue).toHaveBeenCalled();
-    expect(discordClient.sendMessage).not.toHaveBeenCalled();
-    expect(react).not.toHaveBeenCalled();
   });
 
   it('does not react when the description post failed, even though the import succeeded', async () => {
@@ -510,19 +469,6 @@ describe('TpFeedListenerService', () => {
       expect(discordClient.sendMessage).toHaveBeenCalledTimes(1);
       expect(feedImport.enqueue).not.toHaveBeenCalled();
       expect(formatter.formatImportFailure).not.toHaveBeenCalled();
-      expect(react).not.toHaveBeenCalled();
-    });
-
-    it('imports nothing, posts nothing and does not react when no debug channel is configured', async () => {
-      const react = vi.fn();
-      config.getTpFeedDebugDiscordChannelId.mockReturnValue(undefined);
-      service.onModuleInit();
-
-      await registeredHandler()(message(SOURCE_CHANNEL, react));
-
-      expect(parser.parse).toHaveBeenCalled();
-      expect(feedImport.enqueue).not.toHaveBeenCalled();
-      expect(discordClient.sendMessage).not.toHaveBeenCalled();
       expect(react).not.toHaveBeenCalled();
     });
 

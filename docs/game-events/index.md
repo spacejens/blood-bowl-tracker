@@ -272,8 +272,7 @@ transaction that moves its cursor past it, and hands it to the app's
 logged, never reported. A reporter that fails is logged and ignored.
 
 In the bot, the reporter posts the event's id, type, origin, reason and payload
-to the channel in `GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID`, without mentions. The
-variable is optional: left unset, poison events are only logged.
+to the channel in `DEBUG_DISCORD_CHANNEL_ID`, without mentions.
 
 ## Hosting
 

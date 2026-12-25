@@ -92,8 +92,8 @@ export const TP_FEED_NOT_RUN_HEADLINE =
  * never reported both ways.
  *
  * Only real failures are reported, judged by `TpImportFailureService` so
- * the feed and `/importtp` agree; every one is also logged here, so with no
- * debug channel to post to a failure is still visible: one the import threw
+ * the feed and `/importtp` agree; every one is also logged here, so a failure
+ * is still visible when its debug post fails: one the import threw
  * unexpectedly as an error with its stack, one it reported as a warning with
  * its errors.
  */

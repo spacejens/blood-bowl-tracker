@@ -28,15 +28,12 @@ const NOT_A_NOTIFICATION_REACTION = '❔';
 /**
  * Wires the TP notification feed to Discord: watches the configured source
  * channel, parses each message, echoes a one-line interpretation to the
- * configured debug channel and imports what the notification is about through
+ * debug channel and imports what the notification is about through
  * `TpFeedImportService` — or, for a message that looks like a TP
  * notification but does not parse, a one-line notice linking back to it.
  *
- * The two channels are independently optional. With no source channel the
- * handler is never registered at all, so the feature costs nothing; with a
- * source but no debug channel the parsing (and its drift warnings) and the
- * imports still run, and import failures are only logged, which is useful
- * for watching the logs before committing to a channel.
+ * The source channel is optional: without one the handler is never
+ * registered at all, so the feature costs nothing.
  *
  * The source channel id is read once, at registration, and closed over: the
  * configuration cannot change while the process runs, so re-reading it per
@@ -115,29 +112,27 @@ export class TpFeedListenerService implements OnModuleInit {
    * first and before any parsing work.
    *
    * The ✔️ reaction means the message was fully, successfully handled, so it
-   * is added only when processing actually finished: the message parsed as an
-   * event, its description was posted (or there is no debug channel), and its
-   * import had no real failure. A TP notification the parser recognises but
-   * deliberately ignores gets ✖️ instead, since nothing was done with it. A
-   * message that is not a TP notification at all, such as a human post, gets
-   * ❔ instead. A failed
-   * import is posted to the debug channel when there is one — once per
-   * import, so a trophy announcement merged into an already-queued import
-   * does not post that import's failure again; either way it withholds the
-   * reaction.
+   * is added only when processing actually finished: the message parsed as
+   * an event, its description was posted, and its import had no real
+   * failure. A TP notification the parser recognises but deliberately
+   * ignores gets ✖️ instead, since nothing was done with it. A message that
+   * is not a TP notification at all, such as a human post, gets ❔ instead. A
+   * failed import is posted to the debug channel once per import, so a
+   * trophy announcement merged into an already-queued import does not post
+   * that import's failure again; either way it withholds the reaction.
    *
    * When `TP_SCRAPING_ENABLED` is false a parsed event is still described in
-   * the debug channel, but never enqueued for import — so nothing reaches TP —
-   * and the reaction is withheld, since the notification was not imported.
+   * the debug channel, but never enqueued for import — so nothing reaches TP
+   * — and the reaction is withheld, since the notification was not imported.
    *
    * An unrecognized message is never reacted to: classifying it as
    * unrecognized is not handling it. It is still reported to the debug
-   * channel when one is configured, but the reaction is withheld whether
-   * that post succeeds, fails, or is skipped for lack of a debug channel.
+   * channel, but the reaction is withheld whether that post succeeds or
+   * fails.
    *
-   * A failed post is logged and dropped rather than retried or queued,
-   * like the standby's startup message (see `startup-notifier.service.ts`):
-   * this output is diagnostic, and a missed line is not worth the machinery.
+   * A failed post is logged and dropped rather than retried or queued, like
+   * the standby's startup message (see `startup-notifier.service.ts`): this
+   * output is diagnostic, and a missed line is not worth the machinery.
    */
   private async handleMessage(
     message: Message,
@@ -155,47 +150,30 @@ export class TpFeedListenerService implements OnModuleInit {
       await this.react(message, NOT_A_NOTIFICATION_REACTION);
       return;
     }
-    const debugChannelId = this.config.getTpFeedDebugDiscordChannelId();
     if (result.status === 'unrecognized') {
-      if (debugChannelId) {
-        // `message.url` is discord.js's own jump-link getter
-        // (https://discord.com/channels/<guild>/<channel>/<message>), so a
-        // maintainer can open the message that did not parse.
-        await this.postToDebugChannel(
-          debugChannelId,
-          this.formatter.formatUnrecognized(message.url),
-        );
-      }
+      // `message.url` is discord.js's own jump-link getter
+      // (https://discord.com/channels/<guild>/<channel>/<message>), so a
+      // maintainer can open the message that did not parse.
+      await this.postToDebugChannel(
+        this.formatter.formatUnrecognized(message.url),
+      );
       return;
     }
     if (!this.config.getTpScrapingEnabled()) {
       // TP scraping is switched off: the notification is still interpreted
       // and echoed, but nothing is imported, so it was not fully handled and
       // gets no reaction.
-      if (debugChannelId) {
-        await this.postToDebugChannel(
-          debugChannelId,
-          this.formatter.format(result.event),
-        );
-      }
+      await this.postToDebugChannel(this.formatter.format(result.event));
       return;
     }
     // Enqueued before the first await, so imports queue in arrival order.
     const imported = this.feedImport.enqueue(result.event);
-    const described =
-      !debugChannelId ||
-      (await this.postToDebugChannel(
-        debugChannelId,
-        this.formatter.format(result.event),
-      ));
+    const described = await this.postToDebugChannel(
+      this.formatter.format(result.event),
+    );
     const importResult = await imported;
-    if (
-      importResult.failed &&
-      !importResult.alreadyReported &&
-      debugChannelId
-    ) {
+    if (importResult.failed && !importResult.alreadyReported) {
       await this.postToDebugChannel(
-        debugChannelId,
         this.formatter.formatImportFailure(importResult, result.event.link),
       );
     }
@@ -209,10 +187,8 @@ export class TpFeedListenerService implements OnModuleInit {
    * a failure is logged and swallowed so the caller only has to decide
    * whether to mark the source message processed.
    */
-  private async postToDebugChannel(
-    channelId: string,
-    content: string,
-  ): Promise<boolean> {
+  private async postToDebugChannel(content: string): Promise<boolean> {
+    const channelId = this.config.getDebugDiscordChannelId();
     try {
       await this.discordClient.sendMessage(channelId, {
         content,

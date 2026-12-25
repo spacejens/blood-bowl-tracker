@@ -52,22 +52,23 @@ describe('DiscordBotConfigService', () => {
     expect(configService.get).toHaveBeenCalledWith('DISCORD_BOT_TOKEN');
   });
 
-  it('returns the configured startup message channel', () => {
+  it('returns the configured debug channel', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
-      key === 'STARTUP_MESSAGE_DISCORD_CHANNEL_ID' ? '42' : undefined,
+      key === 'DEBUG_DISCORD_CHANNEL_ID' ? '42' : undefined,
     );
-    expect(service.getStartupMessageDiscordChannelId()).toBe('42');
-    expect(configService.get).toHaveBeenCalledWith(
-      'STARTUP_MESSAGE_DISCORD_CHANNEL_ID',
-    );
+    expect(service.getDebugDiscordChannelId()).toBe('42');
+    expect(configService.get).toHaveBeenCalledWith('DEBUG_DISCORD_CHANNEL_ID');
   });
 
-  it('throws when the startup message channel is not configured', () => {
-    vi.mocked(configService.get).mockReturnValue(undefined);
-    expect(() => service.getStartupMessageDiscordChannelId()).toThrow(
-      'STARTUP_MESSAGE_DISCORD_CHANNEL_ID is not configured',
-    );
-  });
+  it.each([undefined, ''])(
+    'throws when the debug channel is not configured (%j)',
+    (value) => {
+      vi.mocked(configService.get).mockReturnValue(value);
+      expect(() => service.getDebugDiscordChannelId()).toThrow(
+        'DEBUG_DISCORD_CHANNEL_ID is not configured',
+      );
+    },
+  );
 
   it('returns the configured random insights cron expression', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
@@ -280,23 +281,6 @@ describe('DiscordBotConfigService', () => {
     expect(service.getTpFeedSourceDiscordChannelId()).toBeUndefined();
   });
 
-  it('returns the configured TP feed debug channel', () => {
-    vi.mocked(configService.get).mockImplementation((key: string) =>
-      key === 'TP_FEED_DEBUG_DISCORD_CHANNEL_ID'
-        ? '920000000000000000'
-        : undefined,
-    );
-    expect(service.getTpFeedDebugDiscordChannelId()).toBe('920000000000000000');
-    expect(configService.get).toHaveBeenCalledWith(
-      'TP_FEED_DEBUG_DISCORD_CHANNEL_ID',
-    );
-  });
-
-  it('returns undefined when the TP feed debug channel is set to an empty string', () => {
-    vi.mocked(configService.get).mockReturnValue('');
-    expect(service.getTpFeedDebugDiscordChannelId()).toBeUndefined();
-  });
-
   it('returns the configured bounties channel id', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'BOUNTIES_DISCORD_CHANNEL_ID' ? '940000000000000000' : undefined,
@@ -315,30 +299,6 @@ describe('DiscordBotConfigService', () => {
   it('treats an empty bounties channel id as not configured', () => {
     vi.mocked(configService.get).mockReturnValue('');
     expect(service.getBountiesDiscordChannelId()).toBeUndefined();
-  });
-
-  it('returns the configured game events debug channel id', () => {
-    vi.mocked(configService.get).mockImplementation((key: string) =>
-      key === 'GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID'
-        ? '950000000000000000'
-        : undefined,
-    );
-    expect(service.getGameEventsDebugDiscordChannelId()).toBe(
-      '950000000000000000',
-    );
-    expect(configService.get).toHaveBeenCalledWith(
-      'GAME_EVENTS_DEBUG_DISCORD_CHANNEL_ID',
-    );
-  });
-
-  it('returns undefined when the game events debug channel is not configured', () => {
-    vi.mocked(configService.get).mockReturnValue(undefined);
-    expect(service.getGameEventsDebugDiscordChannelId()).toBeUndefined();
-  });
-
-  it('treats an empty game events debug channel id as not configured', () => {
-    vi.mocked(configService.get).mockReturnValue('');
-    expect(service.getGameEventsDebugDiscordChannelId()).toBeUndefined();
   });
 
   it('returns the configured default league name, trimmed', () => {

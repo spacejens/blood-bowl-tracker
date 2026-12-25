@@ -53,7 +53,7 @@ describe('DefaultLeagueCheckService', () => {
     expect(startupNotifier.postConfigurationProblem).not.toHaveBeenCalled();
   });
 
-  it('reports a configured league that does not exist to the startup channel', async () => {
+  it('reports a configured league that does not exist to the debug channel', async () => {
     config.getDefaultLeagueName.mockReturnValue('Nowhere');
     defaultLeague.resolve.mockResolvedValue(undefined);
     await service.check();
@@ -84,7 +84,7 @@ describe('DefaultLeagueCheckService', () => {
     expect(errorLog.logError).toHaveBeenCalledTimes(1);
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post the default league problem to the startup channel',
+      'Failed to post the default league problem to the debug channel',
       error,
     );
   });

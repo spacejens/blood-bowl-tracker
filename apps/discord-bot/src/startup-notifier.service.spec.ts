@@ -20,7 +20,7 @@ describe('StartupNotifierService', () => {
     discordClient.sendMessage.mockResolvedValue(undefined);
     discordClient.sendMessageOverRest.mockResolvedValue(undefined);
     config = mock<DiscordBotConfigService>();
-    config.getStartupMessageDiscordChannelId.mockReturnValue('42');
+    config.getDebugDiscordChannelId.mockReturnValue('42');
     config.getStandbyStartupMessageEnabled.mockReturnValue(true);
     deploymentInfo = mock<DeploymentInfoService>();
     deploymentInfo.describe.mockReturnValue({
@@ -52,12 +52,12 @@ describe('StartupNotifierService', () => {
     });
 
     it('propagates the error when the channel id is not configured', async () => {
-      config.getStartupMessageDiscordChannelId.mockImplementation(() => {
-        throw new Error('STARTUP_MESSAGE_DISCORD_CHANNEL_ID is not configured');
+      config.getDebugDiscordChannelId.mockImplementation(() => {
+        throw new Error('DEBUG_DISCORD_CHANNEL_ID is not configured');
       });
 
       await expect(service.postActiveStartupMessage()).rejects.toThrow(
-        'STARTUP_MESSAGE_DISCORD_CHANNEL_ID is not configured',
+        'DEBUG_DISCORD_CHANNEL_ID is not configured',
       );
       expect(discordClient.sendMessage).not.toHaveBeenCalled();
     });
@@ -101,10 +101,8 @@ describe('StartupNotifierService', () => {
     });
 
     it('swallows a missing channel configuration', async () => {
-      const error = new Error(
-        'STARTUP_MESSAGE_DISCORD_CHANNEL_ID is not configured',
-      );
-      config.getStartupMessageDiscordChannelId.mockImplementation(() => {
+      const error = new Error('DEBUG_DISCORD_CHANNEL_ID is not configured');
+      config.getDebugDiscordChannelId.mockImplementation(() => {
         throw error;
       });
 
@@ -133,7 +131,7 @@ describe('StartupNotifierService', () => {
   });
 
   describe('configuration problems', () => {
-    it('posts the problem to the startup channel, naming the setting as code', async () => {
+    it('posts the problem to the debug channel, naming the setting as code', async () => {
       await service.postConfigurationProblem(
         'BOUNTIES_DISCORD_CHANNEL_ID',
         'channel 123 cannot be found.',

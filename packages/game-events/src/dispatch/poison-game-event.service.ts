@@ -9,8 +9,7 @@ import { POISON_GAME_EVENT_REPORTER } from './game-event-subscriber';
 /**
  * A stored event that does not parse is skipped by every subscriber. It is
  * logged each time a subscriber skips it, and reported to the reporter (in
- * the bot, the game events debug channel) once: the first subscriber to meet
- * it marks it reported in the same transaction that moves its cursor past it.
+ * the bot, the debug channel) once: the first subscriber to meet it marks it reported in the same transaction that moves its cursor past it.
  * Without a reporter the event is still marked and logged, never reported.
  */
 @Injectable()

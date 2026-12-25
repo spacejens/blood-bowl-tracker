@@ -18,9 +18,9 @@ export interface PlayerStatusConflict {
  * Reports a player who is killed in match events but stored with a
  * contradicting status. That is a bug in the import. The deepdive still
  * shows the killed line, and this service tells maintainers about the bug.
- * The bug is always logged as an error. It is also posted to the TP feed's
- * debug channel when one is configured. A failed post is logged and dropped,
- * so `report` never rejects and callers can fire and forget.
+ * The bug is always logged as an error and posted to the debug channel. A
+ * failed post is logged and dropped, so `report` never rejects and callers
+ * can fire and forget.
  *
  * Each conflict, identified by player and stored status, is reported once per
  * service instance (that is, once per bot run). Later reports of it are
@@ -48,10 +48,7 @@ export class PlayerStatusConflictReporterService {
     const content = `Bug: player ${conflict.id} (${conflict.name}) is killed in match events, but their stored status is ${conflict.status}`;
     this.logger.error(content);
     this.reported.add(key);
-    const channelId = this.config.getTpFeedDebugDiscordChannelId();
-    if (!channelId) {
-      return;
-    }
+    const channelId = this.config.getDebugDiscordChannelId();
     try {
       await this.discordClient.sendMessage(channelId, {
         content,

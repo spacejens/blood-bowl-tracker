@@ -27,7 +27,7 @@ export class StartupNotifierService {
    * as "could not become active".
    */
   async postActiveStartupMessage(): Promise<void> {
-    const channelId = this.config.getStartupMessageDiscordChannelId();
+    const channelId = this.config.getDebugDiscordChannelId();
     await this.discordClient.sendMessage(
       channelId,
       this.deploymentInfo.describe('active'),
@@ -37,7 +37,7 @@ export class StartupNotifierService {
 
   /**
    * Reports a configuration problem the active machine found at startup to
-   * the startup channel, through the gateway client, so whoever watches
+   * the debug channel, through the gateway client, so whoever watches
    * startups sees which setting to fix. The setting is shown as code. Errors
    * propagate; the caller decides whether a failed post matters.
    */
@@ -45,7 +45,7 @@ export class StartupNotifierService {
     setting: string,
     detail: string,
   ): Promise<void> {
-    const channelId = this.config.getStartupMessageDiscordChannelId();
+    const channelId = this.config.getDebugDiscordChannelId();
     await this.discordClient.sendMessage(
       channelId,
       `Configuration problem with \`${setting}\`: ${detail}`,
@@ -78,7 +78,7 @@ export class StartupNotifierService {
     }
     let channelId: string | undefined;
     try {
-      channelId = this.config.getStartupMessageDiscordChannelId();
+      channelId = this.config.getDebugDiscordChannelId();
       // `describe()` already returns `{ embeds: [...] }`, exactly the shape
       // Discord's message-create endpoint expects — the same value the
       // active path passes to sendMessage as InteractionReplyOptions.

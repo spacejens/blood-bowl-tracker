@@ -12,9 +12,8 @@ const MAX_REASON_LENGTH = 1000;
 const CODE_BLOCK_OVERHEAD = '\n```json\n\n```'.length;
 
 /**
- * Posts each poison game event, once, to the game events debug channel, so
- * a maintainer sees a producer bug without reading logs. Posts nothing when
- * no debug channel is configured; a failed post rejects, which the
+ * Posts each poison game event, once, to the debug channel, so a maintainer
+ * sees a producer bug without reading logs. A failed post rejects, which the
  * dispatcher logs.
  */
 @Injectable()
@@ -25,10 +24,7 @@ export class GameEventsDebugReporterService implements PoisonGameEventReporter {
   ) {}
 
   async report(event: PoisonGameEvent): Promise<void> {
-    const channelId = this.config.getGameEventsDebugDiscordChannelId();
-    if (channelId === undefined) {
-      return;
-    }
+    const channelId = this.config.getDebugDiscordChannelId();
     const reason = event.reason.slice(0, MAX_REASON_LENGTH);
     const heading = `Poison game event ${event.id} (${event.type} from ${event.origin}) was skipped: ${reason}`;
     const payload = JSON.stringify(event.payload, null, 2);
