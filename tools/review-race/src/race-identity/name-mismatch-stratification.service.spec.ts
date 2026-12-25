@@ -22,11 +22,11 @@ async function makeService(
   dbResult: MockDbResult,
   opts: MakeServiceOpts = {},
 ): Promise<NameMismatchStratificationService> {
-  const extIds = opts.externalIds || mock<RaceExternalIdsService>();
-  const bbl = opts.bblIndex || mock<BblRawRaceIndexService>();
-  const tp = opts.tpIndex || mock<TpRawOfficialTeamsIndexService>();
+  const extIds = opts.externalIds ?? mock<RaceExternalIdsService>();
+  const bbl = opts.bblIndex ?? mock<BblRawRaceIndexService>();
+  const tp = opts.tpIndex ?? mock<TpRawOfficialTeamsIndexService>();
   const comp =
-    opts.comparison || (await createRealRaceNameComparisonService(dbResult));
+    opts.comparison ?? (await createRealRaceNameComparisonService(dbResult));
 
   const moduleRef = await Test.createTestingModule({
     providers: [

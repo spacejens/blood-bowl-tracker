@@ -19,13 +19,13 @@ const REFERER = 'https://tp.example/blood-bowl/a/news';
 const MACOS_CHROME_USER_AGENT =
   /^Mozilla\/5\.0 \(Macintosh; Intel Mac OS X [\d_]+\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/\d+\.0\.0\.0 Safari\/537\.36$/;
 
-type FakeResponseInit = {
+interface FakeResponseInit {
   status?: number;
   body?: string;
   setCookies?: string[];
   challenge?: string;
   retryAfter?: string;
-};
+}
 
 /**
  * A stand-in for fetch's Response carrying only what TpFetcherService reads.

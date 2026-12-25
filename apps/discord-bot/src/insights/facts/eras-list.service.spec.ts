@@ -30,13 +30,13 @@ import { ListDescriptionService } from '../../shared/list-description.service';
 import { ErasListService } from './eras-list.service';
 import { expectTimeoutFallback } from './toplist.test-helpers';
 
-type EraRow = {
+interface EraRow {
   id: number;
   name: string;
   leagueName: string;
   startDate: string;
   endDate: string | null;
-};
+}
 
 let databaseTimeout: MockProxy<DatabaseTimeoutService>;
 let dateRangeFormatter: MockProxy<DateRangeFormatterService>;

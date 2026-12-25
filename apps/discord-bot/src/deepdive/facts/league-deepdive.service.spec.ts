@@ -29,9 +29,19 @@ import {
 } from '../../error-messages';
 import { LeagueDeepdiveService } from './league-deepdive.service';
 
-type LeagueHeader = { id: number; name: string };
-type Trophy = { id: number; name: string; sortOrder: number };
-type Group = { id: number; name: string };
+interface LeagueHeader {
+  id: number;
+  name: string;
+}
+interface Trophy {
+  id: number;
+  name: string;
+  sortOrder: number;
+}
+interface Group {
+  id: number;
+  name: string;
+}
 
 function makeLeagues(
   league: LeagueHeader | undefined,

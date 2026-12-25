@@ -27,12 +27,12 @@ import { ToplistFactoryService } from './toplist-factory.service';
 import type { ToplistFactoryMock } from './toplist-factory-mock.test-helpers';
 import { mockToplistFactory } from './toplist-factory-mock.test-helpers';
 
-type TeamRow = {
+interface TeamRow {
   teamId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 /** The 16 team toplists the factory builds. */
 type TeamFactoryMethod =

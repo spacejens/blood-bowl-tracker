@@ -136,7 +136,8 @@ export class ImportTpCommandService implements OnModuleInit {
       };
     }
     const url = interaction.options.getString('url', true);
-    const era = interaction.options.getString('era')?.trim() || undefined;
+    const eraInput = interaction.options.getString('era')?.trim();
+    const era = eraInput === '' ? undefined : eraInput;
     const page = this.classifier.classify(
       url,
       this.config.getTpFrontendBaseUrl(),

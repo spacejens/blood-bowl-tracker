@@ -269,10 +269,7 @@ export class OnThisDateFactsService {
    */
   private row(victim: RankedVictim, showEra: boolean): string {
     const clause = this.killerClause(victim.killer);
-    const foulNote =
-      victim.killer !== undefined && victim.killer.viaFoul
-        ? ' (via a foul)'
-        : '';
+    const foulNote = victim.killer?.viaFoul ? ' (via a foul)' : '';
     const context = showEra
       ? ` on ${victim.matchDate} (${victim.eraName})`
       : ` on ${victim.matchDate}`;
@@ -291,7 +288,7 @@ export class OnThisDateFactsService {
    * that a future wording change to the formatter could silently miss.
    */
   private killerClause(killer: PlayerKillerInfo | undefined): string {
-    if (killer !== undefined && killer.kind === 'player') {
+    if (killer?.kind === 'player') {
       return this.killerInfo.describe(killer);
     }
     const described = this.killerInfo.describe(

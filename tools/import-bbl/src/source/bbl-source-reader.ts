@@ -23,7 +23,7 @@ export class BblSourceReader {
     const dir = this.config.getDataDir();
     for (const filename of await this.mirror.listFiles(dir)) {
       const parsed = this.bblPage.parseFilename(filename);
-      if (!parsed || parsed.type !== type) {
+      if (parsed?.type !== type) {
         continue;
       }
       const html = await this.mirror.readFile(dir, filename);

@@ -47,10 +47,7 @@ export class DiscordBotConfigService {
    * genuinely optional.
    */
   getDebugCommandDiscordRoleId(): string | undefined {
-    return (
-      this.configService.get<string>('DEBUG_COMMAND_DISCORD_ROLE_ID') ||
-      undefined
-    );
+    return this.getOptional('DEBUG_COMMAND_DISCORD_ROLE_ID');
   }
 
   /**
@@ -61,10 +58,7 @@ export class DiscordBotConfigService {
    * the getter above.
    */
   getAdminCommandDiscordRoleId(): string | undefined {
-    return (
-      this.configService.get<string>('ADMIN_COMMAND_DISCORD_ROLE_ID') ||
-      undefined
-    );
+    return this.getOptional('ADMIN_COMMAND_DISCORD_ROLE_ID');
   }
 
   /** TP's frontend base URL, with a trailing slash. */
@@ -100,10 +94,7 @@ export class DiscordBotConfigService {
    * when the variable is genuinely optional.
    */
   getTpFeedSourceDiscordChannelId(): string | undefined {
-    return (
-      this.configService.get<string>('TP_FEED_SOURCE_DISCORD_CHANNEL_ID') ||
-      undefined
-    );
+    return this.getOptional('TP_FEED_SOURCE_DISCORD_CHANNEL_ID');
   }
 
   /**
@@ -112,9 +103,7 @@ export class DiscordBotConfigService {
    * throws, like the other optional channel getters.
    */
   getBountiesDiscordChannelId(): string | undefined {
-    return (
-      this.configService.get<string>('BOUNTIES_DISCORD_CHANNEL_ID') || undefined
-    );
+    return this.getOptional('BOUNTIES_DISCORD_CHANNEL_ID');
   }
 
   /**
@@ -124,9 +113,8 @@ export class DiscordBotConfigService {
    * getters; whether the name matches a league is checked where it is used.
    */
   getDefaultLeagueName(): string | undefined {
-    return (
-      this.configService.get<string>('DEFAULT_LEAGUE_NAME')?.trim() || undefined
-    );
+    const name = this.getOptional('DEFAULT_LEAGUE_NAME')?.trim();
+    return name === '' ? undefined : name;
   }
 
   getRandomInsightsCron(): string {
@@ -158,6 +146,12 @@ export class DiscordBotConfigService {
       throw new Error(`${key} is not configured`);
     }
     return value;
+  }
+
+  /** The variable's value, or `undefined` when it is unset or empty. */
+  private getOptional(key: string): string | undefined {
+    const value = this.configService.get<string>(key);
+    return value === '' ? undefined : value;
   }
 
   /** An integer percentage (0-100); anything else fails fast at startup. */

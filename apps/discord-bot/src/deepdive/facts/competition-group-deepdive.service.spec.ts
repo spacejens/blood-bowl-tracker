@@ -42,14 +42,14 @@ import {
 } from '../button-custom-ids';
 import { CompetitionGroupDeepdiveService } from './competition-group-deepdive.service';
 
-type GroupHeader = {
+interface GroupHeader {
   id: number;
   name: string;
   leagueId: number;
   leagueName: string;
-};
+}
 
-type GroupCompetition = {
+interface GroupCompetition {
   id: number;
   name: string;
   eraId: number;
@@ -58,7 +58,7 @@ type GroupCompetition = {
   eraEndDate: string | null;
   startDate: string;
   endDate: string | null;
-};
+}
 
 interface MakeServiceOptions {
   competitionGroups: MockProxy<CompetitionGroupsQueriesService>;

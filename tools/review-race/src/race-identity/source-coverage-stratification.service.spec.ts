@@ -23,15 +23,15 @@ async function makeService(
   options: MakeServiceOptions = {},
 ): Promise<SourceCoverageStratificationService> {
   const { externalSystems, manual, raceIds } = options;
-  const extSys = externalSystems || mock<ExternalSystemLookupService>();
+  const extSys = externalSystems ?? mock<ExternalSystemLookupService>();
   if (!externalSystems) {
     extSys.getSystemId.mockResolvedValue(1);
   }
-  const manualSvc = manual || mock<ManualRawDataService>();
+  const manualSvc = manual ?? mock<ManualRawDataService>();
   if (!manual) {
     manualSvc.races.mockResolvedValue([]);
   }
-  const raceIdsSvc = raceIds || mock<RaceExternalIdsService>();
+  const raceIdsSvc = raceIds ?? mock<RaceExternalIdsService>();
   if (!raceIds) {
     raceIdsSvc.allForRace.mockResolvedValue([]);
   }

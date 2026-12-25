@@ -11,7 +11,7 @@ async function bootstrap() {
   const config = app.get(DiscordBotConfigService);
   await app.listen(config.getPort());
 }
-bootstrap().catch((err) => {
+bootstrap().catch((err: unknown) => {
   console.error('Fatal error during bootstrap:', err);
   process.exit(1);
 });

@@ -24,21 +24,21 @@ import {
 } from '../button-custom-ids';
 import { CompetitionTypeLabelService } from './competition-type-label.service';
 
-type EraHeader = {
+interface EraHeader {
   id: number;
   name: string;
   leagueName: string;
   startDate: string;
   endDate: string | null;
-};
+}
 
-type Competition = {
+interface Competition {
   id: number;
   name: string;
   type: CompetitionType;
   startDate: string | null;
   endDate: string | null;
-};
+}
 
 /**
  * Composes the era header, its rules sets, and its chronological competition

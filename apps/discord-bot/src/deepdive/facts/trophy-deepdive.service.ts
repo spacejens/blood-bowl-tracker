@@ -43,10 +43,10 @@ import { PlayerRowButtonService } from '../player-row-button.service';
 const MAX_TROPHY_RECIPIENTS = 30;
 
 /** A recipient's decorated race/coach (team) or position/team/race/coach (player) suffix, keyed by the id `formatRecipient` looks it up with. */
-type RecipientContext = {
+interface RecipientContext {
   teamSuffixes: Map<number, string>;
   playerSuffixes: Map<number, string>;
-};
+}
 
 /**
  * Composes one trophy's header (the competition group or league it is

@@ -91,6 +91,16 @@ export class ChannelSetupCheckService {
       case ChannelType.GuildForum:
       case ChannelType.GuildMedia:
         return this.checkPermissions(channel, required.posts);
+      // The default also catches a type Discord sends that this discord.js
+      // version does not know.
+      case ChannelType.GuildVoice:
+      case ChannelType.GuildStageVoice:
+      case ChannelType.GuildCategory:
+      case ChannelType.DM:
+      case ChannelType.GroupDM:
+      case ChannelType.PublicThread:
+      case ChannelType.PrivateThread:
+      case ChannelType.AnnouncementThread:
       default:
         return {
           status: 'unsupported-type',

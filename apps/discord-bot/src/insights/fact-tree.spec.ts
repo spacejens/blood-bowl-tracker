@@ -4,8 +4,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { buildFactTree } from './fact-tree';
 import { stubFactTreeDeps } from './fact-tree.test-helpers';
-import type { FactLeaf } from './fact-tree.types';
+import type { FactLeaf, FactTreeDeps } from './fact-tree.types';
 import { FactTreeNavigationService } from './fact-tree-navigation.service';
+
+/** A leaf path, the dependency it is wired to, and that dependency's method. */
+type WiringCase = {
+  [Dep in keyof FactTreeDeps]: readonly [
+    path: string,
+    dep: Dep,
+    method: keyof FactTreeDeps[Dep],
+  ];
+}[keyof FactTreeDeps];
 
 let factTreeNavigation: FactTreeNavigationService;
 
@@ -270,12 +279,15 @@ describe('buildFactTree', () => {
       'skillToplist',
       'resolveAdvancementRandom',
     ],
-  ] as const)('wires %s to %s.%s', async (path, dep, method) => {
-    const d = stubFactTreeDeps();
-    const leaf = factTreeNavigation.resolvePath(buildFactTree(d), path);
-    await (leaf as FactLeaf).resolve({ leagueId: 9 });
-    expect(d[dep][method]).toHaveBeenCalledWith({ leagueId: 9 });
-  });
+  ] as const satisfies readonly WiringCase[])(
+    'wires %s to %s.%s',
+    async (path, dep, method) => {
+      const d = stubFactTreeDeps();
+      const leaf = factTreeNavigation.resolvePath(buildFactTree(d), path);
+      await (leaf as FactLeaf).resolve({ leagueId: 9 });
+      expect(Reflect.get(d[dep], method)).toHaveBeenCalledWith({ leagueId: 9 });
+    },
+  );
 
   it('wires coach.toplist.teams to CoachToplistService.resolveTeams', async () => {
     const d = stubFactTreeDeps();

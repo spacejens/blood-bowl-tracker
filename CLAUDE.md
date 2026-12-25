@@ -392,6 +392,24 @@ providers, which are typed, compiler-checked, and wired by the framework rather
 than hand-ordered by a caller, so the fragility the rule guards against does not
 apply. Do not refactor DI constructors into props objects to satisfy the rule.
 
+## TypeScript conventions
+
+The compiler (`tsconfig.base.json`) and ESLint enforce what they can check.
+These rules cover the rest, in test code too:
+
+- **Optional values, by meaning.** Use `?` when the caller may leave the key
+  or argument out. Use `| undefined` when it must be supplied but may have no
+  value, and for return types. Never use both together.
+- **No casts that hide a real type** (`as`, `as unknown as`). Prefer
+  narrowing, `satisfies`, or fixing the source type.
+- **The narrowest meaningful type** for parameters, fields and variables: a
+  domain enum or union rather than `string`, and a named type rather than
+  `object`, `Record<string, unknown>` or a repeated inline shape.
+- **Readable types.** Name complex or repeated types. Avoid deeply nested
+  utility types where a plain declaration says the same.
+
+Existing code may not follow these yet. Apply them to code you write or change.
+
 ## Maximum file size
 
 TypeScript files stay under a line ceiling — enforced repo-wide by ESLint's
@@ -435,6 +453,8 @@ not only the lines a reviewer flagged.
 
 1. Create the folder under `apps/`, `packages/`, or `tools/` with its own `package.json`.
 2. Name it `@blood-bowl-tracker/<name>` and set `"private": true`.
+   Its `tsconfig.json` extends `../../tsconfig.base.json` and lists only the
+   options that really differ.
 3. Run `pnpm install` from the root to link it into the workspace.
 4. Add a docs page for it at `docs/<name>/index.md`, describing its purpose,
    what it owns and its dependency rules; list the folder in

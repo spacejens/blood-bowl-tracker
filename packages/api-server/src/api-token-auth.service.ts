@@ -13,11 +13,11 @@ const BEARER_PREFIX = 'Bearer ';
  * a fourth entry here plus the matching env var, and naming its game event
  * origin.
  */
-const CALLERS: ReadonlyArray<{
+const CALLERS: readonly {
   callerName: string;
   envVar: string;
   origin: GameEventOrigin;
-}> = [
+}[] = [
   {
     callerName: 'import-bbl',
     envVar: 'IMPORT_BBL_API_TOKEN',
@@ -49,11 +49,11 @@ export type AuthenticationResult =
 export class ApiTokenAuthService {
   private readonly logger = new Logger(ApiTokenAuthService.name);
 
-  private readonly configured: ReadonlyArray<{
+  private readonly configured: readonly {
     callerName: string;
     origin: GameEventOrigin;
     token: Buffer;
-  }>;
+  }[];
 
   constructor(configService: ConfigService) {
     this.configured = CALLERS.flatMap(({ callerName, envVar, origin }) => {

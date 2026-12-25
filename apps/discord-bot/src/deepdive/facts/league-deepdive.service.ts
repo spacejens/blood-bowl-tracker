@@ -23,8 +23,14 @@ import {
   TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
 
-type LeagueHeader = { id: number; name: string };
-type NamedEntity = { id: number; name: string };
+interface LeagueHeader {
+  id: number;
+  name: string;
+}
+interface NamedEntity {
+  id: number;
+  name: string;
+}
 
 /**
  * Composes one league's header, the trophies it awards across all of its

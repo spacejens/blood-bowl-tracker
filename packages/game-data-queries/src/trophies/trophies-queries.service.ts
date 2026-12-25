@@ -33,7 +33,7 @@ import { LikePatternService } from '../shared/like-pattern.service';
  * names its competition group, a league-scoped one names its league. The
  * database's `trophies_group_or_league` check is what guarantees that.
  */
-export type TrophyHeader = {
+export interface TrophyHeader {
   id: number;
   name: string;
   description: string | null;
@@ -52,7 +52,7 @@ export type TrophyHeader = {
   awardRuleTieCutoff: number | null;
   awardRuleThreshold: number | null;
   awardRuleMeasure: TrophyAwardRuleMeasure | null;
-};
+}
 
 /**
  * Read-only trophy lookups, listings, award-rule curation and scoped counts

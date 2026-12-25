@@ -23,7 +23,11 @@ type CoachBountyMethod =
   | 'sumBountiesClaimedByCoach'
   | 'sumBountiesEscapedByCoach';
 
-type CoachRow = { coachId: number; name: string; count: number };
+interface CoachRow {
+  coachId: number;
+  name: string;
+  count: number;
+}
 
 interface Case {
   method: CoachBountyMethod;

@@ -10,7 +10,10 @@ import { SourceConfigService } from './source-config.service';
 
 const DATA_DIR = '/bbl/data';
 
-type ParsedFilename = { type: string; params: Record<string, string> };
+interface ParsedFilename {
+  type: string;
+  params: Record<string, string>;
+}
 
 /**
  * Builds a reader over a canned mirror: `files` lists what the shared reader

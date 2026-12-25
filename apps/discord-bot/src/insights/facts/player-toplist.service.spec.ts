@@ -16,12 +16,12 @@ import { ToplistFactoryService } from './toplist-factory.service';
 import type { ToplistFactoryMock } from './toplist-factory-mock.test-helpers';
 import { mockToplistFactory } from './toplist-factory-mock.test-helpers';
 
-type PlayerRow = {
+interface PlayerRow {
   playerId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 interface MadeService {
   service: PlayerToplistService;

@@ -138,6 +138,12 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      '@typescript-eslint/array-type': 'error',
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
+      '@typescript-eslint/prefer-nullish-coalescing': 'error',
+      '@typescript-eslint/prefer-optional-chain': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/use-unknown-in-catch-callback-variable': 'error',
       'simple-import-sort/imports': 'error',
       'simple-import-sort/exports': 'error',
       'local/max-function-params': ['error', { max: 3 }],
@@ -172,6 +178,20 @@ export default tseslint.config(
     ],
     rules: {
       'local/no-raw-matches-table': 'error',
+    },
+  },
+  {
+    // Tests may assert a value they have just set up; production code handles
+    // its absence.
+    files: ['**/*.ts'],
+    ignores: [
+      '**/*.spec.ts',
+      '**/*.e2e-spec.ts',
+      '**/*.test-helpers.ts',
+      '{apps,packages,tools}/*/test/**',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'error',
     },
   },
   {

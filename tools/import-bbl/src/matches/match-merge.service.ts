@@ -66,7 +66,7 @@ export class MatchMergeService {
     for (const { firstMatchId, secondMatchId } of merges) {
       const la = locationByBblId.get(firstMatchId);
       const lb = locationByBblId.get(secondMatchId);
-      if (!la || !lb || la.competitionId !== lb.competitionId) {
+      if (!lb || la?.competitionId !== lb.competitionId) {
         errors.push(
           this.importResults.error({
             item: { matches: [firstMatchId, secondMatchId] },

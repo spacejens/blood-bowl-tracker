@@ -22,12 +22,12 @@ import { mockToplistFactory } from './toplist-factory-mock.test-helpers';
 type PlayerBountyMethod =
   'sumBountiesPlacedByPlayer' | 'sumBountiesEscapedByPlayer';
 
-type PlayerRow = {
+interface PlayerRow {
   playerId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 interface Case {
   method: PlayerBountyMethod;

@@ -30,10 +30,23 @@ import {
 import { CoachRecentTeamsSectionService } from './coach-recent-teams-section.service';
 import { CoachTrophiesSectionService } from './coach-trophies-section.service';
 
-type Coach = { id: number; name: string };
-type CareerSpan = { start: string; end: string };
-type TopTeam = { id: number; name: string; count: number };
-type Era = { id: number; name: string };
+interface Coach {
+  id: number;
+  name: string;
+}
+interface CareerSpan {
+  start: string;
+  end: string;
+}
+interface TopTeam {
+  id: number;
+  name: string;
+  count: number;
+}
+interface Era {
+  id: number;
+  name: string;
+}
 
 /** Position at which the top-teams list opens a tie group (5th place). */
 const TOP_TEAMS_TOP_ENTRIES = 5;

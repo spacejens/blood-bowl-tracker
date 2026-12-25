@@ -108,7 +108,7 @@ export class PositionCharacteristicsRawRendererService {
         move,
         strength,
         agility,
-        passing === undefined ? NONE : passing,
+        passing ?? NONE,
         armour,
       ]);
     }

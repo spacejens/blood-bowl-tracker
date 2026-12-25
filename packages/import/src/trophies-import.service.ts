@@ -43,6 +43,6 @@ export class TrophiesImportService extends createUpsertImportServiceBase({
       buildErrorMessage: (err) =>
         `Failed to resolve trophy "${name}": ${err instanceof Error ? err.message : String(err)}`,
     });
-    return result !== undefined && result.found ? result.id : undefined;
+    return result?.found ? result.id : undefined;
   }
 }

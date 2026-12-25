@@ -19,7 +19,9 @@ import {
 } from './competition-deepdive.test-helpers';
 import { makePlayerRowButton } from './team-deepdive.test-helpers';
 
-type Reply = { embeds: { description: string }[] };
+interface Reply {
+  embeds: { description: string }[];
+}
 
 describe('CompetitionDeepdiveService award rendering', () => {
   it('appends the overflow note as the last line of the description', async () => {

@@ -23,8 +23,7 @@ export class SourceSpendComparisonService {
   ): SpendComparison {
     if (
       model.range === undefined ||
-      figure === undefined ||
-      figure.reportedTotal === undefined ||
+      figure?.reportedTotal === undefined ||
       figure.unspent === undefined
     ) {
       return { kind: 'none' };

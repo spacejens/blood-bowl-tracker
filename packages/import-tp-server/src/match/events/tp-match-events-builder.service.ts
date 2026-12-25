@@ -83,7 +83,16 @@ export class TpMatchEventsBuilderService {
           ...options,
           event,
         });
-      default:
+      case 'concession':
+      case 'dedicated_fans_roll':
+      case 'expensive_mistake':
+      case 'fan_factor_roll':
+      case 'inducements_roll':
+      case 'journeyman_signing':
+      case 'prayers_to_nuffle':
+      case 'secret_objective':
+      case 'weather_roll':
+      case 'winnings_roll':
         return this.eventBuilders.buildAdminEvents({ ...options, event });
     }
   }

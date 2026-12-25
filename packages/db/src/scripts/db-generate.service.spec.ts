@@ -27,7 +27,7 @@ import {
 
 function writeSnapshot(
   folder: string,
-  tables: Array<{ schema: string; name: string }>,
+  tables: { schema: string; name: string }[],
 ) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(
@@ -44,10 +44,10 @@ function writeSnapshot(
 
 function writeDiffSnapshot(
   folder: string,
-  deltas: Array<{
+  deltas: {
     op: string;
     row: { entityType: string; schema: string; name: string };
-  }>,
+  }[],
 ) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(

@@ -25,12 +25,12 @@ type TeamBountyMethod =
   | 'sumBountiesClaimedByTeam'
   | 'sumBountiesEscapedByTeam';
 
-type TeamRow = {
+interface TeamRow {
   teamId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 interface Case {
   method: TeamBountyMethod;

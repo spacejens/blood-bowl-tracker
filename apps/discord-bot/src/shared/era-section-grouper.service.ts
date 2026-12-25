@@ -7,15 +7,15 @@ import { DateRangeFormatterService } from './date-range-formatter.service';
  * belongs to, and that era's own span — the span is what lets the heading date
  * the era without every consumer fetching it separately.
  */
-export type EraGroupable = {
+export interface EraGroupable {
   eraId: number;
   eraName: string;
   eraStartDate: string;
   eraEndDate: string | null;
-};
+}
 
 /** One era's heading and the rows that fall under it, in input order. */
-export type EraSection<T extends EraGroupable> = {
+export interface EraSection<T extends EraGroupable> {
   /**
    * The era named and dated — `BB2020 (2020-01-01 – present)`. Built here
    * rather than at each call site so every consumer heads its sections
@@ -24,7 +24,7 @@ export type EraSection<T extends EraGroupable> = {
    */
   eraHeading: string;
   rows: T[];
-};
+}
 
 /**
  * Splits an already-ordered row list into per-era sections, so a long list
@@ -48,7 +48,7 @@ export class EraSectionGrouperService {
     const sections: EraSection<T>[] = [];
     for (const row of rows) {
       const current = sections[sections.length - 1];
-      if (current === undefined || current.rows[0].eraId !== row.eraId) {
+      if (current?.rows[0].eraId !== row.eraId) {
         sections.push({
           eraHeading: this.dateRangeFormatter.formatNamed(
             row.eraName,

@@ -29,7 +29,7 @@ async function logPendingMigrations(
     const rows = await db.execute(
       sql`SELECT name FROM drizzle.__drizzle_migrations WHERE name IS NOT NULL`,
     );
-    for (const row of rows as Array<Record<string, unknown>>) {
+    for (const row of rows as Record<string, unknown>[]) {
       if (typeof row.name === 'string') applied.add(row.name);
     }
   } catch {

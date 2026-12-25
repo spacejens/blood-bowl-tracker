@@ -228,7 +228,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       this.errorLog.logError(this.logger, 'Discord client error', error);
     });
     this.client.on('interactionCreate', (interaction) => {
-      this.handleInteraction(interaction).catch((error) => {
+      this.handleInteraction(interaction).catch((error: unknown) => {
         this.errorLog.logError(
           this.logger,
           `Unhandled error in ${this.describeInteraction(interaction)}`,
@@ -237,7 +237,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       });
     });
     this.client.on('messageCreate', (message) => {
-      this.handleMessage(message).catch((error) => {
+      this.handleMessage(message).catch((error: unknown) => {
         this.errorLog.logError(
           this.logger,
           `Unexpected error dispatching message handlers for message ${message.id} in channel ${message.channelId}`,
@@ -364,7 +364,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     }));
     // `application` is only null before the client is ready, and this method
     // is always called after `connect()` awaited the `ready` event.
-    await this.client.application!.commands.set(commandData);
+    const { application } = this.client;
+    if (application === null) {
+      throw new Error(
+        'Slash commands can only be registered once the Discord client is ready',
+      );
+    }
+    await application.commands.set(commandData);
   }
 
   /**
@@ -610,7 +616,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         return this.debugRoleId;
       case 'admin':
         return this.adminRoleId;
-      default:
+      case undefined:
         return undefined;
     }
   }

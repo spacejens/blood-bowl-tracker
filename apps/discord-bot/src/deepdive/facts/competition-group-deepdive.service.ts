@@ -25,16 +25,20 @@ import {
   TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
 
-type CompetitionGroupHeader = {
+interface CompetitionGroupHeader {
   id: number;
   name: string;
   leagueId: number;
   leagueName: string;
-};
+}
 
-type GroupTrophy = { id: number; name: string; sortOrder: number };
+interface GroupTrophy {
+  id: number;
+  name: string;
+  sortOrder: number;
+}
 
-type GroupCompetition = {
+interface GroupCompetition {
   id: number;
   name: string;
   eraId: number;
@@ -43,7 +47,7 @@ type GroupCompetition = {
   eraEndDate: string | null;
   startDate: string | null;
   endDate: string | null;
-};
+}
 
 /**
  * Composes one recurring competition group's header, the trophies it awards

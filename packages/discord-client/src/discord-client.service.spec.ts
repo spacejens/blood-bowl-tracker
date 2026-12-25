@@ -331,6 +331,13 @@ describe('DiscordClientService', () => {
     ]);
   });
 
+  it('refuses to register commands before the client is ready', async () => {
+    Object.assign(discord.client, { application: null });
+    await expect(service.registerCommands([])).rejects.toThrow(
+      'Slash commands can only be registered once the Discord client is ready',
+    );
+  });
+
   it('dispatches a registered command and replies with its output', async () => {
     service.onModuleInit();
     await service.connect();

@@ -9,7 +9,7 @@ import {
 } from './tp-pow-challenge.service';
 
 /** Options for one request made through a {@link TpFetchSession}. */
-export type TpFetchOptions = {
+export interface TpFetchOptions {
   /**
    * The TP frontend page URL this request belongs to, sent as `referer`.
    * Left out of the request when not given.
@@ -19,7 +19,7 @@ export type TpFetchOptions = {
   method?: string;
   /** Request body, for a method that takes one. */
   body?: string;
-};
+}
 
 /**
  * One logical visit to TP — e.g. one whole tournament download. Its requests
@@ -30,7 +30,7 @@ export type TpFetchOptions = {
  * cookie jar is only meaningful in sequence, so concurrent calls on the same
  * session (e.g. via `Promise.all`) are not supported.
  */
-export type TpFetchSession = {
+export interface TpFetchSession {
   /**
    * Requests `url` and returns its body parsed as JSON. Throws
    * `TpBlockedError` when TP answers 403 and the answer carries no
@@ -44,12 +44,12 @@ export type TpFetchSession = {
    * retries otherwise.
    */
   fetch(url: string, options?: TpFetchOptions): Promise<unknown>;
-};
+}
 
 /** Mutable state private to the one session it was created for. */
-type TpSessionState = {
+interface TpSessionState {
   cookies: Map<string, string>;
-};
+}
 
 /**
  * The browser-like header set TP accepts plain-HTTP requests with (see
