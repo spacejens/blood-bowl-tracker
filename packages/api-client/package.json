@@ -18,7 +18,6 @@
   "dependencies": {
     "@blood-bowl-tracker/api-contract": "workspace:*",
     "@nestjs/common": "^12.0.0",
-    "@nestjs/config": "^12.0.0",
     "@orpc/client": "^1.15.0",
     "@orpc/contract": "^1.15.0",
     "reflect-metadata": "^0.2.2"
