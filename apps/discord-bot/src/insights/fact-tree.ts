@@ -300,7 +300,7 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsCompetition: false,
                 supportsMatchCategory: true,
                 toplist: {
-                  headline: 'Certified conscientious objectors',
+                  headline: 'Hugs, not hits',
                   description:
                     'Coaches ranked by average casualties inflicted per match, lowest first. Fouls do not count. Only those with at least 5 matches are included.',
                 },
