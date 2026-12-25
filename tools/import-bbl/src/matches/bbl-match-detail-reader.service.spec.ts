@@ -29,7 +29,9 @@ function makeParser(
   teamsById: Record<string, BblMatchDetails | undefined>,
 ): MockProxy<MatchTeamsPageParser> {
   const parser = mock<MatchTeamsPageParser>();
-  parser.extractMatchTeams.mockImplementation((p) => teamsById[p.params.m]);
+  parser.extractMatchTeams.mockImplementation(
+    (p) => teamsById[p.params.m ?? ''],
+  );
   return parser;
 }
 

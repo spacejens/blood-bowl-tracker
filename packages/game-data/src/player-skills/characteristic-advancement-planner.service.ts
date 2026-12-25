@@ -104,7 +104,7 @@ export class CharacteristicAdvancementPlannerService {
       .sort((a, b) => this.compare(a, b) || a.index - b.index);
 
     entries.forEach((entry, at) => {
-      const kept = active[at];
+      const kept = active.at(at);
       if (kept !== undefined) {
         plan.existingIdsByIndex.set(entry.index, kept.id);
         this.push(plan, kept.id, this.keptValues(kept, entry));

@@ -379,7 +379,7 @@ export class BountiesQueriesService {
       .from(teamEras)
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .where(eq(teamEras.id, claim.teamEraId));
-    const team = teamRows[0];
+    const team = teamRows.at(0);
     if (team === undefined) return undefined;
     if (claim.playerId === null) return { ...team, player: undefined };
     const playerRows = await this.db

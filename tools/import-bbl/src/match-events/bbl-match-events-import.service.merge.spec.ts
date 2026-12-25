@@ -70,7 +70,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
         makeTeamRecord([
           {
             id: eraIdByName[data.name!.toLowerCase()],
-            eraId: data.eras?.[0] ?? 0,
+            eraId: data.eras.at(0) ?? 0,
           },
         ]),
       ),
@@ -214,7 +214,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
         makeTeamRecord([
           {
             id: eraIdByName[data.name!.toLowerCase()],
-            eraId: data.eras?.[0] ?? 0,
+            eraId: data.eras.at(0) ?? 0,
           },
         ]),
       ),

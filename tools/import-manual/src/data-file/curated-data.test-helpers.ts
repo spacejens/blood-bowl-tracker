@@ -146,7 +146,7 @@ export function readRawBatch(
  * alike).
  */
 export function externalSystemNamesIn(
-  raw: Record<string, Record<string, unknown>[]>,
+  raw: Partial<Record<string, Record<string, unknown>[]>>,
 ): Set<string> {
   const names = new Set<string>();
   for (const entry of raw.externalSystems ?? []) {

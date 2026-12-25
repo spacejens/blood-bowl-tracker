@@ -219,12 +219,14 @@ async function runUpsertAttempt<
   };
 
   if (!created && opts.detectSemanticConflict) {
-    const [existingRow] = (await handle
-      .select()
-      .from(asBaseTable(opts.entityTable))
-      .where(
-        eq(opts.entityIdColumn, ownerIds[0]),
-      )) as InferSelectModel<TEntityTable>[];
+    const existingRow = (
+      (await handle
+        .select()
+        .from(asBaseTable(opts.entityTable))
+        .where(
+          eq(opts.entityIdColumn, ownerIds[0]),
+        )) as InferSelectModel<TEntityTable>[]
+    ).at(0);
     if (
       existingRow &&
       opts.detectSemanticConflict(

@@ -162,17 +162,13 @@ export class ResilientFetchService {
       // Reached only on a retryable outcome that isn't the last attempt, so a
       // caller abort here hasn't already been thrown above — check once more
       // before committing to a whole backoff delay.
-      if (request.signal.aborted) {
-        throw request.signal.reason;
-      }
+      request.signal.throwIfAborted();
       await this.wait(INITIAL_RETRY_DELAY_MS * 2 ** attempt, request.signal);
       // wait() also settles early when the signal aborts mid-delay, rather
       // than only on a full timeout — recheck immediately so that case stops
       // here too, instead of spending one more fetch attempt on a request
       // that's already been cancelled.
-      if (request.signal.aborted) {
-        throw request.signal.reason;
-      }
+      request.signal.throwIfAborted();
     }
   }
 

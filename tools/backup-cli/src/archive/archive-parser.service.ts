@@ -38,7 +38,7 @@ export class ArchiveParserService {
   schemas(listing: string): string[] {
     const names = new Set<string>();
     for (const line of listing.split('\n')) {
-      const [, name] = SCHEMA_ENTRY.exec(line.trim()) ?? [];
+      const name = SCHEMA_ENTRY.exec(line.trim())?.at(1);
       if (name !== undefined) {
         names.add(name);
       }
@@ -70,7 +70,9 @@ export class ArchiveParserService {
     let current: CopyBlock | undefined;
     for (const line of script.split('\n')) {
       if (current === undefined) {
-        const [, table, columns] = COPY_HEADER.exec(line) ?? [];
+        const header = COPY_HEADER.exec(line);
+        const table = header?.at(1);
+        const columns = header?.at(2);
         if (table !== undefined && columns !== undefined) {
           current = {
             table: this.unquote(table),

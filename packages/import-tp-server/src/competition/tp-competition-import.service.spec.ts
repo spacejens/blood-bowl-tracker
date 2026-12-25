@@ -170,7 +170,7 @@ describe('TpCompetitionImportService', () => {
 
     const options = upsert.upsertCompetition.mock.calls[0]?.[0];
     expect(options).toEqual(expect.objectContaining({ overlayExisting: true }));
-    expect(options?.finished).toBeUndefined();
+    expect(options.finished).toBeUndefined();
     expect(trophyAwards.importAwards).toHaveBeenCalledWith(
       expect.objectContaining({ awards: [] }),
     );

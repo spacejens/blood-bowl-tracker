@@ -55,7 +55,7 @@ function readSubcommand<TSubcommand extends string>(
   argv: readonly string[],
   subcommands: readonly TSubcommand[],
 ): TSubcommand {
-  const value = argv[2];
+  const value = argv.at(2);
   if (subcommands.includes(value as TSubcommand)) {
     return value as TSubcommand;
   }

@@ -58,13 +58,13 @@ export class PlayerFillComparisonService {
     const unmatched = input.planned.map((_row, at) => at);
     const matches = this.matchRows(input.rows, input.planned, unmatched);
     let rowsExact = true;
-    input.rows.forEach((row, index) => {
+    for (const [index, row] of input.rows.entries()) {
       const at = matches[index];
       if (at === undefined) {
         contradictions.push(
           `${this.describe(row)} is stored but not in the entry`,
         );
-        return;
+        continue;
       }
       const planned = input.planned[at];
       const problem = this.rowProblem(row, planned);
@@ -72,7 +72,7 @@ export class PlayerFillComparisonService {
         contradictions.push(problem);
       }
       rowsExact &&= this.rowExact(row, planned);
-    });
+    }
     const fieldsEqual = this.fieldChecks(input.fields, input.data, false).every(
       (check) => check.stored === check.entry,
     );

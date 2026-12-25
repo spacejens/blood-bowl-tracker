@@ -29,7 +29,7 @@ function makeMatchParser(
 ): MockProxy<MatchListPageParser> {
   const parser = mock<MatchListPageParser>();
   parser.extractMatches.mockImplementation(
-    (p) => matchesById[p.params.s] ?? [],
+    (p) => matchesById[p.params.s ?? ''] ?? [],
   );
   return parser;
 }

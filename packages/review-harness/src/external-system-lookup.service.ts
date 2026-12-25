@@ -44,7 +44,7 @@ export class ExternalSystemLookupService {
       .select({ id: externalSystems.id })
       .from(externalSystems)
       .where(eq(externalSystems.name, name));
-    const id = rows[0]?.id;
+    const id = rows.at(0)?.id;
     if (id === undefined) {
       throw new Error(
         `No external system named "${name}" exists in the database. ` +

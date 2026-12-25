@@ -195,7 +195,7 @@ export class AdvancementTableService {
     if (row.kind === 'free_extra') {
       return '0 (free extra skill)';
     }
-    const [first] = row.candidates;
+    const first = row.candidates.at(0);
     if (first === undefined) {
       return 'no cost row at this number';
     }

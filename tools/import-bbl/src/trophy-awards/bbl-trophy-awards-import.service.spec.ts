@@ -557,7 +557,7 @@ describe('BblTrophyAwardsImportService', () => {
     );
     mocks.trophiesImport.upsert.mockImplementation((data) =>
       Promise.resolve(
-        data.externalIds?.[0].externalId === 'Deadliest Player-Major Season'
+        data.externalIds[0].externalId === 'Deadliest Player-Major Season'
           ? ({ id: 201 } as never)
           : undefined,
       ),
@@ -588,7 +588,7 @@ describe('BblTrophyAwardsImportService', () => {
     );
     mocks.trophiesImport.upsert.mockImplementation((data) =>
       Promise.resolve(
-        data.externalIds?.[0].externalId === 'Major 1st'
+        data.externalIds[0].externalId === 'Major 1st'
           ? ({ id: 300 } as never)
           : undefined,
       ),
@@ -629,7 +629,7 @@ describe('BblTrophyAwardsImportService', () => {
       ]),
     );
     mocks.trophiesImport.upsert.mockImplementation((data) => {
-      const externalId = data.externalIds?.[0].externalId;
+      const externalId = data.externalIds[0].externalId;
       if (externalId === 'Deadliest Player-Major Season') {
         return Promise.resolve({ id: 201 } as never);
       }

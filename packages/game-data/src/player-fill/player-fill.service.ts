@@ -146,18 +146,20 @@ export class PlayerFillService {
       ),
     });
     await this.db.transaction(async (tx) => {
-      const [locked] = await tx
-        .select({
-          status: players.status,
-          moveReductionCount: players.moveReductionCount,
-          strengthReductionCount: players.strengthReductionCount,
-          agilityReductionCount: players.agilityReductionCount,
-          passingReductionCount: players.passingReductionCount,
-          armourReductionCount: players.armourReductionCount,
-        })
-        .from(players)
-        .where(eq(players.id, playerId))
-        .for('update');
+      const locked = (
+        await tx
+          .select({
+            status: players.status,
+            moveReductionCount: players.moveReductionCount,
+            strengthReductionCount: players.strengthReductionCount,
+            agilityReductionCount: players.agilityReductionCount,
+            passingReductionCount: players.passingReductionCount,
+            armourReductionCount: players.armourReductionCount,
+          })
+          .from(players)
+          .where(eq(players.id, playerId))
+          .for('update')
+      ).at(0);
       if (locked === undefined) {
         throw new Error(`Player ${playerId} vanished while being filled`);
       }

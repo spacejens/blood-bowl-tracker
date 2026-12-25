@@ -49,11 +49,13 @@ export class ManualImportBatchesService {
     // One atomic insert: a concurrent record of the same name loses the race
     // quietly and falls through to the lookup, instead of failing on the
     // unique constraint.
-    const [inserted] = await this.db
-      .insert(manualImportBatches)
-      .values(data)
-      .onConflictDoNothing({ target: manualImportBatches.name })
-      .returning(columns);
+    const inserted = (
+      await this.db
+        .insert(manualImportBatches)
+        .values(data)
+        .onConflictDoNothing({ target: manualImportBatches.name })
+        .returning(columns)
+    ).at(0);
     if (inserted !== undefined) {
       return { batch: inserted, created: true };
     }

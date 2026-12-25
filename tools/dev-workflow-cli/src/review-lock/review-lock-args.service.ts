@@ -23,7 +23,7 @@ const KNOWN_FLAG_PREFIXES = ['--timeout-ms=', '--interval-ms='] as const;
 @Injectable()
 export class ReviewLockArgsService {
   parse(argv: readonly string[]): AcquireReviewLockOptions {
-    const holderId = argv[3];
+    const holderId = argv.at(3);
     if (
       holderId === undefined ||
       holderId.trim() === '' ||

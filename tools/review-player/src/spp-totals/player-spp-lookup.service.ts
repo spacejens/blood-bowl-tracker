@@ -87,10 +87,10 @@ export class PlayerSppLookupService {
 
     // SUM over zero rows is SQL NULL, and drizzle returns a sum as a string:
     // no SPP-earning event means a total of 0, not "unknown".
-    const computed = computedRows[0]?.computedTotal;
+    const computed = computedRows.at(0)?.computedTotal;
     const computedTotal =
       computed === null || computed === undefined ? 0 : Number(computed);
-    const stored = storedRows[0];
+    const stored = storedRows.at(0);
     const sppTotal = stored?.sppTotal ?? null;
     const sppAdjustment = stored?.sppAdjustment ?? null;
 
@@ -99,7 +99,7 @@ export class PlayerSppLookupService {
 
     return {
       computedTotal,
-      eventCount: computedRows[0]?.eventCount ?? 0,
+      eventCount: computedRows.at(0)?.eventCount ?? 0,
       sppTotal,
       sppAdjustment,
       mismatch:

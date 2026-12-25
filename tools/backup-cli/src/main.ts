@@ -60,8 +60,8 @@ interface DispatchArgs {
 }
 
 function readDownloadRequest(): DownloadBackupRequest {
-  const destinationPath = process.argv[3];
-  const key = process.argv[4];
+  const destinationPath = process.argv.at(3);
+  const key = process.argv.at(4);
   if (destinationPath === undefined || destinationPath === '') {
     throw new Error(DOWNLOAD_USAGE);
   }
@@ -71,8 +71,8 @@ function readDownloadRequest(): DownloadBackupRequest {
 }
 
 function readVerifyRequest(): VerifyBackupRequest {
-  const targetDatabaseUrl = process.argv[3];
-  const key = process.argv[4];
+  const targetDatabaseUrl = process.argv.at(3);
+  const key = process.argv.at(4);
   if (targetDatabaseUrl === undefined || targetDatabaseUrl === '') {
     throw new Error(VERIFY_USAGE);
   }
@@ -83,7 +83,7 @@ function readVerifyRequest(): VerifyBackupRequest {
 
 /** `restore [<backup-key>]`: the key is optional, so there is no usage error. */
 function readRestoreRequest(): RestoreBackupRequest {
-  const key = process.argv[3];
+  const key = process.argv.at(3);
   return key === undefined || key === '' ? {} : { key };
 }
 

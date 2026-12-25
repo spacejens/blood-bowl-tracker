@@ -122,20 +122,22 @@ export class CoachesQueriesService {
     // converted to a UTC calendar day (YYYY-MM-DD) after aggregating, so the
     // span does not depend on the database session's timezone and the resolver
     // can render the strings directly.
-    const [row] = await this.db
-      .select({
-        start: sql<
-          string | null
-        >`(min(${matches.playedAt}) at time zone 'UTC')::date`,
-        end: sql<
-          string | null
-        >`(max(${matches.playedAt}) at time zone 'UTC')::date`,
-      })
-      .from(matches)
-      .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
-      .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
-      .innerJoin(teams, eq(teams.id, teamEras.teamId))
-      .where(and(isPlayed(matches), eq(teams.coachId, coachId)));
+    const row = (
+      await this.db
+        .select({
+          start: sql<
+            string | null
+          >`(min(${matches.playedAt}) at time zone 'UTC')::date`,
+          end: sql<
+            string | null
+          >`(max(${matches.playedAt}) at time zone 'UTC')::date`,
+        })
+        .from(matches)
+        .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
+        .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
+        .innerJoin(teams, eq(teams.id, teamEras.teamId))
+        .where(and(isPlayed(matches), eq(teams.coachId, coachId)))
+    ).at(0);
     if (row === undefined || row.start === null || row.end === null) {
       return undefined;
     }

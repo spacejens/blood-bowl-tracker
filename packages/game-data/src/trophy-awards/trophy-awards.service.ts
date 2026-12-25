@@ -120,16 +120,18 @@ export class TrophyAwardsService {
     await this.assertGrantedSkillFits(data);
 
     try {
-      const [inserted] = await this.db
-        .insert(trophyAwards)
-        .values({
-          trophyId: data.trophyId,
-          competitionId: data.competitionId,
-          teamEraId,
-          playerId: data.playerId,
-          grantedSkillId: data.grantedSkillId,
-        })
-        .returning();
+      const inserted = (
+        await this.db
+          .insert(trophyAwards)
+          .values({
+            trophyId: data.trophyId,
+            competitionId: data.competitionId,
+            teamEraId,
+            playerId: data.playerId,
+            grantedSkillId: data.grantedSkillId,
+          })
+          .returning()
+      ).at(0);
       if (inserted === undefined) {
         throw new Error(
           `trophy_awards insert for trophy ${data.trophyId}, competition ` +
@@ -157,19 +159,21 @@ export class TrophyAwardsService {
       // The award is already recorded; fall through to read it back below.
     }
 
-    const [existingAward] = await this.db
-      .select()
-      .from(trophyAwards)
-      .where(
-        and(
-          eq(trophyAwards.trophyId, data.trophyId),
-          eq(trophyAwards.competitionId, data.competitionId),
-          eq(trophyAwards.teamEraId, teamEraId),
-          data.playerId === null
-            ? isNull(trophyAwards.playerId)
-            : eq(trophyAwards.playerId, data.playerId),
-        ),
-      );
+    const existingAward = (
+      await this.db
+        .select()
+        .from(trophyAwards)
+        .where(
+          and(
+            eq(trophyAwards.trophyId, data.trophyId),
+            eq(trophyAwards.competitionId, data.competitionId),
+            eq(trophyAwards.teamEraId, teamEraId),
+            data.playerId === null
+              ? isNull(trophyAwards.playerId)
+              : eq(trophyAwards.playerId, data.playerId),
+          ),
+        )
+    ).at(0);
 
     if (existingAward === undefined) {
       throw new Error(
@@ -206,10 +210,12 @@ export class TrophyAwardsService {
           'but only a player award can grant a skill.',
       );
     }
-    const [skill] = await this.db
-      .select({ id: skills.id })
-      .from(skills)
-      .where(eq(skills.id, data.grantedSkillId));
+    const skill = (
+      await this.db
+        .select({ id: skills.id })
+        .from(skills)
+        .where(eq(skills.id, data.grantedSkillId))
+    ).at(0);
     if (skill === undefined) {
       throw new TrophyAwardGrantedSkillError(
         `Cannot grant skill ${data.grantedSkillId} with trophy ` +
@@ -249,11 +255,13 @@ export class TrophyAwardsService {
       }
       return existing;
     }
-    const [updated] = await this.db
-      .update(trophyAwards)
-      .set({ grantedSkillId })
-      .where(eq(trophyAwards.id, existing.id))
-      .returning();
+    const updated = (
+      await this.db
+        .update(trophyAwards)
+        .set({ grantedSkillId })
+        .where(eq(trophyAwards.id, existing.id))
+        .returning()
+    ).at(0);
     if (updated === undefined) {
       throw new Error(
         `trophy_awards update of award ${existing.id}'s granted skill ` +
@@ -329,10 +337,12 @@ export class TrophyAwardsService {
           'there is no player to derive one from.',
       );
     }
-    const [player] = await this.db
-      .select({ teamEraId: players.teamEraId })
-      .from(players)
-      .where(eq(players.id, data.playerId));
+    const player = (
+      await this.db
+        .select({ teamEraId: players.teamEraId })
+        .from(players)
+        .where(eq(players.id, data.playerId))
+    ).at(0);
     if (player === undefined) {
       throw new TrophyAwardRecipientMismatchError(
         `Cannot award trophy ${data.trophyId} to player ${data.playerId}: ` +
@@ -352,14 +362,16 @@ export class TrophyAwardsService {
   private async assertRecipientFitsTrophy(
     data: UpsertTrophyAward,
   ): Promise<{ competitionGroupId: number | null; leagueId: number | null }> {
-    const [trophy] = await this.db
-      .select({
-        recipientKind: trophies.recipientKind,
-        competitionGroupId: trophies.competitionGroupId,
-        leagueId: trophies.leagueId,
-      })
-      .from(trophies)
-      .where(eq(trophies.id, data.trophyId));
+    const trophy = (
+      await this.db
+        .select({
+          recipientKind: trophies.recipientKind,
+          competitionGroupId: trophies.competitionGroupId,
+          leagueId: trophies.leagueId,
+        })
+        .from(trophies)
+        .where(eq(trophies.id, data.trophyId))
+    ).at(0);
 
     if (trophy === undefined) {
       throw new TrophyAwardRecipientMismatchError(
@@ -394,10 +406,12 @@ export class TrophyAwardsService {
     trophyScope: { competitionGroupId: number | null; leagueId: number | null },
   ): Promise<void> {
     if (trophyScope.competitionGroupId !== null) {
-      const [competition] = await this.db
-        .select({ competitionGroupId: competitions.competitionGroupId })
-        .from(competitions)
-        .where(eq(competitions.id, data.competitionId));
+      const competition = (
+        await this.db
+          .select({ competitionGroupId: competitions.competitionGroupId })
+          .from(competitions)
+          .where(eq(competitions.id, data.competitionId))
+      ).at(0);
 
       if (competition === undefined) {
         throw new TrophyAwardCompetitionGroupMismatchError(
@@ -416,14 +430,16 @@ export class TrophyAwardsService {
       return;
     }
 
-    const [competitionLeague] = await this.db
-      .select({ leagueId: competitionGroups.leagueId })
-      .from(competitions)
-      .innerJoin(
-        competitionGroups,
-        eq(competitionGroups.id, competitions.competitionGroupId),
-      )
-      .where(eq(competitions.id, data.competitionId));
+    const competitionLeague = (
+      await this.db
+        .select({ leagueId: competitionGroups.leagueId })
+        .from(competitions)
+        .innerJoin(
+          competitionGroups,
+          eq(competitionGroups.id, competitions.competitionGroupId),
+        )
+        .where(eq(competitions.id, data.competitionId))
+    ).at(0);
 
     if (competitionLeague === undefined) {
       throw new TrophyAwardCompetitionGroupMismatchError(

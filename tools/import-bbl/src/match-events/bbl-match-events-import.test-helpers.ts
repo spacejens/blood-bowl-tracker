@@ -291,7 +291,7 @@ export async function runImport(
       ((data) => {
         const id = data.name === 'Home' ? HOME_TEAM_ERA_ID : AWAY_TEAM_ERA_ID;
         return Promise.resolve(
-          makeTeamRecord([{ id, eraId: data.eras?.[0] ?? 0 }]),
+          makeTeamRecord([{ id, eraId: data.eras.at(0) ?? 0 }]),
         );
       }),
   );

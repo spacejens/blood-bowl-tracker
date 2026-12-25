@@ -117,7 +117,7 @@ async function makeService(
 ): Promise<{ service: BblTeamsImportService; mocks: Mocks }> {
   const teamParser = mock<TeamPageParser>();
   teamParser.extractTeam.mockImplementation((p) =>
-    p.params.t ? { id: p.params.t, name: p.params.teamName } : undefined,
+    p.params.t ? { id: p.params.t, name: p.params.teamName! } : undefined,
   );
 
   const raceParser = mock<RacePageParser>();

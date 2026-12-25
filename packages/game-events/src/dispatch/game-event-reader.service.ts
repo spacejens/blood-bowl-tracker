@@ -54,12 +54,14 @@ export class GameEventReaderService {
    * finished event yet still gets those of transactions open right now.
    */
   async end(tx: DbOrTx): Promise<GameEventPosition> {
-    const [last] = await tx
-      .select({ txId: gameEvents.txId, eventId: gameEvents.id })
-      .from(gameEvents)
-      .where(this.belowHorizon())
-      .orderBy(desc(gameEvents.txId), desc(gameEvents.id))
-      .limit(1);
+    const last = (
+      await tx
+        .select({ txId: gameEvents.txId, eventId: gameEvents.id })
+        .from(gameEvents)
+        .where(this.belowHorizon())
+        .orderBy(desc(gameEvents.txId), desc(gameEvents.id))
+        .limit(1)
+    ).at(0);
     return last ?? START_OF_GAME_EVENTS;
   }
 

@@ -140,7 +140,7 @@ export class PlayerDeathService {
       )
       .orderBy(matchEvents.id)
       .limit(1);
-    const event = events[0];
+    const event = events.at(0);
     if (event === undefined) {
       return undefined;
     }

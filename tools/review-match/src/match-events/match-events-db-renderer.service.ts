@@ -210,7 +210,7 @@ export class MatchEventsDbRendererService {
 
   /** Every remaining non-null scalar, as `key=value`, in a stable order. */
   private details(row: EventRow): string {
-    const pairs: [string, string | number | null][] = [
+    const pairs: [string, string | number | null | undefined][] = [
       ['acting_unidentified', row.actingUnidentifiedKind],
       ['consequence_unidentified', row.consequenceUnidentifiedKind],
       ['avoided_by', row.consequenceAvoidedBy],

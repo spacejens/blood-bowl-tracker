@@ -112,11 +112,12 @@ export class PositionKeywordsRawRendererService {
     if (position.keywordCodes.length === 0) {
       return [position.name, position.rulesSet, NO_KEYWORDS, ...raw];
     }
-    let hasUncurated = false;
+    const hasUncurated = position.keywordCodes.some(
+      (code) => !catalogue.has(String(code)),
+    );
     const parts = position.keywordCodes.map((code) => {
       const name = catalogue.get(String(code));
       if (name === undefined) {
-        hasUncurated = true;
         return `${code} — not curated`;
       }
       return `${name} (${code})`;

@@ -22,14 +22,14 @@ export interface BackupAlertRequest {
 @Injectable()
 export class BackupAlertArgsService {
   parse(argv: readonly string[]): BackupAlertRequest {
-    const kindId = argv[3];
-    const runUrl = argv[4];
+    const kindId = argv.at(3);
+    const runUrl = argv.at(4);
     if (kindId === undefined || runUrl === undefined) {
       throw new Error(BACKUP_ALERT_USAGE);
     }
     if (argv.length > 5) {
       throw new Error(
-        `${BACKUP_ALERT_USAGE} (unexpected argument: ${argv[5]})`,
+        `${BACKUP_ALERT_USAGE} (unexpected argument: ${argv.at(5)})`,
       );
     }
     const kind = BACKUP_ALERT_KINDS.find(

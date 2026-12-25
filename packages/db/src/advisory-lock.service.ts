@@ -52,7 +52,7 @@ export class AdvisoryLockService implements OnModuleDestroy {
       const rows = await reserved<{ acquired: boolean }[]>`
         SELECT pg_try_advisory_lock(${LOCK_CLASS_ID}, ${LOCK_OBJECT_ID}) AS acquired
       `;
-      if (rows[0]?.acquired === true) {
+      if (rows.at(0)?.acquired === true) {
         this.reserved = reserved;
         return true;
       }
@@ -88,7 +88,7 @@ export class AdvisoryLockService implements OnModuleDestroy {
           AND objid = ${LOCK_OBJECT_ID}
           AND pid = pg_backend_pid()
       `;
-      return Number(rows[0]?.held ?? 0) > 0;
+      return Number(rows.at(0)?.held ?? 0) > 0;
     } catch (error) {
       this.errorLog.logWarn(
         this.logger,

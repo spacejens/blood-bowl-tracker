@@ -57,11 +57,11 @@ export class TpCompetitionGroupPrecedentService {
    * are none -- the caller then falls back to the date-span heuristic.
    */
   sharedType(types: readonly CompetitionType[]): CompetitionType | undefined {
-    const [first, ...rest] = types;
+    const first = types.at(0);
     if (first === undefined) {
       return undefined;
     }
-    return rest.every((type) => type === first) ? first : undefined;
+    return types.every((type) => type === first) ? first : undefined;
   }
 
   /** A name's trailing sequence number, or undefined when it has none. */

@@ -54,6 +54,7 @@ export function isUniqueViolationOn(
           constraint_name?: unknown;
           cause?: unknown;
         }
+      | null
       | undefined;
     if (
       typed?.code === UNIQUE_VIOLATION &&

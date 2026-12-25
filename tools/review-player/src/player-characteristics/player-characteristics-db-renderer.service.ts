@@ -188,7 +188,7 @@ export class PlayerCharacteristicsDbRendererService {
       .from(players)
       .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
       .where(eq(players.id, playerId));
-    return rows[0];
+    return rows.at(0);
   }
 
   private async rulesSetFor(eraId: number) {
@@ -207,7 +207,7 @@ export class PlayerCharacteristicsDbRendererService {
       .where(eq(eraRulesSets.eraId, eraId))
       .orderBy(desc(eraRulesSets.id))
       .limit(1);
-    return rows[0];
+    return rows.at(0);
   }
 
   private async baselineFor(positionId: number, rulesSetId: number) {
@@ -226,6 +226,6 @@ export class PlayerCharacteristicsDbRendererService {
           eq(positionRulesSets.rulesSetId, rulesSetId),
         ),
       );
-    return rows[0];
+    return rows.at(0);
   }
 }

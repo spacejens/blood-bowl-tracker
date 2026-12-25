@@ -143,14 +143,14 @@ export class ReferenceResolverService {
     );
     const ids: number[] = [];
     let ok = true;
-    resolved.forEach((id, index) => {
+    for (const [index, id] of resolved.entries()) {
       if (id === undefined) {
         ok = false;
         options.errors.push(this.unresolvedError(options.refs[index], options));
       } else {
         ids.push(id);
       }
-    });
+    }
     return ok ? ids : undefined;
   }
 

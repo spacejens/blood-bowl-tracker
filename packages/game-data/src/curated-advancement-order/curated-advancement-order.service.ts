@@ -101,10 +101,12 @@ export class CuratedAdvancementOrderService {
     playerId: number,
     entries: PlayerSkillEntry[],
   ): Promise<PlayerCheck> {
-    const [player] = await this.db
-      .select({ sppTotal: players.sppTotal, unspentSpp: players.unspentSpp })
-      .from(players)
-      .where(eq(players.id, playerId));
+    const player = (
+      await this.db
+        .select({ sppTotal: players.sppTotal, unspentSpp: players.unspentSpp })
+        .from(players)
+        .where(eq(players.id, playerId))
+    ).at(0);
     if (player === undefined) {
       return { problem: ' does not exist' };
     }

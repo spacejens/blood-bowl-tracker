@@ -1,5 +1,6 @@
 import type { SQL } from 'drizzle-orm';
 import { isNotNull, isNull, sql } from 'drizzle-orm';
+import type { BuildAliasTable } from 'drizzle-orm/pg-core';
 
 import type { matches } from './matches';
 
@@ -7,7 +8,10 @@ import type { matches } from './matches';
  * The `matches` table, or an `alias()` of it: anything with the columns that
  * say whether a match is played or removed.
  */
-type MatchesTable = Pick<typeof matches, 'playedAt' | 'removed'>;
+type MatchesTable = Pick<
+  typeof matches | BuildAliasTable<typeof matches, string>,
+  'playedAt' | 'removed'
+>;
 
 /**
  * Narrows a query to matches that have been played. A match is played exactly

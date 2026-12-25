@@ -25,7 +25,7 @@ export class TrophyTiedWinnersService {
     rows: readonly TiedWinnerCandidate[],
     tieCutoff: number,
   ): TrophyRuleWinner[] {
-    const best = rows[0];
+    const best = rows.at(0);
     if (best === undefined || best.eventCount < 1) {
       return [];
     }

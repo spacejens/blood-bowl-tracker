@@ -95,7 +95,7 @@ export class PositionsQueriesService {
       .where(eq(positions.id, id))
       .orderBy(asc(races.name));
 
-    const first = rows[0];
+    const first = rows.at(0);
     if (first === undefined) {
       return undefined;
     }

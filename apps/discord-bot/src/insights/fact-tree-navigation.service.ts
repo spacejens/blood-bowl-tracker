@@ -15,7 +15,8 @@ export class FactTreeNavigationService {
       if (this.isLeaf(current)) {
         return undefined;
       }
-      const next = current[segment];
+      const children: Partial<Record<string, FactNode>> = current;
+      const next = children[segment];
       if (next === undefined) {
         return undefined;
       }

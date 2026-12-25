@@ -67,7 +67,7 @@ interface DispatchArgs {
 }
 
 function readExpectedApiBaseUrl(): string {
-  const expectedApiBaseUrl = process.argv[3];
+  const expectedApiBaseUrl = process.argv.at(3);
   if (expectedApiBaseUrl === undefined || expectedApiBaseUrl === '') {
     throw new Error(CHECK_PRODUCTION_CONFIG_PORT_USAGE);
   }
@@ -83,8 +83,8 @@ function isValidPort(value: string | undefined): value is string {
 }
 
 function readStartProductionTunnelInput(): StartProductionTunnelInput {
-  const localPortArg = process.argv[3];
-  const remotePortArg = process.argv[4];
+  const localPortArg = process.argv.at(3);
+  const remotePortArg = process.argv.at(4);
   if (!isValidPort(localPortArg) || !isValidPort(remotePortArg)) {
     throw new Error(START_PRODUCTION_TUNNEL_USAGE);
   }
@@ -106,8 +106,8 @@ function isValidMessageCount(value: string | undefined): value is string {
 }
 
 function readFetchRecentDiscordMessagesInput(): FetchRecentDiscordMessagesInput {
-  const channelId = process.argv[3];
-  const countArg = process.argv[4];
+  const channelId = process.argv.at(3);
+  const countArg = process.argv.at(4);
   if (
     channelId === undefined ||
     channelId === '' ||
@@ -115,7 +115,7 @@ function readFetchRecentDiscordMessagesInput(): FetchRecentDiscordMessagesInput 
   ) {
     throw new Error(FETCH_RECENT_DISCORD_MESSAGES_USAGE);
   }
-  const beforeArg = process.argv[5];
+  const beforeArg = process.argv.at(5);
   if (process.argv.length > 6) {
     throw new Error(FETCH_RECENT_DISCORD_MESSAGES_USAGE);
   }
@@ -137,7 +137,7 @@ function readFetchRecentDiscordMessagesInput(): FetchRecentDiscordMessagesInput 
 }
 
 function readDiscordMessageLink(): string {
-  const messageLink = process.argv[3];
+  const messageLink = process.argv.at(3);
   if (messageLink === undefined || messageLink === '') {
     throw new Error(FETCH_DISCORD_MESSAGE_USAGE);
   }

@@ -56,12 +56,13 @@ export interface HistoryRegistryEntry {
 export const historyRegistry: HistoryRegistryEntry[] = [];
 
 export interface HistoryTrackedTableOptions<
+  TName extends string,
   TColumns extends Record<string, AnyPgColumnBuilder> & {
     id: AnyPgColumnBuilder;
   },
 > {
   schema: PgSchema;
-  name: string;
+  name: TName;
   columns: TColumns;
   extraConfig?: (
     self: PgBuildExtraConfigColumns<
@@ -76,6 +77,7 @@ export interface HistoryTrackedTableOptions<
 }
 
 export function historyTrackedTable<
+  TName extends string,
   TColumns extends Record<string, AnyPgColumnBuilder> & {
     id: AnyPgColumnBuilder;
   },
@@ -84,7 +86,7 @@ export function historyTrackedTable<
   name,
   columns,
   extraConfig,
-}: HistoryTrackedTableOptions<TColumns>) {
+}: HistoryTrackedTableOptions<TName, TColumns>) {
   const trackedColumns = {
     ...columns,
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -113,7 +115,10 @@ export function historyTrackedTable<
   //    columns) — silently dropping created_at/updated_at/history_version/history_period
   //    from the inferred table type. Passing the type arguments explicitly pins
   //    `TColumnsMap` to `typeof trackedColumns` and eliminates the ambiguity.
-  const table = schema.table<string, typeof trackedColumns>(
+  // `TName` keeps the table's literal name in its type. Drizzle keys the nullability of
+  // joined rows by table name, so a plain `string` would type every column of a
+  // left-joined query as `never`.
+  const table = schema.table<TName, typeof trackedColumns>(
     name,
     trackedColumns,
     extraConfig ?? (() => ({})),

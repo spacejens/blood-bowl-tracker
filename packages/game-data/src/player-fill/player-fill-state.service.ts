@@ -42,31 +42,33 @@ export class PlayerFillStateService {
   ) {}
 
   async load(playerId: number): Promise<PlayerFillState | undefined> {
-    const [player] = await this.db
-      .select({
-        move: players.move,
-        strength: players.strength,
-        agility: players.agility,
-        passing: players.passing,
-        armour: players.armour,
-        sppTotal: players.sppTotal,
-        sppAdjustment: players.sppAdjustment,
-        unspentSpp: players.unspentSpp,
-        status: players.status,
-        moveReductionCount: players.moveReductionCount,
-        strengthReductionCount: players.strengthReductionCount,
-        agilityReductionCount: players.agilityReductionCount,
-        passingReductionCount: players.passingReductionCount,
-        armourReductionCount: players.armourReductionCount,
-        positionId: players.positionId,
-        isStarPlayer: positions.isStarPlayer,
-        isJourneyman: players.isJourneyman,
-        eraId: teamEras.eraId,
-      })
-      .from(players)
-      .innerJoin(positions, eq(positions.id, players.positionId))
-      .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
-      .where(eq(players.id, playerId));
+    const player = (
+      await this.db
+        .select({
+          move: players.move,
+          strength: players.strength,
+          agility: players.agility,
+          passing: players.passing,
+          armour: players.armour,
+          sppTotal: players.sppTotal,
+          sppAdjustment: players.sppAdjustment,
+          unspentSpp: players.unspentSpp,
+          status: players.status,
+          moveReductionCount: players.moveReductionCount,
+          strengthReductionCount: players.strengthReductionCount,
+          agilityReductionCount: players.agilityReductionCount,
+          passingReductionCount: players.passingReductionCount,
+          armourReductionCount: players.armourReductionCount,
+          positionId: players.positionId,
+          isStarPlayer: positions.isStarPlayer,
+          isJourneyman: players.isJourneyman,
+          eraId: teamEras.eraId,
+        })
+        .from(players)
+        .innerJoin(positions, eq(positions.id, players.positionId))
+        .innerJoin(teamEras, eq(teamEras.id, players.teamEraId))
+        .where(eq(players.id, playerId))
+    ).at(0);
     if (player === undefined) {
       return undefined;
     }

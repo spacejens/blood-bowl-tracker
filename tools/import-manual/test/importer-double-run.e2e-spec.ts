@@ -113,13 +113,13 @@ async function runSequence(stack: ImporterStack): Promise<RunOutcome> {
 const messages = (errors: ImportError[]) =>
   errors.map((error) => error.message).sort();
 
-const recordedBatches = (snapshot: Record<string, string[]>) =>
+const recordedBatches = (snapshot: Partial<Record<string, string[]>>) =>
   (snapshot.manual_import_batches ?? []).map(
     (row) => (JSON.parse(row) as { name: string }).name,
   );
 
 describe('the importer sequence, run twice (real Postgres, real api-server)', () => {
-  let stack: ImporterStack;
+  let stack: ImporterStack | undefined;
   let first: RunOutcome;
   let afterFirst: Record<string, string[]>;
   let second: RunOutcome;

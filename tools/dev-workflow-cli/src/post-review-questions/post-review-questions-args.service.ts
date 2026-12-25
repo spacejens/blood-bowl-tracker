@@ -17,7 +17,7 @@ export const POST_REVIEW_QUESTIONS_USAGE =
 @Injectable()
 export class PostReviewQuestionsArgsService {
   parse(argv: readonly string[], stdin: string): PostReviewQuestionsInput {
-    const prNumber = argv[3];
+    const prNumber = argv.at(3);
     if (
       argv.length !== 4 ||
       prNumber === undefined ||

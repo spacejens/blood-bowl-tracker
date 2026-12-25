@@ -31,7 +31,7 @@ export class DownloadBackupService {
 
   /** `BackupStorageService.list` is newest-first by contract. */
   private async newestKey(): Promise<string> {
-    const [newest] = await this.storage.list();
+    const newest = (await this.storage.list()).at(0);
     if (newest === undefined) {
       throw new Error('No backups stored yet — nothing to download.');
     }

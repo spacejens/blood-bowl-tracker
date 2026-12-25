@@ -40,7 +40,8 @@ export class ImportManualCliService {
   ) {}
 
   async execute(invocation: CliInvocation): Promise<CliOutcome> {
-    const [command, ...rest] = invocation.args;
+    const command = invocation.args.at(0);
+    const rest = invocation.args.slice(1);
     switch (command) {
       case undefined:
       case '':

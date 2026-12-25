@@ -512,7 +512,7 @@ describe('RacesQueriesService', () => {
       const { chains } = await build([], [], []);
       await service.countTeamsByRaceDescending(FACT_SCOPE_ALL_TIME, 21);
       const latest = chains.find(
-        (c) => c.as?.mock.calls[0]?.[0] === 'race_latest_matches',
+        (c) => c.as.mock.calls[0]?.[0] === 'race_latest_matches',
       );
       expect(latest).toBeDefined();
       expectPlayed(latest as QueryChain);

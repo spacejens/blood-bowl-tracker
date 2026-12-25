@@ -28,7 +28,7 @@ function makeParser(
 ): MockProxy<CompetitionStandingsPageParser> {
   const parser = mock<CompetitionStandingsPageParser>();
   parser.extractRegisteredTeamIds.mockImplementation(
-    (p) => new Set(teamsById[p.params.s] ?? []),
+    (p) => new Set(teamsById[p.params.s ?? ''] ?? []),
   );
   return parser;
 }

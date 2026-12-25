@@ -25,7 +25,7 @@ type KeywordTarget = MatchCategory | 'final';
  * Swedish, because both appear in real BBL data. Extend this table — never
  * loosen the SUSPICIOUS guard below — when a new spelling shows up.
  */
-const KEYWORDS: Record<string, KeywordTarget> = {
+const KEYWORDS: Partial<Record<string, KeywordTarget>> = {
   final: 'final',
   finalmatch: 'final',
   semi: 'season_semi_final',

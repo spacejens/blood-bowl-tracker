@@ -26,7 +26,7 @@ export class RaiseAlertService {
 
   async run(request: BackupAlertRequest): Promise<RaiseAlertResult> {
     const { kind, runUrl } = request;
-    const [existing] = await this.issues.findOpen(kind.title);
+    const existing = (await this.issues.findOpen(kind.title)).at(0);
     if (existing !== undefined) {
       await this.issues.comment(existing.number, `Failed again: ${runUrl}`);
       return {

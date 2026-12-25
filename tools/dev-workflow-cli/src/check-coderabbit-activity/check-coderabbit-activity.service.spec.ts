@@ -87,15 +87,15 @@ describe('CheckCoderabbitActivityService', () => {
     expect(processRunner.run).toHaveBeenCalledTimes(1);
     expect(processRunner.run.mock.calls[0]?.[0]).toBe('gh');
     const args = processRunner.run.mock.calls[0]?.[1];
-    expect(args?.[5]).toBe('--jq');
-    expect(args?.slice(0, 5)).toEqual([
+    expect(args[5]).toBe('--jq');
+    expect(args.slice(0, 5)).toEqual([
       'pr',
       'view',
       '634',
       '--json',
       'comments,reviews',
     ]);
-    const jq = args?.[6];
+    const jq = args[6];
     expect(jq).toContain('test("coderabbit"; "i")');
     expect(jq).toContain('without an assigned coderabbit review seat');
     expect(jq).toContain('bot user detected');

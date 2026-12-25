@@ -181,7 +181,7 @@ export class ReviewRetriggerMergeService {
     const stderr = this.lines(result.stderr);
     return (
       stderr.find((line) => GIT_ERROR_LINE.test(line)) ??
-      stderr[0] ??
+      stderr.at(0) ??
       this.lines(result.stdout).at(-1) ??
       `exit code ${result.exitCode}`
     );

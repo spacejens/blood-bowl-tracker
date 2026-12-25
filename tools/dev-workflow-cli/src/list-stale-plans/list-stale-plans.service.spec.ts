@@ -29,7 +29,7 @@ describe('ListStalePlansService', () => {
   };
 
   /** Canned answers per number; an unlisted number fails its lookup. */
-  const stubStates = (byNumber: Record<number, GithubItem>): void => {
+  const stubStates = (byNumber: Partial<Record<number, GithubItem>>): void => {
     github.lookup.mockImplementation((number) => {
       const item = byNumber[number];
       return item === undefined

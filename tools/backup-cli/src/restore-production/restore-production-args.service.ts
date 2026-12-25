@@ -23,7 +23,7 @@ export class RestoreProductionArgsService {
       if (arg === '--dry-run') {
         dryRun = true;
       } else if (arg === '--confirm') {
-        const value = args[i + 1];
+        const value = args.at(i + 1);
         if (value === undefined || value === '' || confirm !== undefined) {
           throw new Error(RESTORE_PRODUCTION_USAGE);
         }

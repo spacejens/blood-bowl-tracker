@@ -137,7 +137,7 @@ export class ThreadReplyService {
     thread: ReviewThreadNode,
     query: ThreadReplyQuery,
   ): ThreadReplyComment | undefined {
-    const last = thread.comments.nodes[0];
+    const last = thread.comments.nodes.at(0);
     if (
       thread.isResolved ||
       thread.comments.totalCount < 2 ||

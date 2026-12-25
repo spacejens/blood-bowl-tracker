@@ -168,7 +168,7 @@ export class BblRawPositionPageService {
         continue;
       }
       const cells = $(row).next('tr').children('td').toArray();
-      const skillsCell = cells[PLAYER_CHARACTERISTICS.length];
+      const skillsCell = cells.at(PLAYER_CHARACTERISTICS.length);
       return skillsCell === undefined
         ? []
         : this.skillEntries.parseCell($(skillsCell).text());

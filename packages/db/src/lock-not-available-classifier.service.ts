@@ -29,7 +29,7 @@ export class LockNotAvailableClassifierService {
     let candidate: unknown = error;
     for (let depth = 0; depth <= MAX_CAUSE_UNWRAP_DEPTH; depth++) {
       const typed = candidate as
-        { code?: unknown; cause?: unknown } | undefined;
+        { code?: unknown; cause?: unknown } | null | undefined;
       if (typed?.code === LOCK_NOT_AVAILABLE) {
         return true;
       }
