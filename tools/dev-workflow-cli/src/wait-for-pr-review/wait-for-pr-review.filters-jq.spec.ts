@@ -3,10 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  WaitForPrReviewFilterOptions,
-  WaitForPrReviewFiltersService,
-} from './wait-for-pr-review-filters.service';
+import type { WaitForPrReviewFilterOptions } from './wait-for-pr-review-filters.service';
+import { WaitForPrReviewFiltersService } from './wait-for-pr-review-filters.service';
 
 const JQ_AVAILABLE = spawnSync('jq', ['--version']).status === 0;
 const SKIP_WITHOUT_JQ = !JQ_AVAILABLE && !process.env.CI;

@@ -2,16 +2,14 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ReviewLockService } from './review-lock.service';
+import type { FakeReviewLockStore } from './review-lock.test-helpers';
 import {
   createFakeState,
-  FakeReviewLockStore,
   holderOf,
   queuedOf,
 } from './review-lock.test-helpers';
-import {
-  ReviewLockState,
-  ReviewLockStateService,
-} from './review-lock-state.service';
+import type { ReviewLockState } from './review-lock-state.service';
+import { ReviewLockStateService } from './review-lock-state.service';
 
 const NOW = '2026-09-06T03:10:00.000Z';
 /**

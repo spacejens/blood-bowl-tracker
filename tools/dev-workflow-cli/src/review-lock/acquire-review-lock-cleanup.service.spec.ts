@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { AcquireReviewLockCleanupService } from './acquire-review-lock-cleanup.service';
 import { AcquireReviewLockOutcomeService } from './acquire-review-lock-outcome.service';

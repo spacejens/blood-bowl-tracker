@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { runCli } from '@blood-bowl-tracker/cli-shared';
-import { INestApplicationContext } from '@nestjs/common';
+import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
 import {

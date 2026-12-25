@@ -196,6 +196,15 @@ export default tseslint.config(
     },
   },
   {
+    files: [
+      'tools/{dev-workflow-cli,import-manual-planner-cli}/**/*.ts',
+      'tools/review-*/**/*.ts',
+    ],
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'error',
+    },
+  },
+  {
     files: ['**/*.spec.ts', '**/*.e2e-spec.ts'],
     rules: {
       'max-lines': [

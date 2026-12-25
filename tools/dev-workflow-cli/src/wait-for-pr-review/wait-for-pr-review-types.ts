@@ -1,4 +1,4 @@
-import { RetriggerReport } from './wait-for-pr-review-retrigger';
+import type { RetriggerReport } from './wait-for-pr-review-retrigger';
 
 // The public shapes of one `wait-for-pr-review` run: what it is asked
 // (`WaitForPrReviewOptions`) and what it prints (`WaitForPrReviewResult`).

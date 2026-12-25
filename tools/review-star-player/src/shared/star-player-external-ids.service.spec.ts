@@ -1,6 +1,6 @@
 import { DB } from '@blood-bowl-tracker/db';
-import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb, PgDialect, SQL } from '@blood-bowl-tracker/db/test-helpers';
+import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
+import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
   TP_EXTERNAL_SYSTEM_NAME,

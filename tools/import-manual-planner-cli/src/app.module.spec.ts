@@ -16,7 +16,7 @@ import {
   PgClientService,
   ProductionEnvFileService,
 } from '@blood-bowl-tracker/production-access';
-import { Type } from '@nestjs/common';
+import type { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 

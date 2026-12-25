@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { SnowflakeOrderService } from '../read-tp-feed-history/snowflake-order.service';
 import type { TpFeedHistoryReports } from '../read-tp-feed-history/tp-feed-history-index.service';

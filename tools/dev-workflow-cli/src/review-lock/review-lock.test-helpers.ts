@@ -1,11 +1,12 @@
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
-import {
-  EMPTY_REVIEW_LOCK_STATE,
+import type {
   ReviewLockMutation,
   ReviewLockState,
   ReviewLockStateService,
 } from './review-lock-state.service';
+import { EMPTY_REVIEW_LOCK_STATE } from './review-lock-state.service';
 
 /** A fake state store plus a reader for what the subject wrote into it. */
 export interface FakeReviewLockStore {

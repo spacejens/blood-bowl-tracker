@@ -1,7 +1,8 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { ProsePhraseService } from './prose-phrase.service';
 import { PullRequestReviewCommentsService } from './pull-request-review-comments.service';

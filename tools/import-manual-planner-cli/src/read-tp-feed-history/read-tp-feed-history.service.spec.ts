@@ -1,18 +1,15 @@
 import { DiscordRestService } from '@blood-bowl-tracker/production-access';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { ReadTpFeedHistoryService } from './read-tp-feed-history.service';
 import { SnowflakeOrderService } from './snowflake-order.service';
-import {
-  TpFeedHistoryIndex,
-  TpFeedHistoryIndexService,
-} from './tp-feed-history-index.service';
-import {
-  TpFeedHistoryState,
-  TpFeedHistoryStoreService,
-} from './tp-feed-history-store.service';
+import type { TpFeedHistoryIndex } from './tp-feed-history-index.service';
+import { TpFeedHistoryIndexService } from './tp-feed-history-index.service';
+import type { TpFeedHistoryState } from './tp-feed-history-store.service';
+import { TpFeedHistoryStoreService } from './tp-feed-history-store.service';
 import type { TpFeedMessage } from './tp-feed-message.schema';
 
 const CHANNEL = '222';

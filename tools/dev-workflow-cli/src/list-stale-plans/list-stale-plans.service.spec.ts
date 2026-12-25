@@ -5,12 +5,11 @@ import { dirname, join } from 'node:path';
 import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
-import {
-  GithubItem,
-  GithubItemStateService,
-} from './github-item-state.service';
+import type { GithubItem } from './github-item-state.service';
+import { GithubItemStateService } from './github-item-state.service';
 import { ListStalePlansService } from './list-stale-plans.service';
 
 describe('ListStalePlansService', () => {

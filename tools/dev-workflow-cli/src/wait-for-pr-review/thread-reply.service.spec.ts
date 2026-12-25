@@ -1,9 +1,11 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
-import { ThreadReplyQuery, ThreadReplyService } from './thread-reply.service';
+import type { ThreadReplyQuery } from './thread-reply.service';
+import { ThreadReplyService } from './thread-reply.service';
 
 /** The wait's watermark in every test: 2026-08-11T10:00:00Z. */
 const QUERY: ThreadReplyQuery = {
