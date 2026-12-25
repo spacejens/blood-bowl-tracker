@@ -65,31 +65,28 @@ describes how a fact path is chosen and which scope options apply.
 ## Skills
 
 - `skill.toplist.players.any` — skills ranked by how many players have them,
-  most common first (title "Skills by players who have them"). Counts a skill
-  however the player came by it: a starting skill from their position as
-  readily as one gained through advancement. A skill that carries a variable
-  attribute — Hatred's target race, say — is counted by its base skill, so
-  "Hatred (Elf)" and "Hatred (Dwarf)" both count toward "Hatred", and a player
-  holding both counts once. Star players are excluded: their skill sets are
-  fixed and often unique to them, and each hire of a star is a separate player
-  record, so one popular star would otherwise be counted once per hiring team.
-  Skills have no `/deepdive` view, so rows carry no drill-down button.
-  League and era scopes narrow the count through the player's own team era.
+  most common first. Counts a skill however the player came by it: a starting
+  skill from their position as readily as one gained through advancement. A
+  skill that carries a variable attribute — Hatred's target race, say — is
+  counted by its base skill, so "Hatred (Elf)" and "Hatred (Dwarf)" both count
+  toward "Hatred", and a player holding both counts once. Star players are
+  excluded: their skill sets are fixed and often unique to them, and each hire
+  of a star is a separate player record, so one popular star would otherwise be
+  counted once per hiring team. Skills have no `/deepdive` view, so rows carry
+  no drill-down button. League and era scopes narrow the count through the
+  player's own team era.
 - `skill.toplist.players.advancement.any` — the same ranking narrowed to
-  skills gained through advancement (title "Skills by players who gained them
-  as an advancement"), so a position's starting skills are excluded. Includes
-  skills recorded only as gained, without saying whether they were chosen or
-  rolled, which is all some sources report. Same counting rules and scoping
-  as `skill.toplist.players.any`.
+  skills gained through advancement, so a position's starting skills are
+  excluded. Includes skills recorded only as gained, without saying whether
+  they were chosen or rolled, which is all some sources report. Same counting
+  rules and scoping as `skill.toplist.players.any`.
 - `skill.toplist.players.advancement.chosen` — narrowed further to skills the
-  coach freely picked as an advancement (title "Skills by players who chose
-  them as an advancement"). A skill recorded only as gained is not counted
-  here, because it is not known to have been chosen. Same counting rules and
-  scoping as `skill.toplist.players.any`.
+  coach freely picked as an advancement. A skill recorded only as gained is not
+  counted here, because it is not known to have been chosen. Same counting
+  rules and scoping as `skill.toplist.players.any`.
 - `skill.toplist.players.advancement.random` — narrowed to skills randomly
-  rolled as an advancement (title "Skills by players who had them randomly
-  rolled as an advancement"), counted and scoped the same way as the chosen
-  list above.
+  rolled as an advancement, counted and scoped the same way as the chosen list
+  above.
 
 ## Star players
 
@@ -100,25 +97,24 @@ describes how a fact path is chosen and which scope options apply.
   detail view. It takes none of the scope options, for the same "star player
   exception" reason as `starPlayers.toplist.hires.total` below.
 - `starPlayers.toplist.hires.total` — star players ranked by the total number
-  of times they have been hired, across every team and every era (title "Star
-  players by times hired"). Each hire is a separate signing, so a team that
-  brings the same star back season after season adds one to that star's total
-  each time. Each listed star also gets a button that opens that star's
-  [`/deepdive`](deepdive.md) detail view, where the per-team breakdown of
-  those hires lives. It takes none of the scope options: the "star player
-  exception" makes every star available in essentially every era, so a scoped
-  hire count would not meaningfully narrow anything.
+  of times they have been hired, across every team and every era. Each hire is
+  a separate signing, so a team that brings the same star back season after
+  season adds one to that star's total each time. Each listed star also gets a
+  button that opens that star's [`/deepdive`](deepdive.md) detail view, where
+  the per-team breakdown of those hires lives. It takes none of the scope
+  options: the "star player exception" makes every star available in
+  essentially every era, so a scoped hire count would not meaningfully narrow
+  anything.
 - `starPlayers.toplist.hires.distinctTeams` — star players ranked by how many
-  distinct teams have ever hired them (title "Star players by distinct teams
-  hired"). Unlike `starPlayers.toplist.hires.total`, this counts breadth
-  rather than frequency: a team that brings the same star back season after
-  season, or across several eras, still counts once, so a star signed by many
-  different front offices outranks one repeatedly re-hired by a single team.
-  Each listed star also gets a button that opens that star's
-  [`/deepdive`](deepdive.md) detail view, where the per-team breakdown showing
-  _which_ teams those are lives. It takes none of the scope options, for the
-  same "star player exception" reason as `starPlayers.toplist.hires.total`
-  above.
+  distinct teams have ever hired them. Unlike
+  `starPlayers.toplist.hires.total`, this counts breadth rather than frequency:
+  a team that brings the same star back season after season, or across several
+  eras, still counts once, so a star signed by many different front offices
+  outranks one repeatedly re-hired by a single team. Each listed star also gets
+  a button that opens that star's [`/deepdive`](deepdive.md) detail view, where
+  the per-team breakdown showing _which_ teams those are lives. It takes none
+  of the scope options, for the same "star player exception" reason as
+  `starPlayers.toplist.hires.total` above.
 
 ## Eras
 

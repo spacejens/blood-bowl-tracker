@@ -28,12 +28,8 @@ Besides `category`, the command takes four optional scope options — `league`,
 `era`, `competition` and `match-category`, in that drill-down order. They are
 mutually exclusive: supplying more than one replies with a conflict message.
 With none of them, facts cover the [default league](#default-league) when
-one is configured, and every league otherwise; the embed title ends in that
-league's name, or in `— All leagues`. With one, the title ends in that
-league, era, competition or match category's name instead. An era or
-competition is dated as well as named — `— BB2020 (2020-01-01 – present)` — so
-a reader can tell whether the scope is finished or still running; a league and
-a match category have no date range of their own and appear as bare names.
+one is configured, and every league otherwise. The embed title names the
+scope; see [Titles](#titles).
 
 `league`, `era` and `competition` autocomplete against the recorded data.
 The `league` suggestions start with **All leagues** (whenever what you have
@@ -65,6 +61,33 @@ then count the competitions in which that coach or team actually played a
 match of the chosen category (e.g. with Season Final, the seasons whose final
 they reached), rather than every competition entered.
 
+## Titles
+
+Every ranked toplist has its own fixed, flavorful headline as its embed title,
+and a plain sentence above the rows saying what is ranked and any minimum
+number of matches. Both are declared on the fact in
+`apps/discord-bot/src/insights/fact-tree.ts`, and no two toplists share a
+headline. The headline ends in a phrase naming the scope:
+
+| Scope          | Phrase                       |
+| -------------- | ---------------------------- |
+| League         | `in <league>`                |
+| All leagues    | `across all leagues`         |
+| Era            | `in <era> (<dates>)`         |
+| Competition    | `in <competition> (<dates>)` |
+| Match category | `in <Category> matches`      |
+
+A toplist that takes no scope option shows the bare headline. The sentence is
+also shown when there is nothing to rank, above the no-data message.
+
+Other facts (lists, `stats` and `date.onThisDate`) have a plain title, followed
+by the scope when they support one: `Eras — GBBL`, or `— All leagues` when
+nothing narrows them.
+
+An era or competition is dated as well as named — `BB2020 (2020-01-01 –
+present)` — so a reader can tell whether it is finished or still running. A
+league and a match category have no date range of their own.
+
 ## Default league
 
 The bot can be configured with a default league (`DEFAULT_LEAGUE_NAME`, see
@@ -75,8 +98,9 @@ The bot can be configured with a default league (`DEFAULT_LEAGUE_NAME`, see
   titled with its name. Pick **All leagues** in `league` to cover every
   league instead.
 - Asking by name for a fact that cannot be scoped to a league runs it across
-  every league (titled `— All leagues`) rather than refusing; choosing a
-  league explicitly still gets the refusal.
+  every league (titled as covering all leagues, or with no scope when it takes
+  none) rather than refusing; choosing a league explicitly still gets the
+  refusal.
 - Drill-down buttons keep the scope the reply was shown under, including an
   explicit **All leagues**.
 - The scheduled random insights stay within the default league: an unfiltered
