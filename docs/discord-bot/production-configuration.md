@@ -34,9 +34,7 @@ bounties are still recorded but never announced. See
 `DEBUG_DISCORD_CHANNEL_ID` is mandatory: without it the bot cannot become
 active. In production it points at a maintainer channel, where the bot needs
 **View Channel**, **Send Messages** and **Embed Links**. Every
-developer-facing message goes there; see
-[Configure the application](index.md#4-configure-the-application) for the
-list.
+developer-facing message goes there.
 
 `DEFAULT_LEAGUE_NAME` is optional. In production it names the league the
 server is about, so unscoped insights stay on that league. Left unset,

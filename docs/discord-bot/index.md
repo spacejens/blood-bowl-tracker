@@ -95,15 +95,10 @@ Configuration is supplied through an environment file in the app directory.
 2. Edit `apps/discord-bot/.env` and set:
    - `DISCORD_BOT_TOKEN` — the token from step 1.
    - `DEBUG_DISCORD_CHANNEL_ID` — required; the channel id from section 3.
-     The bot posts every developer-facing message here: a deployment status
-     message on every startup, configuration problems, the
-     [TP notification feed](tp-feed.md)'s interpretations and failures,
-     notices that TP has blocked requests and that they have resumed, notices
-     about delayed or interrupted TP imports, bug reports when a player
-     deepdive finds a killed player whose stored status contradicts the kill,
-     and [poison game events](../game-events/index.md#poison-events).
-     This is diagnostic output, so it belongs in a maintainer channel. The
-     bot needs **View Channel**, **Send Messages** and **Embed Links** there.
+     The bot posts every developer-facing message here, such as startup
+     messages and error diagnostics, so it belongs in a maintainer channel.
+     The bot needs **View Channel**, **Send Messages** and **Embed Links**
+     there.
    - `STANDBY_STARTUP_MESSAGE_ENABLED` — optional, and enabled by default.
      Only a `false` value (case-insensitive, surrounding whitespace ignored)
      disables it; an unset, empty, or otherwise unrecognised value keeps the
