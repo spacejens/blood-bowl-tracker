@@ -35,6 +35,7 @@ import { FACT_TREE } from '../insights/fact-tree.token';
 import type { FactLeaf, FactNode } from '../insights/fact-tree.types';
 import { FactTreeNavigationService } from '../insights/fact-tree-navigation.service';
 import { MatchCategoryLabelService } from '../insights/facts/match-category-label.service';
+import { ToplistHeadingService } from '../insights/toplist-heading.service';
 import type { DateButtonScopeToken } from '../shared/date-button-id.service';
 import { DateRangeFormatterService } from '../shared/date-range-formatter.service';
 import type { InsightFactScope } from '../shared/insight-fact-scope';
@@ -55,8 +56,8 @@ export const ALL_LEAGUES_LABEL = 'All leagues';
 /**
  * The single league/era/competition/match category resolved for the current
  * request, if any. An era and a competition carry their own span too: the
- * embed-title suffix dates them, so the scope's resolution is what puts the
- * dates in hand. A league has no date columns of its own, and a match category
+ * embed title dates them, so the scope's resolution is what puts the dates in
+ * hand. A league has no date columns of its own, and a match category
  * is a fixed enum value, so neither carries dates.
  */
 export interface ResolvedScope {
@@ -95,6 +96,7 @@ export class InsightsCommandService implements OnModuleInit {
     private readonly dateRangeFormatter: DateRangeFormatterService,
     private readonly choiceLabels: AutocompleteChoiceLabelService,
     private readonly defaultLeague: DefaultLeagueService,
+    private readonly toplistHeading: ToplistHeadingService,
   ) {}
 
   onModuleInit(): void {
@@ -414,8 +416,9 @@ export class InsightsCommandService implements OnModuleInit {
   }
 
   /**
-   * Pick one of the candidate leaves at random and render it, suffixing the
-   * embed title with the scope when the leaf is scope-aware.
+   * Pick one of the candidate leaves at random and render it, naming the
+   * scope in the embed title when the leaf is scope-aware: as a phrase after
+   * a toplist's headline, as a suffix on any other fact's title.
    */
   private async resolveLeaf(
     leaves: FactLeaf[],
@@ -423,12 +426,19 @@ export class InsightsCommandService implements OnModuleInit {
   ): Promise<string | InteractionReplyOptions> {
     const picked = this.pickRandom(leaves);
     const reply = await picked.resolve(this.toFactScope(resolved));
-    return picked.supportsLeague ||
+    const scopeAware =
+      picked.supportsLeague ||
       picked.supportsEra ||
       picked.supportsCompetition ||
-      picked.supportsMatchCategory
-      ? this.applyScopeSuffix(reply, resolved)
-      : reply;
+      picked.supportsMatchCategory;
+    if (picked.toplist !== undefined) {
+      return this.toplistHeading.apply(
+        reply,
+        picked.toplist,
+        scopeAware ? this.buildScopePhrase(resolved) : undefined,
+      );
+    }
+    return scopeAware ? this.applyScopeSuffix(reply, resolved) : reply;
   }
 
   /** The `InsightFactScope` a resolved scope corresponds to, for fact leaves. */
@@ -443,7 +453,7 @@ export class InsightsCommandService implements OnModuleInit {
   }
 
   /**
-   * Suffixes a reply's embed title with whichever scope was resolved, or
+   * Suffixes a non-toplist reply's embed title with whichever scope was resolved, or
    * `'All leagues'` when none was (a configured default league arrives here as
    * a resolved league, so it is named instead). An era and a competition are
    * dated as well as named, so a reader can tell at a glance whether the scope
@@ -456,6 +466,23 @@ export class InsightsCommandService implements OnModuleInit {
     resolved: ResolvedScope,
   ): string | InteractionReplyOptions {
     return this.applyTitleSuffix(reply, this.buildScopeLabel(resolved));
+  }
+
+  /**
+   * The scope as a phrase that reads on from a toplist headline, e.g.
+   * `in BB2020 (2020-01-01 – present)` or `across all leagues`.
+   */
+  private buildScopePhrase(resolved: ResolvedScope): string {
+    if (resolved.matchCategory !== undefined) {
+      return `in ${resolved.matchCategory.label} matches`;
+    }
+    const isNarrowed =
+      resolved.league !== undefined ||
+      resolved.era !== undefined ||
+      resolved.competition !== undefined;
+    return isNarrowed
+      ? `in ${this.buildScopeLabel(resolved)}`
+      : 'across all leagues';
   }
 
   /**

@@ -8,6 +8,7 @@ import { Test } from '@nestjs/testing';
 import type {
   AutocompleteInteraction,
   ChatInputCommandInteraction,
+  InteractionReplyOptions,
 } from 'discord.js';
 import { vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -44,11 +45,12 @@ import { TeamBountyToplistService } from '../insights/facts/team-bounty-toplist.
 import { TeamSppInMatchToplistService } from '../insights/facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from '../insights/facts/team-toplist.service';
 import { TrophiesListService } from '../insights/facts/trophies-list.service';
+import { ToplistHeadingService } from '../insights/toplist-heading.service';
 import { DateRangeFormatterService } from '../shared/date-range-formatter.service';
 import { makeDateRangeFormatter } from '../shared/date-range-formatter-mock.test-helpers';
 import { AutocompleteChoiceLabelService } from './autocomplete-choice-label.service';
 import { stubCoachToplistReplies } from './coach-toplist-replies.test-helpers';
-import type { FactTreeLookup } from './fact-tree-lookup.test-helpers';
+import { asLeaf, type FactTreeLookup } from './fact-tree-lookup.test-helpers';
 import { InsightsCommandService } from './insights-command.service';
 import { sampleEmbedReply } from './sample-embed-reply.test-helpers';
 import { SlashCommandRegistryService } from './slash-command-registry.service';
@@ -448,6 +450,8 @@ export async function makeService(): Promise<MakeServiceResult> {
       { provide: DateRangeFormatterService, useValue: dateRangeFormatter },
       { provide: AutocompleteChoiceLabelService, useValue: choiceLabels },
       { provide: DefaultLeagueService, useValue: defaultLeague },
+      // Pure formatting: real, so the rendered title and description are asserted.
+      ToplistHeadingService,
     ],
   }).compile();
 
@@ -466,6 +470,31 @@ export async function makeService(): Promise<MakeServiceResult> {
     factTreeDeps,
     factTree,
     tree: factTree as unknown as FactTreeLookup,
+  };
+}
+
+/**
+ * The reply expected for a toplist leaf: its own declared copy, the scope
+ * phrase and the canned rows. The wording itself is asserted literally in
+ * insights-command.service.toplist-heading.spec.ts.
+ */
+export function toplistReply(
+  node: FactTreeLookup,
+  scopePhrase: string,
+  rows: string,
+): InteractionReplyOptions {
+  const { toplist } = asLeaf(node);
+  if (toplist === undefined) {
+    throw new Error('toplistReply: the selected leaf is not a toplist');
+  }
+  return {
+    embeds: [
+      {
+        title: `${toplist.headline} ${scopePhrase}`,
+        description: `${toplist.description}\n\n${rows}`,
+      },
+    ],
+    components: [],
   };
 }
 

@@ -7,6 +7,7 @@ import {
   chatInput,
   makeService,
   stubLeafCategory,
+  toplistReply,
 } from './insights-command.service.test-helpers';
 
 const DEFAULT = { id: 7, name: 'tLoEG' };
@@ -114,15 +115,13 @@ describe('InsightsCommandService — the default league', () => {
         category: undefined,
         allLeagues: undefined,
       });
-      expect(result).toEqual({
-        embeds: [
-          {
-            title: 'Coaches by matches played — tLoEG',
-            description: '1. Roze Madder — 9',
-          },
-        ],
-        components: [],
-      });
+      expect(result).toEqual(
+        toplistReply(
+          tree.coach.toplist.matches.played,
+          'in tLoEG',
+          '1. Roze Madder — 9',
+        ),
+      );
     });
 
     it('falls back to all leagues, not a refusal, for a category that cannot take a league', async () => {
@@ -179,7 +178,7 @@ describe('InsightsCommandService — the default league', () => {
   });
 
   describe('resolveCategory', () => {
-    it('titles the fallback reply All leagues when the leaf is scope-aware', async () => {
+    it('titles the fallback reply across all leagues when the leaf is scope-aware', async () => {
       const { service, factTreeNavigation, tree } = harness;
       // A league-incapable leaf that is otherwise scope-aware, built from a
       // real leaf so only the capability flags differ.
@@ -190,15 +189,13 @@ describe('InsightsCommandService — the default league', () => {
         'coach.toplist.matches.played',
         { league: DEFAULT, leagueIsDefault: true },
       );
-      expect(result).toEqual({
-        embeds: [
-          {
-            title: 'Coaches by matches played — All leagues',
-            description: '1. Roze Madder — 9',
-          },
-        ],
-        components: [],
-      });
+      expect(result).toEqual(
+        toplistReply(
+          tree.coach.toplist.matches.played,
+          'across all leagues',
+          '1. Roze Madder — 9',
+        ),
+      );
     });
   });
 });

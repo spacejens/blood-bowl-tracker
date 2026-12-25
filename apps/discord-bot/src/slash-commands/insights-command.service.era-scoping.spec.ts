@@ -14,6 +14,7 @@ import {
   chatInput,
   makeService,
   stubLeafCategory,
+  toplistReply,
 } from './insights-command.service.test-helpers';
 
 describe('InsightsCommandService — era scoping and rejection', () => {
@@ -45,15 +46,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     expect(factTreeDeps.coachToplist.resolveMatchesPlayed).toHaveBeenCalledWith(
       { leagueId: undefined, eraId: 20, competitionId: undefined },
     );
-    expect(result).toEqual({
-      embeds: [
-        {
-          title: 'Coaches by matches played — BB2020 (2020-01-01 – 2023-12-31)',
-          description: '1. Roze Madder — 9',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.coach.toplist.matches.played,
+        'in BB2020 (2020-01-01 – 2023-12-31)',
+        '1. Roze Madder — 9',
+      ),
+    );
   });
 
   it('rejects an era on a non-era-supporting category (eras.list)', async () => {
@@ -73,65 +72,47 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     factPath: string;
     selectLeaf: (tree: FactTreeLookup) => FactTreeLookup;
     selectMock: (deps: FactTreeMocks) => { mock: { calls: unknown[][] } };
-    expectedTitle: string;
-    expectedDescription: string;
+    expectedRows: string;
   }>([
     {
       factPath: 'team.toplist.competitions.played',
       selectLeaf: (t) => t.team.toplist.competitions.played,
       selectMock: (deps) => deps.teamToplist.resolveCompetitionsPlayed,
-      expectedTitle:
-        'Teams by competitions played — BB2020 (2020-01-01 – 2023-12-31)',
-      expectedDescription: '1. 40 grinders — 4',
+      expectedRows: '1. 40 grinders — 4',
     },
     {
       factPath: 'coach.toplist.competitions.played',
       selectLeaf: (t) => t.coach.toplist.competitions.played,
       selectMock: (deps) => deps.coachToplist.resolveCompetitionsPlayed,
-      expectedTitle:
-        'Coaches by competitions played — BB2020 (2020-01-01 – 2023-12-31)',
-      expectedDescription: '1. Roze Madder — 5',
+      expectedRows: '1. Roze Madder — 5',
     },
     {
       factPath: 'player.toplist.mvps',
       selectLeaf: (t) => t.player.toplist.mvps,
       selectMock: (deps) => deps.playerToplist.resolveMvps,
-      expectedTitle: 'Players by MVP awards — BB2020 (2020-01-01 – 2023-12-31)',
-      expectedDescription: '1. Griff Oberwald — 7',
+      expectedRows: '1. Griff Oberwald — 7',
     },
     {
       factPath: 'race.toplist.teams.descending',
       selectLeaf: (t) => t.race.toplist.teams.descending,
       selectMock: (deps) => deps.raceToplist.resolveTeamsDescending,
-      expectedTitle:
-        'Races by teams (highest first) — BB2020 (2020-01-01 – 2023-12-31)',
-      expectedDescription: '1. Orc — 12',
+      expectedRows: '1. Orc — 12',
     },
     {
       factPath: 'race.toplist.teams.ascending',
       selectLeaf: (t) => t.race.toplist.teams.ascending,
       selectMock: (deps) => deps.raceToplist.resolveTeamsAscending,
-      expectedTitle:
-        'Races by teams (lowest first) — BB2020 (2020-01-01 – 2023-12-31)',
-      expectedDescription: '1. Halfling — 0',
+      expectedRows: '1. Halfling — 0',
     },
     {
       factPath: 'race.toplist.matches.played',
       selectLeaf: (t) => t.race.toplist.matches.played,
       selectMock: (deps) => deps.raceToplist.resolveMatchesPlayed,
-      expectedTitle:
-        'Races by matches played — BB2020 (2020-01-01 – 2023-12-31)',
-      expectedDescription: '1. Orc — 40',
+      expectedRows: '1. Orc — 40',
     },
   ])(
     'scopes $factPath to the resolved era and names it in the title',
-    async ({
-      factPath,
-      selectLeaf,
-      selectMock,
-      expectedTitle,
-      expectedDescription,
-    }) => {
+    async ({ factPath, selectLeaf, selectMock, expectedRows }) => {
       const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
       stubLeafCategory(factTreeNavigation, asLeaf(selectLeaf(tree)));
       eras.findById.mockResolvedValue({
@@ -144,10 +125,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
       expect(selectMock(factTreeDeps).mock.calls).toEqual([
         [{ leagueId: undefined, eraId: 20, competitionId: undefined }],
       ]);
-      expect(result).toEqual({
-        embeds: [{ title: expectedTitle, description: expectedDescription }],
-        components: [],
-      });
+      expect(result).toEqual(
+        toplistReply(
+          selectLeaf(tree),
+          'in BB2020 (2020-01-01 – 2023-12-31)',
+          expectedRows,
+        ),
+      );
     },
   );
 
@@ -216,16 +200,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
       eraId: 20,
       competitionId: undefined,
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title:
-            'Players by touchdowns scored — BB2020 (2020-01-01 – 2023-12-31)',
-          description: '1. Griff Oberwald — 9',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.player.toplist.touchdowns.scored,
+        'in BB2020 (2020-01-01 – 2023-12-31)',
+        '1. Griff Oberwald — 9',
+      ),
+    );
   });
 
   it('scopes team.toplist.interceptions to the resolved era and names it in the title', async () => {
@@ -248,15 +229,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
       eraId: 20,
       competitionId: undefined,
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title: 'Teams by interceptions — BB2020 (2020-01-01 – 2023-12-31)',
-          description: '1. 40 grinders — 5',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.team.toplist.interceptions,
+        'in BB2020 (2020-01-01 – 2023-12-31)',
+        '1. 40 grinders — 5',
+      ),
+    );
   });
 
   it('scopes player.toplist.casualties.caused to the resolved era and names it in the title', async () => {
@@ -281,16 +260,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
       eraId: 20,
       competitionId: undefined,
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title:
-            'Players by casualties inflicted — BB2020 (2020-01-01 – 2023-12-31)',
-          description: '1. Morg n Thorg — 11',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.player.toplist.casualties.caused,
+        'in BB2020 (2020-01-01 – 2023-12-31)',
+        '1. Morg n Thorg — 11',
+      ),
+    );
   });
 
   it('scopes team.toplist.injuries.serious.caused to the resolved era and names it in the title', async () => {
@@ -315,16 +291,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
       eraId: 20,
       competitionId: undefined,
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title:
-            'Teams by serious injuries inflicted — BB2020 (2020-01-01 – 2023-12-31)',
-          description: '1. 40 grinders — 7',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.team.toplist.injuries.serious.caused,
+        'in BB2020 (2020-01-01 – 2023-12-31)',
+        '1. 40 grinders — 7',
+      ),
+    );
   });
 
   it('scopes player.toplist.casualties.suffered to the resolved era and names it in the title', async () => {
@@ -349,16 +322,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
       eraId: 20,
       competitionId: undefined,
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title:
-            'Players by casualties suffered — BB2020 (2020-01-01 – 2023-12-31)',
-          description: '1. Griff Oberwald — 12',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.player.toplist.casualties.suffered,
+        'in BB2020 (2020-01-01 – 2023-12-31)',
+        '1. Griff Oberwald — 12',
+      ),
+    );
   });
 
   it('scopes team.toplist.injuries.lasting.suffered to the resolved era and names it in the title', async () => {
@@ -383,16 +353,13 @@ describe('InsightsCommandService — era scoping and rejection', () => {
       eraId: 20,
       competitionId: undefined,
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title:
-            'Teams by lasting injuries suffered — BB2020 (2020-01-01 – 2023-12-31)',
-          description: '1. 40 grinders — 4',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.team.toplist.injuries.lasting.suffered,
+        'in BB2020 (2020-01-01 – 2023-12-31)',
+        '1. 40 grinders — 4',
+      ),
+    );
   });
 
   it('dates the era in the title suffix', () => {

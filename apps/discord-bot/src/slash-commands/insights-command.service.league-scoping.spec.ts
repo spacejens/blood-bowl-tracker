@@ -12,6 +12,7 @@ import {
   chatInput,
   makeService,
   stubLeafCategory,
+  toplistReply,
 } from './insights-command.service.test-helpers';
 
 describe('InsightsCommandService — league scoping and rejection', () => {
@@ -39,15 +40,13 @@ describe('InsightsCommandService — league scoping and rejection', () => {
     expect(factTreeDeps.coachToplist.resolveMatchesPlayed).toHaveBeenCalledWith(
       { leagueId: 5, eraId: undefined, competitionId: undefined },
     );
-    expect(result).toEqual({
-      embeds: [
-        {
-          title: 'Coaches by matches played — GBBL',
-          description: '1. Roze Madder — 9',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.coach.toplist.matches.played,
+        'in GBBL',
+        '1. Roze Madder — 9',
+      ),
+    );
   });
 
   it('scopes eras.list to the league and names it in the title', async () => {
