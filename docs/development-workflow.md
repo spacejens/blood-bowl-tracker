@@ -54,6 +54,7 @@ Takes one stuck Renovate dependency-update PR to a mergeable state (`/finish-ren
 - Renovate opens these PRs on its own and automerges npm and docker-compose patch and minor updates once CI passes.
 - Everything else — major bumps, `drizzle-orm`/`drizzle-kit` updates (which never automerge), GitHub Actions updates, and anything whose CI fails — waits for a human.
 - This skill investigates why a given one is stuck:
+  - checking whether Renovate's release-age status holds it, and whether that can ever pass
   - reading Renovate's own PR body and changelog links
   - reading the failing CI job's logs
   - reading how the dependency is actually used here
