@@ -41,7 +41,7 @@ The pinned form this repo uses keeps the version readable as a trailing
 comment, which Renovate keeps in sync with the SHA:
 
 ```yaml
-- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 ```
 
 ## Running it
