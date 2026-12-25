@@ -211,7 +211,7 @@ The TP scraper presents itself to the TP site as a desktop Chrome, and the versi
 
 ### Task 8: GitHub Actions version labels
 
-Every action in `.github/workflows/` is pinned as `@<sha> # <label>`, and Renovate reads the label to decide what to track. A label naming a moving tag, such as `# v7`, makes Renovate propose digest-only updates when the tag moves. Those carry no release date, so `renovate/stability-days` stays pending and the PR sits open. A label naming the release, such as `# v7.2.0`, gets dated version updates instead.
+Every action in `.github/workflows/` is pinned as `@<sha> # <label>`, and Renovate reads the label to decide what to track. A label naming a moving tag, such as `# v7`, makes Renovate propose digest-only updates when the tag moves. Those carry no release date, so `renovate/stability-days` stays pending and the PR sits open. A label naming the release, such as `# v7.2.0`, gets dated version updates instead. Workflow lint rejects a missing or bare-major label, but works offline; this task catches a label that does not match its SHA, or a two-part moving tag.
 
 1. List the pins:
    ```bash

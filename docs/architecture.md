@@ -273,4 +273,4 @@ not shipped as part of any app).
 - **`tools/review-player`** — HTML report of raw player data against what was imported. See [review-player](review-player/index.md).
 - **`tools/review-race`** — HTML report of raw race and position data against what was imported. See [review-race](review-race/index.md).
 - **`tools/review-star-player`** — HTML report of raw star player data against what was imported. See [review-star-player](review-star-player/index.md).
-- **`tools/workflow-lint`** — fails `pnpm lint` on a workflow action not pinned to a commit SHA. See [workflow-lint](workflow-lint/index.md).
+- **`tools/workflow-lint`** — fails `pnpm lint` on a workflow action not pinned to a commit SHA, or pinned without a version label. See [workflow-lint](workflow-lint/index.md).

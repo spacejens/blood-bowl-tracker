@@ -19,7 +19,7 @@ describe('WorkflowUsesExtractorService', () => {
     service = moduleRef.get(WorkflowUsesExtractorService);
   });
 
-  it('returns step-level uses values with their line numbers, without trailing comments', () => {
+  it('returns step-level uses values with their line numbers, comments kept apart', () => {
     const source = yaml([
       'name: CI', // 1
       'on: pull_request', // 2
@@ -36,7 +36,7 @@ describe('WorkflowUsesExtractorService', () => {
     ]);
 
     expect(service.extract(source)).toEqual([
-      { uses: `actions/checkout@${SHA}`, line: 7 },
+      { uses: `actions/checkout@${SHA}`, line: 7, comment: 'v7' },
       { uses: 'actions/setup-node@v7', line: 12 },
     ]);
   });
@@ -405,5 +405,52 @@ describe('WorkflowUsesExtractorService', () => {
     expect(() =>
       service.extract(yaml(['jobs:', '  a: {}', '  a: {}'])),
     ).toThrow(/^Invalid YAML: /);
+  });
+
+  it('returns the comment trailing a uses value on its own line', () => {
+    const source = yaml([
+      'jobs:', // 1
+      '  build:', // 2
+      '    steps:', // 3
+      `      - uses: actions/checkout@${SHA} # v7.0.1`, // 4
+      `      - uses: "actions/setup-node@${SHA}" #v7.2.0  `, // 5
+      `      - uses: actions/cache@${SHA}`, // 6
+      '      # v1.2.3', // 7
+    ]);
+
+    expect(service.extract(source)).toStrictEqual([
+      { uses: `actions/checkout@${SHA}`, line: 4, comment: 'v7.0.1' },
+      { uses: `actions/setup-node@${SHA}`, line: 5, comment: 'v7.2.0' },
+      { uses: `actions/cache@${SHA}`, line: 6 },
+    ]);
+  });
+
+  it('reads the trailing comment from a file with CRLF line endings', () => {
+    const source = [
+      'jobs:',
+      '  build:',
+      '    steps:',
+      `      - uses: actions/checkout@${SHA} # v7.0.1`,
+      '',
+    ].join('\r\n');
+
+    expect(service.extract(source)).toStrictEqual([
+      { uses: `actions/checkout@${SHA}`, line: 4, comment: 'v7.0.1' },
+    ]);
+  });
+
+  it('takes the comment of an aliased value from the line defining its anchor', () => {
+    const source = yaml([
+      'jobs:', // 1
+      '  build:', // 2
+      '    steps:', // 3
+      `      - uses: &pin actions/checkout@${SHA} # v7.0.1`, // 4
+      '      - uses: *pin # v1.0.0', // 5
+    ]);
+
+    expect(service.extract(source).map((entry) => entry.comment)).toEqual([
+      'v7.0.1',
+      'v7.0.1',
+    ]);
   });
 });
