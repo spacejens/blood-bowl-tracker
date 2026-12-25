@@ -28,7 +28,8 @@ import { SppAwardValueValidationError } from '../shared/spp-award-value-validati
  * `SPP_EARNING_ACTION_TYPES` viewed as plain action types, so `includes`
  * accepts any `ActionType` rather than only the narrower literal subset.
  */
-const SPP_EARNING_TYPES: readonly ActionType[] = SPP_EARNING_ACTION_TYPES;
+export const SPP_EARNING_TYPES: readonly ActionType[] =
+  SPP_EARNING_ACTION_TYPES;
 
 export interface ResolveSppValueOptions {
   actingPlayerId: number;

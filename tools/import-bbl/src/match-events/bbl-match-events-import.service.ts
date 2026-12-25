@@ -431,7 +431,7 @@ export class BblMatchEventsImportService {
       errors.push(
         this.importResults.warning({
           item: { match: matchBblId, pid },
-          message: `Player pid "${pid}" in match "${matchBblId}" has no imported id; emitting the event with a null player.`,
+          message: `Player pid "${pid}" in match "${matchBblId}" has no imported id; emitting the event without a player, so any stored one is kept.`,
         }),
       );
       return undefined;

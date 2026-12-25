@@ -797,12 +797,12 @@ describe('BblMatchEventsImportService', () => {
 
       expect(mocks.warningSpy).toHaveBeenCalledWith({
         item: { match: MATCH_BBL_ID, pid: 'ghost' },
-        message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
+        message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event without a player, so any stored one is kept.`,
       });
       expect(args.errors).toEqual([
         {
           item: { match: MATCH_BBL_ID, pid: 'ghost' },
-          message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event with a null player.`,
+          message: `Player pid "ghost" in match "${MATCH_BBL_ID}" has no imported id; emitting the event without a player, so any stored one is kept.`,
           kind: 'warning',
         },
       ]);
