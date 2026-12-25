@@ -8,7 +8,7 @@ vi.mock('discord.js', async () =>
 );
 
 import type { REST } from 'discord.js';
-import { Routes } from 'discord.js';
+import { ComponentType, Routes } from 'discord.js';
 
 import { ChannelMessageService } from './channel-message.service';
 import { DISCORD_BOT_TOKEN } from './discord-client.service';
@@ -199,6 +199,30 @@ describe('ChannelMessageService', () => {
         await expect(service.readPhoto('123', '456')).resolves.toEqual({
           name: 'wanted.png',
           data: Buffer.from([6]),
+        });
+      });
+
+      it('downloads the image of a media gallery inside a collapsible item', async () => {
+        discord.rest.get.mockResolvedValue(
+          v2Message([
+            {
+              type: ComponentType.Collapsible,
+              items: [
+                {
+                  label: 'Photo',
+                  components: [{ type: 12, items: [{ media: photoMedia }] }],
+                },
+              ],
+            },
+          ]),
+        );
+        fetchMock.mockResolvedValue(
+          new Response(new Uint8Array([9]), { status: 200 }),
+        );
+
+        await expect(service.readPhoto('123', '456')).resolves.toEqual({
+          name: 'wanted.png',
+          data: Buffer.from([9]),
         });
       });
 

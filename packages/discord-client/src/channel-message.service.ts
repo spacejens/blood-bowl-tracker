@@ -41,13 +41,22 @@ interface GalleryMedia {
 }
 
 /**
- * A message component as far as the photo search looks: containers and rows
- * nest further components, a media gallery lists items.
+ * An entry of a component's `items`: a media gallery's item carries media, a
+ * collapsible's item nests further components.
+ */
+interface ComponentItem {
+  media?: GalleryMedia;
+  components?: readonly ComponentNode[];
+}
+
+/**
+ * A message component as far as the photo search looks: containers, rows and
+ * collapsible items nest further components, a media gallery lists items.
  */
 interface ComponentNode {
   type: ComponentType;
   components?: readonly ComponentNode[];
-  items?: readonly { media?: GalleryMedia }[];
+  items?: readonly ComponentItem[];
 }
 
 /** Where a message's photo is downloaded from, and the name it is given. */
@@ -229,7 +238,10 @@ export class ChannelMessageService {
           return { url: media.url, name: this.photoName(media) };
         }
       }
-      const nested = this.findGalleryPhoto(component.components ?? []);
+      const nested = this.findGalleryPhoto([
+        ...(component.components ?? []),
+        ...(component.items ?? []).flatMap((item) => item.components ?? []),
+      ]);
       if (nested !== undefined) {
         return nested;
       }
