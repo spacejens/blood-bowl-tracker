@@ -25,7 +25,7 @@ needs it.
 | `list-scratch-files` | List untracked and ignored scratch files in this worktree and the main checkout, grouped as scratch, regenerable reports, and main-checkout untracked files, so `local-hygiene` can offer them for deletion |
 | `delete-scratch-files` | Delete exactly the scratch entries given as JSON on stdin, refusing any a fresh `list-scratch-files` scan would not list |
 | `check-dependency-dashboard` | Answer whether gh-shaped issue JSON on stdin is Renovate's standing Dependency Dashboard issue, so skills refuse to treat it as work |
-| `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with |
+| `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with, and whether it skipped the PR because a bot opened it |
 | `capture-coderabbit-comment` | Record every distinct body CodeRabbit's comments on a PR go through while a review pass runs, with a layout report per body, so skill rules about its rolling comment can be checked against real data |
 | `wait-for-pr-review` | Poll `gh` internally for a submitted PR review until one appears or a timeout elapses, printing one JSON result — one command a worktree-isolated session can run, rather than a multi-line shell poll loop inline |
 | `post-review-questions` | Post drafted review questions as PR comments (inline or top-level) from JSON on stdin |
@@ -190,21 +190,26 @@ Malformed JSON, or an item missing `title`/`author.login`, is an error (exit 1) 
 node tools/dev-workflow-cli/dist/main.js check-coderabbit-activity <pr-number>
 ```
 
-Prints `{"hasActivity": <bool>, "noReviewSeat": <bool>}`. `hasActivity` is `true` when CodeRabbit has posted at least one comment or review on the PR at any point in its history, and `false` when it has never posted either. `noReviewSeat` is `true` when a CodeRabbit comment says the PR "was authored by a bot without an assigned CodeRabbit review seat" (matched case-insensitively) in CodeRabbit's skip-review comment, identified by its `skip review by coderabbit.ai` marker so a walkthrough that merely quotes the phrase does not count, and no CodeRabbit review was submitted after that notice (a later review means a seat has since been assigned). While it holds, CodeRabbit skips the PR and refuses manual review requests too, until an administrator assigns a seat to the bot, so no review can arrive and a caller must not wait for one or trigger one.
+Prints `{"hasActivity": <bool>, "noReviewSeat": <bool>}`. `hasActivity` is `true` when CodeRabbit has posted at least one comment or review on the PR at any point in its history, and `false` when it has never posted either. `noReviewSeat` is `true` when CodeRabbit posted one of its two bot skip notices and has submitted no review since (a later review means a seat has been assigned):
+
+- "authored by a bot without an assigned CodeRabbit review seat"
+- "Bot user detected"
+
+Both are matched case-insensitively, and only in CodeRabbit's skip-review comment, identified by its `skip review by coderabbit.ai` marker, so a walkthrough that merely quotes a phrase does not count. Other skip reasons (a draft, an ignored title, no reviewable changes) do not set the flag. While it holds, CodeRabbit skips the PR and refuses manual review requests too, until an administrator assigns a seat to the bot, so a caller must not wait for a review or trigger one.
 
 The login match is a case-insensitive substring test (`test("coderabbit"; "i")`) against every comment author and every review author — the same rule `wait-for-pr-review` already applies, rather than pinning one exact spelling of the bot's account name. A `null` author (a deleted/ghost account) is coalesced to an empty string before matching, so it reads as "no match" rather than erroring.
 
-This is a read-only historical check over the PR's whole lifetime: it is not scoped to a watermark or a time window, and it does not distinguish a real review from a rate-limit notice or any other CodeRabbit comment. That is deliberate — any CodeRabbit-authored activity at all means the automatic-review path has engaged with the PR at least once, which is the only question this answers.
+This is a read-only historical check over the PR's whole lifetime: it is not scoped to a watermark or a time window, and `hasActivity` does not distinguish a real review from a rate-limit notice or any other CodeRabbit comment. That is deliberate — any CodeRabbit-authored activity at all means the automatic-review path has engaged with the PR at least once, which is the only question `hasActivity` answers.
 
-Its caller is `finish-renovate-pr`, which runs it once before its review loop.
+Its caller is `finish-renovate-pr`, which runs it before taking the review lock, again before its review loop, and whenever a wait finds no review.
 
 - CodeRabbit does not reliably auto-review PRs opened by bot accounts such as Renovate.
-- `noReviewSeat: true` tells the skill to skip the review loop entirely, release the review lock, tell the developer a seat must be assigned to the Renovate bot, and keep the self-review as the review of record.
+- `noReviewSeat: true` tells the skill to replace the review loop with a review by an Opus subagent. When the notice is already there before the push, the skill does not take the review lock at all.
 - A `hasActivity: false` here tells the skill to pass `--trigger-after` on the loop's first `wait-for-pr-review` call so a `@coderabbitai review` comment is posted immediately instead of waiting out a 20-minute timeout for a review that would never arrive.
 
 Skills operating on developer-authored PRs deliberately do **not** use this — nudging unconditionally there would pre-empt CodeRabbit's normal automatic review and spend rate-limit budget for nothing.
 
-A failing `gh` lookup, or output that is not the expected JSON object, is an error (exit 1) rather than a `false` — callers decide how to handle it (see `finish-renovate-pr`'s Phase 4 Integration step 5, which warns and continues with no trigger).
+A failing `gh` lookup, or output that is not the expected JSON object, is an error (exit 1) rather than a `false` — callers decide how to handle it (see `finish-renovate-pr`'s Phase 4 Integration steps 2 and 5, which warn and continue as if there were no skip notice, with no trigger).
 
 ### `capture-coderabbit-comment` usage
 

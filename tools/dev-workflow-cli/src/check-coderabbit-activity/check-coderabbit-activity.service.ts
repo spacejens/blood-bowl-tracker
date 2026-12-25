@@ -19,7 +19,7 @@ const CODERABBIT_ACTIVITY_JQ =
   'any(test("coderabbit"; "i"))), ' +
   'noReviewSeat: (([.comments[]? | select((.author.login // "") | test("coderabbit"; "i")) | ' +
   'select((.body // "") | (contains("<!-- This is an auto-generated comment: skip review by coderabbit.ai -->") and ' +
-  'test("without an assigned coderabbit review seat"; "i"))) | .createdAt] | max) as $notice | ' +
+  'test("without an assigned coderabbit review seat|bot user detected"; "i"))) | .createdAt] | max) as $notice | ' +
   'if $notice == null then false else ' +
   '([.reviews[]? | select((.author.login // "") | test("coderabbit"; "i")) | .submittedAt] | all(. < $notice)) end)}';
 
@@ -32,16 +32,19 @@ const CoderabbitActivitySchema = z.object({
 export interface CheckCoderabbitActivityResult {
   readonly hasActivity: boolean;
   /**
-   * True when CodeRabbit posted its "authored by a bot without an assigned
-   * CodeRabbit review seat" skip notice. CodeRabbit then refuses to review the
-   * PR, and also refuses a manual `@coderabbitai review` request, until an
-   * organization administrator assigns a seat to the bot — so no review will
-   * ever arrive and waiting for one is pointless.
+   * True when CodeRabbit posted either of its bot skip notices: "authored by a
+   * bot without an assigned CodeRabbit review seat", or "Bot user detected".
+   * Both ask an organization administrator to give the bot a review seat.
+   * Until then CodeRabbit refuses to review the PR, and also refuses a manual
+   * `@coderabbitai review` request — so no review will ever arrive and waiting
+   * for one is pointless.
    *
    * Only CodeRabbit's real skip-review comment counts — the one carrying its
-   * "skip review" marker — so a walkthrough that merely quotes the phrase
-   * does not. A CodeRabbit review submitted after that notice means a seat has
-   * since been assigned, which clears the flag.
+   * "skip review" marker — so a walkthrough that merely quotes a phrase does
+   * not. Its other skip reasons (a draft, an ignored title, no reviewable
+   * changes) do not count either, since a later push can still be reviewed. A
+   * CodeRabbit review submitted after that notice means a seat has since been
+   * assigned, which clears the flag.
    */
   readonly noReviewSeat: boolean;
 }
@@ -61,7 +64,7 @@ export interface CheckCoderabbitActivityResult {
  * review-rate-limit budget on PRs that would have been reviewed anyway.
  *
  * It also reports `noReviewSeat`, so that caller can tell a PR CodeRabbit
- * engaged with from one it refused to review for lack of a bot seat.
+ * engaged with from one it refused to review because a bot opened it.
  */
 @Injectable()
 export class CheckCoderabbitActivityService {
