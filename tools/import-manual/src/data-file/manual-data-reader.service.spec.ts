@@ -8,8 +8,11 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { ManualBatchLayoutService } from '@blood-bowl-tracker/manual-batch';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 import { ZodError } from 'zod';
 
 import { ManualDataReader } from './manual-data-reader.service';
@@ -34,8 +37,8 @@ const ids = (id: string) => [ref(id)];
  * A data file with exactly one valid entry in every section, each marked by
  * `tag` so a pooled result shows which file an entry came from.
  */
-function fileWithEverySection(tag: string): string {
-  return JSON.stringify({
+function fileWithEverySection(tag: string): Record<string, unknown[]> {
+  return {
     externalSystems: [{ name: `sys-${tag}`, category: 'bookkeeping' }],
     rulesSets: [{ name: `rs-${tag}`, externalIds: ids(tag) }],
     skills: [{ name: `skill-${tag}`, externalIds: ids(tag) }],
@@ -111,16 +114,21 @@ function fileWithEverySection(tag: string): string {
       },
     ],
     lastingInjuryRepairs: [{ player: { system: 'tourplay.net', id: tag } }],
-  });
+  };
 }
 
 describe('ManualDataReader', () => {
   let dir: string;
+  let layout: MockProxy<ManualBatchLayoutService>;
   let reader: ManualDataReader;
 
   beforeEach(async () => {
+    layout = mock<ManualBatchLayoutService>();
     const moduleRef = await Test.createTestingModule({
-      providers: [ManualDataReader],
+      providers: [
+        ManualDataReader,
+        { provide: ManualBatchLayoutService, useValue: layout },
+      ],
     }).compile();
     reader = moduleRef.get(ManualDataReader);
     dir = mkdtempSync(join(tmpdir(), 'import-manual-data-'));
@@ -130,8 +138,15 @@ describe('ManualDataReader', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  function write(name: string, contents: string): void {
-    writeFileSync(join(dir, name), contents, 'utf8');
+  /** Makes the layout service answer `parsed` for the file `name`. */
+  function stubParsed(name: string, parsed: unknown): void {
+    layout.readJson5.calledWith(join(dir, name)).mockResolvedValue(parsed);
+  }
+
+  /** Creates the file, so the listing finds it, and stubs what it parses to. */
+  function write(name: string, parsed: unknown): void {
+    writeFileSync(join(dir, name), '', 'utf8');
+    stubParsed(name, parsed);
   }
 
   it('pools every section across files, in filename order', async () => {
@@ -173,15 +188,17 @@ describe('ManualDataReader', () => {
   });
 
   it('pools sections across multiple files', async () => {
-    write(
-      'a.json5',
-      `{ coaches: [{ name: 'Bob', externalIds: [{ system: 'Name', id: 'name:bob' }] }] }`,
-    );
-    write(
-      'b.json5',
-      `{ coaches: [{ name: 'Sue', externalIds: [{ system: 'Name', id: 'name:sue' }] }],
-         leagues: [{ name: 'L', externalIds: [{ system: 'Name', id: 'name:l' }] }] }`,
-    );
+    write('a.json5', {
+      coaches: [
+        { name: 'Bob', externalIds: [{ system: 'Name', id: 'name:bob' }] },
+      ],
+    });
+    write('b.json5', {
+      coaches: [
+        { name: 'Sue', externalIds: [{ system: 'Name', id: 'name:sue' }] },
+      ],
+      leagues: [{ name: 'L', externalIds: [{ system: 'Name', id: 'name:l' }] }],
+    });
 
     const data = await reader.read(dir);
 
@@ -190,14 +207,16 @@ describe('ManualDataReader', () => {
   });
 
   it('reads files in alphabetical order', async () => {
-    write(
-      '2.json5',
-      `{ coaches: [{ name: 'Second', externalIds: [{ system: 'Name', id: 'name:2' }] }] }`,
-    );
-    write(
-      '1.json5',
-      `{ coaches: [{ name: 'First', externalIds: [{ system: 'Name', id: 'name:1' }] }] }`,
-    );
+    write('2.json5', {
+      coaches: [
+        { name: 'Second', externalIds: [{ system: 'Name', id: 'name:2' }] },
+      ],
+    });
+    write('1.json5', {
+      coaches: [
+        { name: 'First', externalIds: [{ system: 'Name', id: 'name:1' }] },
+      ],
+    });
 
     const data = await reader.read(dir);
 
@@ -208,11 +227,17 @@ describe('ManualDataReader', () => {
     // readdir never follows symlinks, so a curated file that is a symlink to
     // another batch's copy would be silently skipped. No curated data uses
     // one today, but the reader still supports it.
-    write(
-      'real.json5',
-      `{ coaches: [{ name: 'Linked', externalIds: [{ system: 'Name', id: 'name:linked' }] }] }`,
-    );
+    const linked = {
+      coaches: [
+        {
+          name: 'Linked',
+          externalIds: [{ system: 'Name', id: 'name:linked' }],
+        },
+      ],
+    };
+    write('real.json5', linked);
     symlinkSync(join(dir, 'real.json5'), join(dir, 'zz-link.json5'));
+    stubParsed('zz-link.json5', linked);
 
     const data = await reader.read(dir);
 
@@ -220,12 +245,13 @@ describe('ManualDataReader', () => {
   });
 
   it('ignores non-.json5 files and subdirectories (non-recursive)', async () => {
-    write(
-      'keep.json5',
-      `{ coaches: [{ name: 'Keep', externalIds: [{ system: 'Name', id: 'name:k' }] }] }`,
-    );
+    write('keep.json5', {
+      coaches: [
+        { name: 'Keep', externalIds: [{ system: 'Name', id: 'name:k' }] },
+      ],
+    });
     write('ignore.txt', 'not json5');
-    write('ignore.json', `{ "coaches": [] }`);
+    write('ignore.json', { coaches: [] });
 
     const data = await reader.read(dir);
 
@@ -233,10 +259,11 @@ describe('ManualDataReader', () => {
   });
 
   it('ignores a .json5 symlink that points at a directory', async () => {
-    write(
-      'keep.json5',
-      `{ coaches: [{ name: 'Keep', externalIds: [{ system: 'Name', id: 'name:k' }] }] }`,
-    );
+    write('keep.json5', {
+      coaches: [
+        { name: 'Keep', externalIds: [{ system: 'Name', id: 'name:k' }] },
+      ],
+    });
     mkdirSync(join(dir, 'a-real-dir'));
     symlinkSync(join(dir, 'a-real-dir'), join(dir, 'dir-link.json5'));
 
@@ -246,10 +273,11 @@ describe('ManualDataReader', () => {
   });
 
   it('ignores a broken .json5 symlink', async () => {
-    write(
-      'keep.json5',
-      `{ coaches: [{ name: 'Keep', externalIds: [{ system: 'Name', id: 'name:k' }] }] }`,
-    );
+    write('keep.json5', {
+      coaches: [
+        { name: 'Keep', externalIds: [{ system: 'Name', id: 'name:k' }] },
+      ],
+    });
     symlinkSync(join(dir, 'does-not-exist'), join(dir, 'broken-link.json5'));
 
     const data = await reader.read(dir);
@@ -268,24 +296,21 @@ describe('ManualDataReader', () => {
     await expect(reader.read(dir)).rejects.toThrow();
   });
 
-  it('throws with the file path when a file is not valid JSON5', async () => {
-    write('bad.json5', '{ not valid');
-    await expect(reader.read(dir)).rejects.toThrow(join(dir, 'bad.json5'));
-  });
+  it.each(['read', 'readRaw'] as const)(
+    '%s passes on a parse failure unchanged',
+    async (method) => {
+      write('bad.json5', undefined);
+      const failure = new Error('Failed to parse bad.json5: unexpected end');
+      layout.readJson5
+        .calledWith(join(dir, 'bad.json5'))
+        .mockRejectedValue(failure);
 
-  it('reports a parse failure as such and keeps the parser error as its cause', async () => {
-    write('bad.json5', '{ not valid');
-
-    const error = await reader.read(dir).catch((e: unknown) => e);
-
-    expect((error as Error).message).toMatch(
-      new RegExp(`^Failed to parse ${join(dir, 'bad.json5')}: .+`),
-    );
-    expect((error as Error).cause).toBeInstanceOf(Error);
-  });
+      await expect(reader[method](dir)).rejects.toBe(failure);
+    },
+  );
 
   it('reports a shape failure as invalid and keeps the schema error as its cause', async () => {
-    write('bad.json5', `{ coaches: [{ name: 'NoIds', externalIds: [] }] }`);
+    write('bad.json5', { coaches: [{ name: 'NoIds', externalIds: [] }] });
 
     const error = await reader.read(dir).catch((e: unknown) => e);
 
@@ -296,7 +321,7 @@ describe('ManualDataReader', () => {
   });
 
   it('throws with the file path when a file has an invalid shape', async () => {
-    write('bad.json5', `{ coaches: [{ name: 'NoIds', externalIds: [] }] }`);
+    write('bad.json5', { coaches: [{ name: 'NoIds', externalIds: [] }] });
     await expect(reader.read(dir)).rejects.toThrow(join(dir, 'bad.json5'));
   });
 
@@ -305,18 +330,26 @@ describe('ManualDataReader', () => {
   });
 
   it('pools the competitions section across files', async () => {
-    write(
-      'a.json5',
-      `{ competitions: [{ name: 'A', type: 'cup',
-         era: { system: 'Name', id: 'name:e' },
-         externalIds: [{ system: 'Name', id: 'name:a' }] }] }`,
-    );
-    write(
-      'b.json5',
-      `{ competitions: [{ name: 'B', type: 'season',
-         era: { system: 'Name', id: 'name:e' },
-         externalIds: [{ system: 'Name', id: 'name:b' }] }] }`,
-    );
+    write('a.json5', {
+      competitions: [
+        {
+          name: 'A',
+          type: 'cup',
+          era: { system: 'Name', id: 'name:e' },
+          externalIds: [{ system: 'Name', id: 'name:a' }],
+        },
+      ],
+    });
+    write('b.json5', {
+      competitions: [
+        {
+          name: 'B',
+          type: 'season',
+          era: { system: 'Name', id: 'name:e' },
+          externalIds: [{ system: 'Name', id: 'name:b' }],
+        },
+      ],
+    });
 
     const data = await reader.read(dir);
 
@@ -324,18 +357,26 @@ describe('ManualDataReader', () => {
   });
 
   it('pools the trophies section across files', async () => {
-    write(
-      'a.json5',
-      `{ trophies: [{ name: 'Chaos Cup', recipientKind: 'team',
-         awardRuleKind: 'direct_source',
-         externalIds: [{ system: 'Name', id: 'name:chaos-cup' }] }] }`,
-    );
-    write(
-      'b.json5',
-      `{ trophies: [{ name: 'Season MVP', recipientKind: 'player',
-         awardRuleKind: 'manual',
-         externalIds: [{ system: 'Name', id: 'name:season-mvp' }] }] }`,
-    );
+    write('a.json5', {
+      trophies: [
+        {
+          name: 'Chaos Cup',
+          recipientKind: 'team',
+          awardRuleKind: 'direct_source',
+          externalIds: [{ system: 'Name', id: 'name:chaos-cup' }],
+        },
+      ],
+    });
+    write('b.json5', {
+      trophies: [
+        {
+          name: 'Season MVP',
+          recipientKind: 'player',
+          awardRuleKind: 'manual',
+          externalIds: [{ system: 'Name', id: 'name:season-mvp' }],
+        },
+      ],
+    });
 
     const data = await reader.read(dir);
 
@@ -347,18 +388,24 @@ describe('ManualDataReader', () => {
   });
 
   it('pools the competitionGroups section across files', async () => {
-    write(
-      'a.json5',
-      `{ competitionGroups: [{ name: 'Major Season',
-         league: { system: 'Name', id: 'name:major' },
-         namePattern: '^Major Season$' }] }`,
-    );
-    write(
-      'b.json5',
-      `{ competitionGroups: [{ name: 'Korpen',
-         league: { system: 'Name', id: 'name:korpen' },
-         namePattern: '^Korpen$' }] }`,
-    );
+    write('a.json5', {
+      competitionGroups: [
+        {
+          name: 'Major Season',
+          league: { system: 'Name', id: 'name:major' },
+          namePattern: '^Major Season$',
+        },
+      ],
+    });
+    write('b.json5', {
+      competitionGroups: [
+        {
+          name: 'Korpen',
+          league: { system: 'Name', id: 'name:korpen' },
+          namePattern: '^Korpen$',
+        },
+      ],
+    });
 
     const data = await reader.read(dir);
 
@@ -370,20 +417,26 @@ describe('ManualDataReader', () => {
   });
 
   it('pools the positionRulesSetSkillCategories section across files', async () => {
-    write(
-      'a.json5',
-      `{ positionRulesSetSkillCategories: [{
-         position: { system: 'Name', id: 'Human: Lineman' },
-         rulesSet: { system: 'Name', id: 'CRP' },
-         primary: ['general'], secondary: ['agility'] }] }`,
-    );
-    write(
-      'b.json5',
-      `{ positionRulesSetSkillCategories: [{
-         position: { system: 'Name', id: 'Human: Blitzer' },
-         rulesSet: { system: 'Name', id: 'CRP' },
-         primary: ['general', 'strength'], secondary: [] }] }`,
-    );
+    write('a.json5', {
+      positionRulesSetSkillCategories: [
+        {
+          position: { system: 'Name', id: 'Human: Lineman' },
+          rulesSet: { system: 'Name', id: 'CRP' },
+          primary: ['general'],
+          secondary: ['agility'],
+        },
+      ],
+    });
+    write('b.json5', {
+      positionRulesSetSkillCategories: [
+        {
+          position: { system: 'Name', id: 'Human: Blitzer' },
+          rulesSet: { system: 'Name', id: 'CRP' },
+          primary: ['general', 'strength'],
+          secondary: [],
+        },
+      ],
+    });
 
     const data = await reader.read(dir);
 
@@ -393,16 +446,26 @@ describe('ManualDataReader', () => {
   });
 
   it('pools the advancementCosts section across files', async () => {
-    write(
-      'a.json5',
-      `{ advancementCosts: [{ rulesSet: { system: 'Name', id: 'CRP' },
-         advancementNumber: 1, advancementKind: 'table_roll', sppCost: 6 }] }`,
-    );
-    write(
-      'b.json5',
-      `{ advancementCosts: [{ rulesSet: { system: 'Name', id: 'CRP' },
-         advancementNumber: 2, advancementKind: 'table_roll', sppCost: 10 }] }`,
-    );
+    write('a.json5', {
+      advancementCosts: [
+        {
+          rulesSet: { system: 'Name', id: 'CRP' },
+          advancementNumber: 1,
+          advancementKind: 'table_roll',
+          sppCost: 6,
+        },
+      ],
+    });
+    write('b.json5', {
+      advancementCosts: [
+        {
+          rulesSet: { system: 'Name', id: 'CRP' },
+          advancementNumber: 2,
+          advancementKind: 'table_roll',
+          sppCost: 10,
+        },
+      ],
+    });
 
     const data = await reader.read(dir);
 
@@ -410,13 +473,18 @@ describe('ManualDataReader', () => {
   });
 
   it('keeps the league and skill of an advancementCosts entry when pooling', async () => {
-    write(
-      'a.json5',
-      `{ advancementCosts: [{ rulesSet: { system: 'Name', id: 'CRP' },
-         league: { system: 'tloeg.bbleague.se', id: 'tLoEG' },
-         advancementNumber: 7, advancementKind: 'granted_skill',
-         skill: { system: 'Name', id: 'Fan Favourite' }, sppCost: 125 }] }`,
-    );
+    write('a.json5', {
+      advancementCosts: [
+        {
+          rulesSet: { system: 'Name', id: 'CRP' },
+          league: { system: 'tloeg.bbleague.se', id: 'tLoEG' },
+          advancementNumber: 7,
+          advancementKind: 'granted_skill',
+          skill: { system: 'Name', id: 'Fan Favourite' },
+          sppCost: 125,
+        },
+      ],
+    });
 
     const [cost] = (await reader.read(dir)).advancementCosts;
 
@@ -425,16 +493,24 @@ describe('ManualDataReader', () => {
   });
 
   it('pools the keywords section across files', async () => {
-    write(
-      'a.json5',
-      `{ keywords: [{ name: 'Goblin', kind: 'species',
-         externalIds: [{ system: 'Name', id: 'Goblin' }] }] }`,
-    );
-    write(
-      'b.json5',
-      `{ keywords: [{ name: 'Big Guy', kind: 'positional',
-         externalIds: [{ system: 'Name', id: 'Big Guy' }] }] }`,
-    );
+    write('a.json5', {
+      keywords: [
+        {
+          name: 'Goblin',
+          kind: 'species',
+          externalIds: [{ system: 'Name', id: 'Goblin' }],
+        },
+      ],
+    });
+    write('b.json5', {
+      keywords: [
+        {
+          name: 'Big Guy',
+          kind: 'positional',
+          externalIds: [{ system: 'Name', id: 'Big Guy' }],
+        },
+      ],
+    });
 
     const data = await reader.read(dir);
 
@@ -443,14 +519,12 @@ describe('ManualDataReader', () => {
   });
 
   it('pools the lastingInjuryRepairs section across files', async () => {
-    write(
-      'a.json5',
-      `{ lastingInjuryRepairs: [{ player: { system: 'tourplay.net', id: '1' } }] }`,
-    );
-    write(
-      'b.json5',
-      `{ lastingInjuryRepairs: [{ player: { system: 'tourplay.net', id: '2' } }] }`,
-    );
+    write('a.json5', {
+      lastingInjuryRepairs: [{ player: { system: 'tourplay.net', id: '1' } }],
+    });
+    write('b.json5', {
+      lastingInjuryRepairs: [{ player: { system: 'tourplay.net', id: '2' } }],
+    });
 
     const data = await reader.read(dir);
 
@@ -462,15 +536,16 @@ describe('ManualDataReader', () => {
 
   describe('readRaw', () => {
     it('pools the parsed sections of every file, in filename order', async () => {
-      write(
-        'b.json5',
-        `{ coaches: [{ name: 'Sue', externalIds: [{ system: 'Name', id: 'name:sue' }] }] }`,
-      );
-      write(
-        'a.json5',
-        `// a comment the raw content must not carry
-         { coaches: [{ name: 'Bob', externalIds: [{ system: 'Name', id: 'name:bob' }] }] }`,
-      );
+      write('b.json5', {
+        coaches: [
+          { name: 'Sue', externalIds: [{ system: 'Name', id: 'name:sue' }] },
+        ],
+      });
+      write('a.json5', {
+        coaches: [
+          { name: 'Bob', externalIds: [{ system: 'Name', id: 'name:bob' }] },
+        ],
+      });
 
       expect(await reader.readRaw(dir)).toEqual({
         coaches: [
@@ -481,10 +556,9 @@ describe('ManualDataReader', () => {
     });
 
     it('adds none of the schema defaults', async () => {
-      write(
-        'races.json5',
-        `{ races: [{ name: 'Orc', externalIds: [{ system: 'Name', id: 'Orc' }] }] }`,
-      );
+      write('races.json5', {
+        races: [{ name: 'Orc', externalIds: [{ system: 'Name', id: 'Orc' }] }],
+      });
 
       expect(await reader.readRaw(dir)).toEqual({
         races: [{ name: 'Orc', externalIds: [{ system: 'Name', id: 'Orc' }] }],
@@ -492,7 +566,7 @@ describe('ManualDataReader', () => {
     });
 
     it('still rejects an invalid file shape', async () => {
-      write('bad.json5', `{ notASection: [] }`);
+      write('bad.json5', { notASection: [] });
 
       await expect(reader.readRaw(dir)).rejects.toThrow(
         /Invalid manual data file/,

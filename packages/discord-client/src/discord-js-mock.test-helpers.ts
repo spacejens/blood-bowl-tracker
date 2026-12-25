@@ -23,8 +23,9 @@ import { vi } from 'vitest';
  * `installDiscordJsMocks()` fails loudly instead of reusing the previous
  * test's set.
  *
- * This module must not import `discord.js`: it is loaded from inside the
- * module mock's factory.
+ * This module must not import `discord.js` statically: it is loaded from
+ * inside the module mock's factory. `discordJsModuleMock()` reads the real
+ * module through `vi.importActual`, which bypasses the mock.
  */
 
 type MockFn = ReturnType<typeof vi.fn>;
@@ -109,9 +110,15 @@ export function resetDiscordJsMocks(): void {
   installed = undefined;
 }
 
-/** The replacement `discord.js` module, for a spec's `vi.mock` factory. */
-export function discordJsModuleMock(): Record<string, unknown> {
+/**
+ * The replacement `discord.js` module, for a spec's `vi.mock` factory. The
+ * text formatters are the real ones, so specs assert the genuine markup.
+ */
+export async function discordJsModuleMock(): Promise<Record<string, unknown>> {
+  const { userMention } =
+    await vi.importActual<typeof import('discord.js')>('discord.js');
   return {
+    userMention,
     Client: vi.fn(function () {
       return current().client;
     }),
@@ -135,7 +142,7 @@ export function discordJsModuleMock(): Record<string, unknown> {
     InteractionContextType: { Guild: 0, BotDM: 1, PrivateChannel: 2 },
     ApplicationIntegrationType: { GuildInstall: 0, UserInstall: 1 },
     MessageFlags: { Ephemeral: 64 },
-    ComponentType: { ActionRow: 1, Button: 2 },
+    ComponentType: { ActionRow: 1, Button: 2, MediaGallery: 12 },
     ChannelType: {
       GuildText: 0,
       GuildAnnouncement: 5,

@@ -3,10 +3,12 @@ import {
   and,
   asc,
   coaches,
+  count,
   DB,
   desc,
   eq,
   eras,
+  gte,
   isNotNull,
   isPlayed,
   matches,
@@ -111,7 +113,7 @@ export class CoachMatchGapsService {
     // require 4 gaps (5 matches); "longest" deliberately has no floor, since
     // it wants a coach's single worst gap regardless of how few they've played.
     const filtered =
-      direction === 'asc' ? query.having(sql`count(*) >= 4`) : query;
+      direction === 'asc' ? query.having(gte(count(), 4)) : query;
     return filtered
       .orderBy(direction === 'desc' ? desc(longest) : asc(longest))
       .limit(limit);
@@ -153,7 +155,7 @@ export class CoachMatchGapsService {
         .groupBy(gaps.coachId, gaps.name)
         // Same 4-gap (5-match) floor as the "most consistent" toplist, for the
         // same reason: an average over too few matches is not a meaningful signal.
-        .having(sql`count(*) >= 4`)
+        .having(gte(count(), 4))
         .orderBy(asc(average))
         .limit(limit)
     );
