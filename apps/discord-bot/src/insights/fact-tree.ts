@@ -128,8 +128,7 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsMatchCategory: true,
           toplist: {
             headline: "The referees' most wanted",
-            description:
-              'Coaches ranked by the number of their players sent off.',
+            description: 'Coaches ranked by times their players were sent off.',
           },
           resolve: (scope) => deps.coachToplist.resolveTimesSentOff(scope),
         },
@@ -1405,8 +1404,7 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsMatchCategory: true,
           toplist: {
             headline: 'Bribery budget badly needed',
-            description:
-              'Teams ranked by the number of their players sent off.',
+            description: 'Teams ranked by times their players were sent off.',
           },
           resolve: (scope) => deps.teamToplist.resolveTimesSentOff(scope),
         },
@@ -2019,7 +2017,7 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             toplist: {
               headline: 'Even the ogres stayed home',
               description:
-                'Calendar dates ranked by matches played on them across all years, quietest first. Dates with no matches are left out.',
+                'Calendar dates ranked by matches played on them across all years, quietest first. Dates with no matches are included.',
             },
             resolve: (scope) => deps.dateToplist.resolveMatchesAscending(scope),
           },
