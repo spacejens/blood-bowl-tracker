@@ -208,6 +208,7 @@ describe('ChannelMessageService', () => {
             {
               type: ComponentType.Collapsible,
               items: [
+                { label: 'Rules', components: [{ type: 10, content: 'Text' }] },
                 {
                   label: 'Photo',
                   components: [{ type: 12, items: [{ media: photoMedia }] }],
