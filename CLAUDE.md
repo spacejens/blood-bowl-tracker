@@ -435,6 +435,8 @@ not only the lines a reviewer flagged.
 
 1. Create the folder under `apps/`, `packages/`, or `tools/` with its own `package.json`.
 2. Name it `@blood-bowl-tracker/<name>` and set `"private": true`.
+   Its `tsconfig.json` extends `../../tsconfig.base.json` and lists only the
+   options that really differ.
 3. Run `pnpm install` from the root to link it into the workspace.
 4. Add a docs page for it at `docs/<name>/index.md`, describing its purpose,
    what it owns and its dependency rules; list the folder in

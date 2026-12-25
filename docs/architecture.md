@@ -99,6 +99,8 @@ that rules out.
 
 **Drizzle in its own package.** The pre-release Drizzle dependency is isolated to `packages/db`, so the risk of breaking changes is contained to one place. An automated test enforces the boundary and the version is pinned exactly; see [db](db/index.md#why-drizzle-lives-in-its-own-package) for the details and the driver-facing helpers that live there for the same reason.
 
+**One shared compiler configuration.** Every workspace's `tsconfig.json` extends the root `tsconfig.base.json`, which turns on `strict` and the other safety flags, and lists only its real differences. A new workspace therefore cannot silently miss a check.
+
 **oRPC over ts-rest.** ts-rest's development had stalled — its only zod 4-compatible release was an unpromoted release candidate over a year old — which was blocking a needed zod upgrade. oRPC is actively maintained and supports zod 4.
 
 **RPC transport over REST/OpenAPI.** oRPC supports both; REST/OpenAPI modeling (HTTP verbs, per-route status codes, path design) was evaluated first and found to add real friction for zero benefit, since every consumer of this API is TypeScript within this monorepo and there's no plan for external or non-TypeScript consumers. Plain RPC dispatch removes that overhead entirely.
