@@ -4,8 +4,8 @@
 -- the award for the event's action type under the rules sets of the acting
 -- player's era, where a row for the team's race wins over the baseline.
 --
--- Only events with a BBL external id are touched: the SPP of a TP event is
--- TP's own figure. An event whose action earns no SPP has no award row and
+-- Only events with a BBL external id and no TP one are touched: the SPP of a
+-- TP event is TP's own figure. An event whose action earns no SPP has no award row and
 -- stays null. Databases without such events are left unchanged.
 UPDATE "game_data"."match_events" AS me
 SET "spp_value" = award."spp_value"
@@ -27,6 +27,13 @@ FROM (
       JOIN "game_data"."external_systems" AS es ON es."id" = mei."external_system_id"
       WHERE mei."match_event_id" = e."id"
         AND es."name" = 'tloeg.bbleague.se'
+    )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM "game_data"."match_events_external_ids" AS mei
+      JOIN "game_data"."external_systems" AS es ON es."id" = mei."external_system_id"
+      WHERE mei."match_event_id" = e."id"
+        AND es."name" = 'tourplay.net'
     )
   ORDER BY e."id", sav."race_id" NULLS LAST
 ) AS award

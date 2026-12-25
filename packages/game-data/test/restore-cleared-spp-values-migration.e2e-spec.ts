@@ -217,6 +217,22 @@ describe('restore_cleared_spp_values migration (real Postgres)', () => {
     expect(await sppValueOf(eventId)).toBeNull();
   });
 
+  it('leaves a TP event alone when it also has a BBL external id', async () => {
+    const eventId = await addEvent({
+      actingPlayerId: ids.baselinePlayerId,
+      actionType: 'touchdown',
+    });
+    await db.insert(matchEventExternalIds).values({
+      matchEventId: eventId,
+      externalSystemId: ids.tpSystemId,
+      externalId: `tp-event-${eventId}`,
+    });
+
+    await runMigration(db);
+
+    expect(await sppValueOf(eventId)).toBeNull();
+  });
+
   it('leaves an event with no acting player alone', async () => {
     const eventId = await addEvent({ actionType: 'touchdown' });
 
