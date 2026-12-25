@@ -174,18 +174,22 @@ export class BountiesService {
     id: number,
     values: Partial<typeof bounties.$inferInsert>,
   ): Promise<Bounty> {
-    const [bounty] = await this.db
-      .update(bounties)
-      .set(values)
-      .where(and(eq(bounties.id, id), eq(bounties.outcome, 'active')))
-      .returning();
+    const bounty = (
+      await this.db
+        .update(bounties)
+        .set(values)
+        .where(and(eq(bounties.id, id), eq(bounties.outcome, 'active')))
+        .returning()
+    ).at(0);
     if (bounty !== undefined) {
       return bounty;
     }
-    const [existing] = await this.db
-      .select({ id: bounties.id })
-      .from(bounties)
-      .where(eq(bounties.id, id));
+    const existing = (
+      await this.db
+        .select({ id: bounties.id })
+        .from(bounties)
+        .where(eq(bounties.id, id))
+    ).at(0);
     if (existing === undefined) {
       throw new BountyNotFoundError(`No bounty has id ${id}`);
     }

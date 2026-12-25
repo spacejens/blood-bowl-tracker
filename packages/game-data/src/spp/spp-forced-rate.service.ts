@@ -35,6 +35,13 @@ export const POST_MIGRATION_RULES_SET_NAMES: readonly string[] = [
   'DB2021',
 ];
 
+/** A player's team race and one of the rules sets of their era. */
+interface PlayerContextRow {
+  playerId: number;
+  raceId: number | null;
+  rulesSetName: string;
+}
+
 interface PlayerEventGroup {
   actionType: string;
   eventCount: number;
@@ -128,7 +135,8 @@ export class SppForcedRateService {
       number,
       { raceId: number | null; postMigration: boolean }
     >();
-    for (const row of contextRows) {
+    const playerContexts: PlayerContextRow[] = contextRows;
+    for (const row of playerContexts) {
       const existing = context.get(row.playerId);
       const postMigration = POST_MIGRATION_RULES_SET_NAMES.includes(
         row.rulesSetName,

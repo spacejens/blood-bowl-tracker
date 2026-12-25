@@ -18,7 +18,7 @@ const FLAG_PATTERN = /^--(timeout-ms|interval-ms|settle-ms)=([1-9]\d*)$/;
 @Injectable()
 export class CaptureCoderabbitCommentArgsService {
   parse(argv: readonly string[]): CaptureCoderabbitCommentOptions {
-    const prNumber = argv[3];
+    const prNumber = argv.at(3);
     if (prNumber === undefined || !/^[1-9]\d*$/.test(prNumber)) {
       throw new Error(CAPTURE_CODERABBIT_COMMENT_USAGE);
     }

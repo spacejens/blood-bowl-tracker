@@ -39,7 +39,7 @@ async function makeService(seed: Seed = {}) {
   }));
   const parser: MockProxy<BountyPageParser> = mock<BountyPageParser>();
   parser.parseBountyPage.mockImplementation((page) => {
-    const outcome = (seed.bountyPages ?? [])[bountyPages.indexOf(page)];
+    const outcome = seed.bountyPages?.at(bountyPages.indexOf(page));
     if (outcome instanceof Error) {
       throw outcome;
     }

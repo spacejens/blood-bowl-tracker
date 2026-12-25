@@ -43,7 +43,7 @@ export class StarPlayerIdentityRawRendererService {
       this.bblSection(bblLookup),
       this.tpSection(tpLookup),
       await this.manualSection(star),
-    ].filter((section) => section !== undefined);
+    ];
 
     const agreement = this.agreementSection(bblLookup.star, tpLookup.stars);
     return [...sections, agreement]

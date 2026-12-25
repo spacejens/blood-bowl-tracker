@@ -112,9 +112,9 @@ export class BblMatchEventsRawRendererService {
     const fragment = $(`<div>${fragmentHtml}</div>`);
     const pids = fragment
       .find('a')
-      .map((_index, anchor) => PID_LINK.exec($(anchor).attr('href') ?? '')?.[1])
-      .get()
-      .filter((pid): pid is string => pid !== undefined);
+      .toArray()
+      .map((anchor) => PID_LINK.exec($(anchor).attr('href') ?? '')?.at(1))
+      .filter((pid) => pid !== undefined);
     const alts = fragment
       .find('img')
       .map((_index, image) => $(image).attr('alt') ?? '')

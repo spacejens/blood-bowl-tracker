@@ -126,7 +126,7 @@ describe('BblTeamParticipationImportService', () => {
       },
     });
     mocks.teamsImport.upsert.mockImplementation((data) => {
-      const eraId = data.eras?.[0] ?? 0;
+      const eraId = data.eras.at(0) ?? 0;
       return Promise.resolve(
         data.name === 'Sewerton Scavengers'
           ? makeTeamRecord({ id: 1, eras: [{ id: 1001, eraId }] })
@@ -595,7 +595,7 @@ describe('BblTeamParticipationImportService', () => {
           eras: [
             {
               id: eraIdByCode[data.externalIds[0].externalId],
-              eraId: data.eras?.[0] ?? 0,
+              eraId: data.eras.at(0) ?? 0,
             },
           ],
         }),

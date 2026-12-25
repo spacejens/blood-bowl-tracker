@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { BblPage } from '../source/bbl-page.types';
 
-const MONTHS: Record<string, number> = {
+const MONTHS: Partial<Record<string, number>> = {
   January: 0,
   February: 1,
   March: 2,

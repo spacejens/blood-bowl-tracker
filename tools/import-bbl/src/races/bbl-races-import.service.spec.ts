@@ -119,7 +119,7 @@ async function makeService(
 ): Promise<{ service: BblRacesImportService; mocks: Mocks }> {
   const parser = mock<RacePageParser>();
   parser.extractRace.mockImplementation((p) =>
-    p.params.race ? { id: p.params.raceId, name: p.params.race } : undefined,
+    p.params.race ? { id: p.params.raceId!, name: p.params.race } : undefined,
   );
 
   const listParser = mock<RaceListPageParser>();
@@ -405,7 +405,7 @@ describe('BblRacesImportService', () => {
       }),
     );
     mocks.listParser.extractRaces.mockImplementation(
-      (p) => JSON.parse(p.params.races) as BblRace[],
+      (p) => JSON.parse(p.params.races!) as BblRace[],
     );
 
     await service.importRaces();
@@ -432,7 +432,7 @@ describe('BblRacesImportService', () => {
       }),
     );
     mocks.listParser.extractRaces.mockImplementation(
-      (p) => JSON.parse(p.params.races) as BblRace[],
+      (p) => JSON.parse(p.params.races!) as BblRace[],
     );
 
     await service.importRaces();
@@ -453,7 +453,7 @@ describe('BblRacesImportService', () => {
       }),
     );
     mocks.listParser.extractRaces.mockImplementation(
-      (p) => JSON.parse(p.params.races) as BblRace[],
+      (p) => JSON.parse(p.params.races!) as BblRace[],
     );
 
     await service.importRaces();

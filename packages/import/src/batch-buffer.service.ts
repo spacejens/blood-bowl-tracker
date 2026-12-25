@@ -126,7 +126,7 @@ export class BatchBufferService {
 
     let imported = 0;
     for (const [index, item] of items.entries()) {
-      const result = results[index];
+      const result = results.at(index);
       if (result === undefined) {
         this.recordError(buffer, item, {
           message: 'batch response was missing a result for this item',

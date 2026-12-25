@@ -89,11 +89,12 @@ export class StarPlayerKeywordsRawRendererService {
     if (entry.keywordCodes.length === 0) {
       return [entry.rulesSet, NO_KEYWORDS, ...raw];
     }
-    let hasUncurated = false;
+    const hasUncurated = entry.keywordCodes.some(
+      (code) => !catalogue.has(String(code)),
+    );
     const parts = entry.keywordCodes.map((code) => {
       const name = catalogue.get(String(code));
       if (name === undefined) {
-        hasUncurated = true;
         return `${code} — not curated`;
       }
       return `${name} (${code})`;

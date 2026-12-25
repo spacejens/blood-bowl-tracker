@@ -22,8 +22,8 @@ export interface BackupAlertRequest {
 @Injectable()
 export class BackupAlertArgsService {
   parse(argv: readonly string[]): BackupAlertRequest {
-    const kindId = argv[3];
-    const runUrl = argv[4];
+    const kindId = argv.at(3);
+    const runUrl = argv.at(4);
     if (kindId === undefined || runUrl === undefined) {
       throw new Error(BACKUP_ALERT_USAGE);
     }

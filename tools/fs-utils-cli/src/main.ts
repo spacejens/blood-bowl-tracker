@@ -28,7 +28,7 @@ interface DispatchArgs {
 }
 
 function readWriteFileInput(): WriteFileInput {
-  const path = process.argv[3];
+  const path = process.argv.at(3);
   if (path === undefined || path === '') {
     throw new Error(WRITE_FILE_USAGE);
   }

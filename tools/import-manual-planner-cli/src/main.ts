@@ -89,8 +89,8 @@ function readReadTpRosterSnapshotsInput(): true {
  * id is a snowflake and the page count a positive integer.
  */
 function readReadTpFeedHistoryInput(): ReadTpFeedHistoryInput {
-  const channelId = process.argv[3];
-  const maxPagesArg = process.argv[4];
+  const channelId = process.argv.at(3);
+  const maxPagesArg = process.argv.at(4);
   if (channelId === undefined || channelId === '' || process.argv.length > 5) {
     throw new Error(READ_TP_FEED_HISTORY_USAGE);
   }

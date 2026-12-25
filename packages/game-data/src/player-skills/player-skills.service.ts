@@ -509,10 +509,12 @@ export class PlayerSkillsService {
    * already free are left untouched, so a repeated call changes nothing.
    */
   async markTrophyGranted(playerId: number, skillId: number): Promise<void> {
-    const [skill] = await this.db
-      .select({ name: skills.name })
-      .from(skills)
-      .where(eq(skills.id, skillId));
+    const skill = (
+      await this.db
+        .select({ name: skills.name })
+        .from(skills)
+        .where(eq(skills.id, skillId))
+    ).at(0);
     if (skill === undefined || FREE_EXTRA_SKILL_NAMES.includes(skill.name)) {
       return;
     }
@@ -570,23 +572,27 @@ export class PlayerSkillsService {
    * their closed-up numbers until a later source sync states the order again.
    */
   async unmarkTrophyGranted(playerId: number, skillId: number): Promise<void> {
-    const [skill] = await this.db
-      .select({ name: skills.name })
-      .from(skills)
-      .where(eq(skills.id, skillId));
+    const skill = (
+      await this.db
+        .select({ name: skills.name })
+        .from(skills)
+        .where(eq(skills.id, skillId))
+    ).at(0);
     if (skill === undefined || FREE_EXTRA_SKILL_NAMES.includes(skill.name)) {
       return;
     }
-    const [stillGranted] = await this.db
-      .select({ id: trophyAwards.id })
-      .from(trophyAwards)
-      .where(
-        and(
-          eq(trophyAwards.playerId, playerId),
-          eq(trophyAwards.grantedSkillId, skillId),
-        ),
-      )
-      .limit(1);
+    const stillGranted = (
+      await this.db
+        .select({ id: trophyAwards.id })
+        .from(trophyAwards)
+        .where(
+          and(
+            eq(trophyAwards.playerId, playerId),
+            eq(trophyAwards.grantedSkillId, skillId),
+          ),
+        )
+        .limit(1)
+    ).at(0);
     if (stillGranted !== undefined) {
       return;
     }

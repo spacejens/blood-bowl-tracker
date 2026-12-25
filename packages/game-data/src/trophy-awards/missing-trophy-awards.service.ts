@@ -111,17 +111,19 @@ export class MissingTrophyAwardsService {
     //    curated for this competition's group, or because it is a
     //    league-scoped lifetime trophy any competition in the league can award
     //    — the same applicability shape the direct BBL/TP award importers use.
-    const [scope] = await this.db
-      .select({
-        competitionGroupId: competitions.competitionGroupId,
-        leagueId: competitionGroups.leagueId,
-      })
-      .from(competitions)
-      .innerJoin(
-        competitionGroups,
-        eq(competitionGroups.id, competitions.competitionGroupId),
-      )
-      .where(eq(competitions.id, competitionId));
+    const scope = (
+      await this.db
+        .select({
+          competitionGroupId: competitions.competitionGroupId,
+          leagueId: competitionGroups.leagueId,
+        })
+        .from(competitions)
+        .innerJoin(
+          competitionGroups,
+          eq(competitionGroups.id, competitions.competitionGroupId),
+        )
+        .where(eq(competitions.id, competitionId))
+    ).at(0);
     if (scope === undefined) {
       return empty;
     }

@@ -14,9 +14,8 @@ import { Injectable } from '@nestjs/common';
  * directly off this map (every known table/code pair gets a test case, with no
  * risk of the two lists drifting apart).
  */
-export const weatherTypeByTableAndCode: Record<
-  number,
-  Record<number, WeatherType>
+export const weatherTypeByTableAndCode: Partial<
+  Record<number, Partial<Record<number, WeatherType>>>
 > = {
   0: {
     0: 'dungeon',

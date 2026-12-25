@@ -310,10 +310,12 @@ export class MatchesService {
     if (category === undefined || competitionId === undefined) {
       return;
     }
-    const [competition] = await this.db
-      .select({ type: competitions.type })
-      .from(competitions)
-      .where(eq(competitions.id, competitionId));
+    const competition = (
+      await this.db
+        .select({ type: competitions.type })
+        .from(competitions)
+        .where(eq(competitions.id, competitionId))
+    ).at(0);
     if (competition === undefined) {
       throw new MatchCategoryMismatchError(
         `Cannot set match category "${category}": competition ${competitionId} does not exist.`,

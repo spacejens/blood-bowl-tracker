@@ -96,7 +96,7 @@ export class PlayerFillEntriesService {
         paidNumber: null,
       }));
     }
-    const [lonerId] = lonerIds;
+    const lonerId = lonerIds.at(0);
     return lonerId === undefined
       ? []
       : [

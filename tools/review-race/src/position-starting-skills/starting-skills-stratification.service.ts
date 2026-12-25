@@ -87,7 +87,7 @@ export class StartingSkillsStratificationService implements RaceStratifier {
    */
   private async changed(limit: number): Promise<ReviewRace[]> {
     const other = alias(positionRulesSets, 'other_position_rules_sets');
-    const skillIds = (rowId: typeof positionRulesSets.id) =>
+    const skillIds = (rowId: typeof positionRulesSets.id | typeof other.id) =>
       sql`(select coalesce(array_agg(s.skill_id order by s.skill_id), '{}')
            from ${positionRulesSetSkills} s
            where s.position_rules_set_id = ${rowId})`;

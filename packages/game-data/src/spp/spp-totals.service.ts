@@ -28,7 +28,7 @@ export class SppTotalsService {
       .from(matchEvents)
       .where(eq(matchEvents.actingPlayerId, playerId));
 
-    const total = rows[0]?.total;
+    const total = rows.at(0)?.total;
     return total === null || total === undefined ? 0 : Number(total);
   }
 

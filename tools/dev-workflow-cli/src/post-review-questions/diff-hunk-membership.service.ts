@@ -54,7 +54,9 @@ export class DiffHunkMembershipService {
 
       const newStart = parseInt(match[2], 10);
       // If new length is omitted, it defaults to 1; if it's 0 (pure deletion), no lines match.
-      const newLength = match[3] !== undefined ? parseInt(match[3], 10) : 1;
+      const newLengthText = match.at(3);
+      const newLength =
+        newLengthText !== undefined ? parseInt(newLengthText, 10) : 1;
 
       if (newLength === 0) {
         continue;

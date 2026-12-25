@@ -94,7 +94,7 @@ export class PlayerKeywordsRawRendererService {
       return player.externalId;
     }
     const tpSystemId = await this.externalSystems.getSystemId('tp');
-    const [row] = await this.db
+    const rows = await this.db
       .select({ externalId: playerExternalIds.externalId })
       .from(playerExternalIds)
       .where(
@@ -104,7 +104,7 @@ export class PlayerKeywordsRawRendererService {
         ),
       )
       .limit(1);
-    return row?.externalId;
+    return rows.at(0)?.externalId;
   }
 
   /**
@@ -122,11 +122,12 @@ export class PlayerKeywordsRawRendererService {
     if (input.codes.length === 0) {
       return ['Template', NO_KEYWORDS, ...raw];
     }
-    let hasUncurated = false;
+    const hasUncurated = input.codes.some(
+      (code) => !input.catalogue.has(String(code)),
+    );
     const parts = input.codes.map((code) => {
       const name = input.catalogue.get(String(code));
       if (name === undefined) {
-        hasUncurated = true;
         return `${code} — not curated`;
       }
       return `${name} (${code})`;

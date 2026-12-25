@@ -188,7 +188,7 @@ export class PositionPageParser {
         continue;
       }
       const cells = $(row).next('tr').children('td').toArray();
-      const skillsCell = cells[PLAYER_CHARACTERISTICS.length];
+      const skillsCell = cells.at(PLAYER_CHARACTERISTICS.length);
       if (skillsCell === undefined) {
         return [];
       }

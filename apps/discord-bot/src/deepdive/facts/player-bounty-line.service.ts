@@ -76,7 +76,7 @@ export class PlayerBountyLineService {
     );
     // Bounties settled at the same instant can still have settled differently,
     // and then no single label would be true of the whole total.
-    const [label] = labels.size === 1 ? labels : [];
+    const label = labels.size === 1 ? [...labels].at(0) : undefined;
     return `Bounty settled: ${this.linked(this.total(latest), link)}${label === undefined ? '' : ` (${label})`}`;
   }
 

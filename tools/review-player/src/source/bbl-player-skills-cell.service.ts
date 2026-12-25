@@ -106,7 +106,7 @@ export class BblPlayerSkillsCellService {
         continue;
       }
       const cells = $(row).next('tr').children('td').toArray();
-      const skillsCell = cells[SKILLS_CELL_INDEX];
+      const skillsCell = cells.at(SKILLS_CELL_INDEX);
       return skillsCell === undefined
         ? undefined
         : this.readCell($, skillsCell);

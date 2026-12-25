@@ -29,14 +29,16 @@ export class GameEventCursorService {
    * process; delivery is unchanged.
    */
   async read(tx: DbOrTx, subscriber: string): Promise<GameEventPosition> {
-    const [cursor] = await tx
-      .select({
-        txId: gameEventCursors.lastTxId,
-        eventId: gameEventCursors.lastEventId,
-        ahead: sql<boolean>`${gameEventCursors.lastTxId} >= pg_snapshot_xmax(pg_current_snapshot())`,
-      })
-      .from(gameEventCursors)
-      .where(eq(gameEventCursors.subscriber, subscriber));
+    const cursor = (
+      await tx
+        .select({
+          txId: gameEventCursors.lastTxId,
+          eventId: gameEventCursors.lastEventId,
+          ahead: sql<boolean>`${gameEventCursors.lastTxId} >= pg_snapshot_xmax(pg_current_snapshot())`,
+        })
+        .from(gameEventCursors)
+        .where(eq(gameEventCursors.subscriber, subscriber))
+    ).at(0);
     if (cursor !== undefined) {
       if (cursor.ahead) {
         this.reportAhead(subscriber);

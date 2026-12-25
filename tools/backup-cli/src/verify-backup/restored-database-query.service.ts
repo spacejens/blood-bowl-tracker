@@ -69,7 +69,9 @@ export class RestoredDatabaseQueryService {
         .join(' UNION ALL ') + ';';
     const counts: Record<string, number> = {};
     for (const line of this.lines(await this.query(databaseUrl, sql))) {
-      const [, table, count] = ROW_COUNT_LINE.exec(line) ?? [];
+      const match = ROW_COUNT_LINE.exec(line);
+      const table = match?.at(1);
+      const count = match?.at(2);
       if (table === undefined || count === undefined) {
         throw new Error(`Unexpected psql output line: ${line}`);
       }

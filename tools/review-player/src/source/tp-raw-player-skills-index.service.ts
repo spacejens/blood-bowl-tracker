@@ -249,7 +249,7 @@ export class TpRawPlayerSkillsIndexService {
     const gainedSkills = (
       await Promise.all(
         this.arrayProperty(entry, 'skills').map(async (skill) => {
-          const [base] = await this.skill(skill);
+          const base = (await this.skill(skill)).at(0);
           if (base === undefined) {
             return [];
           }

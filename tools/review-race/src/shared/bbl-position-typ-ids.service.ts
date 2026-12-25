@@ -33,7 +33,7 @@ export class BblPositionTypIdsService {
       if (!external?.externalId.includes('-')) {
         continue;
       }
-      const typId = external.externalId.split('-')[0];
+      const typId = external.externalId.split('-').at(0);
       if (typId !== undefined && typId !== '') {
         typIds.set(position.positionName, typId);
       }

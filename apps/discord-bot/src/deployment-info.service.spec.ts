@@ -32,7 +32,7 @@ describe('DeploymentInfoService', () => {
    * invocation not listed throws, which is what the service sees when a
    * `git` command fails — so an unlisted command means "this one fails".
    */
-  function gitReturns(outputs: Record<string, string>): void {
+  function gitReturns(outputs: Partial<Record<string, string>>): void {
     childProcess.execFileSync.mockImplementation((_cmd, args) => {
       const argv = (args as string[]).join(' ');
       const output = outputs[argv];

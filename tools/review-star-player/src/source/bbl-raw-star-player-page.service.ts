@@ -172,7 +172,7 @@ export class BblRawStarPlayerPageService {
 
   private cost($: cheerio.CheerioAPI): string | undefined {
     const match = INDUCEMENT_PRICE.exec(this.text($('body').text()));
-    return match === null ? undefined : this.text(match[1] ?? '');
+    return match === null ? undefined : this.text(match.at(1) ?? '');
   }
 
   /**
@@ -198,7 +198,7 @@ export class BblRawStarPlayerPageService {
     row: NonNullable<ReturnType<typeof this.characteristicsRow>>,
   ): string | undefined {
     const cells = row.children('td').toArray();
-    const skills = cells[PLAYER_CHARACTERISTICS.length];
+    const skills = cells.at(PLAYER_CHARACTERISTICS.length);
     const text = skills === undefined ? '' : this.text($(skills).text());
     return text === '' ? undefined : text;
   }

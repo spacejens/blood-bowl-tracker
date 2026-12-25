@@ -49,7 +49,7 @@ export class LastingInjuriesDbRendererService {
       })
       .from(players)
       .where(eq(players.id, player.playerId));
-    const stored = rows[0];
+    const stored = rows.at(0);
     if (stored === undefined) {
       return this.html.note(
         `No player row with id ${player.playerId} in the database.`,

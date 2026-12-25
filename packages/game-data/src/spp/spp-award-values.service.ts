@@ -264,6 +264,6 @@ export class SppAwardValuesService {
 
     // A race-specific row always wins over the baseline it overrides.
     const override = rows.find((row) => row.raceId !== null);
-    return (override ?? rows[0])?.sppValue;
+    return (override ?? rows.at(0))?.sppValue;
   }
 }

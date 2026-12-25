@@ -30,9 +30,9 @@ const THREAD_REPLIES_ONLY_FLAG = '--thread-replies-only';
 @Injectable()
 export class WaitForPrReviewArgsService {
   parse(argv: readonly string[]): WaitForPrReviewOptions {
-    const prNumber = argv[3];
-    const developerLogin = argv[4];
-    const sinceEpochSecondsRaw = argv[5];
+    const prNumber = argv.at(3);
+    const developerLogin = argv.at(4);
+    const sinceEpochSecondsRaw = argv.at(5);
     const sinceEpochSeconds = Number(sinceEpochSecondsRaw);
     if (
       prNumber === undefined ||

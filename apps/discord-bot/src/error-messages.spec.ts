@@ -62,7 +62,7 @@ describe('error-messages', () => {
     for (const [name, value] of values) {
       const prior = seen.get(value);
       if (prior) {
-        expect(prior, `${name} duplicates ${prior ?? ''}`).toBeUndefined();
+        expect(prior, `${name} duplicates ${prior}`).toBeUndefined();
       }
       seen.set(value, name);
     }

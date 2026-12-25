@@ -16,7 +16,7 @@ export class TrophiesImportService extends createUpsertImportServiceBase({
     // A trophy *resolution* call (tools/import-bbl looking a trophy up by its
     // BBL label) carries only external ids and no name, so fall back to the
     // label rather than printing "undefined".
-    `Failed to import trophy "${data.name ?? data.externalIds[0]?.externalId ?? '(unnamed)'}": ${err instanceof Error ? err.message : String(err)}`,
+    `Failed to import trophy "${data.name ?? data.externalIds.at(0)?.externalId ?? '(unnamed)'}": ${err instanceof Error ? err.message : String(err)}`,
 }) {
   /**
    * Which trophy carries this exact curated name, or `undefined` when none

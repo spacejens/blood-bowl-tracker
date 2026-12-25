@@ -81,7 +81,7 @@ export class JourneymanLonerService {
     playerId: number,
     options: EnsureStartingLonerOptions = {},
   ): Promise<void> {
-    const [lonerId] = await this.findLonerSkillIds();
+    const lonerId = (await this.findLonerSkillIds()).at(0);
     if (lonerId === undefined) {
       return;
     }
@@ -141,9 +141,10 @@ export class JourneymanLonerService {
     if (rows.some((row) => !row.removed && row.source === 'starting')) {
       return;
     }
-    const [gained] = rows
+    const gained = rows
       .filter((row) => !row.removed && row.source !== 'starting')
-      .sort((a, b) => a.id - b.id);
+      .sort((a, b) => a.id - b.id)
+      .at(0);
     if (gained !== undefined) {
       await tx
         .update(playerAdvancements)
@@ -228,12 +229,12 @@ export class JourneymanLonerService {
     tx: DbOrTx,
     playerId: number,
   ): Promise<boolean | undefined> {
-    const [row] = await tx
+    const rows = await tx
       .select({ isJourneyman: players.isJourneyman })
       .from(players)
       .where(eq(players.id, playerId))
       .for('no key update');
-    return row?.isJourneyman;
+    return rows.at(0)?.isJourneyman;
   }
 
   /** Every skill named Loner, as a subquery: each counts as the Loner. */

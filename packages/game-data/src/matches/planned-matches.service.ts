@@ -127,11 +127,13 @@ export class PlannedMatchesService {
     teamEraIds,
   }: ReplaceTeamsOptions): Promise<{ applied: boolean }> {
     return await this.db.transaction(async (tx) => {
-      const [unplayed] = await tx
-        .select({ id: matches.id })
-        .from(matches)
-        .where(and(eq(matches.id, matchId), isUnplayed(matches)))
-        .for('update');
+      const unplayed = (
+        await tx
+          .select({ id: matches.id })
+          .from(matches)
+          .where(and(eq(matches.id, matchId), isUnplayed(matches)))
+          .for('update')
+      ).at(0);
       if (unplayed === undefined) {
         return { applied: false };
       }

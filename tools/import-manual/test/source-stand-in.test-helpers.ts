@@ -207,10 +207,12 @@ export async function runSourceStandIn(
   // An era priced by fixed thresholds would instead store a modelled value
   // once batch 004's advancement costs exist, which on the first run they do
   // not yet when this step runs.
-  const [era] = await db
-    .select({ id: eras.id })
-    .from(eras)
-    .where(eq(eras.name, 'Third era'));
+  const era = (
+    await db
+      .select({ id: eras.id })
+      .from(eras)
+      .where(eq(eras.name, 'Third era'))
+  ).at(0);
   if (era === undefined) throw new Error('Third era not seeded');
   const standInTeam = await client.teams.upsert({
     name: 'Stand-in Team',

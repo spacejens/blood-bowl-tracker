@@ -19,7 +19,7 @@ describe('ScratchDirectoryExpanderService', () => {
   /** Seeds canned directory listings and file sizes, keyed by absolute path. */
   const seed = (options: {
     directories: Record<string, readonly DirectoryChild[]>;
-    files: Record<string, number>;
+    files: Partial<Record<string, number>>;
     excluded?: readonly string[];
   }): void => {
     fileSystem.readDirectory.mockImplementation(

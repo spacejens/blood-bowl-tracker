@@ -45,7 +45,9 @@ function makeParser(
   rowsById: Record<string, CompetitionTrophyRows>,
 ): MockProxy<CompetitionTrophyPageParser> {
   const parser = mock<CompetitionTrophyPageParser>();
-  parser.extractRows.mockImplementation((p) => rowsById[p.params.s] ?? NO_ROWS);
+  parser.extractRows.mockImplementation(
+    (p) => rowsById[p.params.s ?? ''] ?? NO_ROWS,
+  );
   parser.placementsFrom.mockReturnValue({ first: 'canned' });
   return parser;
 }

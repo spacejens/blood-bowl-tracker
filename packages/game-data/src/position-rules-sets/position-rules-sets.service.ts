@@ -175,7 +175,7 @@ export class PositionRulesSetsService {
       )
       .limit(1);
 
-    const row = rows[0];
+    const row = rows.at(0);
     if (row === undefined) {
       return undefined;
     }
@@ -186,8 +186,13 @@ export class PositionRulesSetsService {
       agilityFormat: row.agilityFormat,
       passingFormat: row.passingFormat,
       armourFormat: row.armourFormat,
+      // A missed left join leaves every baseline column null.
       baseline:
-        row.baselineRulesSetId === null
+        row.baselineRulesSetId === null ||
+        row.baselineMove === null ||
+        row.baselineStrength === null ||
+        row.baselineAgility === null ||
+        row.baselineArmour === null
           ? undefined
           : {
               move: row.baselineMove,

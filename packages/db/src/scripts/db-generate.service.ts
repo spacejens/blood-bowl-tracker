@@ -144,7 +144,7 @@ export class DbGenerateService {
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       if (arg === '--name') {
-        const value = args[i + 1];
+        const value = args.at(i + 1);
         return (
           value !== undefined && !value.startsWith('--') && value.trim() !== ''
         );

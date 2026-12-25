@@ -44,11 +44,13 @@ export async function selectThenUpsert<T extends PgTable>(
   options: SelectThenUpsertOptions<T>,
 ): Promise<number> {
   const { tx, table, idColumn, where, values } = options;
-  const [existing] = await tx
-    .select({ id: idColumn })
-    .from(asBaseTable(table))
-    .where(where)
-    .limit(1);
+  const existing = (
+    await tx
+      .select({ id: idColumn })
+      .from(asBaseTable(table))
+      .where(where)
+      .limit(1)
+  ).at(0);
   if (existing) {
     await tx.update(table).set(values).where(where);
     return existing.id as number;
@@ -78,11 +80,13 @@ export async function selectThenUpsert<T extends PgTable>(
     if (!isUniqueViolationOn(error, getTableName(table))) {
       throw error;
     }
-    const [raced] = await tx
-      .select({ id: idColumn })
-      .from(asBaseTable(table))
-      .where(where)
-      .limit(1);
+    const raced = (
+      await tx
+        .select({ id: idColumn })
+        .from(asBaseTable(table))
+        .where(where)
+        .limit(1)
+    ).at(0);
     if (raced) {
       return raced.id as number;
     }
