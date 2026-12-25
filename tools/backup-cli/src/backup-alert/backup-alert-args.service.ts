@@ -29,7 +29,7 @@ export class BackupAlertArgsService {
     }
     if (argv.length > 5) {
       throw new Error(
-        `${BACKUP_ALERT_USAGE} (unexpected argument: ${argv[5]})`,
+        `${BACKUP_ALERT_USAGE} (unexpected argument: ${argv.at(5)})`,
       );
     }
     const kind = BACKUP_ALERT_KINDS.find(

@@ -83,8 +83,8 @@ function isValidPort(value: string | undefined): value is string {
 }
 
 function readStartProductionTunnelInput(): StartProductionTunnelInput {
-  const localPortArg = process.argv[3];
-  const remotePortArg = process.argv[4];
+  const localPortArg = process.argv.at(3);
+  const remotePortArg = process.argv.at(4);
   if (!isValidPort(localPortArg) || !isValidPort(remotePortArg)) {
     throw new Error(START_PRODUCTION_TUNNEL_USAGE);
   }

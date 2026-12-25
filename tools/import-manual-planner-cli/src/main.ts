@@ -157,7 +157,7 @@ function dispatch(
 void runCli({
   argv: process.argv,
   subcommands: SUBCOMMANDS,
-  module: AppModule.register(process.argv[2]),
+  module: AppModule.register(process.argv.at(2)),
   readArgs,
   dispatch,
 });

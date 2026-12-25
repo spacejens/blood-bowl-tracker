@@ -79,7 +79,7 @@ export class SustainedInjuriesParser {
     }
 
     for (const match of text.matchAll(STAT_TAG)) {
-      const tag = match[1];
+      const tag = match.at(1);
       const absorbed = match.at(2);
       if (absorbed !== undefined) {
         continue;

@@ -99,7 +99,7 @@ export class PlayerSppLookupService {
 
     return {
       computedTotal,
-      eventCount: computedRows[0]?.eventCount ?? 0,
+      eventCount: computedRows.at(0)?.eventCount ?? 0,
       sppTotal,
       sppAdjustment,
       mismatch:
