@@ -15,6 +15,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'No life outside the dugout',
+              description: 'Coaches ranked by matches played.',
+            },
             resolve: (scope) => deps.coachToplist.resolveMatchesPlayed(scope),
           },
           won: {
@@ -22,6 +26,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Nuffle's favourite children",
+              description: 'Coaches ranked by matches won.',
+            },
             resolve: (scope) => deps.coachToplist.resolveMatchesWon(scope),
           },
           lost: {
@@ -29,6 +37,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Lifetime members of the Losers' Lodge",
+              description: 'Coaches ranked by matches lost.',
+            },
             resolve: (scope) => deps.coachToplist.resolveMatchesLost(scope),
           },
           drawn: {
@@ -36,6 +48,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Diplomats of the Sacred Stalemate',
+              description: 'Coaches ranked by matches drawn.',
+            },
             resolve: (scope) => deps.coachToplist.resolveMatchesDrawn(scope),
           },
         },
@@ -44,6 +60,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: false,
           supportsMatchCategory: false,
+          toplist: {
+            headline: 'Serial franchise abandoners',
+            description:
+              'Coaches ranked by the number of teams they have coached.',
+          },
           resolve: (scope) => deps.coachToplist.resolveTeams(scope),
         },
         competitions: {
@@ -52,6 +73,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Never says no to an invitation',
+              description:
+                'Coaches ranked by the number of competitions their teams have entered.',
+            },
             resolve: (scope) =>
               deps.coachToplist.resolveCompetitionsPlayed(scope),
           },
@@ -62,6 +88,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: false,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Older than the rulebook',
+              description:
+                'Coaches ranked by the number of eras their teams have existed in.',
+            },
             resolve: () => deps.coachToplist.resolveErasActive(),
           },
         },
@@ -71,6 +102,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Patrons of the Steel-Capped Boot',
+              description: 'Coaches ranked by fouls committed by their teams.',
+            },
             resolve: (scope) => deps.coachToplist.resolveFoulsCommitted(scope),
           },
           suffered: {
@@ -78,6 +113,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Human doormats union',
+              description:
+                'Coaches ranked by fouls committed against their teams.',
+            },
             resolve: (scope) => deps.coachToplist.resolveFoulsSuffered(scope),
           },
         },
@@ -86,6 +126,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: false,
           supportsMatchCategory: true,
+          toplist: {
+            headline: "The referees' most wanted",
+            description:
+              'Coaches ranked by the number of their players sent off.',
+          },
           resolve: (scope) => deps.coachToplist.resolveTimesSentOff(scope),
         },
         touchdowns: {
@@ -94,6 +139,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'End zone real estate tycoons',
+              description:
+                'Coaches ranked by touchdowns scored by their teams.',
+            },
             resolve: (scope) =>
               deps.coachToplist.resolveTouchdownsScored(scope),
           },
@@ -107,6 +157,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Cheerleader overtime bills',
+                  description:
+                    'Coaches ranked by average touchdowns scored per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageTouchdownsScoredDescending(
                     scope,
@@ -117,6 +172,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Allergic to the end zone',
+                  description:
+                    'Coaches ranked by average touchdowns scored per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageTouchdownsScoredAscending(
                     scope,
@@ -129,6 +189,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Honorary doormen of the end zone',
+                  description:
+                    'Coaches ranked by average touchdowns conceded per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageTouchdownsConcededDescending(
                     scope,
@@ -139,6 +204,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Keepers of the bolted gate',
+                  description:
+                    'Coaches ranked by average touchdowns conceded per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageTouchdownsConcededAscending(
                     scope,
@@ -152,6 +222,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: false,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Professors of the forward pass',
+            description: 'Coaches ranked by passes completed by their teams.',
+          },
           resolve: (scope) => deps.coachToplist.resolveCompletions(scope),
         },
         interceptions: {
@@ -159,6 +233,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: false,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Guild of airborne pickpockets',
+            description: 'Coaches ranked by interceptions made by their teams.',
+          },
           resolve: (scope) => deps.coachToplist.resolveInterceptions(scope),
         },
         deflections: {
@@ -166,6 +244,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: false,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Swatters of the sacred pigskin',
+            description: 'Coaches ranked by passes deflected by their teams.',
+          },
           resolve: (scope) => deps.coachToplist.resolveDeflections(scope),
         },
         casualties: {
@@ -174,6 +256,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "The apothecaries' best friends",
+              description:
+                'Coaches ranked by casualties their teams have inflicted.',
+            },
             resolve: (scope) =>
               deps.coachToplist.resolveCasualtiesCaused(scope),
           },
@@ -182,6 +269,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Loyalty card holders at the infirmary',
+              description:
+                'Coaches ranked by casualties their teams have suffered.',
+            },
             resolve: (scope) =>
               deps.coachToplist.resolveCasualtiesSuffered(scope),
           },
@@ -193,6 +285,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Violence, served fresh every match',
+                  description:
+                    'Coaches ranked by average casualties inflicted per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageCasualtiesCausedDescending(
                     scope,
@@ -203,6 +300,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Certified conscientious objectors',
+                  description:
+                    'Coaches ranked by average casualties inflicted per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageCasualtiesCausedAscending(
                     scope,
@@ -215,6 +317,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: "Stretcher-bearers' job security",
+                  description:
+                    'Coaches ranked by average casualties suffered per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageCasualtiesSufferedDescending(
                     scope,
@@ -225,6 +332,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Wrapped in the finest bubble wrap',
+                  description:
+                    'Coaches ranked by average casualties suffered per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageCasualtiesSufferedAscending(
                     scope,
@@ -240,6 +352,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: "Bone-breakers' fraternity",
+                description:
+                  'Coaches ranked by serious injuries their teams have inflicted.',
+              },
               resolve: (scope) =>
                 deps.coachToplist.resolveSeriousInjuriesCaused(scope),
             },
@@ -248,6 +365,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: "Splint collectors' society",
+                description:
+                  'Coaches ranked by serious injuries their teams have suffered.',
+              },
               resolve: (scope) =>
                 deps.coachToplist.resolveSeriousInjuriesSuffered(scope),
             },
@@ -259,6 +381,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Loudest crunch per afternoon',
+                    description:
+                      'Coaches ranked by average serious injuries inflicted per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageSeriousInjuriesCausedDescending(
                       scope,
@@ -269,6 +396,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: "Gentle tacklers' tea circle",
+                    description:
+                      'Coaches ranked by average serious injuries inflicted per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageSeriousInjuriesCausedAscending(
                       scope,
@@ -281,6 +413,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Bones made of stale biscuit',
+                    description:
+                      'Coaches ranked by average serious injuries suffered per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageSeriousInjuriesSufferedDescending(
                       scope,
@@ -291,6 +428,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Suspiciously sturdy skeletons',
+                    description:
+                      'Coaches ranked by average serious injuries suffered per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageSeriousInjuriesSufferedAscending(
                       scope,
@@ -305,6 +447,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Authors of permanent reminders',
+                description:
+                  'Coaches ranked by lasting injuries their teams have inflicted.',
+              },
               resolve: (scope) =>
                 deps.coachToplist.resolveLastingInjuriesCaused(scope),
             },
@@ -313,6 +460,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Proud employers of the walking wounded',
+                description:
+                  'Coaches ranked by lasting injuries their teams have suffered.',
+              },
               resolve: (scope) =>
                 deps.coachToplist.resolveLastingInjuriesSuffered(scope),
             },
@@ -324,6 +476,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Scar dispensers of distinction',
+                    description:
+                      'Coaches ranked by average lasting injuries inflicted per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageLastingInjuriesCausedDescending(
                       scope,
@@ -334,6 +491,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Leaves no mark behind',
+                    description:
+                      'Coaches ranked by average lasting injuries inflicted per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageLastingInjuriesCausedAscending(
                       scope,
@@ -346,6 +508,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Where promising careers go to limp',
+                    description:
+                      'Coaches ranked by average lasting injuries suffered per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageLastingInjuriesSufferedDescending(
                       scope,
@@ -356,6 +523,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Guardians of pretty faces',
+                    description:
+                      'Coaches ranked by average lasting injuries suffered per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.coachAverageToplist.resolveAverageLastingInjuriesSufferedAscending(
                       scope,
@@ -371,6 +543,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Public enemies of the pitch',
+              description: 'Coaches ranked by opponents killed by their teams.',
+            },
             resolve: (scope) => deps.coachToplist.resolveDeathsCaused(scope),
           },
           suffered: {
@@ -378,6 +554,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Frequent flyers of the funeral parlour',
+              description: 'Coaches ranked by their own players killed.',
+            },
             resolve: (scope) => deps.coachToplist.resolveDeathsSuffered(scope),
           },
           // Per-match averages; same floor and scopes as the casualty averages.
@@ -388,6 +568,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'A murder a match keeps boredom away',
+                  description:
+                    'Coaches ranked by average opponents killed per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageDeathsCausedDescending(
                     scope,
@@ -398,6 +583,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: "Wouldn't hurt a snotling",
+                  description:
+                    'Coaches ranked by average opponents killed per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageDeathsCausedAscending(
                     scope,
@@ -410,6 +600,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: "Never learn your players' names",
+                  description:
+                    'Coaches ranked by average own players killed per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageDeathsSufferedDescending(
                     scope,
@@ -420,6 +615,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Mother hens of the locker room',
+                  description:
+                    'Coaches ranked by average own players killed per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.coachAverageToplist.resolveAverageDeathsSufferedAscending(
                     scope,
@@ -442,6 +642,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             // Deliberately no match-category support: a trophy award is not a
             // match event, so there is no category dimension to scope by.
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Needs a bigger mantelpiece',
+              description:
+                'Coaches ranked by trophies won by their teams and players.',
+            },
             resolve: (scope) => deps.coachToplist.resolveTrophiesWon(scope),
           },
         },
@@ -454,6 +659,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Holders of the longest grudges',
+              description:
+                'Coaches ranked by bounty gold their teams have put up.',
+            },
             resolve: (scope) => deps.coachBountyToplist.resolvePosted(scope),
           },
           placed: {
@@ -461,6 +671,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Most expensive dislike list',
+              description:
+                'Coaches ranked by bounty gold placed on their players.',
+            },
             resolve: (scope) => deps.coachBountyToplist.resolvePlaced(scope),
           },
           claimed: {
@@ -468,6 +683,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: "Head-hunters' hall of fame",
+              description:
+                'Coaches ranked by bounty gold their teams have collected.',
+            },
             resolve: (scope) => deps.coachBountyToplist.resolveClaimed(scope),
           },
           escaped: {
@@ -475,6 +695,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Slipperiest employers alive',
+              description:
+                'Coaches ranked by bounty gold their players have escaped.',
+            },
             resolve: (scope) => deps.coachBountyToplist.resolveEscaped(scope),
           },
         },
@@ -485,6 +710,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Gone fishing',
+                description:
+                  'Coaches ranked by their longest break between two matches, longest first. Only those with at least 2 matches are included.',
+              },
               resolve: (scope) =>
                 deps.coachToplist.resolveTimeBetweenMatchesDescending(scope),
             },
@@ -493,6 +723,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'No holidays ever',
+                description:
+                  'Coaches ranked by their longest break between two matches, shortest first. Only those with at least 5 matches are included.',
+              },
               resolve: (scope) =>
                 deps.coachToplist.resolveTimeBetweenMatchesAscending(scope),
             },
@@ -502,6 +737,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Practically sleeps at the stadium',
+              description:
+                'Coaches ranked by the average time between their matches, shortest first. Only those with at least 5 matches are included.',
+            },
             resolve: (scope) =>
               deps.coachToplist.resolveAverageTimeBetweenMatches(scope),
           },
@@ -516,6 +756,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Hardest working mud-stains',
+              description: 'Teams ranked by matches played.',
+            },
             resolve: (scope) => deps.teamToplist.resolveMatchesPlayed(scope),
           },
           won: {
@@ -523,6 +767,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Bandwagon fans' dream clubs",
+              description: 'Teams ranked by matches won.',
+            },
             resolve: (scope) => deps.teamToplist.resolveMatchesWon(scope),
           },
           lost: {
@@ -530,6 +778,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Charity of the year',
+              description: 'Teams ranked by matches lost.',
+            },
             resolve: (scope) => deps.teamToplist.resolveMatchesLost(scope),
           },
           drawn: {
@@ -537,6 +789,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Kissed your sister, again',
+              description: 'Teams ranked by matches drawn.',
+            },
             resolve: (scope) => deps.teamToplist.resolveMatchesDrawn(scope),
           },
           // How eventful the team's matches are: every match event of each
@@ -549,6 +805,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Worth every coin of the ticket',
+                description:
+                  'Teams ranked by average match events per match (both sides), most eventful first. Only those with at least 5 matches are included.',
+              },
               resolve: (scope) =>
                 deps.teamToplist.resolveEventfulMatchesDescending(scope),
             },
@@ -557,6 +818,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Sold as a sleeping aid',
+                description:
+                  'Teams ranked by average match events per match (both sides), least eventful first. Only those with at least 5 matches are included.',
+              },
               resolve: (scope) =>
                 deps.teamToplist.resolveEventfulMatchesAscending(scope),
             },
@@ -568,6 +834,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Will play for beer money',
+              description:
+                'Teams ranked by the number of competitions entered.',
+            },
             resolve: (scope) =>
               deps.teamToplist.resolveCompetitionsPlayed(scope),
           },
@@ -578,6 +849,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: false,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Ancient and still kicking',
+              description:
+                'Teams ranked by the number of eras they have existed in.',
+            },
             resolve: () => deps.teamToplist.resolveErasActive(),
           },
         },
@@ -590,6 +866,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'The revolving door academy',
+              description:
+                'Teams ranked by how many players they have ever had, including the dead, retired and departed (not journeymen or star players).',
+            },
             resolve: (scope) => deps.teamToplist.resolvePlayersTotal(scope),
           },
         },
@@ -604,6 +885,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             // Deliberately no match-category support: a trophy award is not a
             // match event, so there is no category dimension to scope by.
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Silverware hoarders anonymous',
+              description:
+                "Teams ranked by trophies won, including their players' awards.",
+            },
             resolve: (scope) => deps.teamToplist.resolveTrophiesWon(scope),
           },
         },
@@ -613,6 +899,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Cheerleaders' union favourites",
+              description: 'Teams ranked by touchdowns scored.',
+            },
             resolve: (scope) => deps.teamToplist.resolveTouchdownsScored(scope),
           },
           // Per-match averages over teams with at least five matches in
@@ -625,6 +915,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Fireworks budget destroyers',
+                  description:
+                    'Teams ranked by average touchdowns scored per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageTouchdownsScoredDescending(
                     scope,
@@ -635,6 +930,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Lost without a map',
+                  description:
+                    'Teams ranked by average touchdowns scored per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageTouchdownsScoredAscending(
                     scope,
@@ -647,6 +947,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Open house every match day',
+                  description:
+                    'Teams ranked by average touchdowns conceded per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageTouchdownsConcededDescending(
                     scope,
@@ -657,6 +962,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Trespassers will be flattened',
+                  description:
+                    'Teams ranked by average touchdowns conceded per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageTouchdownsConcededAscending(
                     scope,
@@ -670,6 +980,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Friends of the flying pigskin',
+            description: 'Teams ranked by passes completed.',
+          },
           resolve: (scope) => deps.teamToplist.resolveCompletions(scope),
         },
         interceptions: {
@@ -677,6 +991,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Licensed air thieves',
+            description: 'Teams ranked by interceptions made.',
+          },
           resolve: (scope) => deps.teamToplist.resolveInterceptions(scope),
         },
         deflections: {
@@ -684,6 +1002,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Sworn enemies of the aerial game',
+            description: 'Teams ranked by passes deflected.',
+          },
           resolve: (scope) => deps.teamToplist.resolveDeflections(scope),
         },
         casualties: {
@@ -692,6 +1014,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Keeping the infirmary full',
+              description: 'Teams ranked by casualties inflicted.',
+            },
             resolve: (scope) => deps.teamToplist.resolveCasualtiesCaused(scope),
           },
           suffered: {
@@ -699,6 +1025,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'The crash-test squads',
+              description: 'Teams ranked by casualties suffered.',
+            },
             resolve: (scope) =>
               deps.teamToplist.resolveCasualtiesSuffered(scope),
           },
@@ -711,6 +1041,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Bruises delivered on schedule',
+                  description:
+                    'Teams ranked by average casualties inflicted per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageCasualtiesCausedDescending(
                     scope,
@@ -721,6 +1056,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Pillow fighting league champions',
+                  description:
+                    'Teams ranked by average casualties inflicted per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageCasualtiesCausedAscending(
                     scope,
@@ -733,6 +1073,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Punching bags with shirts on',
+                  description:
+                    'Teams ranked by average casualties suffered per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageCasualtiesSufferedDescending(
                     scope,
@@ -743,6 +1088,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Untouchables of the gridiron',
+                  description:
+                    'Teams ranked by average casualties suffered per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageCasualtiesSufferedAscending(
                     scope,
@@ -758,6 +1108,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: true,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Official suppliers to the bonesetters',
+                description: 'Teams ranked by serious injuries inflicted.',
+              },
               resolve: (scope) =>
                 deps.teamToplist.resolveSeriousInjuriesCaused(scope),
             },
@@ -766,6 +1120,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: true,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Plaster cast enthusiasts',
+                description: 'Teams ranked by serious injuries suffered.',
+              },
               resolve: (scope) =>
                 deps.teamToplist.resolveSeriousInjuriesSuffered(scope),
             },
@@ -777,6 +1135,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Snap, crackle and pop merchants',
+                    description:
+                      'Teams ranked by average serious injuries inflicted per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageSeriousInjuriesCausedDescending(
                       scope,
@@ -787,6 +1150,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Polite enough to apologise',
+                    description:
+                      'Teams ranked by average serious injuries inflicted per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageSeriousInjuriesCausedAscending(
                       scope,
@@ -799,6 +1167,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Glass jaw collective',
+                    description:
+                      'Teams ranked by average serious injuries suffered per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageSeriousInjuriesSufferedDescending(
                       scope,
@@ -809,6 +1182,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Built like outhouses',
+                    description:
+                      'Teams ranked by average serious injuries suffered per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageSeriousInjuriesSufferedAscending(
                       scope,
@@ -823,6 +1201,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: true,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Gifts that keep on hurting',
+                description: 'Teams ranked by lasting injuries inflicted.',
+              },
               resolve: (scope) =>
                 deps.teamToplist.resolveLastingInjuriesCaused(scope),
             },
@@ -831,6 +1213,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: true,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Peg legs and eye patches club',
+                description: 'Teams ranked by lasting injuries suffered.',
+              },
               resolve: (scope) =>
                 deps.teamToplist.resolveLastingInjuriesSuffered(scope),
             },
@@ -842,6 +1228,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Career counsellors of early retirement',
+                    description:
+                      'Teams ranked by average lasting injuries inflicted per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageLastingInjuriesCausedDescending(
                       scope,
@@ -852,6 +1243,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'No lasting hard feelings',
+                    description:
+                      'Teams ranked by average lasting injuries inflicted per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageLastingInjuriesCausedAscending(
                       scope,
@@ -864,6 +1260,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: "Pension fund's worst nightmare",
+                    description:
+                      'Teams ranked by average lasting injuries suffered per match, highest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageLastingInjuriesSufferedDescending(
                       scope,
@@ -874,6 +1275,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                   supportsEra: true,
                   supportsCompetition: false,
                   supportsMatchCategory: true,
+                  toplist: {
+                    headline: 'Remarkably intact after all these years',
+                    description:
+                      'Teams ranked by average lasting injuries suffered per match, lowest first. Only those with at least 5 matches are included.',
+                  },
                   resolve: (scope) =>
                     deps.teamToplist.resolveAverageLastingInjuriesSufferedAscending(
                       scope,
@@ -889,6 +1295,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Sponsors of the gravediggers' guild",
+              description: 'Teams ranked by opponents killed.',
+            },
             resolve: (scope) => deps.teamToplist.resolveDeathsCaused(scope),
           },
           suffered: {
@@ -896,6 +1306,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "The undertaker's best customers",
+              description: 'Teams ranked by their own players killed.',
+            },
             resolve: (scope) => deps.teamToplist.resolveDeathsSuffered(scope),
           },
           // Per-match averages; same floor and scopes as the casualty averages.
@@ -906,6 +1320,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: "Grim Reaper's supporters club",
+                  description:
+                    'Teams ranked by average opponents killed per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageDeathsCausedDescending(scope),
               },
@@ -914,6 +1333,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: "Banned by the Necromancers' Union",
+                  description:
+                    'Teams ranked by average opponents killed per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageDeathsCausedAscending(scope),
               },
@@ -924,6 +1348,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: 'Short contracts guaranteed',
+                  description:
+                    'Teams ranked by average own players killed per match, highest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageDeathsSufferedDescending(
                     scope,
@@ -934,6 +1363,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
                 supportsEra: true,
                 supportsCompetition: false,
                 supportsMatchCategory: true,
+                toplist: {
+                  headline: "Life insurers' darlings",
+                  description:
+                    'Teams ranked by average own players killed per match, lowest first. Only those with at least 5 matches are included.',
+                },
                 resolve: (scope) =>
                   deps.teamToplist.resolveAverageDeathsSufferedAscending(scope),
               },
@@ -946,6 +1380,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Association of the Accidental Stomp',
+              description: 'Teams ranked by fouls committed.',
+            },
             resolve: (scope) => deps.teamToplist.resolveFoulsCommitted(scope),
           },
           suffered: {
@@ -953,6 +1391,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Everyone's favourite doormats",
+              description: 'Teams ranked by fouls committed against them.',
+            },
             resolve: (scope) => deps.teamToplist.resolveFoulsSuffered(scope),
           },
         },
@@ -961,6 +1403,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Bribery budget badly needed',
+            description:
+              'Teams ranked by the number of their players sent off.',
+          },
           resolve: (scope) => deps.teamToplist.resolveTimesSentOff(scope),
         },
         expensiveMistakes: {
@@ -969,6 +1416,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Best parties',
+              description:
+                'Teams ranked by total money lost to expensive mistakes.',
+            },
             resolve: (scope) => deps.expensiveMistakes.resolveTotal(scope),
           },
           biggest: {
@@ -976,6 +1428,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Legendary nights nobody remembers',
+              description:
+                'The single biggest expensive mistakes, ranked by money lost. A team can appear more than once.',
+            },
             resolve: (scope) => deps.expensiveMistakes.resolveBiggest(scope),
           },
         },
@@ -988,6 +1445,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Deepest pockets, pettiest hearts',
+              description: 'Teams ranked by bounty gold they have put up.',
+            },
             resolve: (scope) => deps.teamBountyToplist.resolvePosted(scope),
           },
           placed: {
@@ -995,6 +1456,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Worth more dead than alive',
+              description:
+                'Teams ranked by bounty gold placed on their players.',
+            },
             resolve: (scope) => deps.teamBountyToplist.resolvePlaced(scope),
           },
           claimed: {
@@ -1002,6 +1468,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Professional debt collectors',
+              description: 'Teams ranked by bounty gold they have collected.',
+            },
             resolve: (scope) => deps.teamBountyToplist.resolveClaimed(scope),
           },
           escaped: {
@@ -1009,6 +1479,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: "Escape artists' guild",
+              description:
+                'Teams ranked by bounty gold their players have escaped.',
+            },
             resolve: (scope) => deps.teamBountyToplist.resolveEscaped(scope),
           },
         },
@@ -1019,6 +1494,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'One glorious afternoon',
+            description:
+              'Teams ranked by the most star player points their players gained together in a single match. A team can appear more than once.',
+          },
           resolve: (scope) => deps.teamSppInMatch.resolve(scope),
         },
       },
@@ -1030,6 +1510,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: "Teacher's pets",
+            description: 'Players ranked by MVP awards won.',
+          },
           resolve: (scope) => deps.playerToplist.resolveMvps(scope),
         },
         touchdowns: {
@@ -1038,6 +1522,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Shameless glory hogs',
+              description: 'Players ranked by touchdowns scored.',
+            },
             resolve: (scope) =>
               deps.playerToplist.resolveTouchdownsScored(scope),
           },
@@ -1047,6 +1535,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Arms worth insuring',
+            description: 'Players ranked by passes completed.',
+          },
           resolve: (scope) => deps.playerToplist.resolveCompletions(scope),
         },
         interceptions: {
@@ -1054,6 +1546,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Sticky-fingered menaces',
+            description: 'Players ranked by interceptions made.',
+          },
           resolve: (scope) => deps.playerToplist.resolveInterceptions(scope),
         },
         deflections: {
@@ -1061,6 +1557,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Professional party poopers',
+            description: 'Players ranked by passes deflected.',
+          },
           resolve: (scope) => deps.playerToplist.resolveDeflections(scope),
         },
         casualties: {
@@ -1069,6 +1569,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Hired muscle of the year',
+              description: 'Players ranked by casualties inflicted.',
+            },
             resolve: (scope) =>
               deps.playerToplist.resolveCasualtiesCaused(scope),
           },
@@ -1077,6 +1581,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Most punchable face',
+              description: 'Players ranked by casualties suffered.',
+            },
             resolve: (scope) =>
               deps.playerToplist.resolveCasualtiesSuffered(scope),
           },
@@ -1088,6 +1596,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: true,
               supportsMatchCategory: true,
+              toplist: {
+                headline: "The apothecary's arch-nemesis",
+                description: 'Players ranked by serious injuries inflicted.',
+              },
               resolve: (scope) =>
                 deps.playerToplist.resolveSeriousInjuriesCaused(scope),
             },
@@ -1096,6 +1608,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: true,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'Held together by bandages',
+                description: 'Players ranked by serious injuries suffered.',
+              },
               resolve: (scope) =>
                 deps.playerToplist.resolveSeriousInjuriesSuffered(scope),
             },
@@ -1106,6 +1622,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: true,
               supportsMatchCategory: true,
+              toplist: {
+                headline: 'More scar than player',
+                description: 'Players ranked by lasting injuries suffered.',
+              },
               resolve: (scope) =>
                 deps.playerToplist.resolveLastingInjuriesSuffered(scope),
             },
@@ -1117,6 +1637,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Most hated by the Blood Bowl widows' association",
+              description: 'Players ranked by opponents killed.',
+            },
             resolve: (scope) => deps.playerToplist.resolveDeathsCaused(scope),
           },
         },
@@ -1126,6 +1650,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: true,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Sir Kicks-a-lot's knightly order",
+              description: 'Players ranked by fouls committed.',
+            },
             resolve: (scope) => deps.playerToplist.resolveFoulsCommitted(scope),
           },
         },
@@ -1134,6 +1662,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Has a reserved seat on the naughty bench',
+            description: 'Players ranked by times sent off.',
+          },
           resolve: (scope) => deps.playerToplist.resolveTimesSentOff(scope),
         },
         totalSpp: {
@@ -1141,6 +1673,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Living legends',
+            description: 'Players ranked by total star player points.',
+          },
           resolve: (scope) => deps.playerToplist.resolveTotalSpp(scope),
         },
         sppInMatch: {
@@ -1150,6 +1686,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Had the day of their life',
+            description:
+              'Players ranked by the most star player points gained in a single match. A player can appear more than once.',
+          },
           resolve: (scope) => deps.playerSppInMatch.resolve(scope),
         },
         matchesWithSpp: {
@@ -1159,6 +1700,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: true,
           supportsMatchCategory: true,
+          toplist: {
+            headline: 'Always gets a piece of the action',
+            description:
+              'Players ranked by the number of matches in which they gained star player points.',
+          },
           resolve: (scope) => deps.playerToplist.resolveMatchesWithSpp(scope),
         },
         trophies: {
@@ -1172,6 +1718,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             // Deliberately no match-category support: a trophy award is not a
             // match event, so there is no category dimension to scope by.
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Pocket full of trinkets',
+              description: 'Players ranked by individual trophies won.',
+            },
             resolve: (scope) => deps.playerToplist.resolveTrophiesWon(scope),
           },
         },
@@ -1183,6 +1733,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Sleeps with one eye open',
+              description: 'Players ranked by bounty gold placed on them.',
+            },
             resolve: (scope) => deps.playerBountyToplist.resolvePlaced(scope),
           },
           escaped: {
@@ -1190,6 +1744,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Laughed all the way to retirement',
+              description:
+                'Players ranked by bounty gold they escaped, by retiring or outliving their era.',
+            },
             resolve: (scope) => deps.playerBountyToplist.resolveEscaped(scope),
           },
         },
@@ -1203,6 +1762,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Flavour of the century',
+              description:
+                'Races ranked by how many teams have ever chosen them, most first. Counts are all-time; the filter only narrows which races are listed.',
+            },
             resolve: (scope) => deps.raceToplist.resolveTeamsDescending(scope),
           },
           ascending: {
@@ -1210,6 +1774,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Last picked at the schoolyard',
+              description:
+                'Races ranked by how many teams have ever chosen them, fewest first. Counts are all-time; the filter only narrows which races are listed.',
+            },
             resolve: (scope) => deps.raceToplist.resolveTeamsAscending(scope),
           },
         },
@@ -1219,6 +1788,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Cannot stay off the pitch',
+              description: 'Races ranked by matches played by their teams.',
+            },
             resolve: (scope) => deps.raceToplist.resolveMatchesPlayed(scope),
           },
           won: {
@@ -1226,6 +1799,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Top of the food chain',
+              description: 'Races ranked by matches won by their teams.',
+            },
             resolve: (scope) => deps.raceToplist.resolveMatchesWon(scope),
           },
           lost: {
@@ -1233,6 +1810,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Evolution's little mistakes",
+              description: 'Races ranked by matches lost by their teams.',
+            },
             resolve: (scope) => deps.raceToplist.resolveMatchesLost(scope),
           },
           drawn: {
@@ -1240,6 +1821,10 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Committed fence-sitters',
+              description: 'Races ranked by matches drawn by their teams.',
+            },
             resolve: (scope) => deps.raceToplist.resolveMatchesDrawn(scope),
           },
         },
@@ -1255,6 +1840,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
           supportsEra: true,
           supportsCompetition: false,
           supportsMatchCategory: false,
+          toplist: {
+            headline: 'Most popular job openings',
+            description:
+              'Positions ranked by how many players have held them. Star player positions are left out.',
+          },
           resolve: (scope) => deps.positionToplist.resolvePlayers(scope),
         },
       },
@@ -1274,6 +1864,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'The tricks of the trade',
+              description:
+                'Skills ranked by how many players have them, however they got them. Star players are left out.',
+            },
             resolve: (scope) => deps.skillToplist.resolveAny(scope),
           },
           advancement: {
@@ -1282,6 +1877,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: false,
+              toplist: {
+                headline: 'Lessons learned the hard way',
+                description:
+                  'Skills ranked by how many players gained them as an advancement. Star players are left out.',
+              },
               resolve: (scope) =>
                 deps.skillToplist.resolveAdvancementAny(scope),
             },
@@ -1290,6 +1890,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: false,
+              toplist: {
+                headline: "The coaches' shopping list",
+                description:
+                  'Skills ranked by how many players chose them as an advancement. Star players are left out.',
+              },
               resolve: (scope) =>
                 deps.skillToplist.resolveAdvancementChosen(scope),
             },
@@ -1298,6 +1903,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
               supportsEra: true,
               supportsCompetition: false,
               supportsMatchCategory: false,
+              toplist: {
+                headline: "Gifts from Nuffle's dice",
+                description:
+                  'Skills ranked by how many players rolled them randomly as an advancement. Star players are left out.',
+              },
               resolve: (scope) =>
                 deps.skillToplist.resolveAdvancementRandom(scope),
             },
@@ -1372,6 +1982,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: false,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Mercenaries with the fullest calendars',
+              description:
+                'Star players ranked by the total number of times they have been hired.',
+            },
             resolve: () => deps.starPlayerToplist.resolveTotalHires(),
           },
           // Breadth rather than frequency: how many *different* teams have
@@ -1383,6 +1998,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: false,
             supportsCompetition: false,
             supportsMatchCategory: false,
+            toplist: {
+              headline: 'Loyal to absolutely nobody',
+              description:
+                'Star players ranked by how many different teams have hired them.',
+            },
             resolve: () => deps.starPlayerToplist.resolveDistinctTeamsHired(),
           },
         },
@@ -1396,6 +2016,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: 'Even the ogres stayed home',
+              description:
+                'Calendar dates ranked by matches played on them across all years, quietest first. Dates with no matches are left out.',
+            },
             resolve: (scope) => deps.dateToplist.resolveMatchesAscending(scope),
           },
           descending: {
@@ -1403,6 +2028,11 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsEra: true,
             supportsCompetition: false,
             supportsMatchCategory: true,
+            toplist: {
+              headline: "Nuffle's holiest days",
+              description:
+                'Calendar dates ranked by matches played on them across all years, busiest first.',
+            },
             resolve: (scope) =>
               deps.dateToplist.resolveMatchesDescending(scope),
           },
