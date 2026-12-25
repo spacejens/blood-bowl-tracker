@@ -117,7 +117,7 @@ export class BountiesChannelCheckService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post the bounties channel problem to the startup channel',
+        'Failed to post the bounties channel problem to the debug channel',
         error,
       );
     }

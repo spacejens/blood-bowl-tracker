@@ -63,7 +63,7 @@ export class DefaultLeagueCheckService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        'Failed to post the default league problem to the startup channel',
+        'Failed to post the default league problem to the debug channel',
         error,
       );
     }

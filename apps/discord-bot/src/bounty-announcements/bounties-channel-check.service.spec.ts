@@ -172,7 +172,7 @@ describe('BountiesChannelCheckService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
-      'Failed to post the bounties channel problem to the startup channel',
+      'Failed to post the bounties channel problem to the debug channel',
       error,
     );
   });
