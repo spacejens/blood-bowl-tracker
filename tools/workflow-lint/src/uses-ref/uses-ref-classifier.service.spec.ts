@@ -67,4 +67,33 @@ describe('UsesRefClassifierService', () => {
   ])('rejects %s', (_label, uses) => {
     expect(service.isPinned(uses)).toBe(false);
   });
+
+  describe('isVersionLabelled', () => {
+    const remote = `actions/checkout@${'a'.repeat(40)}`;
+
+    it.each([
+      'v7.2.0',
+      '1.6',
+      'v1.2.3.4',
+      'v7.0.1 pinned by hand',
+      'v7.2.0-beta.1',
+      'v2.2-rc.1',
+    ])('accepts a remote reference labelled %s', (comment) => {
+      expect(service.isVersionLabelled(remote, comment)).toBe(true);
+    });
+
+    it.each([undefined, '', 'v7', '1', 'main', 'pinned v7.2.0', 'v7.x', 'v7.'])(
+      'rejects a remote reference labelled %s',
+      (comment) => {
+        expect(service.isVersionLabelled(remote, comment)).toBe(false);
+      },
+    );
+
+    it.each(['./.github/actions/setup', 'docker://alpine@sha256:abc'])(
+      'needs no label on %s',
+      (uses) => {
+        expect(service.isVersionLabelled(uses, undefined)).toBe(true);
+      },
+    );
+  });
 });

@@ -15,12 +15,17 @@ import {
 interface Context {
   readonly doc: Document;
   readonly lineCounter: LineCounter;
+  readonly source: string;
 }
 
-/** One `uses:` value found in a workflow, with the 1-based line it sits on. */
+/**
+ * One `uses:` value found in a workflow, with the 1-based line it sits on and
+ * the comment following the value on its own source line, if there is one.
+ */
 export interface UsesEntry {
   readonly uses: string;
   readonly line: number;
+  readonly comment?: string;
 }
 
 /**
@@ -38,7 +43,7 @@ export class WorkflowUsesExtractorService {
     if (doc.errors.length > 0) {
       throw new Error(`Invalid YAML: ${doc.errors[0].message}`);
     }
-    const ctx: Context = { doc, lineCounter };
+    const ctx: Context = { doc, lineCounter, source };
     const root = isMap(doc.contents) ? doc.contents : undefined;
     if (root) {
       this.assertPlainKeys(root, ctx);
@@ -143,11 +148,23 @@ export class WorkflowUsesExtractorService {
     if (!isScalar(node)) {
       return;
     }
+    const comment = this.trailingComment(node, ctx);
     target.entries.push({
       // A non-string value (empty, `~`, a number, a boolean) is reported as
       // written so it fails the pin check instead of being coerced.
       uses: typeof node.value === 'string' ? node.value : (node.source ?? ''),
       line: line ?? this.lineOf(node, ctx),
+      ...(comment === undefined ? {} : { comment }),
     });
+  }
+
+  /**
+   * Read from the source rather than the node's `comment`, which can also hold
+   * comment lines written below the value.
+   */
+  private trailingComment(node: Node, ctx: Context): string | undefined {
+    const [, end] = node.range as [number, number, number];
+    const [rest = ''] = ctx.source.slice(end).split(/\r?\n/, 1);
+    return /^[ \t]+#(.*)$/.exec(rest)?.[1]?.trim();
   }
 }
