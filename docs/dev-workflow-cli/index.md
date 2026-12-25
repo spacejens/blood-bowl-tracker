@@ -25,7 +25,7 @@ needs it.
 | `list-scratch-files` | List untracked and ignored scratch files in this worktree and the main checkout, grouped as scratch, regenerable reports, and main-checkout untracked files, so `local-hygiene` can offer them for deletion |
 | `delete-scratch-files` | Delete exactly the scratch entries given as JSON on stdin, refusing any a fresh `list-scratch-files` scan would not list |
 | `check-dependency-dashboard` | Answer whether gh-shaped issue JSON on stdin is Renovate's standing Dependency Dashboard issue, so skills refuse to treat it as work |
-| `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with |
+| `check-coderabbit-activity` | Answer whether CodeRabbit has ever posted any comment or review on a PR, so a skill can tell a silently-ignored PR from one it has already engaged with, and whether it skipped the PR because a bot opened it |
 | `capture-coderabbit-comment` | Record every distinct body CodeRabbit's comments on a PR go through while a review pass runs, with a layout report per body, so skill rules about its rolling comment can be checked against real data |
 | `wait-for-pr-review` | Poll `gh` internally for a submitted PR review until one appears or a timeout elapses, printing one JSON result — one command a worktree-isolated session can run, rather than a multi-line shell poll loop inline |
 | `post-review-questions` | Post drafted review questions as PR comments (inline or top-level) from JSON on stdin |
@@ -199,7 +199,7 @@ Both are matched case-insensitively, and only in CodeRabbit's skip-review commen
 
 The login match is a case-insensitive substring test (`test("coderabbit"; "i")`) against every comment author and every review author — the same rule `wait-for-pr-review` already applies, rather than pinning one exact spelling of the bot's account name. A `null` author (a deleted/ghost account) is coalesced to an empty string before matching, so it reads as "no match" rather than erroring.
 
-This is a read-only historical check over the PR's whole lifetime: it is not scoped to a watermark or a time window, and it does not distinguish a real review from a rate-limit notice or any other CodeRabbit comment. That is deliberate — any CodeRabbit-authored activity at all means the automatic-review path has engaged with the PR at least once, which is the only question this answers.
+This is a read-only historical check over the PR's whole lifetime: it is not scoped to a watermark or a time window, and `hasActivity` does not distinguish a real review from a rate-limit notice or any other CodeRabbit comment. That is deliberate — any CodeRabbit-authored activity at all means the automatic-review path has engaged with the PR at least once, which is the only question `hasActivity` answers.
 
 Its caller is `finish-renovate-pr`, which runs it before taking the review lock, again before its review loop, and whenever a wait finds no review.
 

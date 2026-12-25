@@ -225,7 +225,7 @@ The main departure from `implement`'s Phase 6. **There is no `main`-sync merge s
    ```bash
    node tools/dev-workflow-cli/dist/main.js check-coderabbit-activity <PR>
    ```
-   - **`"noReviewSeat": true`** — CodeRabbit skipped this bot-authored PR ("Bot user detected", or "a bot without an assigned CodeRabbit review seat") and will not review the push either. **Take no lock** and skip the rest of this step: no watermark or heartbeat is needed. Push (step 3), post any pending questions (step 4), then go straight to **Opus review** in step 5.
+   - **`"noReviewSeat": true`** — CodeRabbit skipped this bot-authored PR ("Bot user detected", or "a bot without an assigned CodeRabbit review seat") and is not expected to review the push either. **Take no lock** and skip the rest of this step: no watermark or heartbeat is needed. Push (step 3), post any pending questions (step 4), then go straight to **Opus review** in step 5.
    - **`"noReviewSeat": false`** — continue with the rest of this step.
    - **The command fails** (non-zero exit, `{"error": ...}` on stderr, unparseable output) — print a one-line warning and continue with the rest of this step.
 
@@ -321,7 +321,7 @@ The main departure from `implement`'s Phase 6. **There is no `main`-sync merge s
    1. If this session holds the review lock, release it (`node tools/dev-workflow-cli/dist/main.js release-review-lock <headRefName>`; `{"released": false}` or a non-zero exit is a one-line warning, never a stop). This review uses no CodeRabbit quota. When step 2 found the skip notice, no lock was taken and there is nothing to release.
    2. Dispatch a `general-purpose` subagent with `model: "opus"`, following "Subagent dispatch discipline". Brief it to review `git diff origin/main...HEAD` (Renovate's lockfile commit included) read-only, for both the correctness of the fix and behaviour changes in the upgrade that a passing build and test run would not catch, reporting Critical / Important / Minor findings. This is in addition to Phase 4's self-review.
    3. Fix every Critical and Important finding and resolve each Minor as Fix, Drop or Question, as in Self-review above, but do not dispatch the review again. Commit, `pnpm verify`, and push any fixes, treating a failed push as in step 3. Post any new Questions as in step 4.
-   4. Wait for CI with `gh pr checks <PR> --watch`, then run `/handle-pr-reviews <PR> --skip-deploy-local` once, which handles failing checks and any comments from people. Do not restart Phase 4 afterwards.
+   4. Wait for CI with `gh pr checks <PR> --watch`, then run `/handle-pr-reviews <PR> --skip-deploy-local` once, which handles failing checks and any comments from people. Do not restart Phase 4 afterwards. That run can re-acquire the review lock after a developer question and leave it for this session to release, so once it returns, run `release-review-lock <headRefName>` again (`{"released": false}` is the normal result).
 
    Then record the outcome **Opus review** and go to step 6.
 
