@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
   competitions,
+  count,
   DB,
   eq,
   isPlayed,
@@ -94,7 +95,7 @@ export class MergedMatchStratificationService implements MatchStratifier {
         matches.playedAt,
         matches.category,
       )
-      .having(sql`count(*) = 2`)
+      .having(eq(count(), 2))
       // Random for the same reason the other stratifier randomises: several
       // strata all taking "the newest few" would collapse into the same
       // handful of matches.

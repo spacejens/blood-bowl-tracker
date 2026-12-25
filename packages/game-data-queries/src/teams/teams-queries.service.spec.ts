@@ -249,7 +249,7 @@ describe('TeamsQueriesService', () => {
   function expectDistinctTeamCount(db: Db): void {
     const fields = firstCallArg(db.select) as { count: unknown };
     // sqlText renders column references as empty, leaving the surrounding SQL.
-    expect(sqlText(fields.count)).toBe('cast(count(distinct ) as integer)');
+    expect(sqlText(fields.count)).toBe('count(distinct )');
   }
 
   describe('countByEra', () => {
