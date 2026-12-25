@@ -30,12 +30,12 @@ import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { CompetitionGroupsListService } from './competition-groups-list.service';
 import { expectTimeoutFallback } from './toplist.test-helpers';
 
-type CompetitionGroupRow = {
+interface CompetitionGroupRow {
   id: number;
   name: string;
   leagueName: string;
   competitionCount: number;
-};
+}
 
 let databaseTimeout: MockProxy<DatabaseTimeoutService>;
 

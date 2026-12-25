@@ -57,7 +57,10 @@ describe('RpcMiddleware', () => {
   let handle = vi.fn();
   let next = vi.fn();
 
-  type StandardHandleResult = { matched: boolean; response?: unknown };
+  interface StandardHandleResult {
+    matched: boolean;
+    response?: unknown;
+  }
 
   type RpcInterceptor = (options: {
     prefix: string;

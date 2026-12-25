@@ -7,7 +7,7 @@ import type { EntityComponentEntry } from '../../entity-components.service';
  * omits it. A section service returns a plain string instead when one of its
  * database calls timed out; the deepdive replies with that string alone.
  */
-export type CoachDeepdiveSection = {
+export interface CoachDeepdiveSection {
   lines: string[];
   entries: EntityComponentEntry[];
-};
+}

@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DateRangeFormatterService } from './date-range-formatter.service';
 import { EraSectionGrouperService } from './era-section-grouper.service';
 
-type Row = {
+interface Row {
   eraId: number;
   eraName: string;
   eraStartDate: string;
   eraEndDate: string | null;
   label: string;
-};
+}
 
 const BB2016 = {
   eraId: 10,

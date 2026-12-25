@@ -60,12 +60,12 @@ type TeamToplistMethod = (typeof _teamToplistMethods)[number];
  * undecorated rows a `TeamsStatisticsService` count method returns are still assignable
  * here; `decorateTeamRows` fills it in before the rows reach the embed.
  */
-type TeamToplistRow = {
+interface TeamToplistRow {
   teamId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 /** The `TeamAverageStatisticsService` per-match average queries; they share one signature. */
 type TeamAverageMethod =

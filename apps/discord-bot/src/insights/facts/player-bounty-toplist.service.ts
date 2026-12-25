@@ -21,12 +21,12 @@ type PlayerBountyMethod =
  * `contextSuffix` is optional so the undecorated query rows are assignable;
  * `decoratePlayerRows` fills it in before the rows reach the embed.
  */
-type PlayerBountyRow = {
+interface PlayerBountyRow {
   playerId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 /**
  * The two player bounty toplists, ranked by gold: placed on the player, and

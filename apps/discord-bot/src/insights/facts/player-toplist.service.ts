@@ -31,12 +31,12 @@ type PlayerToplistMethod = Exclude<
  * undecorated rows a `PlayersQueriesService` count method returns are still assignable
  * here; `decoratePlayerRows` fills it in before the rows reach the embed.
  */
-type PlayerToplistRow = {
+interface PlayerToplistRow {
   playerId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 /**
  * Every player toplist is the same resolver over a different count: the

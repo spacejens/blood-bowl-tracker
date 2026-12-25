@@ -12,7 +12,10 @@ const SCORES_PAGE = 'scores';
 const NUMERIC_TOURNAMENT_ID = /^\d+$/u;
 
 /** One round of one phase, as the frontend's round tabs request it. */
-export type TpPhaseRound = { phaseId: number; roundNumber: number };
+export interface TpPhaseRound {
+  phaseId: number;
+  roundNumber: number;
+}
 
 /**
  * TP's requests for one tournament, exactly as TP's own frontend sends them:

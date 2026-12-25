@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 
 /** A proof-of-work challenge TP's API attaches to a 403 response. */
-export type TpPowChallenge = {
+export interface TpPowChallenge {
   nonce: string;
   /** Unix seconds after which the challenge is no longer accepted. */
   expires: number;
@@ -11,7 +11,7 @@ export type TpPowChallenge = {
   difficulty: number;
   proofTtlMinutes: number;
   signature: string;
-};
+}
 
 /** Name of the cookie the solved proof is sent back in. */
 export const TP_POW_COOKIE = 'tp-pow';

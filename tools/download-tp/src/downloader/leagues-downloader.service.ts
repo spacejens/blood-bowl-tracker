@@ -13,9 +13,9 @@ import { ApiResponseStoringService } from './api-response-storing.service';
 import { FileSystemService } from './file-system.service';
 
 /** Shape of the parts of TP's tournament response this service traverses. */
-type TpTournament = {
+interface TpTournament {
   categories?: { id: number; phases?: { id: number }[] }[];
-};
+}
 
 /**
  * Shape of the parts of a TP phases response this service traverses. The
@@ -23,14 +23,16 @@ type TpTournament = {
  * `matches` (carrying their own `group`), not nested under
  * `rounds[].groups[]`.
  */
-type TpPhase = {
+interface TpPhase {
   currentRound?: number;
   rounds?: { roundNumber: number }[];
   matches?: { matchId: number | string }[];
-};
+}
 
 /** Shape of the parts of a TP inscriptions response this service traverses. */
-type TpInscription = { roster: { id: number | string } };
+interface TpInscription {
+  roster: { id: number | string };
+}
 
 /**
  * What every request of one tournament's crawl shares: its session, its

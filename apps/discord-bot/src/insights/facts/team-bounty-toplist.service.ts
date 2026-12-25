@@ -24,12 +24,12 @@ type TeamBountyMethod =
  * `contextSuffix` is optional so the undecorated query rows are assignable;
  * `decorateTeamRows` fills it in before the rows reach the embed.
  */
-type TeamBountyRow = {
+interface TeamBountyRow {
   teamId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 /**
  * The four team bounty toplists, ranked by gold: posted, placed on the

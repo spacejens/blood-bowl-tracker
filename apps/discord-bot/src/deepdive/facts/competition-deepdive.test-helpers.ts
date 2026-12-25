@@ -99,7 +99,7 @@ export async function makeService({
   };
 }
 
-export type CompetitionHeaderFixture = {
+export interface CompetitionHeaderFixture {
   id: number;
   name: string;
   type: CompetitionType;
@@ -111,7 +111,7 @@ export type CompetitionHeaderFixture = {
   competitionGroupName: string;
   startDate: string;
   endDate: string | null;
-};
+}
 
 export function makeCompetitions(options: {
   competition?: CompetitionHeaderFixture;

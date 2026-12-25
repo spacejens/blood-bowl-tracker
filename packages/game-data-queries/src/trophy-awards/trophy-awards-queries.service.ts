@@ -26,7 +26,7 @@ import { Inject, Injectable } from '@nestjs/common';
  * run of same-era recipients with the era's name instead of repeating it on
  * every row.
  */
-export type TrophyRecipient = {
+export interface TrophyRecipient {
   competitionName: string;
   competitionStartDate: string | null;
   eraId: number;
@@ -55,7 +55,7 @@ export type TrophyRecipient = {
   playerPositionId: number | null;
   playerPositionName: string | null;
   playerIsStarPlayer: boolean | null;
-};
+}
 
 /**
  * One trophy handed out in a single competition, as the competition deepdive
@@ -66,7 +66,7 @@ export type TrophyRecipient = {
  * competition and lists trophies, so it carries no competition or era columns
  * (a competition belongs to exactly one era, and the caller already knows both).
  */
-export type CompetitionTrophyAward = {
+export interface CompetitionTrophyAward {
   trophyId: number;
   trophyName: string;
   recipientKind: TrophyRecipientKind;
@@ -85,7 +85,7 @@ export type CompetitionTrophyAward = {
   playerPositionId: number | null;
   playerPositionName: string | null;
   playerIsStarPlayer: boolean | null;
-};
+}
 
 /**
  * One honor of a team, as the team deepdive renders it: which trophy was won,
@@ -99,7 +99,7 @@ export type CompetitionTrophyAward = {
  * `team_eras` rather than by one `teamEraId`, so a future player-scoped
  * sibling can reuse the same join shape with a different filter.
  */
-export type TeamHonor = {
+export interface TeamHonor {
   trophyId: number;
   trophyName: string;
   competitionName: string;
@@ -127,7 +127,7 @@ export type TeamHonor = {
   playerPositionId: number | null;
   playerPositionName: string | null;
   playerIsStarPlayer: boolean | null;
-};
+}
 
 /**
  * One honor won under one coach, as the coach deepdive renders it: a
@@ -148,13 +148,13 @@ export type CoachHonor = TeamHonor & { teamId: number; teamName: string };
  * one of them is unambiguously a player honor by construction — there is no
  * team/player split to resolve, unlike `TeamHonor`, which mixes both kinds.
  */
-export type PlayerHonor = {
+export interface PlayerHonor {
   trophyId: number;
   trophyName: string;
   competitionId: number;
   competitionName: string;
   competitionStartDate: string | null;
-};
+}
 
 /**
  * Read-only trophy award listings and counts for the Discord bot's

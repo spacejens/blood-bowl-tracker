@@ -30,9 +30,19 @@ import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
 
-type Race = { id: number; name: string };
-type Era = { id: number; name: string };
-type TopTeam = { id: number; name: string; count: number };
+interface Race {
+  id: number;
+  name: string;
+}
+interface Era {
+  id: number;
+  name: string;
+}
+interface TopTeam {
+  id: number;
+  name: string;
+  count: number;
+}
 
 /** Position at which the top-teams list opens a tie group (5th place). */
 const TOP_TEAMS_TOP_ENTRIES = 5;

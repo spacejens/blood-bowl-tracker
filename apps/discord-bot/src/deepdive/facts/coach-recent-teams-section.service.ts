@@ -10,7 +10,11 @@ import { TeamContextService } from '../../insights/team-context.service';
 import { TEAM_BUTTON_CUSTOM_ID_PREFIX } from '../button-custom-ids';
 import type { CoachDeepdiveSection } from './coach-deepdive-section';
 
-type RecentTeam = { id: number; name: string; lastPlayed: string };
+interface RecentTeam {
+  id: number;
+  name: string;
+  lastPlayed: string;
+}
 
 /** How many of the coach's most recently played teams are listed. */
 const MAX_RECENT_TEAMS = 5;

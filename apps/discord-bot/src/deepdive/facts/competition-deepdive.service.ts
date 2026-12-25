@@ -38,7 +38,7 @@ import {
 import { PlayerRowButtonService } from '../player-row-button.service';
 import { CompetitionTypeLabelService } from './competition-type-label.service';
 
-type CompetitionHeader = {
+interface CompetitionHeader {
   id: number;
   name: string;
   type: CompetitionType;
@@ -50,21 +50,28 @@ type CompetitionHeader = {
   competitionGroupName: string;
   startDate: string | null;
   endDate: string | null;
-};
-type ParticipatingTeam = { id: number; name: string };
+}
+interface ParticipatingTeam {
+  id: number;
+  name: string;
+}
 
 /**
  * An award recipient's decorated race/coach (team) or
  * position/team/race/coach (player) suffix, keyed by the id `formatAward`
  * looks it up with. Mirrors `RecipientContext` in `trophy-deepdive.service.ts`.
  */
-type AwardContext = {
+interface AwardContext {
   teamSuffixes: Map<number, string>;
   playerSuffixes: Map<number, string>;
-};
+}
 
 /** The counts never overlap; only removed, unplayed matches are in none. */
-type MatchCounts = { played: number; scheduled: number; planned: number };
+interface MatchCounts {
+  played: number;
+  scheduled: number;
+  planned: number;
+}
 
 /**
  * Composes the competition header (type), its era line, its recurring group,

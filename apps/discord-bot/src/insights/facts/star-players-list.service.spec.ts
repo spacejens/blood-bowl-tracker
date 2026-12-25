@@ -27,7 +27,10 @@ import { ListDescriptionService } from '../../shared/list-description.service';
 import { StarPlayersListService } from './star-players-list.service';
 import { expectTimeoutFallback } from './toplist.test-helpers';
 
-type StarRow = { positionId: number; name: string };
+interface StarRow {
+  positionId: number;
+  name: string;
+}
 
 let databaseTimeout: MockProxy<DatabaseTimeoutService>;
 

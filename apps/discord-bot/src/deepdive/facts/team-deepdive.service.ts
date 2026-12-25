@@ -45,16 +45,23 @@ import {
 } from '../button-custom-ids';
 import { PlayerRowButtonService } from '../player-row-button.service';
 
-type Team = {
+interface Team {
   id: number;
   name: string;
   raceName: string;
   raceId: number;
   coachName: string;
   coachId: number;
-};
-type CareerSpan = { start: string; end: string };
-type Era = { id: number; name: string; teamEraId: number };
+}
+interface CareerSpan {
+  start: string;
+  end: string;
+}
+interface Era {
+  id: number;
+  name: string;
+  teamEraId: number;
+}
 type TopPlayer = TeamTopPlayer & { contextSuffix?: string };
 
 /** Position at which the top-players list opens a tie group (5th place). */

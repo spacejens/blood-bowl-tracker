@@ -19,7 +19,11 @@ type CoachBountyMethod =
   | 'sumBountiesClaimedByCoach'
   | 'sumBountiesEscapedByCoach';
 
-type CoachBountyRow = { coachId: number; name: string; count: number };
+interface CoachBountyRow {
+  coachId: number;
+  name: string;
+  count: number;
+}
 
 /**
  * The four coach bounty toplists, ranked by gold summed over every team the

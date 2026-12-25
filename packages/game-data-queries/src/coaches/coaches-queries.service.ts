@@ -53,10 +53,10 @@ import { CoachParticipationCountsService } from './coach-participation-counts.se
  * action types that count, optionally narrowed to rows whose own consequence
  * is one of `consequenceTypes` (see MatchEventSelector).
  */
-type ActingCoachEvents = {
+interface ActingCoachEvents {
   types: readonly ActionType[];
   consequenceTypes?: readonly ConsequenceType[];
-};
+}
 
 /**
  * Read-only coach lookups, scoped counts and toplists for the Discord bot.

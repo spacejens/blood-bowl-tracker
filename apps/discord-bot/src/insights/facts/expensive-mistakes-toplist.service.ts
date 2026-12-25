@@ -17,7 +17,11 @@ import { LeaderboardService } from '../leaderboard.service';
 import { TeamContextService } from '../team-context.service';
 import { MatchCategoryLabelService } from './match-category-label.service';
 
-type MistakeRow = { teamId: number; name: string; count: number };
+interface MistakeRow {
+  teamId: number;
+  name: string;
+  count: number;
+}
 type BiggestMistakeRow = MistakeRow & {
   date: string;
   category: MatchCategory;

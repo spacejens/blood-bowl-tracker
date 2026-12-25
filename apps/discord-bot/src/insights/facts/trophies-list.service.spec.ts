@@ -29,7 +29,7 @@ import { ListDescriptionService } from '../../shared/list-description.service';
 import { expectTimeoutFallback } from './toplist.test-helpers';
 import { TrophiesListService } from './trophies-list.service';
 
-type TrophyRow = {
+interface TrophyRow {
   id: number;
   name: string;
   sortOrder: number;
@@ -37,7 +37,7 @@ type TrophyRow = {
   competitionGroupName: string | null;
   leagueId: number | null;
   leagueName: string | null;
-};
+}
 
 let databaseTimeout: MockProxy<DatabaseTimeoutService>;
 

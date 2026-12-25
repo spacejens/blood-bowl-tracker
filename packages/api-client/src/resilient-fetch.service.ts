@@ -42,9 +42,9 @@ const MAX_CONSECUTIVE_EXHAUSTED_REQUESTS = 3;
 /**
  * The `init` oRPC hands its `fetch` option (`{ redirect: 'manual' }`).
  */
-export type ResilientFetchInit = {
+export interface ResilientFetchInit {
   redirect?: Request['redirect'];
-};
+}
 
 /**
  * `fetch` for oRPC's `RPCLink`, bounding each attempt with a timeout and

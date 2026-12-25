@@ -44,13 +44,13 @@ import {
 } from './competition-type-label-mock.test-helpers';
 import { EraDeepdiveService } from './era-deepdive.service';
 
-type EraHeader = {
+interface EraHeader {
   id: number;
   name: string;
   leagueName: string;
   startDate: string;
   endDate: string | null;
-};
+}
 
 interface MakeServiceOptions {
   eras: ErasQueriesService;
@@ -96,13 +96,13 @@ async function makeService({
   };
 }
 
-type CompetitionRow = {
+interface CompetitionRow {
   id: number;
   name: string;
   type: CompetitionType;
   startDate: string;
   endDate: string | null;
-};
+}
 
 function makeServices(options: {
   era?: EraHeader;

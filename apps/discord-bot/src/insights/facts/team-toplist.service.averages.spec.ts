@@ -25,12 +25,12 @@ import { TeamToplistService } from './team-toplist.service';
 import { ToplistFactoryService } from './toplist-factory.service';
 import { mockToplistFactory } from './toplist-factory-mock.test-helpers';
 
-type TeamRow = {
+interface TeamRow {
   teamId: number;
   name: string;
   count: number;
   contextSuffix?: string;
-};
+}
 
 interface AverageCase {
   resolverName: string;
